@@ -52,6 +52,10 @@ public sealed class HubSeamRegistrationTests
         (typeof(IOverlayPresenceRegistry), typeof(OverlayPresenceRegistry)),
         (typeof(IObsBridgePusher), typeof(ObsBridgePusher)),
         (typeof(IChatOverlayLineSender), typeof(ChatOverlayLineSender)),
+        (
+            typeof(NomNomzBot.Application.Abstractions.Eventing.IRealTimeNotifier),
+            typeof(RealTimeNotifierAdapter)
+        ),
     ];
 
     [Fact]

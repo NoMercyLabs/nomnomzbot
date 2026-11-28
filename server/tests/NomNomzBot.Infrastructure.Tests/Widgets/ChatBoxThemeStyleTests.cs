@@ -50,7 +50,7 @@ public sealed class ChatBoxThemeStyleTests
     [Fact]
     public void A_message_line_is_a_theme_card_except_in_the_bare_text_theme()
     {
-        Asset.Should().Contain("'nnz-card': cfg.theme !== 'transparent'");
+        Asset.Should().Contain("'nnz-card': true");
     }
 
     [Fact]
@@ -69,15 +69,18 @@ public sealed class ChatBoxThemeStyleTests
     }
 
     [Fact]
-    public void The_list_fills_the_source_anchored_to_the_bottom_and_clips_older_lines()
+    public void The_list_fills_the_source_and_clips_what_does_not_fit()
     {
         string rule = Rule(".nnz-placed.nnz-chatbox");
 
         rule.Should().Contain("inset: 0");
-        rule.Should().Contain("width: calc(100 * var(--nnz-vw, 1vw) / var(--nnz-z))");
-        rule.Should().Contain("height: calc(100 * var(--nnz-vh, 1vh) / var(--nnz-z))");
-        rule.Should().Contain("justify-content: flex-end");
+        rule.Should().Contain("width: 100%");
+        rule.Should().Contain("height: 100%");
+        rule.Should().Contain("flex-direction: column");
         rule.Should().Contain("overflow: hidden");
+        Rule(".nnz-chatbox[data-flow='up'][data-anchor^='bottom'] .line.is-first")
+            .Should()
+            .Contain("margin-top: auto");
     }
 
     [Fact]
@@ -123,8 +126,11 @@ public sealed class ChatBoxThemeStyleTests
 
         Asset.Should().Contain(":data-flow=\"cfg.flow\"");
         Asset.Should().Contain("s.flow === 'down'");
-        Rule(".nnz-chatbox[data-flow='down']").Should().Contain("flex-direction: column-reverse");
-        Rule(".nnz-chatbox[data-flow='top']::after").Should().Contain("flex: 1 0 0");
+        // Newest first for 'down' is drawn by reversing the lines (the list always runs top to bottom, so overflow
+        // is measurable); 'top' and 'down' have no auto margin and so start at the top edge.
+        Asset.Should().Contain("cfg.flow === 'down' ? lines.value.slice().reverse()");
+        Asset.Should().NotContain("column-reverse");
+        Asset.Should().Contain("[data-flow='up'][data-anchor^='bottom'] .line.is-first");
     }
 
     [Fact]

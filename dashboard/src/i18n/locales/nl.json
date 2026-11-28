@@ -1,4 +1,10 @@
 {
+  "liveGame": {
+    "startBlocked": {
+      "OVERLAY_NOT_CONNECTED": "{game} is niet gestart: de overlay is niet verbonden. Voeg de overlay toe aan OBS en zorg dat hij open is.",
+      "OVERLAY_NOT_ON_STREAM": "{game} is niet gestart: de OBS-bron staat niet in de uitzending. Toon de scène, of voer de overgang van de studiomodus uit."
+    }
+  },
   "dashboard": {
     "settings": {
       "crumb": "Inrichting"

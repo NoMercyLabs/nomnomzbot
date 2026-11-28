@@ -112,7 +112,8 @@ public static class FirstPartyWidgetObsSizing
     )
     {
         int messages = Rows(definition, saved, MaxMessagesKey);
-        double fontSize = Number(saved, FontSizeKey) ?? DefaultFontSize;
+        // A bigger font shows fewer lines in the same box; the box never grows for it.
+        double fontSize = Math.Min(Number(saved, FontSizeKey) ?? DefaultFontSize, DefaultFontSize);
         double perMessage = Math.Ceiling(
             (ChatAverageLines * ChatLineHeight * fontSize + ChatLineChrome) * ThemeZoom
         );
@@ -129,7 +130,8 @@ public static class FirstPartyWidgetObsSizing
         double? savedValue = Number(saved, key);
         double fallback = Number(definition.DefaultSettings, key) ?? DefaultRows;
 
-        return Math.Max(1, (int)Math.Round(savedValue ?? fallback));
+        // Rows past the design count are dropped from the list instead of growing the box.
+        return Math.Clamp((int)Math.Round(savedValue ?? fallback), 1, DefaultRows);
     }
 
     private static double Scale(IReadOnlyDictionary<string, object> saved)

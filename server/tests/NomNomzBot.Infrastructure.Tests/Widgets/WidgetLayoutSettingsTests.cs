@@ -141,7 +141,7 @@ public sealed class WidgetLayoutSettingsTests
     }
 
     [Fact]
-    public void The_default_chat_box_fits_its_5_messages_under_1080_and_each_message_adds_its_own_height()
+    public void The_default_chat_box_fits_its_5_messages_under_1080_and_extra_messages_or_a_bigger_font_never_grow_it()
     {
         FirstPartyWidgetDefinition chat = FirstPartyWidgetCatalogue.Find("chat_box")!;
         Dictionary<string, object> defaults = new(chat.DefaultSettings);
@@ -159,16 +159,18 @@ public sealed class WidgetLayoutSettingsTests
         defaults["maxMessages"].Should().Be(5);
         basic.Height.Should().BeLessThan(1080);
         basic.Should().Be(chat.ObsSetup, "the catalogue size is the size at the default settings");
-        // Rendered in every theme: a one-line message with its name row is 114 px, plus a 23 px gap. The size
-        // counts 1.5 lines of text, so a message is 154 px and 5 wrapped messages still fit.
-        (sixMessages.Height - basic.Height)
-            .Should()
-            .Be(154, "one message, name row included, adds 154 px at font size 16");
-        bigFont.Height.Should().BeGreaterThan(basic.Height);
+        // Part B: the source never grows past its design size. Extra messages are dropped from the top and a
+        // bigger font shows fewer lines; the text itself never shrinks to fit more in.
+        sixMessages.Height.Should().Be(basic.Height);
+        bigFont.Height.Should().Be(basic.Height);
+        FirstPartyWidgetObsSizing
+            .For(chat, new Dictionary<string, object>(defaults) { ["maxMessages"] = 3 })
+            .Height.Should()
+            .BeLessThan(basic.Height, "fewer messages need less room");
     }
 
     [Fact]
-    public void The_scale_setting_scales_the_browser_source_and_a_row_count_adds_its_rows()
+    public void The_scale_setting_scales_the_browser_source_and_extra_rows_are_dropped_not_added()
     {
         FirstPartyWidgetDefinition queue = FirstPartyWidgetCatalogue.Find("sr_queue")!;
 
@@ -183,7 +185,11 @@ public sealed class WidgetLayoutSettingsTests
 
         doubled.Width.Should().Be(queue.ObsSetup.Width * 2);
         doubled.Height.Should().Be(queue.ObsSetup.Height * 2);
-        (tenRows.Height - queue.ObsSetup.Height).Should().Be(5 * 60);
+        tenRows.Height.Should().Be(queue.ObsSetup.Height, "rows past the design size are dropped");
+        FirstPartyWidgetObsSizing
+            .For(queue, new Dictionary<string, object> { ["count"] = 3 })
+            .Height.Should()
+            .Be(queue.ObsSetup.Height - 2 * 60);
     }
 
     [Fact]

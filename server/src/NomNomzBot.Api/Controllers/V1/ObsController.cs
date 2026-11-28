@@ -239,6 +239,41 @@ public class ObsController(
                 )
         );
 
+    /// <summary>
+    /// The dashboard's <b>Send to stream</b> button: runs the Studio Mode transition on the person's explicit request
+    /// (the bot never does it on its own), then reports whether the source is on stream now.
+    /// </summary>
+    [HttpPost("overlays/send-to-stream")]
+    [RequireAction("obs:control")]
+    [EnableRateLimiting(RateLimitPolicyNames.WriteExpensive)]
+    [ProducesResponseType<StatusResponseDto<ObsSourceStreamState>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SendOverlayToStream(
+        Guid channelId,
+        [FromBody] ObsSendToStreamRequest request,
+        CancellationToken ct
+    )
+    {
+        Result transition = await control.TriggerStudioTransitionAsync(channelId, null, ct);
+        if (transition.IsFailure)
+            return ResultResponse(transition);
+        return ResultResponse(
+            await control.IsSourceOnStreamAsync(channelId, request.SourceName, ct)
+        );
+    }
+
+    /// <summary>
+    /// Whether an overlay source is on stream right now, so the dashboard can keep its "not on stream" warning
+    /// for as long as it is true.
+    /// </summary>
+    [HttpGet("overlays/stream-state")]
+    [RequireAction("obs:scene:read")]
+    [ProducesResponseType<StatusResponseDto<ObsSourceStreamState>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetOverlayStreamState(
+        Guid channelId,
+        [FromQuery] string sourceName,
+        CancellationToken ct
+    ) => ResultResponse(await control.IsSourceOnStreamAsync(channelId, sourceName, ct));
+
     private string ResolveOverlayOrigin()
     {
         string? explicitBase = configuration["OverlayBaseUrl"];

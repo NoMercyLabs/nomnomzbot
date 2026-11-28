@@ -854,7 +854,30 @@ public class WidgetService : IWidgetService
             effective[FirstPartyWidgetCatalogue.DesignWidthSettingKey] = design.Width;
             effective[FirstPartyWidgetCatalogue.DesignHeightSettingKey] = design.Height;
         }
+        // Only a version whose own files declare it fixed turns the page zoom off (see FixedOverlayMarker).
+        if (DeclaresFixedOverlay(filesJson))
+            effective[FirstPartyWidgetCatalogue.PageFitSettingKey] = false;
         return effective;
+    }
+
+    // A file set that cannot be read declares nothing: the page zoom stays on.
+    internal static bool DeclaresFixedOverlay(string? filesJson)
+    {
+        try
+        {
+            return ProjectJson
+                    .DeserializeFiles(filesJson)
+                    ?.Values.Any(content =>
+                        content.Contains(
+                            FirstPartyWidgetCatalogue.FixedOverlayMarker,
+                            StringComparison.Ordinal
+                        )
+                    ) == true;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
     }
 
     // Declared defaults first, saved values on top. An absent or invalid settings.json declares nothing, so the

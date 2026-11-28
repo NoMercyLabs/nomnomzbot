@@ -42,6 +42,7 @@ public sealed class LiveGameEngine(
     IWidgetEventNotifier overlay,
     ILiveGameCatalog catalog,
     ILiveGameOverlayResolver overlayResolver,
+    ILiveGameStartGate startGate,
     LiveGameSessionRegistry registry,
     LiveGameFrameStore frameStore,
     IGameRandomizer randomizer,
@@ -105,8 +106,22 @@ public sealed class LiveGameEngine(
                 "SESSION_ALREADY_ACTIVE"
             );
 
-        DateTime now = clock.GetUtcNow().UtcDateTime;
         LiveGameManifest manifest = game.Manifest;
+        Guid? overlayWidgetId = await overlayResolver.ResolveAsync(
+            broadcasterId,
+            manifest.OverlayWidgetKey,
+            ct
+        );
+        Result gate = await startGate.CheckAsync(
+            broadcasterId,
+            manifest.DisplayName,
+            overlayWidgetId,
+            ct
+        );
+        if (gate.IsFailure)
+            return Result.Failure<GameSessionDto>(gate.ErrorMessage!, gate.ErrorCode!);
+
+        DateTime now = clock.GetUtcNow().UtcDateTime;
         GameConfigView configView = ToConfigView(config);
         GameSession session = new()
         {
@@ -129,13 +144,18 @@ public sealed class LiveGameEngine(
             GameConfigId = config.Id,
             Config = configView,
             JoinClosesAt = session.JoinClosesAt.Value,
-            OverlayWidgetId = await overlayResolver.ResolveAsync(
-                broadcasterId,
-                manifest.OverlayWidgetKey,
-                ct
-            ),
+            OverlayWidgetId = overlayWidgetId,
             NextTickAt = manifest.TickInterval is { } tick ? now + tick : null,
         };
+
+        // The round's game type is read once here and kept in the round state, so a settings change made during
+        // the round cannot change it; the next round reads the setting again.
+        if (overlayWidgetId is { } pinWidgetId)
+        {
+            string? gameType = await overlayResolver.ReadSettingAsync(pinWidgetId, "gameType", ct);
+            if (gameType is not null)
+                runtime.Data["gameType"] = gameType;
+        }
 
         LiveGameTransition opening = await game.OnStartAsync(BuildState(runtime), ct);
         await ApplyTransitionAsync(runtime, session, opening, ct);
@@ -235,7 +255,21 @@ public sealed class LiveGameEngine(
             .Select(s => s.ResolvedAt)
             .FirstOrDefaultAsync(ct);
         TimeSpan cooldown = LiveGameTiming.RestartCooldown(ToConfigView(config).Config);
-        return lastEnded is null || clock.GetUtcNow().UtcDateTime - lastEnded.Value >= cooldown;
+        if (lastEnded is null)
+            return true;
+        TimeSpan remaining = cooldown - (clock.GetUtcNow().UtcDateTime - lastEnded.Value);
+        if (remaining <= TimeSpan.Zero)
+            return true;
+
+        // One reply per wait: viewers who type the join word early are told once, not once each.
+        if (registry.TryMarkWaitAnnounced(broadcasterId, lastEnded.Value))
+            await announcer.AnnounceWaitAsync(
+                broadcasterId,
+                game.Manifest,
+                (int)Math.Ceiling(remaining.TotalSeconds),
+                ct
+            );
+        return false;
     }
 
     private Task<GameConfig?> FindConfigAsync(

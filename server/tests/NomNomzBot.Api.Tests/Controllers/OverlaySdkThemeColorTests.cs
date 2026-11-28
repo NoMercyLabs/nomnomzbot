@@ -98,6 +98,32 @@ public sealed class OverlaySdkThemeColorTests
         styles.Where(kv => kv.Value == "#123abc").Select(kv => kv.Key).Should().Equal(mainVariable);
     }
 
+    // The chat box once had its own theme setting (dark, light, transparent). A saved bag that still holds it and
+    // has no overlayTheme keeps a matching look; a stale or unknown value falls back to the default, never throws.
+    [Theory]
+    [InlineData("{ theme: 'dark' }", "classic")]
+    [InlineData("{ theme: 'light' }", "sticker")]
+    [InlineData("{ theme: 'transparent' }", "ink")]
+    [InlineData("{ theme: 'dark', overlayTheme: 'print' }", "print")]
+    [InlineData("{ theme: 'transparent', overlayTheme: 'sticker' }", "ink")]
+    [InlineData("{ theme: 'dark', overlayTheme: 'sticker' }", "classic")]
+    [InlineData("{ theme: 'transparent', overlayTheme: 'classic' }", "classic")]
+    [InlineData("{ theme: 'constructor', overlayTheme: 'sticker' }", "sticker")]
+    [InlineData("{ theme: 'constructor' }", "sticker")]
+    [InlineData("{ theme: 42 }", "sticker")]
+    [InlineData("{}", "sticker")]
+    public void An_old_chat_box_theme_value_maps_to_the_shared_theme_and_a_stale_one_is_harmless(
+        string settings,
+        string expected
+    )
+    {
+        Engine engine = ThemeEngine();
+
+        Applied(engine, settings);
+
+        engine.Evaluate("attrs['data-nnz-theme']").AsString().Should().Be(expected);
+    }
+
     // Owner report 2026-11-25: a dark chosen color on a print overlay kept dark text, so nothing read.
     [Theory]
     [InlineData("print", "#000000", "--nnz-text", "#ffffff")]
@@ -396,6 +422,28 @@ public sealed class OverlaySdkThemeColorTests
         styles["zoom"].Should().Be("1");
         styles["--nnz-vw"].Should().Be("19.2px");
         styles["--nnz-vh"].Should().Be("10.8px");
+    }
+
+    // Part B: a fixed overlay turns the whole-page shrink off with pageFit=false. It keeps its text size and
+    // anchors its own content; the page never zooms, and one percent of the source is the raw window percent.
+    [Theory]
+    [InlineData("false")]
+    [InlineData("'false'")]
+    public void A_widget_with_page_fit_off_is_never_zoomed_whatever_the_browser_source_size(
+        string value
+    )
+    {
+        Engine engine = ThemeEngine();
+        engine.Execute("var window = { innerWidth: 1280, innerHeight: 720 };");
+
+        Dictionary<string, string> styles = Applied(
+            engine,
+            "{ designWidth: 1920, designHeight: 1080, pageFit: " + value + " }"
+        );
+
+        styles.Keys.Should().NotContain("zoom");
+        styles["--nnz-vw"].Should().Be("12.8px");
+        styles["--nnz-vh"].Should().Be("7.2px");
     }
 
     [Fact]

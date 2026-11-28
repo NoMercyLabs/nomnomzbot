@@ -485,6 +485,10 @@
         "settled": {
           "description": "Een ronde is afgelopen en de winnaars zijn uitbetaald.",
           "label": "Ronde uitbetaald"
+        },
+        "wait": {
+          "description": "Een kijker deed te vroeg mee, binnen de wachttijd voor een nieuwe ronde.",
+          "label": "Wachttijd volgende ronde"
         }
       },
       "lurk": {
@@ -1254,6 +1258,7 @@
         "game_minbet": "De kleinste inzet om mee te doen",
         "game_name": "Het chatcommando van het spel",
         "game_payout": "Het gewonnen bedrag",
+        "game_wait": "De seconden tot de volgende ronde",
         "game_winners": "De spelers die wonnen",
         "leaderboard_count": "Hoeveel items er staan",
         "leaderboard_list": "De beste items",
@@ -3001,13 +3006,6 @@
       },
       "showTimestamps": {
         "label": "Tijdstempels tonen"
-      },
-      "theme": {
-        "label": "Berichtstijl",
-        "option": {
-          "dark": "Kaart",
-          "transparent": "Alleen tekst"
-        }
       }
     },
     "countdown_timer": {
@@ -3062,9 +3060,13 @@
       "accentColor": {
         "label": "Accentkleur"
       },
-      "boardAnchor": {
-        "help": "Waar het scorebord staat als een ronde uitslagen heeft. Houd het weg van je chat.",
-        "label": "Plek van het scorebord"
+      "gameType": {
+        "help": "Coding Garden laat zaadjes vallen die uitgroeien tot zaailingen. PixelPlush laat parachutes vallen. Een wijziging tijdens een ronde geldt pas na die ronde, en elk type houdt zijn eigen instellingen.",
+        "label": "Speltype",
+        "option": {
+          "parachute": "PixelPlush",
+          "seedlingdrop": "Coding Garden"
+        }
       },
       "hideAfterMs": {
         "label": "Verbergen na (ms)"
@@ -3073,7 +3075,16 @@
         "help": "De tekeningen van het spel: wat er valt, waar het landt en wat daar groeit.",
         "label": "Themapakket",
         "option": {
-          "parachute": "Parachute"
+          "parachute": "Parachute",
+          "seedlingdrop": "Coding Garden"
+        }
+      },
+      "seedlingdrop_pack_id": {
+        "help": "De tekeningen van het Coding Garden-spel: wat er valt, waar het landt en wat daar groeit.",
+        "label": "Coding Garden-thema",
+        "option": {
+          "parachute": "Parachute",
+          "seedlingdrop": "Coding Garden"
         }
       }
     },

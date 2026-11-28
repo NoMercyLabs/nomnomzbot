@@ -681,6 +681,11 @@ public static class DependencyInjection
             Application.Widgets.Services.IWidgetEventNotifier,
             Widgets.NullWidgetEventNotifier
         >();
+        // No-op fallback; the API host replaces it with the SignalR-backed RealTimeNotifierAdapter.
+        services.AddScoped<
+            Application.Abstractions.Eventing.IRealTimeNotifier,
+            Widgets.NullRealTimeNotifier
+        >();
         // No-op fallback; the API host replaces this with the SignalR-backed OverlayRetractionNotifierAdapter
         // (drives OverlayModerationRetractionHandler's overlay push — widgets-overlays.md §2a).
         services.AddScoped<
@@ -1584,6 +1589,11 @@ public static class DependencyInjection
         services.AddSingleton<Application.Games.Services.ILiveGameCatalog, Games.LiveGameCatalog>();
         services.AddSingleton<Games.LiveGameSessionRegistry>();
         services.AddSingleton<Games.LiveGameFrameStore>();
+        services.AddSingleton<Games.LiveGameBlockedWarnings>();
+        services.AddScoped<
+            Application.Games.Services.ILiveGameStartGate,
+            Games.LiveGameStartGate
+        >();
         services.AddScoped<
             Application.Games.Services.ILiveGameOverlayResolver,
             Games.LiveGameOverlayResolver

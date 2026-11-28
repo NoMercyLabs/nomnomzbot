@@ -281,6 +281,16 @@ public interface IObsControlService
         CancellationToken ct = default
     );
 
+    /// <summary>
+    /// Whether the source is on stream right now: active in the program output (<c>GetSourceActive</c>), or — with
+    /// Studio Mode on — only showing in the preview (transition not committed), or in a scene that is not live.
+    /// </summary>
+    Task<Result<ObsSourceStreamState>> IsSourceOnStreamAsync(
+        Guid broadcasterId,
+        string sourceName,
+        CancellationToken ct = default
+    );
+
     /// <summary>Whether studio mode (preview/program) is currently on.</summary>
     Task<Result<ObsStudioModeStatusDto>> GetStudioModeEnabledAsync(
         Guid broadcasterId,

@@ -286,13 +286,37 @@ public sealed class LiveGameEngineTests
         }
     }
 
-    private sealed class FixedOverlayResolver(Guid? widgetId) : ILiveGameOverlayResolver
+    private sealed class FixedOverlayResolver(Guid? widgetId, Func<string?>? gameType = null)
+        : ILiveGameOverlayResolver
     {
+        public Task<string?> ReadSettingAsync(
+            Guid id,
+            string key,
+            CancellationToken ct = default
+        ) => Task.FromResult(key == "gameType" ? gameType?.Invoke() : null);
+
         public Task<Guid?> ResolveAsync(
             Guid broadcasterId,
             string overlayWidgetKey,
             CancellationToken ct = default
         ) => Task.FromResult(widgetId);
+    }
+
+    private sealed class FakeStartGate : ILiveGameStartGate
+    {
+        public Result Outcome { get; set; } = Result.Success();
+        public List<(string Game, Guid? WidgetId)> Calls { get; } = [];
+
+        public Task<Result> CheckAsync(
+            Guid broadcasterId,
+            string gameName,
+            Guid? overlayWidgetId,
+            CancellationToken ct = default
+        )
+        {
+            Calls.Add((gameName, overlayWidgetId));
+            return Task.FromResult(Outcome);
+        }
     }
 
     private sealed record Harness(
@@ -305,7 +329,8 @@ public sealed class LiveGameEngineTests
         FakeTimeProvider Clock,
         RecordingChatProvider Chat,
         LiveGameFrameStore Frames,
-        LiveGameCatalog Catalog
+        LiveGameCatalog Catalog,
+        FakeStartGate StartGate
     );
 
     /// <summary>The real announcer over the real composer and template engine — the line asserted is the line chat reads.</summary>
@@ -326,7 +351,8 @@ public sealed class LiveGameEngineTests
     private static Harness Build(
         SqliteTestDatabase database,
         Guid? overlayWidgetId,
-        ILiveGame[] games
+        ILiveGame[] games,
+        Func<string?>? gameType = null
     )
     {
         FakeTimeProvider clock = new(new(2026, 7, 17, 14, 0, 0, TimeSpan.Zero));
@@ -362,13 +388,15 @@ public sealed class LiveGameEngineTests
         LiveGameFrameStore frames = new();
         RecordingChatProvider chat = new();
         LiveGameCatalog catalog = new(games);
+        FakeStartGate startGate = new();
         LiveGameEngine engine = new(
             db,
             gameService,
             chat,
             overlay,
             catalog,
-            new FixedOverlayResolver(overlayWidgetId),
+            new FixedOverlayResolver(overlayWidgetId, gameType),
+            startGate,
             registry,
             frames,
             new FixedRandomizer(),
@@ -377,7 +405,19 @@ public sealed class LiveGameEngineTests
             clock,
             NullLogger<LiveGameEngine>.Instance
         );
-        return new(engine, db, gameService, bus, overlay, registry, clock, chat, frames, catalog);
+        return new(
+            engine,
+            db,
+            gameService,
+            bus,
+            overlay,
+            registry,
+            clock,
+            chat,
+            frames,
+            catalog,
+            startGate
+        );
     }
 
     private static Guid SeedConfig(
@@ -646,6 +686,7 @@ public sealed class LiveGameEngineTests
             h.Overlay,
             new LiveGameCatalog([new FakeGame()]),
             new FixedOverlayResolver(WidgetId),
+            h.StartGate,
             h.Registry,
             h.Frames,
             new FixedRandomizer(),
@@ -857,6 +898,7 @@ public sealed class LiveGameEngineTests
         services.AddSingleton<IWidgetEventNotifier>(h.Overlay);
         services.AddSingleton<ILiveGameCatalog>(new LiveGameCatalog([new ThrowingTickGame()]));
         services.AddSingleton<ILiveGameOverlayResolver>(new FixedOverlayResolver(WidgetId));
+        services.AddSingleton<ILiveGameStartGate>(h.StartGate);
         services.AddSingleton(h.Registry);
         services.AddSingleton(h.Frames);
         services.AddSingleton<IGameRandomizer>(new FixedRandomizer());
@@ -899,6 +941,59 @@ public sealed class LiveGameEngineTests
         h.Bus.Published.OfType<LiveGameCancelledEvent>()
             .Should()
             .ContainSingle(e => e.Reason == "runner_stuck");
+    }
+
+    private static string PinnedType(Harness h, int index) =>
+        (string)
+            AsPayload(
+                new WidgetSeedFrame(
+                    h.Overlay.Sent[index].EventType,
+                    h.Overlay.Sent[index].Data,
+                    DateTimeOffset.UtcNow
+                )
+            )["gameType"]!;
+
+    [Fact]
+    public async Task A_drop_round_pins_the_game_type_when_it_opens_and_the_next_round_reads_the_setting_again()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        string? setting = "seedlingdrop";
+        Harness h = Build(database, WidgetId, [new DropGame()], () => setting);
+        SeedConfig(h.Db, "drop_game");
+
+        (await h.Engine.StartAsync(Channel, new("drop_game", PlayerA))).IsSuccess.Should().BeTrue();
+        PinnedType(h, 0).Should().Be("seedlingdrop");
+
+        // The streamer switches the type in the middle of the round.
+        setting = "parachute";
+        await h.Engine.HandleChatInputAsync(Channel, PlayerA, "Alice", "!drop");
+
+        LiveGameSeedProvider provider = new("drop_game", h.Frames, h.Clock);
+        IReadOnlyList<WidgetSeedFrame> replay = await provider.SeedAsync(
+            Channel,
+            new Widget { BroadcasterId = Channel, Settings = [] },
+            CancellationToken.None
+        );
+        AsPayload(replay[0])["gameType"]
+            .Should()
+            .Be("seedlingdrop", "a late page replays the round with the type it opened with");
+
+        GameSession session = await h.Db.GameSessions.AsNoTracking().SingleAsync();
+        await h.Engine.CancelAsync(Channel, session.Id);
+        (await h.Engine.StartAsync(Channel, new("drop_game", PlayerA))).IsSuccess.Should().BeTrue();
+        PinnedType(h, h.Overlay.Sent.Count - 1).Should().Be("parachute");
+    }
+
+    [Fact]
+    public async Task A_drop_round_without_a_game_type_setting_opens_as_parachute()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        Harness h = Build(database, WidgetId, [new DropGame()], () => null);
+        SeedConfig(h.Db, "drop_game");
+
+        (await h.Engine.StartAsync(Channel, new("drop_game", PlayerA))).IsSuccess.Should().BeTrue();
+
+        PinnedType(h, 0).Should().Be("parachute");
     }
 
     private static LiveGameSeedProvider RaffleSeed(Harness h) => new("raffle", h.Frames, h.Clock);
@@ -1145,6 +1240,7 @@ public sealed class LiveGameEngineTests
             .Should()
             .Be(1, "a drop inside the restart cooldown opens nothing");
         DropFrames(h).Should().HaveCount(1);
+        h.Chat.SentMessages.Should().Equal("Next drop in 1 s.");
 
         h.Clock.Advance(TimeSpan.FromSeconds(1));
         await ChatAsync(h, PlayerB, "Bob", "!drop");
@@ -1156,6 +1252,83 @@ public sealed class LiveGameEngineTests
         second.Status.Should().Be(GameSessionStatus.Lobby);
         second.StartedByUserId.Should().Be(PlayerB);
         DropFrames(h).Select(d => d["player"]).Should().Equal("Alice", "Bob");
+    }
+
+    [Fact]
+    public async Task An_early_drop_is_answered_once_per_wait_with_the_seconds_left()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        Harness h = New(database, new DropGame());
+        SeedDropConfig(h.Db, configJson: """{"round_s":45,"restart_cooldown_s":20}""");
+        await ChatAsync(h, PlayerA, "Alice", "!drop");
+        h.Clock.Advance(TimeSpan.FromSeconds(45));
+        await h.Engine.AdvanceClockAsync(Channel);
+        h.Chat.SentMessages.Clear();
+
+        h.Clock.Advance(TimeSpan.FromSeconds(5));
+        await ChatAsync(h, PlayerB, "Bob", "!drop");
+        h.Clock.Advance(TimeSpan.FromSeconds(3));
+        await ChatAsync(h, PlayerC, "Cy", "!drop");
+
+        h.Chat.SentMessages.Should()
+            .Equal(["Next drop in 15 s."], "one reply per wait, not one per early drop");
+        (await h.Db.GameSessions.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_new_wait_after_the_next_round_is_answered_again()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        Harness h = New(database, new DropGame());
+        SeedDropConfig(h.Db, configJson: """{"round_s":45,"restart_cooldown_s":20}""");
+        await ChatAsync(h, PlayerA, "Alice", "!drop");
+        h.Clock.Advance(TimeSpan.FromSeconds(45));
+        await h.Engine.AdvanceClockAsync(Channel);
+        h.Clock.Advance(TimeSpan.FromSeconds(5));
+        await ChatAsync(h, PlayerB, "Bob", "!drop");
+        h.Clock.Advance(TimeSpan.FromSeconds(15));
+        await ChatAsync(h, PlayerB, "Bob", "!drop");
+        h.Clock.Advance(TimeSpan.FromSeconds(45));
+        await h.Engine.AdvanceClockAsync(Channel);
+        h.Chat.SentMessages.Clear();
+
+        h.Clock.Advance(TimeSpan.FromSeconds(2));
+        await ChatAsync(h, PlayerC, "Cy", "!drop");
+
+        h.Chat.SentMessages.Should().Equal("Next drop in 18 s.");
+    }
+
+    [Fact]
+    public async Task A_start_the_gate_refuses_opens_no_round_and_returns_the_gates_code()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        Harness h = New(database, new FakeGame());
+        SeedConfig(h.Db);
+        h.StartGate.Outcome = Result.Failure("not connected", "OVERLAY_NOT_CONNECTED");
+
+        Result<GameSessionDto> result = await h.Engine.StartAsync(
+            Channel,
+            new("fake_game", PlayerA)
+        );
+
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be("OVERLAY_NOT_CONNECTED");
+        (await h.Db.GameSessions.CountAsync()).Should().Be(0);
+        h.Registry.TryGet(Channel, out _).Should().BeFalse();
+        h.StartGate.Calls.Should().ContainSingle().Which.WidgetId.Should().Be(WidgetId);
+    }
+
+    [Fact]
+    public async Task A_chat_drop_the_gate_refuses_opens_no_round()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        Harness h = New(database, new DropGame());
+        SeedDropConfig(h.Db);
+        h.StartGate.Outcome = Result.Failure("off stream", "OVERLAY_NOT_ON_STREAM");
+
+        await ChatAsync(h, PlayerA, "Alice", "!drop");
+
+        (await h.Db.GameSessions.CountAsync()).Should().Be(0);
     }
 
     [Fact]

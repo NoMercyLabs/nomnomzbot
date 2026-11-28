@@ -1151,6 +1151,38 @@ public class ObsControlService : IObsControlService
         );
     }
 
+    public async Task<Result<ObsSourceStreamState>> IsSourceOnStreamAsync(
+        Guid broadcasterId,
+        string sourceName,
+        CancellationToken ct = default
+    )
+    {
+        Result<ObsResponse> active = await _transport.SendAsync(
+            broadcasterId,
+            Guid.CreateVersion7(),
+            new("GetSourceActive", new Dictionary<string, object?> { ["sourceName"] = sourceName }),
+            ct
+        );
+        Result status = ToStatus(active);
+        if (status.IsFailure)
+            return Result.Failure<ObsSourceStreamState>(status.ErrorMessage!, status.ErrorCode!);
+
+        if (GetBool(active.Value, "videoActive"))
+            return Result.Success(ObsSourceStreamState.OnStream);
+        if (!GetBool(active.Value, "videoShowing"))
+            return Result.Success(ObsSourceStreamState.SceneNotLive);
+
+        // Showing but not in program: only Studio Mode's preview does that.
+        Result<ObsStudioModeStatusDto> studio = await GetStudioModeEnabledAsync(broadcasterId, ct);
+        if (studio.IsFailure)
+            return Result.Failure<ObsSourceStreamState>(studio.ErrorMessage!, studio.ErrorCode!);
+        return Result.Success(
+            studio.Value.Enabled
+                ? ObsSourceStreamState.PreviewOnly
+                : ObsSourceStreamState.SceneNotLive
+        );
+    }
+
     public Task<Result> CreateSceneAsync(
         Guid broadcasterId,
         string sceneName,

@@ -24,4 +24,10 @@ public sealed record GameRoundOpenFrame
     public double? Target { get; init; }
 
     public double? Radius { get; init; }
+
+    /// <summary>
+    /// The drop game's type, pinned by the server when the round opened: <c>parachute</c> (PixelPlush) or
+    /// <c>seedlingdrop</c> (Coding Garden). A setting changed mid-round does not change it.
+    /// </summary>
+    public string? GameType { get; init; }
 }

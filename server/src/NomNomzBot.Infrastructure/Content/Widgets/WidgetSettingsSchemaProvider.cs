@@ -234,16 +234,37 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
             ],
             "drop_game" =>
             [
-                NumberField(d, "hideAfterMs", Behaviour, min: 0, step: 100),
                 SelectField(
                     d,
-                    "pack_id",
-                    Appearance,
-                    Opts(d, "pack_id", [.. FirstPartyDropPacks.Ids]),
+                    "gameType",
+                    Content,
+                    Opts(d, "gameType", "seedlingdrop", "parachute"),
                     help: true
                 ),
-                SelectField(d, "boardAnchor", Layout, AnchorOptions, help: true),
+                NumberField(d, "hideAfterMs", Behaviour, min: 0, step: 100),
                 Accent(d),
+                // Per-type settings: shown only for their own type, and kept when the type is switched away.
+                WhenGameType(
+                    SelectField(
+                        d,
+                        "seedlingdrop_pack_id",
+                        Appearance,
+                        Opts(d, "seedlingdrop_pack_id", [.. FirstPartyDropPacks.Ids]),
+                        help: true
+                    ),
+                    "seedlingdrop"
+                ),
+                // Legacy unprefixed key: it is the PixelPlush (parachute) pack, so saved settings keep working.
+                WhenGameType(
+                    SelectField(
+                        d,
+                        "pack_id",
+                        Appearance,
+                        Opts(d, "pack_id", [.. FirstPartyDropPacks.Ids]),
+                        help: true
+                    ),
+                    "parachute"
+                ),
             ],
             "raffle" => [NumberField(d, "hideAfterMs", Behaviour, min: 0, step: 100), Accent(d)],
             "event_ticker" =>
@@ -257,11 +278,10 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
             ],
             "chat_box" =>
             [
-                SelectField(d, "theme", Appearance, Opts(d, "theme", "dark", "transparent")),
                 Text(d, "fontFamily", Appearance, help: true),
-                NumberField(d, "fontSize", Appearance, min: 8, max: 48, step: 1),
+                NumberField(d, "fontSize", Appearance, min: 24, max: 48, step: 1),
                 ColorField(d, "background", Appearance, help: true),
-                NumberField(d, "backgroundOpacity", Appearance, min: 0, max: 1, step: 0.01),
+                NumberField(d, "backgroundOpacity", Appearance, min: 0.92, max: 1, step: 0.01),
                 Bool(d, "showTimestamps", Content),
                 NumberField(d, "maxMessages", Behaviour, min: 1),
                 NumberField(d, "fadeAfterMs", Behaviour, min: 0, step: 100),
@@ -534,6 +554,13 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
         LocalizedText group,
         bool help = false
     ) => new(key, LabelKey(d, key), Json, group, DefaultOf(d, key), help ? HelpKey(d, key) : null);
+
+    private static WidgetSettingsField WhenGameType(WidgetSettingsField field, string gameType) =>
+        field with
+        {
+            ShowWhenKey = "gameType",
+            ShowWhenValue = gameType,
+        };
 
     private static IReadOnlyList<WidgetSettingsFieldOption> Opts(
         FirstPartyWidgetDefinition d,

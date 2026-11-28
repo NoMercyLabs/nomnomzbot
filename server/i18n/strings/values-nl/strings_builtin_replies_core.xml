@@ -271,6 +271,7 @@
     <string name="builtin_reply_var_game_lobby">Hoe lang de ronde open blijft</string>
     <string name="builtin_reply_var_game_minbet">De kleinste inzet om mee te doen</string>
     <string name="builtin_reply_var_game_winners">De spelers die wonnen</string>
+    <string name="builtin_reply_var_game_wait">De seconden tot de volgende ronde</string>
     <string name="builtin_reply_livegame_opened_label">Ronde geopend</string>
     <string name="builtin_reply_livegame_opened_description">Een ronde zonder inzet is geopend.</string>
     <string name="builtin_reply_livegame_openedbet_label">Ronde met inzet geopend</string>
@@ -281,4 +282,6 @@
     <string name="builtin_reply_livegame_canceledfewplayers_description">Een ronde sloot met te weinig spelers en de inzetten zijn terugbetaald.</string>
     <string name="builtin_reply_livegame_canceled_label">Ronde afgeblazen</string>
     <string name="builtin_reply_livegame_canceled_description">Een ronde is om een andere reden afgeblazen en de inzetten zijn terugbetaald.</string>
+    <string name="builtin_reply_livegame_wait_label">Wachttijd volgende ronde</string>
+    <string name="builtin_reply_livegame_wait_description">Een kijker deed te vroeg mee, binnen de wachttijd voor een nieuwe ronde.</string>
 </resources>

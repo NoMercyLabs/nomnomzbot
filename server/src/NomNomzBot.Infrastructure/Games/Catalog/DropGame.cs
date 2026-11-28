@@ -27,6 +27,11 @@ public sealed class DropGame : ILiveGame
     private const double TrackLength = 100.0;
     private const double DefaultWinRadius = 10.0;
     private const double DefaultSpread = 50.0;
+    private const double MinSpread = 10.0;
+    private const string InputsKey = "dropInputs";
+    private const string GameTypeKey = "gameType";
+    private const string DefaultGameType = "parachute";
+    private static readonly string[] GameTypes = ["parachute", "seedlingdrop"];
 
     public string GameKey => "drop_game";
 
@@ -56,6 +61,7 @@ public sealed class DropGame : ILiveGame
                     ["kind"] = "round_open",
                     ["target"] = target,
                     ["radius"] = radius,
+                    ["gameType"] = PinnedGameType(state),
                     ["lobbySeconds"] = (int)
                         LiveGameTiming.LobbyWindow(Manifest, state.Config.Config).TotalSeconds,
                 }
@@ -86,7 +92,14 @@ public sealed class DropGame : ILiveGame
             Spread(state.Config),
             LuckBoost(state, input)
         );
-        double landed = path.LandingX;
+        // The bump simulation decides where this drop finally rests; the seeded landing is its starting point.
+        string inputs = AppendInput(state, seed, path);
+        IReadOnlyList<DropBumpResult> settled = DropBumpSimulation.Resolve(
+            DropBumpSimulation.RoundSeed(state.SessionId),
+            ParseInputs(inputs)
+        );
+        DropBumpResult result = settled[^1];
+        double landed = result.FinalTenths / 10.0;
         double distance = Math.Round(Math.Abs(landed - target), 1);
         string seedText = seed.ToString(CultureInfo.InvariantCulture);
         state.Data[dropKey] = landed;
@@ -103,6 +116,16 @@ public sealed class DropGame : ILiveGame
                     ["seed"] = seedText,
                     ["spawnX"] = path.SpawnX,
                     ["landingX"] = landed,
+                    ["rawLandingX"] = path.LandingX,
+                    ["bumped"] = result.Bumped,
+                    ["flightMs"] = DropBumpSimulation.TicksToMs(DropBumpSimulation.FallTicks),
+                    ["path"] = result
+                        .Path.Select(p => new Dictionary<string, object?>
+                        {
+                            ["t"] = p.TimeMs,
+                            ["x"] = p.XTenths / 10.0,
+                        })
+                        .ToList(),
                     ["player"] = input.Player.DisplayName,
                     ["landed"] = landed,
                     ["distance"] = distance,
@@ -191,14 +214,58 @@ public sealed class DropGame : ILiveGame
     /// </summary>
     private static double LuckBoost(LiveGameState state, LiveGameInput input) => 0.0;
 
-    /// <summary>Half width of the landing range in track units; the default is half the track.</summary>
+    /// <summary>
+    /// Half width of the landing range in track units; the default is half the track. A saved value below
+    /// <see cref="MinSpread"/> is raised to it, so a tiny setting cannot make every drop land on the target.
+    /// </summary>
     private static double Spread(GameConfigView config) =>
         config.Config is not null
         && config.Config.TryGetValue("spread", out object? raw)
         && double.TryParse(raw?.ToString(), CultureInfo.InvariantCulture, out double spread)
         && spread > 0
-            ? spread
+            ? Math.Max(spread, MinSpread)
             : DefaultSpread;
+
+    /// <summary>
+    /// The round's game type, read once by the engine when the round opened (<c>gameType</c> in the state bag) and
+    /// so fixed for the round; anything but a known type means PixelPlush (<c>parachute</c>).
+    /// </summary>
+    private static string PinnedGameType(LiveGameState state)
+    {
+        string? type = state.Data.TryGetValue(GameTypeKey, out object? raw)
+            ? Convert.ToString(raw, CultureInfo.InvariantCulture)
+            : null;
+        return type is not null && GameTypes.Contains(type, StringComparer.Ordinal)
+            ? type
+            : DefaultGameType;
+    }
+
+    /// <summary>Adds this drop to the round's ordered input list (<c>seed,spawn,landing;...</c>, tenths) and returns it.</summary>
+    private static string AppendInput(LiveGameState state, ulong seed, DropFlightPath path)
+    {
+        string previous = state.Data.TryGetValue(InputsKey, out object? raw)
+            ? Convert.ToString(raw, CultureInfo.InvariantCulture) ?? string.Empty
+            : string.Empty;
+        string entry = string.Create(
+            CultureInfo.InvariantCulture,
+            $"{seed},{(int)Math.Round(path.SpawnX * 10.0)},{(int)Math.Round(path.LandingX * 10.0)}"
+        );
+        string all = previous.Length == 0 ? entry : $"{previous};{entry}";
+        state.Data[InputsKey] = all;
+        return all;
+    }
+
+    private static List<DropBumpInput> ParseInputs(string inputs) =>
+        [
+            .. inputs
+                .Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Select(e => e.Split(','))
+                .Select(p => new DropBumpInput(
+                    ulong.Parse(p[0], CultureInfo.InvariantCulture),
+                    int.Parse(p[1], CultureInfo.InvariantCulture),
+                    int.Parse(p[2], CultureInfo.InvariantCulture)
+                )),
+        ];
 
     private static double WinRadius(GameConfigView config) =>
         config.Config is not null

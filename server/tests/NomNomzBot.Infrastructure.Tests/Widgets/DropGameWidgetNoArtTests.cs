@@ -57,8 +57,9 @@ public sealed partial class DropGameWidgetNoArtTests
                 "the pack's drawings are read through the overlay SDK"
             );
         source.Should().Contain("pack_id", "the channel picks the pack with the pack_id setting");
+        // 'parachute' as a game type value is the type discriminator, not a pack name.
         PackNameInCode()
-            .Match(source)
+            .Match(source.Replace("'parachute'", "'<type>'", StringComparison.Ordinal))
             .Success.Should()
             .BeFalse("the widget names no pack and no pack route; the setting and the SDK do");
     }

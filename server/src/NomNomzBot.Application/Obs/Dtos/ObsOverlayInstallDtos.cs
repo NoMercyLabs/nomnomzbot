@@ -56,6 +56,9 @@ public sealed record ObsOverlayInstallRequest(
     IReadOnlyList<ObsOverlayPlacement>? Placements = null
 );
 
+/// <summary>REST body for the Send to stream action: the source that must reach the program output.</summary>
+public sealed record ObsSendToStreamRequest(string SourceName);
+
 /// <summary>How one picked overlay ended up in OBS.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ObsOverlayInstallOutcome
@@ -82,5 +85,21 @@ public sealed record ObsOverlayInstallEntry(
 public sealed record ObsOverlayInstallResult(
     string? NestedSceneName,
     bool AddedToScene,
-    IReadOnlyList<ObsOverlayInstallEntry> Overlays
-);
+    IReadOnlyList<ObsOverlayInstallEntry> Overlays,
+    ObsSourceStreamState? StreamState = null,
+    string? Warning = null
+)
+{
+    public const string PreviewOnlyWarning =
+        "Added, but not on stream yet. Run the Studio Mode transition.";
+    public const string SceneNotLiveWarning =
+        "Added, but its scene is not live right now. Switch to that scene to show it on stream.";
+
+    public static string? WarningFor(ObsSourceStreamState? state) =>
+        state switch
+        {
+            ObsSourceStreamState.PreviewOnly => PreviewOnlyWarning,
+            ObsSourceStreamState.SceneNotLive => SceneNotLiveWarning,
+            _ => null,
+        };
+}

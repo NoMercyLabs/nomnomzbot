@@ -167,6 +167,8 @@ public sealed class OverlaySdkController : ControllerBase
           var MAIN_VAR = { sticker: "--nnz-accent", ink: "--nnz-accent", print: "--nnz-surface", classic: "--nnz-accent" };
           var MAIN_COLOR = { sticker: "#ff2d6f", ink: "#c8ff2e", print: "#d4ff3a", classic: "#9146ff" };
           var LEGACY_ACCENTS = ["#9146ff", "#f4b942"];
+          // The chat box once had its own theme setting; a bag that still holds it and has no overlayTheme keeps that look.
+          var LEGACY_THEMES = { dark: "classic", light: "sticker", transparent: "ink" };
           function isThemeOwnColor(color) {
             return !color || color === "reset" || LEGACY_ACCENTS.indexOf(color) >= 0
               || THEMES.some(function (t) { return MAIN_COLOR[t] === color; });
@@ -196,6 +198,14 @@ public sealed class OverlaySdkController : ControllerBase
             var vw = typeof window === "undefined" ? 0 : window.innerWidth, vh = typeof window === "undefined" ? 0 : window.innerHeight;
             if (!(w > 0 && h > 0 && vw > 0 && vh > 0)) {
               ["zoom", "--nnz-vw", "--nnz-vh"].forEach(function (v) { root.style.removeProperty(v); });
+              return;
+            }
+            // pageFit=false: a fixed overlay keeps its text size at any source size and pins its own content to
+            // its anchor, so the page never zooms. 1vw still reads as one percent of the window.
+            if (s.pageFit === false || s.pageFit === "false") {
+              root.style.removeProperty("zoom");
+              root.style.setProperty("--nnz-vw", Math.round(vw * 100) / 10000 + "px");
+              root.style.setProperty("--nnz-vh", Math.round(vh * 100) / 10000 + "px");
               return;
             }
             var zoom = Math.min(1, vw / w, vh / h);
@@ -248,7 +258,11 @@ public sealed class OverlaySdkController : ControllerBase
           function applyTheme(s) {
             var root = typeof document === "undefined" ? null : document.documentElement;
             if (!root || typeof root.setAttribute !== "function" || !root.style) return;
-            var wanted = params.get("theme") || s.overlayTheme;
+            // A saved bag carries both keys. The old chat box theme counts while overlayTheme is missing or still
+            // its untouched default (the first theme); a theme the streamer chose on purpose wins.
+            var legacy = typeof s.theme === "string" && Object.prototype.hasOwnProperty.call(LEGACY_THEMES, s.theme) ? LEGACY_THEMES[s.theme] : null;
+            var chosen = !s.overlayTheme || s.overlayTheme === THEMES[0] ? (legacy || s.overlayTheme) : s.overlayTheme;
+            var wanted = params.get("theme") || chosen;
             var theme = THEMES.indexOf(wanted) >= 0 ? wanted : THEMES[0];
             root.setAttribute("data-nnz-theme", theme);
             var color = typeof s.accentColor === "string" ? s.accentColor.trim().toLowerCase() : "";

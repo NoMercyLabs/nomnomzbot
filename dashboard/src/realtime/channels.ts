@@ -9,12 +9,15 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { toast } from 'vue-sonner';
+
 import { myChannelsQuery, type ChannelSummary } from '@/api/channels';
 import { commandsKey, type CommandListItem } from '@/api/commands';
 import { shieldKey } from '@/api/shield';
 import { streamHistoryKey, streamInfoKey, type StreamInfo } from '@/api/stream';
 
 import type { HubEventHandler } from './hubEvent';
+import { blockedStartText } from './liveGameWarning';
 import type {
   ChannelEventPayload,
   CommandExecutedPayload,
@@ -72,6 +75,15 @@ export const channelHandlers: [
 
       if (event.type === 'shield_mode_end') {
         queries.setQueryData<boolean>(shieldKey(channelId), false);
+      }
+
+      // The server throttles this (once per channel, game and reason per window), so every push is shown.
+      if (event.type === 'live-game.start-blocked') {
+        const text = blockedStartText(event.data);
+
+        if (text !== undefined) {
+          toast.warning(text);
+        }
       }
     },
   },

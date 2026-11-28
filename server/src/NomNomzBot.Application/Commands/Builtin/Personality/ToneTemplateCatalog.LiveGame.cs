@@ -125,6 +125,18 @@ public static partial class ToneTemplateCatalog
             hype: ["{game.name} WAS CANCELED! ANY BETS ARE REFUNDED. WE'LL BE BACK!"],
             chill: ["{game.name} was canceled. any bets are refunded."]
         );
+
+        Add(
+            catalog,
+            key,
+            BuiltinResponseSlots.LiveGame.Wait,
+            variables: ["game.name", "game.wait"],
+            informative: ["Next drop in {game.wait} s."],
+            friendly: ["Next drop in {game.wait} s, hang tight!"],
+            sassy: ["Next drop in {game.wait} s. Patience."],
+            hype: ["NEXT DROP IN {game.wait} S! GET READY!"],
+            chill: ["next drop in {game.wait} s."]
+        );
     }
 
     private static void AddLiveGameSamples(Dictionary<string, string> samples)
@@ -133,5 +145,6 @@ public static partial class ToneTemplateCatalog
         samples["game.lobby"] = "60";
         samples["game.minbet"] = "10";
         samples["game.winners"] = "3";
+        samples["game.wait"] = "15";
     }
 }

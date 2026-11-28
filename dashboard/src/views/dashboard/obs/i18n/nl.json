@@ -74,6 +74,12 @@
           "Failed": "Mislukt"
         }
       },
+      "streamWarning": {
+        "previewOnly": "Toegevoegd, maar nog niet in de stream. Voer de Studio Mode-overgang uit.",
+        "sceneNotLive": "Toegevoegd, maar de scène is nu niet live. Schakel naar die scène om het in de stream te tonen.",
+        "send": "Naar de stream sturen",
+        "sending": "Bezig met sturen…"
+      },
       "required": {
         "title": "Verplichte overlays",
         "description": "Voeg elk hiervan één keer toe aan OBS als browserbron. De bot heeft ze nodig voor meldingen en geluid.",

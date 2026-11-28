@@ -573,6 +573,8 @@ interface NnzGameRoundOpenFrame {
   lobbySeconds: number;
   target?: number | null;
   radius?: number | null;
+  /** The drop game's type, pinned by the server when the round opened: parachute (PixelPlush) or seedlingdrop (Coding Garden). A setting changed mid-round does not change it. */
+  gameType?: string | null;
 }
 
 /** A player bought in. The raffle adds the pot and the entrants so far. */
@@ -603,6 +605,14 @@ interface NnzGameDropFrame {
   spawnX: number;
   /** The picture the viewer dropped (!drop me, an emote or an emoji) in place of the pack's payload art; null drops the pack's own art. */
   image?: NnzGameDropImage | null;
+  /** The seeded landing before any bump, 0 to 100; LandingX is where the drop finally rests. */
+  rawLandingX?: number | null;
+  /** True when an earlier drop bumped this one away from its seeded landing. */
+  bumped?: boolean | null;
+  /** How long the fall lasts, in milliseconds; Path times are inside this. */
+  flightMs?: number | null;
+  /** The server-resolved path: spawn, the seeded landing when bumped, and the final rest. Times in ms. */
+  path?: NnzGameDropWaypoint[] | null;
 }
 
 /** The round resolved. Each game adds its own summary next to results: drop the target and radius, raffle the pot and the winner. */
@@ -867,6 +877,12 @@ interface NnzGameRosterEntry {
 interface NnzGameDropImage {
   src: string;
   round: boolean;
+}
+
+/** One point of a drop's path: milliseconds after it entered, and the track position 0 to 100. */
+interface NnzGameDropWaypoint {
+  t: number;
+  x: number;
 }
 
 /** One player's outcome in a GameResultsFrame. Each game fills the fields it has: drop sends landed, distance (both null when the player never dropped) and won, with no stake; raffle sends won. */

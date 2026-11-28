@@ -35,5 +35,8 @@ public static partial class BuiltinResponseSlots
 
         /// <summary>A round called off for any other reason, bets refunded; <c>{game.name}</c> is set.</summary>
         public const string Cancelled = "canceled";
+
+        /// <summary>A viewer joined too early, inside the restart wait; <c>{game.wait}</c> is the seconds left.</summary>
+        public const string Wait = "wait";
     }
 }

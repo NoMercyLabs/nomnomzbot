@@ -31,6 +31,7 @@ const WIDGET_ID = '0192a000-0000-7000-8000-00000000c0b0';
 const posts: Post[] = [];
 let held: string[] = [];
 let enabled = true;
+let streamState: string | null = null;
 
 vi.mock('@/api/client', () => ({
   client: {
@@ -46,6 +47,7 @@ vi.mock('@/api/client', () => ({
           data: {
             nestedSceneName: null,
             addedToScene: true,
+            streamState,
             overlays: (options?.body?.overlayKeys ?? []).map((key) => ({
               key,
               sourceName: 'Chat Box',
@@ -88,6 +90,7 @@ beforeEach(() => {
   posts.length = 0;
   held = ['obs:control'];
   enabled = true;
+  streamState = null;
   i18n.global.mergeLocaleMessage('en', en);
 });
 
@@ -134,6 +137,16 @@ describe('ObsAddToScene', () => {
     ]);
 
     expect(view.emitted('placed')).toHaveLength(1);
+  });
+
+  it('keeps the dialog open while the placed source is not on stream', async () => {
+    streamState = 'PreviewOnly';
+    const view = await show();
+
+    await view.find('[data-obs-add-submit]').trigger('click');
+    await flushPromises();
+
+    expect(view.emitted('placed')).toBeUndefined();
   });
 
   it('sends the name the person typed instead of the widget name', async () => {

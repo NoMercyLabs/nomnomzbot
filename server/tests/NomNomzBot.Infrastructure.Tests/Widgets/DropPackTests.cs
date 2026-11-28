@@ -258,20 +258,76 @@ public sealed class DropPackTests
             w.Key == "drop_game"
         );
         drop.DefaultSettings["pack_id"].Should().Be(FirstPartyDropPacks.DefaultId);
-        drop.DefaultSettings["boardAnchor"].Should().Be("top");
+        drop.DefaultSettings.Should().NotContainKey("boardAnchor", "the on-stream board is gone");
+        drop.DefaultSettings["gameType"]
+            .Should()
+            .Be(
+                "parachute",
+                "the existing widget is PixelPlush; a missing gameType means parachute"
+            );
 
         WidgetSettingsSchema schema = new WidgetSettingsSchemaProvider().GetByKey("drop_game")!;
         WidgetSettingsField pack = schema.Fields.Single(f => f.Key == "pack_id");
         pack.Type.Should().Be("select");
         pack.Default.Should().Be("parachute");
         pack.Options!.Select(o => o.Value).Should().Equal(FirstPartyDropPacks.Ids);
-        pack.Options!.Single().Label.Key.Should().Be("widget.drop_game.pack_id.option.parachute");
+        pack.Options!.Select(o => o.Label.Key)
+            .Should()
+            .Equal(
+                "widget.drop_game.pack_id.option.parachute",
+                "widget.drop_game.pack_id.option.seedlingdrop"
+            );
 
-        WidgetSettingsField board = schema.Fields.Single(f => f.Key == "boardAnchor");
-        board.Options!.Select(o => o.Value).Should().Equal(FirstPartyWidgetCatalogue.Anchors);
+        pack.ShowWhenKey.Should().Be("gameType");
+        pack.ShowWhenValue.Should().Be("parachute");
+
+        schema.Fields.Should().NotContain(f => f.Key == "boardAnchor");
         schema.Fields.Should().NotContain(f => f.Key == FirstPartyWidgetCatalogue.AnchorSettingKey);
+
+        WidgetSettingsField type = schema.Fields.Single(f => f.Key == "gameType");
+        type.Type.Should().Be("select");
+        type.Default.Should().Be("parachute");
+        type.Options!.Select(o => o.Value).Should().Equal("seedlingdrop", "parachute");
+        type.ShowWhenKey.Should().BeNull("the picker itself is always shown");
+
+        WidgetSettingsField garden = schema.Fields.Single(f => f.Key == "seedlingdrop_pack_id");
+        garden.ShowWhenKey.Should().Be("gameType");
+        garden.ShowWhenValue.Should().Be("seedlingdrop");
+
+        // Shared settings show for both types; both value sets are in the defaults, so a switch keeps all values.
+        schema
+            .Fields.Where(f => f.ShowWhenKey is null)
+            .Select(f => f.Key)
+            .Should()
+            .Contain(["gameType", "hideAfterMs", "accentColor"]);
+        drop.DefaultSettings.Keys.Should().Contain(["pack_id", "seedlingdrop_pack_id"]);
 
         WidgetSettingsSchema raffle = new WidgetSettingsSchemaProvider().GetByKey("raffle")!;
         raffle.Fields.Should().NotContain(f => f.Key == "pack_id" || f.Key == "boardAnchor");
+    }
+
+    [Fact]
+    public void The_coding_garden_pack_ships_its_own_art_with_no_carrier_and_is_the_seedlingdrop_default()
+    {
+        FirstPartyDropPacks.Ids.Should().Contain(FirstPartyDropPacks.SeedlingDropId);
+        FirstPartyDropPacks.Resolve("seedlingdrop").Should().Be("seedlingdrop");
+
+        byte[]? bytes = FirstPartyDropPacks.ReadFile(
+            "seedlingdrop",
+            FirstPartyDropPacks.ManifestFile
+        );
+        bytes.Should().NotBeNull();
+        JsonElement pack = JsonDocument.Parse(bytes!).RootElement;
+        pack.GetProperty("id").GetString().Should().Be("seedlingdrop");
+        pack.GetProperty("slots").GetProperty("carrier").ValueKind.Should().Be(JsonValueKind.Null);
+        pack.GetProperty("motion").GetProperty("sway").GetDouble().Should().Be(0);
+        foreach (string src in Sources(pack))
+            FirstPartyDropPacks.ReadFile("seedlingdrop", src).Should().NotBeNull(src);
+
+        FirstPartyWidgetCatalogue
+            .All.Single(w => w.Key == "drop_game")
+            .DefaultSettings["seedlingdrop_pack_id"]
+            .Should()
+            .Be("seedlingdrop", "a Coding Garden round never loads the PixelPlush pack");
     }
 }

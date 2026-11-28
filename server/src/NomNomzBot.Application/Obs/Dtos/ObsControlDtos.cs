@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json.Serialization;
+
 namespace NomNomzBot.Application.Obs.Dtos;
 
 /// <summary>Start/stop/toggle for OBS outputs (streaming, replay buffer, virtual cam).</summary>
@@ -124,6 +126,17 @@ public sealed record ObsFilterDto(string Name, string Kind, bool Enabled, int In
 /// <summary>Studio mode status (obs-websocket v5 <c>GetStudioModeEnabled</c>) — the same single-flag
 /// shape as <see cref="ObsVirtualCamStatusDto"/>.</summary>
 public sealed record ObsStudioModeStatusDto(bool Enabled);
+
+/// <summary>Whether a source reaches the stream. <see cref="PreviewOnly"/> is Studio Mode with the source in
+/// the preview scene and the transition not yet run; <see cref="SceneNotLive"/> is a source whose scene is simply
+/// not the live one.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum ObsSourceStreamState
+{
+    OnStream,
+    PreviewOnly,
+    SceneNotLive,
+}
 
 /// <summary>OBS performance stats (obs-websocket v5 <c>GetStats</c>) — CPU/memory load and the
 /// render-thread vs. output-thread frame counters, plus what OBS's own status bar adds from

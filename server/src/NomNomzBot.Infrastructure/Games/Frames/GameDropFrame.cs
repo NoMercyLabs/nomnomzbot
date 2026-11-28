@@ -47,4 +47,16 @@ public sealed record GameDropFrame
     /// null drops the pack's own art.
     /// </summary>
     public GameDropImage? Image { get; init; }
+
+    /// <summary>The seeded landing before any bump, 0 to 100; <see cref="LandingX"/> is where the drop finally rests.</summary>
+    public double? RawLandingX { get; init; }
+
+    /// <summary>True when an earlier drop bumped this one away from its seeded landing.</summary>
+    public bool? Bumped { get; init; }
+
+    /// <summary>How long the fall lasts, in milliseconds; <see cref="Path"/> times are inside this.</summary>
+    public int? FlightMs { get; init; }
+
+    /// <summary>The server-resolved path: spawn, the seeded landing when bumped, and the final rest. Times in ms.</summary>
+    public List<GameDropWaypoint>? Path { get; init; }
 }

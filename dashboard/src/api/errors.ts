@@ -511,6 +511,8 @@ export const apiOperations = {
   'obs input mute': 'obs',
   'obs input volume': 'obs',
   'obs install overlays': 'obs',
+  'obs overlay stream state': 'obs',
+  'obs send to stream': 'obs',
   'obs stats': 'obs',
   'obs virtual cam': 'obs',
   'obs output': 'obs',

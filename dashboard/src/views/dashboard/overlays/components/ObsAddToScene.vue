@@ -14,13 +14,19 @@
 import { computed, ref, watch } from 'vue';
 
 import { useChannelAccess } from '@/api/access';
-import { useObsConnectionStatus, useObsInstallOverlays, useObsScenes } from '@/api/obs';
+import {
+  useObsConnectionStatus,
+  useObsInstallOverlays,
+  useObsScenes,
+  type ObsSourceStreamState,
+} from '@/api/obs';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import OptionSelect from '@/components/layout/OptionSelect.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import ObsStreamWarning from '@/views/dashboard/obs/components/ObsStreamWarning.vue';
 import { toastObsError } from '@/views/dashboard/obs/obsToast';
 
 const props = defineProps<{
@@ -49,6 +55,8 @@ const install = useObsInstallOverlays(channelId);
 const scene = ref<string>('');
 const sourceName = ref<string>(props.name);
 const outcome = ref<string | null>(null);
+const placedSource = ref<string | null>(null);
+const streamState = ref<ObsSourceStreamState | null>(null);
 
 const choices = computed(() =>
   (scenes.data.value ?? []).map((item) => ({
@@ -84,7 +92,16 @@ function place(): void {
 
       outcome.value = entry?.error ?? null;
 
-      if (!entry?.error) {
+      placedSource.value = entry?.error
+        ? null
+        : (entry?.sourceName ?? null);
+
+      streamState.value = done.streamState ?? null;
+
+      // A source that is not on stream keeps the dialog open, so its warning and Send to stream stay visible.
+      const offStream = streamState.value === 'PreviewOnly' || streamState.value === 'SceneNotLive';
+
+      if (!entry?.error && !offStream) {
         emit('placed');
       }
     },
@@ -109,6 +126,7 @@ function place(): void {
       <Input v-model="sourceName" data-obs-add-name :placeholder="name" />
     </Field>
     <InlineNotice v-if="outcome" tone="error" compact>{{ outcome }}</InlineNotice>
+    <ObsStreamWarning v-if="placedSource" :source-name="placedSource" :state="streamState" />
     <Button
       class="justify-self-end"
       data-obs-add-submit

@@ -134,5 +134,17 @@ public static partial class ToneTemplateCatalog
             hype: ["{game.name} IS GEANNULEERD! INZETTEN WORDEN TERUGGEGEVEN. WE KOMEN TERUG!"],
             chill: ["{game.name} is geannuleerd. inzetten worden teruggegeven."]
         );
+
+        Translate(
+            catalog,
+            Dutch,
+            key,
+            BuiltinResponseSlots.LiveGame.Wait,
+            informative: ["Volgende drop over {game.wait} s."],
+            friendly: ["Volgende drop over {game.wait} s, even geduld!"],
+            sassy: ["Volgende drop over {game.wait} s. Geduld."],
+            hype: ["VOLGENDE DROP OVER {game.wait} S! MAAK JE KLAAR!"],
+            chill: ["volgende drop over {game.wait} s."]
+        );
     }
 }

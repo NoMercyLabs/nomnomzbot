@@ -5192,8 +5192,15 @@
     <string name="widget_drop_game_pack_id_label">Themapakket</string>
     <string name="widget_drop_game_pack_id_help">De tekeningen van het spel: wat er valt, waar het landt en wat daar groeit.</string>
     <string name="widget_drop_game_pack_id_option_parachute">Parachute</string>
-    <string name="widget_drop_game_boardAnchor_label">Plek van het scorebord</string>
-    <string name="widget_drop_game_boardAnchor_help">Waar het scorebord staat als een ronde uitslagen heeft. Houd het weg van je chat.</string>
+    <string name="widget_drop_game_pack_id_option_seedlingdrop">Coding Garden</string>
+    <string name="widget_drop_game_gameType_label">Speltype</string>
+    <string name="widget_drop_game_gameType_help">Coding Garden laat zaadjes vallen die uitgroeien tot zaailingen. PixelPlush laat parachutes vallen. Een wijziging tijdens een ronde geldt pas na die ronde, en elk type houdt zijn eigen instellingen.</string>
+    <string name="widget_drop_game_gameType_option_seedlingdrop">Coding Garden</string>
+    <string name="widget_drop_game_gameType_option_parachute">PixelPlush</string>
+    <string name="widget_drop_game_seedlingdrop_pack_id_label">Coding Garden-thema</string>
+    <string name="widget_drop_game_seedlingdrop_pack_id_help">De tekeningen van het Coding Garden-spel: wat er valt, waar het landt en wat daar groeit.</string>
+    <string name="widget_drop_game_seedlingdrop_pack_id_option_parachute">Parachute</string>
+    <string name="widget_drop_game_seedlingdrop_pack_id_option_seedlingdrop">Coding Garden</string>
     <string name="widget_raffle_hideAfterMs_label">Verbergen na (ms)</string>
     <string name="widget_raffle_accentColor_label">Accentkleur</string>
     <string name="widget_lucky_feather_idleText_label">Tekst als niemand hem heeft</string>

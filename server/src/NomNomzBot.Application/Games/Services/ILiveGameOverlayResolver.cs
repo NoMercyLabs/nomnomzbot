@@ -23,4 +23,14 @@ public interface ILiveGameOverlayResolver
         string overlayWidgetKey,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// One saved setting of the resolved widget as text (null when absent). The engine reads a round's game type
+    /// through it once, when the round opens. A resolver that cannot read settings answers null.
+    /// </summary>
+    Task<string?> ReadSettingAsync(
+        Guid widgetId,
+        string settingKey,
+        CancellationToken ct = default
+    ) => Task.FromResult<string?>(null);
 }

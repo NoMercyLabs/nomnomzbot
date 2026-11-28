@@ -54,6 +54,25 @@ public sealed class LiveGameSessionRegistry
 {
     private readonly ConcurrentDictionary<Guid, LiveGameSessionRuntime> _active = new();
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _startGates = new();
+    private readonly ConcurrentDictionary<Guid, DateTime> _announcedWaits = new();
+
+    /// <summary>
+    /// True the first time it is called for one wait (identified by when the last round ended); false for every
+    /// later call in that same wait, so an early join word is answered once per wait.
+    /// </summary>
+    public bool TryMarkWaitAnnounced(Guid broadcasterId, DateTime waitStartedAt)
+    {
+        lock (_announcedWaits)
+        {
+            if (
+                _announcedWaits.TryGetValue(broadcasterId, out DateTime marked)
+                && marked == waitStartedAt
+            )
+                return false;
+            _announcedWaits[broadcasterId] = waitStartedAt;
+            return true;
+        }
+    }
 
     /// <summary>
     /// The channel's start lock: two join keywords that arrive at once must open one round, not two.

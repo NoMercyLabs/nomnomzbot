@@ -25,7 +25,7 @@ Per drop, in `DropGame.OnInputAsync`:
 
 1. Draw a 64-bit `seed` from the CSPRNG (`IGameRandomizer`, new member `NextUInt64`). Production stays CSPRNG; tests use a fixed fake, so the same input gives the same seed.
 2. Run a seeded generator (splitmix64 to seed xoshiro256**, integer math only) over the seed to get: spawn x, sway phases, wind gusts, and the landing offset `u` in [-1, 1].
-3. Apply luck (section 6) to `u`, then `landingX = target + u * spread`. Score = `100 * (1 - |landingX - target| / halfWidth)` clamped to 0..100 (S-DROP-SCORING).
+3. Apply luck (section 6) to `u`, then `landingX = reflect(target + u * spread)`: a landing past 0 or 100 is folded back off the edge, never clamped (clamping piled landings on the edge). A `spread` setting below 10 is raised to 10. Score = `100 * (1 - |landingX - target| / halfWidth)` clamped to 0..100 (S-DROP-SCORING). The spawn is kept at least 20 track units sideways from the landing (section 11).
 4. Send one frame `{kind:"drop", dropId, seed, spawnX, landingX, score, hit, startedAt, flightMs, user, image, boosted}` to the overlay.
 
 The client builds its path from `seed` (cosmetic sway and wind only) and is forced through `spawnX` at t=0 and `landingX` at t=flightMs: path(t) = lerp(spawnX, landingX, ease(t)) + sway(seed, t) * envelope(t), with envelope(0) = envelope(1) = 0. A float difference between C# and TypeScript can only change the sway, never the landing. The client never reports a result back. Chat and payout use the server number.
@@ -128,7 +128,7 @@ The boost is channel data, never a number or a key in code. No channel gets a lu
 ## 7. State after an overlay reload (seed provider)
 
 The overlay keeps no authority. On connect (and on every reconnect) it calls hub method `GetDropState`. The server answers from the live session snapshot (`GameSession.StateJson`, `live-games.md` D9):
-`{serverNow, packId, target, rules, flying:[{dropId, seed, spawnX, landingX, startedAt, flightMs, user, image, boosted}], landed:[{dropId, user, image, landingX, score}], leaderboard:[...]}`.
+`{serverNow, packId, target, rules, flying:[{dropId, seed, spawnX, landingX, startedAt, flightMs, user, image, boosted}], landed:[{dropId, user, image, landingX, score}]}`. There is no on-stream leaderboard (section 11); scores live in section 10.
 The client sets its clock offset from `serverNow`, recomputes each flying path from its `seed` at `t = serverNow - startedAt` (so the animation resumes mid-air at the right place), and redraws `landed`. Landed items persist for `landed_ttl_s` (default 90, PixelPlush refresh timer) or until `!cleardrop`. The seed is the state: nothing else has to be stored in the browser.
 
 ## 8. Settings mapped from PixelPlush
@@ -171,9 +171,56 @@ All of these live in one dashboard settings form built from the generic settings
 - Chat score commands: `!droptop`, `!drophigh` / `!dropbest`, `!droplow` / `!dropworst`, `!droprecent` (24 h). Cooldown 2 s.
 - Mod commands from PixelPlush (`!queuedrop`, `!startdrop`, `!resetdrop`, `!cleardrop`) and every PixelPlush setting in section 8 land in S-DROP-CONFIG.
 
+## 11. Game types, no on-stream board, spread of the drops (Step 2 of the overlay fix, 2026-11-27)
+
+**Owner words (Stoney):** "the landing does not feel random, they all seem to land straight down"; remove the on-stream Drop leaderboard; one Drop Game widget with two types, Coding Garden and PixelPlush.
+
+**Leaderboard removed.** The overlay draws no board, no board title ("Nailed it.", "Nobody hit it.", "Called off.") and no `boardAnchor`. A saved `boardAnchor` value is never read; it stays in the stored settings and does nothing. Kept: permanent scores (section 10), the public scoreboard page and API, the score chat commands, `announce_enabled`.
+
+**Game type.** The widget setting `gameType` is `seedlingdrop` (Coding Garden) or `parachute` (PixelPlush). A missing value means `parachute`: the widget that exists today is PixelPlush. Widget ids do not change. The server logic, the frames and the scoring are the same for both types; only the overlay drawing and the type settings differ.
+
+| Key | Shown for | Meaning | Default |
+| --- | --- | --- | --- |
+| `gameType` | both | the type picker | `parachute` |
+| `hideAfterMs` | both | how long the finished round stays on screen | 12000 |
+| `accentColor` | both | accent colour | channel colour |
+| `pack_id` | PixelPlush | the PixelPlush theme pack. Legacy unprefixed key, kept so saved settings keep working | `parachute` |
+| `seedlingdrop_pack_id` | Coding Garden | the Coding Garden theme pack | `seedlingdrop` (a Coding Garden round never loads a parachute pack) |
+
+Rules: one settings dictionary. Shared keys plus type-prefixed keys (new per-type keys are named `<gameType>_<name>`). The form shows the shared keys and the chosen type's keys (`showWhenKey` / `showWhenValue` on a schema field). A field that is hidden keeps its saved value, so a switch to the other type and back loses nothing. The overlay pins the type when a round opens; a switch made during a round applies when that round has ended. Each type has its own theme (the `data-game-type` attribute on the widget root selects it). Open item: the server does not read widget settings, so the pin lives in the overlay for now; a server-side pin needs the type in the `round_open` frame (follow-up with Step 4).
+
+**Why drops looked straight down (found with tests).** Frames reach the overlay intact: `LiveGameSeedProvider` replays the stored `round_open` and newest drop payloads unchanged (a reloaded page only gets those two frames, so it shows only the newest drop). The causes were in the numbers: spawn and landing were independent, so many drops travelled under 20 track units sideways (a slant that reads as vertical over a long fall); a landing past an edge was clamped, so with a target near an edge a large share of landings sat exactly on 0 or 100; a saved `spread` of 1 puts every landing on the target. Fix in `DropFlight.Compute` and `DropGame.Spread`: when the spawn is closer than `MinTravel` (20) to the landing, draw 3 of the seeded stream redraws it uniformly from `[0, landing - 20]` and `[landing + 20, 100]` (no spike of drops at exactly the minimum travel); the overlay falls back to a fixed 25 unit offset if a frame has no usable `spawnX`; landings reflect off the edges; `spread` has a floor of 10. Same seed still gives the same path. Both game types share the rule.
+
+**Server-side bump simulation (built in Step 4a, 2026-11-28).** `DropBumpSimulation` (`Infrastructure/Games/Catalog/`) is a pure function. The network read of github.com/CodingGarden/SeedlingDrop was not part of this pass; the rules are the ones in this section, kept in named constants, and any rule read later from the original only changes the constants or one branch.
+- Contract (no TypeScript port is built: the server frame carries the resolved result, so the overlay never re-simulates; the contract binds the C# only): integer maths only. Positions are tenths of a track unit (0..1000). Time is 60 Hz ticks: a drop falls `FallTicks` = 180 (3000 ms), a bumped drop reaches its seeded landing at `BumpTick` = 135 (2250 ms). Milliseconds are `ticks * 1000 / 60`, truncated. `SizeTenths` = 60 (6 units), `MaxBumps` = 8.
+- Input: the round's drops in arrival order (`seed`, `spawn`, seeded `landing` from `DropFlight`, luck boost already applied). The game has no clock, so the arrival order is the arrival (one drop per `ArrivalGapTicks` = 60); no time-based collision exists.
+- Rule: a drop landing within `SizeTenths` of a drop that already rests is pushed to `rest +- SizeTenths`, away from it (an exact tie goes right when bit 0 of `seed XOR roundSeed` is 1, else left), reflected off the edges (period 2000, integer), and checked again, at most `MaxBumps` times. If it still overlaps, it rests at the free spot nearest its seeded landing (scan outward in steps of one tenth, the lower x first at each distance; free = at least `SizeTenths` from every resting drop). The first drop is never moved. The same drops in another order can rest elsewhere.
+- Round seed: the session id as 32 hex digits (no dashes), first 16 and last 16 as two 64-bit big-endian numbers, XOR-ed (`DropBumpSimulation.RoundSeed`).
+- Score: `DropGame` runs the simulation over all drops of the round on each drop and takes the LAST result. The FINAL position is `landingX`, `landed`, the stored `drop:<user>` value, the distance and the score. This replaces the old statement that the bump never changes `landingX`. The seeded landing stays in the frame as `rawLandingX`. The round's inputs are kept in the state bag key `dropInputs` (`seed,spawn,landing;...` in tenths).
+- Frame fields (all additive, the old overlay ignores them): `rawLandingX`, `bumped`, `flightMs` (3000), `path` = `[{t, x}]` (2 waypoints, 3 when bumped: spawn at t 0, seeded landing at 2250, final at 3000; x in track units).
+- Tests: `DropBumpSimulationTests` pins hand-worked vectors (round seed 0, landings 500/500/530 give 500/440/560; tie direction; edge reflection 20/20 gives 20/80; path waypoints; round seed hashing) plus property tests (inside 0..1000, deterministic, order dependence, no overlap with room to spare). `DropGameTests` covers the bumped frame and the score from the final position.
+
+**Coding Garden renderer (built in Step 4b, 2026-11-28).** The original `client/app.js` (CodingGarden/SeedlingDrop, branch `master`) was read. The overlay does NOT re-simulate bumps: the server frame carries the resolved `path`, so the TypeScript port of `DropBumpSimulation` and its golden file are dropped from the plan (nothing in the page needs them). The `seedlingdrop` type is the same `drop_game.vue` with its own pack (`DropPacks/seedlingdrop/`, default of `seedlingdrop_pack_id`; no carrier, no sway) and follows `path` at a steady fall (`flightMs`).
+
+| Original rule | Where |
+|---|---|
+| Drop = seed image, or emoji / `me` avatar / emote picture (via image proxy) | per-drop frame `image`; seed art otherwise |
+| Random x spawn, y -200, velocity y 2..7, x +-10, no gravity | server `spawnX` + `path`; steady linear fall over `flightMs` |
+| Side-edge bounce (velocity.x flips) | server `DropBumpSimulation` edge reflection, in `landingX`/`path` |
+| Drop-vs-drop AABB bump (swap x velocity) | server bump (rest +- 6 units); shown by the waypoint at 2250 ms |
+| Landing on the page bottom; target is the page middle, score by distance, 0 outside | server score from the final `landingX`; target marker (grass) at `target` |
+| Seedling grows after landing, height score x 1.5 px, name font score/100 x 2.5 rem | pack `growWithScore`, `growMs` 1500; name `max(24, score x 0.4)` px |
+| Names outlined | pack label tag `outline` |
+| Leader board, high-score server, per-user lock, 90 s removal | skipped: board is removed by decision; scores/locks are server-side; `hideAfterMs` hides the round |
+
+Six rules: names are at least 24 px, no text under 18 px, outline contrast >= 4.5:1 and no board DOM are asserted by `dashboard/scripts/drop-render-check.mjs` (4 themes, plus the PixelPlush type and a mid-round switch).
+
+**Server-side game type pin (built in Step 4a).** `LiveGameEngine.StartAsync` reads the drop widget's `gameType` setting once, through `ILiveGameOverlayResolver.ReadSettingAsync`, into the round state bag (`gameType`) before the game opens. `DropGame` puts it in the `round_open` frame (`gameType`; `parachute` when missing or not one of `parachute` / `seedlingdrop`). A settings change during the round does not touch the bag, so the round, the late-page replay in `LiveGameSeedProvider` (it replays the stored open frame) and every drop keep the type; the next round reads the setting again. `drop_game.vue` prefers the frame's `gameType` over its local pin. Renderers for both types are Step 4b/4c.
+**PixelPlush settings from minified code.** The PixelPlush rules were read from minified code. A rule or setting that cannot be read with confidence is skipped, with the reason recorded next to it in the slice that skips it; nothing is guessed.
+
 ## 9. Testing rules for the slices
 
-- Seed: same seed and rules give the same `landingX` in C# (unit) and in the overlay's TypeScript (E2E, BigInt integer path), and the client path ends within 0.5 stage units of `landingX`.
+- Seed: same seed and rules give the same `landingX` in C# (unit). No TypeScript port exists (the frame carries the resolved `landingX` and `path`); the render check asserts the drawn path ends at `landingX`.
 - Luck: with boost 0.25, over 10,000 seeded drops the mean distance of a holder is lower than a non-holder by the expected factor; boost 0 gives identical results to no holder.
 - Pack swap: an E2E swaps `parachute` to `eagle-nest` with a drop in flight; the flight completes in the old pack, the next drop uses the new one, no reload happens.
 - Reload: an E2E reloads the overlay mid-flight and the drop resumes at the computed position.

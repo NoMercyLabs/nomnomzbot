@@ -26,6 +26,7 @@ import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
 import { toastObsError } from '../obsToast';
+import ObsStreamWarning from './ObsStreamWarning.vue';
 
 const props = defineProps<{
   scenes: readonly ObsScene[] | undefined;
@@ -42,6 +43,13 @@ const ticked = ref<string[]>([]);
 const sceneOf = ref<Record<string, string>>({});
 const nameOf = ref<Record<string, string>>({});
 const result = ref<ObsOverlayInstallResult | null>(null);
+
+// The nested scene of the older call shape, else the first placed source: one Studio Mode transition sends the
+// whole preview, so one warning covers every placed overlay.
+const warnedSource = computed<string | null>(() =>
+  result.value?.nestedSceneName ??
+  result.value?.overlays.find((entry) => entry.outcome !== 'Failed')?.sourceName ??
+  null);
 
 const choices = computed(() =>
   (props.scenes ?? []).map((item) => ({
@@ -151,6 +159,11 @@ function submit(): void {
           <InlineNotice v-if="entry.error" tone="error" compact>{{ entry.error }}</InlineNotice>
         </li>
       </ul>
+      <ObsStreamWarning
+        v-if="warnedSource"
+        :source-name="warnedSource"
+        :state="result.streamState"
+      />
     </template>
     <template v-else>
       <Field>

@@ -386,6 +386,30 @@ public sealed class DropGameTests
     }
 
     [Fact]
+    public async Task A_tiny_saved_spread_is_floored_so_landings_never_cluster_at_the_target()
+    {
+        DropGame game = new();
+        Dictionary<string, object?> data = [];
+        LiveGameParticipant alice = Player(PlayerA, "Alice", 40);
+        SeedRandom random = new(0.50, 0UL);
+        Dictionary<string, object?> config = new() { ["spread"] = 0.5 };
+
+        await game.OnStartAsync(
+            State(random, [alice], data, config: config),
+            CancellationToken.None
+        );
+        LiveGameTransition drop = await game.OnInputAsync(
+            State(random, [alice], data, config: config),
+            Input(alice),
+            CancellationToken.None
+        );
+
+        // The floor is 10 (the same landing as a saved spread of 10), not 50.3.
+        Dictionary<string, object?> frame = (Dictionary<string, object?>)drop.OverlayPayload!;
+        frame["landingX"].Should().Be(55.7);
+    }
+
+    [Fact]
     public async Task The_results_row_carries_the_score_and_null_for_a_player_who_never_dropped()
     {
         DropGame game = new();
@@ -480,5 +504,69 @@ public sealed class DropGameTests
         (await Task.FromResult(db.GameConfigs.Count(g => g.BroadcasterId == Channel)))
             .Should()
             .Be(6, "the four instant games plus the two live games (drop_game, raffle)");
+    }
+
+    [Fact]
+    public async Task The_round_open_frame_carries_the_game_type_the_engine_pinned_and_defaults_to_parachute()
+    {
+        DropGame game = new();
+        foreach (
+            (object? pinned, string expected) in new (object?, string)[]
+            {
+                (null, "parachute"),
+                ("seedlingdrop", "seedlingdrop"),
+                ("parachute", "parachute"),
+                ("nonsense", "parachute"),
+                (42, "parachute"),
+            }
+        )
+        {
+            Dictionary<string, object?> data = [];
+            if (pinned is not null)
+                data["gameType"] = pinned;
+            LiveGameTransition open = await game.OnStartAsync(
+                State(new SeedRandom(0.5, 1UL), [], data),
+                CancellationToken.None
+            );
+
+            ((Dictionary<string, object?>)open.OverlayPayload!)["gameType"].Should().Be(expected);
+        }
+    }
+
+    [Fact]
+    public async Task A_second_drop_on_the_same_spot_is_bumped_and_the_score_follows_the_final_position()
+    {
+        DropGame game = new();
+        Dictionary<string, object?> data = [];
+        LiveGameParticipant alice = Player(PlayerA, "Alice", 40);
+        LiveGameParticipant bob = Player(PlayerB, "Bob", 20);
+        ulong seed = SeedLandingAt(50.0, 55.0);
+        SeedRandom random = new(0.50, seed);
+        List<LiveGameParticipant> players = [alice, bob];
+
+        await game.OnStartAsync(State(random, players, data), CancellationToken.None);
+        LiveGameTransition first = await game.OnInputAsync(
+            State(random, players, data),
+            Input(alice),
+            CancellationToken.None
+        );
+        LiveGameTransition second = await game.OnInputAsync(
+            State(random, players, data),
+            Input(bob),
+            CancellationToken.None
+        );
+
+        Dictionary<string, object?> a = (Dictionary<string, object?>)first.OverlayPayload!;
+        Dictionary<string, object?> b = (Dictionary<string, object?>)second.OverlayPayload!;
+        a["bumped"].Should().Be(false);
+        a["landingX"].Should().Be(55.0);
+        b["rawLandingX"].Should().Be(55.0, "the seeded landing is where the bump starts");
+        b["bumped"].Should().Be(true);
+        ((double)b["landingX"]!).Should().NotBe(55.0);
+        Math.Abs((double)b["landingX"]! - 55.0).Should().BeGreaterThanOrEqualTo(6.0);
+        b["distance"].Should().Be(Math.Round(Math.Abs((double)b["landingX"]! - 50.0), 1));
+        data[$"drop:{PlayerB}"].Should().Be(b["landingX"], "the state keeps the final position");
+        ((List<Dictionary<string, object?>>)b["path"]!).Should().HaveCount(3);
+        b["flightMs"].Should().Be(3000);
     }
 }

@@ -41,4 +41,12 @@ public interface ILiveGameAnnouncer
         string reason,
         CancellationToken ct = default
     );
+
+    /// <summary>Chat line for a join that came inside the restart wait: seconds until the next round.</summary>
+    Task AnnounceWaitAsync(
+        Guid broadcasterId,
+        LiveGameManifest manifest,
+        int seconds,
+        CancellationToken ct = default
+    );
 }

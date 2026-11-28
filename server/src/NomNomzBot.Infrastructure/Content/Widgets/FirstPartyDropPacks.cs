@@ -21,6 +21,9 @@ namespace NomNomzBot.Infrastructure.Content.Widgets;
 public static class FirstPartyDropPacks
 {
     public const string DefaultId = "parachute";
+
+    /// <summary>The Coding Garden type's own pack, the default of the <c>seedlingdrop_pack_id</c> setting.</summary>
+    public const string SeedlingDropId = "seedlingdrop";
     public const string ManifestFile = "pack.json";
 
     private const string Prefix = "NomNomzBot.Infrastructure.Content.Widgets.DropPacks/";

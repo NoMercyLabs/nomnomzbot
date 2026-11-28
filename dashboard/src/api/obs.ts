@@ -218,6 +218,70 @@ export function useObsInstallOverlays(channelId: MaybeRefOrGetter<string | null>
   });
 }
 
+export type ObsSourceStreamState = components['schemas']['ObsSourceStreamState'];
+
+export const obsStreamStateKey = (
+  channelId: string | null,
+  sourceName: string | null,
+): KeyParts => ['channels', channelId, 'obs', 'stream-state', sourceName];
+
+// Whether one overlay source reaches the stream. Read on window focus and after a Send to stream, never on a timer.
+export function useObsOverlayStreamState(
+  channelId: MaybeRefOrGetter<string | null>,
+  sourceName: MaybeRefOrGetter<string | null>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+): UseQueryReturnType<ObsSourceStreamState | null, Error> {
+  return useQuery({
+    queryKey: computed(() => obsStreamStateKey(toValue(channelId), toValue(sourceName))),
+    queryFn: async (): Promise<ObsSourceStreamState | null> => {
+      const { data, error, response } = await client.GET(
+        '/api/v{version}/channels/{channelId}/obs/overlays/stream-state',
+        {
+          params: {
+            path: { version, channelId: toValue(channelId) as string },
+            query: { sourceName: toValue(sourceName) as string },
+          },
+        },
+      );
+
+      if (error !== undefined)
+        throw failed('obs overlay stream state', response.status, error);
+
+      return data?.data ?? null;
+    },
+    enabled: computed(
+      () => toValue(channelId) !== null && !!toValue(sourceName) && toValue(enabled),
+    ),
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
+}
+
+// The Send to stream button: runs the Studio Mode transition on the person's say-so and answers whether the source is
+// on stream now. The bot never does this by itself.
+export function useObsSendToStream(channelId: MaybeRefOrGetter<string | null>) {
+  const queries = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (sourceName: string): Promise<ObsSourceStreamState> => {
+      const { data, error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/obs/overlays/send-to-stream',
+        {
+          params: { path: { version, channelId: toValue(channelId) as string } },
+          body: { sourceName },
+        },
+      );
+
+      if (error !== undefined || !data?.data)
+        throw failed('obs send to stream', response.status, error);
+
+      return data.data;
+    },
+    onSettled: () =>
+      queries.invalidateQueries({ queryKey: ['channels', toValue(channelId), 'obs'] }),
+  });
+}
+
 export type ObsTransition = components['schemas']['ObsTransition'];
 export type ObsInput = components['schemas']['ObsInput'];
 

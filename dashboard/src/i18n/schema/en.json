@@ -485,6 +485,10 @@
         "settled": {
           "description": "A round ended and the winners were paid.",
           "label": "Round paid out"
+        },
+        "wait": {
+          "description": "A viewer joined too early, inside the restart wait.",
+          "label": "Next round wait"
         }
       },
       "lurk": {
@@ -1254,6 +1258,7 @@
         "game_minbet": "The smallest bet to join",
         "game_name": "The game's chat command",
         "game_payout": "The amount won",
+        "game_wait": "The seconds left until the next round",
         "game_winners": "The players who won",
         "leaderboard_count": "How many entries are listed",
         "leaderboard_list": "The top entries",
@@ -3001,13 +3006,6 @@
       },
       "showTimestamps": {
         "label": "Show timestamps"
-      },
-      "theme": {
-        "label": "Message style",
-        "option": {
-          "dark": "Card",
-          "transparent": "Text only"
-        }
       }
     },
     "countdown_timer": {
@@ -3062,9 +3060,13 @@
       "accentColor": {
         "label": "Accent color"
       },
-      "boardAnchor": {
-        "help": "Where the scoreboard shows when a round has results. Keep it clear of your chat.",
-        "label": "Scoreboard position"
+      "gameType": {
+        "help": "Coding Garden drops seeds that grow into seedlings. PixelPlush drops parachutes. A change during a round applies after that round, and each type keeps its own settings.",
+        "label": "Game type",
+        "option": {
+          "parachute": "PixelPlush",
+          "seedlingdrop": "Coding Garden"
+        }
       },
       "hideAfterMs": {
         "label": "Hide after (ms)"
@@ -3073,7 +3075,16 @@
         "help": "The art of the game: what falls, where it lands and what grows there.",
         "label": "Theme pack",
         "option": {
-          "parachute": "Parachute"
+          "parachute": "Parachute",
+          "seedlingdrop": "Coding Garden"
+        }
+      },
+      "seedlingdrop_pack_id": {
+        "help": "The art of the Coding Garden game: what falls, where it lands and what grows there.",
+        "label": "Coding Garden theme",
+        "option": {
+          "parachute": "Parachute",
+          "seedlingdrop": "Coding Garden"
         }
       }
     },

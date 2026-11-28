@@ -743,6 +743,86 @@ public sealed class ObsControlServiceTests
         result.ErrorMessage.Should().Be("not connected");
     }
 
+    private static ObsResponse SourceStreamAnswer(
+        ObsRequest request,
+        bool active,
+        bool showing,
+        bool studioMode
+    ) =>
+        request.RequestType switch
+        {
+            "GetSourceActive" => new(
+                true,
+                new Dictionary<string, object?>
+                {
+                    ["videoActive"] = active,
+                    ["videoShowing"] = showing,
+                },
+                null
+            ),
+            "GetStudioModeEnabled" => new(
+                true,
+                new Dictionary<string, object?> { ["studioModeEnabled"] = studioMode },
+                null
+            ),
+            _ => new ObsResponse(true, null, null),
+        };
+
+    [Fact]
+    public async Task Source_on_stream_when_obs_reports_it_active_in_program()
+    {
+        Harness h = Build(r =>
+            SourceStreamAnswer(r, active: true, showing: true, studioMode: true)
+        );
+
+        Result<ObsSourceStreamState> result = await h.Service.IsSourceOnStreamAsync(Channel, "Src");
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result.Value.Should().Be(ObsSourceStreamState.OnStream);
+        h.Requests.Select(r => r.RequestType).Should().Equal("GetSourceActive");
+        h.Requests[0].RequestData!["sourceName"].Should().Be("Src");
+    }
+
+    [Fact]
+    public async Task Source_in_studio_mode_preview_only_is_reported_as_needing_the_transition()
+    {
+        Harness h = Build(r =>
+            SourceStreamAnswer(r, active: false, showing: true, studioMode: true)
+        );
+
+        Result<ObsSourceStreamState> result = await h.Service.IsSourceOnStreamAsync(Channel, "Src");
+
+        result.Value.Should().Be(ObsSourceStreamState.PreviewOnly);
+    }
+
+    [Fact]
+    public async Task Source_not_showing_anywhere_means_its_scene_is_not_live()
+    {
+        Harness h = Build(r =>
+            SourceStreamAnswer(r, active: false, showing: false, studioMode: true)
+        );
+        (await h.Service.IsSourceOnStreamAsync(Channel, "Src"))
+            .Value.Should()
+            .Be(ObsSourceStreamState.SceneNotLive);
+
+        Harness noStudio = Build(r =>
+            SourceStreamAnswer(r, active: false, showing: true, studioMode: false)
+        );
+        (await noStudio.Service.IsSourceOnStreamAsync(Channel, "Src"))
+            .Value.Should()
+            .Be(ObsSourceStreamState.SceneNotLive);
+    }
+
+    [Fact]
+    public async Task Source_on_stream_check_surfaces_an_obs_error_as_a_failure()
+    {
+        Harness h = Build(_ => new(false, null, "not connected"));
+
+        Result<ObsSourceStreamState> result = await h.Service.IsSourceOnStreamAsync(Channel, "Src");
+
+        result.IsFailure.Should().BeTrue();
+    }
+
     [Fact]
     public async Task Set_studio_mode_enabled_sends_the_studio_mode_enabled_flag()
     {

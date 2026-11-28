@@ -1,0 +1,45 @@
+{
+  "id": "seedlingdrop",
+  "name": "Coding Garden",
+  "version": "1.0.0",
+  "kind": "drop",
+  "author": "NoMercy Labs",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "credits": [
+    "Game: SeedlingDrop by Coding Garden (github.com/CodingGarden/SeedlingDrop), after PenguinDrop by Instafluff",
+    "Coding Garden type: the seed falls on its own at a steady speed, with no parachute",
+    "Grass hill traced from the SeedlingDrop grass, from pixabay (pixabay.com/vectors/hill-soil-grass-ground-meadow-576592/)",
+    "Seed traced from the SeedlingDrop seed, from imgbin (imgbin.com/png/jfZgaEp4/cheek-nose-cartoon-ear-png)",
+    "Seedling traced from the SeedlingDrop seedling by Pixel perfect, from flaticon (flaticon.com/free-icon/plant_892926)",
+    "The NomNomz mouth replaces the seed's mouth and the parachute logos"
+  ],
+  "stage": { "w": 1920, "h": 1080 },
+  "motion": { "carrier": "none", "releaseAt": 1, "sway": 0, "windSensitivity": 0 },
+  "slots": {
+    "background": null,
+    "foreground": null,
+    "carrier": null,
+    "payload": { "src": "seed.svg", "anchor": "center", "size": { "w": 56, "h": 72 }, "z": 3 },
+    "target": {
+      "src": null,
+      "anchor": "bottom",
+      "size": { "w": 1920, "h": 110 },
+      "repeat": "none",
+      "z": 1,
+      "hitbox": { "y": 110, "w": 300 },
+      "marker": { "src": "grass.svg", "anchor": "center", "size": { "w": 300, "h": 129 } }
+    },
+    "landed": {
+      "anchor": "bottom-center",
+      "size": { "w": 166, "h": 150 },
+      "z": 2,
+      "growWithScore": { "minScale": 0, "maxScale": 1 },
+      "growMs": 1500,
+      "stages": [{ "minScore": 1, "src": "seedling.svg" }],
+      "miss": null
+    }
+  },
+  "effects": [],
+  "sounds": {},
+  "labels": { "tag": "outline", "font": "theme", "colors": { "text": "--nnz-chip-text", "background": "--nnz-chip-bg" } }
+}

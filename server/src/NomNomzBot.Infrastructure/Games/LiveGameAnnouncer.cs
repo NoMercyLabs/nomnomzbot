@@ -94,6 +94,20 @@ public sealed class LiveGameAnnouncer(
             ct
         );
 
+    public Task AnnounceWaitAsync(
+        Guid broadcasterId,
+        LiveGameManifest manifest,
+        int seconds,
+        CancellationToken ct = default
+    ) =>
+        SayAsync(
+            broadcasterId,
+            BuiltinResponseSlots.LiveGame.Wait,
+            $"Next drop in {seconds} s.",
+            new() { ["game.name"] = manifest.DisplayName, ["game.wait"] = seconds.ToString() },
+            ct
+        );
+
     /// <summary>The first chat word of the game, always with its "!" so the line names what to type.</summary>
     private static string JoinWord(LiveGameManifest manifest)
     {

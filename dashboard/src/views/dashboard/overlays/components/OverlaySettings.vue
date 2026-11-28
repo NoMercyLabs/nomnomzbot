@@ -91,6 +91,15 @@ function set(key: string, value: JsonValue | undefined): void {
   result.value = 'none';
 }
 
+// A per-type field shows only while its controlling setting (the Drop Game type) has its value.
+// A hidden field stays in the draft, so a switch and a switch back keep every value.
+function isShown(field: WidgetSettingsField): boolean {
+  if (!field.showWhenKey)
+    return true;
+
+  return String(draft.value[field.showWhenKey] ?? '') === (field.showWhenValue ?? '');
+}
+
 interface Group {
   name: string;
   fields: WidgetSettingsField[];
@@ -98,7 +107,7 @@ interface Group {
 const groups = computed<Group[]>(() => {
   const byName = new Map();
 
-  for (const field of fields.value) {
+  for (const field of fields.value.filter(isShown)) {
     const lastKeyPart = field.group.key.split('.').pop() ?? '';
     const name = text(field.group, humanize(lastKeyPart));
 

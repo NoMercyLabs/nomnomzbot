@@ -74,6 +74,12 @@
           "Failed": "Failed"
         }
       },
+      "streamWarning": {
+        "previewOnly": "Added, but not on stream yet. Run the Studio Mode transition.",
+        "sceneNotLive": "Added, but its scene is not live right now. Switch to that scene to show it on stream.",
+        "send": "Send to stream",
+        "sending": "Sending…"
+      },
       "required": {
         "title": "Required overlays",
         "description": "Add each of these to OBS once as a browser source. The bot needs them to show alerts and play sound.",

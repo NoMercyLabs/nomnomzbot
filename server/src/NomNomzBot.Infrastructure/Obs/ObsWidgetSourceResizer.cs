@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
@@ -21,13 +23,65 @@ namespace NomNomzBot.Infrastructure.Obs;
 
 /// <summary>
 /// Saved settings can change the size an overlay is drawn for (the size percent, the number of rows). Every OBS
-/// browser source that shows the widget gets the new width and height, so a bigger overlay is never clipped. With
-/// OBS not connected nothing happens; the next Add to scene sets the size.
+/// browser source that shows the widget gets the new width and height, so a bigger overlay is never clipped. In
+/// every scene that holds the source the anchor point of the on-screen box stays where it is (see
+/// <see cref="AnchorResizeCalculator"/>): hand-set positions and scales are honoured and the box is clamped to the
+/// canvas. Rotated or bounding-box items are left untouched. With OBS not connected nothing happens; the next Add
+/// to scene sets the size, and only the in-page part (content pinned to the anchor) applies.
 /// </summary>
-public sealed class ObsWidgetSourceResizer(IObsControlService obs)
-    : IEventHandler<WidgetSettingsChangedEvent>
+public sealed class ObsWidgetSourceResizer(
+    IObsControlService obs,
+    ILogger<ObsWidgetSourceResizer>? logger = null
+) : IEventHandler<WidgetSettingsChangedEvent>
 {
     public async Task HandleAsync(
+        WidgetSettingsChangedEvent @event,
+        CancellationToken cancellationToken = default
+    )
+    {
+        Outcome outcome = await ResizeAsync(@event, cancellationToken);
+        switch (outcome)
+        {
+            case Outcome.PageOnly:
+                logger?.LogWarning(
+                    "OBS is not connected for {BroadcasterId}: widget {WidgetId} resized in the page only",
+                    @event.BroadcasterId,
+                    @event.WidgetId
+                );
+                break;
+            case Outcome.ResizedSomeSkipped:
+                logger?.LogWarning(
+                    "Widget {WidgetId} resized for {BroadcasterId}, but a rotated, flipped or bounded scene item was left untouched",
+                    @event.WidgetId,
+                    @event.BroadcasterId
+                );
+                break;
+            case Outcome.Resized:
+                logger?.LogInformation(
+                    "Widget {WidgetId} resized in OBS for {BroadcasterId}",
+                    @event.WidgetId,
+                    @event.BroadcasterId
+                );
+                break;
+        }
+    }
+
+    /// <summary>What a resize did, so the dashboard can say whether OBS followed.</summary>
+    public enum Outcome
+    {
+        /// <summary>The settings carry no design size.</summary>
+        NoDesignSize,
+
+        /// <summary>OBS is not connected: only the in-page part applies.</summary>
+        PageOnly,
+        NoSource,
+        Resized,
+
+        /// <summary>Resized, but at least one scene item (rotated or in a bounding box) was left untouched.</summary>
+        ResizedSomeSkipped,
+    }
+
+    public async Task<Outcome> ResizeAsync(
         WidgetSettingsChangedEvent @event,
         CancellationToken cancellationToken = default
     )
@@ -40,38 +94,253 @@ public sealed class ObsWidgetSourceResizer(IObsControlService obs)
                 out int height
             )
         )
-            return;
+            return Outcome.NoDesignSize;
 
         Result<IReadOnlyList<ObsBrowserSourceDto>> sources = await obs.GetBrowserSourcesAsync(
             @event.BroadcasterId,
             cancellationToken
         );
         if (sources.IsFailure)
-            return;
+            return Outcome.PageOnly;
 
-        foreach (ObsBrowserSourceDto source in sources.Value)
-            if (
-                ObsWidgetSourceAddress.TryGetWidgetId(source.Url, out Guid widgetId)
-                && widgetId == @event.WidgetId
+        ObsAnchor anchor = ObsAnchor.Parse(
+            @event.Settings.TryGetValue(
+                FirstPartyWidgetCatalogue.AnchorSettingKey,
+                out object? rawAnchor
             )
-                await obs.RequestAsync(
-                    @event.BroadcasterId,
-                    new(
-                        "SetInputSettings",
-                        new Dictionary<string, object?>
-                        {
-                            ["inputName"] = source.Name,
-                            ["inputSettings"] = new Dictionary<string, object?>
-                            {
-                                ["width"] = width,
-                                ["height"] = height,
-                            },
-                            ["overwrite"] = false,
-                        }
-                    ),
-                    cancellationToken
-                );
+                ? rawAnchor?.ToString()
+                : null
+        );
+        bool skipped = false;
+        bool found = false;
+        foreach (ObsBrowserSourceDto source in sources.Value)
+        {
+            if (
+                !ObsWidgetSourceAddress.TryGetWidgetId(source.Url, out Guid widgetId)
+                || widgetId != @event.WidgetId
+            )
+                continue;
+
+            found = true;
+            skipped |= await ResizeSourceAsync(
+                @event.BroadcasterId,
+                source.Name,
+                width,
+                height,
+                anchor,
+                cancellationToken
+            );
+        }
+
+        return !found ? Outcome.NoSource
+            : skipped ? Outcome.ResizedSomeSkipped
+            : Outcome.Resized;
     }
+
+    // Returns true when a scene item was skipped. The input has one size, so the smallest size every scene allows
+    // is used; each scene then moves its item so the anchor point stays.
+    private async Task<bool> ResizeSourceAsync(
+        Guid broadcasterId,
+        string sourceName,
+        int width,
+        int height,
+        ObsAnchor anchor,
+        CancellationToken ct
+    )
+    {
+        List<(string Scene, int ItemId, SceneItemTransform Transform)> items = [];
+        bool skipped = false;
+        (double canvasW, double canvasH) = await ReadCanvasAsync(broadcasterId, ct);
+        Result<IReadOnlyList<ObsSceneDto>> scenes = await obs.GetScenesAsync(broadcasterId, ct);
+        if (canvasW > 0 && scenes is { IsSuccess: true })
+            foreach (ObsSceneDto scene in scenes.Value)
+            {
+                Result<IReadOnlyList<ObsSceneItemDto>> list = await obs.GetSceneItemListAsync(
+                    broadcasterId,
+                    scene.Name,
+                    ct
+                );
+                if (list is not { IsSuccess: true })
+                    continue;
+
+                foreach (ObsSceneItemDto item in list.Value.Where(i => i.SourceName == sourceName))
+                {
+                    SceneItemTransform? transform = await ReadTransformAsync(
+                        broadcasterId,
+                        scene.Name,
+                        item.SceneItemId,
+                        ct
+                    );
+                    if (transform is null)
+                        continue;
+                    if (!AnchorResizeCalculator.IsSupported(transform))
+                    {
+                        skipped = true;
+                        continue;
+                    }
+
+                    items.Add((scene.Name, item.SceneItemId, transform));
+                }
+            }
+
+        double finalWidth = width;
+        double finalHeight = height;
+        foreach ((_, _, SceneItemTransform transform) in items)
+        {
+            SceneItemTransform fitted = AnchorResizeCalculator.Resize(
+                transform,
+                canvasW,
+                canvasH,
+                anchor,
+                width,
+                height
+            );
+            finalWidth = Math.Min(finalWidth, fitted.SourceWidth);
+            finalHeight = Math.Min(finalHeight, fitted.SourceHeight);
+        }
+
+        await obs.RequestAsync(
+            broadcasterId,
+            new(
+                "SetInputSettings",
+                new Dictionary<string, object?>
+                {
+                    ["inputName"] = sourceName,
+                    ["inputSettings"] = new Dictionary<string, object?>
+                    {
+                        ["width"] = (int)Math.Round(finalWidth),
+                        ["height"] = (int)Math.Round(finalHeight),
+                    },
+                    ["overwrite"] = false,
+                }
+            ),
+            ct
+        );
+
+        foreach ((string scene, int itemId, SceneItemTransform transform) in items)
+        {
+            SceneItemTransform moved = AnchorResizeCalculator.Resize(
+                transform,
+                canvasW,
+                canvasH,
+                anchor,
+                Math.Round(finalWidth),
+                Math.Round(finalHeight)
+            );
+            await obs.RequestAsync(
+                broadcasterId,
+                new(
+                    "SetSceneItemTransform",
+                    new Dictionary<string, object?>
+                    {
+                        ["sceneName"] = scene,
+                        ["sceneItemId"] = itemId,
+                        ["sceneItemTransform"] = new Dictionary<string, object?>
+                        {
+                            ["positionX"] = moved.PositionX,
+                            ["positionY"] = moved.PositionY,
+                        },
+                    }
+                ),
+                ct
+            );
+        }
+
+        return skipped;
+    }
+
+    private async Task<(double Width, double Height)> ReadCanvasAsync(
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        Result<ObsResponse> response = await obs.RequestAsync(
+            broadcasterId,
+            new("GetVideoSettings", null),
+            ct
+        );
+        if (response is not { IsSuccess: true } || !response.Value.Ok)
+            return (0, 0);
+
+        IReadOnlyDictionary<string, object?>? data = response.Value.ResponseData;
+        double w = NumberOf(data?.GetValueOrDefault("baseWidth"));
+        double h = NumberOf(data?.GetValueOrDefault("baseHeight"));
+
+        return w > 0 && h > 0 ? (w, h) : (0, 0);
+    }
+
+    private async Task<SceneItemTransform?> ReadTransformAsync(
+        Guid broadcasterId,
+        string sceneName,
+        int sceneItemId,
+        CancellationToken ct
+    )
+    {
+        Result<ObsResponse> response = await obs.RequestAsync(
+            broadcasterId,
+            new(
+                "GetSceneItemTransform",
+                new Dictionary<string, object?>
+                {
+                    ["sceneName"] = sceneName,
+                    ["sceneItemId"] = sceneItemId,
+                }
+            ),
+            ct
+        );
+        if (response is not { IsSuccess: true } || !response.Value.Ok)
+            return null;
+
+        object? raw = response.Value.ResponseData?.GetValueOrDefault("sceneItemTransform");
+        if (raw is null)
+            return null;
+
+        try
+        {
+            using JsonDocument doc = raw is string json
+                ? JsonDocument.Parse(json)
+                : JsonDocument.Parse(JsonSerializer.Serialize(raw));
+            JsonElement root = doc.RootElement;
+            double Get(string name, double fallback = 0) =>
+                root.TryGetProperty(name, out JsonElement el)
+                && el.ValueKind == JsonValueKind.Number
+                    ? el.GetDouble()
+                    : fallback;
+
+            return new()
+            {
+                PositionX = Get("positionX"),
+                PositionY = Get("positionY"),
+                ScaleX = Get("scaleX", 1),
+                ScaleY = Get("scaleY", 1),
+                Rotation = Get("rotation"),
+                Alignment = (int)Get("alignment", 5),
+                CropLeft = Get("cropLeft"),
+                CropRight = Get("cropRight"),
+                CropTop = Get("cropTop"),
+                CropBottom = Get("cropBottom"),
+                SourceWidth = Get("sourceWidth"),
+                SourceHeight = Get("sourceHeight"),
+                BoundsType = root.TryGetProperty("boundsType", out JsonElement bounds)
+                    ? bounds.GetString() ?? "OBS_BOUNDS_NONE"
+                    : "OBS_BOUNDS_NONE",
+            };
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static double NumberOf(object? value) =>
+        value switch
+        {
+            double d => d,
+            int i => i,
+            long l => l,
+            JsonElement { ValueKind: JsonValueKind.Number } el => el.GetDouble(),
+            _ => 0,
+        };
 
     private static bool TryInt(
         IReadOnlyDictionary<string, object> settings,

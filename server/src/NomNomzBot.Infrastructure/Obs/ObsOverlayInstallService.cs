@@ -78,11 +78,18 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
         if (added.IsFailure)
             return Result.Failure<ObsOverlayInstallResult>(added.ErrorMessage!, added.ErrorCode!);
 
+        ObsSourceStreamState? state = await CheckOnStreamAsync(
+            broadcasterId,
+            [IObsOverlayInstallService.NestedSceneName],
+            ct
+        );
         return Result.Success(
             new ObsOverlayInstallResult(
                 IObsOverlayInstallService.NestedSceneName,
                 added.Value,
-                entries
+                entries,
+                state,
+                ObsOverlayInstallResult.WarningFor(state)
             )
         );
     }
@@ -111,7 +118,55 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
                     )
             );
 
-        return Result.Success(new ObsOverlayInstallResult(null, false, entries));
+        ObsSourceStreamState? state = await CheckOnStreamAsync(
+            broadcasterId,
+            entries
+                .Where(e => e.Outcome != ObsOverlayInstallOutcome.Failed)
+                .Select(e => e.SourceName)
+                .Distinct(),
+            ct
+        );
+        return Result.Success(
+            new ObsOverlayInstallResult(
+                null,
+                false,
+                entries,
+                state,
+                ObsOverlayInstallResult.WarningFor(state)
+            )
+        );
+    }
+
+    // Adding a source to a scene does not put it on stream (Studio Mode keeps it in the preview until the
+    // transition runs, and a scene that is not live shows nothing). The worst answer wins; a check OBS cannot
+    // answer is unknown, never a warning. The bot never runs the transition itself.
+    private async Task<ObsSourceStreamState?> CheckOnStreamAsync(
+        Guid broadcasterId,
+        IEnumerable<string> sourceNames,
+        CancellationToken ct
+    )
+    {
+        ObsSourceStreamState? worst = null;
+        foreach (string name in sourceNames)
+        {
+            Result<ObsSourceStreamState> state = await obs.IsSourceOnStreamAsync(
+                broadcasterId,
+                name,
+                ct
+            );
+            if (state.IsFailure)
+                continue;
+            if (
+                worst is null
+                || state.Value == ObsSourceStreamState.PreviewOnly
+                || (
+                    worst == ObsSourceStreamState.OnStream
+                    && state.Value == ObsSourceStreamState.SceneNotLive
+                )
+            )
+                worst = state.Value;
+        }
+        return worst;
     }
 
     // A source that already existed may sit in another scene; the person's pick decides where it shows, so it is

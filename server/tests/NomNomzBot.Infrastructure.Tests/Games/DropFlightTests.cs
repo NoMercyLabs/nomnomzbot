@@ -40,15 +40,15 @@ public sealed class DropFlightTests
 
     [Theory]
     [InlineData(0UL, 50.0, 20.0, 78.6)]
-    [InlineData(2UL, 50.0, 37.3, 47.3)]
+    [InlineData(2UL, 50.0, 67.9, 47.3)]
     [InlineData(3UL, 50.0, 64.8, 3.1)]
-    [InlineData(5UL, 50.0, 45.5, 39.2)]
+    [InlineData(5UL, 50.0, 7.0, 39.2)]
     [InlineData(ulong.MaxValue, 50.0, 4.0, 47.0)]
-    [InlineData(0UL, 10.0, 20.0, 38.6)]
+    [InlineData(0UL, 10.0, 12.7, 38.6)]
     [InlineData(2UL, 10.0, 37.3, 7.3)]
-    [InlineData(3UL, 10.0, 64.8, 0.0)]
-    [InlineData(5UL, 10.0, 45.5, 0.0)]
-    [InlineData(ulong.MaxValue, 10.0, 4.0, 7.0)]
+    [InlineData(3UL, 10.0, 64.8, 36.9)]
+    [InlineData(5UL, 10.0, 45.5, 0.8)]
+    [InlineData(ulong.MaxValue, 10.0, 59.7, 7.0)]
     public void A_seed_gives_the_pinned_spawn_and_landing(
         ulong seed,
         double target,
@@ -59,7 +59,7 @@ public sealed class DropFlightTests
         DropFlightPath path = DropFlight.Compute(seed, target, 50.0, 0.0);
 
         path.SpawnX.Should().Be(spawnX);
-        path.LandingX.Should().Be(landingX, "a landing past the track end is clamped to it");
+        path.LandingX.Should().Be(landingX, "a landing past the track end is reflected");
     }
 
     [Fact]
@@ -84,14 +84,127 @@ public sealed class DropFlightTests
         boosted.SpawnX.Should().Be(plain.SpawnX, "the seed and its stream do not change");
     }
 
-    [Fact]
-    public void Every_landing_stays_on_the_track()
+    [Theory]
+    [InlineData(50.0)]
+    [InlineData(5.0)]
+    [InlineData(95.0)]
+    public void Sideways_travel_is_never_below_the_minimum(double target)
     {
-        for (ulong seed = 0; seed < 5000; seed++)
+        for (ulong seed = 0; seed < 20000; seed++)
         {
-            DropFlightPath path = DropFlight.Compute(seed, 95.0, 50.0, 0.0);
-            path.LandingX.Should().BeInRange(0.0, 100.0);
-            path.SpawnX.Should().BeInRange(0.0, 100.0);
+            DropFlightPath path = DropFlight.Compute(seed * 7919UL + 1UL, target, 50.0, 0.0);
+            Math.Abs(path.LandingX - path.SpawnX)
+                .Should()
+                .BeGreaterThanOrEqualTo(
+                    DropFlight.MinTravel - 0.001,
+                    $"seed {seed} fell straight down"
+                );
         }
+    }
+
+    [Theory]
+    [InlineData(50.0)]
+    [InlineData(5.0)]
+    [InlineData(95.0)]
+    public void Landings_do_not_pile_up_at_the_track_edges(double target)
+    {
+        int atEdge = 0;
+        const int Count = 20000;
+        for (ulong seed = 0; seed < Count; seed++)
+        {
+            DropFlightPath path = DropFlight.Compute(seed * 7919UL + 1UL, target, 50.0, 0.0);
+            if (path.LandingX <= 0.0 || path.LandingX >= 100.0)
+                atEdge++;
+        }
+
+        atEdge.Should().BeLessThan(Count / 50, "an edge is reflected, not clamped");
+    }
+
+    [Theory]
+    [InlineData(50.0)]
+    [InlineData(5.0)]
+    [InlineData(95.0)]
+    public void No_single_travel_distance_holds_more_than_a_few_percent_of_drops(double target)
+    {
+        const int Count = 20000;
+        Dictionary<int, int> byTravel = [];
+        int far = 0;
+        for (ulong seed = 0; seed < Count; seed++)
+        {
+            DropFlightPath path = DropFlight.Compute(seed * 7919UL + 1UL, target, 50.0, 0.0);
+            double travel = Math.Abs(path.LandingX - path.SpawnX);
+            int key = (int)Math.Round(travel);
+            byTravel[key] = byTravel.GetValueOrDefault(key) + 1;
+            if (travel > 40.0)
+                far++;
+        }
+
+        byTravel
+            .Values.Max()
+            .Should()
+            .BeLessThan(Count * 3 / 100, "no spike at the minimum travel");
+        far.Should().BeGreaterThan(Count / 5, "travel spans the track");
+    }
+
+    [Fact]
+    public void Spawns_and_landings_cover_the_whole_track()
+    {
+        const int Count = 20000;
+        double[] spawns = new double[Count];
+        double[] landings = new double[Count];
+        for (int i = 0; i < Count; i++)
+        {
+            DropFlightPath path = DropFlight.Compute((ulong)i * 7919UL + 1UL, 50.0, 50.0, 0.0);
+            spawns[i] = path.SpawnX;
+            landings[i] = path.LandingX;
+        }
+
+        StdDev(spawns).Should().BeGreaterThan(25.0);
+        StdDev(landings).Should().BeGreaterThan(25.0);
+    }
+
+    private static double StdDev(double[] values)
+    {
+        double mean = values.Average();
+        return Math.Sqrt(values.Sum(v => (v - mean) * (v - mean)) / values.Length);
+    }
+
+    [Fact]
+    public void Seed_5266_at_target_95_keeps_its_spawn_on_the_track()
+    {
+        DropFlightPath path = DropFlight.Compute(5266UL, 95.0, 50.0, 0.0);
+
+        path.SpawnX.Should()
+            .BeInRange(0.0, 100.0, "a redrawn spawn past the track end starts the drop off stage");
+        Math.Abs(path.LandingX - path.SpawnX)
+            .Should()
+            .BeGreaterThanOrEqualTo(DropFlight.MinTravel - 0.001);
+    }
+
+    [Theory]
+    [InlineData(5.0)]
+    [InlineData(50.0)]
+    [InlineData(95.0)]
+    public void Every_spawn_and_landing_stays_on_the_track(double target)
+    {
+        const int Count = 200000;
+        int outside = 0;
+        int tooShort = 0;
+        for (ulong seed = 0; seed < Count; seed++)
+        {
+            DropFlightPath path = DropFlight.Compute(seed, target, 50.0, 0.0);
+            if (
+                path.SpawnX < 0.0
+                || path.SpawnX > 100.0
+                || path.LandingX < 0.0
+                || path.LandingX > 100.0
+            )
+                outside++;
+            if (Math.Abs(path.LandingX - path.SpawnX) < DropFlight.MinTravel - 0.001)
+                tooShort++;
+        }
+
+        outside.Should().Be(0, "a spawn or a landing past the track end is off the stage");
+        tooShort.Should().Be(0, "every drop travels at least MinTravel sideways");
     }
 }

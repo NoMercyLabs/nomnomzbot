@@ -535,6 +535,201 @@ describe('the overlay settings form', () => {
   });
 });
 
+describe('a settings field that belongs to one game type', () => {
+  const dropFields = (): Field[] => [
+    {
+      key: 'gameType',
+      label: text('Game type'),
+      type: 'select',
+      group: text('Content'),
+      default: 'parachute',
+      options: [
+        { value: 'seedlingdrop', label: text('Coding Garden') },
+        { value: 'parachute', label: text('PixelPlush') },
+      ],
+    },
+    {
+      key: 'hideAfterMs',
+      label: text('Hide after'),
+      type: 'number',
+      group: text('Behaviour'),
+      default: 12000,
+    },
+    {
+      key: 'seedlingdrop_pack_id',
+      label: text('Coding Garden theme'),
+      type: 'text',
+      group: text('Appearance'),
+      default: 'parachute',
+      showWhenKey: 'gameType',
+      showWhenValue: 'seedlingdrop',
+    },
+    {
+      key: 'pack_id',
+      label: text('PixelPlush theme'),
+      type: 'text',
+      group: text('Appearance'),
+      default: 'parachute',
+      showWhenKey: 'gameType',
+      showWhenValue: 'parachute',
+    },
+  ];
+
+  const has = (key: string): boolean => settings().querySelector(`[data-setting="${key}"]`) !== null;
+
+  it('shows the shared fields and only the chosen type\'s fields; a missing type is PixelPlush', async () => {
+    widgets = [widget('w5', 'Drop', { settings: {} })];
+    schemas = { w5: dropFields() };
+    await open('/app/overlays?id=w5');
+
+    expect(has('gameType')).toBe(true);
+    expect(has('hideAfterMs')).toBe(true);
+    expect(has('pack_id')).toBe(true);
+    expect(has('seedlingdrop_pack_id')).toBe(false);
+  });
+
+  it('shows the other type\'s fields when that type is saved, and keeps the hidden values on Save', async () => {
+    widgets = [
+      widget('w5', 'Drop', {
+        settings: {
+          gameType: 'seedlingdrop',
+          pack_id: 'pixel-pack',
+          seedlingdrop_pack_id: 'garden-pack',
+        },
+      }),
+    ];
+
+    schemas = { w5: dropFields() };
+    await open('/app/overlays?id=w5');
+
+    expect(has('seedlingdrop_pack_id')).toBe(true);
+    expect(has('pack_id')).toBe(false);
+
+    await type('hideAfterMs', '9000');
+    saveButton().click();
+    await settle();
+
+    expect(puts().map((call) => call.body)).toEqual([
+      {
+        settings: {
+          gameType: 'seedlingdrop',
+          pack_id: 'pixel-pack',
+          seedlingdrop_pack_id: 'garden-pack',
+          hideAfterMs: 9000,
+        },
+      },
+    ]);
+  });
+});
+
+describe('switching the game type in the form', () => {
+  it('keeps the values of both types when the picker goes to the other type and back', async () => {
+    widgets = [
+      widget('w6', 'Drop', {
+        settings: {
+          gameType: 'parachute',
+          pack_id: 'pixel-pack',
+          seedlingdrop_pack_id: 'garden-pack',
+        },
+      }),
+    ];
+
+    schemas = {
+      w6: [
+        {
+          key: 'gameType',
+          label: text('Game type'),
+          type: 'select',
+          group: text('Content'),
+          default: 'parachute',
+          options: [
+            { value: 'seedlingdrop', label: text('Coding Garden') },
+            { value: 'parachute', label: text('PixelPlush') },
+          ],
+        },
+        {
+          key: 'seedlingdrop_pack_id',
+          label: text('Coding Garden theme'),
+          type: 'text',
+          group: text('Appearance'),
+          default: 'parachute',
+          showWhenKey: 'gameType',
+          showWhenValue: 'seedlingdrop',
+        },
+        {
+          key: 'pack_id',
+          label: text('PixelPlush theme'),
+          type: 'text',
+          group: text('Appearance'),
+          default: 'parachute',
+          showWhenKey: 'gameType',
+          showWhenValue: 'parachute',
+        },
+      ],
+    };
+
+    await open('/app/overlays?id=w6');
+
+    // jsdom has no pointer capture or scrollIntoView, which the select popup calls.
+    Object.assign(Element.prototype, {
+      hasPointerCapture: () => false,
+      setPointerCapture: () => undefined,
+      releasePointerCapture: () => undefined,
+      scrollIntoView: () => undefined,
+    });
+
+    const pick = async (label: string): Promise<void> => {
+      const trigger = row('gameType').querySelector('[role="combobox"]') as HTMLElement;
+
+      trigger.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true,
+        button: 0,
+        pointerType: 'mouse',
+      }));
+
+      trigger.click();
+      await settle();
+
+      const option = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')]
+        .find((item) => item.textContent?.includes(label));
+
+      if (option === undefined)
+        throw new Error(`no option ${label}`);
+
+      option.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true,
+        button: 0,
+        pointerType: 'mouse',
+      }));
+
+      option.click();
+      await settle();
+    };
+
+    await pick('Coding Garden');
+    expect(row('seedlingdrop_pack_id')).not.toBeNull();
+    expect(settings().querySelector('[data-setting="pack_id"]')).toBeNull();
+    await type('seedlingdrop_pack_id', 'new-garden');
+
+    await pick('PixelPlush');
+    expect(row('pack_id')).not.toBeNull();
+    expect(settings().querySelector('[data-setting="seedlingdrop_pack_id"]')).toBeNull();
+
+    saveButton().click();
+    await settle();
+
+    expect(puts().map((call) => call.body)).toEqual([
+      {
+        settings: {
+          gameType: 'parachute',
+          pack_id: 'pixel-pack',
+          seedlingdrop_pack_id: 'new-garden',
+        },
+      },
+    ]);
+  });
+});
+
 describe('the Test button on a trigger row', () => {
   const testButton = (event: string): HTMLButtonElement =>
     document.body.querySelector(`[data-event="${event}"] [data-test]`) as HTMLButtonElement;

@@ -14,12 +14,21 @@ using FluentAssertions;
 namespace NomNomzBot.Infrastructure.Tests.Widgets;
 
 /// <summary>
-/// An idle drop-game lobby must not cover other widgets (the chat box): no hint text, and the board card
-/// only exists once there is something on it. A SOURCE-TEXT guard: the widget is browser code.
+/// The drop game draws no on-stream leaderboard in any phase (the permanent scores and the public scoreboard
+/// stay elsewhere), and an idle lobby draws nothing. A SOURCE-TEXT guard: the widget is browser code.
 /// </summary>
 public sealed class DropGameIdleBoardTests
 {
     private static string Source() => File.ReadAllText(WidgetAssetPaths.VueFile("drop_game"));
+
+    [Fact]
+    public void A_frame_without_a_usable_spawnX_still_travels_sideways()
+    {
+        string source = Source();
+
+        source.Should().Contain("Number.isFinite(f.spawnX)");
+        source.Should().Contain("f.landingX + (f.landingX > 50 ? -25 : 25)");
+    }
 
     [Fact]
     public void The_widget_carries_no_how_to_play_hint()
@@ -28,14 +37,38 @@ public sealed class DropGameIdleBoardTests
     }
 
     [Fact]
-    public void The_board_card_exists_only_with_rows_and_sits_at_its_own_anchor()
+    public void The_widget_draws_no_leaderboard_in_any_phase_and_ignores_a_saved_boardAnchor()
     {
-        Source()
+        string source = Source();
+
+        source.Should().NotContain("boardRows");
+        source.Should().NotContain("boardTitle");
+        source.Should().NotContain("boardAnchor", "a saved boardAnchor value is never read");
+        source.Should().NotContain("class=\"nnz-card nnz-placed board\"");
+        source.Should().NotContain("Nailed it.");
+        source.Should().NotContain("Nobody hit it.");
+    }
+
+    [Fact]
+    public void A_missing_game_type_is_PixelPlush_and_a_switch_waits_for_the_round_to_end()
+    {
+        string source = Source();
+
+        source
             .Should()
-            .MatchRegex(
-                @"<div\s+v-if=""boardRows\.length""\s+class=""nnz-card nnz-placed board""\s+:data-anchor=""cfg\.boardAnchor""",
-                "an empty board, or one pinned over the chat corner, would cover other widgets"
+            .Contain(
+                "s.gameType === 'seedlingdrop' ? 'seedlingdrop' : 'parachute'",
+                "missing means parachute"
             );
+        source.Should().Contain("function applyType(pinned?: GameType)");
+        source
+            .Should()
+            .Contain(
+                "applyType(d.gameType === 'seedlingdrop' || d.gameType === 'parachute' ? d.gameType : undefined)",
+                "the type the server pinned in the round_open frame wins over the saved setting"
+            );
+        source.Should().Contain("if (roundOpen) return", "a round keeps the type it opened with");
+        source.Should().Contain("seedlingdrop_pack_id", "each type reads its own settings");
     }
 
     [Fact]

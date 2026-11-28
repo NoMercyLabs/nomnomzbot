@@ -4,7 +4,7 @@ import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 
 // The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
 // (NnzWidgetSettings) and the payload of each event come from this widget's own SDK types.
-// Every picture and sound comes from the theme pack the pack_id setting names; this file only places them.
+// Every picture and sound comes from the theme pack the type's pack setting names; this file only places them.
 
 interface Flight {
   id: number
@@ -18,9 +18,10 @@ interface Flight {
   // The viewer's own picture (!drop me, an emote, an emoji); null, or a link that fails, draws the pack's art.
   image: { src: string; round: boolean } | null
   imageFailed: boolean
+  // The server-resolved path (bumps included): milliseconds after entering, and the track position 0 to 100.
+  path: { t: number; x: number }[] | null
+  flightMs: number | null
 }
-interface Winner { player: string; payout: number }
-interface Row { key: string; rank: number; player: string; value: string; payout: boolean }
 
 type GameFrame =
   | NnzWidgetEventMap['game.lobby']
@@ -31,14 +32,18 @@ type Box = NnzDropPackSize
 
 const FLIGHT_MS = 5000
 
-const cfg = reactive({ hideAfterMs: 12000, packId: '', boardAnchor: 'top' as string })
+type GameType = 'seedlingdrop' | 'parachute'
+
+// The saved settings as they stand now; the round draws from roundType, which only changes between rounds.
+const cfg = reactive({ hideAfterMs: 12000, packId: '' })
+const live = reactive({ gameType: 'parachute' as GameType, pixelPack: '', seedlingPack: 'seedlingdrop' })
+const roundType = ref<GameType>('parachute')
+let roundOpen = false
 
 const visible = ref<boolean>(false)
-const phase = ref<'lobby' | 'resolved' | 'cancelled'>('lobby')
 const target = ref<number>(50)
 const radius = ref<number>(10)
 const flights = ref<Flight[]>([])
-const winners = ref<Winner[]>([])
 const pack = ref<Pack | null>(null)
 const packUrl = ref<string>('')
 const scale = ref<number>(1)
@@ -54,27 +59,6 @@ const started = new Set<number>()
 function sized(url: string, cssPx: number): string {
   return typeof NomNomz === 'undefined' ? url : NomNomz.image(url, cssPx)
 }
-
-const best = computed<Flight[]>(() =>
-  flights.value
-    .filter((f) => f.down)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 5),
-)
-
-// The board only exists when it has rows: payouts once a round pays, else the best landings so far.
-const boardRows = computed<Row[]>(() => {
-  if (phase.value === 'resolved' && winners.value.length) {
-    return winners.value.slice(0, 5).map((w, i): Row => ({ key: w.player, rank: i + 1, player: w.player, value: '+' + w.payout, payout: true }))
-  }
-  return best.value.map((f, i): Row => ({ key: String(f.id), rank: i + 1, player: f.player, value: String(f.score), payout: false }))
-})
-
-const boardTitle = computed<string>(() => {
-  if (phase.value === 'cancelled') return 'Called off. Next time.'
-  if (phase.value === 'resolved') return winners.value.length ? 'Nailed it.' : 'Nobody hit it.'
-  return ''
-})
 
 const stage = computed<Box>(() => pack.value?.stage ?? { w: 1920, h: 1080 })
 const slots = computed(() => pack.value?.slots ?? null)
@@ -185,7 +169,7 @@ function labelStyle(): Record<string, string> {
 
 // The name grows with the score, as in SeedlingDrop (score / 100 x 2.5rem), with a floor so a low score stays readable.
 function plantNameStyle(f: Flight): Record<string, string> {
-  return { ...labelStyle(), fontSize: Math.max(14, f.score * 0.4) + 'px' }
+  return { ...labelStyle(), fontSize: Math.max(24, f.score * 0.4) + 'px' }
 }
 
 // A higher score grows a bigger plant: the scale runs from the pack's minScale to its maxScale.
@@ -317,8 +301,19 @@ function fly(el: Element | null, f: Flight): void {
   const at = (x: number, y: number): Keyframe => ({
     transform: 'translate(' + ((x * stage.value.w) / 100 - payload.w / 2) + 'px, ' + y + 'px)',
   })
-  const frames: Keyframe[] = [at(f.spawnX, fromY), at(f.landingX, toY)]
-  const animation = el.animate(frames, { duration: FLIGHT_MS, easing: 'linear', fill: 'forwards' })
+  // A frame without a usable spawnX still travels sideways: a fixed offset from the landing, away from the near edge.
+  const spawnX = Number.isFinite(f.spawnX) ? f.spawnX : f.landingX + (f.landingX > 50 ? -25 : 25)
+  let frames: Keyframe[] = [at(spawnX, fromY), at(f.landingX, toY)]
+  let duration = FLIGHT_MS
+  // The server decided every bump: follow its waypoints, at a steady fall, and never simulate them here.
+  if (roundType.value === 'seedlingdrop' && f.path && f.flightMs) {
+    const last = f.flightMs
+    duration = last
+    frames = f.path.map((p) => ({ ...at(p.x, fromY + ((toY - fromY) * Math.min(p.t, last)) / last), offset: Math.min(p.t, last) / last }))
+    frames[0].offset = 0
+    frames[frames.length - 1].offset = 1
+  }
+  const animation = el.animate(frames, { duration, easing: 'linear', fill: 'forwards' })
   animation.onfinish = () => land(f)
 }
 
@@ -332,7 +327,6 @@ function land(f: Flight): void {
 
 function reset(): void {
   flights.value = []
-  winners.value = []
   started.clear()
   if (hideTimer) { clearTimeout(hideTimer); hideTimer = undefined }
   applyPending()
@@ -370,8 +364,11 @@ function rescale(): void {
 function onFrame(d: GameFrame): void {
   if (d.kind === 'round_open') {
     reset()
+    roundOpen = false
+    // The server pinned the type when it opened the round; it wins over the saved setting this page holds.
+    applyType(d.gameType === 'seedlingdrop' || d.gameType === 'parachute' ? d.gameType : undefined)
+    roundOpen = true
     visible.value = true
-    phase.value = 'lobby'
     target.value = d.target ?? 50
     radius.value = d.radius || 10
     return
@@ -389,22 +386,35 @@ function onFrame(d: GameFrame): void {
       down: false,
       image: d.image ?? null,
       imageFailed: false,
+      path: Array.isArray(d.path) && d.path.length >= 2 ? d.path : null,
+      flightMs: typeof d.flightMs === 'number' && d.flightMs > 0 ? d.flightMs : null,
     }]
     return
   }
   if (d.kind === 'cancelled') {
-    phase.value = 'cancelled'
+    roundOpen = false
+    applyType()
     scheduleHide()
     return
   }
   if (d.kind === 'results') {
-    phase.value = 'resolved'
+    roundOpen = false
+    applyType()
     if (d.target != null) target.value = d.target
-    winners.value = d.results
-      .filter((r) => r.won === true)
-      .sort((a, b) => b.payout - a.payout)
-      .map((r): Winner => ({ player: r.player, payout: r.payout }))
     scheduleHide()
+  }
+}
+
+// A game type switch made during a round waits for that round to end; the round itself keeps its type.
+function applyType(pinned?: GameType): void {
+  if (roundOpen) return
+  const type = pinned ?? live.gameType
+  roundType.value = type
+  const id = type === 'seedlingdrop' ? live.seedlingPack : live.pixelPack
+  const key = type + ':' + id
+  if (!pack.value || key !== cfg.packId) {
+    cfg.packId = key
+    void loadPack(id)
   }
 }
 
@@ -423,12 +433,12 @@ onMounted(() => {
   NomNomz.onSettings((s: NnzWidgetSettings) => {
     if (!s || typeof s !== 'object') return
     if (isFinite(Number(s.hideAfterMs)) && Number(s.hideAfterMs) > 0) cfg.hideAfterMs = Number(s.hideAfterMs)
-    if (typeof s.boardAnchor === 'string' && s.boardAnchor) cfg.boardAnchor = s.boardAnchor
-    const id = typeof s.pack_id === 'string' ? s.pack_id : ''
-    if (!pack.value || id !== cfg.packId) {
-      cfg.packId = id
-      void loadPack(id)
-    }
+    // A missing gameType is the original widget: PixelPlush. Each type keeps its own pack setting.
+    live.gameType = s.gameType === 'seedlingdrop' ? 'seedlingdrop' : 'parachute'
+    live.pixelPack = typeof s.pack_id === 'string' ? s.pack_id : ''
+    // An empty Coding Garden pack setting is its own pack, never the PixelPlush one.
+    live.seedlingPack = typeof s.seedlingdrop_pack_id === 'string' && s.seedlingdrop_pack_id ? s.seedlingdrop_pack_id : 'seedlingdrop'
+    applyType()
   })
   NomNomz.on('game.lobby', onFrame)
   NomNomz.on('game.running', onFrame)
@@ -447,7 +457,7 @@ onUnmounted(() => {
 
 <template>
   <!-- The look comes from /overlay/theme.css (.nnz-* parts, --nnz-* tokens) and the theme pack's art. -->
-  <div ref="root" class="nnz-widget nnz-drop">
+  <div ref="root" class="nnz-widget nnz-drop" :data-game-type="roundType">
     <Transition name="nnz">
       <div v-if="visible && pack && slots" class="scene">
         <div v-if="flights.length" class="stage" :style="stageStyle">
@@ -488,16 +498,6 @@ onUnmounted(() => {
           </div>
 
           <span v-if="slots.foreground" class="layer art" :style="boxStyle(stage, slots.foreground.z)" v-html="drawing(slots.foreground.src)"></span>
-        </div>
-
-        <div v-if="boardRows.length" class="nnz-card nnz-placed board" :data-anchor="cfg.boardAnchor">
-          <div class="nnz-chip">Drop Game</div>
-          <div v-if="boardTitle" class="nnz-title title">{{ boardTitle }}</div>
-          <div v-for="(r, i) in boardRows" :key="r.key" class="nnz-row" :class="{ 'is-first': i === 0 }">
-            <span v-if="!r.payout" class="nnz-num">{{ r.rank }}</span>
-            <span class="nnz-grow">{{ r.player }}</span>
-            <span class="nnz-end" :class="{ 'nnz-accent-text': r.payout }">{{ r.value }}</span>
-          </div>
         </div>
       </div>
     </Transition>
@@ -654,12 +654,6 @@ onUnmounted(() => {
   translate: -50% 0;
   font-size: 26px;
   animation: pop 1800ms var(--nnz-ease) both;
-}
-.board {
-  width: 300px;
-}
-.title {
-  margin-bottom: 0.4em;
 }
 @keyframes grow {
   0% { scale: 0; }

@@ -40,6 +40,9 @@ public sealed class ObsOverlayInstallServiceTests
         public Dictionary<string, Dictionary<string, object?>> Inputs { get; } = [];
         public Dictionary<string, List<string>> Items { get; } = [];
         public string? FailInputNamed { get; set; }
+        public bool SourceActive { get; set; } = true;
+        public bool SourceShowing { get; set; } = true;
+        public bool StudioMode { get; set; } = true;
 
         public ObsResponse Answer(ObsRequest request)
         {
@@ -102,6 +105,10 @@ public sealed class ObsOverlayInstallServiceTests
                             )
                         )
                     );
+                case "GetSourceActive":
+                    return Ok(("videoActive", SourceActive), ("videoShowing", SourceShowing));
+                case "GetStudioModeEnabled":
+                    return Ok(("studioModeEnabled", StudioMode));
                 case "CreateSceneItem":
                     ItemsOf((string)data["sceneName"]!).Add((string)data["sourceName"]!);
                     return Ok(("sceneItemId", 9d));
@@ -242,7 +249,8 @@ public sealed class ObsOverlayInstallServiceTests
                 "GetInputList",
                 "CreateInput",
                 "GetSceneItemList",
-                "CreateSceneItem"
+                "CreateSceneItem",
+                "GetSourceActive"
             );
         obs.Requests[1]
             .RequestData.Should()
@@ -324,7 +332,13 @@ public sealed class ObsOverlayInstallServiceTests
 
         obs.Requests.Select(Type)
             .Should()
-            .Equal("GetSceneList", "GetInputList", "SetInputSettings", "GetSceneItemList");
+            .Equal(
+                "GetSceneList",
+                "GetInputList",
+                "SetInputSettings",
+                "GetSceneItemList",
+                "GetSourceActive"
+            );
         obs.Requests[2].RequestData!["inputName"].Should().Be("NomNomzBot - Alerts");
         obs.Requests[2]
             .RequestData!["inputSettings"]
@@ -342,6 +356,82 @@ public sealed class ObsOverlayInstallServiceTests
         result.Value.AddedToScene.Should().BeFalse();
         result.Value.Overlays.Single().Outcome.Should().Be(ObsOverlayInstallOutcome.Updated);
         obs.Inputs.Keys.Should().Equal("NomNomzBot - Alerts");
+    }
+
+    [Fact]
+    public async Task Install_into_a_live_scene_reports_on_stream_and_no_warning()
+    {
+        (ObsOverlayInstallService service, FakeObs obs) = Build();
+
+        Result<ObsOverlayInstallResult> result = await service.InstallAsync(
+            Channel,
+            "Main",
+            ["alerts"],
+            Origin
+        );
+
+        result.Value.StreamState.Should().Be(ObsSourceStreamState.OnStream);
+        result.Value.Warning.Should().BeNull();
+        obs.Requests.Last().RequestData!["sourceName"].Should().Be(Nested);
+    }
+
+    [Fact]
+    public async Task Install_in_studio_mode_preview_warns_the_transition_is_needed_and_never_runs_it()
+    {
+        FakeObs fake = new()
+        {
+            SourceActive = false,
+            SourceShowing = true,
+            StudioMode = true,
+        };
+        (ObsOverlayInstallService service, FakeObs obs) = Build(obs: fake);
+
+        Result<ObsOverlayInstallResult> result = await service.InstallAsync(
+            Channel,
+            "Main",
+            ["alerts"],
+            Origin
+        );
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.StreamState.Should().Be(ObsSourceStreamState.PreviewOnly);
+        result
+            .Value.Warning.Should()
+            .Be("Added, but not on stream yet. Run the Studio Mode transition.");
+        obs.Requests.Select(Type).Should().NotContain("TriggerStudioModeTransition");
+    }
+
+    [Fact]
+    public async Task Place_into_a_scene_that_is_not_live_gets_the_scene_not_live_wording()
+    {
+        FakeObs fake = new() { SourceActive = false, SourceShowing = false };
+        (ObsOverlayInstallService service, FakeObs _) = Build(obs: fake);
+
+        Result<ObsOverlayInstallResult> result = await service.PlaceAsync(
+            Channel,
+            [new("alerts", "Main", null)],
+            Origin
+        );
+
+        result.Value.StreamState.Should().Be(ObsSourceStreamState.SceneNotLive);
+        result.Value.Warning.Should().Contain("scene is not live");
+        result.Value.Warning.Should().NotContain("transition");
+    }
+
+    [Fact]
+    public async Task Place_checks_the_placed_source_and_stays_quiet_when_it_is_on_stream()
+    {
+        (ObsOverlayInstallService service, FakeObs obs) = Build();
+
+        Result<ObsOverlayInstallResult> result = await service.PlaceAsync(
+            Channel,
+            [new("alerts", "Main", "My alerts")],
+            Origin
+        );
+
+        result.Value.Warning.Should().BeNull();
+        obs.Requests.Last().RequestType.Should().Be("GetSourceActive");
+        obs.Requests.Last().RequestData!["sourceName"].Should().Be("My alerts");
     }
 
     [Fact]

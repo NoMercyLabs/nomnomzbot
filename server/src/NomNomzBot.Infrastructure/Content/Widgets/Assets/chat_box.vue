@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!-- nnz-fixed-overlay: this version pins itself to its anchor and never needs the page zoomed to the source. -->
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, nextTick, onMounted, onUnmounted } from 'vue'
 
 // The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
 // (NnzWidgetSettings) comes from this widget's own SDK types. A chat payload is read as a loose record and each
@@ -15,7 +16,6 @@ function asPayload(data: unknown): Payload {
 // ChatMessageBroadcastHandler pushes to overlays: fragments with resolved emote urls, badges, colour,
 // avatar, pronouns). Idle until messages arrive.
 interface ChatBoxConfig {
-  theme: string          // 'dark' | 'light' | 'transparent'
   maxMessages: number
   fadeAfterMs: number    // 0 = never fade
   flow: string           // 'up' = newest at the bottom | 'down' = newest on top | 'top' = start at the top, newest below
@@ -29,14 +29,13 @@ interface ChatBoxConfig {
   accentColor: string
   anchor: string
   fontFamily: string     // '' = system default
-  fontSize: number       // px
+  fontSize: number       // px at 1080p; never below 24 (chat and names), every other part is an em of it
   background: string     // '' = use the theme's line background; a hex overrides it
-  backgroundOpacity: number // 0..1, applied to the background override
+  backgroundOpacity: number // 0.92..1, applied to the background override: a panel is never see-through
   showTimestamps: boolean
 }
 
 const cfg = reactive<ChatBoxConfig>({
-  theme: 'dark',
   maxMessages: 5,
   fadeAfterMs: 0,
   flow: 'up',
@@ -50,9 +49,9 @@ const cfg = reactive<ChatBoxConfig>({
   accentColor: '#9146ff',
   anchor: 'bottom-left',
   fontFamily: '',
-  fontSize: 16,
+  fontSize: 24,
   background: '',
-  backgroundOpacity: 0.82,
+  backgroundOpacity: 0.95,
   showTimestamps: false,
 })
 
@@ -102,39 +101,17 @@ function headColors(l: ChatLine): string[] {
   return l.color ? [l.color] : []
 }
 
-// The message header bar carries the chatter's colour: a resolved 7TV paint (gradient or flat) wins while
-// showSevenTvPaints is on, then the Twitch name colour. The name and pronoun text on it are plain black or
-// white by contrast (never painted themselves). An image-only paint has no known colours, so it keeps its
-// picture and takes white text with a shadow. No colour at all leaves the header unstyled.
-function headStyle(l: ChatLine): Record<string, string> {
-  const painted: boolean = cfg.showSevenTvPaints && !!l.paint
-  const image: string = painted && l.paint?.backgroundImage ? l.paint.backgroundImage : ''
-  const colors: string[] = headColors(l)
-  if (!colors.length && !image) return {}
-
-  const style: Record<string, string> = {}
-  if (image) {
-    style['background-image'] = image
-    // A gradient is applied exactly as 7TV defines it (no size/position/repeat overrides); only a raster
-    // picture needs to be fitted to the bar.
-    if (image.startsWith('url(')) {
-      style['background-size'] = 'cover'
-      style['background-position'] = 'center'
-      style['background-repeat'] = 'no-repeat'
-    }
-  }
-  if (!image || image.startsWith('url(')) {
-    if (colors.length) style['background-color'] = colors[0] ?? ''
-  }
-  const text: string = colors.length ? readableTextColor(colors) : '#ffffff'
-  style.color = text
-  style['-webkit-text-fill-color'] = text
-  if (!colors.length) style['text-shadow'] = '0 1px 3px rgba(0, 0, 0, 0.9)'
-  return style
+// The name is plain text in the chatter's colour: a resolved 7TV paint's first colour wins while showSevenTvPaints
+// is on, then the Twitch name colour. It is never drawn on a coloured bar. The colour is mixed 70/30 toward the
+// theme's text colour so a dark chat colour still reads on a dark panel and a pale one on a light panel. No colour
+// at all leaves the name in the theme's name colour.
+function nameStyle(l: ChatLine): Record<string, string> {
+  const first = headColors(l)[0]
+  if (!first) return {}
+  return { color: `color-mix(in srgb, ${first} 70%, var(--nnz-text))` }
 }
-
 const rootStyle = computed<Record<string, string>>(() => {
-  const style: Record<string, string> = { 'font-size': cfg.fontSize + 'px' }
+  const style: Record<string, string> = { 'font-size': Math.max(24, cfg.fontSize) + 'px' }
   if (cfg.fontFamily) style['font-family'] = cfg.fontFamily
   return style
 })
@@ -146,7 +123,7 @@ const lineStyle = computed<Record<string, string>>(() => {
   const bg: string = hexColor(cfg.background)
   if (!bg) return style
   const ink: string = readableTextColor([bg])
-  style.background = hexToRgba(bg, cfg.backgroundOpacity)
+  style.background = hexToRgba(bg, Math.max(0.92, cfg.backgroundOpacity))
   style.color = ink
   style['--nnz-surface'] = style.background
   style['--nnz-text'] = ink
@@ -487,6 +464,7 @@ function admit(line: ChatLine): void {
   const next: ChatLine[] = lines.value.concat([line])
   while (next.length > Math.max(1, cfg.maxMessages)) next.shift()
   lines.value = next
+  void nextTick(() => dropOverflow())
 
   // A line with its own duration fades after it and is then removed; any other line follows the widget's fade setting.
   const own: number = line.look ? line.look.durationSeconds * 1000 : 0
@@ -496,6 +474,37 @@ function admit(line: ChatLine): void {
     fadeTimers.push(window.setTimeout(() => fade(line.id), cfg.fadeAfterMs))
   }
 }
+
+// Lines that do not fit the source are dropped, oldest first: the text keeps its size and the anchor keeps its place.
+const list = ref<{ $el?: HTMLElement } | HTMLElement | null>(null)
+
+// Overflow is measured by geometry, not scrollHeight: Chromium does not count overflow past the start edge of a
+// bottom-packed flex list, so scrollHeight would never fire there. The lines are laid out top to bottom with the
+// free space taken by auto margins (see the style), so overflow always runs past the BOTTOM edge of the content box
+// and the bottom of the last line that is still in the flow says whether everything fits. A line that is leaving
+// is out of the flow and is ignored, so it can never cause a second drop. The loop is bounded, always removes the
+// OLDEST line (the first of `lines`, whichever end of the screen it is drawn at) and never the last one.
+const MAX_DROPS_PER_PASS = 200
+
+function fits(el: HTMLElement): boolean {
+  const inFlow: Element[] = Array.from(el.children).filter((c: Element) => !c.classList.contains('nnz-leave-active'))
+  const last = inFlow[inFlow.length - 1] as HTMLElement | undefined
+  if (!last) return true
+  const padBottom: number = parseFloat(getComputedStyle(el).paddingBottom) || 0
+  return last.offsetTop + last.offsetHeight <= el.clientHeight - padBottom + 1
+}
+
+function dropOverflow(budget: number = MAX_DROPS_PER_PASS): void {
+  const raw = list.value
+  const el: HTMLElement | null = raw && '$el' in raw && raw.$el ? raw.$el : (raw as HTMLElement | null)
+  if (!el || lines.value.length <= 1 || budget <= 0) return
+  if (fits(el)) return
+  lines.value = lines.value.slice(1)
+  void nextTick(() => dropOverflow(budget - 1))
+}
+
+// The newest line is drawn at the bottom for 'up' and 'top', and at the top for 'down'.
+const shown = computed<ChatLine[]>(() => (cfg.flow === 'down' ? lines.value.slice().reverse() : lines.value))
 
 // State flips go through the REACTIVE entry: `line` above is the raw object, and mutating it never notifies Vue.
 function fade(id: string): void {
@@ -539,7 +548,7 @@ onMounted(() => {
   if (typeof NomNomz === 'undefined') return
   NomNomz.onSettings((s: NnzWidgetSettings) => {
     if (!s || typeof s !== 'object') return
-    if (typeof s.theme === 'string' && s.theme) cfg.theme = s.theme
+    // The look is the one shared overlay theme (overlayTheme, set on the page by the SDK); an old saved theme value is ignored here.
     if (isFinite(Number(s.maxMessages)) && Number(s.maxMessages) > 0) cfg.maxMessages = Number(s.maxMessages)
     if (isFinite(Number(s.fadeAfterMs)) && Number(s.fadeAfterMs) >= 0) cfg.fadeAfterMs = Number(s.fadeAfterMs)
     if (s.flow === 'up' || s.flow === 'down' || s.flow === 'top') cfg.flow = s.flow
@@ -553,10 +562,10 @@ onMounted(() => {
     if (typeof s.accentColor === 'string' && s.accentColor) cfg.accentColor = s.accentColor
     if (typeof s.anchor === 'string' && s.anchor) cfg.anchor = s.anchor
     if (typeof s.fontFamily === 'string') cfg.fontFamily = s.fontFamily
-    if (isFinite(Number(s.fontSize)) && Number(s.fontSize) > 0) cfg.fontSize = Number(s.fontSize)
+    if (isFinite(Number(s.fontSize)) && Number(s.fontSize) > 0) cfg.fontSize = Math.max(24, Number(s.fontSize))
     if (typeof s.background === 'string') cfg.background = s.background
     if (isFinite(Number(s.backgroundOpacity)) && Number(s.backgroundOpacity) >= 0)
-      cfg.backgroundOpacity = Number(s.backgroundOpacity)
+      cfg.backgroundOpacity = Math.max(0.92, Number(s.backgroundOpacity))
     if (typeof s.showTimestamps === 'boolean') cfg.showTimestamps = s.showTimestamps
   })
   NomNomz.on('ChatMessage', onChat)
@@ -579,12 +588,12 @@ onUnmounted(() => {
 
 <template>
   <!-- The look comes from /overlay/theme.css (.nnz-* parts, --nnz-* tokens); this file only places the lines. -->
-  <TransitionGroup tag="div" name="nnz" class="nnz-widget nnz-placed nnz-zoomed nnz-chatbox" :class="'theme-' + cfg.theme" :data-anchor="cfg.anchor" :data-flow="cfg.flow" :style="rootStyle">
+  <TransitionGroup tag="div" name="nnz" ref="list" class="nnz-widget nnz-placed nnz-chatbox" :data-anchor="cfg.anchor" :data-flow="cfg.flow" :style="rootStyle">
     <div
-      v-for="l in lines"
+      v-for="(l, index) in shown"
       :key="l.id"
       class="line"
-      :class="{ 'nnz-card': cfg.theme !== 'transparent', faded: l.faded, [`role-${l.role}`]: !!l.role, cheer: l.isCheer }"
+      :class="{ 'nnz-card': true, 'is-first': index === 0, 'is-last': index === shown.length - 1, faded: l.faded, [`role-${l.role}`]: !!l.role, cheer: l.isCheer }"
       :data-highlight="l.highlight || undefined"
       :data-size="l.look?.large ? 'large' : undefined"
       :data-effect="l.effect || undefined"
@@ -596,13 +605,13 @@ onUnmounted(() => {
         <span class="reply-user">{{ l.replyUserName }}</span>
         <span class="reply-body">{{ l.replyMessageBody }}</span>
       </span>
-      <span class="head" :class="{ 'head-colored': !!headColors(l).length }" :style="headStyle(l)">
+      <span class="head">
         <span v-if="cfg.showTimestamps && l.time" class="time">{{ l.time }}</span>
         <span v-if="l.provider !== 'twitch'" class="platform" :class="'platform-' + l.provider">{{ PROVIDER_LABEL[l.provider] || l.provider }}</span>
         <img v-if="cfg.showAvatar && l.avatarUrl" class="avatar" :src="sized(l.avatarUrl, cfg.fontSize * 1.25)" alt="">
         <img v-for="(b, i) in l.badgeUrls" :key="i" class="badge" :src="badgeSrc(b)" alt="" decoding="sync">
         <span v-if="cfg.showRoleBadge && l.role" class="role-badge" :class="'role-badge-' + l.role">{{ l.role }}</span>
-        <span class="name">{{ l.name }}</span>
+        <span class="name" :style="nameStyle(l)">{{ l.name }}</span>
         <span v-if="l.pronouns" class="pron">({{ l.pronouns }})</span>
         <span v-if="l.isCheer && l.bitsAmount > 0" class="line-cheer-bits">{{ l.bitsAmount }} bits</span>
       </span>
@@ -659,37 +668,41 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* The list IS the browser source: it fills it edge to edge (the source size is divided by the zoom the root
-   applies to itself), the newest line sits at the bottom and older lines run off the top. The padding keeps the
-   border and the hard shadow of every card inside the clip. */
+/* The list IS the browser source and is pinned to its anchor: the lines stack from the anchor edge and grow away
+   from it, the text never changes size (the page is not zoomed), and a line that no longer fits is dropped from
+   the oldest end by the script. The padding keeps the border and the hard shadow of every card inside the clip. */
 .nnz-placed.nnz-chatbox {
   inset: 0;
   transform: none;
   box-sizing: border-box;
-  width: calc(100 * var(--nnz-vw, 1vw) / var(--nnz-z));
-  height: calc(100 * var(--nnz-vh, 1vh) / var(--nnz-z));
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 16px;
-  padding: calc(var(--nnz-mt) / var(--nnz-z) + 14px) calc(var(--nnz-mr) / var(--nnz-z) + 14px)
-    calc(var(--nnz-mb) / var(--nnz-z) + 14px) calc(var(--nnz-ml) / var(--nnz-z) + 14px);
+  padding: calc(var(--nnz-mt) + 14px) calc(var(--nnz-mr) + 14px) calc(var(--nnz-mb) + 14px) calc(var(--nnz-ml) + 14px);
   overflow: hidden;
   pointer-events: none;
-  font-size: 16px;
+  font-size: 1em;
   line-height: 1.5;
 }
-/* Newest on top: the list runs from the top down and the oldest lines leave at the bottom. */
-.nnz-chatbox[data-flow='down'] {
-  flex-direction: column-reverse;
-  justify-content: flex-end;
+/* The lines always run top to bottom and the free space is an auto margin, so any overflow is past the bottom edge
+   where the script can measure it. Flow 'up' (the default) puts the free space above the lines for a bottom anchor,
+   and on both sides for a middle anchor. The top anchors, flow 'top' and flow 'down' (the script draws the newest
+   first) start at the top edge. */
+.nnz-chatbox[data-flow='up'][data-anchor^='bottom'] .line.is-first {
+  margin-top: auto;
 }
-/* Start at the top: a spacer takes the free space below the lines, so they sit at the top until the
-   list is full. The list keeps its bottom alignment, so a full list still drops the oldest line off the top. */
-.nnz-chatbox[data-flow='top']::after {
-  content: '';
-  flex: 1 0 0;
-  margin-top: -16px;
+.nnz-chatbox[data-flow='up'][data-anchor='left'] .line.is-first,
+.nnz-chatbox[data-flow='up'][data-anchor='center'] .line.is-first,
+.nnz-chatbox[data-flow='up'][data-anchor='right'] .line.is-first {
+  margin-top: auto;
+}
+.nnz-chatbox[data-flow='up'][data-anchor='left'] .line.is-last,
+.nnz-chatbox[data-flow='up'][data-anchor='center'] .line.is-last,
+.nnz-chatbox[data-flow='up'][data-anchor='right'] .line.is-last {
+  margin-bottom: auto;
 }
 .nnz-chatbox[data-anchor$='left'] {
   align-items: flex-start;
@@ -724,43 +737,26 @@ onUnmounted(() => {
 .line {
   box-sizing: border-box;
   flex: none;
-  width: 100%;
-  max-width: 420px;
-  padding: 8px 12px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px 16px;
   border-radius: var(--nnz-radius-inner);
   word-break: break-word;
   opacity: 1;
   transition: opacity 0.6s ease;
 }
-/* The card part (.nnz-card from the theme) draws the surface, outline, shadow and print's halftone; the list already
-   carries the zoom, so a line does not apply it a second time. */
+/* The card part (.nnz-card from the theme) draws the surface, outline, shadow and print's halftone. The theme zooms a
+   card; the chat box never zooms, so the line cancels it and its text stays the size of the setting. */
 .line.nnz-card {
   zoom: 1;
 }
 .line.faded {
   opacity: 0;
 }
-.nnz-chatbox.theme-transparent {
-  gap: 4px;
-}
-.theme-transparent .line {
-  --nnz-text: #fff; /* theme-exempt: the transparent setting asks for bare text on the stream */
-  --nnz-muted: rgba(255, 255, 255, 0.75); /* theme-exempt: same, for the quiet text */
-  color: var(--nnz-text);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); /* theme-exempt: keeps bare text readable on the stream */
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  padding: 2px 0;
-}
 /* The role badge and the bits chip mark a line; the line itself keeps one even border on all sides.
    The look a channel gave a bot overlay line: a soft wash in its highlight token (--hl), and a larger size. */
 .line[data-highlight] {
   box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--hl) 12%, transparent); /* theme-exempt: a wash in the channel's own highlight color */
-}
-.theme-dark .line[data-highlight],
-.theme-light .line[data-highlight] {
-  box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--hl) 12%, transparent), var(--nnz-shadow); /* theme-exempt: the channel's highlight wash over the theme shadow */
 }
 /* A Message Effect Power-up: a moving ring around the line with a soft glow under it. */
 @property --effect-turn {
@@ -802,11 +798,6 @@ onUnmounted(() => {
   filter: blur(10px);
   opacity: 0.22;
 }
-/* The bare-text theme has no card to ring, so the effect gets room around the text. */
-.theme-transparent .line[data-effect] {
-  padding: 6px 10px;
-  border-radius: var(--nnz-radius-inner);
-}
 @keyframes effect-turn {
   to { --effect-turn: 360deg; }
 }
@@ -833,7 +824,7 @@ onUnmounted(() => {
 }
 /* A label, not an action: its radius is the inner radius halved, always smaller than the line's own. */
 .role-badge {
-  font-size: 0.65em;
+  font-size: 0.8em;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.02em;
@@ -855,15 +846,15 @@ onUnmounted(() => {
   background: #9146ff; /* theme-exempt: Twitch's subscriber role color */
 }
 .line-cheer-bits {
-  font-size: 0.75em;
+  font-size: 0.8em;
   font-weight: 700;
-  color: var(--nnz-on-accent);
-  background: var(--nnz-accent);
+  color: var(--nnz-chip-text);
+  background: var(--nnz-chip-bg);
   border-radius: 4px;
   padding: 0 5px;
 }
 .platform {
-  font-size: 0.65em;
+  font-size: 0.8em;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.02em;
@@ -931,26 +922,15 @@ onUnmounted(() => {
   white-space: nowrap;
   vertical-align: bottom;
 }
-/* A coloured header bar (7TV paint or Twitch name colour) sets the text colour itself, black or white by
-   contrast, so the name and pronouns inherit it instead of taking the accent colour. */
-.head-colored {
-  padding: 2px 8px;
-  border-radius: calc(var(--nnz-radius-inner) / 2);
-}
-.head-colored .name,
-.head-colored .pron {
-  color: inherit;
-  -webkit-text-fill-color: currentColor;
-}
-.head-colored .pron {
+.pron {
   opacity: 1;
 }
 .pron {
-  font-size: 12px;
+  font-size: 0.8em;
   color: var(--nnz-muted);
 }
 .time {
-  font-size: 0.72em;
+  font-size: 0.8em;
   color: var(--nnz-muted);
   font-variant-numeric: tabular-nums;
   margin-right: 2px;
@@ -991,12 +971,6 @@ onUnmounted(() => {
 .link-card:active {
   color: var(--nnz-text);
   text-decoration: none;
-}
-
-/* Bare-text lines have no surface of their own, so their link card gets a dark one under the white text. */
-.theme-transparent .link-card {
-  background: rgba(0, 0, 0, 0.55); /* theme-exempt: a scrim under the bare white text */
-  border: none;
 }
 
 .link-card-art {

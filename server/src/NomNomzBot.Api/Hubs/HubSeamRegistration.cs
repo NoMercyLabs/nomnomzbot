@@ -70,6 +70,12 @@ public static class HubSeamRegistration
         services.Replace(
             ServiceDescriptor.Scoped<IOverlayRetractionNotifier, OverlayRetractionNotifierAdapter>()
         );
+        services.Replace(
+            ServiceDescriptor.Scoped<
+                NomNomzBot.Application.Abstractions.Eventing.IRealTimeNotifier,
+                RealTimeNotifierAdapter
+            >()
+        );
         services.Replace(ServiceDescriptor.Scoped<IOverlayEventFeed, OverlayEventFeedAdapter>());
         services.Replace(ServiceDescriptor.Scoped<IChatOverlayLineSender, ChatOverlayLineSender>());
         services.Replace(

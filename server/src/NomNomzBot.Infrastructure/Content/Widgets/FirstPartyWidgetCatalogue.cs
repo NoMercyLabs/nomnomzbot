@@ -173,6 +173,18 @@ public static class FirstPartyWidgetCatalogue
     /// <summary>The browser source height the overlay is drawn for (read only).</summary>
     public const string DesignHeightSettingKey = "designHeight";
 
+    /// <summary>The effective setting that turns the whole-page zoom to the browser source off ("false").</summary>
+    public const string PageFitSettingKey = "pageFit";
+
+    /// <summary>
+    /// A fixed overlay says so in its own source: this text anywhere in a file of the widget's CURRENT version means
+    /// the page is never zoomed to the source and the widget pins its own content to its anchor. It is the version
+    /// that declares it, not the gallery key, so an installed widget still on its old bundle keeps the page zoom
+    /// that bundle relies on, and pointing a widget back to an old version brings the zoom back. Not a form
+    /// setting; the overlay gets <see cref="PageFitSettingKey"/> with its effective settings.
+    /// </summary>
+    public const string FixedOverlayMarker = "nnz-fixed-overlay";
+
     /// <summary>The nine places an overlay can sit in its browser source.</summary>
     public static readonly IReadOnlyList<string> Anchors =
     [
@@ -299,17 +311,18 @@ public static class FirstPartyWidgetCatalogue
         ),
         new(
             Key: "drop_game",
-            // Full screen: the theme pack's 1920x1080 stage scales to the source; the board sits at boardAnchor.
+            // Full screen: the theme pack's 1920x1080 stage scales to the source. One widget, two game types.
             ObsSetup: FullCanvas,
             Name: "Drop Game",
-            Description: "The live drop-game round on a horizontal track: the target zone, every chatter's landing "
-                + "marker as they type !drop, and the payout scoreboard when the round resolves.",
+            Description: "The live drop-game round on a horizontal track: the target zone and every chatter's landing "
+                + "marker as they type !drop. Pick the game type: Coding Garden (seedlings) or PixelPlush (parachutes).",
             DefaultSettings: new()
             {
+                ["gameType"] = "parachute",
                 ["accentColor"] = "",
                 ["hideAfterMs"] = 12000,
                 ["pack_id"] = FirstPartyDropPacks.DefaultId,
-                ["boardAnchor"] = "top",
+                ["seedlingdrop_pack_id"] = FirstPartyDropPacks.SeedlingDropId,
             },
             DefaultEventSubscriptions: ["game.lobby", "game.running", "game.resolved"]
         ),
@@ -351,11 +364,10 @@ public static class FirstPartyWidgetCatalogue
                 + "and pronouns — with theming, font/size/background controls, timestamps, command/bot filtering, and optional per-message fade.",
             DefaultSettings: new()
             {
-                ["theme"] = "dark",
                 ["fontFamily"] = "",
-                ["fontSize"] = 16,
+                ["fontSize"] = 24,
                 ["background"] = "",
-                ["backgroundOpacity"] = 0.82,
+                ["backgroundOpacity"] = 0.95,
                 ["showTimestamps"] = false,
                 ["maxMessages"] = 5,
                 ["fadeAfterMs"] = 0,

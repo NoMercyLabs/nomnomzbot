@@ -135,13 +135,14 @@ public sealed class WidgetSettingsSchemaTests
     }
 
     [Fact]
-    public void The_chat_box_message_style_is_a_card_or_bare_text()
+    public void The_chat_box_has_only_the_shared_theme_setting()
     {
         WidgetSettingsField style = Provider
             .GetByKey("chat_box")!
-            .Fields.Single(f => f.Key == "theme");
+            .Fields.Single(f => f.Key == "overlayTheme");
 
-        style.Options!.Select(o => o.Value).Should().Equal("dark", "transparent");
+        style.Options!.Select(o => o.Value).Should().Equal("sticker", "ink", "print", "classic");
+        Provider.GetByKey("chat_box")!.Fields.Should().NotContain(f => f.Key == "theme");
     }
 
     [Fact]
@@ -341,8 +342,8 @@ public sealed class WidgetSettingsSchemaTests
             result
                 .Value.Fields.Select(f => f.Key)
                 .Should()
-                .Contain(["theme", "fontSize", "showTimestamps", "accentColor"]);
-            result.Value.Fields.Single(f => f.Key == "theme").Type.Should().Be("select");
+                .Contain(["overlayTheme", "fontSize", "showTimestamps", "accentColor"]);
+            result.Value.Fields.Single(f => f.Key == "overlayTheme").Type.Should().Be("select");
             result.Value.Fields.Single(f => f.Key == "accentColor").Type.Should().Be("color");
         }
     }

@@ -1,4 +1,10 @@
 {
+  "liveGame": {
+    "startBlocked": {
+      "OVERLAY_NOT_CONNECTED": "{game} did not start: its overlay is not connected. Add the overlay to OBS and make sure it is open.",
+      "OVERLAY_NOT_ON_STREAM": "{game} did not start: its OBS source is not on stream. Show its scene, or run the Studio Mode transition."
+    }
+  },
   "dashboard": {
     "settings": {
       "crumb": "Setup"

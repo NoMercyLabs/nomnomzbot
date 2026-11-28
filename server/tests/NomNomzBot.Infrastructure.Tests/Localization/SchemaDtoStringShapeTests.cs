@@ -57,6 +57,9 @@ public sealed class SchemaDtoStringShapeTests
             nameof(WidgetSettingsField.Type),
             // Names a pipeline resource-picker kind the dashboard switches on, never rendered.
             nameof(WidgetSettingsField.Picker),
+            // The setting key and value that decide whether the field shows (the Drop Game type), never rendered.
+            nameof(WidgetSettingsField.ShowWhenKey),
+            nameof(WidgetSettingsField.ShowWhenValue),
         },
         // The live media-share player state: `State` is the wire state the overlay and dashboard switch on;
         // Title, SharerName and ThumbnailUrl are the viewer's submission as the media source returned it, runtime

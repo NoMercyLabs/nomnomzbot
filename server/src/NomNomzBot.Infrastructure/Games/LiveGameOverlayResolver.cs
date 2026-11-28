@@ -46,4 +46,20 @@ public sealed class LiveGameOverlayResolver(IApplicationDbContext db) : ILiveGam
             .Select(w => (Guid?)w.Id)
             .FirstOrDefaultAsync(ct);
     }
+
+    public async Task<string?> ReadSettingAsync(
+        Guid widgetId,
+        string settingKey,
+        CancellationToken ct = default
+    )
+    {
+        Dictionary<string, object>? settings = await db
+            .Widgets.AsNoTracking()
+            .Where(w => w.Id == widgetId)
+            .Select(w => w.Settings)
+            .FirstOrDefaultAsync(ct);
+        return settings is not null && settings.TryGetValue(settingKey, out object? raw)
+            ? Convert.ToString(raw, System.Globalization.CultureInfo.InvariantCulture)
+            : null;
+    }
 }

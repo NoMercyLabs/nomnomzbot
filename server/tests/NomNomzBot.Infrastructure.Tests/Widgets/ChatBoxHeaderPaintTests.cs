@@ -19,10 +19,9 @@ using NomNomzBot.Infrastructure.Content.Widgets;
 namespace NomNomzBot.Infrastructure.Tests.Widgets;
 
 /// <summary>
-/// Proves chat_box.vue puts a chatter's 7TV paint on the message HEADER BAR (not on the name text), keeps the
-/// name and pronoun text plain black or white by contrast against that bar, and falls back to the Twitch name
-/// colour when there is no paint (or when <c>showSevenTvPaints</c> is off). The real <c>headStyle</c> and its
-/// helpers are extracted verbatim (balanced-brace) from the shipped embedded asset and run in a Jint engine.
+/// Proves chat_box.vue colours only the name TEXT with the chatter's colour (a 7TV paint's first colour while paints
+/// are on, else the Twitch name colour) and never draws a coloured bar behind it. The real <c>nameStyle</c> and
+/// <c>headColors</c> are extracted verbatim from the shipped embedded asset and run in a Jint engine.
 /// </summary>
 public sealed class ChatBoxHeaderPaintTests
 {
@@ -31,14 +30,7 @@ public sealed class ChatBoxHeaderPaintTests
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
-    private static readonly string[] Functions =
-    [
-        "hexLuminance",
-        "contrastRatio",
-        "readableTextColor",
-        "headColors",
-        "headStyle",
-    ];
+    private static readonly string[] Functions = ["headColors", "nameStyle"];
 
     private static string LoadChatBoxAsset()
     {
@@ -102,130 +94,65 @@ public sealed class ChatBoxHeaderPaintTests
     {
         engine.SetValue("__lineJson", JsonSerializer.Serialize(line, CamelCase));
         return (IDictionary<string, object>)
-            engine.Evaluate("headStyle(JSON.parse(__lineJson))").ToObject()!;
+            engine.Evaluate("nameStyle(JSON.parse(__lineJson))").ToObject()!;
     }
 
     private static object Line(string? twitchColor, object? paint) =>
         new { Color = twitchColor ?? "", Paint = paint };
 
-    private static object GradientPaint(string gradient, string firstStop) =>
-        new
-        {
-            BackgroundImage = gradient,
-            Color = firstStop,
-            TextShadow = (string?)null,
-            IsImageOnly = false,
-        };
-
     [Fact]
-    public void Gradient_paint_fills_the_header_bar_and_text_is_picked_by_contrast()
-    {
-        Engine engine = BuildEngine();
-        object line = Line(
-            "#ff0000",
-            GradientPaint("linear-gradient(90deg, #FFA500FF 0%, #FFD27FFF 100%)", "#FFA500FF")
-        );
-
-        IDictionary<string, object> style = HeadStyle(engine, line);
-
-        style["background-image"]
-            .Should()
-            .Be("linear-gradient(90deg, #FFA500FF 0%, #FFD27FFF 100%)");
-        style["color"].Should().Be("#000000", "black reads better on a light orange bar");
-        style["-webkit-text-fill-color"].Should().Be("#000000");
-    }
-
-    [Fact]
-    public void Temptic404_city_lights_paint_is_applied_exactly_as_7tv_defines_it()
-    {
-        // "City Lights", the live 7TV paint of temptic404 (flattened by SevenTvPaintMapper).
-        const string gradient =
-            "linear-gradient(360deg, #FE019AFF 25%, #FC708EFF 40%, #F5A67CFF 50%, #E7D45EFF 59%, #CFFF04FF 80%)";
-        Engine engine = BuildEngine();
-
-        IDictionary<string, object> style = HeadStyle(
-            engine,
-            Line("#ff0000", GradientPaint(gradient, "#FE019AFF"))
-        );
-
-        style["background-image"].Should().Be(gradient);
-        style
-            .Keys.Should()
-            .NotContain(
-                ["background-size", "background-position", "background-repeat", "background-color"],
-                "7TV does not override size, position or repeat of its own gradient"
-            );
-        style["color"].Should().Be("#000000");
-    }
-
-    [Fact]
-    public void Dark_paint_gets_white_text()
+    public void A_paint_colours_the_name_text_and_never_a_bar()
     {
         Engine engine = BuildEngine();
         object paint = new
         {
-            BackgroundImage = (string?)null,
-            Color = "#1A1A66FF",
-            TextShadow = (string?)null,
-            IsImageOnly = false,
+            BackgroundImage = "linear-gradient(90deg, #FE019A 0%, #00ff00 100%)",
+            Color = (string?)null,
         };
 
         IDictionary<string, object> style = HeadStyle(engine, Line("#ff0000", paint));
 
-        style["background-color"].Should().Be("#1A1A66FF");
-        style["color"].Should().Be("#ffffff");
+        style.Keys.Should().BeEquivalentTo(["color"]);
+        style["color"].ToString().Should().Contain("#FE019A").And.Contain("var(--nnz-text)");
     }
 
     [Fact]
-    public void Gradient_with_a_dark_and_a_light_stop_picks_the_best_worst_case_text()
+    public void Without_a_paint_the_twitch_colour_colours_the_name()
     {
-        Engine engine = BuildEngine();
-        object line = Line(
-            null,
-            GradientPaint("linear-gradient(90deg, #000000FF 0%, #FFFFFFFF 100%)", "#000000FF")
+        IDictionary<string, object> style = HeadStyle(BuildEngine(), Line("#9146ff", null));
+
+        style.Keys.Should().BeEquivalentTo(["color"]);
+        style["color"].ToString().Should().Contain("#9146ff");
+    }
+
+    [Fact]
+    public void With_paints_off_the_twitch_colour_wins()
+    {
+        object paint = new
+        {
+            BackgroundImage = "linear-gradient(#FE019A, #00ff00)",
+            Color = (string?)null,
+        };
+
+        IDictionary<string, object> style = HeadStyle(
+            BuildEngine(paintsOn: false),
+            Line("#ffff00", paint)
         );
 
-        IDictionary<string, object> style = HeadStyle(engine, line);
-
-        style["color"].Should().BeOneOf("#000000", "#ffffff");
-        style.Should().ContainKey("background-image");
+        style["color"].ToString().Should().Contain("#ffff00");
     }
 
     [Fact]
-    public void No_paint_falls_back_to_the_twitch_name_colour_as_the_bar()
+    public void No_colour_at_all_leaves_the_name_unstyled()
     {
-        Engine engine = BuildEngine();
-
-        IDictionary<string, object> style = HeadStyle(engine, Line("#9146ff", null));
-
-        style["background-color"].Should().Be("#9146ff");
-        style.Should().NotContainKey("background-image");
-        style["color"].Should().Be("#ffffff");
+        HeadStyle(BuildEngine(), Line(null, null)).Should().BeEmpty();
     }
 
     [Fact]
-    public void Paints_setting_off_ignores_the_paint_and_uses_the_twitch_colour()
+    public void The_asset_has_no_coloured_header_bar()
     {
-        Engine engine = BuildEngine(paintsOn: false);
-        object line = Line(
-            "#ffff00",
-            GradientPaint("linear-gradient(#ff0000, #0000ff)", "#ff0000")
-        );
-
-        IDictionary<string, object> style = HeadStyle(engine, line);
-
-        style["background-color"].Should().Be("#ffff00");
-        style.Should().NotContainKey("background-image");
-        style["color"].Should().Be("#000000");
-    }
-
-    [Fact]
-    public void No_paint_and_no_colour_leaves_the_header_unstyled()
-    {
-        Engine engine = BuildEngine();
-
-        IDictionary<string, object> style = HeadStyle(engine, Line(null, null));
-
-        style.Should().BeEmpty();
+        string source = LoadChatBoxAsset();
+        source.Should().NotContain("head-colored");
+        source.Should().NotContain("headStyle");
     }
 }

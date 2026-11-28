@@ -42,6 +42,8 @@ public sealed record WidgetSettingsSchema(
 /// <see cref="LocalizedText"/> (S-SCHEMA-I18N-redesign) — a translation KEY only; the dashboard resolves each
 /// against <c>strings.xml</c> for the viewer's locale instead of the backend serving a hardcoded English literal.
 /// </summary>
+// ShowWhenKey/ShowWhenValue (both or neither): show the field only while the setting ShowWhenKey equals
+// ShowWhenValue (the Drop Game type picker). A hidden field keeps its saved value.
 public sealed record WidgetSettingsField(
     string Key,
     LocalizedText Label,
@@ -53,7 +55,9 @@ public sealed record WidgetSettingsField(
     double? Min = null,
     double? Max = null,
     double? Step = null,
-    string? Picker = null
+    string? Picker = null,
+    string? ShowWhenKey = null,
+    string? ShowWhenValue = null
 );
 
 /// <summary>
