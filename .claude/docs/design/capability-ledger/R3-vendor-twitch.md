@@ -48,6 +48,11 @@ Types in the vendor list with no hit in `server/src`:
 - `user.authorization.revoke`
 
 Positive control: the same search finds known types (for example `channel.follow`).
+R3b confirmation (2026-11-28): the vendor reference lists 83 entries (79 distinct type names; 4 V2 variants share a name; 4 Guest Star types are Beta).
+Script diff against the R1 dump (75 subscribed types): 5 vendor types are not subscribed. They are exactly the 5 above, so the earlier grep was right.
+`channel.chat_settings.update` is the vendor name (my first typed guess had a dot) and is subscribed.
+`channel.raid.outgoing` is in the code and not a vendor type: it is a second raid subscription with the other side's condition. Keep.
+Beta types stay in scope (graceful degradation).
 Rule: beta and restricted types are implemented with graceful degradation, never skipped.
 Confirm against `EventSubConditionBuilder` and the translator registry in R1.
 
