@@ -251,7 +251,8 @@ public sealed class BundleParityTypesTests
             pickLists,
             codeScripts,
             tenant,
-            bus
+            bus,
+            NomNomzBot.Infrastructure.Tests.Commands.AllowEveryAction.Instance
         );
         return new(
             db,

@@ -889,6 +889,11 @@ public static class DependencyInjection
         // non-"*Service", so registered explicitly). IScriptTestRunService / IPipelineTestRunService follow the
         // I<X>Service convention and are bound by AddServicesByConvention above.
         services.AddScoped<IScriptHostBridgeFactory, CustomCode.ScriptHostBridgeFactory>();
+        // The one permission check for pipeline actions (non-"*Service", so registered explicitly).
+        services.AddScoped<
+            Application.Abstractions.Pipeline.IActionPermissionGuard,
+            Commands.ActionPermissionGuard
+        >();
         services.AddScoped<IScriptCapabilityBroker, CustomCode.ScriptCapabilityBroker>();
         // Finds the triggers that run a script, for the editor's typed getVar (non-"*Service", so registered here).
         services.AddScoped<ICodeScriptTriggerResolver, CustomCode.CodeScriptTriggerResolver>();

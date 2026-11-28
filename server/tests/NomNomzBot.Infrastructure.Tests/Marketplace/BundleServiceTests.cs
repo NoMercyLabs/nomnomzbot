@@ -88,7 +88,7 @@ public sealed class BundleServiceTests
         db.SaveChanges();
     }
 
-    private static Harness Build()
+    private static Harness Build(IActionPermissionGuard? permissions = null)
     {
         MarketplaceTestDbContext db = MarketplaceTestDbContext.New();
         SeedChannels(db);
@@ -151,7 +151,8 @@ public sealed class BundleServiceTests
             Substitute.For<IPickListService>(),
             Substitute.For<ICodeScriptService>(),
             Substitute.For<ICurrentTenantService>(),
-            bus
+            bus,
+            permissions ?? NomNomzBot.Infrastructure.Tests.Commands.AllowEveryAction.Instance
         );
         return new(db, export, import, commands, pipelines, dataSources, bus, protector);
     }
@@ -421,6 +422,32 @@ public sealed class BundleServiceTests
                 && e.Source == "local"
                 && e.Capabilities.Contains("executes custom code")
             );
+    }
+
+    [Fact]
+    public async Task Import_with_a_step_the_importer_may_not_run_installs_nothing()
+    {
+        Harness source = Build();
+        (_, Guid commandId) = await SeedCommandWithPipelineAsync(source);
+        MemoryStream zip = await ExportCommandBundleAsync(source, commandId);
+
+        IActionPermissionGuard refusing = Substitute.For<IActionPermissionGuard>();
+        refusing
+            .CheckGraphAsync(OtherChannel, Actor, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure("The action 'start_raid' needs a permission.", "FORBIDDEN"));
+        Harness target = Build(refusing);
+
+        Result<InstalledBundleDto> installed = await target.Import.ImportAsync(
+            OtherChannel,
+            Actor,
+            zip,
+            ImportConflictPolicy.Rename
+        );
+
+        installed.ErrorCode.Should().Be("FORBIDDEN");
+        (await target.Db.Pipelines.CountAsync()).Should().Be(0);
+        (await target.Db.Commands.CountAsync()).Should().Be(0);
+        (await target.Db.InstalledBundles.CountAsync()).Should().Be(0);
     }
 
     [Fact]

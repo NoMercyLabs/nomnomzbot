@@ -94,7 +94,8 @@ public sealed class ChannelAssetBundleTests
             Substitute.For<NomNomzBot.Application.PickLists.Services.IPickListService>(),
             Substitute.For<NomNomzBot.Application.Contracts.CustomCode.ICodeScriptService>(),
             tenant,
-            new RecordingEventBus()
+            new RecordingEventBus(),
+            NomNomzBot.Infrastructure.Tests.Commands.AllowEveryAction.Instance
         );
         return new(db, actingChannel, assets, store, export, import);
     }

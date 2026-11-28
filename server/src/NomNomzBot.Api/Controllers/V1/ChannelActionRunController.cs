@@ -18,6 +18,7 @@ using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Identifiers;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Widgets.Dtos;
@@ -27,13 +28,16 @@ namespace NomNomzBot.Api.Controllers.V1;
 /// <summary>
 /// Runs any registered pipeline action (including <c>run_pipeline</c>) from the dashboard, so any button
 /// anywhere can trigger it. The caller needs <c>pipelines:write</c> in the channel, the same permission the
-/// pipeline test-run asks for; the executor then checks the owner's own permission again.
+/// pipeline test-run asks for, and also the action's own permission.
 /// </summary>
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/channels/{channelId}/actions")]
 [Authorize]
 [Tags("Actions")]
-public sealed class ChannelActionRunController(IOwnerActionService ownerActions) : BaseController
+public sealed class ChannelActionRunController(
+    IOwnerActionService ownerActions,
+    ICurrentUserService currentUser
+) : BaseController
 {
     /// <summary>Run one action. A run that starts and fails is a 200 with <c>success: false</c>; an unknown
     /// action type is a 404 and a caller without the permission a 403.</summary>
@@ -56,6 +60,9 @@ public sealed class ChannelActionRunController(IOwnerActionService ownerActions)
         )
             return BadRequestResponse("Invalid channel id.");
 
+        if (!Guid.TryParse(currentUser.UserId, out Guid actingUserId))
+            return UnauthenticatedResponse("A signed-in caller is needed.", "UNAUTHENTICATED");
+
         Result<WidgetActionOutcome> run = await ownerActions.RunAsync(
             new OwnerActionRequest(
                 broadcasterId,
@@ -63,7 +70,8 @@ public sealed class ChannelActionRunController(IOwnerActionService ownerActions)
                 request.Parameters,
                 request.Variables,
                 "dashboard",
-                $"dashboard-action:{broadcasterId}"
+                $"dashboard-action:{broadcasterId}",
+                actingUserId
             ),
             ct
         );

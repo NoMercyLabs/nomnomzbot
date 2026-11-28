@@ -30,7 +30,8 @@ public sealed class OwnerActionService(
     IActionAuthorizationService authorization,
     IRateLimiterPartitionStore rateLimiter,
     IEventBus eventBus,
-    ILogger<OwnerActionService> logger
+    ILogger<OwnerActionService> logger,
+    IActionPermissionGuard permissions
 ) : IOwnerActionService
 {
     // Running an arbitrary action is what the dashboard's pipeline test-run does, so it needs the same permission.
@@ -83,6 +84,22 @@ public sealed class OwnerActionService(
                 $"The channel owner may not run '{RequiredActionKey}' actions.",
                 "FORBIDDEN"
             );
+
+        if (!request.CheckedWhenBound)
+        {
+            Result permitted = await permissions.CheckActionAsync(
+                request.BroadcasterId,
+                request.ActingUserId,
+                action.ActionType,
+                request.Parameters,
+                cancellationToken
+            );
+            if (permitted.IsFailure)
+                return Result.Failure<WidgetActionOutcome>(
+                    permitted.ErrorMessage!,
+                    permitted.ErrorCode!
+                );
+        }
 
         RateLimitLease lease = await rateLimiter.AcquireAsync(
             request.RateLimitPartition,

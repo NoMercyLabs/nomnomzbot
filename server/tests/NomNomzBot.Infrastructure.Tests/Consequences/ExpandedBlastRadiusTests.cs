@@ -1161,6 +1161,7 @@ public class ExpandedBlastRadiusTests
             Substitute.For<IPickListService>(),
             Substitute.For<ICodeScriptService>(),
             Substitute.For<ICurrentTenantService>(),
-            Substitute.For<IEventBus>()
+            Substitute.For<IEventBus>(),
+            NomNomzBot.Infrastructure.Tests.Commands.AllowEveryAction.Instance
         );
 }

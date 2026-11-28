@@ -134,7 +134,8 @@ public sealed class WidgetActionServiceTests : IDisposable
                 _authorization,
                 _rateLimiter,
                 _bus,
-                NullLogger<OwnerActionService>.Instance
+                NullLogger<OwnerActionService>.Instance,
+                new ActionPermissionGuard(db, _authorization)
             ),
             _rateLimiter
         );

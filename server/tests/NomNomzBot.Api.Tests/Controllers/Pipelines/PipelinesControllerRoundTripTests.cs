@@ -60,6 +60,7 @@ public sealed class PipelinesControllerRoundTripTests : IAsyncDisposable
 
     private IHost? _host;
     private PipelineGraphRoundTripDbContext? _db;
+    private readonly IActionPermissionGuard _permissions = Substitute.For<IActionPermissionGuard>();
 
     private async Task<HttpClient> StartAsync()
     {
@@ -134,6 +135,14 @@ public sealed class PipelinesControllerRoundTripTests : IAsyncDisposable
                     services.AddSingleton<ICommandConfigValidator, CommandConfigValidator>();
                     services.AddSingleton<IPipelineService, PipelineService>();
                     services.AddSingleton(Substitute.For<IPipelineTestRunService>());
+
+                    // The step permission check has its own tests; this one proves the wire seam.
+                    PermissionVerdict(Application.Common.Models.Result.Success());
+                    services.AddSingleton(_permissions);
+                    Application.Abstractions.Auth.ICurrentUserService currentUser =
+                        Substitute.For<Application.Abstractions.Auth.ICurrentUserService>();
+                    currentUser.UserId.Returns("0192a000-0000-7000-8000-00000000d00d");
+                    services.AddSingleton(currentUser);
                     services.AddSingleton(
                         Substitute.For<Application.Contracts.PlatformContent.IPlatformDefaultRestoreService>()
                     );
@@ -309,6 +318,70 @@ public sealed class PipelinesControllerRoundTripTests : IAsyncDisposable
             .. _db.PipelineStepConditions.Where(c => c.PipelineStepId == persistedSteps[0].Id),
         ];
         conditionsOnFirstStep.Should().BeEmpty("the first step was posted with no condition");
+    }
+
+    private void PermissionVerdict(Application.Common.Models.Result verdict) =>
+        _permissions
+            .CheckGraphAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid?>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(verdict);
+
+    private static Application.Common.Models.Result Refusal() =>
+        Application.Common.Models.Result.Failure(
+            "The action 'start_raid' needs the permission 'live-ops:raids:write'.",
+            "FORBIDDEN"
+        );
+
+    [Fact]
+    public async Task A_create_with_a_step_the_caller_may_not_run_is_403_and_saves_nothing()
+    {
+        HttpClient client = await StartAsync();
+        PermissionVerdict(Refusal());
+
+        HttpResponseMessage response = await client.PostAsync(
+            $"/api/v1/channels/{ChannelId}/pipelines",
+            JsonBody(CreateGraphJson)
+        );
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        _db!.Pipelines.Should().BeEmpty();
+        _db.PipelineSteps.Should().BeEmpty();
+        await _permissions
+            .Received(1)
+            .CheckGraphAsync(
+                Guid.Parse(ChannelId),
+                Guid.Parse("0192a000-0000-7000-8000-00000000d00d"),
+                Arg.Is<string?>(graph => graph!.Contains("timeout_user")),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task An_update_with_a_step_the_caller_may_not_run_is_403_and_keeps_the_old_steps()
+    {
+        HttpClient client = await StartAsync();
+        HttpResponseMessage created = await client.PostAsync(
+            $"/api/v1/channels/{ChannelId}/pipelines",
+            JsonBody(CreateGraphJson)
+        );
+        using JsonDocument body = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+        string id = body.RootElement.GetProperty("data").GetProperty("id").GetString()!;
+        PermissionVerdict(Refusal());
+
+        HttpResponseMessage response = await client.PutAsync(
+            $"/api/v1/channels/{ChannelId}/pipelines/{id}",
+            JsonBody("""{"graph":{"steps":[{"action":{"type":"start_raid"}}]}}""")
+        );
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        _db!
+            .PipelineSteps.Select(s => s.ActionType)
+            .Should()
+            .BeEquivalentTo("send_message", "timeout_user");
     }
 
     private static void AssertGraphMatchesPostedShape(JsonElement graph)

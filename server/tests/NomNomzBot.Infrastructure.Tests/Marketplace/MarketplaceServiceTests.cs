@@ -130,7 +130,8 @@ public sealed class MarketplaceServiceTests
             Substitute.For<IPickListService>(),
             Substitute.For<ICodeScriptService>(),
             Substitute.For<ICurrentTenantService>(),
-            bus
+            bus,
+            NomNomzBot.Infrastructure.Tests.Commands.AllowEveryAction.Instance
         );
         return new(db, import, export, commands, pipelines);
     }

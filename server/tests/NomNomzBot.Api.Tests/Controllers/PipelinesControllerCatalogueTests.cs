@@ -72,7 +72,9 @@ public sealed class PipelinesControllerCatalogueTests
             Substitute.For<ICommandConfigValidator>(),
             actions,
             conditions,
-            Substitute.For<IPlatformDefaultRestoreService>()
+            Substitute.For<IPlatformDefaultRestoreService>(),
+            Substitute.For<IActionPermissionGuard>(),
+            Substitute.For<NomNomzBot.Application.Abstractions.Auth.ICurrentUserService>()
         );
 
         IActionResult result = controller.ListActionCatalogue("chan");
@@ -119,7 +121,9 @@ public sealed class PipelinesControllerCatalogueTests
             Substitute.For<ICommandConfigValidator>(),
             actions,
             [],
-            Substitute.For<IPlatformDefaultRestoreService>()
+            Substitute.For<IPlatformDefaultRestoreService>(),
+            Substitute.For<IActionPermissionGuard>(),
+            Substitute.For<NomNomzBot.Application.Abstractions.Auth.ICurrentUserService>()
         );
 
         IActionResult result = controller.ListActionCatalogue("chan");
@@ -162,7 +166,9 @@ public sealed class PipelinesControllerCatalogueTests
             Substitute.For<ICommandConfigValidator>(),
             actions,
             [],
-            Substitute.For<IPlatformDefaultRestoreService>()
+            Substitute.For<IPlatformDefaultRestoreService>(),
+            Substitute.For<IActionPermissionGuard>(),
+            Substitute.For<NomNomzBot.Application.Abstractions.Auth.ICurrentUserService>()
         );
 
         OkObjectResult ok = controller
@@ -219,7 +225,9 @@ public sealed class PipelinesControllerCatalogueTests
             Substitute.For<ICommandConfigValidator>(),
             actions,
             [],
-            Substitute.For<IPlatformDefaultRestoreService>()
+            Substitute.For<IPlatformDefaultRestoreService>(),
+            Substitute.For<IActionPermissionGuard>(),
+            Substitute.For<NomNomzBot.Application.Abstractions.Auth.ICurrentUserService>()
         );
 
         OkObjectResult ok = controller
@@ -263,7 +271,9 @@ public sealed class PipelinesControllerCatalogueTests
             Substitute.For<ICommandConfigValidator>(),
             actions,
             [],
-            Substitute.For<IPlatformDefaultRestoreService>()
+            Substitute.For<IPlatformDefaultRestoreService>(),
+            Substitute.For<IActionPermissionGuard>(),
+            Substitute.For<NomNomzBot.Application.Abstractions.Auth.ICurrentUserService>()
         );
 
         PipelineCatalogueDto data = controller

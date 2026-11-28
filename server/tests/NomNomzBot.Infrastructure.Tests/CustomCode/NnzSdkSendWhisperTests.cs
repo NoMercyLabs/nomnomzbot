@@ -19,6 +19,7 @@ using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.CustomCode.Enums;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat.PipelineActions;
 using NomNomzBot.Infrastructure.Chat.Whispers;
@@ -48,6 +49,7 @@ public sealed class NnzSdkSendWhisperTests : IDisposable
     private readonly WidgetTestDbContext _db;
     private readonly ITwitchWhispersApi _whispers = Substitute.For<ITwitchWhispersApi>();
     private readonly IOwnerActionService _actions;
+    private readonly IActionAuthorizationService _authorization;
 
     public NnzSdkSendWhisperTests()
     {
@@ -104,6 +106,8 @@ public sealed class NnzSdkSendWhisperTests : IDisposable
         authorization
             .AuthorizeActionAsync(Owner, Channel, "pipelines:write", Arg.Any<CancellationToken>())
             .Returns(Result.Success(true));
+        _authorization = authorization;
+        LetModeratorsWhisper(ManagementRole.Moderator);
         IRateLimiterPartitionStore rateLimiter = Substitute.For<IRateLimiterPartitionStore>();
         rateLimiter
             .AcquireAsync(
@@ -127,8 +131,28 @@ public sealed class NnzSdkSendWhisperTests : IDisposable
             authorization,
             rateLimiter,
             Substitute.For<IEventBus>(),
-            NullLogger<OwnerActionService>.Instance
+            NullLogger<OwnerActionService>.Instance,
+            new ActionPermissionGuard(_db, authorization)
         );
+    }
+
+    // The level this channel asks for the whisper permission. A script has no signed-in caller, so it passes
+    // only when a moderator would.
+    private void LetModeratorsWhisper(ManagementRole required) =>
+        _authorization
+            .GetEffectiveLevelAsync(Channel, "chat:whisper:send", Arg.Any<CancellationToken>())
+            .Returns(Result.Success(required.ToLevel()));
+
+    [Fact]
+    public async Task A_script_cannot_whisper_while_the_channel_keeps_whispers_above_moderators()
+    {
+        LetModeratorsWhisper(ManagementRole.Editor);
+        ActionBridge bridge = new(_actions);
+
+        ScriptExecutionOutcomeResult r = await Run(WhisperScript, Grant(ActionKey), bridge);
+
+        r.VariablesOut["ok"].Should().Be("false");
+        _whispers.ReceivedCalls().Should().BeEmpty();
     }
 
     public void Dispose()

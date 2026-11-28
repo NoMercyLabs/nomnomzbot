@@ -60,7 +60,9 @@ public sealed class PipelinesControllerCatalogueSendWhisperTests
             Substitute.For<ICommandConfigValidator>(),
             RegisteredActions(),
             [],
-            Substitute.For<IPlatformDefaultRestoreService>()
+            Substitute.For<IPlatformDefaultRestoreService>(),
+            Substitute.For<IActionPermissionGuard>(),
+            Substitute.For<NomNomzBot.Application.Abstractions.Auth.ICurrentUserService>()
         );
 
         PipelineCatalogueDto data = ((OkObjectResult)controller.ListActionCatalogue("chan"))

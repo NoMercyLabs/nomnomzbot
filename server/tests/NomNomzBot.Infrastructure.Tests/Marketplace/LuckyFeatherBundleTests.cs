@@ -189,7 +189,8 @@ public sealed class LuckyFeatherBundleTests
             Substitute.For<IPickListService>(),
             codeScripts,
             tenant,
-            Substitute.For<IEventBus>()
+            Substitute.For<IEventBus>(),
+            NomNomzBot.Infrastructure.Tests.Commands.AllowEveryAction.Instance
         );
 
         FakeTimeProvider clock = new(Start);

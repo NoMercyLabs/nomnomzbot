@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Assets.Services;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
@@ -74,6 +75,7 @@ public class BundleImportService : IBundleImportService
     private readonly ICodeScriptService _codeScripts;
     private readonly ICurrentTenantService _tenant;
     private readonly IEventBus _eventBus;
+    private readonly IActionPermissionGuard _permissions;
 
     public BundleImportService(
         IApplicationDbContext db,
@@ -90,9 +92,11 @@ public class BundleImportService : IBundleImportService
         IPickListService pickLists,
         ICodeScriptService codeScripts,
         ICurrentTenantService tenant,
-        IEventBus eventBus
+        IEventBus eventBus,
+        IActionPermissionGuard permissions
     )
     {
+        _permissions = permissions;
         _db = db;
         _commands = commands;
         _pipelines = pipelines;
@@ -368,6 +372,23 @@ public class BundleImportService : IBundleImportService
                         ct
                     );
                 string? graphJson = relinked.Value;
+
+                // A bundle is not a way around the editor: the importer needs each step's own permission.
+                Result permitted = await _permissions.CheckGraphAsync(
+                    broadcasterId,
+                    actorUserId,
+                    graphJson,
+                    ct
+                );
+                if (permitted.IsFailure)
+                    return await RollbackAsync(
+                        broadcasterId,
+                        actorUserId,
+                        created,
+                        permitted.ErrorMessage,
+                        permitted.ErrorCode,
+                        ct
+                    );
 
                 // D4: a run_code-bearing pipeline always lands disabled, whatever the export says.
                 bool hasRunCode = BundleConventions.ContainsRunCode(graphJson);

@@ -92,7 +92,13 @@ public sealed class PipelineLiveRunTests
         IOverlayPresenceRegistry Overlays
     );
 
-    private static Harness Build(params ICommandAction[] fixtureActions)
+    private static Harness Build(params ICommandAction[] fixtureActions) =>
+        Build(NomNomzBot.Infrastructure.Tests.Commands.AllowEveryAction.Instance, fixtureActions);
+
+    private static Harness Build(
+        IActionPermissionGuard permissions,
+        params ICommandAction[] fixtureActions
+    )
     {
         PipelineTestRunDbContext db = PipelineTestRunDbContext.New();
         ICurrentTenantService tenant = Substitute.For<ICurrentTenantService>();
@@ -125,7 +131,8 @@ public sealed class PipelineLiveRunTests
             TimeProvider.System,
             pipelines,
             user,
-            overlays
+            overlays,
+            permissions
         );
         return new(sut, db, overlays);
     }
@@ -401,6 +408,44 @@ public sealed class PipelineLiveRunTests
 
         result.Warnings.Should().BeEmpty();
         result.RealSteps.Should().Equal("play_sound");
+    }
+
+    [Fact]
+    public async Task A_live_run_of_a_step_the_caller_may_not_run_does_nothing_but_a_dry_run_works()
+    {
+        RecordingAction raid = new("start_raid");
+        NomNomzBot.Application.Contracts.Authorization.IActionAuthorizationService authorization =
+            Substitute.For<NomNomzBot.Application.Contracts.Authorization.IActionAuthorizationService>();
+        authorization
+            .AuthorizeActionAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(false));
+        Harness h = Build(
+            new NomNomzBot.Infrastructure.Commands.ActionPermissionGuard(
+                PipelineTestRunDbContext.New(),
+                authorization
+            ),
+            raid
+        );
+        await SeedAsync(h, """{"steps":[{"action":{"type":"start_raid"}}]}""");
+
+        Result<TestRunResultDto> live = await h.Sut.RunAsync(PipelineId, Live());
+
+        live.ErrorCode.Should().Be("FORBIDDEN");
+        raid.Calls.Should().BeEmpty();
+        h.Db.PipelineExecutions.Should().BeEmpty();
+
+        Result<TestRunResultDto> dry = await h.Sut.RunAsync(
+            PipelineId,
+            new(new Dictionary<string, string>())
+        );
+
+        dry.IsSuccess.Should().BeTrue(dry.ErrorMessage);
+        raid.Calls.Should().BeEmpty();
     }
 
     [Fact]

@@ -30,6 +30,7 @@ using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.CustomCode;
@@ -101,7 +102,7 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
         public ActionDefinition? Definition { get; private set; }
         public Func<ActionResult> Behavior { get; set; } = () => ActionResult.Success("spoken");
 
-        public string ActionType => "tts_synthesize";
+        public string ActionType { get; set; } = "tts_synthesize";
         public LocalizedText Category => new("pipeline.category.tts");
         public LocalizedText Description => new("pipeline.tts_synthesize.description");
 
@@ -145,7 +146,8 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
                 _authorization,
                 _rateLimiter,
                 Substitute.For<IEventBus>(),
-                NullLogger<OwnerActionService>.Instance
+                NullLogger<OwnerActionService>.Instance,
+                new ActionPermissionGuard(_db, _authorization)
             ),
             Substitute.For<ITwitchUsersApi>(),
             TestMentionTargets.LoginsOnly(),
@@ -287,6 +289,25 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
         result["error"]!.Value<string>().Should().Be("The voice is not available.");
         _action.Runs.Should().Be(1);
         LastErrorCode(bridge).Should().Be("upstream_failed");
+    }
+
+    [Fact]
+    public void A_script_cannot_run_an_action_that_a_moderator_may_not_run()
+    {
+        _action.ActionType = "obs_streaming";
+        _authorization
+            .GetEffectiveLevelAsync(Channel, "obs:control:broadcast", Arg.Any<CancellationToken>())
+            .Returns(Result.Success(ManagementRole.Broadcaster.ToLevel()));
+        ScriptHostBridge bridge = Build();
+
+        JObject result = JObject.Parse(
+            Call(bridge, "actions.invoke:obs_streaming", """{"action":"start"}""")
+                ?? """{"success":false}"""
+        );
+
+        result["success"]!.Value<bool>().Should().BeFalse();
+        _action.Runs.Should().Be(0);
+        LastErrorCode(bridge).Should().Be("refused");
     }
 
     [Fact]

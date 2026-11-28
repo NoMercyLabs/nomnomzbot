@@ -456,7 +456,8 @@ public sealed class CommandInvoker(
                 target.Params,
                 BuildVariables(context, invoker),
                 context.TriggerSource,
-                $"binding-action:{broadcasterId}"
+                $"binding-action:{broadcasterId}",
+                CheckedWhenBound: true
             ),
             cancellationToken
         );
