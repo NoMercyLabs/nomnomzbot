@@ -4,6 +4,9 @@ Built 2026-11-28 from `R2-rest-ledger.md` (`tts_config` 26 routes, `tts_history`
 
 Pipeline actions (Grep `ActionType =>` with tts, speak, voice, read_aloud): `play_tts`, `tts_synthesize`, `tts_set_voice`, `tts_clear_voice` (4). Script grants: `tts.speak`, `tts.speakSequence` (`ScriptCapabilityBroker.cs:58,60`, tier not captured). Deck: no prefix. Automation: `?`. Plus `read_aloud` (2 REST routes, own domain, separate draft).
 
+## Rule check (plan lines 196-203)
+The BYOK key rows marked "W" become `not possible`, reason 3 (secret to untrusted code), for script and pipeline. All other cells stay expose-under-key.
+
 ## Rows (grouped)
 
 | group | REST routes (key) | Pipe | Script |

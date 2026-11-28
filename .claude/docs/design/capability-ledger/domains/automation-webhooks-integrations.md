@@ -4,6 +4,9 @@ Built 2026-11-28 from `R2-rest-ledger.md` (`automation_data` 19 routes, `automat
 
 Pipeline: Grep of `ActionType =>` for `webhook|http|api|integration|automation|spotify|youtube` found 1 action, `send_webhook` (`Webhooks/PipelineActions/SendWebhookAction.cs:35`). Script: no grant for these domains known from earlier broker reads (`?`).
 
+## Rule check (plan lines 196-203)
+`withheld` is not allowed on a user surface. Below, token create and rotate, webhook secret rotation and the Spotify credential routes are credentials: they become `not possible`, reason 3 (would send a secret to untrusted code), for script and pipeline only. Every other "withheld" in this file is expose under the IAM key.
+
 ## automation_data (19 routes): the token API, a second front door
 Routes with IAM `(none)` because they use an automation token scope (see `R6-permission-settlement.md`, not re-read): send chat, list commands, event history, info, `invoke`, 3 music reads (devices, now playing, playlists), 6 OBS reads, list pipelines, refresh, plus 3 anonymous pairing routes (`redeem_pairing`, `init_device_pairing`, `poll_device_pairing`).
 Findings:

@@ -6,6 +6,9 @@ Counts: 80 REST routes (about 45 `do`, 35 `get`). Pipeline actions found by Grep
 
 Note: `ban` and `timeout` name only two of the many REST verbs. My action Grep for `unban|warn|clear_chat|shield|nuke|...` found only `shoutout`. Absence needs a positive control: the same pattern form matched `shoutout`, so the form works.
 
+## Rule check (plan lines 196-203)
+Finding 5 proposes "W" (withheld) for mass ban and nuke. The plan forbids `withheld` on a user surface. Correct reading: expose under the IAM keys (`moderation:ban`, `moderation:nuke`) on every surface, and keep the product rules that already guard them (mass ban opt-in only, live-only bans, dangerous caps per user). The R6 safety review checks those guards; it does not remove the capability.
+
 ## Rows (grouped)
 
 | group | REST routes (key) | Pipe | Script | Auto |

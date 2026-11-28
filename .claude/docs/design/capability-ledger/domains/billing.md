@@ -6,6 +6,9 @@ Owner services found (Grep `interface IBilling*|ISubscription*|IEntitlement*` in
 
 REST: 14 routes in `billing` plus 1 webhook receiver (`billing_webhook.receive`, anonymous, Stripe). Admin side: `admin_billing` has 17 routes (separate draft). Pipeline: 0 actions (Grep `ActionType => "billing|plan|subscription|premium|checkout|invoice"`, 0 hits; no positive control for this exact pattern, but the music and obs greps used the same form and matched). Script: 0 grants. Automation: 0 routes. Deck: no prefix. Events: not read (`?`).
 
+## Rule check (plan lines 196-203)
+The plan forbids `withheld` on a user surface. Every `W` below must become **expose under `billing:manage`** (default expose, risk handled by permission, owner rule 2026-10-13), except routes that would hand a secret to untrusted code (invite codes, reason 3). The earlier question to Stoney ("should money-moving writes be withheld?") is therefore answered by the plan unless Stoney changes it: no.
+
 ## Rows
 
 | id | kind | REST (key) | Pipe | Auto | Script | Proposal |

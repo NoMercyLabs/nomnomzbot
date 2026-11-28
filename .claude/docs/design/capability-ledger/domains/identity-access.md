@@ -4,6 +4,9 @@ Built 2026-11-28 from `R2-rest-ledger.md` (`auth` 28 routes, `users` 6, `roles` 
 
 Pipeline: Grep of `ActionType =>` for `user|role|permission|vip|mod|follow|...` found 0 hits. The pattern form matched in the music, chat and moderation greps, so the form works; a name outside my pattern list could still exist (`?`). Script: no grant (`ScriptCapabilityBroker.cs` greps in earlier turns showed `chat`, `music`, `economy`, `tts` only). Automation, Deck: M by rule.
 
+## Rule check (plan lines 196-203)
+The plan forbids `withheld` on a user surface and says risk is handled by permission. The "withheld" proposal for grant, assign and revoke below is therefore wrong as worded: grants are exposed on every surface under their IAM keys (`roles:manage`, `permit:issue`, `iam:manage`). Self-escalation is a permission-design question (a script holds only the grants its owner gave it), not a reason to hide the capability. Only credentials and tokens (reason 3, secret to untrusted code) are `not possible`.
+
 ## auth (28 routes): sign-in plumbing and identity links
 
 | group | routes | key | proposal |
