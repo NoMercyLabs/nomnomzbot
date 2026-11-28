@@ -44,7 +44,8 @@ public sealed class PlatformTemplateEventResponseTests : IAsyncDisposable
         EventResponseService eventResponses = new(
             _h.Db,
             Substitute.For<IEventBus>(),
-            new TemplateHelperValidator()
+            new TemplateHelperValidator(),
+            TestBinding.Allowed
         );
         _installer = new(_h.Db, eventResponses, new TemplateHelperValidator());
     }

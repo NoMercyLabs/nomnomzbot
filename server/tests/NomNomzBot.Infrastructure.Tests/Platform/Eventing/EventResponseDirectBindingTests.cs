@@ -199,7 +199,8 @@ public sealed class EventResponseDirectBindingTests
             new RecordingEventBus(),
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([new EventResponseBindingUsageSource(db)])
+            new CommandBindingGuard([new EventResponseBindingUsageSource(db)]),
+            TestBinding.Allowed
         );
         CommandDto created = (
             await commands.CreateAsync(
@@ -242,7 +243,7 @@ public sealed class EventResponseDirectBindingTests
     }
 
     private static EventResponseService BuildService(AuthDbContext db) =>
-        new(db, new RecordingEventBus(), new TemplateHelperValidator());
+        new(db, new RecordingEventBus(), new TemplateHelperValidator(), TestBinding.Allowed);
 
     [Fact]
     public async Task Upsert_with_a_command_of_another_channel_is_refused_and_nothing_is_stored()

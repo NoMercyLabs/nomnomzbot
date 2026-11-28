@@ -53,7 +53,8 @@ public sealed class ModerationControllerNetworkBlockOptInTests
             [],
             Substitute.For<IShoutoutSuggestionService>(),
             eventBus ?? Substitute.For<IEventBus>(),
-            Substitute.For<IOwnNameSpamRemovalService>()
+            Substitute.For<IOwnNameSpamRemovalService>(),
+            TestBindingAccess.Returning(NomNomzBot.Application.Common.Models.Result.Success())
         );
 
     private static Guid SeedChannel(ApiTestDbContext db, string name)

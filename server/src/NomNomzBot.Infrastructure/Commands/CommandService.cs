@@ -42,6 +42,7 @@ public class CommandService : ICommandService
     private readonly IResourceQuotaService _quota;
     private readonly ITemplateHelperValidator _templateHelperValidator;
     private readonly ICommandBindingGuard _bindingGuard;
+    private readonly BindingAccess _bindingAccess;
 
     public CommandService(
         IApplicationDbContext db,
@@ -49,15 +50,54 @@ public class CommandService : ICommandService
         IEventBus eventBus,
         IResourceQuotaService quota,
         ITemplateHelperValidator templateHelperValidator,
-        ICommandBindingGuard bindingGuard
+        ICommandBindingGuard bindingGuard,
+        BindingAccess bindingAccess
     )
     {
         _bindingGuard = bindingGuard;
+        _bindingAccess = bindingAccess;
         _db = db;
         _registry = registry;
         _eventBus = eventBus;
         _quota = quota;
         _templateHelperValidator = templateHelperValidator;
+    }
+
+    // A code command stores no binding, so a discarded one is only validated and nothing is applied.
+    private async Task<Result<CheckedBinding?>> CheckBindingAsync(
+        Guid broadcaster,
+        Command? row,
+        BindingTarget? target,
+        Guid? pipelineId,
+        bool discarded,
+        CancellationToken cancellationToken
+    )
+    {
+        if (discarded)
+        {
+            Result valid = await BindingTargetBinder.ValidateAsync(
+                _db,
+                broadcaster,
+                target,
+                cancellationToken
+            );
+            return valid.IsFailure
+                ? valid.WithValue<CheckedBinding?>(null)
+                : Result.Success<CheckedBinding?>(null);
+        }
+
+        Result<CheckedBinding> checkedBinding = await BindingTargetBinder.CheckRequestAsync(
+            _db,
+            _bindingAccess,
+            broadcaster,
+            row,
+            target,
+            pipelineId,
+            cancellationToken
+        );
+        return checkedBinding.IsFailure
+            ? checkedBinding.WithValue<CheckedBinding?>(null)
+            : Result.Success<CheckedBinding?>(checkedBinding.Value);
     }
 
     public async Task<Result<CommandDto>> CreateAsync(
@@ -149,14 +189,16 @@ public class CommandService : ICommandService
         if (pipelineOk.IsFailure)
             return pipelineOk.ToTyped<CommandDto>();
 
-        Result targetOk = await BindingTargetBinder.ValidateAsync(
-            _db,
+        Result<CheckedBinding?> binding = await CheckBindingAsync(
             broadcaster,
+            row: null,
             request.Target,
+            request.PipelineId,
+            discarded: request.Tier == CodeTier,
             cancellationToken
         );
-        if (targetOk.IsFailure)
-            return targetOk.ToTyped<CommandDto>();
+        if (binding.IsFailure)
+            return binding.WithValue<CommandDto>(null!);
 
         Result codeScriptOk = await ValidateCodeScriptAsync(
             broadcaster,
@@ -203,9 +245,10 @@ public class CommandService : ICommandService
             SpeakWithTts = request.SpeakWithTts,
             ReplyDelivery = request.ReplyDelivery,
         };
-        BindingTargetBinder.ApplyTo(command, request.Target, command.PipelineId);
         // A code command holds its script itself; it never also carries a pipeline or a target.
-        if (request.Tier == CodeTier)
+        if (binding.Value is not null)
+            BindingTargetBinder.ApplyTo(command, binding.Value, command.PipelineId);
+        else
             command.SetBindingTarget(null);
 
         _db.Commands.Add(command);
@@ -282,14 +325,16 @@ public class CommandService : ICommandService
         )
             return Errors.ValidationFailed("A command cannot run itself.").ToTyped<CommandDto>();
 
-        Result targetOk = await BindingTargetBinder.ValidateAsync(
-            _db,
+        Result<CheckedBinding?> binding = await CheckBindingAsync(
             broadcaster,
+            command,
             request.Target,
+            request.PipelineId,
+            discarded: changesReaction && mergedTier == CodeTier,
             cancellationToken
         );
-        if (targetOk.IsFailure)
-            return targetOk.ToTyped<CommandDto>();
+        if (binding.IsFailure)
+            return binding.WithValue<CommandDto>(null!);
 
         if (request.Name is not null)
         {
@@ -368,7 +413,8 @@ public class CommandService : ICommandService
             command.SetBindingTarget(null);
             command.PipelineId = request.PipelineId.Value;
         }
-        BindingTargetBinder.ApplyTo(command, request.Target, command.PipelineId);
+        if (binding.Value is not null)
+            BindingTargetBinder.ApplyTo(command, binding.Value, command.PipelineId);
         // The tier decides which reaction the row carries: a code command holds its script and no pipeline or
         // target, any other tier lets go of the script.
         if (changesReaction)

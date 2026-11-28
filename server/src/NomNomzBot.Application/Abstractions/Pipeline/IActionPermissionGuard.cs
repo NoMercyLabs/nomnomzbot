@@ -11,6 +11,7 @@
 
 using System.Text.Json;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Domain.Commands.ValueObjects;
 
 namespace NomNomzBot.Application.Abstractions.Pipeline;
 
@@ -27,6 +28,14 @@ public interface IActionPermissionGuard
         Guid? actingUserId,
         string actionType,
         IReadOnlyDictionary<string, JsonElement>? parameters,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>Checks every action a binding target reaches: one action, a pipeline, or a command.</summary>
+    Task<Result> CheckTargetAsync(
+        Guid broadcasterId,
+        Guid? actingUserId,
+        BindingTarget target,
         CancellationToken cancellationToken = default
     );
 

@@ -45,7 +45,13 @@ public sealed class TimerManagementServiceTests
         CommandsTestDbContext db = CommandsTestDbContext.New();
         RecordingEventBus bus = new();
         return (
-            new(db, bus, Billing.TestQuota.Unlimited(), new TemplateHelperValidator()),
+            new(
+                db,
+                bus,
+                Billing.TestQuota.Unlimited(),
+                new TemplateHelperValidator(),
+                TestBinding.Allowed
+            ),
             bus,
             db
         );

@@ -210,7 +210,8 @@ public sealed class RewardDirectBindingTests
             new RecordingEventBus(),
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([new RewardBindingUsageSource(db)])
+            new CommandBindingGuard([new RewardBindingUsageSource(db)]),
+            TestBinding.Allowed
         );
         CommandDto created = (
             await commands.CreateAsync(
@@ -279,7 +280,8 @@ public sealed class RewardDirectBindingTests
             Substitute.For<ITwitchChannelPointsApi>(),
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create()
+            RewardServiceTestProvider.Create(),
+            TestBinding.Allowed
         );
 
         Result<RewardDetail> result = await sut.UpdateAsync(
@@ -323,7 +325,8 @@ public sealed class RewardDirectBindingTests
             Substitute.For<ITwitchChannelPointsApi>(),
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create()
+            RewardServiceTestProvider.Create(),
+            TestBinding.Allowed
         );
 
         Result<RewardDetail> result = await sut.UpdateAsync(

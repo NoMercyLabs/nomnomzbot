@@ -43,7 +43,8 @@ public sealed class InboundWebhookEndpointService(
     ISubjectKeyService subjectKeys,
     IConfiguration configuration,
     TimeProvider clock,
-    IEventBus eventBus
+    IEventBus eventBus,
+    BindingAccess bindingAccess
 ) : IInboundWebhookEndpointService
 {
     private const string Provider = "webhook:in";
@@ -106,14 +107,17 @@ public sealed class InboundWebhookEndpointService(
         if (pipelineOk.IsFailure)
             return pipelineOk.ToTyped<InboundWebhookEndpointDto>();
 
-        Result targetOk = await BindingTargetBinder.ValidateAsync(
+        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
             db,
+            bindingAccess,
             broadcasterId,
+            row: null,
             request.Target,
+            request.TargetPipelineId,
             ct
         );
-        if (targetOk.IsFailure)
-            return targetOk.ToTyped<InboundWebhookEndpointDto>();
+        if (binding.IsFailure)
+            return binding.WithValue<InboundWebhookEndpointDto>(null!);
 
         DateTime now = clock.GetUtcNow().UtcDateTime;
         InboundWebhookEndpoint endpoint = new()
@@ -132,7 +136,7 @@ public sealed class InboundWebhookEndpointService(
             CreatedAt = now,
             UpdatedAt = now,
         };
-        BindingTargetBinder.ApplyTo(endpoint, request.Target, endpoint.TargetPipelineId);
+        BindingTargetBinder.ApplyTo(endpoint, binding.Value, endpoint.TargetPipelineId);
         await SealSecretAsync(endpoint, request.VerificationSecret, broadcasterId, ct);
         db.InboundWebhookEndpoints.Add(endpoint);
         await db.SaveChangesAsync(ct);
@@ -151,32 +155,34 @@ public sealed class InboundWebhookEndpointService(
         if (endpoint is null)
             return Result.Failure<InboundWebhookEndpointDto>("Endpoint not found.", "NOT_FOUND");
 
-        if (request.Name is not null)
-            endpoint.Name = request.Name;
-        if (request.TargetPipelineId is not null)
-        {
-            Result pipelineOk = await db.EnsurePipelineInChannelAsync(
-                broadcasterId,
-                request.TargetPipelineId,
-                ct
-            );
-            if (pipelineOk.IsFailure)
-                return pipelineOk.ToTyped<InboundWebhookEndpointDto>();
-            // An older client names only the pipeline: it replaces whatever target the endpoint held.
-            if (request.Target is null)
-                endpoint.SetBindingTarget(
-                    new(BindingTargetKind.Pipeline, request.TargetPipelineId.ToString())
-                );
-        }
-        Result targetOk = await BindingTargetBinder.ValidateAsync(
-            db,
+        // Both binding checks run before the tracked row changes.
+        Result pipelineOk = await db.EnsurePipelineInChannelAsync(
             broadcasterId,
-            request.Target,
+            request.TargetPipelineId,
             ct
         );
-        if (targetOk.IsFailure)
-            return targetOk.ToTyped<InboundWebhookEndpointDto>();
-        BindingTargetBinder.ApplyTo(endpoint, request.Target, endpoint.TargetPipelineId);
+        if (pipelineOk.IsFailure)
+            return pipelineOk.ToTyped<InboundWebhookEndpointDto>();
+        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
+            db,
+            bindingAccess,
+            broadcasterId,
+            endpoint,
+            request.Target,
+            request.TargetPipelineId,
+            ct
+        );
+        if (binding.IsFailure)
+            return binding.WithValue<InboundWebhookEndpointDto>(null!);
+
+        if (request.Name is not null)
+            endpoint.Name = request.Name;
+        // An older client names only the pipeline: it replaces whatever target the endpoint held.
+        if (request.TargetPipelineId is not null && request.Target is null)
+            endpoint.SetBindingTarget(
+                new(BindingTargetKind.Pipeline, request.TargetPipelineId.ToString())
+            );
+        BindingTargetBinder.ApplyTo(endpoint, binding.Value, endpoint.TargetPipelineId);
         if (request.TargetEventType is not null)
             endpoint.TargetEventType = request.TargetEventType;
         if (request.GenericConfig is not null)

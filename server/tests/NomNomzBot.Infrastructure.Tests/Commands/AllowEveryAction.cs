@@ -12,6 +12,7 @@
 using System.Text.Json;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Domain.Commands.ValueObjects;
 
 namespace NomNomzBot.Infrastructure.Tests.Commands;
 
@@ -19,6 +20,13 @@ namespace NomNomzBot.Infrastructure.Tests.Commands;
 internal sealed class AllowEveryAction : IActionPermissionGuard
 {
     public static readonly AllowEveryAction Instance = new();
+
+    public Task<Result> CheckTargetAsync(
+        Guid broadcasterId,
+        Guid? actingUserId,
+        BindingTarget target,
+        CancellationToken cancellationToken = default
+    ) => Task.FromResult(Result.Success());
 
     public Task<Result> CheckActionAsync(
         Guid broadcasterId,

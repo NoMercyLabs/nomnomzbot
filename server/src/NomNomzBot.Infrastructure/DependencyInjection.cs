@@ -894,6 +894,7 @@ public static class DependencyInjection
             Application.Abstractions.Pipeline.IActionPermissionGuard,
             Commands.ActionPermissionGuard
         >();
+        services.AddScoped<Commands.BindingAccess>();
         services.AddScoped<IScriptCapabilityBroker, CustomCode.ScriptCapabilityBroker>();
         // Finds the triggers that run a script, for the editor's typed getVar (non-"*Service", so registered here).
         services.AddScoped<ICodeScriptTriggerResolver, CustomCode.CodeScriptTriggerResolver>();

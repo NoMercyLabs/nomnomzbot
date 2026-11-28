@@ -66,7 +66,8 @@ public sealed class CommandServiceTests
                 bus,
                 Billing.TestQuota.Unlimited(),
                 new TemplateHelperValidator(),
-                new CommandBindingGuard([])
+                new CommandBindingGuard([]),
+                TestBinding.Allowed
             ),
             bus
         );
@@ -204,7 +205,8 @@ public sealed class CommandServiceTests
             new RecordingEventBus(),
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([])
+            new CommandBindingGuard([]),
+            TestBinding.Allowed
         );
         CommandDto created = (await sut.CreateAsync(Channel.ToString(), Req())).Value;
         string actorId = Guid.Parse("0192a000-0000-7000-8000-0000000000ea").ToString();
@@ -232,7 +234,8 @@ public sealed class CommandServiceTests
             new RecordingEventBus(),
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([])
+            new CommandBindingGuard([]),
+            TestBinding.Allowed
         );
         CommandDto created = (await sut.CreateAsync(Channel.ToString(), Req())).Value;
 
@@ -432,7 +435,8 @@ public sealed class CommandServiceTests
             bus,
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([])
+            new CommandBindingGuard([]),
+            TestBinding.Allowed
         );
         Guid otherChannel = Guid.NewGuid();
         Guid foreignPipelineId = Guid.NewGuid();
@@ -473,7 +477,8 @@ public sealed class CommandServiceTests
             bus,
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([])
+            new CommandBindingGuard([]),
+            TestBinding.Allowed
         );
         CommandDto created = (await sut.CreateAsync(Channel.ToString(), Req("pipefix"))).Value;
         bus.Published.Clear();
@@ -704,7 +709,8 @@ public sealed class CommandServiceTests
             new RecordingEventBus(),
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([new CommandChainBindingUsageSource(db)])
+            new CommandBindingGuard([new CommandChainBindingUsageSource(db)]),
+            TestBinding.Allowed
         );
         CommandDto hug = (await sut.CreateAsync(Channel.ToString(), Req("hug"))).Value;
         await sut.CreateAsync(Channel.ToString(), Req("unrelated"));

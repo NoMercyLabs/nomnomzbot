@@ -261,7 +261,8 @@ public sealed class EventResponseDefaultsAdminServiceTests
         EventResponseService channelService = new(
             h.Db,
             new RecordingEventBus(),
-            new TemplateHelperValidator()
+            new TemplateHelperValidator(),
+            TestBinding.Allowed
         );
 
         EventResponseDto following = (
@@ -309,7 +310,8 @@ public sealed class EventResponseDefaultsAdminServiceTests
         EventResponseService channelService = new(
             h.Db,
             new RecordingEventBus(),
-            new TemplateHelperValidator()
+            new TemplateHelperValidator(),
+            TestBinding.Allowed
         );
         EventResponseDto following = (
             await channelService.GetByEventTypeAsync(Follower.ToString(), Follow)
