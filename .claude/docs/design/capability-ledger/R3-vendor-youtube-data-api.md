@@ -21,7 +21,7 @@ activities.list; captions.list, insert, update, delete, download; channelBanners
 - Combined with the live set: 7 of 21 live methods plus 16 of 47 Data methods = 23 of 68 YouTube methods implemented (34%). 45 are gaps.
 - Highest value gaps for the product: `comments.*` and `commentThreads.*` (community moderation), `members.list` and `membershipsLevels.list` (the YouTube counterpart of subscribers), `videos.update` (title and description of a stream VOD), `thumbnails.set`, `captions.*`. Value ordering is a view; the project rule adds all.
 - Every implemented method here lives inside the music provider except 3. A capability catalogue must move the playlist and subscription methods out of the "music" owner into a platform owner, so a script can reach them without the music domain (R7 question).
-- Quota: each method has a quota cost on the vendor page (search.list costs 100 units, most reads 1). R6 rate limits need the table. Not recorded here.
+- Quota: each method has a quota cost on the vendor page (search.list has its own 100-calls-a-day allocation, most reads cost 1; see `R3-vendor-youtube-quota.md`). R6 rate limits need the table. Not recorded here.
 
 ## Not done
 Quota per method. Argument-level diff of the 16. Which gap methods need the extra `youtube.force-ssl` scope (OAuth scopes in code: not read).
