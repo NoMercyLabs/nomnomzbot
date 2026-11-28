@@ -15,13 +15,29 @@ Status: first pass. R1 reflection must confirm every candidate.
   (`ITwitchChatApi.cs:81-102`) and `GetInstalledExtensionsAsync`, `GetActiveExtensionsAsync`,
   `UpdateActiveExtensionsAsync` (`ITwitchUsersApi.cs:76-95`).
   So both groups are covered. They are removed from the gap list.
-- Still unconfirmed Helix candidates (grep search terms: `analytics`, `entitlement`, `drop`):
-  - `analytics/extensions`
-  - `analytics/games`
-  - `entitlements/drops`
-  - `authorization/users`
-  - extension-owner routes (configuration, secrets, live channels, bits products)
-- Confirm each by listing facade methods plus transport calls in R1.
+- R3b confirmation (2026-11-28). Vendor list re-read: about 160 endpoints in 29 categories, Guest Star all Beta.
+  Each endpoint concept was searched in the facade interfaces (`ITwitch*Api.cs`, case-insensitive). Positive controls found: Shield 11, UnbanRequest 8, Teams 8, Suspicious 11, `GetClipDownloadUrlsAsync`, `AssignSlotAsync`, `DeleteSlotAsync`, `UpdateSlotAsync`, `UpdateSlotSettingsAsync`.
+  **Confirmed gaps, 17 endpoints with 0 facade hits:**
+  1. Get Extension Analytics
+  2. Get Game Analytics
+  3. Get Extension Transactions
+  4. Get Drops Entitlements
+  5. Update Drops Entitlements
+  6. Get Extension Bits Products
+  7. Update Extension Bits Product
+  8. Send Extension Chat Message
+  9. Get Extension Configuration Segment
+  10. Set Extension Configuration Segment
+  11. Get Extension Secrets
+  12. Create Extension Secret
+  13. Get Extension Live Channels
+  14. Send Extension PubSub Message
+  15. Get Released Extensions
+  16. Set Extension Required Configuration
+  17. Get Authorization By User
+  Note: the extension-owner group (6 to 16) needs an extension JWT or app token, not a channel token. Build it with graceful degradation, per the project rule. Do not skip it.
+  The earlier grep false alarms stay corrected: pins and the three user-extension endpoints are covered.
+- Not yet compared one by one: the other roughly 145 endpoints were checked by concept keyword only for the list above. A full method-to-endpoint map is part of R4.
 
 ## EventSub
 Types in the vendor list with no hit in `server/src`:
