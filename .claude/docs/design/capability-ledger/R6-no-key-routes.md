@@ -5,7 +5,12 @@ Generated 2026-11-28 from `rest.json`: 66 routes in 16 controllers. Each needs a
 ## Read so far (2 of 16 controllers)
 - `AutomationData` (16 routes): the controller carries `[Authorize(AuthenticationSchemes = ApiTokenAuthenticationHandler.SchemeName)]` (`AutomationDataController.cs:32`). The guard is an API token, not a policy key. Scope checks inside the methods: not read. Proposed reason: "token-scoped, scope list in the token". Needs the scope-to-capability join (R6).
 - `Gdpr` `POST gdpr/erasure` is the one destructive route with no key. It is a self-service request by the signed-in user: not read whether the method checks the caller. Must be verified before the reason "own data only" is written.
-- The other 14 controllers: not read.
+- Attribute read of the other 15 controllers (grep of `[Authorize]`, `[AllowAnonymous]`, `[RequireAction]`, one pass, positive control: `[RequireAction("analytics:read")]` found at `AnalyticsController.cs:46`):
+  - Every one has class-level `[Authorize]` (signed in), except `Pronouns` and `WidgetGallery`, which mix `[AllowAnonymous]` and `[Authorize]` per method, and `Auth` (per method), and `ViewerSelf` (class-level `[Authorize]`, no route prefix).
+  - The no-key routes in them are the methods that carry only `[Authorize]` next to siblings with `[RequireAction(...)]`. Examples: 4 routes in `Analytics`, 3 in `TtsConfig`, 2 in `PlatformTemplates`, 1 each in `Roles`, `Currency`, `Community`, `Channels` (4).
+  - Extractor gap found: `AnalyticsController.cs:23-28` (doc comment) and `:269` show viewer routes authorize in the method body (`authorization.AuthorizeActionAsync(...)`), "self-or-Gate-2", not by attribute. `rest.json` reads attributes only, so in-body checks show as "no key". Fix for R1: extend the extractor to find `AuthorizeActionAsync` calls and their key argument, then re-run this list. Until then, the 66 are an upper bound.
+  - Open check, for the other channel-scoped ones (`channels/{channelId}/...`) whether a channel-membership filter runs when no `[RequireAction]` is present. Not read. If none runs, any signed-in user could call them for any channel: a possible security gap, to verify first, before any reason is written.
+  - Self-service routes (`users/me/...`, `ViewerSelf`, `Gdpr`, `FavoriteEmotes`, `Pronouns`) fit the reason "own data only, caller id from the token". The caller check inside each method is not read.
 
 ## Analytics (4)
 - GET `channels/{channelId:guid}/analytics/viewers/{viewerUserId:guid}` (GetViewer)
