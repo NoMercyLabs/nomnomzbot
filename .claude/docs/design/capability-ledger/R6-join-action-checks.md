@@ -14,5 +14,10 @@ This generalizes `R6-join-obs-floors.md`: the OBS gap is the rule, not an except
 ## Slice check (first failing test for S-CAP)
 A test that runs `OwnerActionService.RunAsync` for a Mod-level user with `grant_currency`, `obs_request` and `run_code`, and expects a denial where the REST twin key is above Mod. It fails today. It becomes the guard that no action can be added without a key.
 
+## Update: `ActionAuthorizationService` read (Grep, lines 25-42, 130-196)
+- It is the IAM key authority, not an action guard. `AuthorizeActionAsync` allows a caller when their resolved level meets the key's level, or the broadcaster delegated that capability. Every key row carries `FloorLevel` and `FloorTier`; a channel override is clamped between the floor and Broadcaster (`SetActionOverrideAsync`, line 190-196), so a broadcaster cannot lower a key below its floor.
+- So floors and tiers are real data on the key. The gap is only that the action path calls this service with one key (`pipelines:write` in `OwnerActionService`) and never with the key of the capability it runs. The fix is small in shape: the invoke path asks `AuthorizeActionAsync(<capability key>)` for the acting identity.
+- This closes the question "do floor tiers fold into key tiers": yes, on the key row. They are not folded on the action path.
+
 ## Not done
-Read the 4 role checks. Read `ActionAuthorizationService`. The per-area key and tier table for every action (needs the R7 capability ids to be final; the by-name twin column in `R4-action-table.md` is the interim).
+Read the 4 role checks. The per-area key and tier table for every action (needs the R7 capability ids to be final; the by-name twin column in `R4-action-table.md` is the interim).
