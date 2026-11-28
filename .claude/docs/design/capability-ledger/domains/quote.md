@@ -19,7 +19,7 @@ Cell evidence:
 - Chat: `QuoteBuiltin.cs:92-94` (`add`, `edit|update`, `del|delete|remove`). The `!quote` default path posts a quote (line 187 builds the reply). `!quote <number>` and `!quote list` are `?` (not read this pass).
 - Pipe: the one action is `post_quote` with a single field `number` (`PostQuoteAction.cs:33`, R1 dump `actions.json`: `post_quote[number]`). The field kind is `Quote` with an option provider (`QuoteOptionProvider.cs:37`), so the dropdown exists in the pipeline editor.
 - Script: only grant `actions.invoke:post_quote` (R1 dump `script-grants.json`). That reaches the same one action.
-- Auto (Automation API) and Deck: zero hits for `quote` in `AutomationApi/` and `DevPlatform/`. Positive control: `timers` has hits in `AutomationApi/AutomationCommandService.cs` and `AutomationApi/AutomationApiTokenService.cs`; `timer` has hits in `DevPlatform` (bash grep; the first dashboard bash grep failed its control and is void, the Grep tool was used for the dashboard).
+- Auto (Automation API) and Deck: zero hits for `quote` in `AutomationApi/` and `DevPlatform/`. Positive control (Grep tool, redone after the first control was found invalid): `music_|obs_` hits in `AutomationApi/AutomationCommandService.cs:725,734,741` and `StreamDeckActions.cs:20`; `quote` has 0 hits in `AutomationApi/`. Deck reach is that allowlist (`music_`, `obs_` only), so `post_quote` is not on the deck. The `DevPlatform` zero for `quote` has no valid control yet.
 - UI: `dashboard/src/views/dashboard/quotes/` (`QuotesView.vue`, `QuoteRow.vue`, `QuoteDialog.vue`, `quoteForm.ts`) and route `dashboardQuotesRoute` (`router/dashboard.ts:58,99`). Per-row `get` and `random` in the UI: `?`.
 
 ## Events

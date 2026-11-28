@@ -6,32 +6,33 @@ Owners: `IGiveawayService` (13 methods) and `IGiveawayCodePoolService` (7 method
 
 | id | kind | owner method | IAM key | REST | Auto | Pipe | Script | Chat | Deck | UI |
 |---|---|---|---|---|---|---|---|---|---|---|
-| giveaway.create | do | CreateAsync | giveaways:write | S `POST giveaways` | ? | M | M | M | ? | ? |
-| giveaway.update | do | UpdateAsync | giveaways:write | S `PUT giveaways/{id}` | ? | M | M | M | ? | ? |
-| giveaway.delete | do | DeleteAsync | giveaways:write | S `DELETE giveaways/{id}` | ? | M | M | M | ? | ? |
-| giveaway.list | get | ListAsync | giveaways:read | S `GET giveaways` | ? | M | M | M | ? | ? |
-| giveaway.get | get | GetAsync | giveaways:read | S `GET giveaways/{id}` | ? | M | M | M | ? | ? |
-| giveaway.open | do | OpenAsync | giveaways:write | S `POST giveaways/{id}/open` | ? | S `open_giveaway` | S `actions.invoke:open_giveaway` | M | ? | ? |
-| giveaway.close | do | CloseAsync | giveaways:write | S `POST giveaways/{id}/close` | ? | M | M | M | ? | ? |
-| giveaway.enter | do | EnterAsync | none on REST | M | ? | S `enter_giveaway` | S `actions.invoke:enter_giveaway` | M | ? | ? |
-| giveaway.entries | get | GetEntriesAsync | giveaways:read | S `GET giveaways/{id}/entries` | ? | M | M | M | ? | ? |
-| giveaway.draw | do | DrawAsync | giveaways:write | S `POST giveaways/{id}/draw` | ? | S `draw_giveaway` | S `actions.invoke:draw_giveaway` | M | ? | ? |
-| giveaway.redraw | do | RedrawAsync | giveaways:write | S `POST giveaways/{id}/winners/{winnerId}/redraw` | ? | M | M | M | ? | ? |
-| giveaway.winners | get | GetWinnersAsync | giveaways:read | S `GET giveaways/{id}/winners` | ? | M | M | M | ? | ? |
-| giveaway.delete_blast_radius | get | GetDeleteBlastRadiusAsync | giveaways:read | S `GET giveaways/{id}/blast-radius` | ? | M | M | M | ? | ? |
-| giveaway.code_pool.create | do | CreatePoolAsync | giveaways:codes:write | S `POST giveaways/code-pools` | ? | M | M | M | ? | ? |
-| giveaway.code_pool.add_codes | do | AddCodesAsync | giveaways:codes:write | S `POST .../code-pools/{poolId}/codes` | ? | M | M | M | ? | ? |
-| giveaway.code_pool.list | get | ListPoolsAsync | giveaways:codes:write | S `GET giveaways/code-pools` | ? | M | M | M | ? | ? |
-| giveaway.code_pool.get | get | GetPoolAsync | giveaways:codes:write | S `GET .../code-pools/{poolId}` | ? | M | M | M | ? | ? |
-| giveaway.code_pool.delete | do | DeletePoolAsync | giveaways:codes:write | S `DELETE .../code-pools/{poolId}` | ? | M | M | M | ? | ? |
-| giveaway.code_pool.delete_blast_radius | get | GetDeleteBlastRadiusAsync | giveaways:codes:write | S `GET .../code-pools/{poolId}/blast-radius` | ? | M | M | M | ? | ? |
-| giveaway.winner.reveal_code | get | RevealAssignedCodeAsync | giveaways:codes:write | S `GET .../winners/{winnerId}/code` | ? | M | M | M | ? | ? |
+| giveaway.create | do | CreateAsync | giveaways:write | S `POST giveaways` | M | M | M | M | M | ? |
+| giveaway.update | do | UpdateAsync | giveaways:write | S `PUT giveaways/{id}` | M | M | M | M | M | ? |
+| giveaway.delete | do | DeleteAsync | giveaways:write | S `DELETE giveaways/{id}` | M | M | M | M | M | ? |
+| giveaway.list | get | ListAsync | giveaways:read | S `GET giveaways` | M | M | M | M | M | ? |
+| giveaway.get | get | GetAsync | giveaways:read | S `GET giveaways/{id}` | M | M | M | M | M | ? |
+| giveaway.open | do | OpenAsync | giveaways:write | S `POST giveaways/{id}/open` | M | S `open_giveaway` | S `actions.invoke:open_giveaway` | M | M | ? |
+| giveaway.close | do | CloseAsync | giveaways:write | S `POST giveaways/{id}/close` | M | M | M | M | M | ? |
+| giveaway.enter | do | EnterAsync | none on REST | M | M | S `enter_giveaway` | S `actions.invoke:enter_giveaway` | M | M | ? |
+| giveaway.entries | get | GetEntriesAsync | giveaways:read | S `GET giveaways/{id}/entries` | M | M | M | M | M | ? |
+| giveaway.draw | do | DrawAsync | giveaways:write | S `POST giveaways/{id}/draw` | M | S `draw_giveaway` | S `actions.invoke:draw_giveaway` | M | M | ? |
+| giveaway.redraw | do | RedrawAsync | giveaways:write | S `POST giveaways/{id}/winners/{winnerId}/redraw` | M | M | M | M | M | ? |
+| giveaway.winners | get | GetWinnersAsync | giveaways:read | S `GET giveaways/{id}/winners` | M | M | M | M | M | ? |
+| giveaway.delete_blast_radius | get | GetDeleteBlastRadiusAsync | giveaways:read | S `GET giveaways/{id}/blast-radius` | M | M | M | M | M | ? |
+| giveaway.code_pool.create | do | CreatePoolAsync | giveaways:codes:write | S `POST giveaways/code-pools` | M | M | M | M | M | ? |
+| giveaway.code_pool.add_codes | do | AddCodesAsync | giveaways:codes:write | S `POST .../code-pools/{poolId}/codes` | M | M | M | M | M | ? |
+| giveaway.code_pool.list | get | ListPoolsAsync | giveaways:codes:write | S `GET giveaways/code-pools` | M | M | M | M | M | ? |
+| giveaway.code_pool.get | get | GetPoolAsync | giveaways:codes:write | S `GET .../code-pools/{poolId}` | M | M | M | M | M | ? |
+| giveaway.code_pool.delete | do | DeletePoolAsync | giveaways:codes:write | S `DELETE .../code-pools/{poolId}` | M | M | M | M | M | ? |
+| giveaway.code_pool.delete_blast_radius | get | GetDeleteBlastRadiusAsync | giveaways:codes:write | S `GET .../code-pools/{poolId}/blast-radius` | M | M | M | M | M | ? |
+| giveaway.winner.reveal_code | get | RevealAssignedCodeAsync | giveaways:codes:write | S `GET .../winners/{winnerId}/code` | M | M | M | M | M | ? |
 
 Counts: 20 rows from 20 owner methods. REST routes: 19 listed in the R1 dump, all matched to a row; `giveaway.enter` has none. Pipe same: 3 of 20. Script same: 3 of 20.
 
 Notes:
 - Chat: 0 built-in commands matched `giveaway` in `builtin-commands.json`, so viewers cannot enter by a built-in command. They enter through the `enter_giveaway` action, which a user wires to a trigger. Control: the filter returned the 3 actions from `actions.json` in the same run.
-- Auto, Deck, UI: `?`. UI folder exists: `dashboard/src/views/dashboard/giveaways/`, route `dashboardGiveawaysRoute` (`router/dashboard.ts:56`).
+- Auto and Deck: M. Grep tool, 0 hits for `giveaway|picklist|pick_from_list` in `AutomationApi/`. Control: `music_|obs_` hits at `AutomationCommandService.cs:725,734,741` and `StreamDeckActions.cs:20`. Deck reach is that allowlist (`music_`, `obs_`).
+- UI: `?`. Folder exists: `dashboard/src/views/dashboard/giveaways/`, route `dashboardGiveawaysRoute` (`router/dashboard.ts:56`).
 - `giveaway.winner.reveal_code` returns a secret (a prize code). Data class: secret. R6 must give it the strictest key and the privacy flag; it must never reach an overlay or a broadcast event.
 
 ## Events
