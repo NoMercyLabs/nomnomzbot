@@ -58,7 +58,7 @@ Setup and connection routes (`obs.upsert_connection`, `obs.get_bridge_setup`, `o
 OBS events arrive generically: `ObsEventTriggerSource.cs:55` dispatches every event as a pipeline trigger `obs.<EventType>` with flat variables (read in the R3b probe). Delivery to script, overlay and webhook: `?` (not checked). The trigger has no typed field list per event (arguments gap). Events with no literal name in code: 36 of 60 (`R3-vendor-obs-probe.md`), not a delivery gap.
 
 ## Differences (R5 first pass)
-1. **Script has 0 of about 40.** The plan's "reach the full API from code files" fails here whole. Whether `actions.invoke` reaches `obs_*` actions is `?`. Severity: high.
+1. **Script has 0 direct members, but reaches all 21 `obs_*` actions through `actions.invoke:<type>`** (`R6-script-reach-correction.md`, read 2026-11-28: no allowlist, one `pipelines:write` check). What a script cannot reach is everything with no action: the reads, and the 86 vendor requests with no wrapper. Severity: high for reads, closed for the 21 actions.
 2. **Pipeline has no `get` actions.** Reads (state, scenes, inputs, items, filters, stats) exist in REST and 6 in the automation API, but no pipeline action returns them. A pipeline cannot branch on OBS state (for example, "is the stream live in OBS"). Pipeline conditions were not checked: `?`. Severity: high.
 3. **Automation REST reads, but cannot control.** 6 read routes, 0 control routes. Control goes only through Stream Deck action keys. Severity: medium.
 4. **Permission tiers inside one domain**: `obs:scene:read` (reads), `obs:control` (control), `obs:control:broadcast` (start or stop stream and record, and raw requests), `obs:config:*` (setup). The REST side is consistent. The pipeline action cells: permission check `?`.

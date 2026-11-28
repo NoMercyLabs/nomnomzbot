@@ -11,7 +11,7 @@ Callers found (Grep `SkipAsync`, control: `MusicService.cs:421` itself hit):
 - Chat built-in `!skip`: `Commands/Builtins/MusicBuiltins.cs:78-121`.
 - Also internal callers: `BanSongBuiltin.cs:105`, `SongBanAction.cs:93`, `SongWrongAction.cs:407`, `MusicService.cs:2375`.
 - Automation REST: no skip route. The only music hits in `AutomationApi/` are the Stream Deck prefix list and a pipeline scan (`AutomationCommandService.cs:734`, `:741`, `StreamDeckActions.cs:27`).
-- Script: no `music` grant in `CustomCode/` (Grep, 0 hits for `music_next|song_skip|music.skip`). Whether `actions.invoke` reaches `song_skip` or `music_next`: `?` (not read).
+- Script: no `music` grant in `CustomCode/` (Grep, 0 hits for `music_next|song_skip|music.skip`). Whether `actions.invoke` reaches `song_skip` or `music_next`: yes, read 2026-11-28. `ScriptCapabilityBroker.ActionGate` (lines 87-93) grants `actions.invoke:<type>` for every registered action with no allowlist, and `OwnerActionService.RunAsync` runs it under the owner's `pipelines:write` key (`R6-script-reach-correction.md`).
 
 ## Result: point 1 is the same on all 4 present entries; the other points differ
 

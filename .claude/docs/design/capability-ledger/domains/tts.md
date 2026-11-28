@@ -26,7 +26,7 @@ The BYOK key rows marked "W" become `not possible`, reason 3 (secret to untruste
 | platform voice defaults (admin): get, set, preview, candidates | 4 routes (platform:defaults:manage) | n/a | n/a |
 
 ## Findings
-1. **Speak is the only capability script reaches** (2 grants of about 36 routes). Pipeline reaches speak plus voice assignment (4 actions). High: a script cannot pause, skip or clear the TTS queue, approve a held line, or look up a voice.
+1. **Correction (2026-11-28, `R6-script-reach-correction.md`): script also has `tts.voice.get|set|list` direct (3 more fixed grants) and reaches all 4 TTS actions via `actions.invoke:<type>`.** What it cannot reach: playback control, queue review, config, lexicon, history (no action). Original text follows: speak is the only capability script reaches (2 grants of about 36 routes). Pipeline reaches speak plus voice assignment (4 actions). High: a script cannot pause, skip or clear the TTS queue, approve a held line, or look up a voice.
 2. **Playback control is not an action.** Pause, skip and clear TTS exist in REST (4 routes) but a pipeline cannot call them (for example "skip TTS when the streamer says a word"). High.
 3. **Own-voice routes carry no key** (`get_own_voice`, `set_own_voice`, `clear_own_voice`: IAM `(none)`). These are viewer self-service; a candidate for the "own data, no key" class from R6. Needs the reason written in `R6-no-key-routes.md` style. Medium.
 4. **Plain speak has no REST route**: only tests (`test_voice`, `test_overlay`). A token holder or the dashboard cannot make the bot say text by TTS except the test path. Medium, `?` whether another controller exposes it (read_aloud, 2 routes).
