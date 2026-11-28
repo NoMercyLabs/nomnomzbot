@@ -1,6 +1,6 @@
 # Research plan: one capability, the same on every surface
 
-Status: R0 running. Saved 2026-11-28 against `master` 4106500a5.
+Status (2026-11-28): R0, R1 done. R2 pilot drafts for 5 domains. R3 first pass and vendor checks for Twitch, OBS, Spotify, Kick, YouTube, Discord, X, VTS (partly). R4 first pass counts. R5 traces for 2 capabilities. R6 settlement and no-key routes read. R7 to R9 proposal written. Waiting for Stoney's gates. Work files: `capability-ledger/`. Saved 2026-11-28 against `master` 4106500a5.
 
 ## 1. The request (Stoney, verbatim)
 
@@ -154,6 +154,18 @@ The list is itself checked in R0. A surface found later is added, and earlier do
 | 21 | Public pages and public API (song requests, scoreboards, viewer pages) | in and out |
 
 OBS and VTube Studio are targets of capabilities. R2 lists them as domains.
+
+R0 found surfaces outside the 21 (`capability-ledger/R0-prior-art.md`, "New surfaces"). They join the list:
+
+| # | Surface | Direction |
+|---|---|---|
+| 22 | Custom data sources (poll, socket, push ingest) | in |
+| 23 | Direct OBS connection and bridge host (extends 6) | in and out |
+| 24 | Voice trigger report and listener page (input for 13) | in |
+| 25 | Overlay delivery and identity endpoints (`overlay/ticket`, host, theme, runtime) | in and out |
+| 26 | Federation and marketplace management routes (belong to 1) | in |
+
+Plumbing, not columns: Stripe billing webhook, OAuth relay, host entries (mDNS, tray, IPC dev mode), minimal APIs in `Program.cs` (health, OpenAPI, landing). Each carries a reason in R2.
 
 ## 6. The ledger
 
