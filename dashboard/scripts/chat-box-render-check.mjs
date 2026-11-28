@@ -324,6 +324,38 @@ const sheetCells = [];
     for (const problem of broken) fail(`420x600 at ${fontSize}px: ${problem}`);
     await narrow.screenshot({ path: join(shots, `narrow_${fontSize}.png`) });
   }
+
+  // A name row that wraps follows the anchor on every one of its rows, not only on the first.
+  for (const anchor of ['bottom-left', 'bottom', 'bottom-right']) {
+    await narrow.evaluate((a) => {
+      globalThis.__clear();
+      globalThis.__apply({ anchor: a, flow: 'up', maxMessages: 12, fontSize: 48, showAvatar: true, showBadges: true });
+    }, anchor);
+    await narrow.waitForTimeout(60);
+    for (let i = 1; i <= 8; i++) await narrow.evaluate((m) => globalThis.__chat(m), message(i));
+    await narrow.waitForTimeout(1100);
+    const astray = await narrow.evaluate((a) =>
+      [...document.querySelectorAll('.nnz-chatbox > .line:not(.nnz-leave-active)')].flatMap((line) => {
+        const style = getComputedStyle(line);
+        const box = line.getBoundingClientRect();
+        const left = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+        const right = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+        const rows = [];
+        for (const part of line.querySelector('.head').children) {
+          const r = part.getBoundingClientRect();
+          if (!r.width) continue;
+          const middle = (r.top + r.bottom) / 2;
+          const row = rows.find((x) => middle > x.top && middle < x.bottom);
+          if (row) Object.assign(row, { left: Math.min(row.left, r.left), right: Math.max(row.right, r.right) });
+          else rows.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right });
+        }
+        return rows
+          .map((r) => (a.endsWith('right') ? right - r.right : a.endsWith('left') ? r.left - left : (r.left + r.right) / 2 - (left + right) / 2))
+          .filter((off) => Math.abs(off) > 4)
+          .map((off) => `a name row is ${Math.abs(off).toFixed(0)}px away from its anchor side`);
+      }), anchor);
+    for (const problem of new Set(astray)) fail(`420x600 ${anchor}: ${problem}`);
+  }
   await narrow.close();
 
   // The look settings: chat width, line width and role stripe work in every theme, and Classic starts as the old chat

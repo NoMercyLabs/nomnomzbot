@@ -737,6 +737,7 @@ onUnmounted(() => {
 }
 .nnz-chatbox[data-anchor$='right'] .head {
   margin-left: auto;
+  justify-content: flex-end;
 }
 /* A list in the middle centres its name rows and its text. */
 .nnz-chatbox[data-anchor='top'] .line,
@@ -749,6 +750,7 @@ onUnmounted(() => {
 .nnz-chatbox[data-anchor='bottom'] .head {
   margin-left: auto;
   margin-right: auto;
+  justify-content: center;
 }
 .line {
   box-sizing: border-box;
