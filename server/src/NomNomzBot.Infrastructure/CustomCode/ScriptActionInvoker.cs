@@ -14,6 +14,7 @@ using Newtonsoft.Json;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Widgets.Dtos;
+using NomNomzBot.Infrastructure.Commands;
 
 namespace NomNomzBot.Infrastructure.CustomCode;
 
@@ -75,7 +76,7 @@ public sealed class ScriptActionInvoker(Guid broadcasterId, IOwnerActionService 
                     broadcasterId,
                     actionType,
                     parameters,
-                    variables,
+                    ViewerStandingClaims.Without(variables),
                     CallerName,
                     $"script-action:{broadcasterId}"
                 ),

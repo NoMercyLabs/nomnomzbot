@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Infrastructure.Commands;
 
 namespace NomNomzBot.Infrastructure.Widgets;
 
@@ -51,7 +52,7 @@ public sealed class WidgetActionService(
                 request.BroadcasterId,
                 request.ActionType,
                 request.Parameters,
-                request.Variables,
+                request.Variables is null ? null : ViewerStandingClaims.Without(request.Variables),
                 widget.Name,
                 $"widget-action:{request.WidgetId}"
             ),

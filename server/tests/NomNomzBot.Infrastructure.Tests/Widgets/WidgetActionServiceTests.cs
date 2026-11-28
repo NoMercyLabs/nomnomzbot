@@ -186,6 +186,27 @@ public sealed class WidgetActionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_widget_cannot_claim_a_viewer_role_or_bits_for_the_action()
+    {
+        Guid widgetId = await SeedAsync(Broadcaster);
+        await using WidgetTestDbContext db = _database.NewContext();
+        WidgetActionRequest request = Request(widgetId) with
+        {
+            Variables = new Dictionary<string, string>
+            {
+                ["user.role"] = "broadcaster",
+                ["user.bits"] = "99999",
+                ["redemption.id"] = "redemption-1",
+            },
+        };
+
+        await Service(db).InvokeAsync(request);
+
+        _action.Context!.Variables.Keys.Should().NotContain(["user.role", "user.bits"]);
+        _action.Context.Variables["redemption.id"].Should().Be("redemption-1");
+    }
+
+    [Fact]
     public async Task An_action_type_is_matched_regardless_of_case()
     {
         Guid widgetId = await SeedAsync(Broadcaster);

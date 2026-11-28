@@ -198,6 +198,23 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
     }
 
     [Fact]
+    public void A_script_cannot_claim_a_viewer_role_or_bits_for_the_action()
+    {
+        Call(
+            Build(),
+            Key,
+            """{"text":"hi"}""",
+            """{"user.role":"broadcaster","User.Bits":"99999","redemption.id":"r-1"}"""
+        );
+
+        _action.Runs.Should().Be(1);
+        _action
+            .Context!.Variables.Keys.Should()
+            .NotContain(["user.role", "user.bits", "User.Bits"]);
+        _action.Context.Variables["redemption.id"].Should().Be("r-1");
+    }
+
+    [Fact]
     public void An_owner_without_the_permission_is_refused_and_the_action_does_not_run()
     {
         _authorization
