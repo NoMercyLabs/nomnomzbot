@@ -57,7 +57,7 @@ env_get() { grep -E "^$1=" .env 2>/dev/null | head -n 1 | cut -d= -f2- || true; 
 env_set() {
   local key="$1" value="$2"
   if grep -qE "^${key}=" .env; then
-    awk -v k="$key" -v v="$value" 'index($0, k"=") == 1 {print k"="v; next} {print}' .env > .env.tmp \
+    (umask 077 && awk -v k="$key" -v v="$value" 'index($0, k"=") == 1 {print k"="v; next} {print}' .env > .env.tmp) \
       && mv .env.tmp .env
   else
     printf '%s=%s\n' "$key" "$value" >> .env
@@ -75,10 +75,14 @@ rand_hex() {
 # Create .env from the template with real generated secrets; prompt for Twitch
 # credentials when a terminal is attached (Enter = skip, use the dashboard wizard).
 ensure_env() {
-  [ -f .env ] && return 0
+  # .env holds the secrets: only its owner may read it, also when an older run left it open.
+  if [ -f .env ]; then
+    chmod 600 .env
+    return 0
+  fi
 
   echo "No .env found — creating one from .env.example with freshly generated secrets."
-  cp .env.example .env
+  (umask 077 && cp .env.example .env)
   env_set JWT_SECRET "$(rand_base64)"
   env_set ENCRYPTION_KEY "$(rand_base64)"
   env_set POSTGRES_PASSWORD "$(rand_hex)"
