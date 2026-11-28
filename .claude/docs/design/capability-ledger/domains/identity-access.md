@@ -8,12 +8,12 @@ Pipeline: Grep of `ActionType =>` for `user|role|permission|vip|mod|follow|...` 
 
 | group | routes | key | proposal |
 |---|---|---|---|
-| login flows: Twitch OAuth start and callback, external authorize and callback, device login start and poll (user, bot, channel bot, Twitch), code exchange, web login code, refresh token, providers list | 17 | anonymous | plumbing: a browser or device handshake, not a user capability. Reason: "sign-in handshake". |
+| login flows: Twitch OAuth start and callback, external authorize and callback, device login start and poll (user, bot, channel bot, Twitch), code exchange, web login code, refresh token, providers list | 14 | anonymous | plumbing: a browser or device handshake, not a user capability. Reason: "sign-in handshake". |
 | session: `get_current_user`, `logout`, `logout_all`, `exit_impersonation` | 4 | none | session of the caller; not for script or pipeline (a script has no session). Reason: "acts on the caller's own session". |
 | identity links: `get_my_identities`, `unlink_identity`, `set_primary_identity`, `start_identity_link`, `poll_identity_link` | 5 | none | own data, no key. A capability for the UI; script and pipeline `not possible`: needs the person's own browser. |
 | bot account: `disconnect_bot`, `start_bot_oauth`, `get_bot_status` (iam:manage); `start/poll_channel_bot_device_login` (integration:write) | 5 | `iam:manage`, `integration:write` | `bot.status.get` could be a read capability on every surface; connect and disconnect are `withheld` (account credentials). |
 
-Count check: 17 + 4 + 5 + 5 = 31, but the ledger has 28. My grouping double counts some login routes; the exact split needs a script check against the ledger rows (`?`). Do not use these group sizes as counts.
+Count check: the login flows are 14 routes, not 17 (counted by name from the ledger list: providers, refresh, 2 Twitch OAuth, exchange code, 2 bot device, 2 Twitch device, web login code, 2 external, 2 device login). 14 + 4 + 5 + 5 = 28, which matches the ledger.
 
 ## users (6 routes)
 `users.get_user`, `get_user_channels`, `get_user_profile`, `update_user_profile`, `get_user_stats`: all key `(none)`. `search_users`: `community:read`. Pipeline M, script M. Findings:
