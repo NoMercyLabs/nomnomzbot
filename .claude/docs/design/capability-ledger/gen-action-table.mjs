@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const infra = join(here, '../../../../server/src/NomNomzBot.Infrastructure');
 const ledger = readFileSync(join(here, 'R2-rest-ledger.md'), 'utf8');
-const ids = new Set([...ledger.matchAll(/^\| ([a-z_0-9]+\.[a-z_0-9]+) \| (?:get|do|event) \|/gm)].map((m) => m[1]));
+const keyOf = new Map([...ledger.matchAll(/^\| ([a-z_0-9]+\.[a-z_0-9]+) \| (?:get|do|event) \| [^|]*\| ([^|]*) \|/gm)].map((m) => [m[1], m[2].trim()]));
+const ids = new Set(keyOf.keys());
 
 // Accepted by name match (R4-action-to-route-first-pass.md). Owner method not read: all are "likely".
 const pairs = {
@@ -48,7 +49,8 @@ for (const [a, rs] of Object.entries(pairs)) {
 const lines = rows.map((r) => {
   const rs = pairs[r.action];
   const twin = rs ? rs.map((x) => `\`${x}\``).join(', ') : flow.has(r.action) ? 'n/a (flow control)' : 'none by name';
-  return `| \`${r.action}\` | ${r.area} | ${twin} |`;
+  const keys = rs ? [...new Set(rs.map((x) => keyOf.get(x) || 'no key'))].join(', ') : '-';
+  return `| \`${r.action}\` | ${r.area} | ${twin} | ${keys} |`;
 });
 const withTwin = rows.filter((r) => pairs[r.action]).length;
 const noTwin = rows.filter((r) => !pairs[r.action] && !flow.has(r.action)).length;
@@ -59,8 +61,10 @@ const out = [
   '',
   `Actions: ${rows.length}. With a likely REST twin: ${withTwin}. Flow control, no twin expected: ${rows.filter((r) => flow.has(r.action)).length}. No twin by name: ${noTwin}.`,
   '',
-  '| action | area | REST twin |',
-  '|---|---|---|',
+  'The last column is the IAM key the REST twin checks. The action itself checks no key (R6-script-reach-correction.md).',
+  '',
+  '| action | area | REST twin | twin key |',
+  '|---|---|---|---|',
   ...lines,
   '',
 ].join('\n');
