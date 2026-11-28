@@ -28,5 +28,13 @@ Owner: `ITtsDispatchService.RequestSpeakAsync(TtsSpeakRequest)`. The request car
 ## Verdict
 Same owner, four adapters, three different standing rules, and no REST door for the real capability. Under option C: one `tts.speak` capability (text, voice, speaker, bits, standing as an owner-set value that a caller cannot raise above their own), generated into the REST route, the action and the SDK member. Standing is derived from the acting identity on every door, never fixed by the door.
 
+## R6 follow-up: other actions that read `user.*` variables
+Source: Grep of `"user.(id|role|bits|login|name|is_*|level)"` over `*Action*.cs`, this turn. The pattern is limited, so these counts are a floor.
+
+Authority or target reads: `SongRequestAction.cs:87` (`user.role`, the requester's role for request rules), `PlayTtsAction.cs:469,473` (`user.bits`, `user.role`), `BanAction.cs:53` and `TimeoutAction.cs:59` (`user.id` as the fallback target when no target parameter is set).
+Name only (a label, lower risk): `WhitelistActions.cs:50`, `SubmitMediaAction.cs:71`, `ViewerDataActions.cs:315` (`user.name`).
+
+So 4 actions read an authority or target variable and 3 read a name. Through `actions.invoke` a script supplies all of them. For `ban` and `timeout` the script picks the target anyway. `song_request` and `play_tts` trust the supplied role. Fix shape for R8: the owner builds `user.*` from the acting identity and ignores caller values for those keys.
+
 ## Not read
 The owner's use of standing (cap and censor rules), which other actions read `user.*` variables, event delivery to webhooks, the bridge's feature gate, `tts_synthesize` and the voice-assignment actions.
