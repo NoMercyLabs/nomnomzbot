@@ -26,6 +26,11 @@ Rule (plan lines 196-203): default is expose under the IAM key. `not possible` o
 | import (1) | `commands:write` | one-off migration | `import_stream_elements`: expose under key; one-shot tool. Low. |
 | anonymous plumbing (8 routes) | `invites.get_invite`, `kick_webhook.receive`, `oauth_relay` 2, `public_song_request` 4 (get page and submit by channel and by id), `read_aloud` 2 (speak, speak cached), `render_manifest` 1 (`(none)`) | public or vendor entry | Not user capabilities (entry points). `public_song_request.submit` and `read_aloud.speak` still map to capabilities (`music.queue.add`, `tts.speak`): reverse walk must point them at the music and tts owners, not create new ids. |
 
+Added by the coverage check: `voice_listener_page.get` (GET `voice-listener`, anonymous) and `voice_trigger_report.report` (POST `overlay/voice-trigger/report`, anonymous). Both are plumbing for voice triggers: the page hosts the listener, the report posts a heard phrase. Plumbing flag, no user capability. The phrase report is the entry of the `voice_triggers` capability (see `automation-content.md`). These 2 routes bring the file to 109 routes in 22 domains.
+
+## Coverage check (2026-11-28)
+Command: for each of the 137 headings of `R2-rest-ledger.md`, `grep -F` the domain name in `domains/`. Positive control: the heading list sums to 996 routes, equal to the ledger total. Result: 134 of 137 match. The 3 misses: `pick_lists` (7 routes; it is the `picklist.md` draft under another spelling, matched by hand), `voice_listener_page` and `voice_trigger_report` (added above). Domain-level mapping is now 137 of 137. Route-level mapping (each of 996 routes to one capability id) is still not done.
+
 ## Findings
 1. **Anonymous routes that carry a capability.** `public_song_request.submit`, `submit_by_channel` and `read_aloud.speak` are open entry points for a capability that is keyed elsewhere (`music.queue.add`, `tts.speak`). Same capability, different gate. R6 must record that the gate differs by entry and why. High.
 2. **Viewer chat send** is another route into chat send (R5 trace had 4 implementations, this is a fifth). High.
