@@ -917,8 +917,12 @@ public sealed class MusicService : IMusicService
         // the provider and the title lookup both see a plain absolute URL.
         string input = ChatLinkText.Normalize(queryOrUri);
 
-        (TrackInfo? resolved, MusicProviderFailureReason resolveFailure) =
-            await provider.ResolveTrackAsync(tenantId, input, cancellationToken);
+        // A typed word with the length of a YouTube video id is a song name, so only a link names a video.
+        (TrackInfo? resolved, MusicProviderFailureReason resolveFailure) = YouTubeVideoId.IsVideoId(
+            input
+        )
+            ? (null, MusicProviderFailureReason.None)
+            : await provider.ResolveTrackAsync(tenantId, input, cancellationToken);
         if (resolveFailure != MusicProviderFailureReason.None)
             return (null, resolveFailure, null);
         if (resolved is not null)

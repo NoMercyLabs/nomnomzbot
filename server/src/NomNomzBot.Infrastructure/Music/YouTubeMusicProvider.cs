@@ -402,7 +402,9 @@ public sealed class YouTubeMusicProvider
         return (results, MusicProviderFailureReason.None);
     }
 
-    public bool OwnsLink(string link) => ExtractVideoId(link.Trim()) is not null;
+    // A bare word is never claimed: "mockingbird" has the length of a video id (Stoney, 2026-11-28).
+    public bool OwnsLink(string link) =>
+        YouTubeUrl(ChatLinkText.Normalize(link)) is not null && ExtractVideoId(link) is not null;
 
     public async Task<(TrackInfo? Track, MusicProviderFailureReason Failure)> ResolveTrackAsync(
         Guid broadcasterId,

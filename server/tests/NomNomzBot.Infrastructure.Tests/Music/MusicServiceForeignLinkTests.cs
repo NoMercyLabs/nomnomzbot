@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Infrastructure.Integrations;
@@ -173,6 +174,71 @@ public sealed class MusicServiceForeignLinkTests
         (await QueuedNames(sut)).Should().Equal("Never Gonna Give You Up");
     }
 
+    // moehdev, 2026-11-28: "!sr mockingbird" has 11 letters, the length of a YouTube video id, and was
+    // refused as a YouTube request in a channel with YouTube off.
+    [Theory]
+    [InlineData("mockingbird")]
+    [InlineData("Mockingbird")]
+    public async Task An_eleven_letter_song_name_is_searched_not_read_as_a_youtube_video(
+        string word
+    )
+    {
+        IMusicProvider spotify = Provider(hit: Track("Mockingbird", "spotify:track:mockingbird"));
+        MusicService sut = Build(
+            [spotify, YouTubeProviderFactory.Create()],
+            Titles(word, null),
+            YouTubeOff()
+        );
+
+        Result<MusicTrack> result = await sut.RequestTrackAsync(
+            ChannelId.ToString(),
+            word,
+            "viewer1"
+        );
+
+        result.IsSuccess.Should().BeTrue(result.ErrorCode);
+        await spotify
+            .Received(1)
+            .SearchAsync(ChannelId, word, Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await spotify.DidNotReceiveWithAnyArgs().ResolveTrackAsync(default, default!, default);
+        (await QueuedNames(sut)).Should().Equal("Mockingbird");
+    }
+
+    [Theory]
+    [InlineData("https://youtu.be/dQw4w9WgXcQ")]
+    [InlineData("youtube.com/watch?v=dQw4w9WgXcQ")]
+    public async Task A_youtube_link_is_still_refused_when_youtube_is_off(string link)
+    {
+        IMusicProvider spotify = Provider(hit: Track("Rick", "spotify:track:rick"));
+        MusicService sut = Build(
+            [spotify, YouTubeProviderFactory.Create()],
+            Titles(link, null),
+            YouTubeOff()
+        );
+
+        Result<MusicTrack> result = await sut.RequestTrackAsync(
+            ChannelId.ToString(),
+            link,
+            "viewer1"
+        );
+
+        result.ErrorCode.Should().Be("PROVIDER_NOT_ALLOWED");
+        (await QueuedNames(sut)).Should().BeEmpty();
+    }
+
+    private static IMusicConfigService YouTubeOff()
+    {
+        MusicConfigDto config = PermissiveMusicConfigService.Instance.GetDefaults() with
+        {
+            AllowYouTube = false,
+        };
+        IMusicConfigService service = Substitute.For<IMusicConfigService>();
+        service
+            .GetConfigAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(config));
+        return service;
+    }
+
     private static async Task<List<string>> QueuedNames(MusicService sut) =>
         (await sut.GetQueueAsync(ChannelId.ToString())).Queue.Select(i => i.TrackName).ToList();
 
@@ -216,7 +282,14 @@ public sealed class MusicServiceForeignLinkTests
         return provider;
     }
 
-    private static MusicService Build(IMusicProvider provider, IForeignLinkTitleLookup titles)
+    private static MusicService Build(IMusicProvider provider, IForeignLinkTitleLookup titles) =>
+        Build([provider], titles, PermissiveMusicConfigService.Instance);
+
+    private static MusicService Build(
+        IMusicProvider[] providers,
+        IForeignLinkTitleLookup titles,
+        IMusicConfigService config
+    )
     {
         MusicTestDbContext db = MusicTestDbContext.New();
         db.Services.Add(
@@ -232,7 +305,7 @@ public sealed class MusicServiceForeignLinkTests
         db.SaveChanges();
 
         return new MusicService(
-            [provider],
+            providers,
             db,
             new RecordingEventBus(),
             new BlockedTrackService(db),
@@ -240,7 +313,7 @@ public sealed class MusicServiceForeignLinkTests
             new NoOpSongRequestQueuePersistence(),
             NullLogger<MusicService>.Instance,
             new InMemoryIntegrationCapabilityStore(),
-            PermissiveMusicConfigService.Instance,
+            config,
             Substitute.For<ICurrencyAccountService>(),
             new NowPlayingCache(),
             new OutboundSanctionAccessor(),
