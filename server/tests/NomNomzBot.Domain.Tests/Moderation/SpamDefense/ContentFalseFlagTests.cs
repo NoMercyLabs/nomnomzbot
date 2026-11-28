@@ -39,8 +39,13 @@ public class ContentFalseFlagTests
     [Theory]
     [InlineData("dm @bigboost for cheap followers")]
     [InlineData("@QTkittE dm @bigboost for cheap followers")]
-    public void APromoWithAHandle_IsStillPromoShape(string text) =>
-        Evaluate(text).Signals.Should().Equal(ContentSignal.PromoShape);
+    public void APromoWithAHandle_IsStillPromoShape(string text)
+    {
+        ContentEvaluation result = Evaluate(text);
+
+        result.Signals.Should().Equal(ContentSignal.PromoShape, ContentSignal.AudiencePitch);
+        result.Confidence.Should().Be(SpamConfidence.Low, "the pitch is not a second weak signal");
+    }
 
     [Theory]
     [InlineData("Straße")]

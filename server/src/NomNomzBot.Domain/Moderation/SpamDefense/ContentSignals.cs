@@ -55,6 +55,12 @@ public enum ContentSignal
 
     /// <summary>The account or its follow is younger than the channel's newcomer limit.</summary>
     AccountAgeGate,
+
+    /// <summary>
+    /// A seller's pitch: an audience offered as "best", "cheap" or for sale ("best viewers"). Weak on its
+    /// own. The service acts on it when a first-time chatter who did not arrive with a raid says it.
+    /// </summary>
+    AudiencePitch,
 }
 
 /// <summary>The signals a message produced, and the confidence they fuse to.</summary>
@@ -136,6 +142,12 @@ public static class ContentSignals
         RegexOptions.Compiled | RegexOptions.IgnoreCase
     );
 
+    /// <summary>"best viewers", "cheap real viewers", "buy followers": the selling word comes first.</summary>
+    private static readonly Regex PitchedAudience = new(
+        @"\b(?:best|cheap|buy)\b(?:\W+\w+){0,2}?\W+(?:viewers|followers|primes|view\s*bots?|follow\s*bots?)\b",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase
+    );
+
     /// <summary>
     /// A storefront written to dodge link detection: <c>name .com</c>, <c>name (.) com</c>, <c>name dot com</c>.
     /// Group 1 is the name, group 2 the top-level domain, so the pair can be checked against the allow lists.
@@ -192,6 +204,10 @@ public static class ContentSignals
         if (SellsAudience(rawText, p))
             signals.Add(ContentSignal.SellingAudience);
 
+        // Read from the folded text, so accents and look-alike letters do not hide the words.
+        if (PitchedAudience.IsMatch(MessageNormalizer.ReadableForm(rawText)))
+            signals.Add(ContentSignal.AudiencePitch);
+
         return new ContentEvaluation(signals, Fuse(signals));
     }
 
@@ -216,7 +232,9 @@ public static class ContentSignals
             return SpamConfidence.High;
 
         // Two independent weak signals corroborate into Medium; one alone stays Low and only flags.
-        return signals.Count >= 2 ? SpamConfidence.Medium : SpamConfidence.Low;
+        // A pitch shares its words with the promo shape, so it never counts as the second one.
+        int independent = signals.Count(s => s != ContentSignal.AudiencePitch);
+        return independent >= 2 ? SpamConfidence.Medium : SpamConfidence.Low;
     }
 
     /// <summary>

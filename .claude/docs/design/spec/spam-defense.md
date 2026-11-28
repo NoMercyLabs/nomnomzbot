@@ -250,6 +250,18 @@ Evaluated against the L0 skeleton.
   `kick.com`, the streamer tools, …) or to the channel's own allowed domain never carries it; and a storefront
   with no audience word beside it, or an audience word with no storefront, does not fire. Read from the raw text
   (the skeleton has lost the punctuation the spaced-out forms rely on).
+- **Audience pitch** — a selling word (`best`, `cheap`, `buy`) followed within two words by `viewers`,
+  `followers`, `primes`, `view bots` or `follow bots`, read from the folded text so accents and look-alike
+  letters do not hide it. No link is needed. Alone it only flags (Low), and it never counts as a second weak
+  signal, because it shares its words with the promo shape.
+- **The newcomer pitch rule** (Stoney, 2026-11-28) — the service raises an audience pitch to High and *certain*
+  (acted on at once, like the selling-audience advert) when all of these are true: the sender has no earned
+  standing (below Semi-Trusted), has no other saved chat message in this channel, no incoming raid notice was
+  saved for the channel in the last 10 minutes, and the channel did not save dry run on purpose. The raid is
+  read from the saved chat notice, so the rule also works in a channel the bot only moderates. The raiders are
+  approximated by time: Twitch does not say who came with a raid.
+  Known risk: a real first-time viewer who praises with these words in this order ("what the best viewers")
+  is banned. In a channel with no saved chat history, every chatter is a first-time chatter.
 - **Caps / emote-only / wall-of-text** — retained from the existing chat-filter path (`ChatFilterService`,
   applied by `AutoModerationHandler`).
 

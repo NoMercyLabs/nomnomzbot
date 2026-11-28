@@ -273,6 +273,121 @@ public class SpamDefenseServiceTests : IDisposable
         result.Decision.Certain.Should().BeFalse();
     }
 
+    // ---- A first-time chatter, not from a raid, pitching viewers (Stoney, 2026-11-28) ---------------
+
+    private const string MissedPitch = "Best viewers twitch. ad (remove the space)";
+
+    /// <summary>The saved raid notice: the one raid record every watched channel has.</summary>
+    private void SeedRaid(TimeSpan ago)
+    {
+        using AppDbContext db = NewDbContext();
+        db.ChatMessages.Add(
+            new ChatMessage
+            {
+                Id = "notice:raid-1",
+                BroadcasterId = Channel,
+                UserId = "raider-1",
+                Username = "raider",
+                DisplayName = "Raider",
+                UserType = "viewer",
+                Message = "",
+                Kind = "notice",
+                NoticeType = "raid",
+                CreatedAt = Now.UtcDateTime - ago,
+            }
+        );
+        db.SaveChanges();
+    }
+
+    private async Task<SpamEvaluationResult> EvaluateOne(SpamEvaluationRequest request)
+    {
+        using AppDbContext db = NewDbContext();
+        return (await NewService(db).EvaluateAsync(request))!;
+    }
+
+    [Theory]
+    [InlineData(MissedPitch)]
+    [InlineData("B̟est vie̟wers on my profile")]
+    [InlineData("Cheap real viewers, check my bio")]
+    [InlineData("buy followers today, see my page")]
+    public async Task AFirstTimeChattersViewerPitch_IsBannedAtOnce_WithoutAnyWebAddress(string text)
+    {
+        SpamEvaluationResult result = await EvaluateOne(Message(text));
+
+        result.Decision.Outcome.Should().Be(SpamOutcome.DeleteAndEscalate);
+        result.Decision.IsDryRun.Should().BeFalse();
+        result.Decision.Certain.Should().BeTrue();
+        result.Signals.Should().Contain(ContentSignal.AudiencePitch);
+    }
+
+    [Fact]
+    public async Task TheMessageBeingJudged_DoesNotCountAsEarlierChat()
+    {
+        // The chat history projection can store the line before spam defense reads it.
+        SpamEvaluationRequest request = Message(MissedPitch);
+        using (AppDbContext db = NewDbContext())
+        {
+            db.ChatMessages.Add(
+                new ChatMessage
+                {
+                    Id = request.MessageId,
+                    BroadcasterId = Channel,
+                    UserId = request.PlatformUserId,
+                    Username = "viewer",
+                    DisplayName = "Viewer",
+                    UserType = "viewer",
+                    Message = MissedPitch,
+                    CreatedAt = Now.UtcDateTime,
+                }
+            );
+            db.SaveChanges();
+        }
+
+        (await EvaluateOne(request)).Decision.Certain.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task TheSamePitch_FromSomeoneWhoChattedHereBefore_IsNotBanned()
+    {
+        SeedHistory("viewer-1", days: 1, perDay: 2);
+
+        SpamEvaluationResult result = await EvaluateOne(Message(MissedPitch));
+
+        result.Decision.Certain.Should().BeFalse();
+        result.Decision.Outcome.Should().Be(SpamOutcome.None);
+    }
+
+    [Fact]
+    public async Task AFirstMessageRightAfterARaid_MayBeARaider_AndIsNotBanned()
+    {
+        SeedRaid(ago: TimeSpan.FromMinutes(2));
+
+        SpamEvaluationResult result = await EvaluateOne(Message(MissedPitch));
+
+        result.Decision.Certain.Should().BeFalse();
+        result.Decision.Outcome.Should().Be(SpamOutcome.None);
+    }
+
+    [Fact]
+    public async Task ARaidLongAgo_DoesNotShieldANewPitch()
+    {
+        SeedRaid(ago: TimeSpan.FromMinutes(30));
+
+        (await EvaluateOne(Message(MissedPitch))).Decision.Certain.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("how did you grow your followers?")]
+    [InlineData("the viewers here are the best")]
+    [InlineData("first time here, hi all")]
+    public async Task AFirstTimeChattersNormalMessage_IsNotBanned(string text)
+    {
+        SpamEvaluationResult result = await EvaluateOne(Message(text));
+
+        result.Decision.WouldHaveBeen.Should().Be(SpamOutcome.None);
+        result.Signals.Should().NotContain(ContentSignal.AudiencePitch);
+    }
+
     [Fact]
     public async Task OrdinaryChat_WritesNoRowAtAll()
     {

@@ -436,14 +436,22 @@ public sealed class SpamDefenseService : ISpamDefenseService
         );
 
         (SpamTrustTier tier, AccountFacts facts) = await ResolveTierAsync(request, settings, ct);
+        bool newcomerPitch =
+            content.Signals.Contains(ContentSignal.AudiencePitch)
+            && !TrustTierLadder.IsShieldedFromAutomatedAccountAction(tier)
+            && await IsFirstMessageOutsideARaidAsync(request, ct);
+        if (newcomerPitch)
+            content = content with { Confidence = SpamConfidence.High };
+
         // Enforcement switched on inside the observation window still only observes: the window is the
         // safety story (§6.2), so turning dry run off early cannot skip it.
         // A viewer-seller advert next to a storefront link is unmistakable, so it is acted on at once, even
-        // inside the observation week and on a channel that never saved settings (Stoney, 2026-11-06). A
-        // channel that saved dry run ON PURPOSE keeps it: this overrides the untouched default only.
+        // inside the observation week and on a channel that never saved settings (Stoney, 2026-11-06). The
+        // same goes for a newcomer's viewer pitch without a link (Stoney, 2026-11-28). A channel that
+        // saved dry run ON PURPOSE keeps it: this overrides the untouched default only.
         bool certain =
             content.Confidence == SpamConfidence.High
-            && content.Signals.Contains(ContentSignal.SellingAudience)
+            && (newcomerPitch || content.Signals.Contains(ContentSignal.SellingAudience))
             && !await ChannelChoseDryRunAsync(request.BroadcasterId, ct);
         bool observing =
             !certain
@@ -837,6 +845,44 @@ public sealed class SpamDefenseService : ISpamDefenseService
     /// </summary>
     private Task<DateTime?> EnforcementEligibleAtAsync(Guid broadcasterId, CancellationToken ct) =>
         SpamObservationWindow.EligibleAtAsync(_db, broadcasterId, ct);
+
+    /// <summary>How long after an incoming raid a new voice may still be one of the raiders.</summary>
+    private static readonly TimeSpan RaidArrivalWindow = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// True when this chatter has never said anything else here and no raid just arrived. The raid is read
+    /// from the saved chat notice: a channel the bot only moderates has no other raid record.
+    /// </summary>
+    private async Task<bool> IsFirstMessageOutsideARaidAsync(
+        SpamEvaluationRequest request,
+        CancellationToken ct
+    )
+    {
+        bool chattedBefore = await _db
+            .ChatMessages.IgnoreQueryFilters()
+            .AnyAsync(
+                m =>
+                    m.BroadcasterId == request.BroadcasterId
+                    && m.UserId == request.PlatformUserId
+                    && m.Kind == "message"
+                    && m.Id != request.MessageId,
+                ct
+            );
+        if (chattedBefore)
+            return false;
+
+        DateTime raidSince = _time.GetUtcNow().UtcDateTime - RaidArrivalWindow;
+        return !await _db
+            .ChatMessages.IgnoreQueryFilters()
+            .AnyAsync(
+                m =>
+                    m.BroadcasterId == request.BroadcasterId
+                    && m.Kind == "notice"
+                    && m.NoticeType == "raid"
+                    && m.CreatedAt >= raidSince,
+                ct
+            );
+    }
 
     private async Task<bool> ChannelChoseDryRunAsync(Guid broadcasterId, CancellationToken ct) =>
         await LoadPolicyAsync(broadcasterId, track: false, ct) is { DryRun: true };
