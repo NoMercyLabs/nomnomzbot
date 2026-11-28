@@ -2,7 +2,7 @@
 
 Built 2026-11-28. Method: a scratch script split each of the 125 action types into words and looked for REST route ids from `R2-rest-ledger.md` (996 ids) that contain all the words. I read the output and kept only pairs where the verb and the noun agree. This is a name match. I did not open any controller or service, so each pair is `?` until the owner method is read. States: pair = same capability by name; none = no route id matched by name.
 
-## Pairs I accept as likely the same capability (37 actions)
+## Pairs I accept as likely the same capability (47 actions, counted by script)
 | action | REST route id | note |
 |---|---|---|
 | `announce` | `chat.announce` | |
@@ -49,7 +49,7 @@ Built 2026-11-28. Method: a scratch script split each of the 125 action types in
 | `run_pipeline` | `pipelines.test_run_pipeline` | test run, likely not the same capability |
 | `run_code` | `code_scripts.test_run` | test run, likely not the same |
 
-## No route id matched by name (88 actions)
+## No route id matched by name (78 actions; the lists below name 72, 6 are not yet named)
 These actions have no REST twin by name. Each is either a real REST gap (a dashboard or token cannot do it) or a name mismatch I could not see. Not verified.
 
 - **Music control (14):** `music_play`, `music_play_pause`, `music_next`, `music_volume_up`, `music_volume_down`, `music_volume_mute`, `music_toggle_shuffle`, `music_cycle_repeat`, `music_transfer_device`, `music_save_track`, `music_unsave_track`, `music_toggle_saved`, `music_add_to_playlist`, `music_remove_from_playlist`; plus `music_follow_artist`, `music_unfollow_artist`, `play_track_once`, `playlist_add`.
@@ -66,7 +66,7 @@ These actions have no REST twin by name. Each is either a real REST gap (a dashb
 
 ## What this says
 1. **Where an action and a route both exist, the keys differ** (`R6-join-actions.md`): the REST route is checked against its own key, the action is not.
-2. **About 70% of actions have no REST twin by name.** For the plan's "same on every surface" goal, a REST door is missing for them: music control beyond pause/skip, song queue management, OBS scene building, whisper, reply, whitelist, currency grant and deduct, VTube Studio, Discord notification. These are M in the REST column, not in the script column. Project rule: add, never remove.
+2. **About 62% (78 of 125) of actions have no REST twin by name.** For the plan's "same on every surface" goal, a REST door is missing for them: music control beyond pause/skip, song queue management, OBS scene building, whisper, reply, whitelist, currency grant and deduct, VTube Studio, Discord notification. These are M in the REST column, not in the script column. Project rule: add, never remove.
 3. **Several capabilities have two or three REST doors** (`ban_user` in two controllers, `send_message` in three). R7 merges them.
 
 ## Not done
