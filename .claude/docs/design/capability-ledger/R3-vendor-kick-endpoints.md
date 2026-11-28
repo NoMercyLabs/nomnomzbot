@@ -3,7 +3,7 @@
 Fetched 2026-11-28 from https://docs.kick.com (index `llms.txt`, one page per resource). Code: `IKickApiClient` (`Application/Contracts/Kick/IKickApiClient.cs`), 10 methods:
 SendMessage, DeleteMessage, TimeoutUser, BanUser, UnbanUser, ListEventSubscriptions, Subscribe, Unsubscribe, GetChannel, UpdateChannel.
 
-## Vendor endpoints read (31)
+## Vendor endpoints read (28)
 | Group | Endpoint | Scope | Code |
 |---|---|---|---|
 | Users | GET `/public/v1/users` | `user:read` or app token | gap |
@@ -23,7 +23,7 @@ SendMessage, DeleteMessage, TimeoutUser, BanUser, UnbanUser, ListEventSubscripti
 Events (webhooks): all 10 covered (earlier pass, `R3-vendor-kick.md`). `ListEventSubscriptions`, `Subscribe`, `Unsubscribe` cover the subscribe endpoints.
 
 ## Result
-- Covered: 6 of the 11 non-event endpoint groups touched (channels 2, chat 2, bans 2 map to 5 methods; plus subscribe 3).
+- Covered: 6 of the 28 endpoints (channels 2, chat 2, bans 2). They are reached by 7 client methods: send, delete, timeout, ban, unban, get channel, update channel. The 3 event-subscription methods use the events API, which is not in the 28.
 - Confirmed gaps: 20 endpoints (users 2, categories 3, livestreams 4, rewards 7, KICKs 1, ads 3) plus drops 2 (restricted).
 - The 7 reward endpoints are the biggest: Kick channel rewards have an owner service shape in `IRewardService` for Twitch. R2 must decide that `reward.*` rows carry a Kick platform cell, not a second domain.
 - Deprecated endpoints (v1 livestreams, v1 categories, token introspect) stay out of scope unless the vendor v2 does not replace them. Reason code for the row: "vendor deprecated".
