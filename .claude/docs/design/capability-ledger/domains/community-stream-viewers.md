@@ -41,5 +41,8 @@ Pipeline actions found (Grep of `ActionType =>` in `Stream/` plus a name-pattern
 9. **Key families:** `live-ops:*` (about 14 keys), `guest-star:*`, `games:session:*`, `community:*`, `viewerdata:*`, `supporters:*`, `engagement:*`. Clear per area; the join to script grants and automation scopes is the R6 table (not built).
 10. **Self routes** (`viewer_self` 5, `community.get_my_standing`, `pronouns.get_me`) have no key: viewer's own data. Need written reasons as a class "own data".
 
+## Script column rule (applied 2026-11-28)
+The 10 actions in this group are reachable from a script through `actions.invoke:<type>` (`R6-script-reach-correction.md`). Read every `S` or `D` in the Pipe column as `S via actions.invoke` in the Script column. The "no script grant" in finding 1 is true as written: those 21 routes have no action, so no script path.
+
 ## Not read
 Owner services, `set_stream_info` arguments, `start_raid` arguments, events (raid, poll ended, prediction resolved, clip created, ad started, guest joined; many are Twitch EventSub and belong to the event ledger), chat built-ins (`!title`, `!game`, `!so`), `supporters` vendor (which service), YouTube clip upload through script, option sources (category search could feed a game dropdown through `stream.search_categories`: autocomplete gap `?`).

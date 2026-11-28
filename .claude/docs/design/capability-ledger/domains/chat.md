@@ -32,7 +32,9 @@ REST: `chat` 12 routes, `chat_filters` 6, `chat_identity` 2, `chat_polls` 4, `ch
 3. **`chat.identity.set_color` is a write under the read key** `chat:read` (`chat_identity.set_color`). Key too weak for the verb. R6 item.
 4. **Reads are REST only.** 9 chat reads (messages, search, thread, user messages, emotes, safety status, settings, identity) have M on pipeline, script and automation. A script that wants "the last 10 messages of this user" cannot get it. High for the plan's goal.
 5. **Settings, polls, filters and triggers have no pipeline action**: a pipeline cannot open a chat poll, turn on slow mode or add a filter. Severity: high for "every feature on every surface". (Whether a `poll` or `slow` action exists under another name: Grep for `poll|prediction|slow_mode|emote_only|followers_only` in `ActionType` returned only `delete_message`, so not found.)
-6. **Whisper**: pipeline and automation only; no REST, no script. Low.
+6. **Whisper**: pipeline and automation only; no REST. Script reaches it through `actions.invoke:send_whisper` (no direct member; `R6-script-reach-correction.md`). Low.
+
+**Script column rule (applied 2026-11-28):** wherever this file shows a pipeline action (`send_message`, `send_reply`, `send_whisper`, `announce`, `delete_message`), read the script cell as `S via actions.invoke:<type>`, in addition to the direct `chat.send` and `chat.reply` members. Chat reads (finding 4) have no action, so their script cell stays `M`.
 7. **Permission keys are spread over 4 prefixes** for one area: `chat:*`, `moderation:*` (delete, settings, safety, filter), `chatpolls:*`, `chattriggers:*`. R7 tree decision: which of these live under `chat.`.
 
 ## Not read

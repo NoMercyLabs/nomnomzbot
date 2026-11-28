@@ -29,5 +29,8 @@ Counts: REST 31 + 1 interactions callback (anonymous) + 2 OAuth routes (anonymou
 5. **Two key families:** `discord:connection|config|role|dispatch|optin`. Clear and consistent inside the domain.
 6. **Events:** not read (member joined, role changed, opt-in done). `?`.
 
+## Script column rule (applied 2026-11-28)
+`send_discord_notification` is reachable from a script through `actions.invoke:send_discord_notification` (`R6-script-reach-correction.md`). The other 30 routes have no action, so their script cell stays `M`. Question to settle in R6: does the action re-check the Discord key? Not read.
+
 ## Not read
 Config, connection and role service method lists, event classes, what `send_discord_notification` takes (channel, embed, mention), option sources (guild, channel and role pickers could be dropdowns from the REST reads: the autocomplete gap, `?` per field), script grants for Discord, chat built-ins, the per-endpoint vendor diff.
