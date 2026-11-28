@@ -1,0 +1,100 @@
+{
+  "lists": [
+    {
+      "name": "rest",
+      "file": "rest.json",
+      "count": 996,
+      "secondMethod": "reflection: public action methods of every ControllerBase type x HTTP verb attributes x class routes",
+      "secondCount": 996,
+      "agree": true,
+      "explanation": ""
+    },
+    {
+      "name": "hubs",
+      "file": "hubs.json",
+      "count": 75,
+      "secondMethod": "reflection: concrete Hub\u003CT\u003E types of the Api assembly \u002B their public methods \u002B client interface methods",
+      "secondCount": 75,
+      "agree": true,
+      "explanation": "4 hubs mapped, every one found by reflection too."
+    },
+    {
+      "name": "events",
+      "file": "events.json",
+      "count": 257,
+      "secondMethod": "reflection: concrete IDomainEvent types of the 4 product assemblies",
+      "secondCount": 257,
+      "agree": true,
+      "explanation": "catalog 257; scan of 4 assemblies 257; positive control: 0 types do not inherit DomainEventBase directly, 0 sit outside the Domain assembly (the catalog scans the Domain assembly only)."
+    },
+    {
+      "name": "actions",
+      "file": "actions.json",
+      "count": 126,
+      "secondMethod": "reflection: concrete ICommandAction types of the 4 product assemblies",
+      "secondCount": 127,
+      "agree": false,
+      "explanation": "scan finds 127, registrations name 126; not registered by type: CapturingCommandAction."
+    },
+    {
+      "name": "conditions-triggers",
+      "file": "conditions-triggers.json",
+      "count": 93,
+      "secondMethod": "reflection: ICommandCondition scan \u002B type-name search \u002B IPipelineEngine constructor search",
+      "secondCount": 93,
+      "agree": true,
+      "explanation": "conditions: registrations 3, scan 3. triggers: no trigger registry exists (search: types named *Trigger*, constructors taking IPipelineEngine); 57 trigger-named types and 33 engine callers listed. Trigger kinds are free strings (command, event, timer, manual, webhook, ...) and cannot be listed by reflection."
+    },
+    {
+      "name": "option-providers",
+      "file": "option-providers.json",
+      "count": 53,
+      "secondMethod": "reflection: concrete IPipelineOptionProvider types \u002B enum size - served kinds",
+      "secondCount": 53,
+      "agree": true,
+      "explanation": "53 field kinds in the enum; 47 have a provider (47 provider types); 6 have none. The count compared below is providers \u002B kinds-without-provider against scan (47) \u002B enum size (53) minus served kinds."
+    },
+    {
+      "name": "helpers",
+      "file": "helpers.json",
+      "count": 912,
+      "secondMethod": "resolved ITemplateHelperRegistry.All (the aggregate the app serves)",
+      "secondCount": 912,
+      "agree": true,
+      "explanation": "rows before de-duplication by key: 912; entries kept: 912; app aggregate: 912."
+    },
+    {
+      "name": "builtin-commands",
+      "file": "builtin-commands.json",
+      "count": 42,
+      "secondMethod": "BuiltinCommandCatalog.GetAll() over the same implementers (de-duplicates by key)",
+      "secondCount": 42,
+      "agree": true,
+      "explanation": "implementers 42, catalog 42; keys implemented more than once: none"
+    },
+    {
+      "name": "script-grants",
+      "file": "script-grants.json",
+      "count": 153,
+      "secondMethod": "one real BuildGrantAsync over every key (accepted count)",
+      "secondCount": 153,
+      "agree": true,
+      "explanation": "fixed keys 27, dynamic action keys 126. Keys without a bridge handler: vars.read, vars.write, args.get. Switch keys in DispatchFixed source: 24; not in the catalog: none. "
+    },
+    {
+      "name": "webhooks-eventsub",
+      "file": "webhooks-eventsub.json",
+      "count": 175,
+      "secondMethod": "enum kinds \u002B catalogue entry count \u002B distinct translator types \u002B webhook routes",
+      "secondCount": 174,
+      "agree": false,
+      "explanation": "adapters 7 of 7 enum kinds; outbound events 69 (lifecycle deny list 5); EventSub types 75 (startup arrays 75, translators 74); startup types without a translator: channel.raid.outgoing; translators without a startup entry: none. Search \u0027SubscriptionRegistry\u0027 in type names of 4 product assemblies: none; positive control \u0027TranslatorRegistry\u0027: NomNomzBot.Application.Contracts.Twitch.IEventSubTranslatorRegistry, NomNomzBot.Infrastructure.Platform.Eventing.EventSubTranslatorRegistry."
+    }
+  ],
+  "restVsOpenApi": {
+    "restCount": 996,
+    "openApiCount": 982,
+    "onlyInRest": 14,
+    "onlyInOpenApi": 0
+  }
+}

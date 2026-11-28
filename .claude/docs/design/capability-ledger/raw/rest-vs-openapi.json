@@ -1,0 +1,21 @@
+{
+  "restCount": 996,
+  "openApiCount": 982,
+  "onlyInRest": [
+    "GET /api/v1/public/read-aloud",
+    "GET /api/v1/stream/playlist/{}/index.m3u8",
+    "GET /api/v{}/overlay/images",
+    "GET /obs-bridge",
+    "GET /overlay",
+    "GET /overlay/drop-packs/{}/{}",
+    "GET /overlay/sdk.js",
+    "GET /overlay/theme.css",
+    "GET /overlay/theme/font-{}.woff2",
+    "GET /overlay/vue.js",
+    "GET /voice-listener",
+    "POST /api/v1/public/read-aloud",
+    "POST /overlay/ticket",
+    "POST /overlay/voice-trigger/report"
+  ],
+  "onlyInOpenApi": []
+}
