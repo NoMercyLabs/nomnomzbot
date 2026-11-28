@@ -2,7 +2,7 @@
 
 Built 2026-11-28 from `R2-rest-ledger.md` and source reads this turn. Status: DRAFT, row format of `reward.md`. States: S same, D differs, M missing, ? not checked. `?` is never `same`.
 
-REST domains in this area (5 controllers, 50 routes by `R2-rest-ledger.md`): `currency` (12), `catalog` (9), `economy_leaderboards` (8), `games` (8), `savings_jars` (12, one counted twice by name: `savings_jars` 12 rows listed).
+REST domains in this area (5 controllers, 49 routes: 12 + 9 + 8 + 8 + 12): `currency` (12), `catalog` (9), `economy_leaderboards` (8), `games` (8), `savings_jars` (12).
 
 Owner services (6, `Application/Economy/Services/`): `ICurrencyAccountService`, `ICurrencyConfigService`, `ICurrencyEarningService`, `ICatalogService`, `IEconomyLeaderboardService`, `ISavingsJarService`. Games have `IGameService` (used by `PlayGameAction`; interface file not read here).
 
@@ -28,7 +28,7 @@ Other REST domains and their cells (REST all `S`; all other surfaces `M` unless 
 - `games`: 8 routes. Pipe: D `play_game` (play only; list via the action's own call to `ListGamesAsync`). Config, consent, history, reset: M.
 - `savings_jars`: 12 routes. Pipe: D `jar_contribute` (contribute only). The other 11: M.
 
-Counts: 5 pipeline actions cover 6 of about 50 routes (`check_balance`, `grant_currency`, `deduct_currency`, `jar_contribute`, `play_game`, and the balance read in `economy.read` for scripts). The remaining 44 routes have no action. The script has 1 economy grant (`economy.read`, tier `low`, `ScriptCapabilityBroker.cs:50`).
+Counts: 5 pipeline actions (`check_balance`, `grant_currency`, `deduct_currency`, `jar_contribute`, `play_game`) touch at most 5 of the 49 routes, so at least 44 routes have no action. Scripts add the balance read. The script has 1 economy grant (`economy.read`, tier `low`, `ScriptCapabilityBroker.cs:50`).
 
 ## Differences (R5 first pass)
 1. **`grant_currency` and `deduct_currency` act only on the triggering viewer** (`GrantCurrencyAction.cs:53`, `DeductCurrencyAction.cs:54`): the viewer is read from `ctx.TriggeredByUserId`, and the action has fields `amount` and `reason` only (`GrantCurrencyAction.cs:33-46`). REST `adjust` takes any viewer. A pipeline cannot give currency to a chosen viewer, for example the winner of a poll or the user named in `!give @name`. Severity: high for "one action, same on every surface".
