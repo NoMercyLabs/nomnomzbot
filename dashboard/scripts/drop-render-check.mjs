@@ -210,9 +210,10 @@ for (const type of ['seedlingdrop', 'parachute']) {
     await page.waitForTimeout(type === 'seedlingdrop' ? 1800 : 300);
     await page.screenshot({ path: join(shots, `${type}_${theme}.png`) });
 
+    await page.addScriptTag({ content: `globalThis.__toRgb = ${toRgb};` });
     const landed = await page.evaluate(
-      ({ toRgbSrc }) => {
-        const toRgb = eval(toRgbSrc);
+      () => {
+        const toRgb = globalThis.__toRgb;
         return [...document.querySelectorAll('.plant')].map((p) => {
           const name = p.querySelector('.name');
           const s = getComputedStyle(name);
@@ -230,7 +231,6 @@ for (const type of ['seedlingdrop', 'parachute']) {
           };
         });
       },
-      { toRgbSrc: toRgb },
     );
 
     const names = landed.map((l) => l.text).sort().join(',');

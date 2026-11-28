@@ -552,7 +552,7 @@ describe('a settings field that belongs to one game type', () => {
       key: 'hideAfterMs',
       label: text('Hide after'),
       type: 'number',
-      group: text('Behaviour'),
+      group: text('Behavior'),
       default: 12000,
     },
     {

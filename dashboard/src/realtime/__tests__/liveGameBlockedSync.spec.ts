@@ -11,10 +11,11 @@
 
 import { QueryClient } from '@tanstack/vue-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { toast } from 'vue-sonner';
 
 import { FakeHubConnection, fakeSignalR } from './fakeSignalR';
 
-const warning = vi.hoisted(() => vi.fn());
+const warning = vi.hoisted(() => vi.fn<typeof toast.warning>());
 
 vi.mock('vue-sonner', () => ({ toast: { warning } }));
 
