@@ -53,7 +53,8 @@ public sealed class AutomationApiTokenServiceTests
             clock,
             new Infrastructure.AutomationApi.Events.AutomationEventRegistry([
                 new Infrastructure.AutomationApi.Events.SupporterReceivedEventDescriptor(),
-            ])
+            ]),
+            TestBinding.Allowed
         );
         return (sut, db, bus, clock);
     }

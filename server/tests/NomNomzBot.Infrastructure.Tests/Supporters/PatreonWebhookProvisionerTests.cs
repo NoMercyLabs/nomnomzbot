@@ -79,7 +79,8 @@ public sealed class PatreonWebhookProvisionerTests
             subjectKeys,
             config,
             TimeProvider.System,
-            new RecordingEventBus()
+            new RecordingEventBus(),
+            TestBinding.Allowed
         );
 
         // The endpoint the connection service would have created — placeholder-sealed.

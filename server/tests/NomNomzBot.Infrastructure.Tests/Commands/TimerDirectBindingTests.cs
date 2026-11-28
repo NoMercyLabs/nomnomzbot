@@ -42,7 +42,8 @@ public sealed class TimerDirectBindingTests
             db,
             new RecordingEventBus(),
             Billing.TestQuota.Unlimited(),
-            new TemplateHelperValidator()
+            new TemplateHelperValidator(),
+            TestBinding.Allowed
         );
         return (sut, db);
     }
@@ -219,7 +220,8 @@ public sealed class TimerDirectBindingTests
             new RecordingEventBus(),
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([new TimerBindingUsageSource(db)])
+            new CommandBindingGuard([new TimerBindingUsageSource(db)]),
+            TestBinding.Allowed
         );
         CommandDto created = (
             await commands.CreateAsync(

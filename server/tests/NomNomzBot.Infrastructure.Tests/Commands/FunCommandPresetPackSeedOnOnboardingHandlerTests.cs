@@ -64,7 +64,8 @@ public sealed class FunCommandPresetPackSeedOnOnboardingHandlerTests
             new RecordingEventBus(),
             TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([])
+            new CommandBindingGuard([]),
+            TestBinding.Allowed
         );
         FunCommandPresetPackSeedOnOnboardingHandler handler = new(
             new CommandPresetService(

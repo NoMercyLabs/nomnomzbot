@@ -36,7 +36,7 @@ public sealed class ChatFilterServiceTests
     public async Task CreateAsync_rejects_an_invalid_regex_with_a_reason_and_persists_nothing()
     {
         await using ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db);
+        ChatFilterService service = new(db, TestBinding.Allowed);
 
         Result<ChatFilterDto> result = await service.CreateAsync(
             Broadcaster,
@@ -61,7 +61,7 @@ public sealed class ChatFilterServiceTests
     public async Task CreateAsync_saves_a_valid_regex_and_it_actually_matches()
     {
         await using ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db);
+        ChatFilterService service = new(db, TestBinding.Allowed);
 
         Result<ChatFilterDto> result = await service.CreateAsync(
             Broadcaster,
@@ -96,7 +96,7 @@ public sealed class ChatFilterServiceTests
     public async Task UpdateAsync_rejects_an_invalid_regex_and_leaves_the_stored_pattern_untouched()
     {
         await using ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db);
+        ChatFilterService service = new(db, TestBinding.Allowed);
 
         Result<ChatFilterDto> created = await service.CreateAsync(
             Broadcaster,
@@ -126,7 +126,7 @@ public sealed class ChatFilterServiceTests
     public void TestPattern_reports_the_compile_error_for_a_bad_regex_without_persisting()
     {
         ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db);
+        ChatFilterService service = new(db, TestBinding.Allowed);
 
         Result<ChatFilterTestResult> result = service.TestPattern(
             new()
@@ -146,7 +146,7 @@ public sealed class ChatFilterServiceTests
     public void TestPattern_reports_no_match_for_a_valid_regex_that_does_not_match()
     {
         ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db);
+        ChatFilterService service = new(db, TestBinding.Allowed);
 
         Result<ChatFilterTestResult> result = service.TestPattern(
             new()
@@ -166,7 +166,7 @@ public sealed class ChatFilterServiceTests
     public void TestPattern_times_out_on_catastrophic_backtracking_instead_of_hanging()
     {
         ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db);
+        ChatFilterService service = new(db, TestBinding.Allowed);
 
         // Classic catastrophic-backtracking shape: (a+)+ against a long near-miss string with no trailing 'b'.
         Result<ChatFilterTestResult> result = service.TestPattern(
@@ -189,7 +189,7 @@ public sealed class ChatFilterServiceTests
     public void TestPattern_never_falls_back_to_literal_matching_for_an_invalid_pattern()
     {
         ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db);
+        ChatFilterService service = new(db, TestBinding.Allowed);
 
         // If this pattern were ever treated as a literal string, it would match itself verbatim.
         const string invalidPattern = "(unterminated";

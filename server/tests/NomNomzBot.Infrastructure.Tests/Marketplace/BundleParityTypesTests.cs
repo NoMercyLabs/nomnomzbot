@@ -112,7 +112,8 @@ public sealed class BundleParityTypesTests
             bus,
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([])
+            new CommandBindingGuard([]),
+            TestBinding.Allowed
         );
         ICommandConfigValidator permissiveValidator = Substitute.For<ICommandConfigValidator>();
         permissiveValidator
@@ -135,7 +136,12 @@ public sealed class BundleParityTypesTests
             Substitute.For<IInboundWebhookEndpointService>(),
             Substitute.For<IEventBus>()
         );
-        EventResponseService eventResponses = new(db, bus, new TemplateHelperValidator());
+        EventResponseService eventResponses = new(
+            db,
+            bus,
+            new TemplateHelperValidator(),
+            TestBinding.Allowed
+        );
         ITwitchChannelPointsApi channelPoints = Substitute.For<ITwitchChannelPointsApi>();
         channelPoints
             .GetCustomRewardsAsync(
@@ -193,15 +199,21 @@ public sealed class BundleParityTypesTests
             channelPoints,
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create()
+            RewardServiceTestProvider.Create(),
+            TestBinding.Allowed
         );
         TimerManagementService timers = new(
             db,
             bus,
             Billing.TestQuota.Unlimited(),
-            new TemplateHelperValidator()
+            new TemplateHelperValidator(),
+            TestBinding.Allowed
         );
-        ChatTriggerService chatTriggers = new(db, Substitute.For<IChannelRegistry>());
+        ChatTriggerService chatTriggers = new(
+            db,
+            Substitute.For<IChannelRegistry>(),
+            TestBinding.Allowed
+        );
         PickListService pickLists = new(db, bus, new PipelineStepReferenceScanner(db));
 
         ICurrentTenantService tenant = Substitute.For<ICurrentTenantService>();

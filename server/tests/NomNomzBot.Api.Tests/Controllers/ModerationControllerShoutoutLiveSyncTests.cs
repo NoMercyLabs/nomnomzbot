@@ -17,6 +17,9 @@ using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Commands.Enums;
+using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NSubstitute;
@@ -31,7 +34,11 @@ namespace NomNomzBot.Api.Tests.Controllers;
 /// </summary>
 public sealed class ModerationControllerShoutoutLiveSyncTests
 {
-    private static ModerationController Build(ApiTestDbContext db, IEventBus eventBus)
+    private static ModerationController Build(
+        ApiTestDbContext db,
+        IEventBus eventBus,
+        Result? bindingAnswer = null
+    )
     {
         ITemplateHelperValidator validator = Substitute.For<ITemplateHelperValidator>();
         validator
@@ -56,8 +63,64 @@ public sealed class ModerationControllerShoutoutLiveSyncTests
             [],
             Substitute.For<IShoutoutSuggestionService>(),
             eventBus,
-            Substitute.For<IOwnNameSpamRemovalService>()
+            Substitute.For<IOwnNameSpamRemovalService>(),
+            TestBindingAccess.Returning(bindingAnswer ?? Result.Success())
         );
+    }
+
+    [Fact]
+    public async Task A_binding_the_caller_may_not_run_is_refused_and_the_channel_stays_unchanged()
+    {
+        await using ApiTestDbContext db = ApiTestDbContext.New();
+        Guid channelId = SeedChannel(db);
+        IEventBus eventBus = Substitute.For<IEventBus>();
+        ModerationController controller = Build(
+            db,
+            eventBus,
+            Result.Failure("No permission.", "FORBIDDEN")
+        );
+
+        IActionResult result = await controller.SetShoutoutTemplate(
+            channelId.ToString(),
+            new("Go follow {{user}}", new(BindingTargetKind.Action, ActionType: "ban_user")),
+            CancellationToken.None
+        );
+
+        result.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(403);
+        Channel stored = db.Channels.Single();
+        stored.ShoutoutTemplate.Should().BeNull();
+        stored.GetBindingTarget().Should().BeNull();
+        eventBus.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task An_unchanged_binding_saves_for_a_caller_who_could_not_set_it()
+    {
+        await using ApiTestDbContext db = ApiTestDbContext.New();
+        Guid channelId = SeedChannel(db);
+        BindingTarget target = new(BindingTargetKind.Action, ActionType: "ban_user");
+        await Build(db, Substitute.For<IEventBus>())
+            .SetShoutoutTemplate(
+                channelId.ToString(),
+                new("first", target),
+                CancellationToken.None
+            );
+
+        IActionResult result = await Build(
+                db,
+                Substitute.For<IEventBus>(),
+                Result.Failure("No permission.", "FORBIDDEN")
+            )
+            .SetShoutoutTemplate(
+                channelId.ToString(),
+                new("second", target),
+                CancellationToken.None
+            );
+
+        result.Should().BeOfType<NoContentResult>();
+        Channel stored = db.Channels.Single();
+        stored.ShoutoutTemplate.Should().Be("second");
+        stored.GetBindingTarget()!.ActionType.Should().Be("ban_user");
     }
 
     private static Guid SeedChannel(ApiTestDbContext db)

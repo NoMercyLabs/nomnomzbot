@@ -29,7 +29,8 @@ namespace NomNomzBot.Infrastructure.Moderation;
 /// (<see cref="ChatFilter.TermsJson"/>) so the entity stays provider-agnostic; the enforcement handler and this
 /// service both read that same column.
 /// </summary>
-public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterService
+public sealed class ChatFilterService(IApplicationDbContext db, BindingAccess bindingAccess)
+    : IChatFilterService
 {
     /// <summary>
     /// Cap on a single regex evaluation — both at save-time validation and at hot-path matching
@@ -112,14 +113,17 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
                 "VALIDATION_FAILED"
             );
 
-        Result targetCheck = await BindingTargetBinder.ValidateAsync(
+        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
             db,
+            bindingAccess,
             broadcasterId,
+            row: null,
             request.Target,
+            legacyPipelineId: null,
             ct
         );
-        if (targetCheck.IsFailure)
-            return targetCheck.ToTyped<ChatFilterDto>();
+        if (binding.IsFailure)
+            return binding.WithValue<ChatFilterDto>(null!);
 
         ChatFilter filter = new()
         {
@@ -135,7 +139,7 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
             IsEnabled = request.IsEnabled,
             IsCaseSensitive = request.IsCaseSensitive,
         };
-        BindingTargetBinder.ApplyTo(filter, request.Target, filter.PipelineId);
+        BindingTargetBinder.ApplyTo(filter, binding.Value, filter.PipelineId);
 
         db.ChatFilters.Add(filter);
         await db.SaveChangesAsync(ct);
@@ -172,14 +176,17 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
                 );
         }
 
-        Result targetCheck = await BindingTargetBinder.ValidateAsync(
+        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
             db,
+            bindingAccess,
             broadcasterId,
+            filter,
             request.Target,
+            legacyPipelineId: null,
             ct
         );
-        if (targetCheck.IsFailure)
-            return targetCheck.ToTyped<ChatFilterDto>();
+        if (binding.IsFailure)
+            return binding.WithValue<ChatFilterDto>(null!);
 
         if (request.Pattern is not null)
         {
@@ -207,7 +214,7 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
             filter.IsEnabled = enabled;
         if (request.IsCaseSensitive is { } caseSensitive)
             filter.IsCaseSensitive = caseSensitive;
-        BindingTargetBinder.ApplyTo(filter, request.Target, filter.PipelineId);
+        BindingTargetBinder.ApplyTo(filter, binding.Value, filter.PipelineId);
 
         await db.SaveChangesAsync(ct);
         return Result.Success(ToDto(filter));

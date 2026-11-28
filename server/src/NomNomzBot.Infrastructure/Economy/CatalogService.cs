@@ -45,7 +45,8 @@ public sealed class CatalogService(
     IEventBus eventBus,
     TimeProvider clock,
     ICommandInvoker invoker,
-    ILogger<CatalogService> logger
+    ILogger<CatalogService> logger,
+    BindingAccess bindingAccess
 ) : ICatalogService
 {
     public async Task<Result<PagedList<CatalogItemDto>>> ListItemsAsync(
@@ -122,14 +123,17 @@ public sealed class CatalogService(
         if (pipelineOk.IsFailure)
             return pipelineOk.ToTyped<CatalogItemDto>();
 
-        Result targetOk = await BindingTargetBinder.ValidateAsync(
+        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
             db,
+            bindingAccess,
             broadcasterId,
+            row: null,
             request.Target,
+            request.PipelineId,
             ct
         );
-        if (targetOk.IsFailure)
-            return targetOk.ToTyped<CatalogItemDto>();
+        if (binding.IsFailure)
+            return binding.WithValue<CatalogItemDto>(null!);
 
         CatalogItem item = new()
         {
@@ -152,7 +156,7 @@ public sealed class CatalogService(
             MaxPerViewerPerStream = request.MaxPerViewerPerStream,
             SortOrder = request.SortOrder,
         };
-        BindingTargetBinder.ApplyTo(item, request.Target, item.PipelineId);
+        BindingTargetBinder.ApplyTo(item, binding.Value, item.PipelineId);
         db.CatalogItems.Add(item);
         await db.SaveChangesAsync(ct);
         await PublishConfigChangedAsync(broadcasterId, item.Id, "created", ct);
@@ -171,6 +175,26 @@ public sealed class CatalogService(
             return Result.Failure<CatalogItemDto>("Item not found.", "NOT_FOUND");
         if (request.Cost is < 0)
             return Result.Failure<CatalogItemDto>("Cost cannot be negative.", "VALIDATION_FAILED");
+
+        // Both binding checks run before the tracked row changes.
+        Result pipelineOk = await db.EnsurePipelineInChannelAsync(
+            broadcasterId,
+            request.PipelineId,
+            ct
+        );
+        if (pipelineOk.IsFailure)
+            return pipelineOk.ToTyped<CatalogItemDto>();
+        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
+            db,
+            bindingAccess,
+            broadcasterId,
+            item,
+            request.Target,
+            request.PipelineId,
+            ct
+        );
+        if (binding.IsFailure)
+            return binding.WithValue<CatalogItemDto>(null!);
 
         if (request.Name is not null)
         {
@@ -204,25 +228,8 @@ public sealed class CatalogService(
         if (request.Permission is not null)
             item.Permission = request.Permission;
         if (request.PipelineId is not null)
-        {
-            Result pipelineOk = await db.EnsurePipelineInChannelAsync(
-                broadcasterId,
-                request.PipelineId,
-                ct
-            );
-            if (pipelineOk.IsFailure)
-                return pipelineOk.ToTyped<CatalogItemDto>();
             item.PipelineId = request.PipelineId;
-        }
-        Result targetOk = await BindingTargetBinder.ValidateAsync(
-            db,
-            broadcasterId,
-            request.Target,
-            ct
-        );
-        if (targetOk.IsFailure)
-            return targetOk.ToTyped<CatalogItemDto>();
-        BindingTargetBinder.ApplyTo(item, request.Target, item.PipelineId);
+        BindingTargetBinder.ApplyTo(item, binding.Value, item.PipelineId);
         if (request.CooldownSeconds is { } cooldown)
             item.CooldownSeconds = cooldown;
         if (request.CooldownPerUser is { } perUser)

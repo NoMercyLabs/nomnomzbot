@@ -41,6 +41,7 @@ public sealed class RewardServiceRedemptionsTests
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
             RewardServiceTestProvider.Create(),
+            TestBinding.Allowed,
             heldText
         );
 
@@ -198,7 +199,8 @@ public sealed class RewardServiceRedemptionsTests
             points,
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create()
+            RewardServiceTestProvider.Create(),
+            TestBinding.Allowed
         );
 
         Result result = await sut.SetRedemptionStatusAsync(
@@ -231,7 +233,8 @@ public sealed class RewardServiceRedemptionsTests
             Substitute.For<ITwitchChannelPointsApi>(),
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create()
+            RewardServiceTestProvider.Create(),
+            TestBinding.Allowed
         );
 
         Result result = await sut.SetRedemptionStatusAsync(Channel.ToString(), "nope", "FULFILLED");
@@ -267,7 +270,8 @@ public sealed class RewardServiceRedemptionsTests
             points,
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create()
+            RewardServiceTestProvider.Create(),
+            TestBinding.Allowed
         );
 
         Result result = await sut.SetRedemptionStatusAsync(
@@ -305,7 +309,8 @@ public sealed class RewardServiceRedemptionsTests
             points,
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create()
+            RewardServiceTestProvider.Create(),
+            TestBinding.Allowed
         );
 
         Result result = await sut.SetRedemptionStatusAsync(
@@ -338,7 +343,8 @@ public sealed class RewardServiceRedemptionsTests
             points,
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create()
+            RewardServiceTestProvider.Create(),
+            TestBinding.Allowed
         );
 
         Result result = await sut.SetRedemptionStatusAsync(
@@ -405,7 +411,8 @@ public sealed class RewardServiceRedemptionsTests
             points,
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create()
+            RewardServiceTestProvider.Create(),
+            TestBinding.Allowed
         );
 
         Result result = await sut.SetRedemptionStatusAsync(
@@ -441,7 +448,8 @@ public sealed class RewardServiceRedemptionsTests
             points,
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create()
+            RewardServiceTestProvider.Create(),
+            TestBinding.Allowed
         );
 
         Result result = await sut.SetRedemptionStatusAsync(

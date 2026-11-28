@@ -63,7 +63,8 @@ public sealed class PlatformTemplateUpdateTests : IAsyncDisposable
             _h.Db,
             Substitute.For<IEventBus>(),
             quota,
-            new TemplateHelperValidator()
+            new TemplateHelperValidator(),
+            TestBinding.Allowed
         );
         _installer = new(_h.Db, timers, new TemplateHelperValidator());
     }

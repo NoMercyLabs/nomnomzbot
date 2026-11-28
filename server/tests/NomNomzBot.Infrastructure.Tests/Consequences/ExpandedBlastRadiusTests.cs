@@ -588,7 +588,8 @@ public class ExpandedBlastRadiusTests
             Substitute.For<IEventBus>(),
             Clock,
             Substitute.For<ICommandInvoker>(),
-            NullLogger<CatalogService>.Instance
+            NullLogger<CatalogService>.Instance,
+            TestBinding.Allowed
         );
 
     [Fact]
@@ -736,7 +737,8 @@ public class ExpandedBlastRadiusTests
             Substitute.For<IGiveawayFulfillment>(),
             Substitute.For<IAgeConsentService>(),
             Clock,
-            NullLogger<GiveawayService>.Instance
+            NullLogger<GiveawayService>.Instance,
+            TestBinding.Allowed
         );
 
     // ── Inbound webhooks: what stops receiving ───────────────────────────────
@@ -819,7 +821,8 @@ public class ExpandedBlastRadiusTests
             Substitute.For<ISubjectKeyService>(),
             new ConfigurationBuilder().Build(),
             Clock,
-            Substitute.For<IEventBus>()
+            Substitute.For<IEventBus>(),
+            TestBinding.Allowed
         );
 
     // ── Discord: what stops working, not what is deleted ─────────────────────

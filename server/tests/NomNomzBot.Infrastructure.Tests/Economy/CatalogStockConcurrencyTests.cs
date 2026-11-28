@@ -93,7 +93,8 @@ public sealed class CatalogStockConcurrencyTests : IDisposable
             new NoOpEventBus(),
             Clock,
             Substitute.For<ICommandInvoker>(),
-            NullLogger<CatalogService>.Instance
+            NullLogger<CatalogService>.Instance,
+            TestBinding.Allowed
         );
     }
 

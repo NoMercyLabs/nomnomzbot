@@ -41,6 +41,7 @@ public class RewardService : IRewardService
     // Resolved per call, never captured: IEventResponseExecutor -> IPipelineEngine -> every ICommandAction
     // (redemption fulfil/refund take IRewardService), so injecting the executor directly is a DI cycle.
     private readonly IServiceProvider _services;
+    private readonly BindingAccess _bindingAccess;
 
     /// <summary>How many dependent names the preview lists by name before it just counts them.</summary>
     private const int SampleSize = 5;
@@ -58,10 +59,12 @@ public class RewardService : IRewardService
         TimeProvider clock,
         ILogger<RewardService> logger,
         IServiceProvider services,
+        BindingAccess bindingAccess,
         IHeldTextService? heldText = null,
         ITwitchScopeGateService? scopeGate = null
     )
     {
+        _bindingAccess = bindingAccess;
         _scopeGate = scopeGate;
         _db = db;
         _channelPoints = channelPoints;
@@ -97,14 +100,17 @@ public class RewardService : IRewardService
         if (pipelineOk.IsFailure)
             return pipelineOk.ToTyped<RewardDetail>();
 
-        Result targetOk = await BindingTargetBinder.ValidateAsync(
+        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
             _db,
+            _bindingAccess,
             broadcaster,
+            row: null,
             request.Target,
+            request.PipelineId,
             cancellationToken
         );
-        if (targetOk.IsFailure)
-            return targetOk.ToTyped<RewardDetail>();
+        if (binding.IsFailure)
+            return binding.WithValue<RewardDetail>(null!);
 
         // Twitch has no server-side uniqueness on reward titles — creating a second "BSOD"-titled reward
         // would just duplicate it (and burn the streamer's channel-point economy). Check the LIVE Twitch
@@ -210,7 +216,7 @@ public class RewardService : IRewardService
             };
         }
 
-        BindingTargetBinder.ApplyTo(reward, request.Target, reward.PipelineId);
+        BindingTargetBinder.ApplyTo(reward, binding.Value, reward.PipelineId);
 
         _db.Rewards.Add(reward);
         await _db.SaveChangesAsync(cancellationToken);
@@ -278,14 +284,17 @@ public class RewardService : IRewardService
                 return pipelineOk.ToTyped<RewardDetail>();
         }
 
-        Result targetOk = await BindingTargetBinder.ValidateAsync(
+        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
             _db,
+            _bindingAccess,
             broadcaster,
+            reward,
             request.Target,
+            request.PipelineId,
             cancellationToken
         );
-        if (targetOk.IsFailure)
-            return targetOk.ToTyped<RewardDetail>();
+        if (binding.IsFailure)
+            return binding.WithValue<RewardDetail>(null!);
 
         // Helix first, then the local copy — so a Twitch refusal never leaves the dashboard showing state
         // that is not live on Twitch. IsPaused syncs locally too, so the paused/resumed transition source
@@ -354,7 +363,7 @@ public class RewardService : IRewardService
             reward.PipelineId =
                 request.PipelineId.Value == Guid.Empty ? null : request.PipelineId.Value;
         // An explicit target wins over the legacy pipeline field.
-        BindingTargetBinder.ApplyTo(reward, request.Target, reward.PipelineId);
+        BindingTargetBinder.ApplyTo(reward, binding.Value, reward.PipelineId);
 
         await _db.SaveChangesAsync(cancellationToken);
 

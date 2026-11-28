@@ -53,6 +53,54 @@ public sealed class ActionPermissionGuard(
         }
     }
 
+    public async Task<Result> CheckTargetAsync(
+        Guid broadcasterId,
+        Guid? actingUserId,
+        BindingTarget target,
+        CancellationToken cancellationToken = default
+    )
+    {
+        try
+        {
+            return await CheckAllAsync(
+                broadcasterId,
+                actingUserId,
+                await TargetActionsAsync(broadcasterId, target, cancellationToken),
+                cancellationToken
+            );
+        }
+        catch (JsonException)
+        {
+            return Unreadable();
+        }
+    }
+
+    private async Task<List<GraphAction>> TargetActionsAsync(
+        Guid broadcasterId,
+        BindingTarget target,
+        CancellationToken cancellationToken
+    )
+    {
+        if (target is { Kind: BindingTargetKind.Action, ActionType: { } actionType })
+            return [new(actionType, IgnoringCase(target.Params))];
+
+        if (!Guid.TryParse(target.Id, out Guid id))
+            return [];
+
+        if (target.Kind == BindingTargetKind.Pipeline)
+            return await PipelineActionsAsync(broadcasterId, id, [], cancellationToken);
+
+        Command? command = await db
+            .Commands.AsNoTracking()
+            .FirstOrDefaultAsync(
+                c => c.Id == id && c.BroadcasterId == broadcasterId && c.DeletedAt == null,
+                cancellationToken
+            );
+        return command is null
+            ? []
+            : await CommandActionsAsync(broadcasterId, command, [], cancellationToken);
+    }
+
     public async Task<Result> CheckGraphAsync(
         Guid broadcasterId,
         Guid? actingUserId,
@@ -236,7 +284,32 @@ public sealed class ActionPermissionGuard(
             .Where(p => p.Id == pipelineId && p.BroadcasterId == broadcasterId)
             .Select(p => p.GraphJsonCache)
             .FirstOrDefaultAsync(cancellationToken);
-        return string.IsNullOrWhiteSpace(graph) ? [] : Read(graph);
+        List<GraphAction> actions = string.IsNullOrWhiteSpace(graph) ? [] : Read(graph);
+
+        // The engine runs the step rows when there are any, and seeded or imported pipelines have only rows.
+        var steps = await db
+            .PipelineSteps.AsNoTracking()
+            .Where(s => s.PipelineId == pipelineId && s.BroadcasterId == broadcasterId)
+            .Select(s => new { s.ActionType, s.ConfigJson })
+            .ToListAsync(cancellationToken);
+        foreach (var step in steps)
+        {
+            List<GraphAction> configured = Read(step.ConfigJson);
+            actions.AddRange(configured);
+            actions.Add(new(step.ActionType, RootOf(step.ConfigJson)));
+        }
+
+        return actions;
+    }
+
+    private static Dictionary<string, JsonElement> RootOf(string json)
+    {
+        using JsonDocument document = JsonDocument.Parse(json);
+        Dictionary<string, JsonElement> values = new(StringComparer.OrdinalIgnoreCase);
+        if (document.RootElement.ValueKind == JsonValueKind.Object)
+            foreach (JsonProperty property in document.RootElement.EnumerateObject())
+                values[property.Name] = property.Value.Clone();
+        return values;
     }
 
     private static string? TextOf(GraphAction action, string parameter) =>

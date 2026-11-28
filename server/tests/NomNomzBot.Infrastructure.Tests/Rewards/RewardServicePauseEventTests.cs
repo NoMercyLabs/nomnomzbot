@@ -86,7 +86,14 @@ public sealed class RewardServicePauseEventTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(Result.Success(HelixReward()));
-        return new(db, points, TimeProvider.System, NullLogger<RewardService>.Instance, provider);
+        return new(
+            db,
+            points,
+            TimeProvider.System,
+            NullLogger<RewardService>.Instance,
+            provider,
+            TestBinding.Allowed
+        );
     }
 
     private static TwitchCustomReward HelixReward() =>

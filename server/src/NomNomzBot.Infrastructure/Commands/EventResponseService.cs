@@ -29,13 +29,16 @@ public class EventResponseService : IEventResponseService
     private readonly IApplicationDbContext _db;
     private readonly IEventBus _eventBus;
     private readonly ITemplateHelperValidator _templateHelperValidator;
+    private readonly BindingAccess _bindingAccess;
 
     public EventResponseService(
         IApplicationDbContext db,
         IEventBus eventBus,
-        ITemplateHelperValidator templateHelperValidator
+        ITemplateHelperValidator templateHelperValidator,
+        BindingAccess bindingAccess
     )
     {
+        _bindingAccess = bindingAccess;
         _db = db;
         _eventBus = eventBus;
         _templateHelperValidator = templateHelperValidator;
@@ -158,15 +161,6 @@ public class EventResponseService : IEventResponseService
                 return pipelineOk.ToTyped<EventResponseDto>();
         }
 
-        Result targetOk = await BindingTargetBinder.ValidateAsync(
-            _db,
-            broadcaster,
-            request.Target,
-            cancellationToken
-        );
-        if (targetOk.IsFailure)
-            return targetOk.ToTyped<EventResponseDto>();
-
         Result deliveryOk = request.ReplyDelivery.Check();
         if (deliveryOk.IsFailure)
             return deliveryOk.ToTyped<EventResponseDto>();
@@ -179,6 +173,18 @@ public class EventResponseService : IEventResponseService
             e => e.BroadcasterId == broadcaster && e.EventType == eventType,
             cancellationToken
         );
+
+        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
+            _db,
+            _bindingAccess,
+            broadcaster,
+            entity,
+            request.Target,
+            request.PipelineId,
+            cancellationToken
+        );
+        if (binding.IsFailure)
+            return binding.WithValue<EventResponseDto>(null!);
 
         bool isNew = entity is null;
         if (entity is null)
@@ -197,7 +203,7 @@ public class EventResponseService : IEventResponseService
             };
             if (request.Target is not null)
             {
-                BindingTargetBinder.ApplyTo(entity, request.Target, null);
+                BindingTargetBinder.ApplyTo(entity, binding.Value, null);
                 if (request.ResponseType is null)
                     entity.ResponseType = "pipeline";
             }
@@ -222,7 +228,7 @@ public class EventResponseService : IEventResponseService
             // SetBindingTarget so a row that held a command or action is a pipeline row again.
             if (request.Target is not null)
             {
-                BindingTargetBinder.ApplyTo(entity, request.Target, entity.PipelineId);
+                BindingTargetBinder.ApplyTo(entity, binding.Value, entity.PipelineId);
                 if (request.ResponseType is null)
                     entity.ResponseType = "pipeline";
             }

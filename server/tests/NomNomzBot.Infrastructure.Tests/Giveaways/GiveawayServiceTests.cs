@@ -101,6 +101,7 @@ public sealed class GiveawayServiceTests
             ageConsent,
             TimeProvider.System,
             NullLogger<GiveawayService>.Instance,
+            TestBinding.Allowed,
             users
         );
         return new(service, db, accounts, fulfillment, bus, ageConsent);

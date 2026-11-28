@@ -72,7 +72,8 @@ public sealed class InboundWebhookEndpointServiceTests
             keys,
             config,
             new FakeTimeProvider(Now),
-            bus
+            bus,
+            TestBinding.Allowed
         );
         return (sut, db, protector, bus);
     }

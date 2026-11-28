@@ -82,7 +82,8 @@ public sealed class PlatformDefaultRestoreServiceTests : IAsyncDisposable
             _h.Db,
             Substitute.For<IEventBus>(),
             quota,
-            new TemplateHelperValidator()
+            new TemplateHelperValidator(),
+            TestBinding.Allowed
         );
         _timerInstaller = new(_h.Db, timers, new TemplateHelperValidator());
         _pipelines = new(

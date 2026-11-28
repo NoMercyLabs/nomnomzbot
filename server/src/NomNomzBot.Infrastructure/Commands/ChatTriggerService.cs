@@ -29,9 +29,15 @@ public sealed class ChatTriggerService : IChatTriggerService
 
     private readonly IApplicationDbContext _db;
     private readonly IChannelRegistry _registry;
+    private readonly BindingAccess _bindingAccess;
 
-    public ChatTriggerService(IApplicationDbContext db, IChannelRegistry registry)
+    public ChatTriggerService(
+        IApplicationDbContext db,
+        IChannelRegistry registry,
+        BindingAccess bindingAccess
+    )
     {
+        _bindingAccess = bindingAccess;
         _db = db;
         _registry = registry;
     }
@@ -68,14 +74,17 @@ public sealed class ChatTriggerService : IChatTriggerService
 
         // An explicit target wins over the legacy pipeline field.
         BindingTarget? target = request.Target ?? PipelineTargetOf(request.PipelineId);
-        Result targetOk = await BindingTargetBinder.ValidateAsync(
+        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
             _db,
+            _bindingAccess,
             broadcaster,
+            row: null,
             target,
+            legacyPipelineId: null,
             cancellationToken
         );
-        if (targetOk.IsFailure)
-            return targetOk.ToTyped<ChatTriggerDto>();
+        if (binding.IsFailure)
+            return binding.WithValue<ChatTriggerDto>(null!);
 
         Result invalid = Validate(
             request.Pattern,
@@ -111,7 +120,7 @@ public sealed class ChatTriggerService : IChatTriggerService
             CooldownSeconds = Math.Clamp(request.CooldownSeconds, 0, MaxCooldownSeconds),
             MinPermissionLevel = minLevel.Value,
         };
-        BindingTargetBinder.ApplyTo(trigger, target, null);
+        BindingTargetBinder.ApplyTo(trigger, binding.Value, null);
         _db.ChatTriggers.Add(trigger);
         await _db.SaveChangesAsync(cancellationToken);
         await _registry.InvalidateChatTriggersAsync(broadcaster, cancellationToken);
@@ -147,14 +156,17 @@ public sealed class ChatTriggerService : IChatTriggerService
         // the client's explicitNulls=false serializer drops it — so the empty sentinel carries the unbind
         // (matching RewardService's convention). An explicit target wins over the legacy pipeline field.
         BindingTarget? target = request.Target ?? PipelineTargetOf(request.PipelineId);
-        Result targetOk = await BindingTargetBinder.ValidateAsync(
+        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
             _db,
+            _bindingAccess,
             broadcaster,
+            trigger,
             target,
+            legacyPipelineId: null,
             cancellationToken
         );
-        if (targetOk.IsFailure)
-            return targetOk.ToTyped<ChatTriggerDto>();
+        if (binding.IsFailure)
+            return binding.WithValue<ChatTriggerDto>(null!);
 
         bool bound = target is null ? trigger.GetBindingTarget() is not null : Binds(target);
         Result invalid = Validate(pattern, matchType, response, bound);
@@ -170,7 +182,7 @@ public sealed class ChatTriggerService : IChatTriggerService
         trigger.Response = response;
         if (request.ReplyDelivery is not null)
             trigger.ReplyDelivery = ReplyDelivery.ForStorage(request.ReplyDelivery);
-        BindingTargetBinder.ApplyTo(trigger, target, trigger.PipelineId);
+        BindingTargetBinder.ApplyTo(trigger, binding.Value, trigger.PipelineId);
         if (request.CaseSensitive.HasValue)
             trigger.CaseSensitive = request.CaseSensitive.Value;
         if (request.IsEnabled.HasValue)

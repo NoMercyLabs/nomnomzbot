@@ -42,14 +42,17 @@ public class AutomationApiTokenService : IAutomationApiTokenService
     private readonly IEventBus _eventBus;
     private readonly TimeProvider _clock;
     private readonly IAutomationEventRegistry _eventRegistry;
+    private readonly BindingAccess _bindingAccess;
 
     public AutomationApiTokenService(
         IApplicationDbContext db,
         IEventBus eventBus,
         TimeProvider clock,
-        IAutomationEventRegistry eventRegistry
+        IAutomationEventRegistry eventRegistry,
+        BindingAccess bindingAccess
     )
     {
+        _bindingAccess = bindingAccess;
         _db = db;
         _eventBus = eventBus;
         _clock = clock;
@@ -304,23 +307,44 @@ public class AutomationApiTokenService : IAutomationApiTokenService
             if (parsed.IsFailure)
                 return Result.Failure<List<BindingTarget>>(parsed.ErrorMessage!, parsed.ErrorCode!);
 
-            Result owned = await BindingTargetBinder.ValidateAsync(
-                _db,
-                broadcasterId,
-                parsed.Value,
-                ct
-            );
-            if (owned.IsFailure)
-                return Result.Failure<List<BindingTarget>>(owned.ErrorMessage!, owned.ErrorCode!);
-
             targets.Add(parsed.Value!);
         }
 
+        // A new token pins every entry for the first time, so each one is checked.
+        foreach (BindingTarget target in targets)
+        {
+            Result allowed = await CheckPinAsync(broadcasterId, target, null, ct);
+            if (allowed.IsFailure)
+                return allowed.WithValue<List<BindingTarget>>(null!);
+        }
+
         foreach (Guid pipelineId in request.AllowedPipelineIds ?? [])
+        {
+            Result allowed = await CheckPinAsync(broadcasterId, null, pipelineId, ct);
+            if (allowed.IsFailure)
+                return allowed.WithValue<List<BindingTarget>>(null!);
+
             targets.Add(new BindingTarget(BindingTargetKind.Pipeline, pipelineId.ToString()));
+        }
 
         return Result.Success(targets);
     }
+
+    private async Task<Result> CheckPinAsync(
+        Guid broadcasterId,
+        BindingTarget? target,
+        Guid? legacyPipelineId,
+        CancellationToken ct
+    ) =>
+        await BindingTargetBinder.CheckRequestAsync(
+            _db,
+            _bindingAccess,
+            broadcasterId,
+            row: null,
+            target,
+            legacyPipelineId,
+            ct
+        );
 
     private static IReadOnlyList<string> DeserializeScopes(string json) =>
         JsonSerializer.Deserialize<List<string>>(json) ?? [];
