@@ -13,6 +13,12 @@ Checked 2026-11-28 against master f276d3a39.
 The code editor is not Monaco and not a dashboard-owned CodeMirror. It is a bridge component (`useEditorBridge`).
 Which engine sits behind the bridge is not yet traced. Trace it in R1b.
 
+## R1b result (2026-11-28, script over `server/openapi/v1.json` and `dashboard/src/api`)
+- OpenAPI: 796 paths, 984 verb entries (get, post, put, patch, delete). The C# dump counted 982 operations; the 2-entry gap is a counting difference to settle in R4.
+- `schema.d.ts` holds the same 796 paths: 0 only in OpenAPI, 0 only in the schema. The generated client has no drift.
+- The 126 client files carry 539 distinct literal `/api/...` paths. Template-built paths are not counted, so this is a lower bound.
+  Up to 257 of 796 paths have no literal use in the client. R4 must classify each as used through a template, admin-only, or not exposed in the dashboard.
+
 ## Still open for R1b
 - Per-file list of dashboard client calls and hub subscriptions (126 files, not yet parsed).
 - 796 schema paths against 982 OpenAPI operations: the difference needs a script, since one path holds several verbs.
