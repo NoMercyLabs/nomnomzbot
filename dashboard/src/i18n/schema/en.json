@@ -2962,6 +2962,10 @@
       "backgroundOpacity": {
         "label": "Background opacity"
       },
+      "chatWidth": {
+        "help": "The widest the chat may be, in pixels. A smaller browser source makes it narrower.",
+        "label": "Chat width"
+      },
       "fadeAfterMs": {
         "label": "Fade after (ms, 0 = never)"
       },
@@ -2969,7 +2973,7 @@
         "label": "Message flow",
         "option": {
           "down": "Newest on top",
-          "top": "Start at the top, newest below",
+          "top": "Newest at the bottom (older choice)",
           "up": "Newest at the bottom"
         }
       },
@@ -2986,8 +2990,25 @@
       "hideCommands": {
         "label": "Hide command messages"
       },
+      "lineWidth": {
+        "label": "Line width",
+        "option": {
+          "equal": "All lines equally wide",
+          "fit": "Fit each line to its text",
+          "theme": "Follow the theme"
+        }
+      },
       "maxMessages": {
         "label": "Max messages"
+      },
+      "roleStripe": {
+        "help": "A colored left edge for the streamer, mods, VIPs and subscribers.",
+        "label": "Role stripe",
+        "option": {
+          "off": "Off",
+          "on": "On",
+          "theme": "Follow the theme"
+        }
       },
       "showAvatar": {
         "label": "Show profile picture"

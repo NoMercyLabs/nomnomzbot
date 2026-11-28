@@ -286,6 +286,15 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
                 NumberField(d, "maxMessages", Behaviour, min: 1),
                 NumberField(d, "fadeAfterMs", Behaviour, min: 0, step: 100),
                 SelectField(d, "flow", Behaviour, Opts(d, "flow", "up", "down", "top")),
+                NumberField(d, "chatWidth", Layout, min: 360, max: 1920, step: 10, help: true),
+                SelectField(d, "lineWidth", Layout, Opts(d, "lineWidth", "theme", "equal", "fit")),
+                SelectField(
+                    d,
+                    "roleStripe",
+                    Layout,
+                    Opts(d, "roleStripe", "theme", "on", "off"),
+                    help: true
+                ),
                 Bool(d, "showAvatar", Content),
                 Bool(d, "showBadges", Content),
                 Bool(d, "showRoleBadge", Content),

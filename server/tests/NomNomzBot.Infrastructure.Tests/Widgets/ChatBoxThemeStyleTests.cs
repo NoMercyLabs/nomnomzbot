@@ -78,7 +78,7 @@ public sealed class ChatBoxThemeStyleTests
         rule.Should().Contain("height: 100%");
         rule.Should().Contain("flex-direction: column");
         rule.Should().Contain("overflow: hidden");
-        Rule(".nnz-chatbox[data-flow='up'][data-anchor^='bottom'] .line.is-first")
+        Rule(".nnz-chatbox[data-anchor^='bottom'] .line.is-first")
             .Should()
             .Contain("margin-top: auto");
     }
@@ -127,10 +127,10 @@ public sealed class ChatBoxThemeStyleTests
         Asset.Should().Contain(":data-flow=\"cfg.flow\"");
         Asset.Should().Contain("s.flow === 'down'");
         // Newest first for 'down' is drawn by reversing the lines (the list always runs top to bottom, so overflow
-        // is measurable); 'top' and 'down' have no auto margin and so start at the top edge.
+        // is measurable). The flow never moves the stack: no style rule depends on it.
         Asset.Should().Contain("cfg.flow === 'down' ? lines.value.slice().reverse()");
         Asset.Should().NotContain("column-reverse");
-        Asset.Should().Contain("[data-flow='up'][data-anchor^='bottom'] .line.is-first");
+        Asset.Should().NotContain("[data-flow=");
     }
 
     [Fact]

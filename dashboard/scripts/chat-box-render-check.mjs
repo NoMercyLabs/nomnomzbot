@@ -139,7 +139,6 @@ for (const vp of VIEWPORTS) {
 
         const measured = await page.evaluate(() => {
           const list = document.querySelector('.nnz-chatbox');
-          const box = list.getBoundingClientRect();
           const lines = [...list.querySelectorAll(':scope > .line')].filter((l) => !l.classList.contains('nnz-leave-active'));
           const rect = (el) => {
             const r = el.getBoundingClientRect();
@@ -263,7 +262,7 @@ const sheetCells = [];
         if (run.avatars < run.lines.length) fail(`${where}: avatars not showing (${run.avatars}/${run.lines.length})`);
         if (run.badges < run.lines.length * 2) fail(`${where}: badges not showing (${run.badges})`);
         if (run.emotes < run.lines.length) fail(`${where}: emotes not showing (${run.emotes})`);
-        if (run.lines.some((l, i) => PRONOUNS[l.n % PRONOUNS.length] && !l.pron)) fail(`${where}: pronouns missing`);
+        if (run.lines.some((l) => PRONOUNS[l.n % PRONOUNS.length] && !l.pron)) fail(`${where}: pronouns missing`);
         for (const l of run.lines) {
           if (l.body < 24) fail(`${where}: body ${l.body}px < 24`);
           if (l.top < run.box.top - 1 || l.bottom > run.box.bottom + 1 || l.left < run.box.left - 1 || l.right > run.box.right + 1)
@@ -274,15 +273,118 @@ const sheetCells = [];
           : nums.every((n, i) => i === 0 || n === nums[i - 1] + 1) && nums.at(-1) === run.count;
         if (!ordered) fail(`${where}: wrong message order for flow ${flow}: ${nums.join(',')}`);
       }
-      const edge = (r) => (flow === 'up' && anchor.startsWith('bottom') ? r.lines.at(-1).bottom : r.lines[0].top);
+      // The anchor decides where the stack sits, for every flow. Flow only decides the message order.
+      const top = (r) => Math.min(...r.lines.map((l) => l.top));
+      const bottom = (r) => Math.max(...r.lines.map((l) => l.bottom));
+      const edge = (r) => {
+        if (anchor.startsWith('bottom')) return bottom(r);
+        if (anchor.startsWith('top')) return top(r);
+        return (top(r) + bottom(r)) / 2;
+      };
       const edges = runs.map(edge);
       const spread = Math.max(...edges) - Math.min(...edges);
-      if (flow !== 'up' || anchor.startsWith('top') || anchor.startsWith('bottom')) {
-        if (spread > 1.5) fail(`${tag}: pinned edge moved ${spread.toFixed(1)}px: ${edges.map((e) => e.toFixed(1)).join(', ')}`);
+      if (spread > 1.5) fail(`${tag}: anchor point moved ${spread.toFixed(1)}px: ${edges.map((e) => e.toFixed(1)).join(', ')}`);
+      for (const run of runs) {
+        const centre = (run.box.top + run.box.bottom) / 2;
+        const away = anchor.startsWith('bottom')
+          ? run.box.bottom - bottom(run)
+          : anchor.startsWith('top')
+            ? top(run) - run.box.top
+            : Math.abs((top(run) + bottom(run)) / 2 - centre);
+        const limit = anchor.startsWith('top') || anchor.startsWith('bottom') ? 48 : 8;
+        if (away > limit) fail(`${tag} @${run.count}: the stack is ${away.toFixed(0)}px from its anchor point`);
       }
     }
   }
   await page.close();
+
+  // A narrow source with large text: a short name stays whole and the pronouns never break in the middle.
+  const narrow = await browser.newPage({ viewport: { width: 420, height: 600 } });
+  await narrow.setContent(html);
+  await narrow.waitForFunction(() => typeof globalThis.__apply === 'function');
+  for (const fontSize of [32, 48]) {
+    await narrow.evaluate((size) => {
+      globalThis.__clear();
+      globalThis.__apply({ anchor: 'bottom-left', flow: 'up', maxMessages: 12, fontSize: size, showAvatar: true, showBadges: true });
+    }, fontSize);
+    await narrow.waitForTimeout(60);
+    for (let i = 1; i <= 8; i++) await narrow.evaluate((m) => globalThis.__chat(m), message(i));
+    await narrow.waitForTimeout(1100);
+    const broken = await narrow.evaluate(() =>
+      [...document.querySelectorAll('.nnz-chatbox > .line:not(.nnz-leave-active)')].flatMap((line) => {
+        const name = line.querySelector('.name');
+        const pron = line.querySelector('.pron');
+        const found = [];
+        if (name.scrollWidth > name.clientWidth + 1) found.push(`name '${name.textContent.trim()}' is cut off`);
+        if (pron && pron.getClientRects().length && pron.getBoundingClientRect().height > parseFloat(getComputedStyle(pron).fontSize) * 2)
+          found.push(`pronouns '${pron.textContent.trim()}' break over two lines`);
+        return found;
+      }),
+    );
+    for (const problem of broken) fail(`420x600 at ${fontSize}px: ${problem}`);
+    await narrow.screenshot({ path: join(shots, `narrow_${fontSize}.png`) });
+  }
+  await narrow.close();
+
+  // The look settings: chat width, line width and role stripe work in every theme, and Classic starts as the old chat
+  // (equal lines with a role stripe) at a readable size.
+  const look = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  await look.setContent(html);
+  await look.waitForFunction(() => typeof globalThis.__apply === 'function');
+  const LOOKS = [
+    { name: 'classic default', theme: 'classic', settings: {}, width: 630, equal: true, stripe: true },
+    { name: 'classic fit, no stripe', theme: 'classic', settings: { lineWidth: 'fit', roleStripe: 'off' }, width: 630, equal: false, stripe: false },
+    { name: 'classic 900 wide', theme: 'classic', settings: { chatWidth: 900 }, width: 900, equal: true, stripe: true },
+    { name: 'sticker default', theme: 'sticker', settings: {}, width: 630, equal: false, stripe: false },
+    { name: 'sticker equal with stripe', theme: 'sticker', settings: { lineWidth: 'equal', roleStripe: 'on' }, width: 630, equal: true, stripe: true },
+    { name: 'ink default', theme: 'ink', settings: {}, width: 630, equal: false, stripe: false },
+    { name: 'print equal, 480 wide', theme: 'print', settings: { lineWidth: 'equal', chatWidth: 480 }, width: 480, equal: true, stripe: false },
+  ];
+  const lookCells = [];
+  for (const wanted of LOOKS) {
+    await look.evaluate(({ theme, settings }) => {
+      globalThis.__clear();
+      document.documentElement.setAttribute('data-nnz-theme', theme);
+      globalThis.__apply({ overlayTheme: theme, anchor: 'bottom-left', flow: 'up', maxMessages: 5, showAvatar: true, showBadges: true, chatWidth: 630, lineWidth: 'theme', roleStripe: 'theme', ...settings });
+    }, wanted);
+    await look.waitForTimeout(60);
+    for (let i = 1; i <= 5; i++) await look.evaluate((m) => globalThis.__chat(m), { ...message(i), message: i % 2 ? 'gg' : message(i).message, fragments: [{ type: 'text', text: i % 2 ? 'gg' : message(i).message }], isModerator: true });
+    await look.waitForTimeout(1100);
+    const rows = await look.evaluate(() =>
+      [...document.querySelectorAll('.nnz-chatbox > .line:not(.nnz-leave-active)')].map((line) => {
+        const style = getComputedStyle(line);
+        // A gradient panel (print) has no background color, so the alpha is the weakest color stop.
+        const paint = style.backgroundImage.includes('gradient') ? style.backgroundImage : style.backgroundColor;
+        const alphas = (paint.match(/(?:rgba?|color)\([^()]+\)/g) ?? []).map((color) => {
+          const alpha = color.startsWith('rgb') ? color.slice(color.indexOf('(') + 1, -1).split(',')[3] : color.slice(0, -1).split('/')[1];
+          return alpha === undefined ? 1 : Number(alpha);
+        });
+        return {
+          width: line.offsetWidth,
+          left: parseFloat(style.borderLeftWidth),
+          leftColor: style.borderLeftColor,
+          alpha: alphas.length ? Math.min(...alphas) : 0,
+        };
+      }),
+    );
+    if (rows.length !== 5) fail(`${wanted.name}: ${rows.length} of 5 lines rendered`);
+    const widths = rows.map((r) => r.width);
+    if (Math.max(...widths) > wanted.width + 1) fail(`${wanted.name}: a line is ${Math.max(...widths)}px, wider than ${wanted.width}`);
+    if (wanted.equal && widths.some((w) => Math.abs(w - wanted.width) > 1)) fail(`${wanted.name}: lines are not ${wanted.width}px each: ${widths.join(',')}`);
+    if (!wanted.equal && new Set(widths).size === 1) fail(`${wanted.name}: lines do not fit their text: ${widths.join(',')}`);
+    for (const r of rows) {
+      const striped = r.left >= 5 && r.leftColor === 'rgb(0, 173, 3)';
+      if (striped !== wanted.stripe) { fail(`${wanted.name}: role stripe is ${r.left}px ${r.leftColor}, wanted ${wanted.stripe ? 'on' : 'off'}`); break; }
+    }
+    if (rows.some((r) => r.alpha < 0.92)) fail(`${wanted.name}: panel is see-through (${Math.min(...rows.map((r) => r.alpha))})`);
+    const file = join(shots, `look_${lookCells.length}.png`);
+    await look.screenshot({ path: file, clip: { x: 0, y: 330, width: 960, height: 750 } });
+    lookCells.push({ name: wanted.name, file });
+  }
+  await look.setViewportSize({ width: 1500, height: 900 });
+  await look.setContent(`<body style="margin:8px;background:#111;display:grid;grid-template-columns:repeat(4,480px);gap:8px">${lookCells.map((c) => `<figure style="margin:0;font:600 16px system-ui;color:#fff"><div>${c.name}</div><img width="480" src="data:image/png;base64,${readFileSync(c.file).toString('base64')}"></figure>`).join('')}</body>`);
+  await look.screenshot({ path: join(shots, 'contact-sheet_look.png'), fullPage: true });
+  await look.close();
 
   // One contact sheet: a row per flow, a column per anchor (8 messages, 660x796 source, classic theme).
   const cell = (c) =>

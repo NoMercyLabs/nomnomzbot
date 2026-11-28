@@ -2962,6 +2962,10 @@
       "backgroundOpacity": {
         "label": "Achtergrondtransparantie"
       },
+      "chatWidth": {
+        "help": "De grootste breedte van de chat, in pixels. Een kleinere browserbron maakt hem smaller.",
+        "label": "Chatbreedte"
+      },
       "fadeAfterMs": {
         "label": "Vervagen na (ms, 0 = nooit)"
       },
@@ -2969,7 +2973,7 @@
         "label": "Berichtrichting",
         "option": {
           "down": "Nieuwste bovenaan",
-          "top": "Begin bovenaan, nieuwste eronder",
+          "top": "Nieuwste onderaan (oudere keuze)",
           "up": "Nieuwste onderaan"
         }
       },
@@ -2986,8 +2990,25 @@
       "hideCommands": {
         "label": "Commandoberichten verbergen"
       },
+      "lineWidth": {
+        "label": "Regelbreedte",
+        "option": {
+          "equal": "Alle regels even breed",
+          "fit": "Elke regel past bij zijn tekst",
+          "theme": "Het thema volgen"
+        }
+      },
       "maxMessages": {
         "label": "Max. aantal berichten"
+      },
+      "roleStripe": {
+        "help": "Een gekleurde linkerrand voor de streamer, mods, VIP-leden en subscribers.",
+        "label": "Rolstreep",
+        "option": {
+          "off": "Uit",
+          "on": "Aan",
+          "theme": "Het thema volgen"
+        }
       },
       "showAvatar": {
         "label": "Profielfoto tonen"

@@ -187,6 +187,30 @@ public sealed class ChatBoxRedesignTests
 
     // ── saved settings keep working ───────────────────────────────────────
 
+    // ── the look is a setting in every theme ──────────────────────────────
+
+    [Fact]
+    public void Chat_width_line_width_and_role_stripe_are_settings_with_safe_defaults()
+    {
+        Chat.DefaultSettings["chatWidth"].Should().Be(630);
+        Chat.DefaultSettings["lineWidth"].Should().Be("theme");
+        Chat.DefaultSettings["roleStripe"].Should().Be("theme");
+
+        WidgetSettingsField width = Schema.Fields.Single(f => f.Key == "chatWidth");
+        width.Min.Should().Be(360);
+        width.Max.Should().Be(1920);
+        Schema
+            .Fields.Single(f => f.Key == "lineWidth")
+            .Options!.Select(o => o.Value)
+            .Should()
+            .Equal("theme", "equal", "fit");
+        Schema
+            .Fields.Single(f => f.Key == "roleStripe")
+            .Options!.Select(o => o.Value)
+            .Should()
+            .Equal("theme", "on", "off");
+    }
+
     // ── text never shrinks, never small ───────────────────────────────────
 
     [Fact]
@@ -267,7 +291,8 @@ public sealed class ChatBoxRedesignTests
         list.Should().Contain("height: 100%");
         list.Should().Contain("display: flex");
         list.Should().Contain("justify-content: flex-start");
-        Rule(".nnz-chatbox[data-flow='up'][data-anchor^='bottom'] .line.is-first")
+        // The anchor alone places the stack; the flow only orders the messages.
+        Rule(".nnz-chatbox[data-anchor^='bottom'] .line.is-first")
             .Should()
             .Contain("margin-top: auto");
         Rule(".nnz-chatbox[data-anchor$='left']").Should().Contain("align-items: flex-start");
@@ -293,9 +318,7 @@ public sealed class ChatBoxRedesignTests
         (double R, double G, double B, double A) surface = ThemeContrast.Parse(
             ThemeContrast.Resolve(ThemeContrast.Tokens(theme), "surface")
         );
-        // Classic keeps its original dark panel (0.82), restored at the streamer's request; text on it is 15:1 or better.
-        double min = theme == "classic" ? 0.82 : MinPanelOpacity;
-        surface.A.Should().BeGreaterThanOrEqualTo(min);
+        surface.A.Should().BeGreaterThanOrEqualTo(MinPanelOpacity);
     }
 
     // ── 4.5:1 contrast ────────────────────────────────────────────────────

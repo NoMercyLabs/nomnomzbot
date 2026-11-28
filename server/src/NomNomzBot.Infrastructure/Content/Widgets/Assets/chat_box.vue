@@ -18,7 +18,7 @@ function asPayload(data: unknown): Payload {
 interface ChatBoxConfig {
   maxMessages: number
   fadeAfterMs: number    // 0 = never fade
-  flow: string           // 'up' = newest at the bottom | 'down' = newest on top | 'top' = start at the top, newest below
+  flow: string           // message order only: 'down' = newest on top | 'up' (and the older 'top') = newest at the bottom
   showAvatar: boolean
   showBadges: boolean
   showRoleBadge: boolean // a small uppercase role label before the name; off by default
@@ -33,6 +33,10 @@ interface ChatBoxConfig {
   background: string     // '' = use the theme's line background; a hex overrides it
   backgroundOpacity: number // 0.92..1, applied to the background override: a panel is never see-through
   showTimestamps: boolean
+  overlayTheme: string   // the shared overlay theme; 'theme' look choices below follow it
+  chatWidth: number      // px at 1080p; the widest a line gets, never wider than the browser source
+  lineWidth: string      // 'theme' | 'equal' (every line is chatWidth) | 'fit' (as wide as its text)
+  roleStripe: string     // 'theme' | 'on' | 'off': a left edge in the chatter's role color
 }
 
 const cfg = reactive<ChatBoxConfig>({
@@ -53,6 +57,10 @@ const cfg = reactive<ChatBoxConfig>({
   background: '',
   backgroundOpacity: 0.95,
   showTimestamps: false,
+  overlayTheme: 'sticker',
+  chatWidth: 630,
+  lineWidth: 'theme',
+  roleStripe: 'theme',
 })
 
 // A hex (#RGB or #RRGGBB) + opacity → an rgba() string, so the streamer can set any line background.
@@ -113,8 +121,13 @@ function nameStyle(l: ChatLine): Record<string, string> {
 const rootStyle = computed<Record<string, string>>(() => {
   const style: Record<string, string> = { 'font-size': Math.max(24, cfg.fontSize) + 'px' }
   if (cfg.fontFamily) style['font-family'] = cfg.fontFamily
+  style['--chat-width'] = cfg.chatWidth + 'px'
   return style
 })
+// The classic theme is the first chat box: lines of one width with a role stripe. Both are choices in every theme.
+const isClassic = computed<boolean>(() => cfg.overlayTheme === 'classic')
+const equalLines = computed<boolean>(() => cfg.lineWidth === 'equal' || (cfg.lineWidth === 'theme' && isClassic.value))
+const roleStriped = computed<boolean>(() => cfg.roleStripe === 'on' || (cfg.roleStripe === 'theme' && isClassic.value))
 
 // An explicit background hex overrides the theme's line surface (inline styles beat the theme class). The chosen
 // color is also what the text must read on, so the text and muted tokens are re-set to black or white by contrast.
@@ -567,6 +580,10 @@ onMounted(() => {
     if (isFinite(Number(s.backgroundOpacity)) && Number(s.backgroundOpacity) >= 0)
       cfg.backgroundOpacity = Math.max(0.92, Number(s.backgroundOpacity))
     if (typeof s.showTimestamps === 'boolean') cfg.showTimestamps = s.showTimestamps
+    if (typeof s.overlayTheme === 'string' && s.overlayTheme) cfg.overlayTheme = s.overlayTheme
+    if (isFinite(Number(s.chatWidth)) && Number(s.chatWidth) > 0) cfg.chatWidth = Math.max(360, Number(s.chatWidth))
+    if (s.lineWidth === 'theme' || s.lineWidth === 'equal' || s.lineWidth === 'fit') cfg.lineWidth = s.lineWidth
+    if (s.roleStripe === 'theme' || s.roleStripe === 'on' || s.roleStripe === 'off') cfg.roleStripe = s.roleStripe
   })
   NomNomz.on('ChatMessage', onChat)
   NomNomz.on('ChatMessageEnriched', onEnriched)
@@ -588,7 +605,7 @@ onUnmounted(() => {
 
 <template>
   <!-- The look comes from /overlay/theme.css (.nnz-* parts, --nnz-* tokens); this file only places the lines. -->
-  <TransitionGroup tag="div" name="nnz" ref="list" class="nnz-widget nnz-placed nnz-chatbox" :data-anchor="cfg.anchor" :data-flow="cfg.flow" :style="rootStyle">
+  <TransitionGroup tag="div" name="nnz" ref="list" class="nnz-widget nnz-placed nnz-chatbox" :data-anchor="cfg.anchor" :data-flow="cfg.flow" :data-look="isClassic ? 'classic' : undefined" :data-equal="equalLines ? 'true' : undefined" :data-stripe="roleStriped ? 'true' : undefined" :style="rootStyle">
     <div
       v-for="(l, index) in shown"
       :key="l.id"
@@ -688,20 +705,19 @@ onUnmounted(() => {
   line-height: 1.5;
 }
 /* The lines always run top to bottom and the free space is an auto margin, so any overflow is past the bottom edge
-   where the script can measure it. Flow 'up' (the default) puts the free space above the lines for a bottom anchor,
-   and on both sides for a middle anchor. The top anchors, flow 'top' and flow 'down' (the script draws the newest
-   first) start at the top edge. */
-.nnz-chatbox[data-flow='up'][data-anchor^='bottom'] .line.is-first {
+   where the script can measure it. The anchor alone places the stack: free space above it for a bottom anchor, on both
+   sides for a middle anchor, below it for a top anchor. The flow only sets the order of the messages. */
+.nnz-chatbox[data-anchor^='bottom'] .line.is-first {
   margin-top: auto;
 }
-.nnz-chatbox[data-flow='up'][data-anchor='left'] .line.is-first,
-.nnz-chatbox[data-flow='up'][data-anchor='center'] .line.is-first,
-.nnz-chatbox[data-flow='up'][data-anchor='right'] .line.is-first {
+.nnz-chatbox[data-anchor='left'] .line.is-first,
+.nnz-chatbox[data-anchor='center'] .line.is-first,
+.nnz-chatbox[data-anchor='right'] .line.is-first {
   margin-top: auto;
 }
-.nnz-chatbox[data-flow='up'][data-anchor='left'] .line.is-last,
-.nnz-chatbox[data-flow='up'][data-anchor='center'] .line.is-last,
-.nnz-chatbox[data-flow='up'][data-anchor='right'] .line.is-last {
+.nnz-chatbox[data-anchor='left'] .line.is-last,
+.nnz-chatbox[data-anchor='center'] .line.is-last,
+.nnz-chatbox[data-anchor='right'] .line.is-last {
   margin-bottom: auto;
 }
 .nnz-chatbox[data-anchor$='left'] {
@@ -738,12 +754,35 @@ onUnmounted(() => {
   box-sizing: border-box;
   flex: none;
   width: fit-content;
-  max-width: 100%;
+  max-width: min(var(--chat-width), 100%);
   padding: 10px 16px;
   border-radius: var(--nnz-radius-inner);
   word-break: break-word;
   opacity: 1;
   transition: opacity 0.6s ease;
+}
+.nnz-chatbox[data-equal] .line {
+  width: min(var(--chat-width), 100%);
+}
+/* The classic proportions: the first chat box, drawn large enough to read on a stream. */
+.nnz-chatbox[data-look='classic'] {
+  gap: 12px;
+}
+.nnz-chatbox[data-look='classic'] .line {
+  padding: 12px 18px;
+  border-radius: 15px;
+}
+.nnz-chatbox[data-stripe] .line.role-broadcaster {
+  border-left: 5px solid #e91916; /* theme-exempt: Twitch's broadcaster role color */
+}
+.nnz-chatbox[data-stripe] .line.role-moderator {
+  border-left: 5px solid #00ad03; /* theme-exempt: Twitch's moderator role color */
+}
+.nnz-chatbox[data-stripe] .line.role-vip {
+  border-left: 5px solid #e005b9; /* theme-exempt: Twitch's VIP role color */
+}
+.nnz-chatbox[data-stripe] .line.role-subscriber {
+  border-left: 5px solid #9146ff; /* theme-exempt: Twitch's subscriber role color */
 }
 /* The card part (.nnz-card from the theme) draws the surface, outline, shadow and print's halftone. The theme zooms a
    card; the chat box never zooms, so the line cancels it and its text stays the size of the setting. */
@@ -753,7 +792,7 @@ onUnmounted(() => {
 .line.faded {
   opacity: 0;
 }
-/* The role badge and the bits chip mark a line; the line itself keeps one even border on all sides.
+/* The role badge and the bits chip mark a line; the role stripe above is the one uneven border.
    The look a channel gave a bot overlay line: a soft wash in its highlight token (--hl), and a larger size. */
 .line[data-highlight] {
   box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--hl) 12%, transparent); /* theme-exempt: a wash in the channel's own highlight color */
@@ -893,6 +932,7 @@ onUnmounted(() => {
      the originally reported bug: username and message text were glued onto one run. fit-content keeps a coloured
      header a name chip instead of a bar across the whole card. */
   display: flex;
+  flex-wrap: wrap;
   width: fit-content;
   max-width: 100%;
   align-items: center;
@@ -928,6 +968,7 @@ onUnmounted(() => {
 .pron {
   font-size: 0.8em;
   color: var(--nnz-muted);
+  white-space: nowrap;
 }
 .time {
   font-size: 0.8em;

@@ -100,12 +100,12 @@
   --nnz-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Classic: the first chat box look. A dark see-through panel, a thin accent edge, soft corners, system type. */
+/* Classic: the first chat box look. A dark, nearly solid panel, a thin accent edge, soft corners, system type. */
 [data-nnz-theme='classic'] {
   --nnz-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --nnz-accent: #9146ff;
   --nnz-on-accent: #ffffff;
-  --nnz-surface: rgba(12, 12, 18, 0.82);
+  --nnz-surface: rgba(12, 12, 18, 0.95);
   --nnz-text: #ffffff;
   --nnz-muted: rgba(255, 255, 255, 0.7);
   --nnz-line: color-mix(in srgb, var(--nnz-accent) 30%, transparent);
