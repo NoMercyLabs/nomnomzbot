@@ -32,11 +32,9 @@ function setWindow(width: number): void {
       media: query,
       addEventListener: () => {},
       removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
       dispatchEvent: () => false,
       onchange: null,
-    } as MediaQueryList;
+    } as Partial<MediaQueryList> as MediaQueryList;
   }) as typeof window.matchMedia;
 }
 

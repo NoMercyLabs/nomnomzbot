@@ -2490,11 +2490,9 @@ describe('ChatView emote picker', () => {
           listeners.push(listener);
         },
         removeEventListener: () => {},
-        addListener: () => {},
-        removeListener: () => {},
         dispatchEvent: () => false,
         onchange: null,
-      }) as MediaQueryList) as typeof window.matchMedia;
+      }) as Partial<MediaQueryList> as MediaQueryList) as typeof window.matchMedia;
     }
 
     afterEach(() => {
@@ -2554,11 +2552,9 @@ describe('ChatView emote picker', () => {
       media: query,
       addEventListener: () => {},
       removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
       dispatchEvent: () => false,
       onchange: null,
-    }) as MediaQueryList) as typeof window.matchMedia;
+    }) as Partial<MediaQueryList> as MediaQueryList) as typeof window.matchMedia;
   }
 
   // Stoney 2026-10-14 ("geez", popout screenshot): the 526px popout dock got the phone tray with huge emotes.
@@ -2770,11 +2766,9 @@ describe('ChatView controls at the bottom', () => {
       media: query,
       addEventListener: () => {},
       removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
       dispatchEvent: () => false,
       onchange: null,
-    }) as MediaQueryList) as typeof window.matchMedia;
+    }) as Partial<MediaQueryList> as MediaQueryList) as typeof window.matchMedia;
   }
 
   afterEach(() => {

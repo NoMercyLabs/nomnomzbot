@@ -292,11 +292,9 @@ describe('ChatView stream player', () => {
       media: query,
       addEventListener: () => {},
       removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
       dispatchEvent: () => false,
       onchange: null,
-    }) as MediaQueryList) as typeof window.matchMedia;
+    }) as Partial<MediaQueryList> as MediaQueryList) as typeof window.matchMedia;
 
     try {
       await open();

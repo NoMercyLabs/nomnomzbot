@@ -12,7 +12,7 @@
 @import './tokens.css';
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import 'shadcn-vue/tailwind.css';
+@import './shadcn.css';
 @import './frame.css';
 @import './readability.css';
 

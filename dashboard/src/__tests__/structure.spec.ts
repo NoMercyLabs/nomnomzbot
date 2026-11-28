@@ -427,8 +427,9 @@ describe('folder layout', () => {
   // (`--color-${key}` from a chart config) ends in "-" here and is set by its component. The reka drawer
   // sets its swipe distance itself, so the names in its own file count as defined.
   it('defines every CSS variable that a style or part reads', () => {
+    // styles/shadcn.css is a copy of a library stylesheet: reka and Tailwind set the names it reads.
     const files = allPaths(src).filter((path) =>
-      /\.(vue|ts|css)$/.test(path) && !path.includes('__tests__'));
+      /\.(vue|ts|css)$/.test(path) && !path.includes('__tests__') && !path.endsWith('shadcn.css'));
     const text: string = files.map((path) =>
       readFileSync(path, 'utf8')).join('\n');
     const drawer: string = readFileSync(

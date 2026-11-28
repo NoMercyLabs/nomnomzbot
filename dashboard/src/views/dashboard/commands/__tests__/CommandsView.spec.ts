@@ -242,10 +242,8 @@ function stubMatchMedia(): void {
       onchange: null,
       addEventListener: (): void => undefined,
       removeEventListener: (): void => undefined,
-      addListener: (): void => undefined,
-      removeListener: (): void => undefined,
       dispatchEvent: (): boolean => false,
-    } as MediaQueryList;
+    } as Partial<MediaQueryList> as MediaQueryList;
   }) as typeof window.matchMedia;
 }
 
