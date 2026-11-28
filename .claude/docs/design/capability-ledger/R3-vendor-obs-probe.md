@@ -19,7 +19,8 @@ BroadcastCustomEvent, TriggerHotkeyByKeySequence, GetPersistentData, SetPersiste
 
 ## Events with no literal name (36)
 ExitStarted, CurrentSceneCollectionChanging, CurrentProfileChanging, CanvasCreated, CanvasRemoved, CanvasNameChanged, SceneCreated, SceneRemoved, SceneNameChanged, InputCreated, InputRemoved, InputNameChanged, InputSettingsChanged, InputAudioBalanceChanged, InputAudioSyncOffsetChanged, InputAudioTracksChanged, InputAudioMonitorTypeChanged, CurrentSceneTransitionChanged, CurrentSceneTransitionDurationChanged, SceneTransitionStarted, SceneTransitionEnded, SceneTransitionVideoEnded, SourceFilterListReindexed, SourceFilterCreated, SourceFilterRemoved, SourceFilterNameChanged, SourceFilterSettingsChanged, SceneItemCreated, SceneItemRemoved, SceneItemListReindexed, SceneItemSelected, RecordFileChanged, MediaInputPlaybackStarted, MediaInputPlaybackEnded, MediaInputActionTriggered, ScreenshotSaved.
-Check before calling these gaps: events may be handled by a prefix rule or a generic event path (`Obs/EventHandlers`). R4 must read that path.
+Event path read (2026-11-28): the 36 are NOT gaps in delivery. `DirectObsTransport.cs:529` sets `ObsEventType` from the raw event, and `ObsEventTriggerSource.cs:55` dispatches every event as pipeline trigger `obs.<EventType>` with flat variables (`obs.event.type`, ...). The subscription mask is per connection (`ObsConnectionService.cs:72`, categories in `Domain/Obs/Entities/ObsEventKinds.cs`).
+Open for R4: the pipeline trigger side is generic. The script, overlay and webhook event cells for OBS events are not checked, and the trigger has no typed field list per event (arguments gap, same as the requests).
 
 ## Caveats
 - A name found in a file proves only that the string exists there, not that a capability is wired. Each found name still needs a row with owner method and surfaces.
