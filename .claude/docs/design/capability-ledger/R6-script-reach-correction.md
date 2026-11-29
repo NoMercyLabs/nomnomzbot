@@ -1,5 +1,7 @@
 # R6: script and overlay reach is every pipeline action (correction)
 
+> **Update 2026-11-29: the permission findings below are fixed in local commits (not deployed).** `OwnerActionService` now checks the action's own key (`ActionPermissionKeys` through `IActionPermissionGuard`) and limits a script or widget to what its saved author may do. The direct `schedule.pipeline` call uses the same check, and `reward.update` needs the author to hold `reward:manage`. A version without a recorded author keeps the moderator limit for actions, and may still use `reward.update`, until it is saved again.
+
 Built 2026-11-28 from three source reads this turn: `CustomCode/ScriptCapabilityBroker.cs:38-93`, `CustomCode/ScriptActionInvoker.cs:20-105`, `Commands/OwnerActionService.cs:27-109`.
 
 ## What the code does
