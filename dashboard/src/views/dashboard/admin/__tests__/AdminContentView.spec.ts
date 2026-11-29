@@ -498,8 +498,11 @@ afterEach(() => {
   queryClient.clear();
 });
 
+// A draft form stays empty until its words arrive through a dynamic import, which can take more than one tick
+// when the whole suite runs.
 const settle = async (): Promise<void> => {
   await flushPromises();
+  await vi.dynamicImportSettled();
   await new Promise((done) => setTimeout(done, 0));
   await flushPromises();
 };
