@@ -236,6 +236,17 @@ describe('SpamDefenseView', () => {
     expect(row('isEnabled').querySelector('[role="switch"]')).toBeNull();
   });
 
+  // The switch is the signed-in person's own, so the channel's manage key does not gate it.
+  it('offers the switch for every moderated channel, apart from the channel policy and its Save', async () => {
+    access.manage = false;
+    await open();
+
+    const everywhere = document.body.querySelector('[data-spam-everywhere]');
+
+    expect(everywhere).not.toBeNull();
+    expect(everywhere?.closest('[data-setting]')).toBeNull();
+  });
+
   it('offers a jump button per section that scrolls its section into view', async () => {
     const scrolled: string[] = [];
 

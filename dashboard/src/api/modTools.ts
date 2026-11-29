@@ -88,7 +88,11 @@ export function useSetOwnNameSpamRemoval(channelId: MaybeRefOrGetter<string | nu
   return useOptimisticSave<OwnNameSpamRemoval, boolean>({
     queryKey: () => ownNameSpamRemovalKey(toValue(channelId)),
     describe: () => ({ key: 'saveOwnNameSpamRemoval' }),
-    apply: (current, enabled) => ({ applies: current?.applies ?? true, enabled }),
+    apply: (current, enabled) => ({
+      applies: current?.applies ?? true,
+      everywhere: current?.everywhere ?? false,
+      enabled,
+    }),
     mutationFn: async (enabled) => {
       const { data, error, response } = await client.PUT(ownNameRemovalPath, {
         params: { path: { version, channelId: toValue(channelId) as string } },

@@ -6998,6 +6998,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Property<bool>("PronounManualOverride")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("RemovesSpamInOwnNameEverywhere")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid?>("SubjectKeyId")
                         .HasColumnType("uuid");
 

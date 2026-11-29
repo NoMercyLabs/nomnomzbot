@@ -136,6 +136,33 @@ public sealed class SpamNotRemovedSourceTests
         (await InboxAt(db, T0.AddMinutes(10)).GetItemsAsync(ChannelId)).Value.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public async Task A_channel_moderator_with_the_account_wide_yes_ends_the_notice(
+        bool everywhere,
+        int notices
+    )
+    {
+        await using ActionRequiredInboxServiceTestDbContext db = await SeedAsync(
+            onboarded: false,
+            Membership(removesSpamInOwnName: false),
+            new User
+            {
+                Id = ModeratorId,
+                Username = "stoney_eagle",
+                UsernameNormalized = "stoney_eagle",
+                DisplayName = "Stoney_Eagle",
+                RemovesSpamInOwnNameEverywhere = everywhere,
+            },
+            Detection(T0, "streamboo_bot_1")
+        );
+
+        (await InboxAt(db, T0.AddMinutes(10)).GetItemsAsync(ChannelId))
+            .Value.Should()
+            .HaveCount(notices);
+    }
+
     [Fact]
     public async Task A_streamer_yes_on_record_ends_the_notice()
     {

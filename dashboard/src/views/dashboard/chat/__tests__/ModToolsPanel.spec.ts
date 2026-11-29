@@ -17,6 +17,7 @@ import { createI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
 import type { ChatSettings } from '@/api/modTools';
+import globalEn from '@/i18n/locales/en.json';
 
 import ModToolsPanel from '../components/ModToolsPanel.vue';
 import en from '../i18n/en.json';
@@ -64,8 +65,12 @@ const raid = {
 };
 
 let removal = { enabled: false, applies: false };
+let everywhere = false;
 
 function answerFor(path: string): unknown {
+  if (path.includes('users/me/own-name-spam-removal'))
+    return { enabled: everywhere };
+
   if (path.includes('raid-assessments'))
     return [raid];
 
@@ -89,7 +94,7 @@ function setup() {
       plugins: [pinia, [VueQueryPlugin, { queryClient: queries }], createI18n({
         legacy: false,
         locale: 'en',
-        messages: { en },
+        messages: { en: { ...en, common: { spamEverywhere: globalEn.common.spamEverywhere } } },
       })],
     },
   });
@@ -102,6 +107,7 @@ beforeEach(() => {
   http.PUT.mockReset();
   http.POST.mockReset();
   removal = { enabled: false, applies: false };
+  everywhere = false;
 
   http.GET.mockImplementation(async (path) => ({ data: { data: answerFor(path) }, response: ok }));
 
@@ -224,6 +230,33 @@ describe('Mod tools', () => {
     await flushPromises();
 
     expect(wrapper.find('[data-own-name-removal]').exists()).toBe(false);
+
+    wrapper.unmount();
+  });
+
+  it('offers the switch for every moderated channel, also where this channel needs no own yes', async () => {
+    const { wrapper } = setup();
+
+    await flushPromises();
+
+    expect(wrapper.find('[data-spam-everywhere]').exists()).toBe(true);
+
+    wrapper.unmount();
+  });
+
+  it('shows this channel as covered and locked while the switch for every channel is on', async () => {
+    removal = { enabled: false, applies: true };
+    everywhere = true;
+
+    const { wrapper } = setup();
+
+    await flushPromises();
+
+    const one = wrapper.find('[data-own-name-removal]');
+
+    expect(one.attributes('aria-checked')).toBe('true');
+    expect(one.attributes('disabled')).toBeDefined();
+    expect(wrapper.text()).toContain('Your switch for every channel already covers this one.');
 
     wrapper.unmount();
   });

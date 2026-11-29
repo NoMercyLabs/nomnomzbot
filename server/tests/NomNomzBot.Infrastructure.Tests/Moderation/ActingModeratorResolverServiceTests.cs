@@ -161,6 +161,56 @@ public sealed class ActingModeratorResolverServiceTests
         acting.Value.BroadcasterTwitchId.Should().Be("170805317");
     }
 
+    // Stoney, 2026-11-28: one switch for every channel they moderate, new ones included. No per-channel yes
+    // and no membership row is needed: reading the chat already proves Twitch lists them as its moderator.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_reading_moderator_with_the_account_wide_yes_signs_in_any_channel(
+        bool hasMembershipRow
+    )
+    {
+        PipelineOptionsTestDbContext db = Seed(
+            onboarded: false,
+            hasMembershipRow ? ManagementRole.Moderator : null
+        );
+        db.Users.Add(Account(Moderator, everywhere: true));
+        db.SaveChanges();
+
+        Result<ActingModerator> acting = await Resolver(db, signedInUser: null, Moderator)
+            .ResolveAsync(Channel);
+
+        acting.IsSuccess.Should().BeTrue(acting.ErrorMessage);
+        acting.Value.OperatorUserId.Should().Be(Moderator);
+    }
+
+    [Fact]
+    public async Task One_moderators_account_wide_yes_never_signs_in_another_moderators_name()
+    {
+        PipelineOptionsTestDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        Guid otherReader = Guid.Parse("0192c000-0000-7000-8000-0000000000a4");
+        db.Users.AddRange(
+            Account(Moderator, everywhere: true),
+            Account(otherReader, everywhere: false)
+        );
+        db.SaveChanges();
+
+        Result<ActingModerator> acting = await Resolver(db, signedInUser: null, otherReader)
+            .ResolveAsync(Channel);
+
+        acting.ErrorCode.Should().Be("NOT_OPTED_IN");
+    }
+
+    private static User Account(Guid id, bool everywhere) =>
+        new()
+        {
+            Id = id,
+            Username = id.ToString("N"),
+            UsernameNormalized = id.ToString("N"),
+            DisplayName = id.ToString("N"),
+            RemovesSpamInOwnNameEverywhere = everywhere,
+        };
+
     [Fact]
     public async Task A_yes_from_a_moderator_who_is_not_reading_the_chat_signs_nothing()
     {

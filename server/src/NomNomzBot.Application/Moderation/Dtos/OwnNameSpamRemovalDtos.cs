@@ -19,7 +19,13 @@ namespace NomNomzBot.Application.Moderation.Dtos;
 /// True when the switch decides anything: the channel did not onboard and the caller holds a management role on
 /// it. An onboarded channel acts on its owner's access, so the switch has no effect there.
 /// </param>
-public sealed record OwnNameSpamRemovalDto(bool Enabled, bool Applies);
+/// <param name="Everywhere">
+/// The moderator's account-wide switch is on, so removal acts here whatever this channel's own switch says.
+/// </param>
+public sealed record OwnNameSpamRemovalDto(bool Enabled, bool Applies, bool Everywhere = false);
+
+/// <summary>One moderator's switch for every channel they moderate that did not onboard, new ones included.</summary>
+public sealed record OwnNameSpamRemovalEverywhereDto(bool Enabled);
 
 /// <summary>The moderator's choice.</summary>
 public sealed record OwnNameSpamRemovalRequest(bool Enabled);

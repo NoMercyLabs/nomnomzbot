@@ -12,7 +12,7 @@
 import type { FakeReply } from '../fakeApi';
 import escalation from '../fixtures/moderation-escalation.json';
 import spamPolicy from '../fixtures/spam-policy.json';
-import { channelPath, fixture, get } from './shape';
+import { channelPath, fixture, get, one } from './shape';
 
 // The spam-defense policy of a fresh install, as the server sends it: every setting at its default, the catalog of
 // settings with their groups and bounds, and the invariants. Nothing here is edited for the sample.
@@ -21,4 +21,6 @@ import { channelPath, fixture, get } from './shape';
 export const moderationReplies: FakeReply[] = [
   get(`${channelPath}/spam-defense/policy`, fixture(spamPolicy)),
   get(`${channelPath}/moderation/escalation`, fixture(escalation)),
+  // The reader's own choice for every channel they moderate; off, as it is until someone turns it on.
+  get('/api/v1/users/me/own-name-spam-removal', one({ enabled: false })),
 ];

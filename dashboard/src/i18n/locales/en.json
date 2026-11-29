@@ -35,6 +35,12 @@
     "server": "The bot had a problem. Try again in a moment."
   },
   "common": {
+    "spamEverywhere": {
+      "label": "Remove spam in my name in every channel I moderate",
+      "hint": "For channels that did not add the bot, also ones you moderate later. While the bot reads their chat, it removes spam with your moderator access. It never writes in their chat. Only you can set this.",
+      "saveFailed": "Your choice could not be saved.",
+      "loadFailed": "Your choice could not be loaded."
+    },
     "signOut": "Sign out",
     "language": "Language",
     "close": "Close",
@@ -1169,7 +1175,8 @@
         "turnOffWidget": "Turn off widget {id}",
         "saveWidgetSettings": "Save settings for widget {id}",
         "saveChatModes": "Save chat modes",
-        "saveOwnNameSpamRemoval": "Save spam removal in your name"
+        "saveOwnNameSpamRemoval": "Save spam removal in your name",
+        "saveOwnNameSpamEverywhere": "Save spam removal in every channel you moderate"
       },
       "dismiss": "Dismiss",
       "attention": {

@@ -64148,6 +64148,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/overlay/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The source image as WebP at the width bucket for w. */
+        get: {
+            parameters: {
+                query?: {
+                    src?: string;
+                    w?: number | string;
+                };
+                header?: never;
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/webp": components["schemas"]["FileResult"];
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Not Modified */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/overlay-theme-color": {
         parameters: {
             query?: never;
@@ -64266,6 +64380,180 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/users/me/own-name-spam-removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's account-wide switch. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfOwnNameSpamRemovalEverywhere"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        /** Turns the caller's account-wide switch on or off. A support session is refused. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnNameSpamRemovalRequest"];
+                    "text/json": components["schemas"]["OwnNameSpamRemovalRequest"];
+                    "application/*+json": components["schemas"]["OwnNameSpamRemovalRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfOwnNameSpamRemovalEverywhere"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Unauthorized */
@@ -96311,6 +96599,10 @@ export interface components {
             changedLimitCount: number | string;
             changedLimitKeys: string[];
         };
+        EntityTagHeaderValue: {
+            tag?: components["schemas"]["StringSegment"];
+            isWeak?: boolean;
+        };
         /** @description Body for erasing a tenant whole — the justification lands in the audit row. */
         EraseTenantRequest: {
             justification: string;
@@ -96829,6 +97121,14 @@ export interface components {
             /** Format: date-time */
             validTo?: null | string;
             isActive: boolean;
+        };
+        FileResult: {
+            contentType?: null | string;
+            fileDownloadName?: null | string;
+            /** Format: date-time */
+            lastModified?: null | string;
+            entityTag?: null | components["schemas"]["EntityTagHeaderValue"];
+            enableRangeProcessing?: boolean;
         };
         /** @description A viewer files a report about a chatter they saw (id + name come from the chat context). */
         FileViewerReportRequest: {
@@ -99173,6 +99473,15 @@ export interface components {
              *     it. An onboarded channel acts on its owner's access, so the switch has no effect there.
              */
             applies: boolean;
+            /**
+             * @description The moderator's account-wide switch is on, so removal acts here whatever this channel's own switch says.
+             * @default false
+             */
+            everywhere: boolean;
+        };
+        /** @description One moderator's switch for every channel they moderate that did not onboard, new ones included. */
+        OwnNameSpamRemovalEverywhere: {
+            enabled: boolean;
         };
         /** @description The moderator's choice. */
         OwnNameSpamRemovalRequest: {
@@ -106078,6 +106387,19 @@ export interface components {
             code?: null | string;
             args?: null | unknown[];
         };
+        StatusResponseOfOwnNameSpamRemovalEverywhere: {
+            status?: string;
+            data?: null | components["schemas"]["OwnNameSpamRemovalEverywhere"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
         StatusResponseOfPairingCode: {
             status?: string;
             data?: null | components["schemas"]["PairingCode"];
@@ -107944,6 +108266,15 @@ export interface components {
             /** Format: int32 */
             viewerCount: number | string;
         };
+        StringSegment: {
+            buffer?: null | string;
+            /** Format: int32 */
+            offset?: number | string;
+            /** Format: int32 */
+            length?: number | string;
+            value?: null | string;
+            hasValue?: boolean;
+        };
         /** @description A community widget submission (widgets-overlays.md §3.3): GitHub-pinned source, never pulled at HEAD. */
         SubmitGalleryItemRequest: {
             name: string;
@@ -108703,32 +109034,16 @@ export interface components {
         TtsBudgetShare: {
             name: string;
             /** Format: int32 */
-            monthlyCharacters: number;
-        };
-        TtsProviderBudget: {
-            provider: string;
-            /** Format: int32 */
-            monthlyCharacters: number;
-            shares: components["schemas"]["TtsBudgetShare"][];
+            monthlyCharacters: number | string;
         };
         TtsBudgetShareStatus: {
             name: string;
             /** Format: int32 */
-            monthlyCharacters: number;
+            monthlyCharacters: number | string;
             /** Format: int32 */
-            used: number;
+            used: number | string;
             /** Format: int32 */
-            remaining: number;
-        };
-        TtsProviderBudgetStatus: {
-            provider: string;
-            /** Format: int32 */
-            monthlyCharacters: number;
-            /** Format: int32 */
-            used: number;
-            /** Format: int32 */
-            remaining: number;
-            shares: components["schemas"]["TtsBudgetShareStatus"][];
+            remaining: number | string;
         };
         /**
          * @description TTS configuration for a channel (tts.md P.1). BYOK keys never leave the server — only their
@@ -108839,6 +109154,22 @@ export interface components {
             overlayUrl: string;
             /** Format: date-time */
             lastRanAt?: null | string;
+        };
+        TtsProviderBudget: {
+            provider: string;
+            /** Format: int32 */
+            monthlyCharacters: number | string;
+            shares: components["schemas"]["TtsBudgetShare"][];
+        };
+        TtsProviderBudgetStatus: {
+            provider: string;
+            /** Format: int32 */
+            monthlyCharacters: number | string;
+            /** Format: int32 */
+            used: number | string;
+            /** Format: int32 */
+            remaining: number | string;
+            shares: components["schemas"]["TtsBudgetShareStatus"][];
         };
         /** @description A pending TTS utterance awaiting moderator review (tts.md P.1a), shaped for the moderator queue UI. */
         TtsQueueEntry: {

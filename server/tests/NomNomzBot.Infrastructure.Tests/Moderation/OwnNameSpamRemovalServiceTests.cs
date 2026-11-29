@@ -11,12 +11,14 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Tests.Platform.Pipeline;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Moderation;
 
@@ -131,6 +133,81 @@ public sealed class OwnNameSpamRemovalServiceTests
         result.Value.Should().Be(new OwnNameSpamRemovalDto(Enabled: false, Applies: true));
         (await StoredAsync(db, ChannelId)).Should().BeFalse();
     }
+
+    [Fact]
+    public async Task The_account_wide_switch_is_off_then_stored_on_that_moderator_only()
+    {
+        await using PipelineOptionsTestDbContext db = await SeedAsync();
+        db.Users.AddRange(Account(ModeratorId), Account(StrangerId));
+        await db.SaveChangesAsync();
+        OwnNameSpamRemovalService service = new(db);
+        (await service.GetEverywhereAsync(ModeratorId)).Value.Enabled.Should().BeFalse();
+
+        Result<OwnNameSpamRemovalEverywhereDto> result = await service.SetEverywhereAsync(
+            ModeratorId,
+            enabled: true
+        );
+
+        result.Value.Enabled.Should().BeTrue();
+        (await service.GetEverywhereAsync(ModeratorId)).Value.Enabled.Should().BeTrue();
+        (await service.GetEverywhereAsync(StrangerId)).Value.Enabled.Should().BeFalse();
+        (await service.GetAsync(ChannelId, ModeratorId))
+            .Should()
+            .Be(new OwnNameSpamRemovalDto(Enabled: false, Applies: true, Everywhere: true));
+        (await StoredAsync(db, ChannelId)).Should().BeFalse();
+
+        await service.SetEverywhereAsync(ModeratorId, enabled: false);
+        (await service.GetAsync(ChannelId, ModeratorId)).Everywhere.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task The_account_wide_switch_refuses_an_unknown_user()
+    {
+        await using PipelineOptionsTestDbContext db = await SeedAsync();
+
+        Result<OwnNameSpamRemovalEverywhereDto> result = await new OwnNameSpamRemovalService(
+            db
+        ).SetEverywhereAsync(StrangerId, enabled: true);
+
+        result.ErrorCode.Should().Be("NOT_FOUND");
+    }
+
+    [Fact]
+    public async Task A_support_session_cannot_say_yes_in_the_moderators_name()
+    {
+        await using PipelineOptionsTestDbContext db = await SeedAsync();
+        db.Users.Add(Account(ModeratorId));
+        await db.SaveChangesAsync();
+        ICurrentUserService support = Substitute.For<ICurrentUserService>();
+        support.Impersonation.Returns(
+            new ImpersonationContext(StrangerId, ModeratorId, Guid.NewGuid())
+        );
+        OwnNameSpamRemovalService service = new(db, support);
+
+        Result<OwnNameSpamRemovalDto> oneChannel = await service.SetAsync(
+            ChannelId,
+            ModeratorId,
+            enabled: true
+        );
+        Result<OwnNameSpamRemovalEverywhereDto> everywhere = await service.SetEverywhereAsync(
+            ModeratorId,
+            enabled: true
+        );
+
+        oneChannel.ErrorCode.Should().Be("FORBIDDEN");
+        everywhere.ErrorCode.Should().Be("FORBIDDEN");
+        (await StoredAsync(db, ChannelId)).Should().BeFalse();
+        (await service.GetEverywhereAsync(ModeratorId)).Value.Enabled.Should().BeFalse();
+    }
+
+    private static User Account(Guid id) =>
+        new()
+        {
+            Id = id,
+            Username = id.ToString("N"),
+            UsernameNormalized = id.ToString("N"),
+            DisplayName = id.ToString("N"),
+        };
 
     [Fact]
     public async Task Someone_with_no_role_on_the_channel_is_refused_and_nothing_is_stored()

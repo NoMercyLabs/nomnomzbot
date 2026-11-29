@@ -7341,6 +7341,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<bool>("PronounManualOverride")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("RemovesSpamInOwnNameEverywhere")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid?>("SubjectKeyId")
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");

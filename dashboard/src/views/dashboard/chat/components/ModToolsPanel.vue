@@ -26,6 +26,8 @@ import {
   useSetOwnNameSpamRemoval,
   type ChatSettings,
 } from '@/api/modTools';
+import { useOwnNameSpamEverywhere } from '@/api/ownNameSpamEverywhere';
+import SpamEverywhereSwitch from '@/components/spam/SpamEverywhereSwitch.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -61,6 +63,8 @@ const ownRemoval = useOwnNameSpamRemoval(() =>
     ? props.channelId
     : null);
 const saveOwnRemoval = useSetOwnNameSpamRemoval(() => props.channelId);
+const everywhere = useOwnNameSpamEverywhere();
+const everywhereOn = computed(() => everywhere.data.value?.enabled === true);
 
 // The plain switches first, then the ones that carry a number.
 const modeKeys = [
@@ -288,23 +292,29 @@ async function confirm(): Promise<void> {
         </template>
         <p class="text-xs text-muted-foreground">{{ $t('dashboard.chat.modTools.shieldNote') }}</p>
       </section>
-      <!-- Only in a channel without the bot, for a moderator there: their own yes to act in their name. -->
-      <section v-if="canBan && ownRemoval.data.value?.applies" class="grid gap-3">
+      <section v-if="canBan" class="grid gap-3">
         <h3 class="text-sm font-semibold">{{ $t('dashboard.chat.modTools.spam') }}</h3>
-        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
+        <SpamEverywhereSwitch />
+        <!-- Only in a channel without the bot, for a moderator there: their own yes for this one channel. -->
+        <div
+          v-if="ownRemoval.data.value?.applies"
+          class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3"
+        >
           <div class="min-w-0">
             <FieldLabel for="own-name-removal">
               {{ $t('dashboard.chat.modTools.ownNameRemoval') }}
             </FieldLabel>
             <p class="text-xs text-muted-foreground">
-              {{ $t('dashboard.chat.modTools.ownNameRemovalHint', { name: channelName }) }}
+              {{ everywhereOn
+                ? $t('dashboard.chat.modTools.ownNameRemovalCovered')
+                : $t('dashboard.chat.modTools.ownNameRemovalHint', { name: channelName }) }}
             </p>
           </div>
           <Switch
             id="own-name-removal"
             data-own-name-removal
-            :model-value="ownRemoval.data.value.enabled"
-            :disabled="saveOwnRemoval.isPending.value"
+            :model-value="everywhereOn || ownRemoval.data.value.enabled"
+            :disabled="everywhereOn || saveOwnRemoval.isPending.value"
             @update:model-value="setOwnRemoval"
           />
         </div>

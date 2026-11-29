@@ -34,9 +34,9 @@ watch(() => config.data.value, (stored) => {
 
   budgets.value = (stored.providerBudgets ?? []).map((budget) => ({
     provider: budget.provider,
-    monthlyCharacters: budget.monthlyCharacters,
+    monthlyCharacters: Number(budget.monthlyCharacters),
     shares: budget.shares.filter((share) => share.name !== 'default').map((share) => ({
-      name: share.name, monthlyCharacters: share.monthlyCharacters,
+      name: share.name, monthlyCharacters: Number(share.monthlyCharacters),
     })),
   }));
 

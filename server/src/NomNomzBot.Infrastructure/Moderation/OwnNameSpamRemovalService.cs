@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
@@ -19,8 +20,42 @@ using NomNomzBot.Domain.Identity.Entities;
 namespace NomNomzBot.Infrastructure.Moderation;
 
 /// <inheritdoc cref="IOwnNameSpamRemovalService" />
-public sealed class OwnNameSpamRemovalService(IApplicationDbContext db) : IOwnNameSpamRemovalService
+public sealed class OwnNameSpamRemovalService(
+    IApplicationDbContext db,
+    ICurrentUserService? currentUser = null
+) : IOwnNameSpamRemovalService
 {
+    public async Task<Result<OwnNameSpamRemovalEverywhereDto>> GetEverywhereAsync(
+        Guid moderatorUserId,
+        CancellationToken ct = default
+    )
+    {
+        User? user = await db.Users.FirstOrDefaultAsync(u => u.Id == moderatorUserId, ct);
+        return user is null
+            ? UserNotFound()
+            : Result.Success(
+                new OwnNameSpamRemovalEverywhereDto(user.RemovesSpamInOwnNameEverywhere)
+            );
+    }
+
+    public async Task<Result<OwnNameSpamRemovalEverywhereDto>> SetEverywhereAsync(
+        Guid moderatorUserId,
+        bool enabled,
+        CancellationToken ct = default
+    )
+    {
+        if (currentUser?.Impersonation is not null)
+            return SupportSessionRefused<OwnNameSpamRemovalEverywhereDto>();
+
+        User? user = await db.Users.FirstOrDefaultAsync(u => u.Id == moderatorUserId, ct);
+        if (user is null)
+            return UserNotFound();
+
+        user.RemovesSpamInOwnNameEverywhere = enabled;
+        await db.SaveChangesAsync(ct);
+        return Result.Success(new OwnNameSpamRemovalEverywhereDto(enabled));
+    }
+
     public async Task<OwnNameSpamRemovalDto> GetAsync(
         Guid broadcasterId,
         Guid moderatorUserId,
@@ -31,7 +66,15 @@ public sealed class OwnNameSpamRemovalService(IApplicationDbContext db) : IOwnNa
         if (membership is null || await IsOnboardedAsync(broadcasterId, ct))
             return new OwnNameSpamRemovalDto(Enabled: false, Applies: false);
 
-        return new OwnNameSpamRemovalDto(membership.RemovesSpamInOwnName, Applies: true);
+        bool everywhere = await db.Users.AnyAsync(
+            u => u.Id == moderatorUserId && u.RemovesSpamInOwnNameEverywhere,
+            ct
+        );
+        return new OwnNameSpamRemovalDto(
+            membership.RemovesSpamInOwnName,
+            Applies: true,
+            everywhere
+        );
     }
 
     public async Task<Result<OwnNameSpamRemovalDto>> SetAsync(
@@ -41,6 +84,9 @@ public sealed class OwnNameSpamRemovalService(IApplicationDbContext db) : IOwnNa
         CancellationToken ct = default
     )
     {
+        if (currentUser?.Impersonation is not null)
+            return SupportSessionRefused<OwnNameSpamRemovalDto>();
+
         ChannelMembership? membership = await MembershipAsync(broadcasterId, moderatorUserId, ct);
         if (membership is null)
             return Result.Failure<OwnNameSpamRemovalDto>(
@@ -58,6 +104,16 @@ public sealed class OwnNameSpamRemovalService(IApplicationDbContext db) : IOwnNa
         await db.SaveChangesAsync(ct);
         return Result.Success(new OwnNameSpamRemovalDto(enabled, Applies: true));
     }
+
+    private static Result<OwnNameSpamRemovalEverywhereDto> UserNotFound() =>
+        Result.Failure<OwnNameSpamRemovalEverywhereDto>("User not found.", "NOT_FOUND");
+
+    // The yes lets the bot act in a person's name, so only that person gives it.
+    private static Result<T> SupportSessionRefused<T>() =>
+        Result.Failure<T>(
+            "A support session cannot turn on actions in someone else's name.",
+            "FORBIDDEN"
+        );
 
     // IgnoreQueryFilters: the membership belongs to the channel being moderated, not the request's tenant.
     private Task<ChannelMembership?> MembershipAsync(

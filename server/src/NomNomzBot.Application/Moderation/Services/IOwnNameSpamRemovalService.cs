@@ -22,6 +22,22 @@ namespace NomNomzBot.Application.Moderation.Services;
 /// </summary>
 public interface IOwnNameSpamRemovalService
 {
+    /// <summary>The moderator's account-wide switch (Stoney, 2026-11-28). Off until they turn it on.</summary>
+    Task<Result<OwnNameSpamRemovalEverywhereDto>> GetEverywhereAsync(
+        Guid moderatorUserId,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
+    /// Turns the moderator's account-wide switch on or off. It leaves every per-channel switch as it is, and
+    /// fails with <c>NOT_FOUND</c> when there is no such user.
+    /// </summary>
+    Task<Result<OwnNameSpamRemovalEverywhereDto>> SetEverywhereAsync(
+        Guid moderatorUserId,
+        bool enabled,
+        CancellationToken ct = default
+    );
+
     /// <summary>The moderator's switch for the channel. Off, and not applying, when they hold no role there.</summary>
     Task<OwnNameSpamRemovalDto> GetAsync(
         Guid broadcasterId,

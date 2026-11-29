@@ -44,7 +44,8 @@ public sealed record ActingModerator(Guid OperatorUserId, string BroadcasterTwit
 ///
 /// <para><b>Opt-in (Stoney, 2026-11-18):</b> "EVERYTHING IS OPT-IN". An automatic action with nobody asking
 /// signs as a reading moderator only when that moderator turned it on for the channel themself
-/// (<c>ChannelMembership.RemovesSpamInOwnName</c>; Stoney, 2026-11-19: "Your own yes is enough"), or when the
+/// (<c>ChannelMembership.RemovesSpamInOwnName</c>; Stoney, 2026-11-19: "Your own yes is enough") or once for
+/// every channel they moderate (<c>User.RemovesSpamInOwnNameEverywhere</c>; Stoney, 2026-11-28), or when the
 /// streamer's yes is on record for that moderator (<c>ModeratorMassBanOptIn</c>); otherwise it fails with
 /// <c>NOT_OPTED_IN</c>.</para>
 /// </summary>
@@ -119,6 +120,7 @@ public sealed class ActingModeratorResolverService(
 
         Guid? optedIn =
             await OwnYesAsync(broadcasterId, reading, ct)
+            ?? await AccountWideYesAsync(reading, ct)
             ?? await StreamerYesAsync(channel.TwitchChannelId, reading, ct);
 
         return optedIn is { } moderatorUserId
@@ -142,6 +144,14 @@ public sealed class ActingModeratorResolverService(
                 && reading.Contains(m.UserId)
             )
             .Select(m => (Guid?)m.UserId)
+            .FirstOrDefaultAsync(ct);
+
+    // A reading moderator who said yes for every channel they moderate (Stoney, 2026-11-28). Reading the chat
+    // is the proof of their role here, so a channel they were only just made moderator of is covered.
+    private Task<Guid?> AccountWideYesAsync(List<Guid> reading, CancellationToken ct) =>
+        db
+            .Users.Where(u => u.RemovesSpamInOwnNameEverywhere && reading.Contains(u.Id))
+            .Select(u => (Guid?)u.Id)
             .FirstOrDefaultAsync(ct);
 
     // A reading moderator who recorded the streamer's yes for their mass bans; that yes covers spam too.

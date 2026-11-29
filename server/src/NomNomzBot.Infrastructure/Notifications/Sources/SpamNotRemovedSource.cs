@@ -95,6 +95,17 @@ public sealed class SpamNotRemovedSource(IApplicationDbContext db, TimeProvider 
         if (ownYes)
             return true;
 
+        IQueryable<Guid> moderators = db
+            .ChannelMemberships.IgnoreQueryFilters()
+            .Where(m => m.BroadcasterId == channelId && m.DeletedAt == null)
+            .Select(m => m.UserId);
+        bool accountWideYes = await db.Users.AnyAsync(
+            u => u.RemovesSpamInOwnNameEverywhere && moderators.Contains(u.Id),
+            ct
+        );
+        if (accountWideYes)
+            return true;
+
         if (channel.TwitchChannelId is not { } twitchChannelId)
             return false;
 

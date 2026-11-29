@@ -58,6 +58,8 @@ finally {
 
 # The generated document has no servers entry; the snapshot keeps the one the served API reports.
 $text = [System.IO.File]::ReadAllText($generated)
+# Descriptions carry the build machine's line breaks; one form keeps the snapshot equal on Windows and Linux.
+$text = $text.Replace('\r\n', '\n')
 $nl = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
 $pathsLine = "$nl  `"paths`": {"
 $hits = ([regex]::Matches($text, [regex]::Escape($pathsLine))).Count

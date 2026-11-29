@@ -35,6 +35,12 @@
     "server": "De bot had een probleem. Probeer het zo opnieuw."
   },
   "common": {
+    "spamEverywhere": {
+      "label": "Spam uit mijn naam verwijderen in elk kanaal dat ik modereer",
+      "hint": "Voor kanalen die de bot niet hebben toegevoegd, ook kanalen die je later modereert. Zolang de bot hun chat leest, verwijdert hij spam met jouw moderatortoegang. Hij schrijft nooit in hun chat. Alleen jij kunt dit instellen.",
+      "saveFailed": "Je keuze kon niet worden opgeslagen.",
+      "loadFailed": "Je keuze kon niet worden geladen."
+    },
     "signOut": "Afmelden",
     "language": "Taal",
     "close": "Sluiten",
@@ -1169,7 +1175,8 @@
         "turnOffWidget": "Widget {id} uitschakelen",
         "saveWidgetSettings": "Instellingen voor widget {id} opslaan",
         "saveChatModes": "Chatmodi opslaan",
-        "saveOwnNameSpamRemoval": "Spam verwijderen uit jouw naam opslaan"
+        "saveOwnNameSpamRemoval": "Spam verwijderen uit jouw naam opslaan",
+        "saveOwnNameSpamEverywhere": "Spam verwijderen opslaan voor elk kanaal dat je modereert"
       },
       "dismiss": "Sluiten",
       "attention": {

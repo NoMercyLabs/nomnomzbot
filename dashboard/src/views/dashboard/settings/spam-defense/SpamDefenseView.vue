@@ -18,6 +18,7 @@ import Check from '~icons/nnz/check';
 
 import { useSaveSpamDefensePolicy, useSpamDefensePolicy } from '@/api/spamDefensePolicy';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import SpamEverywhereSwitch from '@/components/spam/SpamEverywhereSwitch.vue';
 import SpamSettingsForm, { type SpamFormState } from '@/components/spam/SpamSettingsForm.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
@@ -73,6 +74,10 @@ function submit(): void {
       </Button>
     </template>
 
+    <!-- The reader's own choice, not part of this channel's policy: it saves at once and sits apart from Save. -->
+    <section class="rounded-xl border bg-card px-6 py-4">
+      <SpamEverywhereSwitch page />
+    </section>
     <p class="text-sm text-muted-foreground">{{ $t("dashboard.settings.spamDefense.explain") }}</p>
     <SpamSettingsForm
       v-if="panelState === 'ready' && policy.data.value"
