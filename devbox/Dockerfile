@@ -26,7 +26,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
     NOMNOMZ_DEVBOX=1
 
 # --- OS packages -------------------------------------------------------------
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# The base image lags behind security fixes, so a rebuild takes them first.
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
         ca-certificates curl wget gnupg lsb-release \
         git git-lfs openssh-client openssh-server \
         build-essential unzip zip jq less nano vim procps htop \
