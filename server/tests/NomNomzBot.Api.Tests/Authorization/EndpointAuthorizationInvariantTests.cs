@@ -42,6 +42,10 @@ public sealed class EndpointAuthorizationInvariantTests
         // ── Self-scoped in the action body: subject bound to the JWT caller (self-or-Gate-2 / self-only) ──
         ["WidgetGalleryController.SubmitGalleryItem"] =
             "any authenticated user submits a community widget (widgets-overlays.md §5c); moderation is the gated review step",
+        ["OwnNameSpamRemovalController.Get"] =
+            "self-only: reads the JWT caller's own account-wide spam removal switch; no route or body subject",
+        ["OwnNameSpamRemovalController.Set"] =
+            "self-only: writes the JWT caller's own switch; the service refuses a support session",
         ["FavoriteEmotesController.List"] =
             "self-only: the list is filtered to the JWT caller's user id, never to a route or body subject",
         ["FavoriteEmotesController.Add"] =

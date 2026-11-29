@@ -117,7 +117,7 @@ public sealed class OverlaySdkImageTests
     /// <summary>Guard: every system widget image binding draws through <c>sized(...)</c>, never the raw URL.</summary>
     [Theory]
     [InlineData("alerts", ":src=\"sized(current.imageUrl, 240)\"")]
-    [InlineData("chat_box", ":src=\"sized(l.avatarUrl, cfg.fontSize * 1.25)\"")]
+    [InlineData("chat_box", ":src=\"sized(l.avatarUrl, cfg.fontSize * 1.9)\"")]
     [InlineData("chat_box", ":src=\"badgeSrc(b)\"")]
     [InlineData("chat_box", ":src=\"sized(l.card.imageUrl, 40)\"")]
     [InlineData("chat_box", ":src=\"emoteSrc(fr)\"")]

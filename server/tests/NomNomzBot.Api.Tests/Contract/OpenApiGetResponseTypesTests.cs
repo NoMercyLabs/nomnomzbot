@@ -52,6 +52,7 @@ public sealed class OpenApiGetResponseTypesTests
         ["/overlay/bundle/{widgetId}"] = "text/html or application/javascript widget bundle",
         ["/sound-clips/stream/{storageKey}"] = "audio file stream with range requests",
         ["/sdk/types.d.ts"] = "text/plain TypeScript declaration file",
+        ["/overlay/images"] = "binary image resized for an overlay",
     };
 
     [Fact]
