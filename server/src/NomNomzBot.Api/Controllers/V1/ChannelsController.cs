@@ -435,17 +435,8 @@ public class ChannelsController : BaseController
         if (tenant.IsFailure)
             return ResultResponse(tenant);
 
-        // Grant the caller the Moderator management role on the new tenant so Gate 2 resolves them correctly.
-        // Idempotent; grantedByUserId null → a system sync (no-escalation guard skipped), mirroring
-        // EnsureModeratorMembershipsAsync above.
-        await _memberships.SetManagementRoleAsync(
-            tenant.Value,
-            callerGuid,
-            ManagementRole.Moderator,
-            MembershipSource.TwitchBadge,
-            grantedByUserId: null,
-            ct
-        );
+        // Gate 2 needs a role on this tenant. A caller who already holds one keeps it.
+        await EnsureModeratorMembershipsAsync(callerGuid, [twitchBroadcasterId], ct);
 
         ChannelSummaryDto summary = new(
             tenant.Value.ToString(),

@@ -17,7 +17,9 @@ using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -276,6 +278,94 @@ public sealed class ChannelsControllerModeratedTests
         await moderators.DidNotReceiveWithAnyArgs().GetModeratedChannelsAsync(default, default!);
     }
 
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData(ManagementRole.LeadModerator, 0)]
+    [InlineData(ManagementRole.Editor, 0)]
+    public async Task EnterModeratedChannel_grants_moderator_only_to_a_caller_without_a_role(
+        ManagementRole? held,
+        int expectedGrants
+    )
+    {
+        (
+            ChannelsController controller,
+            ITwitchModeratorsApi moderators,
+            IChannelAccessService access,
+            ApiTestDbContext db
+        ) = Build();
+        ModeratesTwoChannels(moderators, access);
+        Guid tenant = Guid.Parse("0192a000-0000-7000-8000-000000000e03");
+        db.Channels.Add(
+            new()
+            {
+                Id = tenant,
+                OwnerUserId = Guid.Parse("0192a000-0000-7000-8000-000000000e04"),
+                TwitchChannelId = "999",
+                Name = "coolstreamer",
+                NameNormalized = "coolstreamer",
+            }
+        );
+        if (held is { } role)
+            db.ChannelMemberships.Add(
+                new()
+                {
+                    BroadcasterId = tenant,
+                    UserId = Caller,
+                    ManagementRole = role,
+                }
+            );
+        await db.SaveChangesAsync();
+        _userService
+            .GetOrCreateAsync(
+                "999",
+                "coolstreamer",
+                "CoolStreamer",
+                cancellationToken: Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Success(
+                    new UserDto(
+                        "0192a000-0000-7000-8000-000000000e04",
+                        "coolstreamer",
+                        "CoolStreamer",
+                        null,
+                        null,
+                        DateTime.UnixEpoch,
+                        DateTime.UnixEpoch
+                    )
+                )
+            );
+        _channelService
+            .EnsureModeratedTenantAsync(
+                "999",
+                "coolstreamer",
+                "CoolStreamer",
+                Arg.Any<Guid>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(tenant));
+
+        IActionResult result = await controller.EnterModeratedChannel("999", default);
+
+        result.Should().BeOfType<OkObjectResult>();
+        await _memberships
+            .Received(expectedGrants)
+            .SetManagementRoleAsync(
+                tenant,
+                Caller,
+                ManagementRole.Moderator,
+                MembershipSource.TwitchBadge,
+                null,
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    private readonly IChannelService _channelService = Substitute.For<IChannelService>();
+    private readonly IUserService _userService = Substitute.For<IUserService>();
+
+    private readonly Application.Contracts.Authorization.IMembershipService _memberships =
+        Substitute.For<Application.Contracts.Authorization.IMembershipService>();
+
     private readonly Application.Chat.Services.IModeratorChatReaders _moderatorChat =
         Substitute.For<Application.Chat.Services.IModeratorChatReaders>();
 
@@ -289,7 +379,6 @@ public sealed class ChannelsControllerModeratedTests
         ApiTestDbContext Db
     ) Build()
     {
-        IChannelService service = Substitute.For<IChannelService>();
         ITwitchModeratorsApi moderators = Substitute.For<ITwitchModeratorsApi>();
         IChannelAccessService access = Substitute.For<IChannelAccessService>();
         ApiTestDbContext db = ApiTestDbContext.New();
@@ -306,12 +395,12 @@ public sealed class ChannelsControllerModeratedTests
             .Returns(Result.Failure<TwitchPage<TwitchStream>>("twitch is down"));
 
         ChannelsController controller = new(
-            service,
+            _channelService,
             db,
             moderators,
             access,
-            Substitute.For<Application.Contracts.Authorization.IMembershipService>(),
-            Substitute.For<IUserService>(),
+            _memberships,
+            _userService,
             Substitute.For<IChannelDeletePreviewService>(),
             Substitute.For<ICurrentUserService>(),
             Substitute.For<IViewAsScope>(),
