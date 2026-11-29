@@ -162,7 +162,7 @@ public sealed class PlatformContentServiceTests : IAsyncDisposable
         // (see SimulateCompileAsync) so tests can assert on the real persisted WidgetVersion/bundle rather than
         // a bare mock verification.
         _widgetService
-            .CompileAsync(
+            .CompilePlatformSourceAsync(
                 Arg.Any<string>(),
                 Arg.Any<string>(),
                 Arg.Any<CompileWidgetRequest>(),

@@ -108,6 +108,17 @@ public interface IWidgetService
     );
 
     /// <summary>
+    /// <see cref="CompileAsync"/> for source the product ships (gallery install and update, platform publish). The
+    /// version records no author: the signed-in admin or installer did not write the code.
+    /// </summary>
+    Task<Result<WidgetVersionDetail>> CompilePlatformSourceAsync(
+        string broadcasterId,
+        string widgetId,
+        CompileWidgetRequest request,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Load the widget's current multi-file project (its latest version's file set + manifest) for the editor to
     /// open (dev-platform.md §8). A legacy version whose <c>FilesJson</c> is null is projected as its one-file
     /// scaffold, so the editor always gets a coherent <see cref="ProjectDto"/>. Fails if the widget has no version yet.

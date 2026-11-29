@@ -83,7 +83,7 @@ public sealed class ScriptActionInvoker(
                     ViewerStandingClaims.Without(variables),
                     CallerName,
                     $"script-action:{broadcasterId}",
-                    ScriptAuthorUserId: authorUserId
+                    AuthorUserId: authorUserId
                 ),
                 ct
             )

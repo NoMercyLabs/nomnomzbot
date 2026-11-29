@@ -102,7 +102,7 @@ public sealed class OwnerActionService(
         }
 
         // A second, narrower check: it can only refuse what the check above let through.
-        if (request.ScriptAuthorUserId is { } authorUserId)
+        if (request.AuthorUserId is { } authorUserId)
         {
             Result authored = await permissions.CheckActionAsync(
                 request.BroadcasterId,

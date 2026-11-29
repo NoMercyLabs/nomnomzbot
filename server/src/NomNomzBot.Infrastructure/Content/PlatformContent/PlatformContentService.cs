@@ -1190,7 +1190,7 @@ public sealed class PlatformContentService(
     {
         try
         {
-            Result<WidgetVersionDetail> compiled = await widgetService.CompileAsync(
+            Result<WidgetVersionDetail> compiled = await widgetService.CompilePlatformSourceAsync(
                 row.BroadcasterId.ToString(),
                 row.Id.ToString(),
                 new CompileWidgetRequest { SourceCode = sourceCode },

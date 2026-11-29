@@ -13,6 +13,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.Music.Services;
@@ -45,7 +46,8 @@ public sealed class WidgetServiceCompileTests
     private static WidgetService NewService(
         WidgetTestDbContext db,
         IEventBus eventBus,
-        IWidgetBuildService buildService
+        IWidgetBuildService buildService,
+        ICurrentUserService? currentUser = null
     ) =>
         new(
             db,
@@ -58,7 +60,8 @@ public sealed class WidgetServiceCompileTests
             Substitute.For<IScriptStorageService>(),
             new PipelineStepReferenceScanner(db),
             Substitute.For<IOverlayPresenceRegistry>(),
-            Substitute.For<IPlaybackStateReader>()
+            Substitute.For<IPlaybackStateReader>(),
+            currentUser
         );
 
     private static Result<WidgetBuildOutput> Ok(
@@ -136,6 +139,63 @@ public sealed class WidgetServiceCompileTests
         );
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         return result.Value;
+    }
+
+    [Fact]
+    public async Task CompileAsync_RecordsTheSignedInPersonAsTheVersionAuthor()
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        Guid widget = await SeedWidgetAsync(database, channel);
+        Guid author = Guid.CreateVersion7();
+        ICurrentUserService currentUser = Substitute.For<ICurrentUserService>();
+        currentUser.UserId.Returns(author.ToString());
+
+        await using (WidgetTestDbContext db = database.NewContext())
+        {
+            WidgetService service = NewService(
+                db,
+                Substitute.For<IEventBus>(),
+                BuildReturning(Ok()),
+                currentUser
+            );
+            await service.CompileAsync(
+                channel.ToString(),
+                widget.ToString(),
+                new() { SourceCode = "export const x = 1;" }
+            );
+        }
+
+        await using WidgetTestDbContext read = database.NewContext();
+        (await read.WidgetVersions.SingleAsync()).AuthorUserId.Should().Be(author);
+    }
+
+    [Fact]
+    public async Task CompilePlatformSourceAsync_RecordsNoAuthor_WhoeverIsSignedIn()
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        Guid widget = await SeedWidgetAsync(database, channel);
+        ICurrentUserService currentUser = Substitute.For<ICurrentUserService>();
+        currentUser.UserId.Returns(Guid.CreateVersion7().ToString());
+
+        await using (WidgetTestDbContext db = database.NewContext())
+        {
+            WidgetService service = NewService(
+                db,
+                Substitute.For<IEventBus>(),
+                BuildReturning(Ok()),
+                currentUser
+            );
+            await service.CompilePlatformSourceAsync(
+                channel.ToString(),
+                widget.ToString(),
+                new() { SourceCode = "export const x = 1;" }
+            );
+        }
+
+        await using WidgetTestDbContext read = database.NewContext();
+        (await read.WidgetVersions.SingleAsync()).AuthorUserId.Should().BeNull();
     }
 
     [Fact]

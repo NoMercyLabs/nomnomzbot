@@ -12412,6 +12412,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AuthorUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("BroadcasterId")
                         .HasColumnType("uuid");
 

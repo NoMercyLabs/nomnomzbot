@@ -27,6 +27,12 @@ public class WidgetVersion : ITenantScoped
 
     public int VersionNumber { get; set; }
 
+    /// <summary>
+    /// Who saved this version. The widget's actions are also checked against this person. Null for catalogue and
+    /// platform source, and for versions saved before authors were recorded: those keep the moderator limit.
+    /// </summary>
+    public Guid? AuthorUserId { get; set; }
+
     public string? SourceCode { get; set; }
 
     /// <summary>
