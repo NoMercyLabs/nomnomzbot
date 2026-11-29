@@ -142,6 +142,10 @@ internal static class PermitCommandSupport
         CancellationToken ct
     )
     {
+        // A Guid is our own user id (a script or widget run), never a platform id: it would mint a user.
+        if (Guid.TryParse(platformUserId, out _))
+            return Result.Failure<Guid>(failureMessage, "VALIDATION_FAILED");
+
         Result<UserDto> user = await users.GetOrCreateAsync(
             platformUserId,
             username,

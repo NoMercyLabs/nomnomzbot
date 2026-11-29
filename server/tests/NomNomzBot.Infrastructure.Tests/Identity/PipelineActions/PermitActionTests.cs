@@ -173,12 +173,40 @@ public sealed class PermitActionTests
             );
     }
 
-    private static PipelineExecutionContext Ctx(params (string Key, string Value)[] vars)
+    [Fact]
+    public async Task An_internal_user_id_as_invoker_is_refused_and_creates_no_user()
+    {
+        Harness h = new();
+        string internalId = Guid.Parse("0192a000-0000-7000-8000-0000000000a9").ToString();
+        h.Users.GetOrCreateAsync(internalId, Arg.Any<string>(), Arg.Any<string>())
+            .Returns(Result.Success(UserDtoFor(InvokerGuid)));
+        PipelineExecutionContext ctx = CtxFrom(
+            internalId,
+            ("target.id", TargetTwitchId),
+            ("args.1", "mod")
+        );
+
+        ActionResult result = await h.Action().ExecuteAsync(ctx, new() { Type = "permit" });
+
+        result.Succeeded.Should().BeFalse();
+        await h.Users.DidNotReceiveWithAnyArgs().GetOrCreateAsync(default!, default!, default!);
+        await h
+            .Permits.DidNotReceiveWithAnyArgs()
+            .GrantRoleAsync(default, default, default, default, default, default);
+    }
+
+    private static PipelineExecutionContext Ctx(params (string Key, string Value)[] vars) =>
+        CtxFrom(InvokerTwitchId, vars);
+
+    private static PipelineExecutionContext CtxFrom(
+        string invokerId,
+        params (string Key, string Value)[] vars
+    )
     {
         PipelineExecutionContext ctx = new()
         {
             BroadcasterId = Broadcaster,
-            TriggeredByUserId = InvokerTwitchId,
+            TriggeredByUserId = invokerId,
             TriggeredByDisplayName = "Invoker",
             MessageId = "m1",
             RawMessage = "!permit",
