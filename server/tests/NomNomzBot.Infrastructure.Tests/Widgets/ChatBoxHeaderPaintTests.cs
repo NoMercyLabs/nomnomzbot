@@ -19,18 +19,30 @@ using NomNomzBot.Infrastructure.Content.Widgets;
 namespace NomNomzBot.Infrastructure.Tests.Widgets;
 
 /// <summary>
-/// Proves chat_box.vue colours only the name TEXT with the chatter's colour (a 7TV paint's first colour while paints
-/// are on, else the Twitch name colour) and never draws a coloured bar behind it. The real <c>nameStyle</c> and
-/// <c>headColors</c> are extracted verbatim from the shipped embedded asset and run in a Jint engine.
+/// Proves how chat_box.vue wears a chatter's color. Sticker, Ink and Print put the real 7TV paint (or the Twitch name
+/// color) on the name tag, with black or white text picked by contrast. Classic is the first chat box: no tag fill,
+/// the name text itself takes the color. The real <c>headStyle</c>, <c>nameStyle</c> and their helpers are extracted
+/// verbatim from the shipped embedded asset and run in a Jint engine.
 /// </summary>
 public sealed class ChatBoxHeaderPaintTests
 {
+    private const string CityLights =
+        "linear-gradient(360deg, #FE019AFF 25%, #FC708EFF 40%, #F5A67CFF 50%, #E7D45EFF 59%, #CFFF04FF 80%)";
+
     private static readonly JsonSerializerOptions CamelCase = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
-    private static readonly string[] Functions = ["headColors", "nameStyle"];
+    private static readonly string[] Functions =
+    [
+        "hexLuminance",
+        "contrastRatio",
+        "readableTextColor",
+        "headColors",
+        "headStyle",
+        "nameStyle",
+    ];
 
     private static string LoadChatBoxAsset()
     {
@@ -80,79 +92,111 @@ public sealed class ChatBoxHeaderPaintTests
         );
     }
 
-    private static Engine BuildEngine(bool paintsOn = true)
+    private static Engine BuildEngine(string theme, bool paintsOn = true)
     {
         string source = LoadChatBoxAsset();
         Engine engine = new();
-        engine.Execute($"var cfg = {{ showSevenTvPaints: {(paintsOn ? "true" : "false")} }};");
+        engine.Execute(
+            $"var cfg = {{ overlayTheme: '{theme}', showSevenTvPaints: {(paintsOn ? "true" : "false")} }};"
+        );
         foreach (string name in Functions)
             engine.Execute(StripTypes(ExtractFunction(source, name)));
         return engine;
     }
 
-    private static IDictionary<string, object> HeadStyle(Engine engine, object line)
+    private static IDictionary<string, object> Style(Engine engine, string function, object line)
     {
         engine.SetValue("__lineJson", JsonSerializer.Serialize(line, CamelCase));
         return (IDictionary<string, object>)
-            engine.Evaluate("nameStyle(JSON.parse(__lineJson))").ToObject()!;
+            engine.Evaluate($"{function}(JSON.parse(__lineJson))").ToObject()!;
     }
 
     private static object Line(string? twitchColor, object? paint) =>
         new { Color = twitchColor ?? "", Paint = paint };
 
-    [Fact]
-    public void A_paint_colours_the_name_text_and_never_a_bar()
+    private static object Paint(string? gradient, string? color) =>
+        new { BackgroundImage = gradient, Color = color };
+
+    [Theory]
+    [InlineData("sticker")]
+    [InlineData("ink")]
+    [InlineData("print")]
+    public void A_7tv_paint_fills_the_name_tag_exactly_as_7tv_defines_it(string theme)
     {
-        Engine engine = BuildEngine();
-        object paint = new
-        {
-            BackgroundImage = "linear-gradient(90deg, #FE019A 0%, #00ff00 100%)",
-            Color = (string?)null,
-        };
+        Engine engine = BuildEngine(theme);
+        object line = Line("#ff0000", Paint(CityLights, "#FE019AFF"));
 
-        IDictionary<string, object> style = HeadStyle(engine, Line("#ff0000", paint));
+        IDictionary<string, object> tag = Style(engine, "headStyle", line);
 
-        style.Keys.Should().BeEquivalentTo(["color"]);
-        style["color"].ToString().Should().Contain("#FE019A").And.Contain("var(--nnz-text)");
+        tag["background-image"].Should().Be(CityLights);
+        tag.Keys.Should()
+            .NotContain(["background-size", "background-position", "background-color"]);
+        tag["color"].Should().Be("#000000");
+        tag["-webkit-text-fill-color"].Should().Be("#000000");
+        Style(engine, "nameStyle", line).Should().BeEmpty("the tag carries the color");
     }
 
-    [Fact]
-    public void Without_a_paint_the_twitch_colour_colours_the_name()
+    [Theory]
+    [InlineData("#9146ff", "#ffffff")]
+    [InlineData("#ffff00", "#000000")]
+    [InlineData("#1A1A66", "#ffffff")]
+    public void The_twitch_color_fills_the_tag_and_the_text_is_picked_by_contrast(
+        string color,
+        string ink
+    )
     {
-        IDictionary<string, object> style = HeadStyle(BuildEngine(), Line("#9146ff", null));
-
-        style.Keys.Should().BeEquivalentTo(["color"]);
-        style["color"].ToString().Should().Contain("#9146ff");
-    }
-
-    [Fact]
-    public void With_paints_off_the_twitch_colour_wins()
-    {
-        object paint = new
-        {
-            BackgroundImage = "linear-gradient(#FE019A, #00ff00)",
-            Color = (string?)null,
-        };
-
-        IDictionary<string, object> style = HeadStyle(
-            BuildEngine(paintsOn: false),
-            Line("#ffff00", paint)
+        IDictionary<string, object> tag = Style(
+            BuildEngine("sticker"),
+            "headStyle",
+            Line(color, null)
         );
 
-        style["color"].ToString().Should().Contain("#ffff00");
+        tag["background-color"].Should().Be(color);
+        tag["color"].Should().Be(ink);
     }
 
     [Fact]
-    public void No_colour_at_all_leaves_the_name_unstyled()
+    public void With_paints_off_the_tag_wears_the_twitch_color()
     {
-        HeadStyle(BuildEngine(), Line(null, null)).Should().BeEmpty();
+        object line = Line("#ffff00", Paint(CityLights, null));
+
+        IDictionary<string, object> tag = Style(
+            BuildEngine("ink", paintsOn: false),
+            "headStyle",
+            line
+        );
+
+        tag["background-color"].Should().Be("#ffff00");
+        tag.Should().NotContainKey("background-image");
     }
 
     [Fact]
-    public void The_asset_has_no_coloured_header_bar()
+    public void No_color_leaves_the_tag_to_the_theme()
     {
-        string source = LoadChatBoxAsset();
-        source.Should().NotContain("head-colored");
-        source.Should().NotContain("headStyle");
+        Style(BuildEngine("print"), "headStyle", Line(null, null)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Classic_colors_the_name_text_and_fills_no_tag()
+    {
+        Engine engine = BuildEngine("classic");
+        object line = Line("#ff0000", Paint(CityLights, null));
+
+        Style(engine, "headStyle", line).Should().BeEmpty();
+        Style(engine, "nameStyle", line)["color"]
+            .ToString()
+            .Should()
+            .Contain("#FE019A")
+            .And.Contain("var(--nnz-text)");
+    }
+
+    [Fact]
+    public void The_name_and_pronouns_sit_in_the_tag()
+    {
+        LoadChatBoxAsset()
+            .Should()
+            .MatchRegex(
+                "class=\"tag\" :style=\"headStyle\\(l\\)\">\\s*<span class=\"name\"[^\\n]*\\s*<span v-if=\"l\\.pronouns\" class=\"pron\""
+            );
     }
 }

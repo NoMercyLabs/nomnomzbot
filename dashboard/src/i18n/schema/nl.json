@@ -3001,15 +3001,6 @@
       "maxMessages": {
         "label": "Max. aantal berichten"
       },
-      "roleStripe": {
-        "help": "Een gekleurde linkerrand voor de streamer, mods, VIP-leden en subscribers.",
-        "label": "Rolstreep",
-        "option": {
-          "off": "Uit",
-          "on": "Aan",
-          "theme": "Het thema volgen"
-        }
-      },
       "showAvatar": {
         "label": "Profielfoto tonen"
       },

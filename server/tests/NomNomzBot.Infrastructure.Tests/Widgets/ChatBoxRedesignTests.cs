@@ -190,11 +190,10 @@ public sealed class ChatBoxRedesignTests
     // ── the look is a setting in every theme ──────────────────────────────
 
     [Fact]
-    public void Chat_width_line_width_and_role_stripe_are_settings_with_safe_defaults()
+    public void Chat_width_and_line_width_are_settings_with_safe_defaults()
     {
         Chat.DefaultSettings["chatWidth"].Should().Be(630);
         Chat.DefaultSettings["lineWidth"].Should().Be("theme");
-        Chat.DefaultSettings["roleStripe"].Should().Be("theme");
 
         WidgetSettingsField width = Schema.Fields.Single(f => f.Key == "chatWidth");
         width.Min.Should().Be(360);
@@ -204,11 +203,23 @@ public sealed class ChatBoxRedesignTests
             .Options!.Select(o => o.Value)
             .Should()
             .Equal("theme", "equal", "fit");
-        Schema
-            .Fields.Single(f => f.Key == "roleStripe")
-            .Options!.Select(o => o.Value)
-            .Should()
-            .Equal("theme", "on", "off");
+    }
+
+    // Twitch's own badges show a chatter's role. A line gets no colored role edge, and Classic gets no colored border.
+    [Fact]
+    public void A_line_has_no_role_stripe_and_classic_has_no_colored_border()
+    {
+        Chat.DefaultSettings.Should().NotContainKey("roleStripe");
+        Schema.Fields.Should().NotContain(f => f.Key == "roleStripe");
+        Asset.Should().NotContainAny("roleStripe", "data-stripe", "border-left");
+
+        Match classic = Regex.Match(
+            Styles,
+            @"\.nnz-chatbox\[data-look='classic'\] \.line \{(?<rules>[^}]*)\}"
+        );
+        classic.Success.Should().BeTrue();
+        classic.Groups["rules"].Value.Should().Contain("border: none;");
+        classic.Groups["rules"].Value.Should().NotContain("background");
     }
 
     // ── text never shrinks, never small ───────────────────────────────────

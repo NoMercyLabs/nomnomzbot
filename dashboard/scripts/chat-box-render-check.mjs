@@ -336,48 +336,58 @@ const sheetCells = [];
     await narrow.waitForTimeout(1100);
     const astray = await narrow.evaluate((a) =>
       [...document.querySelectorAll('.nnz-chatbox > .line:not(.nnz-leave-active)')].flatMap((line) => {
-        const style = getComputedStyle(line);
-        const box = line.getBoundingClientRect();
-        const left = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
-        const right = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
-        const rows = [];
-        for (const part of line.querySelector('.head').children) {
-          const r = part.getBoundingClientRect();
-          if (!r.width) continue;
-          const middle = (r.top + r.bottom) / 2;
-          const row = rows.find((x) => middle > x.top && middle < x.bottom);
-          if (row) Object.assign(row, { left: Math.min(row.left, r.left), right: Math.max(row.right, r.right) });
-          else rows.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right });
-        }
-        return rows
-          .map((r) => (a.endsWith('right') ? right - r.right : a.endsWith('left') ? r.left - left : (r.left + r.right) / 2 - (left + right) / 2))
-          .filter((off) => Math.abs(off) > 4)
-          .map((off) => `a name row is ${Math.abs(off).toFixed(0)}px away from its anchor side`);
+        // The header's rows, and the rows inside the name tag when the pronouns wrap under the name.
+        const astrayRows = (parts, frame, what) => {
+          const style = getComputedStyle(frame);
+          const box = frame.getBoundingClientRect();
+          const left = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+          const right = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+          const rows = [];
+          for (const part of parts) {
+            const r = part.getBoundingClientRect();
+            if (!r.width) continue;
+            const middle = (r.top + r.bottom) / 2;
+            const row = rows.find((x) => middle > x.top && middle < x.bottom);
+            if (row) Object.assign(row, { left: Math.min(row.left, r.left), right: Math.max(row.right, r.right) });
+            else rows.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right });
+          }
+          return rows
+            .map((r) => (a.endsWith('right') ? right - r.right : a.endsWith('left') ? r.left - left : (r.left + r.right) / 2 - (left + right) / 2))
+            .filter((off) => Math.abs(off) > 4)
+            .map((off) => `${what} is ${Math.abs(off).toFixed(0)}px away from its anchor side`);
+        };
+        // The header's rows sit in the line's content box; the tag's rows sit in the tag's own.
+        const head = line.querySelector('.head');
+        const tagBox = head.querySelector('.tag');
+        return [
+          ...astrayRows(head.children, line, 'a name row'),
+          ...(tagBox ? astrayRows(tagBox.children, tagBox, 'a row inside the name tag') : []),
+        ];
       }), anchor);
     for (const problem of new Set(astray)) fail(`420x600 ${anchor}: ${problem}`);
   }
   await narrow.close();
 
-  // The look settings: chat width, line width and role stripe work in every theme, and Classic starts as the old chat
-  // (equal lines with a role stripe) at a readable size.
+  // The look settings: chat width and line width work in every theme, and Classic starts as the old chat (equal lines)
+  // at a readable size. No theme draws a colored role edge, and Classic draws no border.
   const look = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   await look.setContent(html);
   await look.waitForFunction(() => typeof globalThis.__apply === 'function');
   const LOOKS = [
-    { name: 'classic default', theme: 'classic', settings: {}, width: 630, equal: true, stripe: true },
-    { name: 'classic fit, no stripe', theme: 'classic', settings: { lineWidth: 'fit', roleStripe: 'off' }, width: 630, equal: false, stripe: false },
-    { name: 'classic 900 wide', theme: 'classic', settings: { chatWidth: 900 }, width: 900, equal: true, stripe: true },
-    { name: 'sticker default', theme: 'sticker', settings: {}, width: 630, equal: false, stripe: false },
-    { name: 'sticker equal with stripe', theme: 'sticker', settings: { lineWidth: 'equal', roleStripe: 'on' }, width: 630, equal: true, stripe: true },
-    { name: 'ink default', theme: 'ink', settings: {}, width: 630, equal: false, stripe: false },
-    { name: 'print equal, 480 wide', theme: 'print', settings: { lineWidth: 'equal', chatWidth: 480 }, width: 480, equal: true, stripe: false },
+    { name: 'classic default', theme: 'classic', settings: {}, width: 630, equal: true },
+    { name: 'classic fit', theme: 'classic', settings: { lineWidth: 'fit' }, width: 630, equal: false },
+    { name: 'classic 900 wide', theme: 'classic', settings: { chatWidth: 900 }, width: 900, equal: true },
+    { name: 'sticker default', theme: 'sticker', settings: {}, width: 630, equal: false },
+    { name: 'sticker equal', theme: 'sticker', settings: { lineWidth: 'equal' }, width: 630, equal: true },
+    { name: 'ink default', theme: 'ink', settings: {}, width: 630, equal: false },
+    { name: 'print equal, 480 wide', theme: 'print', settings: { lineWidth: 'equal', chatWidth: 480 }, width: 480, equal: true },
   ];
   const lookCells = [];
   for (const wanted of LOOKS) {
     await look.evaluate(({ theme, settings }) => {
       globalThis.__clear();
       document.documentElement.setAttribute('data-nnz-theme', theme);
-      globalThis.__apply({ overlayTheme: theme, anchor: 'bottom-left', flow: 'up', maxMessages: 5, showAvatar: true, showBadges: true, chatWidth: 630, lineWidth: 'theme', roleStripe: 'theme', ...settings });
+      globalThis.__apply({ overlayTheme: theme, anchor: 'bottom-left', flow: 'up', maxMessages: 5, showAvatar: true, showBadges: true, chatWidth: 630, lineWidth: 'theme', ...settings });
     }, wanted);
     await look.waitForTimeout(60);
     for (let i = 1; i <= 5; i++) await look.evaluate((m) => globalThis.__chat(m), { ...message(i), message: i % 2 ? 'gg' : message(i).message, fragments: [{ type: 'text', text: i % 2 ? 'gg' : message(i).message }], isModerator: true });
@@ -395,6 +405,7 @@ const sheetCells = [];
           width: line.offsetWidth,
           left: parseFloat(style.borderLeftWidth),
           leftColor: style.borderLeftColor,
+          rightColor: style.borderRightColor,
           alpha: alphas.length ? Math.min(...alphas) : 0,
         };
       }),
@@ -405,8 +416,8 @@ const sheetCells = [];
     if (wanted.equal && widths.some((w) => Math.abs(w - wanted.width) > 1)) fail(`${wanted.name}: lines are not ${wanted.width}px each: ${widths.join(',')}`);
     if (!wanted.equal && new Set(widths).size === 1) fail(`${wanted.name}: lines do not fit their text: ${widths.join(',')}`);
     for (const r of rows) {
-      const striped = r.left >= 5 && r.leftColor === 'rgb(0, 173, 3)';
-      if (striped !== wanted.stripe) { fail(`${wanted.name}: role stripe is ${r.left}px ${r.leftColor}, wanted ${wanted.stripe ? 'on' : 'off'}`); break; }
+      if (r.leftColor !== r.rightColor) { fail(`${wanted.name}: uneven left edge ${r.left}px ${r.leftColor}`); break; }
+      if (wanted.theme === 'classic' && r.left !== 0) { fail(`${wanted.name}: classic draws a ${r.left}px border`); break; }
     }
     if (rows.some((r) => r.alpha < 0.92)) fail(`${wanted.name}: panel is see-through (${Math.min(...rows.map((r) => r.alpha))})`);
     const file = join(shots, `look_${lookCells.length}.png`);

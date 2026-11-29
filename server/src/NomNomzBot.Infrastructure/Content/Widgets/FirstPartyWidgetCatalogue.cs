@@ -374,7 +374,6 @@ public static class FirstPartyWidgetCatalogue
                 ["flow"] = "up",
                 ["chatWidth"] = 630,
                 ["lineWidth"] = "theme",
-                ["roleStripe"] = "theme",
                 ["showAvatar"] = true,
                 ["showBadges"] = true,
                 ["showRoleBadge"] = false,

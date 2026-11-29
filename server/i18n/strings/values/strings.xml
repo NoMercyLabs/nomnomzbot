@@ -5291,11 +5291,6 @@
     <string name="widget_chat_box_lineWidth_option_theme">Follow the theme</string>
     <string name="widget_chat_box_lineWidth_option_equal">All lines equally wide</string>
     <string name="widget_chat_box_lineWidth_option_fit">Fit each line to its text</string>
-    <string name="widget_chat_box_roleStripe_label">Role stripe</string>
-    <string name="widget_chat_box_roleStripe_help">A colored left edge for the streamer, mods, VIPs and subscribers.</string>
-    <string name="widget_chat_box_roleStripe_option_theme">Follow the theme</string>
-    <string name="widget_chat_box_roleStripe_option_on">On</string>
-    <string name="widget_chat_box_roleStripe_option_off">Off</string>
     <string name="widget_chat_box_showAvatar_label">Show profile picture</string>
     <string name="widget_chat_box_showBadges_label">Show badges</string>
     <string name="widget_chat_box_showRoleBadge_label">Show role badge</string>

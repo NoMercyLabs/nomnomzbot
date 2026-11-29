@@ -36,7 +36,6 @@ interface ChatBoxConfig {
   overlayTheme: string   // the shared overlay theme; 'theme' look choices below follow it
   chatWidth: number      // px at 1080p; the widest a line gets, never wider than the browser source
   lineWidth: string      // 'theme' | 'equal' (every line is chatWidth) | 'fit' (as wide as its text)
-  roleStripe: string     // 'theme' | 'on' | 'off': a left edge in the chatter's role color
 }
 
 const cfg = reactive<ChatBoxConfig>({
@@ -60,7 +59,6 @@ const cfg = reactive<ChatBoxConfig>({
   overlayTheme: 'sticker',
   chatWidth: 630,
   lineWidth: 'theme',
-  roleStripe: 'theme',
 })
 
 // A hex (#RGB or #RRGGBB) + opacity → an rgba() string, so the streamer can set any line background.
@@ -109,11 +107,37 @@ function headColors(l: ChatLine): string[] {
   return l.color ? [l.color] : []
 }
 
-// The name is plain text in the chatter's colour: a resolved 7TV paint's first colour wins while showSevenTvPaints
-// is on, then the Twitch name colour. It is never drawn on a coloured bar. The colour is mixed 70/30 toward the
-// theme's text colour so a dark chat colour still reads on a dark panel and a pale one on a light panel. No colour
-// at all leaves the name in the theme's name colour.
+// Sticker, Ink and Print put the chatter's colour on the name tag: a resolved 7TV paint exactly as 7TV defines it,
+// else the Twitch name colour. The name and pronouns on it are black or white by contrast. An image-only paint has no
+// known colours, so it keeps its picture and takes white text with a shadow. No colour leaves the theme's own tag.
+function headStyle(l: ChatLine): Record<string, string> {
+  if (cfg.overlayTheme === 'classic') return {}
+  const painted: boolean = cfg.showSevenTvPaints && !!l.paint
+  const image: string = painted && l.paint?.backgroundImage ? l.paint.backgroundImage : ''
+  const colors: string[] = headColors(l)
+  if (!colors.length && !image) return {}
+
+  const style: Record<string, string> = {}
+  if (image) {
+    style['background-image'] = image
+    // Only a raster picture is fitted to the tag; a gradient takes no size or position of ours.
+    if (image.startsWith('url(')) {
+      style['background-size'] = 'cover'
+      style['background-position'] = 'center'
+    }
+  }
+  if ((!image || image.startsWith('url(')) && colors.length) style['background-color'] = colors[0] ?? ''
+  const text: string = colors.length ? readableTextColor(colors) : '#ffffff'
+  style.color = text
+  style['-webkit-text-fill-color'] = text
+  if (!colors.length) style['text-shadow'] = '0 1px 3px rgba(0, 0, 0, 0.9)'
+  return style
+}
+
+// Classic is the first chat box: no tag fill, the name itself wears the colour. It is mixed 70/30 toward the theme's
+// text colour so a dark chat colour still reads on the panel.
 function nameStyle(l: ChatLine): Record<string, string> {
+  if (cfg.overlayTheme !== 'classic') return {}
   const first = headColors(l)[0]
   if (!first) return {}
   return { color: `color-mix(in srgb, ${first} 70%, var(--nnz-text))` }
@@ -124,10 +148,9 @@ const rootStyle = computed<Record<string, string>>(() => {
   style['--chat-width'] = cfg.chatWidth + 'px'
   return style
 })
-// The classic theme is the first chat box: lines of one width with a role stripe. Both are choices in every theme.
+// The classic theme is the first chat box: lines of one width. That is a choice in every theme.
 const isClassic = computed<boolean>(() => cfg.overlayTheme === 'classic')
 const equalLines = computed<boolean>(() => cfg.lineWidth === 'equal' || (cfg.lineWidth === 'theme' && isClassic.value))
-const roleStriped = computed<boolean>(() => cfg.roleStripe === 'on' || (cfg.roleStripe === 'theme' && isClassic.value))
 
 // An explicit background hex overrides the theme's line surface (inline styles beat the theme class). The chosen
 // color is also what the text must read on, so the text and muted tokens are re-set to black or white by contrast.
@@ -583,7 +606,6 @@ onMounted(() => {
     if (typeof s.overlayTheme === 'string' && s.overlayTheme) cfg.overlayTheme = s.overlayTheme
     if (isFinite(Number(s.chatWidth)) && Number(s.chatWidth) > 0) cfg.chatWidth = Math.max(360, Number(s.chatWidth))
     if (s.lineWidth === 'theme' || s.lineWidth === 'equal' || s.lineWidth === 'fit') cfg.lineWidth = s.lineWidth
-    if (s.roleStripe === 'theme' || s.roleStripe === 'on' || s.roleStripe === 'off') cfg.roleStripe = s.roleStripe
   })
   NomNomz.on('ChatMessage', onChat)
   NomNomz.on('ChatMessageEnriched', onEnriched)
@@ -605,7 +627,7 @@ onUnmounted(() => {
 
 <template>
   <!-- The look comes from /overlay/theme.css (.nnz-* parts, --nnz-* tokens); this file only places the lines. -->
-  <TransitionGroup tag="div" name="nnz" ref="list" class="nnz-widget nnz-placed nnz-chatbox" :data-anchor="cfg.anchor" :data-flow="cfg.flow" :data-look="isClassic ? 'classic' : undefined" :data-equal="equalLines ? 'true' : undefined" :data-stripe="roleStriped ? 'true' : undefined" :style="rootStyle">
+  <TransitionGroup tag="div" name="nnz" ref="list" class="nnz-widget nnz-placed nnz-chatbox" :data-anchor="cfg.anchor" :data-flow="cfg.flow" :data-look="cfg.overlayTheme" :data-equal="equalLines ? 'true' : undefined" :style="rootStyle">
     <div
       v-for="(l, index) in shown"
       :key="l.id"
@@ -625,11 +647,13 @@ onUnmounted(() => {
       <span class="head">
         <span v-if="cfg.showTimestamps && l.time" class="time">{{ l.time }}</span>
         <span v-if="l.provider !== 'twitch'" class="platform" :class="'platform-' + l.provider">{{ PROVIDER_LABEL[l.provider] || l.provider }}</span>
-        <img v-if="cfg.showAvatar && l.avatarUrl" class="avatar" :src="sized(l.avatarUrl, cfg.fontSize * 1.25)" alt="">
+        <img v-if="cfg.showAvatar && l.avatarUrl" class="avatar" :src="sized(l.avatarUrl, cfg.fontSize * 1.9)" alt="">
         <img v-for="(b, i) in l.badgeUrls" :key="i" class="badge" :src="badgeSrc(b)" alt="" decoding="sync">
         <span v-if="cfg.showRoleBadge && l.role" class="role-badge" :class="'role-badge-' + l.role">{{ l.role }}</span>
-        <span class="name" :style="nameStyle(l)">{{ l.name }}</span>
-        <span v-if="l.pronouns" class="pron">({{ l.pronouns }})</span>
+        <span class="tag" :style="headStyle(l)">
+          <span class="name" :style="nameStyle(l)">{{ l.name }}</span>
+          <span v-if="l.pronouns" class="pron">{{ l.pronouns }}</span>
+        </span>
         <span v-if="l.isCheer && l.bitsAmount > 0" class="line-cheer-bits">{{ l.bitsAmount }} bits</span>
       </span>
       <span class="body">
@@ -739,6 +763,9 @@ onUnmounted(() => {
   margin-left: auto;
   justify-content: flex-end;
 }
+.nnz-chatbox[data-anchor$='right'] .tag {
+  justify-content: flex-end;
+}
 /* A list in the middle centres its name rows and its text. */
 .nnz-chatbox[data-anchor='top'] .line,
 .nnz-chatbox[data-anchor='center'] .line,
@@ -752,13 +779,18 @@ onUnmounted(() => {
   margin-right: auto;
   justify-content: center;
 }
+.nnz-chatbox[data-anchor='top'] .tag,
+.nnz-chatbox[data-anchor='center'] .tag,
+.nnz-chatbox[data-anchor='bottom'] .tag {
+  justify-content: center;
+}
 .line {
   box-sizing: border-box;
   flex: none;
   width: fit-content;
   max-width: min(var(--chat-width), 100%);
-  padding: 10px 16px;
-  border-radius: var(--nnz-radius-inner);
+  padding: 12px 18px;
+  border-radius: var(--nnz-radius);
   word-break: break-word;
   opacity: 1;
   transition: opacity 0.6s ease;
@@ -770,31 +802,65 @@ onUnmounted(() => {
 .nnz-chatbox[data-look='classic'] {
   gap: 12px;
 }
+/* Classic is the plain dark panel of the first chat box, with no border. */
 .nnz-chatbox[data-look='classic'] .line {
-  padding: 12px 18px;
+  border: none;
   border-radius: 15px;
 }
-.nnz-chatbox[data-stripe] .line.role-broadcaster {
-  border-left: 5px solid #e91916; /* theme-exempt: Twitch's broadcaster role color */
-}
-.nnz-chatbox[data-stripe] .line.role-moderator {
-  border-left: 5px solid #00ad03; /* theme-exempt: Twitch's moderator role color */
-}
-.nnz-chatbox[data-stripe] .line.role-vip {
-  border-left: 5px solid #e005b9; /* theme-exempt: Twitch's VIP role color */
-}
-.nnz-chatbox[data-stripe] .line.role-subscriber {
-  border-left: 5px solid #9146ff; /* theme-exempt: Twitch's subscriber role color */
+.nnz-chatbox[data-look='classic'] .avatar {
+  width: 1.25em;
+  height: 1.25em;
+  border-radius: 50%;
 }
 /* The card part (.nnz-card from the theme) draws the surface, outline, shadow and print's halftone. The theme zooms a
    card; the chat box never zooms, so the line cancels it and its text stays the size of the setting. */
 .line.nnz-card {
   zoom: 1;
 }
+/* So the line draws the theme's outline and shadow at the weight the zoomed widgets show them. The shadows stay
+   inside the list's 14px clip padding. */
+.nnz-chatbox[data-look='sticker'] .line {
+  border-width: 5px;
+  box-shadow: 7px 7px 0 var(--nnz-accent), 7px 7px 0 5px var(--nnz-line); /* theme-exempt: the theme's shadow at the weight a zoomed card shows */
+}
+.nnz-chatbox[data-look='print'] .line {
+  border-width: 4px;
+  box-shadow: 8px 8px 0 var(--nnz-line); /* theme-exempt: the theme's shadow at the weight a zoomed card shows */
+}
+.nnz-chatbox[data-look='ink'] .line {
+  box-shadow: 0 0 0 4px var(--nnz-line), var(--nnz-shadow); /* theme-exempt: the theme's ring at the weight a zoomed card shows */
+}
+/* The name tag takes the theme's finish. */
+.nnz-chatbox[data-look='sticker'] .tag {
+  border: 3px solid var(--nnz-line);
+}
+.nnz-chatbox[data-look='print'] .tag {
+  border: 3px solid var(--nnz-line);
+  box-shadow: 3px 3px 0 var(--nnz-line); /* theme-exempt: the poster's hard shadow, smaller on the name tag */
+}
+.nnz-chatbox[data-look='ink'] .tag {
+  border-radius: var(--nnz-radius-pill);
+}
+.nnz-chatbox[data-look='sticker'] .avatar,
+.nnz-chatbox[data-look='print'] .avatar {
+  border: 3px solid var(--nnz-line);
+}
+.nnz-chatbox[data-look='ink'] .avatar {
+  border-radius: 50%;
+}
+/* Ink's one lime dot. */
+.nnz-chatbox[data-look='ink'] .head::before {
+  content: '';
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: var(--nnz-accent);
+}
 .line.faded {
   opacity: 0;
 }
-/* The role badge and the bits chip mark a line; the role stripe above is the one uneven border.
+/* The role badge and the bits chip mark a line.
    The look a channel gave a bot overlay line: a soft wash in its highlight token (--hl), and a larger size. */
 .line[data-highlight] {
   box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--hl) 12%, transparent); /* theme-exempt: a wash in the channel's own highlight color */
@@ -938,13 +1004,45 @@ onUnmounted(() => {
   width: fit-content;
   max-width: 100%;
   align-items: center;
-  gap: 4px;
-  margin-bottom: 2px;
+  gap: 8px;
+  margin-bottom: 6px;
 }
+/* The name and pronouns are one unit. In every theme but classic it is a filled name tag, the lead of the line; the
+   theme gives it its outline and shadow. Without a chatter color it takes the theme's chip colors. */
+.tag {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.nnz-chatbox:not([data-look='classic']) .tag {
+  box-sizing: border-box;
+  padding: 1px 12px;
+  border-radius: var(--nnz-radius-inner);
+  background-color: var(--nnz-chip-bg);
+  color: var(--nnz-chip-text);
+}
+.nnz-chatbox:not([data-look='classic']) .tag .name {
+  font-weight: 800;
+  color: inherit;
+}
+.nnz-chatbox:not([data-look='classic']) .tag .pron {
+  color: inherit;
+}
+.nnz-chatbox[data-look='classic'] .name {
+  font-weight: 800;
+}
+.nnz-chatbox[data-look='classic'] .pron {
+  font-weight: 700;
+}
+/* The avatar is the line's picture: clearly larger than a badge, shaped like every other theme avatar. */
 .avatar {
-  width: 1.25em;
-  height: 1.25em;
-  border-radius: 50%;
+  width: 1.9em;
+  height: 1.9em;
+  box-sizing: border-box;
+  border-radius: var(--nnz-radius-inner);
   object-fit: cover;
   flex: none;
 }
