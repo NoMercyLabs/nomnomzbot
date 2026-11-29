@@ -181,7 +181,9 @@ public sealed class ActionDefinitionSeeder : ISeeder
         MFloor("commands:builtin:read", Mod, Vip);
         M("commands:builtin:write", Mod);
         MFloor("pipelines:read", Mod, Vip);
-        M("pipelines:write", Mod);
+        // Pipelines, code scripts and overlays run as the streamer, so editing them starts at Editor. A
+        // broadcaster may open each to moderators, or grant it to one named user.
+        MFloor("pipelines:write", Editor, Mod);
         MFloor("pipelines:validate", Mod, Vip);
         MFloor("eventresponses:read", Mod, Vip);
         M("eventresponses:write", Mod);
@@ -212,12 +214,9 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("roles:read", Mod);
         M("roles:manage", Broadcaster, DangerTier.Critical, grant: false);
         s.Add(new("permit:issue", Broadcaster, Editor, DangerTier.Low, true, AuthPlane.Management));
-        // Bot-internal tooling (sandboxed Jint execution, not a Twitch-native or credential action): the
-        // owner reported feeling over-restricted authoring code scripts as a moderator on channels he does
-        // not own. Opened to the Moderator default like commands/pipelines/music; stays Critical tier and
-        // grantable to a named user (roles-permissions §0.3), directly or through the Bot manager bundle, and
-        // the broadcaster may still raise the requirement via a ChannelActionOverride.
-        M("code:script:author", Mod, DangerTier.Critical);
+        // Same rule as pipelines:write. Stays Critical tier and grantable to a named user (roles-permissions
+        // §0.3), directly or through the Bot manager bundle.
+        MFloor("code:script:author", Editor, Mod, DangerTier.Critical);
         // Bot manager bundle key (§0.3): expands to BotManagerBundle.Members, granted to one named user.
         M(BotManagerBundle.Key, Broadcaster, DangerTier.Critical);
 
@@ -396,11 +395,11 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("egress:allowlist:read", Mod);
         M("egress:allowlist:write", Editor);
         MFloor("widget:read", Mod, Vip);
-        M("widget:write", Mod);
-        M("widget:compile", Mod);
+        MFloor("widget:write", Editor, Mod);
+        MFloor("widget:compile", Editor, Mod);
         MFloor("widget:version:read", Mod, Vip);
-        M("widget:rollback", Mod);
-        M("widget:install", Mod);
+        MFloor("widget:rollback", Editor, Mod);
+        MFloor("widget:install", Editor, Mod);
         M("integration:read", Mod);
         M("integration:write", Editor);
         M("community:read", Mod);

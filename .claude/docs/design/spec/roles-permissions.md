@@ -36,7 +36,7 @@ A Critical- or ToS-tier capability is delegated by **granting it to a specific u
 - Bundles: `bundles:read`, `bundles:export`, `bundles:import` (not `bundles:publish`).
 - Voice and music authoring: `tts:config:*`, `tts:voice:*`, `music:config:*`, `music:library:write`.
 
-The bundle **never** includes: any moderation key (`moderation:*`, ban, timeout, delete, automod, `spam:*`, `trust:*`), any channel-editor power (channel settings, `obs:*`, `live-ops:*`, `integration:*`, `webhooks:*`, `automation:tokens:*`), role and permit management (`roles:*`, `permit:issue`), credentials and billing. Extending the bundle is a seed-catalogue change to `BotManagerBundle`, never a per-channel edit. A Moderator keeps the authoring defaults in the seed catalogue; the bundle exists so a user who is **not** a Moderator can hold them without a moderation badge.
+The bundle **never** includes: any moderation key (`moderation:*`, ban, timeout, delete, automod, `spam:*`, `trust:*`), any channel-editor power (channel settings, `obs:*`, `live-ops:*`, `integration:*`, `webhooks:*`, `automation:tokens:*`), role and permit management (`roles:*`, `permit:issue`), credentials and billing. Extending the bundle is a seed-catalogue change to `BotManagerBundle`, never a per-channel edit. Scripts, pipelines and overlays run as the streamer (decided 2026-11-29): editing them defaults to Editor, and the broadcaster may lower each key to Moderator. Whoever holds the edit key may use every action; no per-action check runs when the work is saved or when it runs. A Moderator keeps the other authoring defaults in the seed catalogue; the bundle exists so a user who is **not** a Moderator can hold them without a moderation badge.
 
 #### Surface access matrix
 `Read` and `Write` name the lowest role that passes by default (role names only, never numbers). `Grant override` names what else passes: **Bot manager** = holder of `bot:manager:author`; **named grant** = a Broadcaster-issued `PermitGrant` for that exact key.
@@ -46,9 +46,9 @@ The bundle **never** includes: any moderation key (`moderation:*`, ban, timeout,
 | OBS scenes and sources (listing) | Moderator (`obs:scene:read`) | Editor (`obs:control`) | Write: the Broadcaster may lower it to Moderator, or name one user for `obs:control`; Bot manager does not apply |
 | OBS settings and credentials | Broadcaster (`obs:config:read`) | Broadcaster (`obs:config:write`) | None (not grantable for write) |
 | OBS start and stop of the broadcast | Moderator (`obs:scene:read`) | Broadcaster (`obs:control:broadcast`) | Named grant for `obs:control:broadcast` |
-| Scripts and code editor | Moderator (`sdk:read`) | Moderator (`code:script:author`) | Bot manager, or named grant |
-| Overlays and widgets | Moderator (`widget:read`) | Moderator (`widget:write`, `widget:install`) | Bot manager, or named grant |
-| Pipelines | Moderator (`pipelines:read`) | Moderator (`pipelines:write`) | Bot manager, or named grant |
+| Scripts and code editor | Moderator (`sdk:read`) | Editor (`code:script:author`) | Lower to Moderator, Bot manager, or named grant |
+| Overlays and widgets | Moderator (`widget:read`) | Editor (`widget:write`, `widget:compile`, `widget:rollback`, `widget:install`) | Lower to Moderator, Bot manager, or named grant |
+| Pipelines | Moderator (`pipelines:read`) | Editor (`pipelines:write`) | Lower to Moderator, Bot manager, or named grant |
 | Commands (custom and built-in) | Moderator (`commands:read`) | Moderator (`commands:write`, `commands:builtin:write`) | Bot manager, or named grant |
 | Event responses | Moderator (`eventresponses:read`) | Moderator (`eventresponses:write`) | Bot manager, or named grant |
 | Triggers (chat and voice) | Moderator (`chattriggers:read`, `voicetriggers:read`) | Moderator (`chattriggers:write`, `voicetriggers:write`) | Bot manager, or named grant |
@@ -530,7 +530,7 @@ These are the `[GLOBAL, seed]` rows the seeders (`ActionDefinitionSeeder`, `IamC
 | commands:builtin:read | **Default Moderator(10), Floor Vip(4)** | Low | true |
 | commands:builtin:write | Moderator(10) | Low | true |
 | pipelines:read | **Default Moderator(10), Floor Vip(4)** | Low | true |
-| pipelines:write | Moderator(10) | Low | true |
+| pipelines:write | **Default Editor(30), Floor Moderator(10)** | Low | true |
 | pipelines:validate | **Default Moderator(10), Floor Vip(4)** | Low | true |
 | eventresponses:read | **Default Moderator(10), Floor Vip(4)** | Low | true |
 | eventresponses:write | Moderator(10) | Low | true |
@@ -550,7 +550,7 @@ These are the `[GLOBAL, seed]` rows the seeders (`ActionDefinitionSeeder`, `IamC
 | roles:read | Moderator(10) | Low | true |
 | roles:manage | Broadcaster(40) | Critical | false |
 | permit:issue | **Default Broadcaster(40), Floor Editor(30)** | Low | true |
-| code:script:author | Moderator(10) | Critical | true |
+| code:script:author | **Default Editor(30), Floor Moderator(10)** | Critical | true |
 | bot:manager:author | Broadcaster(40) | Critical | true |
 | discord:connection:read | Moderator(10) | Low | false |
 | discord:connection:write | Broadcaster(40) | Low | false |
@@ -669,11 +669,11 @@ These are the `[GLOBAL, seed]` rows the seeders (`ActionDefinitionSeeder`, `IamC
 | webhooks:outbound:read | Moderator(10) | Low | true |
 | webhooks:outbound:write | Editor(30) | Low | true |
 | widget:read | **Default Moderator(10), Floor Vip(4)** | Low | true |
-| widget:write | Moderator(10) | Low | true |
-| widget:compile | Moderator(10) | Low | true |
+| widget:write | **Default Editor(30), Floor Moderator(10)** | Low | true |
+| widget:compile | **Default Editor(30), Floor Moderator(10)** | Low | true |
 | widget:version:read | **Default Moderator(10), Floor Vip(4)** | Low | true |
-| widget:rollback | Moderator(10) | Low | true |
-| widget:install | Moderator(10) | Low | true |
+| widget:rollback | **Default Editor(30), Floor Moderator(10)** | Low | true |
+| widget:install | **Default Editor(30), Floor Moderator(10)** | Low | true |
 | integration:read | Moderator(10) | Low | true |
 | integration:write | Editor(30) | Low | true |
 | community:read | Moderator(10) | Low | true |

@@ -67,7 +67,6 @@ public sealed class ModeratorPermissionsScenarioTests
     [Theory]
     [InlineData("commands:write")]
     [InlineData("music:remote:control")]
-    [InlineData("code:script:author")]
     public async Task Moderator_can_use_bot_internal_tooling_on_a_channel_they_do_not_own(
         string key
     )
@@ -79,6 +78,38 @@ public sealed class ModeratorPermissionsScenarioTests
         allowed
             .Value.Should()
             .BeTrue($"'{key}' is bot-internal tooling, opened to Moderator by default");
+    }
+
+    // Scripts, pipelines and overlays run as the streamer, so a new channel starts them at Editor.
+    // The broadcaster may open each one to moderators again, and then a moderator does the whole job.
+    [Theory]
+    [InlineData("code:script:author")]
+    [InlineData("pipelines:write")]
+    [InlineData("widget:write")]
+    [InlineData("widget:compile")]
+    [InlineData("widget:rollback")]
+    [InlineData("widget:install")]
+    public async Task Editing_automation_needs_editor_until_the_broadcaster_opens_it_to_moderators(
+        string key
+    )
+    {
+        (ActionAuthorizationService sut, _) = await BuildSeededAsync();
+        (await sut.AuthorizeActionAsync(Moderator, Channel, key))
+            .Value.Should()
+            .BeFalse($"'{key}' starts at Editor");
+        (await sut.GetEffectiveLevelAsync(Channel, key))
+            .Value.Should()
+            .Be(ManagementRole.Editor.ToLevel());
+
+        Result<int> stored = await sut.SetActionOverrideAsync(
+            Channel,
+            key,
+            ManagementRole.Moderator.ToLevel(),
+            Broadcaster
+        );
+
+        stored.IsSuccess.Should().BeTrue(stored.ErrorMessage);
+        (await sut.AuthorizeActionAsync(Moderator, Channel, key)).Value.Should().BeTrue();
     }
 
     [Theory]

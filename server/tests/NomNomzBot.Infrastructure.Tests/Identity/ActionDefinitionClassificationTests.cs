@@ -23,16 +23,18 @@ namespace NomNomzBot.Infrastructure.Tests.Identity;
 /// <list type="number">
 /// <item>Category 1 (Twitch-native) — mirrors Twitch's own role rules; not asserted numerically here
 /// (that is a per-action Twitch-parity fact), but every such key must be accounted for below.</item>
-/// <item>Category 2 (bot-internal tooling: commands, pipelines, event responses, timers, chat triggers,
-/// quotes, pick-lists, music/song-request control, sound clips, code scripts, widgets, custom data
-/// sources, per-viewer data, engagement, media share, giveaways, dashboard/community reads) — MUST
-/// default to Moderator (10) or lower so a moderator is not blocked from the bot tooling that is their
-/// day-to-day job on a channel they do not own.</item>
+/// <item>Category 2 (bot-internal tooling: commands, event responses, timers, chat triggers, quotes,
+/// pick-lists, music/song-request control, sound clips, custom data sources, per-viewer data,
+/// engagement, media share, giveaways, dashboard/community reads) — MUST default to Moderator (10) or
+/// lower so a moderator is not blocked from the bot tooling that is their day-to-day job on a channel
+/// they do not own.</item>
+/// <item>Automation editing (pipelines, code scripts, overlays) — these run as the streamer, so they
+/// default to Editor (30) and the broadcaster may lower each to Moderator (10).</item>
 /// <item>Category 3 (money, identity/credentials, privilege, destructive-irreversible, platform admin) —
 /// MUST default to Broadcaster (40); a moderator must never spend the streamer's money, take over their
 /// accounts, or escalate their own privileges.</item>
 /// </list>
-/// The three key lists below are asserted, together, to be in EXACT bijection with every management-plane
+/// The key lists below are asserted, together, to be in EXACT bijection with every management-plane
 /// key the seeder produces (<see cref="Every_seeded_management_key_is_classified"/>) — a brand-new
 /// <c>[RequireAction]</c> key added to a controller without an entry here fails the catalogue-count guard
 /// in <see cref="ActionDefinitionSeederTests"/> first, and once seeded, fails THIS test's bijection check,
@@ -48,7 +50,6 @@ public sealed class ActionDefinitionClassificationTests
         "commands:builtin:read",
         "commands:builtin:write",
         "pipelines:read",
-        "pipelines:write",
         "pipelines:validate",
         "eventresponses:read",
         "eventresponses:write",
@@ -60,7 +61,6 @@ public sealed class ActionDefinitionClassificationTests
         "chatpolls:write",
         "timers:read",
         "timers:write",
-        "code:script:author",
         "quotes:read",
         "quotes:write",
         "quotes:delete",
@@ -70,11 +70,7 @@ public sealed class ActionDefinitionClassificationTests
         "sounds:read",
         "sounds:write",
         "widget:read",
-        "widget:write",
-        "widget:compile",
         "widget:version:read",
-        "widget:rollback",
-        "widget:install",
         "tts:config:read",
         "tts:config:write",
         "tts:voice:read",
@@ -174,6 +170,17 @@ public sealed class ActionDefinitionClassificationTests
         "economy:leaderboards:config:delete",
         "economy:jars:update",
         "economy:jars:delete",
+    ];
+
+    // ── Automation editing — runs as the streamer. Editor by default, can be lowered to Moderator. ──
+    private static readonly string[] AutomationEditingKeys =
+    [
+        "pipelines:write",
+        "code:script:author",
+        "widget:write",
+        "widget:compile",
+        "widget:rollback",
+        "widget:install",
     ];
 
     // ── Category 3 — restricted regardless of convenience. Every key here MUST default to Broadcaster(40). ──
@@ -329,6 +336,7 @@ public sealed class ActionDefinitionClassificationTests
         HashSet<string> classified = new(StringComparer.Ordinal);
         classified.UnionWith(Category2Keys);
         classified.UnionWith(Category3Keys);
+        classified.UnionWith(AutomationEditingKeys);
         classified.UnionWith(OtherKeys);
 
         // A management key with no entry in ANY of the three lists — e.g. a newly added [RequireAction]
@@ -368,6 +376,22 @@ public sealed class ActionDefinitionClassificationTests
                     + "never available to a moderator by default"
             );
     }
+
+    [Theory]
+    [MemberData(nameof(AutomationEditingKeyData))]
+    public async Task Automation_editing_defaults_to_editor_and_may_be_lowered_to_moderator(
+        string key
+    )
+    {
+        AuthDbContext db = await SeededAsync();
+        ActionDefinition row = await db.ActionDefinitions.SingleAsync(a => a.ActionKey == key);
+
+        row.DefaultLevel.Should().Be(30);
+        row.FloorLevel.Should().Be(10);
+    }
+
+    public static IEnumerable<object[]> AutomationEditingKeyData() =>
+        AutomationEditingKeys.Select(k => new object[] { k });
 
     public static IEnumerable<object[]> Category2KeyData() =>
         Category2Keys.Select(k => new object[] { k });
