@@ -51,4 +51,13 @@ public interface IOwnerActionService
         OwnerActionRequest request,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// The action permission check of <see cref="RunAsync"/> on its own, for a host call that does an action's
+    /// work without running the action. Fails with <c>FORBIDDEN</c>.
+    /// </summary>
+    Task<Result> CheckPermissionAsync(
+        OwnerActionRequest request,
+        CancellationToken cancellationToken = default
+    );
 }

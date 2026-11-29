@@ -118,6 +118,9 @@ public sealed class ScriptHostBridgeTests
     )
     {
         IApplicationDbContext bridgeDb = db ?? AuthTestBuilder.NewContext();
+        // The permission rule itself is proven in ScriptHostBridgeActionInvokeTests against the real guard.
+        IOwnerActionService ownerActions = Substitute.For<IOwnerActionService>();
+        ownerActions.CheckPermissionAsync(default!, default).ReturnsForAnyArgs(Result.Success());
         return new(
             channel,
             Viewer.ToString(),
@@ -136,7 +139,7 @@ public sealed class ScriptHostBridgeTests
             scheduler ?? Substitute.For<IScheduledPipelineService>(),
             bridgeDb,
             paintResolver ?? Substitute.For<ISevenTvUserPaintResolver>(),
-            Substitute.For<IOwnerActionService>(),
+            ownerActions,
             twitchUsers ?? Substitute.For<ITwitchUsersApi>(),
             new MentionTargetResolver(bridgeDb),
             streamStats ?? Substitute.For<IStreamStatsService>(),

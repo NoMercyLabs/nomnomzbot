@@ -1174,6 +1174,28 @@ public sealed partial class ScriptHostBridge(
 
         string? dedupeKey = args.Count > 3 && !string.IsNullOrWhiteSpace(args[3]) ? args[3] : null;
 
+        // Scheduling a pipeline needs the permissions of the actions inside it, as actions.invoke does.
+        Result permitted = ownerActions
+            .CheckPermissionAsync(
+                new(
+                    broadcasterId,
+                    "schedule_pipeline",
+                    new Dictionary<string, System.Text.Json.JsonElement>
+                    {
+                        ["pipeline"] = System.Text.Json.JsonSerializer.SerializeToElement(args[0]),
+                    },
+                    null,
+                    "script",
+                    string.Empty,
+                    AuthorUserId: authorUserId
+                ),
+                ct
+            )
+            .GetAwaiter()
+            .GetResult();
+        if (permitted.IsFailure)
+            return Fail(permitted);
+
         Result<ScheduledPipelineTaskDto> scheduled = scheduledPipelines
             .ScheduleByNameAsync(
                 broadcasterId,

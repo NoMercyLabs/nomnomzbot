@@ -261,6 +261,9 @@ public sealed class LuckyFeatherBundleTests
             )
             .Returns(Result.Success());
 
+        IOwnerActionService ownerActions = Substitute.For<IOwnerActionService>();
+        ownerActions.CheckPermissionAsync(default!, default).ReturnsForAnyArgs(Result.Success());
+
         ScriptHostBridgeFactory bridgeFactory = new(
             Substitute.For<IChatProvider>(),
             Substitute.For<ICurrencyAccountService>(),
@@ -276,7 +279,7 @@ public sealed class LuckyFeatherBundleTests
             h.Scheduler,
             h.Db,
             paint ?? Substitute.For<ISevenTvUserPaintResolver>(),
-            Substitute.For<IOwnerActionService>(),
+            ownerActions,
             Substitute.For<ITwitchUsersApi>(),
             TestMentionTargets.LoginsOnly(),
             Substitute.For<NomNomzBot.Application.Dashboard.Services.IStreamStatsService>()

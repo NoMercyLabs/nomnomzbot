@@ -16,6 +16,7 @@ using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Chat.Services;
+using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
@@ -119,7 +120,10 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
         }
     }
 
-    private ScriptHostBridge Build(Guid? authorUserId = null) =>
+    private ScriptHostBridge Build(
+        Guid? authorUserId = null,
+        IScheduledPipelineService? scheduler = null
+    ) =>
         new(
             Channel,
             Guid.CreateVersion7().ToString(),
@@ -135,7 +139,7 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
             Substitute.For<IRewardService>(),
             Substitute.For<IViewerAnalyticsService>(),
             Substitute.For<ITtsConfigService>(),
-            Substitute.For<IScheduledPipelineService>(),
+            scheduler ?? Substitute.For<IScheduledPipelineService>(),
             _db,
             Substitute.For<ISevenTvUserPaintResolver>(),
             new OwnerActionService(
@@ -336,6 +340,87 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
         result["success"]!.Value<bool>().Should().BeFalse();
         _action.Runs.Should().Be(0);
         LastErrorCode(bridge).Should().Be("refused");
+    }
+
+    [Theory]
+    [InlineData(ManagementRole.Broadcaster, null, 0)]
+    [InlineData(ManagementRole.Moderator, null, 1)]
+    [InlineData(ManagementRole.Moderator, false, 0)]
+    [InlineData(ManagementRole.Moderator, true, 1)]
+    public void A_script_schedules_a_pipeline_only_when_it_may_run_the_actions_inside(
+        ManagementRole requiredRole,
+        bool? authorMay,
+        int expectedSchedules
+    )
+    {
+        Guid? author = authorMay is null
+            ? null
+            : Guid.Parse("0192c000-0000-7000-8000-0000000000a4");
+        Guid pipelineId = Guid.CreateVersion7();
+        _db.Pipelines.Add(
+            new()
+            {
+                Id = pipelineId,
+                BroadcasterId = Channel,
+                Name = "Go Live",
+            }
+        );
+        _db.PipelineSteps.Add(
+            new()
+            {
+                Id = Guid.CreateVersion7(),
+                PipelineId = pipelineId,
+                BroadcasterId = Channel,
+                ActionType = "obs_streaming",
+                ConfigJson = """{"action":"start"}""",
+            }
+        );
+        _db.SaveChanges();
+        _authorization
+            .GetEffectiveLevelAsync(Channel, "obs:control:broadcast", Arg.Any<CancellationToken>())
+            .Returns(Result.Success(requiredRole.ToLevel()));
+        if (author is { } authorId)
+            _authorization
+                .AuthorizeActionAsync(
+                    authorId,
+                    Channel,
+                    "obs:control:broadcast",
+                    Arg.Any<CancellationToken>()
+                )
+                .Returns(Result.Success(authorMay == true));
+        IScheduledPipelineService scheduler = Substitute.For<IScheduledPipelineService>();
+        scheduler
+            .ScheduleByNameAsync(
+                default,
+                default!,
+                default,
+                default!,
+                default!,
+                default!,
+                default,
+                default
+            )
+            .ReturnsForAnyArgs(
+                Result.Success(
+                    new ScheduledPipelineTaskDto(
+                        Guid.CreateVersion7(),
+                        pipelineId,
+                        "Go Live",
+                        DateTime.UnixEpoch,
+                        "pending",
+                        null,
+                        string.Empty,
+                        DateTime.UnixEpoch
+                    )
+                )
+            );
+        ScriptHostBridge bridge = Build(author, scheduler);
+
+        Call(bridge, "schedule.pipeline", " go live ", "60");
+
+        scheduler.ReceivedCalls().Should().HaveCount(expectedSchedules);
+        if (expectedSchedules == 0)
+            LastErrorCode(bridge).Should().Be("refused");
     }
 
     [Fact]

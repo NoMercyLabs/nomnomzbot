@@ -85,38 +85,18 @@ public sealed class OwnerActionService(
                 "FORBIDDEN"
             );
 
-        if (!request.CheckedWhenBound)
-        {
-            Result permitted = await permissions.CheckActionAsync(
-                request.BroadcasterId,
-                request.ActingUserId,
-                action.ActionType,
-                request.Parameters,
-                cancellationToken
+        Result permitted = await CheckPermissionAsync(
+            request with
+            {
+                ActionType = action.ActionType,
+            },
+            cancellationToken
+        );
+        if (permitted.IsFailure)
+            return Result.Failure<WidgetActionOutcome>(
+                permitted.ErrorMessage!,
+                permitted.ErrorCode!
             );
-            if (permitted.IsFailure)
-                return Result.Failure<WidgetActionOutcome>(
-                    permitted.ErrorMessage!,
-                    permitted.ErrorCode!
-                );
-        }
-
-        // A second, narrower check: it can only refuse what the check above let through.
-        if (request.AuthorUserId is { } authorUserId)
-        {
-            Result authored = await permissions.CheckActionAsync(
-                request.BroadcasterId,
-                authorUserId,
-                action.ActionType,
-                request.Parameters,
-                cancellationToken
-            );
-            if (authored.IsFailure)
-                return Result.Failure<WidgetActionOutcome>(
-                    authored.ErrorMessage!,
-                    authored.ErrorCode!
-                );
-        }
 
         RateLimitLease lease = await rateLimiter.AcquireAsync(
             request.RateLimitPartition,
@@ -140,6 +120,36 @@ public sealed class OwnerActionService(
             await PublishFailureAsync(action, request, executed, cancellationToken);
 
         return Result.Success(executed.Outcome);
+    }
+
+    public async Task<Result> CheckPermissionAsync(
+        OwnerActionRequest request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (!request.CheckedWhenBound)
+        {
+            Result permitted = await permissions.CheckActionAsync(
+                request.BroadcasterId,
+                request.ActingUserId,
+                request.ActionType,
+                request.Parameters,
+                cancellationToken
+            );
+            if (permitted.IsFailure)
+                return permitted;
+        }
+
+        // A second, narrower check: it can only refuse what the check above let through.
+        return request.AuthorUserId is { } authorUserId
+            ? await permissions.CheckActionAsync(
+                request.BroadcasterId,
+                authorUserId,
+                request.ActionType,
+                request.Parameters,
+                cancellationToken
+            )
+            : Result.Success();
     }
 
     // The outcome the caller sees, plus the machine code of the failure that the outcome contract does not carry.
