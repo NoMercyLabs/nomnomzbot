@@ -55,6 +55,9 @@ public sealed class ModeratorChatCoordinator : IModeratorChatReaders
     private readonly Dictionary<Guid, ModeratorChatReader> _readers = [];
     private readonly Dictionary<string, ModeratorChatReaderStatus> _statuses = [];
 
+    // Each moderator's latest Twitch list, without their own channel.
+    private readonly Dictionary<Guid, HashSet<string>> _moderated = [];
+
     public ModeratorChatCoordinator(
         IViewerEventSubSessions sessions,
         IEventSubNotificationSink pipeline,
@@ -92,6 +95,29 @@ public sealed class ModeratorChatCoordinator : IModeratorChatReaders
             return [.. _statuses.Values];
     }
 
+    public IReadOnlyCollection<Guid> ModeratorsOf(string twitchBroadcasterId)
+    {
+        lock (_state)
+            return
+            [
+                .. _moderated
+                    .Where(list => list.Value.Contains(twitchBroadcasterId))
+                    .Select(list => list.Key),
+            ];
+    }
+
+    private void Remember(Guid userId, IEnumerable<TwitchModeratedChannel> channels)
+    {
+        lock (_state)
+            _moderated[userId] = [.. channels.Select(c => c.BroadcasterId)];
+    }
+
+    private void Forget(Guid userId)
+    {
+        lock (_state)
+            _moderated.Remove(userId);
+    }
+
     public async Task SyncUserAsync(Guid userId, CancellationToken ct = default)
     {
         await _sync.WaitAsync(ct);
@@ -113,6 +139,7 @@ public sealed class ModeratorChatCoordinator : IModeratorChatReaders
             .GetTwitchUserIdAsync(userId, ct);
         if (moderatorTwitchId is null)
         {
+            Forget(userId);
             await ReleaseAllAsync(userId, ModeratorChatReaderState.NoToken, NoTokenReason);
             return;
         }
@@ -123,7 +150,10 @@ public sealed class ModeratorChatCoordinator : IModeratorChatReaders
         if (listed.IsFailure)
         {
             if (listed.ErrorCode == TwitchErrorCodes.NoToken)
+            {
+                Forget(userId);
                 await ReleaseAllAsync(userId, ModeratorChatReaderState.NoToken, NoTokenReason);
+            }
             else
                 _logger.LogWarning(
                     "Moderator chat: listing the channels of {UserId} failed: {Error}",
@@ -138,6 +168,7 @@ public sealed class ModeratorChatCoordinator : IModeratorChatReaders
         [
             .. listed.Value.Where(c => c.BroadcasterId != moderatorTwitchId),
         ];
+        Remember(userId, candidates);
 
         bool hasScope = await services
             .GetRequiredService<ITwitchTokenResolver>()
@@ -309,6 +340,11 @@ public sealed class ModeratorChatCoordinator : IModeratorChatReaders
     {
         string reason = state == ModeratorChatReaderState.Unmodded ? UnmoddedReason : NoTokenReason;
         SetStatus(userId, channel, state, reason);
+        if (state == ModeratorChatReaderState.Unmodded)
+            lock (_state)
+                _moderated.GetValueOrDefault(userId)?.Remove(channel);
+        else
+            Forget(userId);
         return Task.CompletedTask;
     }
 

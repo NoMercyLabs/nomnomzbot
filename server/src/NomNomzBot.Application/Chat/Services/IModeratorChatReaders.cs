@@ -32,6 +32,12 @@ public interface IModeratorChatReaders
 
     /// <summary>The state of every channel the readers hold or could not hold.</summary>
     IReadOnlyList<ModeratorChatReaderStatus> Snapshot();
+
+    /// <summary>
+    /// Every signed-in moderator whose latest Twitch list names the channel, whoever's reader holds it. A channel
+    /// has one reader, so <see cref="Snapshot"/> alone names only one of its moderators.
+    /// </summary>
+    IReadOnlyCollection<Guid> ModeratorsOf(string twitchBroadcasterId);
 }
 
 /// <summary>Why a moderated channel is, or is not, being read.</summary>

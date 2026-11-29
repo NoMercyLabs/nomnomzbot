@@ -385,6 +385,55 @@ public sealed class ModeratorChatCoordinatorTests
             .Be(alice);
     }
 
+    // One reader holds the channel, but each moderator Twitch lists there can have said yes to spam removal.
+    [Fact]
+    public async Task Every_listed_moderator_counts_for_a_channel_even_when_another_ones_reader_holds_it()
+    {
+        Guid alice = AddModerator("alice-tw", "ch-1");
+        Guid bob = AddModerator("bob-tw", "ch-1", "ch-2");
+        ModeratorChatCoordinator coordinator = NewCoordinator();
+
+        await coordinator.SyncUserAsync(alice);
+        await coordinator.SyncUserAsync(bob);
+
+        coordinator.ModeratorsOf("ch-1").Should().BeEquivalentTo([alice, bob]);
+        coordinator.ModeratorsOf("ch-2").Should().BeEquivalentTo([bob]);
+        coordinator.ModeratorsOf("bob-tw").Should().BeEmpty();
+    }
+
+    // Banning needs no chat-read permission, so a moderator without it still counts.
+    [Fact]
+    public async Task A_listed_moderator_without_the_chat_scope_still_counts_for_the_channel()
+    {
+        Guid alice = AddModerator("alice-tw", "ch-1");
+        _moderators[alice].HasScope = false;
+        ModeratorChatCoordinator coordinator = NewCoordinator();
+
+        await coordinator.SyncUserAsync(alice);
+
+        coordinator.ModeratorsOf("ch-1").Should().BeEquivalentTo([alice]);
+    }
+
+    [Fact]
+    public async Task A_moderator_stops_counting_once_twitch_drops_the_channel_or_the_token_is_gone()
+    {
+        Guid alice = AddModerator("alice-tw", "ch-1", "ch-2");
+        ModeratorChatCoordinator coordinator = NewCoordinator();
+        await coordinator.SyncUserAsync(alice);
+
+        _moderators[alice].Channels = ["ch-2"];
+        await coordinator.SyncUserAsync(alice);
+        coordinator.ModeratorsOf("ch-1").Should().BeEmpty();
+
+        _moderators[alice].ListErrorCode = "SERVICE_UNAVAILABLE";
+        await coordinator.SyncUserAsync(alice);
+        coordinator.ModeratorsOf("ch-2").Should().BeEquivalentTo([alice]);
+
+        _moderators[alice].ListErrorCode = TwitchErrorCodes.NoToken;
+        await coordinator.SyncUserAsync(alice);
+        coordinator.ModeratorsOf("ch-2").Should().BeEmpty();
+    }
+
     [Fact]
     public async Task A_channel_the_moderator_lost_is_released_marked_unmodded_and_its_session_closed()
     {
@@ -479,6 +528,8 @@ public sealed class ModeratorChatCoordinatorTests
             .State.Should()
             .Be(ModeratorChatReaderState.Reading);
         _pipeline.Notifications.Should().ContainSingle().Which.Channel.Should().Be("ch-2");
+        coordinator.ModeratorsOf("ch-1").Should().BeEmpty();
+        coordinator.ModeratorsOf("ch-2").Should().BeEquivalentTo([alice]);
     }
 
     [Fact]

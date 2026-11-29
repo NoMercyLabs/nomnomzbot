@@ -63,7 +63,8 @@ public sealed class ActingModeratorResolverServiceTests
     private static ActingModeratorResolverService Resolver(
         PipelineOptionsTestDbContext db,
         Guid? signedInUser,
-        Guid? readingModerator = null
+        Guid? readingModerator = null,
+        Guid? listedModerator = null
     )
     {
         IModeratorChatReaders readers = Substitute.For<IModeratorChatReaders>();
@@ -79,6 +80,8 @@ public sealed class ActingModeratorResolverServiceTests
             ]
             : [];
         readers.Snapshot().Returns(_ => reading);
+        List<Guid> listed = listedModerator is { } also ? [also] : [];
+        readers.ModeratorsOf("170805317").Returns(_ => listed);
         ICurrentUserService currentUser = Substitute.For<ICurrentUserService>();
         currentUser.UserId.Returns(signedInUser?.ToString());
         currentUser.IsAuthenticated.Returns(signedInUser is not null);
@@ -211,8 +214,48 @@ public sealed class ActingModeratorResolverServiceTests
             RemovesSpamInOwnNameEverywhere = everywhere,
         };
 
+    // A channel has one chat reader. Another moderator's reader holding it must not hide a listed moderator's yes.
+    [Theory]
+    [InlineData("own")]
+    [InlineData("account")]
+    [InlineData("streamer")]
+    public async Task A_listed_moderators_yes_counts_while_another_moderators_reader_holds_the_chat(
+        string yes
+    )
+    {
+        PipelineOptionsTestDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        if (yes == "own")
+            db.ChannelMemberships.Single().RemovesSpamInOwnName = true;
+        if (yes == "account")
+            db.Users.Add(Account(Moderator, everywhere: true));
+        if (yes == "streamer")
+            db.ModeratorMassBanOptIns.Add(
+                new()
+                {
+                    OperatorUserId = Moderator,
+                    BroadcasterTwitchId = "170805317",
+                    BroadcasterLogin = "kenku",
+                    Note = "asked in Discord",
+                    RecordedAt = DateTime.UtcNow,
+                }
+            );
+        db.SaveChanges();
+        Guid holder = Guid.Parse("0192c000-0000-7000-8000-0000000000a4");
+
+        Result<ActingModerator> acting = await Resolver(
+                db,
+                signedInUser: null,
+                holder,
+                listedModerator: Moderator
+            )
+            .ResolveAsync(Channel);
+
+        acting.IsSuccess.Should().BeTrue(acting.ErrorMessage);
+        acting.Value.OperatorUserId.Should().Be(Moderator);
+    }
+
     [Fact]
-    public async Task A_yes_from_a_moderator_who_is_not_reading_the_chat_signs_nothing()
+    public async Task A_yes_from_someone_neither_reading_nor_listed_there_signs_nothing()
     {
         PipelineOptionsTestDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
         db.ChannelMemberships.Single().RemovesSpamInOwnName = true;

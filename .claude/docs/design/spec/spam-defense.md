@@ -605,15 +605,17 @@ of judging individuals is the whole point of SD0.
 
 #### L5.2 — Who removes spam in a channel that did not onboard
 
-The bot never writes there. It removes spam only with a moderator's own access, while it reads the chat as
-that moderator. A removal needs one yes, checked in this order:
+The bot never writes there. It removes spam only with a moderator's own access. An automatic removal needs
+the chat to be read through some signed-in moderator. A removal needs one yes, checked in this order:
 
 1. The signed-in moderator who asks for the action.
-2. A reading moderator with their own yes for that one channel (Stoney, 2026-11-19: "Your own yes is enough").
-3. A reading moderator with their own yes for every channel they moderate (Stoney, 2026-11-28). It covers
-   channels they moderate later. The reader list comes from Twitch's moderated-channel list, so this yes needs
-   no membership row.
-4. A reading moderator, when the streamer said yes.
+2. A moderator with their own yes for that one channel (Stoney, 2026-11-19: "Your own yes is enough").
+3. A moderator with their own yes for every channel they moderate (Stoney, 2026-11-28). It covers channels
+   they moderate later. Twitch's moderated-channel list proves the role, so this yes needs no membership row.
+4. A moderator for whom the streamer said yes.
+
+In 2 to 4, "a moderator" is the one whose reader holds the chat, or any signed-in moderator whose latest
+Twitch list names the channel. A channel has only one reader, so the holder alone is not enough.
 
 Without a yes the result is `NOT_OPTED_IN`: spam is seen and nothing is removed. The "spam was not removed"
 notice ends when a yes covers the channel. Both moderator switches belong to that moderator. A support

@@ -118,51 +118,61 @@ public sealed class ActingModeratorResolverService(
                 "NO_ACTING_IDENTITY"
             );
 
+        // One reader holds a channel, so the yes may be another moderator's: whoever Twitch lists there counts.
+        List<Guid> moderators =
+        [
+            .. reading.Union(moderatorChatReaders.ModeratorsOf(channel.TwitchChannelId)),
+        ];
+
         Guid? optedIn =
-            await OwnYesAsync(broadcasterId, reading, ct)
-            ?? await AccountWideYesAsync(reading, ct)
-            ?? await StreamerYesAsync(channel.TwitchChannelId, reading, ct);
+            await OwnYesAsync(broadcasterId, moderators, ct)
+            ?? await AccountWideYesAsync(moderators, ct)
+            ?? await StreamerYesAsync(channel.TwitchChannelId, moderators, ct);
 
         return optedIn is { } moderatorUserId
             ? Result.Success(new ActingModerator(moderatorUserId, channel.TwitchChannelId))
             : Result.Failure<ActingModerator>(
-                "This channel is not onboarded and no moderator reading its chat has turned on spam "
+                "This channel is not onboarded and none of its signed-in moderators has turned on spam "
                     + "removal in their own name, so the bot takes no automatic action there.",
                 "NOT_OPTED_IN"
             );
     }
 
-    // A reading moderator who turned on "remove spam in my name" for this channel (Stoney, 2026-11-19).
+    // A moderator who turned on "remove spam in my name" for this channel (Stoney, 2026-11-19).
     // IgnoreQueryFilters: the membership belongs to the channel being moderated, not the request's tenant.
-    private Task<Guid?> OwnYesAsync(Guid broadcasterId, List<Guid> reading, CancellationToken ct) =>
+    private Task<Guid?> OwnYesAsync(
+        Guid broadcasterId,
+        List<Guid> moderators,
+        CancellationToken ct
+    ) =>
         db
             .ChannelMemberships.IgnoreQueryFilters()
             .Where(m =>
                 m.BroadcasterId == broadcasterId
                 && m.DeletedAt == null
                 && m.RemovesSpamInOwnName
-                && reading.Contains(m.UserId)
+                && moderators.Contains(m.UserId)
             )
             .Select(m => (Guid?)m.UserId)
             .FirstOrDefaultAsync(ct);
 
-    // A reading moderator who said yes for every channel they moderate (Stoney, 2026-11-28). Reading the chat
-    // is the proof of their role here, so a channel they were only just made moderator of is covered.
-    private Task<Guid?> AccountWideYesAsync(List<Guid> reading, CancellationToken ct) =>
+    // A moderator who said yes for every channel they moderate (Stoney, 2026-11-28). Reading the chat, or being
+    // on their Twitch list, is the proof of their role here, so a channel they were only just given is covered.
+    private Task<Guid?> AccountWideYesAsync(List<Guid> moderators, CancellationToken ct) =>
         db
-            .Users.Where(u => u.RemovesSpamInOwnNameEverywhere && reading.Contains(u.Id))
+            .Users.Where(u => u.RemovesSpamInOwnNameEverywhere && moderators.Contains(u.Id))
             .Select(u => (Guid?)u.Id)
             .FirstOrDefaultAsync(ct);
 
-    // A reading moderator who recorded the streamer's yes for their mass bans; that yes covers spam too.
+    // A moderator who recorded the streamer's yes for their mass bans; that yes covers spam too.
     private Task<Guid?> StreamerYesAsync(
         string twitchChannelId,
-        List<Guid> reading,
+        List<Guid> moderators,
         CancellationToken ct
     ) =>
         db
             .ModeratorMassBanOptIns.Where(o =>
-                o.BroadcasterTwitchId == twitchChannelId && reading.Contains(o.OperatorUserId)
+                o.BroadcasterTwitchId == twitchChannelId && moderators.Contains(o.OperatorUserId)
             )
             .Select(o => (Guid?)o.OperatorUserId)
             .FirstOrDefaultAsync(ct);
