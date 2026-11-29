@@ -58,7 +58,8 @@ public sealed class ScriptHostBridgeFactory(
     public IScriptHostBridge Create(
         Guid broadcasterId,
         string triggeringUserId,
-        ScriptReplyTarget? replyTo
+        ScriptReplyTarget? replyTo,
+        Guid? authorUserId = null
     ) =>
         new ScriptHostBridge(
             broadcasterId,
@@ -82,6 +83,7 @@ public sealed class ScriptHostBridgeFactory(
             twitchUsers,
             mentionTargets,
             streamStats,
-            templates: templates
+            templates: templates,
+            authorUserId: authorUserId
         );
 }

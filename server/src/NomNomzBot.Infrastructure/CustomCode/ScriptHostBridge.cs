@@ -83,7 +83,8 @@ public sealed partial class ScriptHostBridge(
     IMentionTargetResolver mentionTargets,
     IStreamStatsService streamStats,
     long? maxEgressBytes = null,
-    ITemplateResolver? templates = null
+    ITemplateResolver? templates = null,
+    Guid? authorUserId = null
 ) : IScriptHostBridge, IScriptWriteValidator
 {
     private const int MaxResponseBytes = 256 * 1024;
@@ -196,7 +197,8 @@ public sealed partial class ScriptHostBridge(
     {
         (string json, ScriptHostError? error) = new ScriptActionInvoker(
             broadcasterId,
-            ownerActions
+            ownerActions,
+            authorUserId
         ).Invoke(actionType, args, ct);
         _lastError = error;
         return json;

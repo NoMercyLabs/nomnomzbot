@@ -42,6 +42,7 @@ public sealed class ScriptRunnerTests
         NomNomzBot.Domain.Chat.Interfaces.IChatProvider? chat = null,
         IScriptExecutor? executor = null,
         IScriptExecutionMeter? failingMeter = null,
+        IScriptHostBridgeFactory? factory = null,
         params string[] granted
     )
     {
@@ -107,7 +108,7 @@ public sealed class ScriptRunnerTests
                 executor ?? new JintScriptExecutor(),
                 broker,
                 meter,
-                bridgeFactory,
+                factory ?? bridgeFactory,
                 new FakeTimeProvider(Now)
             ),
             db
@@ -284,6 +285,27 @@ public sealed class ScriptRunnerTests
         ScriptRunResult r = (await sut.RunAsync(id, Invocation())).Value;
 
         r.Outcome.Should().Be(ScriptExecutionOutcome.Faulted);
+    }
+
+    [Fact]
+    public async Task The_run_is_held_to_the_author_of_the_running_version()
+    {
+        Guid author = Guid.Parse("0192a000-0000-7000-8000-000000009003");
+        IScriptHostBridgeFactory factory = Substitute.For<IScriptHostBridgeFactory>();
+        IScriptExecutor executor = Substitute.For<IScriptExecutor>();
+        executor
+            .ExecuteAsync(default!, default!, default!)
+            .ReturnsForAnyArgs(
+                Result.Failure<ScriptExecutionOutcomeResult>("not run here", "NOT_RUN")
+            );
+        (ScriptRunner sut, AuthDbContext db) = Build(executor: executor, factory: factory);
+        Guid id = await SeedAsync(db, enabled: true, withValidVersion: true);
+        db.CodeScriptVersions.Single().AuthorUserId = author;
+        await db.SaveChangesAsync();
+
+        await sut.RunAsync(id, Invocation());
+
+        factory.Received(1).Create(Arg.Any<Guid>(), "u1", Arg.Any<ScriptReplyTarget?>(), author);
     }
 
     [Fact]

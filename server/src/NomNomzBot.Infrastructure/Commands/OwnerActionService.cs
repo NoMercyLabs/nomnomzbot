@@ -101,6 +101,23 @@ public sealed class OwnerActionService(
                 );
         }
 
+        // A second, narrower check: it can only refuse what the check above let through.
+        if (request.ScriptAuthorUserId is { } authorUserId)
+        {
+            Result authored = await permissions.CheckActionAsync(
+                request.BroadcasterId,
+                authorUserId,
+                action.ActionType,
+                request.Parameters,
+                cancellationToken
+            );
+            if (authored.IsFailure)
+                return Result.Failure<WidgetActionOutcome>(
+                    authored.ErrorMessage!,
+                    authored.ErrorCode!
+                );
+        }
+
         RateLimitLease lease = await rateLimiter.AcquireAsync(
             request.RateLimitPartition,
             InvocationsPerMinute,

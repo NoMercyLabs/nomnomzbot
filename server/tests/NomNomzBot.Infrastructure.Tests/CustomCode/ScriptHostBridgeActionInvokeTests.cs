@@ -119,7 +119,7 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
         }
     }
 
-    private ScriptHostBridge Build() =>
+    private ScriptHostBridge Build(Guid? authorUserId = null) =>
         new(
             Channel,
             Guid.CreateVersion7().ToString(),
@@ -151,7 +151,8 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
             ),
             Substitute.For<ITwitchUsersApi>(),
             TestMentionTargets.LoginsOnly(),
-            Substitute.For<NomNomzBot.Application.Dashboard.Services.IStreamStatsService>()
+            Substitute.For<NomNomzBot.Application.Dashboard.Services.IStreamStatsService>(),
+            authorUserId: authorUserId
         );
 
     private static string? Call(IScriptHostBridge bridge, string key, params string[] args) =>
@@ -289,6 +290,33 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
         result["error"]!.Value<string>().Should().Be("The voice is not available.");
         _action.Runs.Should().Be(1);
         LastErrorCode(bridge).Should().Be("upstream_failed");
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public void A_script_runs_a_moderator_action_only_when_its_author_may(
+        bool authorMay,
+        int expectedRuns
+    )
+    {
+        Guid author = Guid.Parse("0192c000-0000-7000-8000-0000000000a4");
+        _action.ActionType = "obs_streaming";
+        _authorization
+            .GetEffectiveLevelAsync(Channel, "obs:control:broadcast", Arg.Any<CancellationToken>())
+            .Returns(Result.Success(ManagementRole.Moderator.ToLevel()));
+        _authorization
+            .AuthorizeActionAsync(
+                author,
+                Channel,
+                "obs:control:broadcast",
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(authorMay));
+
+        Call(Build(author), "actions.invoke:obs_streaming", """{"action":"start"}""");
+
+        _action.Runs.Should().Be(expectedRuns);
     }
 
     [Fact]

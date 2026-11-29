@@ -20,7 +20,8 @@ namespace NomNomzBot.Application.Abstractions.Pipeline;
 /// script) and <paramref name="RateLimitPartition"/> is the bucket that caller's calls share.
 /// <paramref name="ActingUserId"/> is the signed-in person who asked; their own permissions decide what runs.
 /// Without one, only what a moderator may do runs. <paramref name="CheckedWhenBound"/> is true only for a stored
-/// binding, whose permissions are checked when a person saves it.
+/// binding, whose permissions are checked when a person saves it. <paramref name="ScriptAuthorUserId"/> only
+/// narrows: a script runs what a moderator may do AND what the person who saved it may do.
 /// </summary>
 public sealed record OwnerActionRequest(
     Guid BroadcasterId,
@@ -30,7 +31,8 @@ public sealed record OwnerActionRequest(
     string Caller,
     string RateLimitPartition,
     Guid? ActingUserId = null,
-    bool CheckedWhenBound = false
+    bool CheckedWhenBound = false,
+    Guid? ScriptAuthorUserId = null
 );
 
 /// <summary>
