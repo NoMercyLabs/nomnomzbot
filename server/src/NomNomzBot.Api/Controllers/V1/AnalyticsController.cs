@@ -245,6 +245,9 @@ public class AnalyticsController(
     {
         if (!await CanReadViewerAsync(channelId, viewerUserId, ct))
             return UnauthorizedResponse();
+        // The opt-out is the viewer's own choice: a manager may record one, never undo it.
+        if (!request.OptedOut && !(TryGetCaller(out Guid caller) && caller == viewerUserId))
+            return UnauthorizedResponse("Only the viewer can turn their analytics back on.");
         return ResultResponse(
             await viewerAnalytics.SetAnalyticsOptOutAsync(
                 channelId,

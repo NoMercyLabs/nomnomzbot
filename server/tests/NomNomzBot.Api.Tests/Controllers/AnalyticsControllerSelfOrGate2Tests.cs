@@ -130,7 +130,7 @@ public sealed class AnalyticsControllerSelfOrGate2Tests
         IActionResult result = await f.Controller.SetViewerOptOut(
             Channel,
             OtherViewer,
-            new(false),
+            new(true),
             CancellationToken.None
         );
 
@@ -145,6 +145,29 @@ public sealed class AnalyticsControllerSelfOrGate2Tests
             );
         await f
             .Viewers.Received(1)
-            .SetAnalyticsOptOutAsync(Channel, OtherViewer, false, Arg.Any<CancellationToken>());
+            .SetAnalyticsOptOutAsync(Channel, OtherViewer, true, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_manager_cannot_turn_tracking_back_on_for_a_viewer()
+    {
+        Fixture f = Build(gate2Allows: true);
+
+        IActionResult result = await f.Controller.SetViewerOptOut(
+            Channel,
+            OtherViewer,
+            new(false),
+            CancellationToken.None
+        );
+
+        result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(403);
+        await f
+            .Viewers.DidNotReceive()
+            .SetAnalyticsOptOutAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<bool>(),
+                Arg.Any<CancellationToken>()
+            );
     }
 }

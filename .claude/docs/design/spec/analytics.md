@@ -265,10 +265,10 @@ management floor applies. Gate-2 = `IActionAuthorizationService.AuthorizeActionA
 | GET | `/streams` | `PageRequestDto` | `PaginatedResponse<StreamListItemDto>` | management / Moderator · `analytics:read` |
 | GET | `/streams/{streamId}` | — | `StatusResponseDto<StreamAnalyticsDto>` | management / Moderator · `analytics:read` |
 | GET | `/viewers` | `ViewerProfileQuery`+`PageRequestDto` | `PaginatedResponse<ViewerProfileListItemDto>` | management / Moderator · `analytics:viewer:read` |
-| GET | `/viewers/{viewerUserId}` | — | `StatusResponseDto<ViewerProfileDto>` | management / Moderator · `analytics:viewer:read` (self-or-Gate-2) |
-| GET | `/viewers/{viewerUserId}/engagement` | `?from&to` | `StatusResponseDto<IReadOnlyList<ViewerEngagementDailyDto>>` | management / Moderator · `analytics:viewer:read` (self-or-Gate-2) |
-| GET | `/viewers/{viewerUserId}/streak` | — | `StatusResponseDto<WatchStreakDto>` | management / Moderator · `analytics:viewer:read` (self-or-Gate-2) |
-| POST | `/viewers/{viewerUserId}/opt-out` | `{ bool optedOut }` | `StatusResponseDto<object>` | management / Moderator · `analytics:viewer:read` (self-or-Gate-2) |
+| GET | `/viewers/{viewerUserId}` | — | `StatusResponseDto<ViewerProfileDto>` | management / Moderator · `analytics:viewer:read` (self-or-Gate-2; `optedOut: false` is self only) |
+| GET | `/viewers/{viewerUserId}/engagement` | `?from&to` | `StatusResponseDto<IReadOnlyList<ViewerEngagementDailyDto>>` | management / Moderator · `analytics:viewer:read` (self-or-Gate-2; `optedOut: false` is self only) |
+| GET | `/viewers/{viewerUserId}/streak` | — | `StatusResponseDto<WatchStreakDto>` | management / Moderator · `analytics:viewer:read` (self-or-Gate-2; `optedOut: false` is self only) |
+| POST | `/viewers/{viewerUserId}/opt-out` | `{ bool optedOut }` | `StatusResponseDto<object>` | management / Moderator · `analytics:viewer:read` (self-or-Gate-2; `optedOut: false` is self only) |
 
 ### PlatformAnalyticsController — `api/v{version}/platform/analytics`
 
