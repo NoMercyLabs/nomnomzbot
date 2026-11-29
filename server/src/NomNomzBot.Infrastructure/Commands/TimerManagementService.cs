@@ -30,17 +30,14 @@ public class TimerManagementService : ITimerManagementService
     private readonly IEventBus _eventBus;
     private readonly IResourceQuotaService _quota;
     private readonly ITemplateHelperValidator _templateHelperValidator;
-    private readonly BindingAccess _bindingAccess;
 
     public TimerManagementService(
         IApplicationDbContext db,
         IEventBus eventBus,
         IResourceQuotaService quota,
-        ITemplateHelperValidator templateHelperValidator,
-        BindingAccess bindingAccess
+        ITemplateHelperValidator templateHelperValidator
     )
     {
-        _bindingAccess = bindingAccess;
         _db = db;
         _eventBus = eventBus;
         _quota = quota;
@@ -186,17 +183,14 @@ public class TimerManagementService : ITimerManagementService
         if (pipelineOk.IsFailure)
             return pipelineOk.ToTyped<TimerDto>();
 
-        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
+        Result targetOk = await BindingTargetBinder.ValidateAsync(
             _db,
-            _bindingAccess,
             broadcaster,
-            row: null,
             request.Target,
-            request.PipelineId,
             cancellationToken
         );
-        if (binding.IsFailure)
-            return binding.WithValue<TimerDto>(null!);
+        if (targetOk.IsFailure)
+            return targetOk.ToTyped<TimerDto>();
 
         Result deliveryOk = request.ReplyDelivery.Check();
         if (deliveryOk.IsFailure)
@@ -215,7 +209,7 @@ public class TimerManagementService : ITimerManagementService
             SpeakWithTts = request.SpeakWithTts,
             ReplyDelivery = ReplyDelivery.ForStorage(request.ReplyDelivery),
         };
-        BindingTargetBinder.ApplyTo(timer, binding.Value, timer.PipelineId);
+        BindingTargetBinder.ApplyTo(timer, request.Target, timer.PipelineId);
 
         _db.Timers.Add(timer);
         await _db.SaveChangesAsync(cancellationToken);
@@ -244,18 +238,6 @@ public class TimerManagementService : ITimerManagementService
 
         if (timer is null)
             return Errors.NotFound<TimerDto>("Timer", id.ToString());
-
-        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
-            _db,
-            _bindingAccess,
-            broadcaster,
-            timer,
-            request.Target,
-            request.PipelineId,
-            cancellationToken
-        );
-        if (binding.IsFailure)
-            return binding.WithValue<TimerDto>(null!);
 
         if (request.Name is not null)
             timer.Name = request.Name;
@@ -291,7 +273,15 @@ public class TimerManagementService : ITimerManagementService
                 request.PipelineId.Value == Guid.Empty ? null : request.PipelineId.Value;
         }
         // An explicit target wins over the legacy pipeline field.
-        BindingTargetBinder.ApplyTo(timer, binding.Value, timer.PipelineId);
+        Result targetOk = await BindingTargetBinder.ValidateAsync(
+            _db,
+            broadcaster,
+            request.Target,
+            cancellationToken
+        );
+        if (targetOk.IsFailure)
+            return targetOk.ToTyped<TimerDto>();
+        BindingTargetBinder.ApplyTo(timer, request.Target, timer.PipelineId);
         if (request.IntervalMinutes.HasValue)
             timer.IntervalMinutes = request.IntervalMinutes.Value;
         if (request.MinChatActivity.HasValue)

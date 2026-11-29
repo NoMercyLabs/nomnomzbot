@@ -48,8 +48,7 @@ public sealed class PlatformTemplateTimerTests : IAsyncDisposable
             _h.Db,
             Substitute.For<IEventBus>(),
             _quota,
-            new TemplateHelperValidator(),
-            TestBinding.Allowed
+            new TemplateHelperValidator()
         );
         _installer = new(_h.Db, timers, new TemplateHelperValidator());
     }

@@ -60,8 +60,7 @@ public sealed class RewardServiceAvailabilityTests
             Substitute.For<ITwitchChannelPointsApi>(),
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create(),
-            TestBinding.Allowed
+            RewardServiceTestProvider.Create()
         );
         return (sut, db);
     }

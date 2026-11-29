@@ -45,8 +45,7 @@ public sealed class PipelineTestRunService(
     TimeProvider timeProvider,
     IPipelineService pipelines,
     ICurrentUserService currentUser,
-    IOverlayPresenceRegistry overlays,
-    IActionPermissionGuard permissions
+    IOverlayPresenceRegistry overlays
 ) : IPipelineTestRunService
 {
     // The only actions run for real: side-effect-free, and each contributes to realistic branching. Everything else
@@ -144,27 +143,6 @@ public sealed class PipelineTestRunService(
             // One step, no step rows: PipelineId null makes the engine read this graph instead.
             graphJson = $$"""{"steps":[{"action":{{step.GetRawText()}}}]}""";
             runPipelineId = null;
-        }
-
-        // A live run does real things, so the caller needs each step's own permission. A dry run does nothing.
-        if (live)
-        {
-            if (!Guid.TryParse(currentUser.UserId, out Guid actingUserId))
-                return Result.Failure<TestRunResultDto>(
-                    "A live run needs a signed-in caller.",
-                    "UNAUTHENTICATED"
-                );
-            Result permitted = await permissions.CheckGraphAsync(
-                broadcasterId,
-                actingUserId,
-                graphJson,
-                cancellationToken
-            );
-            if (permitted.IsFailure)
-                return Result.Failure<TestRunResultDto>(
-                    permitted.ErrorMessage!,
-                    permitted.ErrorCode!
-                );
         }
 
         // A live run does real things: one at a time per pipeline, so a double click never fires it twice.

@@ -64,7 +64,6 @@ public class ModerationController : BaseController
     private readonly IShoutoutSuggestionService _shoutoutSuggestions;
     private readonly IEventBus _eventBus;
     private readonly IOwnNameSpamRemovalService _ownNameSpamRemoval;
-    private readonly BindingAccess _bindingAccess;
 
     public ModerationController(
         IModerationService moderationService,
@@ -84,11 +83,9 @@ public class ModerationController : BaseController
         IEnumerable<ICommandAction> actions,
         IShoutoutSuggestionService shoutoutSuggestions,
         IEventBus eventBus,
-        IOwnNameSpamRemovalService ownNameSpamRemoval,
-        BindingAccess bindingAccess
+        IOwnNameSpamRemovalService ownNameSpamRemoval
     )
     {
-        _bindingAccess = bindingAccess;
         _eventBus = eventBus;
         _ownNameSpamRemoval = ownNameSpamRemoval;
         _shoutoutSuggestions = shoutoutSuggestions;
@@ -2208,20 +2205,17 @@ public class ModerationController : BaseController
         if (helperValidation.IsFailure)
             return ResultResponse(helperValidation);
 
-        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
+        Result targetOk = await BindingTargetBinder.ValidateAsync(
             _db,
-            _bindingAccess,
             broadcasterId,
-            channel,
             request.Target,
-            legacyPipelineId: null,
             ct
         );
-        if (binding.IsFailure)
-            return ResultResponse(binding);
+        if (targetOk.IsFailure)
+            return ResultResponse(targetOk);
 
         channel.ShoutoutTemplate = normalizedTemplate;
-        BindingTargetBinder.ApplyTo(channel, binding.Value, channel.ShoutoutPipelineId);
+        BindingTargetBinder.ApplyTo(channel, request.Target, channel.ShoutoutPipelineId);
         await _db.SaveChangesAsync(ct);
         await PublishShoutoutsChangedAsync(broadcasterId, null, "updated", ct);
         return NoContent();

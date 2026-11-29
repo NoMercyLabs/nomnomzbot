@@ -110,8 +110,7 @@ public sealed class EventResponseToneTests
         EventResponseService channels = new(
             db,
             new RecordingEventBus(),
-            new TemplateHelperValidator(),
-            TestBinding.Allowed
+            new TemplateHelperValidator()
         );
         EventResponseDefaultsAdminService platform = new(
             db,

@@ -335,7 +335,7 @@ internal sealed class AuthDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Moderation.Entities.ModerationEscalationState> ModerationEscalationStates =>
         Set<NomNomzBot.Domain.Moderation.Entities.ModerationEscalationState>();
     public DbSet<NomNomzBot.Domain.Moderation.Entities.ChatFilter> ChatFilters =>
-        Set<NomNomzBot.Domain.Moderation.Entities.ChatFilter>();
+        throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem> ModerationQueueItems =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Notifications.Entities.ActionRequiredDismissal> ActionRequiredDismissals =>

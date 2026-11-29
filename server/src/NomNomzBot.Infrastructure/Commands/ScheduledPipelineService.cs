@@ -290,9 +290,10 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
         }
 
         // The binder writes the target columns; a reused (deduped) row sheds its previous target here too.
-        BindingTargetBinder.ApplyScheduled(
+        BindingTargetBinder.ApplyTo(
             task,
-            directTarget ?? new(BindingTargetKind.Pipeline, pipelineId.ToString())
+            directTarget ?? new(BindingTargetKind.Pipeline, pipelineId.ToString()),
+            null
         );
 
         await _db.SaveChangesAsync(cancellationToken);

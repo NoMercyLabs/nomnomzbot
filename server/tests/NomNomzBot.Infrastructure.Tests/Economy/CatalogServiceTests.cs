@@ -63,8 +63,7 @@ public sealed class CatalogServiceTests
             bus,
             Clock,
             Substitute.For<ICommandInvoker>(),
-            NullLogger<CatalogService>.Instance,
-            TestBinding.Allowed
+            NullLogger<CatalogService>.Instance
         );
         return (sut, db, bus);
     }

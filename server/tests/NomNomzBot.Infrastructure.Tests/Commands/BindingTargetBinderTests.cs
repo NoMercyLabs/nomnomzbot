@@ -194,47 +194,16 @@ public sealed class BindingTargetBinderTests
         blank.ErrorMessage.Should().Be("An action target needs an action type.");
     }
 
-    /// <summary>The only way to apply a request target: check it first, then write it.</summary>
-    private static async Task ApplyAsync(
-        Reward reward,
-        BindingTarget? target,
-        Guid? existingPipelineId,
-        Guid? extraPipelineId = null
-    )
-    {
-        AuthDbContext db = await SeededAsync();
-        if (extraPipelineId is Guid extra)
-        {
-            db.Pipelines.Add(
-                new()
-                {
-                    Id = extra,
-                    BroadcasterId = Channel,
-                    Name = "extra",
-                    TriggerKind = "reward",
-                }
-            );
-            await db.SaveChangesAsync();
-        }
-
-        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
-            db,
-            TestBinding.Allowed,
-            Channel,
-            reward,
-            target,
-            legacyPipelineId: null
-        );
-        binding.IsSuccess.Should().BeTrue(binding.ErrorMessage);
-        BindingTargetBinder.ApplyTo(reward, binding.Value, existingPipelineId);
-    }
-
     [Fact]
-    public async Task Apply_command_target_writes_the_command_and_clears_the_pipeline()
+    public void Apply_command_target_writes_the_command_and_clears_the_pipeline()
     {
         Reward reward = new() { PipelineId = PipelineId };
 
-        await ApplyAsync(reward, new(BindingTargetKind.Command, CommandId.ToString()), PipelineId);
+        BindingTargetBinder.ApplyTo(
+            reward,
+            new(BindingTargetKind.Command, CommandId.ToString()),
+            PipelineId
+        );
 
         reward.TargetKind.Should().Be(BindingTargetKind.Command);
         reward.TargetCommandId.Should().Be(CommandId);
@@ -242,7 +211,7 @@ public sealed class BindingTargetBinderTests
     }
 
     [Fact]
-    public async Task Apply_action_target_stores_type_and_params()
+    public void Apply_action_target_stores_type_and_params()
     {
         Reward reward = new();
         Dictionary<string, JsonElement> args = new()
@@ -250,7 +219,7 @@ public sealed class BindingTargetBinderTests
             ["clip"] = JsonSerializer.SerializeToElement("airhorn"),
         };
 
-        await ApplyAsync(
+        BindingTargetBinder.ApplyTo(
             reward,
             new(BindingTargetKind.Action, ActionType: "play_sound", Params: args),
             null
@@ -262,7 +231,7 @@ public sealed class BindingTargetBinderTests
     }
 
     [Fact]
-    public async Task Apply_pipeline_target_equal_to_existing_pipeline_clears_the_explicit_target()
+    public void Apply_pipeline_target_equal_to_existing_pipeline_clears_the_explicit_target()
     {
         Reward reward = new()
         {
@@ -271,7 +240,7 @@ public sealed class BindingTargetBinderTests
             PipelineId = PipelineId,
         };
 
-        await ApplyAsync(
+        BindingTargetBinder.ApplyTo(
             reward,
             new(BindingTargetKind.Pipeline, PipelineId.ToString()),
             PipelineId
@@ -284,16 +253,15 @@ public sealed class BindingTargetBinderTests
     }
 
     [Fact]
-    public async Task Apply_pipeline_target_that_differs_binds_that_pipeline()
+    public void Apply_pipeline_target_that_differs_binds_that_pipeline()
     {
         Guid other = Guid.NewGuid();
         Reward reward = new() { PipelineId = PipelineId };
 
-        await ApplyAsync(
+        BindingTargetBinder.ApplyTo(
             reward,
             new(BindingTargetKind.Pipeline, other.ToString()),
-            PipelineId,
-            extraPipelineId: other
+            PipelineId
         );
 
         reward.TargetKind.Should().Be(BindingTargetKind.Pipeline);
@@ -301,22 +269,22 @@ public sealed class BindingTargetBinderTests
     }
 
     [Fact]
-    public async Task Apply_pipeline_target_without_id_means_no_binding()
+    public void Apply_pipeline_target_without_id_means_no_binding()
     {
         Reward reward = new() { PipelineId = PipelineId };
 
-        await ApplyAsync(reward, new(BindingTargetKind.Pipeline), PipelineId);
+        BindingTargetBinder.ApplyTo(reward, new(BindingTargetKind.Pipeline), PipelineId);
 
         reward.GetBindingTarget().Should().BeNull();
         reward.PipelineId.Should().BeNull();
     }
 
     [Fact]
-    public async Task Apply_null_target_leaves_the_row_unchanged()
+    public void Apply_null_target_leaves_the_row_unchanged()
     {
         Reward reward = new() { PipelineId = PipelineId };
 
-        await ApplyAsync(reward, null, PipelineId);
+        BindingTargetBinder.ApplyTo(reward, null, PipelineId);
 
         reward.PipelineId.Should().Be(PipelineId);
         reward.TargetKind.Should().Be(BindingTargetKind.Pipeline);

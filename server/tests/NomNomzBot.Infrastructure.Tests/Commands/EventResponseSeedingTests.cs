@@ -71,8 +71,7 @@ public sealed class EventResponseSeedingTests
             new EventResponseService(
                 db,
                 Substitute.For<IEventBus>(),
-                new TemplateHelperValidator(),
-                TestBinding.Allowed
+                new TemplateHelperValidator()
             ),
             new EventResponseDefaultsSeeder(db),
             db

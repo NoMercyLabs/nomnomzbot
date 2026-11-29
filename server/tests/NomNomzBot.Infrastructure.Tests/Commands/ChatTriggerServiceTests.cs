@@ -34,7 +34,7 @@ public sealed class ChatTriggerServiceTests
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
         IChannelRegistry registry = Substitute.For<IChannelRegistry>();
-        return (new(db, registry, TestBinding.Allowed), db, registry);
+        return (new(db, registry), db, registry);
     }
 
     [Fact]

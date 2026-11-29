@@ -130,7 +130,7 @@ public sealed class CatalogPipelinePurchaseTests
             Substitute.For<IScriptRunner>()
         );
         ListLogger<CatalogService> log = new();
-        CatalogService sut = new(db, accounts, bus, Clock, invoker, log, TestBinding.Allowed);
+        CatalogService sut = new(db, accounts, bus, Clock, invoker, log);
         return new(sut, db, engine, log, accounts);
     }
 

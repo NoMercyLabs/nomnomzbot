@@ -227,8 +227,7 @@ public sealed class ChatTriggerDirectBindingTests
             new RecordingEventBus(),
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([new ChatTriggerBindingUsageSource(db)]),
-            TestBinding.Allowed
+            new CommandBindingGuard([new ChatTriggerBindingUsageSource(db)])
         );
         CommandDto created = (
             await commands.CreateAsync(
@@ -283,7 +282,7 @@ public sealed class ChatTriggerDirectBindingTests
             }
         );
         await db.SaveChangesAsync();
-        ChatTriggerService sut = new(db, Substitute.For<IChannelRegistry>(), TestBinding.Allowed);
+        ChatTriggerService sut = new(db, Substitute.For<IChannelRegistry>());
 
         Result<ChatTriggerDto> result = await sut.CreateAsync(
             Channel.ToString(),
@@ -317,7 +316,7 @@ public sealed class ChatTriggerDirectBindingTests
         );
         await db.SaveChangesAsync();
         IChannelRegistry registry = Substitute.For<IChannelRegistry>();
-        ChatTriggerService sut = new(db, registry, TestBinding.Allowed);
+        ChatTriggerService sut = new(db, registry);
 
         Result<ChatTriggerDto> result = await sut.CreateAsync(
             Channel.ToString(),
@@ -357,7 +356,7 @@ public sealed class ChatTriggerDirectBindingTests
             }
         );
         await db.SaveChangesAsync();
-        ChatTriggerService sut = new(db, Substitute.For<IChannelRegistry>(), TestBinding.Allowed);
+        ChatTriggerService sut = new(db, Substitute.For<IChannelRegistry>());
 
         Result<ChatTriggerDto> result = await sut.UpdateAsync(
             Channel.ToString(),

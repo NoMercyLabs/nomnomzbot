@@ -64,8 +64,7 @@ public sealed class CommandServiceCodeTierTests
             new RecordingEventBus(),
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([]),
-            TestBinding.Allowed
+            new CommandBindingGuard([])
         );
         return (sut, db, own, foreign);
     }

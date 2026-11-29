@@ -16,7 +16,6 @@ using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Chat.Services;
-using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
@@ -27,12 +26,10 @@ using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Music.Services;
-using NomNomzBot.Application.Rewards.Dtos;
 using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
-using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.CustomCode;
@@ -104,7 +101,7 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
         public ActionDefinition? Definition { get; private set; }
         public Func<ActionResult> Behavior { get; set; } = () => ActionResult.Success("spoken");
 
-        public string ActionType { get; set; } = "tts_synthesize";
+        public string ActionType => "tts_synthesize";
         public LocalizedText Category => new("pipeline.category.tts");
         public LocalizedText Description => new("pipeline.tts_synthesize.description");
 
@@ -121,11 +118,7 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
         }
     }
 
-    private ScriptHostBridge Build(
-        Guid? authorUserId = null,
-        IScheduledPipelineService? scheduler = null,
-        IRewardService? rewards = null
-    ) =>
+    private ScriptHostBridge Build() =>
         new(
             Channel,
             Guid.CreateVersion7().ToString(),
@@ -138,10 +131,10 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
             Substitute.For<ITtsDispatchService>(),
             Substitute.For<IWidgetService>(),
             Substitute.For<IWidgetEventNotifier>(),
-            rewards ?? Substitute.For<IRewardService>(),
+            Substitute.For<IRewardService>(),
             Substitute.For<IViewerAnalyticsService>(),
             Substitute.For<ITtsConfigService>(),
-            scheduler ?? Substitute.For<IScheduledPipelineService>(),
+            Substitute.For<IScheduledPipelineService>(),
             _db,
             Substitute.For<ISevenTvUserPaintResolver>(),
             new OwnerActionService(
@@ -152,13 +145,11 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
                 _authorization,
                 _rateLimiter,
                 Substitute.For<IEventBus>(),
-                NullLogger<OwnerActionService>.Instance,
-                new ActionPermissionGuard(_db, _authorization)
+                NullLogger<OwnerActionService>.Instance
             ),
             Substitute.For<ITwitchUsersApi>(),
             TestMentionTargets.LoginsOnly(),
-            Substitute.For<NomNomzBot.Application.Dashboard.Services.IStreamStatsService>(),
-            authorUserId: authorUserId
+            Substitute.For<NomNomzBot.Application.Dashboard.Services.IStreamStatsService>()
         );
 
     private static string? Call(IScriptHostBridge bridge, string key, params string[] args) =>
@@ -296,199 +287,6 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
         result["error"]!.Value<string>().Should().Be("The voice is not available.");
         _action.Runs.Should().Be(1);
         LastErrorCode(bridge).Should().Be("upstream_failed");
-    }
-
-    [Theory]
-    [InlineData(false, 0)]
-    [InlineData(true, 1)]
-    public void A_script_runs_a_moderator_action_only_when_its_author_may(
-        bool authorMay,
-        int expectedRuns
-    )
-    {
-        Guid author = Guid.Parse("0192c000-0000-7000-8000-0000000000a4");
-        _action.ActionType = "obs_streaming";
-        _authorization
-            .GetEffectiveLevelAsync(Channel, "obs:control:broadcast", Arg.Any<CancellationToken>())
-            .Returns(Result.Success(ManagementRole.Moderator.ToLevel()));
-        _authorization
-            .AuthorizeActionAsync(
-                author,
-                Channel,
-                "obs:control:broadcast",
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(Result.Success(authorMay));
-
-        Call(Build(author), "actions.invoke:obs_streaming", """{"action":"start"}""");
-
-        _action.Runs.Should().Be(expectedRuns);
-    }
-
-    [Fact]
-    public void A_script_cannot_run_an_action_that_a_moderator_may_not_run()
-    {
-        _action.ActionType = "obs_streaming";
-        _authorization
-            .GetEffectiveLevelAsync(Channel, "obs:control:broadcast", Arg.Any<CancellationToken>())
-            .Returns(Result.Success(ManagementRole.Broadcaster.ToLevel()));
-        ScriptHostBridge bridge = Build();
-
-        JObject result = JObject.Parse(
-            Call(bridge, "actions.invoke:obs_streaming", """{"action":"start"}""")
-                ?? """{"success":false}"""
-        );
-
-        result["success"]!.Value<bool>().Should().BeFalse();
-        _action.Runs.Should().Be(0);
-        LastErrorCode(bridge).Should().Be("refused");
-    }
-
-    [Theory]
-    [InlineData(ManagementRole.Broadcaster, null, 0)]
-    [InlineData(ManagementRole.Moderator, null, 1)]
-    [InlineData(ManagementRole.Moderator, false, 0)]
-    [InlineData(ManagementRole.Moderator, true, 1)]
-    public void A_script_schedules_a_pipeline_only_when_it_may_run_the_actions_inside(
-        ManagementRole requiredRole,
-        bool? authorMay,
-        int expectedSchedules
-    )
-    {
-        Guid? author = authorMay is null
-            ? null
-            : Guid.Parse("0192c000-0000-7000-8000-0000000000a4");
-        Guid pipelineId = Guid.CreateVersion7();
-        _db.Pipelines.Add(
-            new()
-            {
-                Id = pipelineId,
-                BroadcasterId = Channel,
-                Name = "Go Live",
-            }
-        );
-        _db.PipelineSteps.Add(
-            new()
-            {
-                Id = Guid.CreateVersion7(),
-                PipelineId = pipelineId,
-                BroadcasterId = Channel,
-                ActionType = "obs_streaming",
-                ConfigJson = """{"action":"start"}""",
-            }
-        );
-        _db.SaveChanges();
-        _authorization
-            .GetEffectiveLevelAsync(Channel, "obs:control:broadcast", Arg.Any<CancellationToken>())
-            .Returns(Result.Success(requiredRole.ToLevel()));
-        if (author is { } authorId)
-            _authorization
-                .AuthorizeActionAsync(
-                    authorId,
-                    Channel,
-                    "obs:control:broadcast",
-                    Arg.Any<CancellationToken>()
-                )
-                .Returns(Result.Success(authorMay == true));
-        IScheduledPipelineService scheduler = Substitute.For<IScheduledPipelineService>();
-        scheduler
-            .ScheduleByNameAsync(
-                default,
-                default!,
-                default,
-                default!,
-                default!,
-                default!,
-                default,
-                default
-            )
-            .ReturnsForAnyArgs(
-                Result.Success(
-                    new ScheduledPipelineTaskDto(
-                        Guid.CreateVersion7(),
-                        pipelineId,
-                        "Go Live",
-                        DateTime.UnixEpoch,
-                        "pending",
-                        null,
-                        string.Empty,
-                        DateTime.UnixEpoch
-                    )
-                )
-            );
-        ScriptHostBridge bridge = Build(author, scheduler);
-
-        Call(bridge, "schedule.pipeline", " go live ", "60");
-
-        scheduler.ReceivedCalls().Should().HaveCount(expectedSchedules);
-        if (expectedSchedules == 0)
-            LastErrorCode(bridge).Should().Be("refused");
-    }
-
-    // Null = a version saved before authors were recorded: it keeps working.
-    [Theory]
-    [InlineData(null, 1)]
-    [InlineData(false, 0)]
-    [InlineData(true, 1)]
-    public void A_script_changes_a_reward_only_when_its_author_may_manage_rewards(
-        bool? authorMay,
-        int expectedUpdates
-    )
-    {
-        Guid? author = authorMay is null
-            ? null
-            : Guid.Parse("0192c000-0000-7000-8000-0000000000a4");
-        if (author is { } authorId)
-            _authorization
-                .AuthorizeActionAsync(
-                    authorId,
-                    Channel,
-                    "reward:manage",
-                    Arg.Any<CancellationToken>()
-                )
-                .Returns(Result.Success(authorMay == true));
-        string rewardId = Guid.CreateVersion7().ToString();
-        RewardDetail reward = new(
-            rewardId,
-            "Lucky Feather",
-            null,
-            null,
-            500,
-            true,
-            true,
-            false,
-            false,
-            true,
-            false,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            DateTime.UnixEpoch,
-            DateTime.UnixEpoch
-        );
-        IRewardService rewards = Substitute.For<IRewardService>();
-        rewards
-            .GetAsync(Channel.ToString(), rewardId, Arg.Any<CancellationToken>())
-            .Returns(Result.Success(reward));
-        rewards
-            .UpdateAsync(default!, default!, default!, default)
-            .ReturnsForAnyArgs(Result.Success(reward));
-        ScriptHostBridge bridge = Build(author, rewards: rewards);
-
-        Call(bridge, "reward.update", rewardId, """{"cost":1}""");
-
-        rewards
-            .ReceivedCalls()
-            .Count(c => c.GetMethodInfo().Name == nameof(IRewardService.UpdateAsync))
-            .Should()
-            .Be(expectedUpdates);
-        if (expectedUpdates == 0)
-            LastErrorCode(bridge).Should().Be("refused");
     }
 
     [Fact]

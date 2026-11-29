@@ -87,8 +87,7 @@ public sealed class AutomationPairingServiceTests
             db,
             new RecordingEventBus(),
             clock,
-            new Infrastructure.AutomationApi.Events.AutomationEventRegistry([]),
-            TestBinding.Allowed
+            new Infrastructure.AutomationApi.Events.AutomationEventRegistry([])
         );
 
         IRateLimiterPartitionStore limiter = Substitute.For<IRateLimiterPartitionStore>();

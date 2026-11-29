@@ -46,7 +46,7 @@ public sealed class ChatFilterLinkPolicyServiceTests
     public async Task CreateAsync_stores_a_typed_policy_in_canonical_form_and_returns_it_typed()
     {
         await using ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db, TestBinding.Allowed);
+        ChatFilterService service = new(db);
 
         Result<ChatFilterDto> result = await service.CreateAsync(
             Broadcaster,
@@ -67,7 +67,7 @@ public sealed class ChatFilterLinkPolicyServiceTests
     public async Task CreateAsync_accepts_the_older_json_field_and_exposes_it_typed()
     {
         await using ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db, TestBinding.Allowed);
+        ChatFilterService service = new(db);
 
         Result<ChatFilterDto> result = await service.CreateAsync(
             Broadcaster,
@@ -86,7 +86,7 @@ public sealed class ChatFilterLinkPolicyServiceTests
     public async Task CreateAsync_without_a_policy_gives_the_default_policy_where_every_link_trips()
     {
         await using ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db, TestBinding.Allowed);
+        ChatFilterService service = new(db);
 
         Result<ChatFilterDto> result = await service.CreateAsync(Broadcaster, NewLinkFilter());
 
@@ -103,7 +103,7 @@ public sealed class ChatFilterLinkPolicyServiceTests
     public async Task CreateAsync_rejects_malformed_policy_json_and_persists_nothing(string json)
     {
         await using ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db, TestBinding.Allowed);
+        ChatFilterService service = new(db);
 
         Result<ChatFilterDto> result = await service.CreateAsync(
             Broadcaster,
@@ -129,7 +129,7 @@ public sealed class ChatFilterLinkPolicyServiceTests
     )
     {
         await using ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db, TestBinding.Allowed);
+        ChatFilterService service = new(db);
 
         Result<ChatFilterDto> result = await service.CreateAsync(
             Broadcaster,
@@ -146,7 +146,7 @@ public sealed class ChatFilterLinkPolicyServiceTests
     public async Task CreateAsync_rejects_an_invalid_domain_inside_the_older_json_field_too()
     {
         await using ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db, TestBinding.Allowed);
+        ChatFilterService service = new(db);
 
         Result<ChatFilterDto> result = await service.CreateAsync(
             Broadcaster,
@@ -162,7 +162,7 @@ public sealed class ChatFilterLinkPolicyServiceTests
     public async Task UpdateAsync_replaces_the_policy_and_keeps_the_rest_of_the_filter()
     {
         await using ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db, TestBinding.Allowed);
+        ChatFilterService service = new(db);
         Guid id = (
             await service.CreateAsync(
                 Broadcaster,
@@ -192,7 +192,7 @@ public sealed class ChatFilterLinkPolicyServiceTests
     public async Task UpdateAsync_rejects_an_invalid_policy_and_leaves_the_stored_one_untouched()
     {
         await using ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db, TestBinding.Allowed);
+        ChatFilterService service = new(db);
         Guid id = (
             await service.CreateAsync(
                 Broadcaster,
@@ -220,7 +220,7 @@ public sealed class ChatFilterLinkPolicyServiceTests
     public async Task TestPattern_applies_the_given_policy_to_the_sample_message()
     {
         await using ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db, TestBinding.Allowed);
+        ChatFilterService service = new(db);
         LinkPolicy policy = new() { AllowedDomains = ["example.com"] };
 
         bool allowed = service
@@ -236,7 +236,7 @@ public sealed class ChatFilterLinkPolicyServiceTests
     public async Task TestPattern_reports_an_invalid_policy_as_an_error_instead_of_a_match()
     {
         await using ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
-        ChatFilterService service = new(db, TestBinding.Allowed);
+        ChatFilterService service = new(db);
 
         ChatFilterTestResult result = service
             .TestPattern(

@@ -170,8 +170,7 @@ public sealed class ChannelConfigChangeActorJournalTests
             bus,
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([]),
-            TestBinding.Allowed
+            new CommandBindingGuard([])
         );
         Result<CommandDto> created = await service.CreateAsync(
             Channel.ToString(),

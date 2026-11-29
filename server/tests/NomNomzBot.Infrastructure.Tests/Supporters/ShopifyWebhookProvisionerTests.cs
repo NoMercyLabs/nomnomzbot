@@ -89,8 +89,7 @@ public sealed class ShopifyWebhookProvisionerTests
             subjectKeys,
             config,
             TimeProvider.System,
-            new RecordingEventBus(),
-            TestBinding.Allowed
+            new RecordingEventBus()
         );
         Result<NomNomzBot.Application.DTOs.Webhooks.InboundWebhookEndpointDto> endpoint =
             await endpoints.CreateAsync(

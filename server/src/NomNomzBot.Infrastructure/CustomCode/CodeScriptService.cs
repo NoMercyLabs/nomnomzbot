@@ -39,8 +39,7 @@ public sealed class CodeScriptService(
     IEventBus eventBus,
     TimeProvider clock,
     IWidgetDependencyAllowlist dependencyAllowlist,
-    IScriptExecutionMeter meter,
-    ICurrentUserService? currentUser = null
+    IScriptExecutionMeter meter
 ) : ICodeScriptService
 {
     public async Task<Result<PagedList<CodeScriptSummaryDto>>> ListAsync(
@@ -622,8 +621,6 @@ public sealed class CodeScriptService(
             CodeScriptId = script.Id,
             BroadcasterId = script.BroadcasterId,
             Version = versionNumber,
-            // The run's ceiling: the script may do no more than this person may (null for a system write).
-            AuthorUserId = Guid.TryParse(currentUser?.UserId, out Guid authorId) ? authorId : null,
             SourceCode = entryContent,
             FilesJson = ProjectJson.SerializeFiles(files),
             ManifestJson = ProjectJson.SerializeManifest(manifest),

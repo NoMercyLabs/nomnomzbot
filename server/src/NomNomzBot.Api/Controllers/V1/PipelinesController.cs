@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Text.Json;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +16,6 @@ using Microsoft.AspNetCore.RateLimiting;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
-using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
@@ -41,8 +39,6 @@ public class PipelinesController : BaseController
     private readonly IEnumerable<ICommandAction> _actions;
     private readonly IEnumerable<ICommandCondition> _conditions;
     private readonly IPlatformDefaultRestoreService _defaults;
-    private readonly IActionPermissionGuard _permissions;
-    private readonly ICurrentUserService _currentUser;
 
     public PipelinesController(
         IPipelineService pipelineService,
@@ -50,13 +46,9 @@ public class PipelinesController : BaseController
         ICommandConfigValidator validator,
         IEnumerable<ICommandAction> actions,
         IEnumerable<ICommandCondition> conditions,
-        IPlatformDefaultRestoreService defaults,
-        IActionPermissionGuard permissions,
-        ICurrentUserService currentUser
+        IPlatformDefaultRestoreService defaults
     )
     {
-        _permissions = permissions;
-        _currentUser = currentUser;
         _pipelineService = pipelineService;
         _testRunService = testRunService;
         _validator = validator;
@@ -191,10 +183,6 @@ public class PipelinesController : BaseController
         CancellationToken ct
     )
     {
-        Result permitted = await CheckStepPermissionsAsync(channelId, request.GraphJsonCache, ct);
-        if (permitted.IsFailure)
-            return ResultResponse(permitted);
-
         Result<PipelineDto> result = await _pipelineService.CreateAsync(channelId, request, ct);
         if (result.IsFailure)
             return ResultResponse(result);
@@ -221,37 +209,10 @@ public class PipelinesController : BaseController
         CancellationToken ct
     )
     {
-        Result permitted = await CheckStepPermissionsAsync(channelId, request.GraphJsonCache, ct);
-        if (permitted.IsFailure)
-            return ResultResponse(permitted);
-
         Result<PipelineDto> result = await _pipelineService.UpdateAsync(channelId, id, request, ct);
         if (result.IsFailure)
             return ResultResponse(result);
         return Ok(new StatusResponseDto<PipelineDto> { Data = result.Value });
-    }
-
-    // A person may only save steps they could run themselves. The platform's own content skips this: it saves
-    // through the service, not through these routes.
-    private async Task<Result> CheckStepPermissionsAsync(
-        string channelId,
-        object? graph,
-        CancellationToken ct
-    )
-    {
-        if (graph is null)
-            return Result.Success();
-        if (!Guid.TryParse(channelId, out Guid broadcasterId))
-            return Result.Failure("Invalid channel id.", "VALIDATION_FAILED");
-        if (!Guid.TryParse(_currentUser.UserId, out Guid actingUserId))
-            return Result.Failure("A signed-in caller is needed.", "UNAUTHENTICATED");
-
-        return await _permissions.CheckGraphAsync(
-            broadcasterId,
-            actingUserId,
-            JsonSerializer.Serialize(graph),
-            ct
-        );
     }
 
     /// <summary>

@@ -13,7 +13,6 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Consequences;
@@ -55,7 +54,6 @@ public class WidgetService : IWidgetService
     private readonly IPipelineStepReferenceScanner _stepReferences;
     private readonly IOverlayPresenceRegistry _presence;
     private readonly IPlaybackStateReader _playbackState;
-    private readonly ICurrentUserService? _currentUser;
 
     public WidgetService(
         IApplicationDbContext db,
@@ -68,11 +66,9 @@ public class WidgetService : IWidgetService
         IScriptStorageService scriptStorage,
         IPipelineStepReferenceScanner stepReferences,
         IOverlayPresenceRegistry presence,
-        IPlaybackStateReader playbackState,
-        ICurrentUserService? currentUser = null
+        IPlaybackStateReader playbackState
     )
     {
-        _currentUser = currentUser;
         _playbackState = playbackState;
         _db = db;
         // The overlay host page is served by this API (OverlayHostController) — the widget URL points
@@ -934,29 +930,11 @@ public class WidgetService : IWidgetService
         return string.IsNullOrWhiteSpace(color) ? null : color.Trim();
     }
 
-    public Task<Result<WidgetVersionDetail>> CompileAsync(
+    public async Task<Result<WidgetVersionDetail>> CompileAsync(
         string broadcasterId,
         string widgetId,
         CompileWidgetRequest request,
         CancellationToken cancellationToken = default
-    ) => CompileAsAsync(SignedInUserId(), broadcasterId, widgetId, request, cancellationToken);
-
-    public Task<Result<WidgetVersionDetail>> CompilePlatformSourceAsync(
-        string broadcasterId,
-        string widgetId,
-        CompileWidgetRequest request,
-        CancellationToken cancellationToken = default
-    ) => CompileAsAsync(null, broadcasterId, widgetId, request, cancellationToken);
-
-    private Guid? SignedInUserId() =>
-        Guid.TryParse(_currentUser?.UserId, out Guid userId) ? userId : null;
-
-    private async Task<Result<WidgetVersionDetail>> CompileAsAsync(
-        Guid? authorUserId,
-        string broadcasterId,
-        string widgetId,
-        CompileWidgetRequest request,
-        CancellationToken cancellationToken
     )
     {
         if (
@@ -998,7 +976,6 @@ public class WidgetService : IWidgetService
             WidgetId = widget.Id,
             BroadcasterId = broadcasterGuid,
             VersionNumber = nextNumber,
-            AuthorUserId = authorUserId,
             SourceCode = request.SourceCode,
             FilesJson = ProjectJson.SerializeFiles(files),
             ManifestJson = ProjectJson.SerializeManifest(manifest),
@@ -1161,7 +1138,6 @@ public class WidgetService : IWidgetService
             WidgetId = widget.Id,
             BroadcasterId = broadcasterGuid,
             VersionNumber = nextNumber,
-            AuthorUserId = SignedInUserId(),
             // The legacy single-source column keeps the entry file's content so consumers that read SourceCode still work.
             SourceCode = project.Files[manifest.Entry],
             FilesJson = ProjectJson.SerializeFiles(project.Files),
@@ -1954,7 +1930,7 @@ public class WidgetService : IWidgetService
         CancellationToken cancellationToken
     )
     {
-        Result<WidgetVersionDetail> compiled = await CompilePlatformSourceAsync(
+        Result<WidgetVersionDetail> compiled = await CompileAsync(
             broadcasterId,
             widget.Id.ToString(),
             new() { SourceCode = sourceCode },

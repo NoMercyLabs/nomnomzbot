@@ -55,7 +55,6 @@ public sealed class PipelineLiveTestRunEndpointTests : IAsyncLifetime
                 services.AddSingleton(Substitute.For<IPipelineService>());
                 services.AddSingleton(Substitute.For<ICommandConfigValidator>());
                 services.AddSingleton(Substitute.For<IPlatformDefaultRestoreService>());
-                services.AddSingleton(Substitute.For<IActionPermissionGuard>());
             }
         );
         await _host.SeedAsync(SeedAsync);

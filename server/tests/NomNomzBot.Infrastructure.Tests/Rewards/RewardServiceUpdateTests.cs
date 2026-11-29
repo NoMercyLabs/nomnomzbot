@@ -62,8 +62,7 @@ public sealed class RewardServiceUpdateTests
             points,
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create(),
-            TestBinding.Allowed
+            RewardServiceTestProvider.Create()
         );
         return (sut, db, points);
     }

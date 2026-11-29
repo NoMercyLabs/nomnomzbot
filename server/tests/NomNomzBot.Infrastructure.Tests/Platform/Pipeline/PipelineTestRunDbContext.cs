@@ -32,7 +32,6 @@ using NomNomzBot.Domain.Sound.Entities;
 using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
-using NomNomzBot.Infrastructure.Platform.Persistence.Converters;
 using DomainTimer = NomNomzBot.Domain.Commands.Entities.Timer;
 
 namespace NomNomzBot.Infrastructure.Tests.Platform.Pipeline;
@@ -115,24 +114,6 @@ internal sealed class PipelineTestRunDbContext : DbContext, IApplicationDbContex
             e.Ignore(x => x.Pipeline);
         });
 
-        b.Entity<Command>(e =>
-        {
-            e.HasKey(c => c.Id);
-            e.Ignore(c => c.Pipeline);
-            e.Ignore(c => c.Channel);
-            e.Ignore(c => c.ReplyDelivery);
-            e.Property(c => c.Aliases)
-                .HasConversion(
-                    JsonValueConverter.Converter<List<string>>(),
-                    JsonValueConverter.Comparer<List<string>>()
-                );
-            e.Property(c => c.TemplateResponses)
-                .HasConversion(
-                    JsonValueConverter.Converter<List<string>>()!,
-                    JsonValueConverter.Comparer<List<string>>()
-                );
-        });
-
         // EF discovers entity types from the DbSet<T> property declarations regardless of the throwing getter
         // bodies; ignore every entity these tests do not exercise so the model stays minimal + provider-agnostic.
         foreach (Type entity in UnmappedEntities)
@@ -146,7 +127,6 @@ internal sealed class PipelineTestRunDbContext : DbContext, IApplicationDbContex
         typeof(PipelineStepCondition),
         typeof(PipelineTrigger),
         typeof(PipelineExecution),
-        typeof(Command),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -238,7 +218,7 @@ internal sealed class PipelineTestRunDbContext : DbContext, IApplicationDbContex
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Community.Entities.ChatPollVote> ChatPollVotes =>
         throw new NotSupportedException();
-    public DbSet<Command> Commands => Set<Command>();
+    public DbSet<Command> Commands => throw new NotSupportedException();
     public DbSet<DomainTimer> Timers => throw new NotSupportedException();
     public DbSet<Quote> Quotes => throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Music.Entities.BlockedTrack> BlockedTracks =>

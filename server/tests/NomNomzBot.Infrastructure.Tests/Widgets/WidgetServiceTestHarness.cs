@@ -65,16 +65,6 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
             b.Ignore(u => u.Channel);
         });
 
-        // Pipelines and their steps: the permission guard reads them to see what a scheduled pipeline runs.
-        modelBuilder.Entity<NomNomzBot.Domain.Commands.Entities.Pipeline>(b =>
-        {
-            b.Ignore(p => p.Channel);
-            b.Ignore(p => p.Triggers);
-        });
-        modelBuilder.Entity<NomNomzBot.Domain.Commands.Entities.PipelineStep>(b =>
-            b.Ignore(s => s.Conditions)
-        );
-
         // The REAL configurations — so the JSON converters and the unique (WidgetId, VersionNumber) index are
         // the ones under test, not a test-only stand-in.
         modelBuilder.ApplyConfiguration(new WidgetConfiguration());
@@ -148,8 +138,6 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
                 && t != typeof(AlertQueueEntry)
                 && t != typeof(RenderedAlertCapture)
                 && t != typeof(ChannelEvent)
-                && t != typeof(NomNomzBot.Domain.Commands.Entities.Pipeline)
-                && t != typeof(NomNomzBot.Domain.Commands.Entities.PipelineStep)
                 && t != typeof(NomNomzBot.Domain.Platform.Entities.Configuration)
             ),
     ];
@@ -365,9 +353,9 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Commands.Entities.ScheduledPipelineTask> ScheduledPipelineTasks =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Commands.Entities.Pipeline> Pipelines =>
-        Set<NomNomzBot.Domain.Commands.Entities.Pipeline>();
+        throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Commands.Entities.PipelineStep> PipelineSteps =>
-        Set<NomNomzBot.Domain.Commands.Entities.PipelineStep>();
+        throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Commands.Entities.PipelineStepCondition> PipelineStepConditions =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Commands.Entities.PipelineTrigger> PipelineTriggers =>

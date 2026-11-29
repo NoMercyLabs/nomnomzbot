@@ -13,7 +13,6 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.Models;
-using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Domain.Moderation.Enums;
 using NomNomzBot.Infrastructure.Moderation;
@@ -31,7 +30,7 @@ public sealed class ChatFiltersControllerTests
     private static readonly Guid Broadcaster = Guid.CreateVersion7();
 
     private static ChatFiltersController Build(ChatFiltersControllerTestDbContext db) =>
-        new(new ChatFilterService(db, TestBindingAccess.Returning(Result.Success())));
+        new(new ChatFilterService(db));
 
     private static CreateChatFilterRequest SpamFilter() =>
         new()

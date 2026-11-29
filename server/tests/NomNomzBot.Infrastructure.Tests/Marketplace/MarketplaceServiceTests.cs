@@ -87,8 +87,7 @@ public sealed class MarketplaceServiceTests
             bus,
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([]),
-            TestBinding.Allowed
+            new CommandBindingGuard([])
         );
         ICommandConfigValidator permissiveValidator = Substitute.For<ICommandConfigValidator>();
         permissiveValidator
@@ -131,8 +130,7 @@ public sealed class MarketplaceServiceTests
             Substitute.For<IPickListService>(),
             Substitute.For<ICodeScriptService>(),
             Substitute.For<ICurrentTenantService>(),
-            bus,
-            NomNomzBot.Infrastructure.Tests.Commands.AllowEveryAction.Instance
+            bus
         );
         return new(db, import, export, commands, pipelines);
     }

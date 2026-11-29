@@ -118,8 +118,7 @@ public sealed class CatalogDirectBindingTests
             bus,
             TimeProvider.System,
             invoker,
-            NullLogger<CatalogService>.Instance,
-            TestBinding.Allowed
+            NullLogger<CatalogService>.Instance
         );
         return new(sut, db, invoker, bus);
     }
@@ -371,8 +370,7 @@ public sealed class CatalogDirectBindingTests
             new RecordingEventBus(),
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([new CatalogItemBindingUsageSource(db)]),
-            TestBinding.Allowed
+            new CommandBindingGuard([new CatalogItemBindingUsageSource(db)])
         );
         CommandDto created = (
             await commands.CreateAsync(

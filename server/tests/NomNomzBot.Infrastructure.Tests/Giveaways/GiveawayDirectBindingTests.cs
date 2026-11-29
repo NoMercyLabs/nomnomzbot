@@ -217,8 +217,7 @@ public sealed class GiveawayDirectBindingTests
             new RecordingEventBus(),
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([new GiveawayBindingUsageSource(db)]),
-            TestBinding.Allowed
+            new CommandBindingGuard([new GiveawayBindingUsageSource(db)])
         );
         CommandDto created = (
             await commands.CreateAsync(
@@ -258,8 +257,7 @@ public sealed class GiveawayDirectBindingTests
             Substitute.For<IGiveawayFulfillment>(),
             Substitute.For<IAgeConsentService>(),
             TimeProvider.System,
-            NullLogger<GiveawayService>.Instance,
-            TestBinding.Allowed
+            NullLogger<GiveawayService>.Instance
         );
 
     private static UpsertGiveawayRequest PrizeRequest(BindingTarget target) =>

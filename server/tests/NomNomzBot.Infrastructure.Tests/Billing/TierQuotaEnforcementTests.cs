@@ -47,8 +47,7 @@ public sealed class TierQuotaEnforcementTests
             new RecordingEventBus(),
             quota,
             new TemplateHelperValidator(),
-            new CommandBindingGuard([]),
-            TestBinding.Allowed
+            new CommandBindingGuard([])
         );
 
     [Fact]
@@ -177,8 +176,7 @@ public sealed class TierQuotaEnforcementTests
                 db,
                 new FakeTimeProvider()
             ),
-            new TemplateHelperValidator(),
-            TestBinding.Allowed
+            new TemplateHelperValidator()
         );
 
         (await sut.CreateAsync(Channel.ToString(), new() { Name = "first", Messages = ["hi"] }))
@@ -213,12 +211,7 @@ public sealed class TierQuotaEnforcementTests
     public async Task Enabling_every_seeded_event_response_is_never_blocked_by_a_quota()
     {
         SupporterTestDbContext db = SupporterTestDbContext.New();
-        EventResponseService sut = new(
-            db,
-            new RecordingEventBus(),
-            new TemplateHelperValidator(),
-            TestBinding.Allowed
-        );
+        EventResponseService sut = new(db, new RecordingEventBus(), new TemplateHelperValidator());
 
         // Enabling many more rows than the old NEAR_FREE baseline never existed for this resource would
         // gate — there is no quota seam in EventResponseService for event_responses any more.

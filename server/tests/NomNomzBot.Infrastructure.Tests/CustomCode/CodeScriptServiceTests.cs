@@ -34,9 +34,7 @@ public sealed class CodeScriptServiceTests
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-000000009001");
     private static readonly DateTimeOffset Now = new(2026, 6, 22, 12, 0, 0, TimeSpan.Zero);
 
-    private static (CodeScriptService Sut, AuthDbContext Db, RecordingEventBus Bus) Build(
-        ICurrentUserService? currentUser = null
-    )
+    private static (CodeScriptService Sut, AuthDbContext Db, RecordingEventBus Bus) Build()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
         ICurrentTenantService tenant = Substitute.For<ICurrentTenantService>();
@@ -50,23 +48,9 @@ public sealed class CodeScriptServiceTests
             bus,
             new FakeTimeProvider(Now),
             new WidgetDependencyAllowlist(),
-            new ScriptBudget(),
-            currentUser
+            new ScriptBudget()
         );
         return (sut, db, bus);
-    }
-
-    [Fact]
-    public async Task A_saved_version_records_who_saved_it()
-    {
-        Guid author = Guid.Parse("0192a000-0000-7000-8000-000000009002");
-        ICurrentUserService user = Substitute.For<ICurrentUserService>();
-        user.UserId.Returns(author.ToString());
-        (CodeScriptService sut, AuthDbContext db, _) = Build(user);
-
-        await sut.CreateAsync(new("mine", null, "var x = 1;"));
-
-        db.CodeScriptVersions.Single().AuthorUserId.Should().Be(author);
     }
 
     [Fact]

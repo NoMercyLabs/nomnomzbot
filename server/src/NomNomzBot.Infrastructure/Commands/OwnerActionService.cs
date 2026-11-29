@@ -30,8 +30,7 @@ public sealed class OwnerActionService(
     IActionAuthorizationService authorization,
     IRateLimiterPartitionStore rateLimiter,
     IEventBus eventBus,
-    ILogger<OwnerActionService> logger,
-    IActionPermissionGuard permissions
+    ILogger<OwnerActionService> logger
 ) : IOwnerActionService
 {
     // Running an arbitrary action is what the dashboard's pipeline test-run does, so it needs the same permission.
@@ -85,19 +84,6 @@ public sealed class OwnerActionService(
                 "FORBIDDEN"
             );
 
-        Result permitted = await CheckPermissionAsync(
-            request with
-            {
-                ActionType = action.ActionType,
-            },
-            cancellationToken
-        );
-        if (permitted.IsFailure)
-            return Result.Failure<WidgetActionOutcome>(
-                permitted.ErrorMessage!,
-                permitted.ErrorCode!
-            );
-
         RateLimitLease lease = await rateLimiter.AcquireAsync(
             request.RateLimitPartition,
             InvocationsPerMinute,
@@ -120,60 +106,6 @@ public sealed class OwnerActionService(
             await PublishFailureAsync(action, request, executed, cancellationToken);
 
         return Result.Success(executed.Outcome);
-    }
-
-    public async Task<Result> CheckPermissionAsync(
-        OwnerActionRequest request,
-        CancellationToken cancellationToken = default
-    )
-    {
-        if (!request.CheckedWhenBound)
-        {
-            Result permitted = await permissions.CheckActionAsync(
-                request.BroadcasterId,
-                request.ActingUserId,
-                request.ActionType,
-                request.Parameters,
-                cancellationToken
-            );
-            if (permitted.IsFailure)
-                return permitted;
-        }
-
-        // A second, narrower check: it can only refuse what the check above let through.
-        return request.AuthorUserId is { } authorUserId
-            ? await permissions.CheckActionAsync(
-                request.BroadcasterId,
-                authorUserId,
-                request.ActionType,
-                request.Parameters,
-                cancellationToken
-            )
-            : Result.Success();
-    }
-
-    public async Task<Result> CheckAuthorMayAsync(
-        Guid broadcasterId,
-        Guid? authorUserId,
-        string actionKey,
-        CancellationToken cancellationToken = default
-    )
-    {
-        if (authorUserId is not { } userId)
-            return Result.Success();
-
-        Result<bool> allowed = await authorization.AuthorizeActionAsync(
-            userId,
-            broadcasterId,
-            actionKey,
-            cancellationToken
-        );
-        return allowed is { IsSuccess: true, Value: true }
-            ? Result.Success()
-            : Result.Failure(
-                $"The person who saved this script may not use '{actionKey}'.",
-                "FORBIDDEN"
-            );
     }
 
     // The outcome the caller sees, plus the machine code of the failure that the outcome contract does not carry.

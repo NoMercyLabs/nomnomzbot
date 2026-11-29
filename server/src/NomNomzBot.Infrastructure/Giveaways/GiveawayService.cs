@@ -59,7 +59,6 @@ public sealed class GiveawayService : IGiveawayService
     private readonly TimeProvider _clock;
     private readonly ILogger<GiveawayService> _logger;
     private readonly ITwitchUsersApi? _users;
-    private readonly BindingAccess _bindingAccess;
 
     public GiveawayService(
         IApplicationDbContext db,
@@ -70,11 +69,9 @@ public sealed class GiveawayService : IGiveawayService
         IAgeConsentService ageConsent,
         TimeProvider clock,
         ILogger<GiveawayService> logger,
-        BindingAccess bindingAccess,
         ITwitchUsersApi? users = null
     )
     {
-        _bindingAccess = bindingAccess;
         _users = users;
         _db = db;
         _unitOfWork = unitOfWork;
@@ -106,20 +103,17 @@ public sealed class GiveawayService : IGiveawayService
         if (pipelineOk.IsFailure)
             return pipelineOk.ToTyped<GiveawayDto>();
 
-        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
+        Result targetOk = await BindingTargetBinder.ValidateAsync(
             _db,
-            _bindingAccess,
             broadcasterId,
-            row: null,
             request.Target,
-            request.PrizePipelineId,
             ct
         );
-        if (binding.IsFailure)
-            return binding.WithValue<GiveawayDto>(null!);
+        if (targetOk.IsFailure)
+            return targetOk.ToTyped<GiveawayDto>();
 
         Giveaway giveaway = new() { BroadcasterId = broadcasterId };
-        Apply(giveaway, request, binding.Value);
+        Apply(giveaway, request);
         await _db.Giveaways.AddAsync(giveaway, ct);
         await _db.SaveChangesAsync(ct);
         await PublishChangedAsync(broadcasterId, giveaway.Id, "created", ct);
@@ -154,19 +148,16 @@ public sealed class GiveawayService : IGiveawayService
         if (pipelineOk.IsFailure)
             return pipelineOk.ToTyped<GiveawayDto>();
 
-        Result<CheckedBinding> binding = await BindingTargetBinder.CheckRequestAsync(
+        Result targetOk = await BindingTargetBinder.ValidateAsync(
             _db,
-            _bindingAccess,
             broadcasterId,
-            giveaway,
             request.Target,
-            request.PrizePipelineId,
             ct
         );
-        if (binding.IsFailure)
-            return binding.WithValue<GiveawayDto>(null!);
+        if (targetOk.IsFailure)
+            return targetOk.ToTyped<GiveawayDto>();
 
-        Apply(giveaway, request, binding.Value);
+        Apply(giveaway, request);
         await _db.SaveChangesAsync(ct);
         await PublishChangedAsync(broadcasterId, giveawayId, "updated", ct);
         return Result.Success(ToDto(giveaway, await CountEntriesAsync(giveawayId, ct)));
@@ -1084,11 +1075,7 @@ public sealed class GiveawayService : IGiveawayService
         return Result.Success();
     }
 
-    private static void Apply(
-        Giveaway giveaway,
-        UpsertGiveawayRequest request,
-        CheckedBinding binding
-    )
+    private static void Apply(Giveaway giveaway, UpsertGiveawayRequest request)
     {
         giveaway.Title = request.Title;
         giveaway.EntryMode = request.EntryMode;
@@ -1104,7 +1091,7 @@ public sealed class GiveawayService : IGiveawayService
         giveaway.PrizeCurrencyAmount = request.PrizeCurrencyAmount;
         giveaway.PrizeFromPot = request.PrizeFromPot;
         giveaway.PrizePipelineId = request.PrizePipelineId;
-        BindingTargetBinder.ApplyTo(giveaway, binding, giveaway.PrizePipelineId);
+        BindingTargetBinder.ApplyTo(giveaway, request.Target, giveaway.PrizePipelineId);
         giveaway.PrizeCodePoolId = request.PrizeCodePoolId;
         giveaway.Requires18Plus = request.Requires18Plus;
         giveaway.ScheduledCloseAt = request.ScheduledCloseAt;

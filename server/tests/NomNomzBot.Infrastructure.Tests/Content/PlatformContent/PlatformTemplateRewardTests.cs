@@ -100,8 +100,7 @@ public sealed class PlatformTemplateRewardTests : IAsyncDisposable
             _channelPoints,
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create(),
-            TestBinding.Allowed
+            RewardServiceTestProvider.Create()
         );
         _installer = new(_h.Db, rewards);
     }

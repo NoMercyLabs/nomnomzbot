@@ -12979,10 +12979,6 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
-                    b.Property<Guid?>("AuthorUserId")
-                        .HasColumnType("TEXT")
-                        .UseCollation("NOCASE");
-
                     b.Property<Guid>("BroadcasterId")
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");

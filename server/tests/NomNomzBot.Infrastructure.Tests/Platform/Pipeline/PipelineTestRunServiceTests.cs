@@ -107,8 +107,7 @@ public sealed class PipelineTestRunServiceTests
                 TimeProvider.System,
                 pipelines ?? EchoPipelines(),
                 Substitute.For<ICurrentUserService>(),
-                Substitute.For<IOverlayPresenceRegistry>(),
-                NomNomzBot.Infrastructure.Tests.Commands.AllowEveryAction.Instance
+                Substitute.For<IOverlayPresenceRegistry>()
             ),
             chat,
             moderation,

@@ -137,8 +137,7 @@ public class DeleteBlastRadiusTests
             Substitute.For<ITwitchChannelPointsApi>(),
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create(),
-            TestBinding.Allowed
+            RewardServiceTestProvider.Create()
         );
 
     private static GiveawayCodePoolService NewPools(BlastRadiusTestDbContext db) =>

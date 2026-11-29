@@ -61,8 +61,7 @@ public sealed class CommandNamePrefixGuardTests
             new RecordingEventBus(),
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([]),
-            TestBinding.Allowed
+            new CommandBindingGuard([])
         );
         return (sut, db);
     }

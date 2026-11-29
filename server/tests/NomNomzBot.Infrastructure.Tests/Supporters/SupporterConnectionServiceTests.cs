@@ -80,8 +80,7 @@ public sealed class SupporterConnectionServiceTests
             subjectKeys,
             config,
             TimeProvider.System,
-            new RecordingEventBus(),
-            TestBinding.Allowed
+            new RecordingEventBus()
         );
 
         return (

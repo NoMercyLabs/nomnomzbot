@@ -20,7 +20,6 @@ using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Widgets.Dtos;
-using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Domain.Widgets.Events;
 using NomNomzBot.Infrastructure.Commands;
@@ -81,7 +80,7 @@ public sealed class WidgetActionServiceTests : IDisposable
         public ActionDefinition? Definition { get; private set; }
         public Func<ActionResult> Behavior { get; set; } = () => ActionResult.Success("spoken");
 
-        public string ActionType { get; set; } = "tts_synthesize";
+        public string ActionType => "tts_synthesize";
         public LocalizedText Category => new("pipeline.category.tts");
         public LocalizedText Description => new("pipeline.tts_synthesize.description");
 
@@ -135,8 +134,7 @@ public sealed class WidgetActionServiceTests : IDisposable
                 _authorization,
                 _rateLimiter,
                 _bus,
-                NullLogger<OwnerActionService>.Instance,
-                new ActionPermissionGuard(db, _authorization)
+                NullLogger<OwnerActionService>.Instance
             ),
             _rateLimiter
         );
@@ -219,56 +217,6 @@ public sealed class WidgetActionServiceTests : IDisposable
 
         result.Value.Succeeded.Should().BeTrue();
         _action.Definition!.Type.Should().Be("tts_synthesize");
-    }
-
-    [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    public async Task A_widget_runs_a_moderator_action_only_when_its_version_author_may(
-        bool authorMay,
-        bool expectedToRun
-    )
-    {
-        Guid author = Guid.Parse("0192b000-0000-7000-8000-0000000000a4");
-        Guid widgetId = await SeedAsync(Broadcaster);
-        await using (WidgetTestDbContext seed = _database.NewContext())
-        {
-            WidgetVersion version = new()
-            {
-                WidgetId = widgetId,
-                BroadcasterId = Broadcaster,
-                VersionNumber = 1,
-                AuthorUserId = author,
-                BuildStatus = "success",
-                CreatedAt = new DateTime(2026, 11, 29, 0, 0, 0, DateTimeKind.Utc),
-            };
-            seed.WidgetVersions.Add(version);
-            seed.Widgets.Single(w => w.Id == widgetId).ActiveVersionId = version.Id;
-            await seed.SaveChangesAsync();
-        }
-        _action.ActionType = "obs_streaming";
-        _authorization
-            .GetEffectiveLevelAsync(
-                Broadcaster,
-                "obs:control:broadcast",
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(Result.Success(ManagementRole.Moderator.ToLevel()));
-        _authorization
-            .AuthorizeActionAsync(
-                author,
-                Broadcaster,
-                "obs:control:broadcast",
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(Result.Success(authorMay));
-        await using WidgetTestDbContext db = _database.NewContext();
-
-        Result<WidgetActionOutcome> result = await Service(db)
-            .InvokeAsync(Request(widgetId, "obs_streaming"));
-
-        result.IsSuccess.Should().Be(expectedToRun);
-        (_action.Context is not null).Should().Be(expectedToRun);
     }
 
     [Fact]

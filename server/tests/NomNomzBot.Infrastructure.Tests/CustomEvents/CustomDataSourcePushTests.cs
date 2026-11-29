@@ -92,8 +92,7 @@ public sealed class CustomDataSourcePushTests
             subjectKeys,
             config,
             TimeProvider.System,
-            bus,
-            TestBinding.Allowed
+            bus
         );
 
         Dictionary<Guid, EventRecord> stored = [];

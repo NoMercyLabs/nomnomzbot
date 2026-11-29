@@ -112,8 +112,7 @@ public sealed class BundleParityTypesTests
             bus,
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([]),
-            TestBinding.Allowed
+            new CommandBindingGuard([])
         );
         ICommandConfigValidator permissiveValidator = Substitute.For<ICommandConfigValidator>();
         permissiveValidator
@@ -136,12 +135,7 @@ public sealed class BundleParityTypesTests
             Substitute.For<IInboundWebhookEndpointService>(),
             Substitute.For<IEventBus>()
         );
-        EventResponseService eventResponses = new(
-            db,
-            bus,
-            new TemplateHelperValidator(),
-            TestBinding.Allowed
-        );
+        EventResponseService eventResponses = new(db, bus, new TemplateHelperValidator());
         ITwitchChannelPointsApi channelPoints = Substitute.For<ITwitchChannelPointsApi>();
         channelPoints
             .GetCustomRewardsAsync(
@@ -199,21 +193,15 @@ public sealed class BundleParityTypesTests
             channelPoints,
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create(),
-            TestBinding.Allowed
+            RewardServiceTestProvider.Create()
         );
         TimerManagementService timers = new(
             db,
             bus,
             Billing.TestQuota.Unlimited(),
-            new TemplateHelperValidator(),
-            TestBinding.Allowed
+            new TemplateHelperValidator()
         );
-        ChatTriggerService chatTriggers = new(
-            db,
-            Substitute.For<IChannelRegistry>(),
-            TestBinding.Allowed
-        );
+        ChatTriggerService chatTriggers = new(db, Substitute.For<IChannelRegistry>());
         PickListService pickLists = new(db, bus, new PipelineStepReferenceScanner(db));
 
         ICurrentTenantService tenant = Substitute.For<ICurrentTenantService>();
@@ -263,8 +251,7 @@ public sealed class BundleParityTypesTests
             pickLists,
             codeScripts,
             tenant,
-            bus,
-            NomNomzBot.Infrastructure.Tests.Commands.AllowEveryAction.Instance
+            bus
         );
         return new(
             db,

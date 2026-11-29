@@ -61,8 +61,7 @@ public sealed class RewardServiceImportTests
             points,
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create(),
-            TestBinding.Allowed
+            RewardServiceTestProvider.Create()
         );
         return (sut, db, points);
     }
@@ -112,8 +111,7 @@ public sealed class RewardServiceImportTests
             points,
             TimeProvider.System,
             NullLogger<RewardService>.Instance,
-            RewardServiceTestProvider.Create(),
-            TestBinding.Allowed
+            RewardServiceTestProvider.Create()
         );
         return (sut, db, points);
     }

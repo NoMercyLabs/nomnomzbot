@@ -84,8 +84,7 @@ public sealed class CommandBindingGuardTests
             new RecordingEventBus(),
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([source]),
-            TestBinding.Allowed
+            new CommandBindingGuard([source])
         );
 
     private static BuiltinCommandService BuildBuiltinService(

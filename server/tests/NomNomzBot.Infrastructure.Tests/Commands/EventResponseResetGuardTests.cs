@@ -76,11 +76,7 @@ public sealed class EventResponseResetGuardTests
         db.SaveChanges();
 
         IEventBus bus = Substitute.For<IEventBus>();
-        return (
-            new EventResponseService(db, bus, new TemplateHelperValidator(), TestBinding.Allowed),
-            db,
-            bus
-        );
+        return (new EventResponseService(db, bus, new TemplateHelperValidator()), db, bus);
     }
 
     [Fact]

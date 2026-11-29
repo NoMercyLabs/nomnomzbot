@@ -712,7 +712,6 @@ public sealed class ScopeGatedSeedersTests
             TimeProvider.System,
             log,
             RewardServiceTestProvider.Create(),
-            TestBinding.Allowed,
             scopeGate: _kit.Gate
         );
 

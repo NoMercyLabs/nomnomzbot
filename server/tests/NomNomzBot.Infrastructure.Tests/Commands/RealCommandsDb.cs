@@ -75,8 +75,7 @@ internal sealed class RealCommandsDb : IDisposable
             Bus,
             TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([]),
-            TestBinding.Allowed
+            new CommandBindingGuard([])
         );
         Presets = new(Commands, Db, Registry, Bus, new TemplateHelperValidator());
     }

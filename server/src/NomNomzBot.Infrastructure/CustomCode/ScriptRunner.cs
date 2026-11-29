@@ -139,8 +139,7 @@ public sealed class ScriptRunner(
         IScriptHostBridge bridge = bridgeFactory.Create(
             script.BroadcasterId,
             invocation.TriggeredByUserId,
-            invocation.ReplyTo,
-            version.AuthorUserId
+            invocation.ReplyTo
         );
         Result<ScriptExecutionOutcomeResult> executed = await executor.ExecuteAsync(
             request,

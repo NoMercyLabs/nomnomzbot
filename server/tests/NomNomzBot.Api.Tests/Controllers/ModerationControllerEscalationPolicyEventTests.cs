@@ -50,8 +50,7 @@ public sealed class ModerationControllerEscalationPolicyEventTests
             [],
             Substitute.For<IShoutoutSuggestionService>(),
             eventBus,
-            Substitute.For<IOwnNameSpamRemovalService>(),
-            TestBindingAccess.Returning(Result.Success())
+            Substitute.For<IOwnNameSpamRemovalService>()
         );
 
     private static UpsertEscalationPolicyRequest Request() => new(true, [], 24, false);

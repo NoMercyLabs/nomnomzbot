@@ -83,8 +83,7 @@ public sealed partial class ScriptHostBridge(
     IMentionTargetResolver mentionTargets,
     IStreamStatsService streamStats,
     long? maxEgressBytes = null,
-    ITemplateResolver? templates = null,
-    Guid? authorUserId = null
+    ITemplateResolver? templates = null
 ) : IScriptHostBridge, IScriptWriteValidator
 {
     private const int MaxResponseBytes = 256 * 1024;
@@ -197,8 +196,7 @@ public sealed partial class ScriptHostBridge(
     {
         (string json, ScriptHostError? error) = new ScriptActionInvoker(
             broadcasterId,
-            ownerActions,
-            authorUserId
+            ownerActions
         ).Invoke(actionType, args, ct);
         _lastError = error;
         return json;
@@ -902,13 +900,6 @@ public sealed partial class ScriptHostBridge(
         if (plan is null)
             return _failureReturn;
 
-        Result permitted = ownerActions
-            .CheckAuthorMayAsync(broadcasterId, authorUserId, "reward:manage", ct)
-            .GetAwaiter()
-            .GetResult();
-        if (permitted.IsFailure)
-            return Fail(permitted);
-
         // The rewards service is the ONE update path (same as the dashboard), so the Helix push + local
         // persistence happen exactly as they do there.
         Result<RewardDetail> updated = rewardService
@@ -1180,28 +1171,6 @@ public sealed partial class ScriptHostBridge(
             return _failureReturn;
 
         string? dedupeKey = args.Count > 3 && !string.IsNullOrWhiteSpace(args[3]) ? args[3] : null;
-
-        // Scheduling a pipeline needs the permissions of the actions inside it, as actions.invoke does.
-        Result permitted = ownerActions
-            .CheckPermissionAsync(
-                new(
-                    broadcasterId,
-                    "schedule_pipeline",
-                    new Dictionary<string, System.Text.Json.JsonElement>
-                    {
-                        ["pipeline"] = System.Text.Json.JsonSerializer.SerializeToElement(args[0]),
-                    },
-                    null,
-                    "script",
-                    string.Empty,
-                    AuthorUserId: authorUserId
-                ),
-                ct
-            )
-            .GetAwaiter()
-            .GetResult();
-        if (permitted.IsFailure)
-            return Fail(permitted);
 
         Result<ScheduledPipelineTaskDto> scheduled = scheduledPipelines
             .ScheduleByNameAsync(

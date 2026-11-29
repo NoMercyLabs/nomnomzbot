@@ -48,8 +48,7 @@ public sealed class ProviderImportServiceTests
             bus,
             TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([]),
-            TestBinding.Allowed
+            new CommandBindingGuard([])
         );
         QuoteService quotes = new(
             db,
@@ -62,8 +61,7 @@ public sealed class ProviderImportServiceTests
             db,
             bus,
             TestQuota.Unlimited(),
-            new TemplateHelperValidator(),
-            TestBinding.Allowed
+            new TemplateHelperValidator()
         );
         return new(db, commands, quotes, timers);
     }

@@ -256,8 +256,7 @@ public sealed class ScheduledPipelineDirectBindingTests
             new RecordingEventBus(),
             Billing.TestQuota.Unlimited(),
             new TemplateHelperValidator(),
-            new CommandBindingGuard([new ScheduledTaskBindingUsageSource(db)]),
-            TestBinding.Allowed
+            new CommandBindingGuard([new ScheduledTaskBindingUsageSource(db)])
         );
         CommandDto created = (
             await commands.CreateAsync(

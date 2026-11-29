@@ -189,8 +189,7 @@ public sealed class LuckyFeatherBundleTests
             Substitute.For<IPickListService>(),
             codeScripts,
             tenant,
-            Substitute.For<IEventBus>(),
-            NomNomzBot.Infrastructure.Tests.Commands.AllowEveryAction.Instance
+            Substitute.For<IEventBus>()
         );
 
         FakeTimeProvider clock = new(Start);
@@ -261,12 +260,6 @@ public sealed class LuckyFeatherBundleTests
             )
             .Returns(Result.Success());
 
-        IOwnerActionService ownerActions = Substitute.For<IOwnerActionService>();
-        ownerActions.CheckPermissionAsync(default!, default).ReturnsForAnyArgs(Result.Success());
-        ownerActions
-            .CheckAuthorMayAsync(default, default, default!, default)
-            .ReturnsForAnyArgs(Result.Success());
-
         ScriptHostBridgeFactory bridgeFactory = new(
             Substitute.For<IChatProvider>(),
             Substitute.For<ICurrencyAccountService>(),
@@ -282,7 +275,7 @@ public sealed class LuckyFeatherBundleTests
             h.Scheduler,
             h.Db,
             paint ?? Substitute.For<ISevenTvUserPaintResolver>(),
-            ownerActions,
+            Substitute.For<IOwnerActionService>(),
             Substitute.For<ITwitchUsersApi>(),
             TestMentionTargets.LoginsOnly(),
             Substitute.For<NomNomzBot.Application.Dashboard.Services.IStreamStatsService>()

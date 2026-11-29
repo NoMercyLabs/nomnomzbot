@@ -40,16 +40,7 @@ public sealed class WidgetActionService(
         var widget = await db
             .Widgets.AsNoTracking()
             .Where(w => w.Id == request.WidgetId && w.BroadcasterId == request.BroadcasterId)
-            .Select(w => new
-            {
-                w.Name,
-                w.IsEnabled,
-                // The author of the code that is live now: a rollback brings its own author back with it.
-                AuthorUserId = db
-                    .WidgetVersions.Where(v => v.Id == w.ActiveVersionId)
-                    .Select(v => v.AuthorUserId)
-                    .FirstOrDefault(),
-            })
+            .Select(w => new { w.Name, w.IsEnabled })
             .FirstOrDefaultAsync(cancellationToken);
         if (widget is null)
             return Errors.NotFound<WidgetActionOutcome>("Widget", request.WidgetId.ToString());
@@ -63,8 +54,7 @@ public sealed class WidgetActionService(
                 request.Parameters,
                 request.Variables is null ? null : ViewerStandingClaims.Without(request.Variables),
                 widget.Name,
-                $"widget-action:{request.WidgetId}",
-                AuthorUserId: widget.AuthorUserId
+                $"widget-action:{request.WidgetId}"
             ),
             cancellationToken
         );

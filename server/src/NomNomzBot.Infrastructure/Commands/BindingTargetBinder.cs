@@ -12,34 +12,18 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 
 namespace NomNomzBot.Infrastructure.Commands;
 
 /// <summary>
-/// The one validator and applier of a binding target. Every surface that stores a binding from a request calls
-/// <see cref="CheckRequestAsync"/> before it changes anything, then <see cref="ApplyTo"/>.
+/// The one validator and applier of a binding target that arrives in a request. Every surface that stores a
+/// <see cref="BindingTarget"/> (reward, timer, event response, chat trigger, scheduled task, giveaway prize,
+/// catalog item) calls these two methods and never re-implements them.
 /// </summary>
 public static class BindingTargetBinder
 {
-    /// <summary>
-    /// Validates what a request binds and checks that the caller may run every action it reaches (FORBIDDEN
-    /// otherwise). <paramref name="row"/> is the saved row before any change, null for a new one; a binding
-    /// equal to the row's own needs no permission. <paramref name="legacyPipelineId"/> is the older pipeline
-    /// field of the request, which counts only without a <paramref name="target"/>.
-    /// </summary>
-    public static Task<Result<CheckedBinding>> CheckRequestAsync(
-        IApplicationDbContext db,
-        BindingAccess access,
-        Guid broadcasterId,
-        IBindingTargetHolder? row,
-        BindingTarget? target,
-        Guid? legacyPipelineId,
-        CancellationToken ct = default
-    ) => CheckedBinding.CheckAsync(db, access, broadcasterId, row, target, legacyPipelineId, ct);
-
     /// <summary>
     /// A command target must name a command of this channel, a pipeline target a pipeline of this channel,
     /// and an action target needs its action type. A null target and a pipeline target without an id
@@ -86,24 +70,11 @@ public static class BindingTargetBinder
     }
 
     /// <summary>
-    /// Writes a checked request target to the row. A null target leaves the row unchanged. A pipeline
+    /// Writes a validated request target to the row. A null target leaves the row unchanged. A pipeline
     /// target without an id means "no binding" and clears it. A pipeline target equal to the row's existing
     /// pipeline leaves no explicit command or action behind. Any other target is written as sent.
     /// </summary>
     public static void ApplyTo(
-        IBindingTargetHolder holder,
-        CheckedBinding binding,
-        Guid? existingPipelineId
-    ) => Write(holder, binding.Target, existingPipelineId);
-
-    /// <summary>
-    /// For the scheduler only: it also runs with no caller, from a pipeline whose actions were checked when it
-    /// was saved. The row type keeps request surfaces out.
-    /// </summary>
-    public static void ApplyScheduled(ScheduledPipelineTask task, BindingTarget target) =>
-        Write(task, target, null);
-
-    private static void Write(
         IBindingTargetHolder holder,
         BindingTarget? target,
         Guid? existingPipelineId
