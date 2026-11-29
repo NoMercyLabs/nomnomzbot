@@ -27,6 +27,7 @@ using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Music.Services;
+using NomNomzBot.Application.Rewards.Dtos;
 using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Application.Widgets.Services;
@@ -122,7 +123,8 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
 
     private ScriptHostBridge Build(
         Guid? authorUserId = null,
-        IScheduledPipelineService? scheduler = null
+        IScheduledPipelineService? scheduler = null,
+        IRewardService? rewards = null
     ) =>
         new(
             Channel,
@@ -136,7 +138,7 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
             Substitute.For<ITtsDispatchService>(),
             Substitute.For<IWidgetService>(),
             Substitute.For<IWidgetEventNotifier>(),
-            Substitute.For<IRewardService>(),
+            rewards ?? Substitute.For<IRewardService>(),
             Substitute.For<IViewerAnalyticsService>(),
             Substitute.For<ITtsConfigService>(),
             scheduler ?? Substitute.For<IScheduledPipelineService>(),
@@ -420,6 +422,72 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
 
         scheduler.ReceivedCalls().Should().HaveCount(expectedSchedules);
         if (expectedSchedules == 0)
+            LastErrorCode(bridge).Should().Be("refused");
+    }
+
+    // Null = a version saved before authors were recorded: it keeps working.
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public void A_script_changes_a_reward_only_when_its_author_may_manage_rewards(
+        bool? authorMay,
+        int expectedUpdates
+    )
+    {
+        Guid? author = authorMay is null
+            ? null
+            : Guid.Parse("0192c000-0000-7000-8000-0000000000a4");
+        if (author is { } authorId)
+            _authorization
+                .AuthorizeActionAsync(
+                    authorId,
+                    Channel,
+                    "reward:manage",
+                    Arg.Any<CancellationToken>()
+                )
+                .Returns(Result.Success(authorMay == true));
+        string rewardId = Guid.CreateVersion7().ToString();
+        RewardDetail reward = new(
+            rewardId,
+            "Lucky Feather",
+            null,
+            null,
+            500,
+            true,
+            true,
+            false,
+            false,
+            true,
+            false,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            DateTime.UnixEpoch,
+            DateTime.UnixEpoch
+        );
+        IRewardService rewards = Substitute.For<IRewardService>();
+        rewards
+            .GetAsync(Channel.ToString(), rewardId, Arg.Any<CancellationToken>())
+            .Returns(Result.Success(reward));
+        rewards
+            .UpdateAsync(default!, default!, default!, default)
+            .ReturnsForAnyArgs(Result.Success(reward));
+        ScriptHostBridge bridge = Build(author, rewards: rewards);
+
+        Call(bridge, "reward.update", rewardId, """{"cost":1}""");
+
+        rewards
+            .ReceivedCalls()
+            .Count(c => c.GetMethodInfo().Name == nameof(IRewardService.UpdateAsync))
+            .Should()
+            .Be(expectedUpdates);
+        if (expectedUpdates == 0)
             LastErrorCode(bridge).Should().Be("refused");
     }
 

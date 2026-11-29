@@ -263,6 +263,9 @@ public sealed class LuckyFeatherBundleTests
 
         IOwnerActionService ownerActions = Substitute.For<IOwnerActionService>();
         ownerActions.CheckPermissionAsync(default!, default).ReturnsForAnyArgs(Result.Success());
+        ownerActions
+            .CheckAuthorMayAsync(default, default, default!, default)
+            .ReturnsForAnyArgs(Result.Success());
 
         ScriptHostBridgeFactory bridgeFactory = new(
             Substitute.For<IChatProvider>(),

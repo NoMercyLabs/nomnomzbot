@@ -152,6 +152,30 @@ public sealed class OwnerActionService(
             : Result.Success();
     }
 
+    public async Task<Result> CheckAuthorMayAsync(
+        Guid broadcasterId,
+        Guid? authorUserId,
+        string actionKey,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (authorUserId is not { } userId)
+            return Result.Success();
+
+        Result<bool> allowed = await authorization.AuthorizeActionAsync(
+            userId,
+            broadcasterId,
+            actionKey,
+            cancellationToken
+        );
+        return allowed is { IsSuccess: true, Value: true }
+            ? Result.Success()
+            : Result.Failure(
+                $"The person who saved this script may not use '{actionKey}'.",
+                "FORBIDDEN"
+            );
+    }
+
     // The outcome the caller sees, plus the machine code of the failure that the outcome contract does not carry.
     private sealed record ExecutedAction(WidgetActionOutcome Outcome, string? ErrorCode);
 

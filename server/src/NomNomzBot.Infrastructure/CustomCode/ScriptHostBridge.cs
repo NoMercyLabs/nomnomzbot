@@ -902,6 +902,13 @@ public sealed partial class ScriptHostBridge(
         if (plan is null)
             return _failureReturn;
 
+        Result permitted = ownerActions
+            .CheckAuthorMayAsync(broadcasterId, authorUserId, "reward:manage", ct)
+            .GetAwaiter()
+            .GetResult();
+        if (permitted.IsFailure)
+            return Fail(permitted);
+
         // The rewards service is the ONE update path (same as the dashboard), so the Helix push + local
         // persistence happen exactly as they do there.
         Result<RewardDetail> updated = rewardService

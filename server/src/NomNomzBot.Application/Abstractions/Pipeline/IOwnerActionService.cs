@@ -60,4 +60,15 @@ public interface IOwnerActionService
         OwnerActionRequest request,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// For a host call with no matching pipeline action: the author of the script must hold
+    /// <paramref name="actionKey"/>. A script without a recorded author passes. Fails with <c>FORBIDDEN</c>.
+    /// </summary>
+    Task<Result> CheckAuthorMayAsync(
+        Guid broadcasterId,
+        Guid? authorUserId,
+        string actionKey,
+        CancellationToken cancellationToken = default
+    );
 }
