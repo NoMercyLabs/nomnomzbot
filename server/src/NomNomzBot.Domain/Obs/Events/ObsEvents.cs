@@ -17,8 +17,11 @@ namespace NomNomzBot.Domain.Obs.Events;
 /// An OBS event arrived from the channel's OBS instance (obs-control.md §2/§6) — via the direct
 /// socket or forwarded by the leader bridge. Feeds the <c>obs_event</c> trigger surface.
 /// </summary>
-public sealed class ObsEventReceivedEvent : DomainEventBase
+public sealed class ObsEventReceivedEvent : DomainEventBase, ILiveOnlyEvent
 {
+    // Explicit, so the flag stays out of the serialized payload that overlays and webhooks receive.
+    bool ILiveOnlyEvent.IsLiveOnly => ObsEventType == "InputVolumeMeters";
+
     /// <summary>The OBS-WS event type, e.g. <c>CurrentProgramSceneChanged</c>.</summary>
     public required string ObsEventType { get; init; }
 

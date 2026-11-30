@@ -21,7 +21,8 @@ namespace NomNomzBot.Infrastructure.EventStore;
 /// an <see cref="AppendEventRequest"/> and appends it (idempotent on the event's id). The event type discriminator
 /// is the CLR type name; the payload is the Newtonsoft.Json serialization of the event; the version is the
 /// current registered upcaster version for that type. <c>BroadcasterId.Empty</c> (the platform-level sentinel)
-/// maps to a <c>null</c> tenant so the journal treats it as the platform-global stream.
+/// maps to a <c>null</c> tenant so the journal treats it as the platform-global stream. A live-only event
+/// (<see cref="ILiveOnlyEvent"/>) is mapped the same way but never appended.
 /// </summary>
 public sealed class EventStoreSubscriber : IEventStoreSubscriber
 {
@@ -64,6 +65,32 @@ public sealed class EventStoreSubscriber : IEventStoreSubscriber
                 MetadataJson = JournalActorMetadata.ToJson(actor),
             };
 
+        if (@event is ILiveOnlyEvent { IsLiveOnly: true })
+            return Task.FromResult(Result.Success(Unsaved(request)));
+
         return _journal.AppendAsync(request, cancellationToken);
     }
+
+    // The post-commit hooks still need the record. Id and StreamPosition 0 mean no row exists.
+    private static EventRecord Unsaved(AppendEventRequest request) =>
+        new(
+            Id: 0,
+            EventId: request.EventId,
+            BroadcasterId: request.BroadcasterId,
+            StreamPosition: 0,
+            EventType: request.EventType,
+            EventVersion: request.EventVersion,
+            Source: request.Source,
+            PayloadJson: request.PayloadJson,
+            PayloadIsEncrypted: false,
+            SubjectKeyId: null,
+            CorrelationId: null,
+            CausationId: null,
+            ActorUserId: null,
+            ActorExternalUserId: null,
+            ActorProvider: null,
+            MetadataJson: request.MetadataJson,
+            OccurredAt: request.OccurredAt,
+            RecordedAt: request.OccurredAt
+        );
 }
