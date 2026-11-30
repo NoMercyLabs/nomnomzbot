@@ -24,6 +24,7 @@ interface ChatBoxConfig {
   showRoleBadge: boolean // a small uppercase role label before the name; off by default
   showEmotes: boolean
   showSevenTvPaints: boolean // false = names fall back to plain chat colour even when a paint resolved
+  paintStyle: string     // a 7TV gradient or picture: 'name' (on the letters) | 'tag' (fills the name tag)
   hideCommands: boolean  // drop messages starting with '!'
   hideBots: boolean      // drop well-known bot accounts
   accentColor: string
@@ -47,6 +48,7 @@ const cfg = reactive<ChatBoxConfig>({
   showRoleBadge: false,
   showEmotes: true,
   showSevenTvPaints: true,
+  paintStyle: 'name',
   hideCommands: true,
   hideBots: true,
   accentColor: '#9146ff',
@@ -124,38 +126,105 @@ function tagColor(hex: string): string {
   return '#' + darkened.join('')
 }
 
-// Sticker, Ink and Print put the chatter's colour on the name tag. A 7TV paint with a gradient or a picture shows
-// exactly as 7TV defines it, with black or white text by contrast (an image-only paint has no known colours, so it
-// takes white text with a shadow). A flat colour is corrected by tagColor and takes white text. No colour leaves the
-// theme's own tag.
+// The counterpart of tagColor for letters on the dark tag: a colour too dark to read there (contrast under 4.5) is
+// mixed toward white in linear light; a brighter one stays as it is.
+function liftColor(hex: string): string {
+  const floor: number = 4.5 * (hexLuminance('#15131a') + 0.05) - 0.05
+  const luminance: number = hexLuminance(hex)
+  if (luminance >= floor) return hex
+  const share: number = (floor - luminance) / (1 - luminance)
+  const lifted: string[] = [1, 3, 5].map((i) => {
+    const v: number = parseInt(hex.slice(i, i + 2), 16) / 255
+    const from: number = v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+    const linear: number = from + (1 - from) * share
+    const srgb: number = linear <= 0.0031308 ? linear * 12.92 : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055
+    return Math.ceil(srgb * 255).toString(16).padStart(2, '0')
+  })
+  return '#' + lifted.join('')
+}
+
+// Corrects every colour stop of a gradient: lifted for letters, darkened for a tag fill. A stop keeps its transparency.
+function mapStops(image: string, lift: boolean): string {
+  return image.replace(/#[0-9a-fA-F]{3,8}\b/g, (stop: string) => {
+    const digits: string = stop.slice(1)
+    const full: string = digits.length < 6 ? digits.split('').map((c) => c + c).join('') : digits
+    const solid: string = '#' + full.slice(0, 6)
+    const fixed: string = lift ? liftColor(solid) : tagColor(solid)
+    return fixed === solid ? stop : fixed + full.slice(6)
+  })
+}
+
+// The gradient or picture of the chatter's 7TV paint. Empty with paints off, and in classic, which uses one colour.
+function paintImage(l: ChatLine): string {
+  if (cfg.overlayTheme === 'classic' || !cfg.showSevenTvPaints) return ''
+  return l.paint?.backgroundImage || ''
+}
+
+// 7TV draws a paint's glow as text shadows. A drop shadow draws the same around clipped letters and around a tag.
+function paintGlow(l: ChatLine): string {
+  const shadows: string = l.paint?.textShadow || ''
+  return shadows ? shadows.split(/,\s*/).map((s) => `drop-shadow(${s})`).join(' ') : ''
+}
+
+// Sticker, Ink and Print put the chatter's colour on the name tag. With a 7TV gradient or picture, paintStyle 'name'
+// leaves the tag dark for the painted letters; 'tag' fills the tag with it: a gradient is darkened until white text
+// reads, and its stops are spread evenly so its colours blend softly (a repeating one needs its positions). A picture
+// takes black or white text by contrast, or white with a shadow when it has no known colour. A flat colour is
+// corrected by tagColor and takes white text. No colour leaves the theme's own tag.
 function headStyle(l: ChatLine): Record<string, string> {
   if (cfg.overlayTheme === 'classic') return {}
-  const painted: boolean = cfg.showSevenTvPaints && !!l.paint
-  const image: string = painted && l.paint?.backgroundImage ? l.paint.backgroundImage : ''
+  const image: string = paintImage(l)
   const colors: string[] = headColors(l)
   if (!colors.length && !image) return {}
 
   const style: Record<string, string> = {}
-  if (image) {
+  let text: string = '#ffffff'
+  if (image && cfg.paintStyle !== 'tag') {
+    style['background-color'] = '#15131a'
+  } else if (image.startsWith('url(')) {
     style['background-image'] = image
-    // Only a raster picture is fitted to the tag; a gradient takes no size or position of ours.
-    if (image.startsWith('url(')) {
-      style['background-size'] = 'cover'
-      style['background-position'] = 'center'
-    }
-  }
-  if ((!image || image.startsWith('url(')) && colors.length) style['background-color'] = image ? colors[0] ?? '' : tagColor(colors[0] ?? '')
-  const text: string = image && colors.length ? readableTextColor(colors) : '#ffffff'
+    style['background-size'] = 'cover'
+    style['background-position'] = 'center'
+    if (colors.length) {
+      style['background-color'] = colors[0] ?? ''
+      text = readableTextColor(colors)
+    } else style['text-shadow'] = '0 1px 3px rgba(0, 0, 0, 0.9)'
+  } else if (image) {
+    const spread: string = image.startsWith('repeating') ? image : image.replace(/(#[0-9a-fA-F]{3,8})\s+[\d.]+%/g, '$1')
+    style['background-image'] = mapStops(spread, false)
+  } else style['background-color'] = tagColor(colors[0] ?? '')
+  const glow: string = image && cfg.paintStyle === 'tag' ? paintGlow(l) : ''
+  if (glow) style.filter = glow
   style.color = text
   style['-webkit-text-fill-color'] = text
-  if (!colors.length) style['text-shadow'] = '0 1px 3px rgba(0, 0, 0, 0.9)'
   return style
 }
 
-// Classic is the first chat box: no tag fill, the name itself wears the colour. It is mixed 70/30 toward the theme's
-// text colour so a dark chat colour still reads on the panel.
+// The painted letters of paintStyle 'name': the paint is clipped to the text.
+function inkStyle(l: ChatLine): Record<string, string> {
+  const image: string = paintImage(l)
+  if (!image || cfg.paintStyle === 'tag') return {}
+  const picture: boolean = image.startsWith('url(')
+  const style: Record<string, string> = {
+    'background-image': picture ? image : mapStops(image, true),
+    '-webkit-background-clip': 'text',
+    'background-clip': 'text',
+    '-webkit-text-fill-color': 'transparent',
+  }
+  if (picture) {
+    style['background-size'] = 'cover'
+    style['background-color'] = liftColor((l.paint?.color || '#ffffff').slice(0, 7))
+  }
+  return style
+}
+
+// Painted letters carry their glow on the name, outside the clip. Classic is the first chat box: no tag fill, the name
+// itself wears the colour, mixed 70/30 toward the theme's text colour so a dark chat colour still reads on the panel.
 function nameStyle(l: ChatLine): Record<string, string> {
-  if (cfg.overlayTheme !== 'classic') return {}
+  if (cfg.overlayTheme !== 'classic') {
+    const glow: string = paintImage(l) && cfg.paintStyle !== 'tag' ? paintGlow(l) : ''
+    return glow ? { filter: glow } : {}
+  }
   const first = headColors(l)[0]
   if (!first) return {}
   return { color: `color-mix(in srgb, ${first} 70%, var(--nnz-text))` }
@@ -612,6 +681,7 @@ onMounted(() => {
     if (typeof s.showRoleBadge === 'boolean') cfg.showRoleBadge = s.showRoleBadge
     if (typeof s.showEmotes === 'boolean') cfg.showEmotes = s.showEmotes
     if (typeof s.showSevenTvPaints === 'boolean') cfg.showSevenTvPaints = s.showSevenTvPaints
+    if (s.paintStyle === 'name' || s.paintStyle === 'tag') cfg.paintStyle = s.paintStyle
     if (typeof s.hideCommands === 'boolean') cfg.hideCommands = s.hideCommands
     if (typeof s.hideBots === 'boolean') cfg.hideBots = s.hideBots
     if (typeof s.accentColor === 'string' && s.accentColor) cfg.accentColor = s.accentColor
@@ -670,7 +740,7 @@ onUnmounted(() => {
         <img v-for="(b, i) in l.badgeUrls" :key="i" class="badge" :src="badgeSrc(b)" alt="" decoding="sync">
         <span v-if="cfg.showRoleBadge && l.role" class="role-badge" :class="'role-badge-' + l.role">{{ l.role }}</span>
         <span class="tag" :style="headStyle(l)">
-          <span class="name" :style="nameStyle(l)">{{ l.name }}</span>
+          <span class="name" :style="nameStyle(l)"><span :style="inkStyle(l)">{{ l.name }}</span></span>
           <span v-if="l.pronouns" class="pron">{{ l.pronouns }}</span>
         </span>
         <span v-if="l.isCheer && l.bitsAmount > 0" class="line-cheer-bits">{{ l.bitsAmount }} bits</span>

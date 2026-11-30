@@ -3001,6 +3001,13 @@
       "maxMessages": {
         "label": "Max messages"
       },
+      "paintStyle": {
+        "label": "7TV paint style",
+        "option": {
+          "name": "On the name, with its glow",
+          "tag": "Fill the name tag"
+        }
+      },
       "showAvatar": {
         "label": "Show profile picture"
       },

@@ -5291,6 +5291,9 @@
     <string name="widget_chat_box_lineWidth_option_theme">Follow the theme</string>
     <string name="widget_chat_box_lineWidth_option_equal">All lines equally wide</string>
     <string name="widget_chat_box_lineWidth_option_fit">Fit each line to its text</string>
+    <string name="widget_chat_box_paintStyle_label">7TV paint style</string>
+    <string name="widget_chat_box_paintStyle_option_name">On the name, with its glow</string>
+    <string name="widget_chat_box_paintStyle_option_tag">Fill the name tag</string>
     <string name="widget_chat_box_showAvatar_label">Show profile picture</string>
     <string name="widget_chat_box_showBadges_label">Show badges</string>
     <string name="widget_chat_box_showRoleBadge_label">Show role badge</string>

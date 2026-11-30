@@ -293,6 +293,7 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
                 Bool(d, "showRoleBadge", Content),
                 Bool(d, "showEmotes", Content),
                 Bool(d, "showSevenTvPaints", Content),
+                SelectField(d, "paintStyle", Content, Opts(d, "paintStyle", "name", "tag")),
                 Bool(d, "hideCommands", Content),
                 Bool(d, "hideBots", Content),
                 Accent(d),

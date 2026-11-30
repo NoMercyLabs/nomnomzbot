@@ -381,6 +381,7 @@ public static class FirstPartyWidgetCatalogue
                 // Default true — matches the always-on behaviour before this toggle existed, so shipping it is
                 // never a silent regression for a channel already relying on painted names.
                 ["showSevenTvPaints"] = true,
+                ["paintStyle"] = "name",
                 ["hideCommands"] = true,
                 ["hideBots"] = true,
                 ["accentColor"] = "",

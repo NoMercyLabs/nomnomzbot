@@ -205,6 +205,19 @@ public sealed class ChatBoxRedesignTests
             .Equal("theme", "equal", "fit");
     }
 
+    // Owner 2026-11-30: "both? as an option". The paint goes on the name letters or fills the name tag.
+    [Fact]
+    public void The_7tv_paint_style_is_a_setting_that_starts_on_the_name()
+    {
+        Chat.DefaultSettings["paintStyle"].Should().Be("name");
+        Schema
+            .Fields.Single(f => f.Key == "paintStyle")
+            .Options!.Select(o => o.Value)
+            .Should()
+            .Equal("name", "tag");
+        Asset.Should().Contain("s.paintStyle === 'name' || s.paintStyle === 'tag'");
+    }
+
     // Twitch's own badges show a chatter's role. A line gets no colored role edge, and Classic gets no colored border.
     [Fact]
     public void A_line_has_no_role_stripe_and_classic_has_no_colored_border()

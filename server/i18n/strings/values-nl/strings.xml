@@ -5275,6 +5275,9 @@
     <string name="widget_chat_box_lineWidth_option_theme">Het thema volgen</string>
     <string name="widget_chat_box_lineWidth_option_equal">Alle regels even breed</string>
     <string name="widget_chat_box_lineWidth_option_fit">Elke regel past bij zijn tekst</string>
+    <string name="widget_chat_box_paintStyle_label">7TV-verfstijl</string>
+    <string name="widget_chat_box_paintStyle_option_name">Op de naam, met gloed</string>
+    <string name="widget_chat_box_paintStyle_option_tag">Het naamlabel vullen</string>
     <string name="widget_chat_box_showAvatar_label">Profielfoto tonen</string>
     <string name="widget_chat_box_showBadges_label">Badges tonen</string>
     <string name="widget_chat_box_showRoleBadge_label">Rolbadge tonen</string>

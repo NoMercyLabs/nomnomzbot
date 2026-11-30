@@ -19,13 +19,15 @@ using NomNomzBot.Infrastructure.Content.Widgets;
 namespace NomNomzBot.Infrastructure.Tests.Widgets;
 
 /// <summary>
-/// Proves how chat_box.vue wears a chatter's color. Sticker, Ink and Print put the real 7TV paint (or the Twitch name
-/// color) on the name tag, with black or white text picked by contrast. Classic is the first chat box: no tag fill,
-/// the name text itself takes the color. The real <c>headStyle</c>, <c>nameStyle</c> and their helpers are extracted
+/// Proves how chat_box.vue wears a chatter's color. In Sticker, Ink and Print a 7TV gradient or picture paint sits on
+/// the name letters or fills the name tag, by the <c>paintStyle</c> setting, and a flat color fills the tag. Classic
+/// is the first chat box: no tag fill, the name text itself takes the color. The real style functions are extracted
 /// verbatim from the shipped embedded asset and run in a Jint engine.
 /// </summary>
 public sealed class ChatBoxHeaderPaintTests
 {
+    private const string Glow = "0px 0px 4px #FF00BBFF";
+
     private const string CityLights =
         "linear-gradient(360deg, #FE019AFF 25%, #FC708EFF 40%, #F5A67CFF 50%, #E7D45EFF 59%, #CFFF04FF 80%)";
 
@@ -45,6 +47,11 @@ public sealed class ChatBoxHeaderPaintTests
         "nameStyle",
         "hexColor",
         "mentionStyle",
+        "liftColor",
+        "mapStops",
+        "paintImage",
+        "paintGlow",
+        "inkStyle",
     ];
 
     private static string LoadChatBoxAsset()
@@ -95,12 +102,16 @@ public sealed class ChatBoxHeaderPaintTests
         );
     }
 
-    private static Engine BuildEngine(string theme, bool paintsOn = true)
+    private static Engine BuildEngine(
+        string theme,
+        bool paintsOn = true,
+        string paintStyle = "name"
+    )
     {
         string source = LoadChatBoxAsset();
         Engine engine = new();
         engine.Execute(
-            $"var cfg = {{ overlayTheme: '{theme}', showSevenTvPaints: {(paintsOn ? "true" : "false")} }};"
+            $"var cfg = {{ overlayTheme: '{theme}', showSevenTvPaints: {(paintsOn ? "true" : "false")}, paintStyle: '{paintStyle}' }};"
         );
         foreach (string name in Functions)
             engine.Execute(StripTypes(ExtractFunction(source, name)));
@@ -117,26 +128,95 @@ public sealed class ChatBoxHeaderPaintTests
     private static object Line(string? twitchColor, object? paint) =>
         new { Color = twitchColor ?? "", Paint = paint };
 
-    private static object Paint(string? gradient, string? color) =>
-        new { BackgroundImage = gradient, Color = color };
+    private static object Paint(string? gradient, string? color, string? shadow = null) =>
+        new
+        {
+            BackgroundImage = gradient,
+            Color = color,
+            TextShadow = shadow,
+        };
 
     [Theory]
     [InlineData("sticker")]
     [InlineData("ink")]
     [InlineData("print")]
-    public void A_7tv_paint_fills_the_name_tag_exactly_as_7tv_defines_it(string theme)
+    public void By_default_a_7tv_paint_sits_on_the_letters_of_a_dark_tag_with_its_glow(string theme)
     {
         Engine engine = BuildEngine(theme);
-        object line = Line("#ff0000", Paint(CityLights, "#FE019AFF"));
+        object line = Line("#ff0000", Paint(CityLights, "#FE019AFF", Glow));
+
+        IDictionary<string, object> tag = Style(engine, "headStyle", line);
+        tag["background-color"].Should().Be("#15131a");
+        tag["color"].Should().Be("#ffffff");
+        tag.Keys.Should().NotContain(["background-image", "filter"]);
+
+        IDictionary<string, object> letters = Style(engine, "inkStyle", line);
+        letters["background-image"].Should().Be(CityLights, "it already reads on the dark tag");
+        letters["-webkit-background-clip"].Should().Be("text");
+        letters["background-clip"].Should().Be("text");
+        letters["-webkit-text-fill-color"].Should().Be("transparent");
+
+        Style(engine, "nameStyle", line)["filter"]
+            .Should()
+            .Be("drop-shadow(0px 0px 4px #FF00BBFF)");
+    }
+
+    [Fact]
+    public void A_dark_paint_is_lifted_until_its_letters_read_on_the_dark_tag()
+    {
+        object line = Line(
+            null,
+            Paint("linear-gradient(90deg, #000080FF 0%, #8b000080 100%)", null)
+        );
+
+        string image = Style(BuildEngine("sticker"), "inkStyle", line)["background-image"]
+            .ToString()!;
+
+        MatchCollection stops = Regex.Matches(image, "#[0-9a-f]{8}", RegexOptions.IgnoreCase);
+        stops.Should().HaveCount(2);
+        foreach (Match stop in stops)
+            ThemeContrast.Worst(stop.Value[..7], "#15131a").Should().BeInRange(4.5, 4.8);
+        stops[1].Value.Should().EndWith("80", "the stop keeps its transparency");
+        image.Should().Contain(" 0%").And.Contain(" 100%");
+    }
+
+    [Theory]
+    [InlineData("sticker")]
+    [InlineData("ink")]
+    [InlineData("print")]
+    public void As_a_tag_fill_a_paint_is_darkened_blended_softly_and_keeps_its_glow(string theme)
+    {
+        Engine engine = BuildEngine(theme, paintStyle: "tag");
+        object line = Line("#ff0000", Paint(CityLights, "#FE019AFF", Glow));
 
         IDictionary<string, object> tag = Style(engine, "headStyle", line);
 
-        tag["background-image"].Should().Be(CityLights);
-        tag.Keys.Should()
-            .NotContain(["background-size", "background-position", "background-color"]);
-        tag["color"].Should().Be("#000000");
-        tag["-webkit-text-fill-color"].Should().Be("#000000");
-        Style(engine, "nameStyle", line).Should().BeEmpty("the tag carries the color");
+        string image = tag["background-image"].ToString()!;
+        image.Should().StartWith("linear-gradient(360deg, #").And.NotContain("%");
+        MatchCollection stops = Regex.Matches(image, "#[0-9a-f]{8}", RegexOptions.IgnoreCase);
+        stops.Should().HaveCount(5);
+        foreach (Match stop in stops)
+            ThemeContrast.Worst(stop.Value[..7], "#ffffff").Should().BeGreaterThanOrEqualTo(5.5);
+        tag["color"].Should().Be("#ffffff");
+        tag["-webkit-text-fill-color"].Should().Be("#ffffff");
+        tag["filter"].Should().Be("drop-shadow(0px 0px 4px #FF00BBFF)");
+        Style(engine, "inkStyle", line).Should().BeEmpty("the tag carries the paint");
+        Style(engine, "nameStyle", line).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_repeating_paint_keeps_its_stop_positions_in_a_tag_fill()
+    {
+        object line = Line(
+            null,
+            Paint("repeating-linear-gradient(90deg, #ff0000ff 0%, #0000ffff 10%)", null)
+        );
+
+        Style(BuildEngine("sticker", paintStyle: "tag"), "headStyle", line)["background-image"]
+            .ToString()
+            .Should()
+            .Contain(" 0%")
+            .And.Contain(" 10%");
     }
 
     // Owner 2026-11-30: "the readability of my color is not good enough ... a color correction to keep it a certain

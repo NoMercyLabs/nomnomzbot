@@ -3001,6 +3001,13 @@
       "maxMessages": {
         "label": "Max. aantal berichten"
       },
+      "paintStyle": {
+        "label": "7TV-verfstijl",
+        "option": {
+          "name": "Op de naam, met gloed",
+          "tag": "Het naamlabel vullen"
+        }
+      },
       "showAvatar": {
         "label": "Profielfoto tonen"
       },
