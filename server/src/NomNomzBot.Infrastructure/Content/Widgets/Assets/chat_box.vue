@@ -107,9 +107,27 @@ function headColors(l: ChatLine): string[] {
   return l.color ? [l.color] : []
 }
 
-// Sticker, Ink and Print put the chatter's colour on the name tag: a resolved 7TV paint exactly as 7TV defines it,
-// else the Twitch name colour. The name and pronouns on it are black or white by contrast. An image-only paint has no
-// known colours, so it keeps its picture and takes white text with a shadow. No colour leaves the theme's own tag.
+// A flat tag colour is held at one brightness limit, where white text has a contrast of 5.5 or more. A brighter colour
+// is darkened in linear light, so it keeps its hue; a darker one stays as it is.
+function tagColor(hex: string): string {
+  const limit: number = 1.05 / 5.5 - 0.05
+  const luminance: number = hexLuminance(hex)
+  if (luminance <= limit) return hex
+  const h: string = hex.replace('#', '')
+  const full: string = h.length === 3 ? h.split('').map((c) => c + c).join('') : h
+  const darkened: string[] = [0, 2, 4].map((i) => {
+    const v: number = parseInt(full.slice(i, i + 2), 16) / 255
+    const linear: number = (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)) * (limit / luminance)
+    const srgb: number = linear <= 0.0031308 ? linear * 12.92 : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055
+    return Math.floor(srgb * 255).toString(16).padStart(2, '0')
+  })
+  return '#' + darkened.join('')
+}
+
+// Sticker, Ink and Print put the chatter's colour on the name tag. A 7TV paint with a gradient or a picture shows
+// exactly as 7TV defines it, with black or white text by contrast (an image-only paint has no known colours, so it
+// takes white text with a shadow). A flat colour is corrected by tagColor and takes white text. No colour leaves the
+// theme's own tag.
 function headStyle(l: ChatLine): Record<string, string> {
   if (cfg.overlayTheme === 'classic') return {}
   const painted: boolean = cfg.showSevenTvPaints && !!l.paint
@@ -126,8 +144,8 @@ function headStyle(l: ChatLine): Record<string, string> {
       style['background-position'] = 'center'
     }
   }
-  if ((!image || image.startsWith('url(')) && colors.length) style['background-color'] = colors[0] ?? ''
-  const text: string = colors.length ? readableTextColor(colors) : '#ffffff'
+  if ((!image || image.startsWith('url(')) && colors.length) style['background-color'] = image ? colors[0] ?? '' : tagColor(colors[0] ?? '')
+  const text: string = image && colors.length ? readableTextColor(colors) : '#ffffff'
   style.color = text
   style['-webkit-text-fill-color'] = text
   if (!colors.length) style['text-shadow'] = '0 1px 3px rgba(0, 0, 0, 0.9)'
@@ -371,11 +389,12 @@ function fragColor(c: unknown): Record<string, string> {
   return hex ? { color: hex } : {}
 }
 
-// A mention takes the mentioned user's own chat colour for its text and its chip tint (--mention-color); a user with
-// no colour sets neither, so it inherits the line's text colour just like their own name does.
+// A mention takes the mentioned user's own chat colour for its chip tint (--mention-color) and, mixed toward the
+// theme's text colour so it reads on the panel, for its text. A user with no colour sets neither, so it inherits the
+// line's text colour just like their own name does.
 function mentionStyle(c: unknown): Record<string, string> {
   const hex: string = hexColor(c)
-  return hex ? { color: hex, '--mention-color': hex } : {}
+  return hex ? { color: `color-mix(in srgb, ${hex} 55%, var(--nnz-text))`, '--mention-color': hex } : {}
 }
 
 // A line already on screen turned out to mean something richer — a song request resolving to a real track.

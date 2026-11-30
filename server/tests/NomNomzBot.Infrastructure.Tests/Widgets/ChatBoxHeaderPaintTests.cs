@@ -39,9 +39,12 @@ public sealed class ChatBoxHeaderPaintTests
         "hexLuminance",
         "contrastRatio",
         "readableTextColor",
+        "tagColor",
         "headColors",
         "headStyle",
         "nameStyle",
+        "hexColor",
+        "mentionStyle",
     ];
 
     private static string LoadChatBoxAsset()
@@ -87,7 +90,7 @@ public sealed class ChatBoxHeaderPaintTests
         );
         return Regex.Replace(
             noReturn,
-            @"(?<=[\w\)])\s*:\s*(?:string\[\]|number\[\]|Record<string, string>|ChatLine|string|number|boolean)(?=[,\)=\s])",
+            @"(?<=[\w\)])\s*:\s*(?:string\[\]|number\[\]|Record<string, string>|ChatLine|string|number|boolean|unknown)(?=[,\)=\s])",
             ""
         );
     }
@@ -136,14 +139,38 @@ public sealed class ChatBoxHeaderPaintTests
         Style(engine, "nameStyle", line).Should().BeEmpty("the tag carries the color");
     }
 
+    // Owner 2026-11-30: "the readability of my color is not good enough ... a color correction to keep it a certain
+    // brightness to make it work reliably".
     [Theory]
-    [InlineData("#9146ff", "#ffffff")]
-    [InlineData("#ffff00", "#000000")]
-    [InlineData("#1A1A66", "#ffffff")]
-    public void The_twitch_color_fills_the_tag_and_the_text_is_picked_by_contrast(
-        string color,
-        string ink
-    )
+    [InlineData("#ff0055")]
+    [InlineData("#ffff00")]
+    [InlineData("#00ff7f")]
+    [InlineData("#ffffff")]
+    [InlineData("#9146ff")]
+    public void A_bright_color_is_darkened_until_white_text_reads_and_keeps_its_hue(string color)
+    {
+        IDictionary<string, object> tag = Style(
+            BuildEngine("sticker"),
+            "headStyle",
+            Line(color, null)
+        );
+
+        string fill = tag["background-color"].ToString()!;
+        tag["color"].Should().Be("#ffffff");
+        ThemeContrast.Worst(fill, "#ffffff").Should().BeInRange(5.5, 6.0);
+
+        // Same hue: the channels keep their ratio in linear light.
+        double[] before = Linear(color);
+        double[] after = Linear(fill);
+        double scale = after.Max() / before.Max();
+        for (int i = 0; i < 3; i++)
+            after[i].Should().BeApproximately(before[i] * scale, 0.006);
+    }
+
+    [Theory]
+    [InlineData("#1A1A66")]
+    [InlineData("#8b0000")]
+    public void A_dark_color_stays_as_it_is_with_white_text(string color)
     {
         IDictionary<string, object> tag = Style(
             BuildEngine("sticker"),
@@ -152,7 +179,28 @@ public sealed class ChatBoxHeaderPaintTests
         );
 
         tag["background-color"].Should().Be(color);
-        tag["color"].Should().Be(ink);
+        tag["color"].Should().Be("#ffffff");
+    }
+
+    private static double[] Linear(string hex) =>
+        [
+            .. new[] { 1, 3, 5 }.Select(i =>
+            {
+                double v = Convert.ToInt32(hex.Substring(i, 2), 16) / 255.0;
+                return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
+            }),
+        ];
+
+    [Fact]
+    public void A_mention_color_is_mixed_toward_the_text_color_so_it_reads_on_the_panel()
+    {
+        Engine engine = BuildEngine("sticker");
+
+        IDictionary<string, object> style =
+            (IDictionary<string, object>)engine.Evaluate("mentionStyle('#ff0055')").ToObject()!;
+
+        style["color"].Should().Be("color-mix(in srgb, #ff0055 55%, var(--nnz-text))");
+        style["--mention-color"].Should().Be("#ff0055");
     }
 
     [Fact]
@@ -166,7 +214,8 @@ public sealed class ChatBoxHeaderPaintTests
             line
         );
 
-        tag["background-color"].Should().Be("#ffff00");
+        // The yellow Twitch color, darkened, not the paint.
+        tag["background-color"].Should().Be("#6c6c00");
         tag.Should().NotContainKey("background-image");
     }
 
