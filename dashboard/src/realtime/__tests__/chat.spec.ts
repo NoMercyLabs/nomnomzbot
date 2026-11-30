@@ -211,6 +211,19 @@ describe('chat moderation events', () => {
     expect(lines(queries, 'B')?.map((l) => l.removed)).toEqual([undefined]);
   });
 
+  it('chat_cleared as end-of-stream cleanup leaves every line unmarked', async () => {
+    const [, queries, connection] = await started();
+
+    queries.setQueryData<ChatLine[]>(chatKey('A'), [line('m1', 'A'), line('m2', 'A', 'u2')]);
+
+    connection.receive(
+      'ChannelEvent',
+      channelEvent('chat_cleared', 'A', { clearedByUserId: '', keepsMessages: true }),
+    );
+
+    expect(lines(queries, 'A')?.map((l) => l.removed)).toEqual([undefined, undefined]);
+  });
+
   it('user_messages_cleared marks the lines of that person in that channel only', async () => {
     const [, queries, connection] = await started();
 

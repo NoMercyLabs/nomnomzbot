@@ -21,7 +21,8 @@ namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
 /// Mirrors Twitch chat deletions into the stored history: a chat clear, a single message delete and a per-user purge
 /// each soft-delete the matching <see cref="ChatMessage"/> rows (<c>DeletedAt</c> + <c>UpdatedAt</c> = now). A row that
 /// is already deleted keeps its first <c>DeletedAt</c>. A clear and a purge reach only messages created inside the
-/// <c>LiveChatWindow</c> before the event. Every query is scoped to the event's broadcaster.
+/// <c>LiveChatWindow</c> before the event. An end-of-stream cleanup (<see cref="StreamEndChatClear"/>) marks
+/// nothing. Every query is scoped to the event's broadcaster.
 /// </summary>
 public sealed class ChatDeletionStoreHandler(IApplicationDbContext db, TimeProvider time)
     : IEventHandler<ChatClearedEvent>,
@@ -31,10 +32,23 @@ public sealed class ChatDeletionStoreHandler(IApplicationDbContext db, TimeProvi
     // A clear or purge only empties the live chat view; older stored history stays.
     private static readonly TimeSpan LiveChatWindow = TimeSpan.FromMinutes(60);
 
-    public Task HandleAsync(ChatClearedEvent @event, CancellationToken cancellationToken = default)
+    public async Task HandleAsync(
+        ChatClearedEvent @event,
+        CancellationToken cancellationToken = default
+    )
     {
+        if (
+            await StreamEndChatClear.IsCleanupAsync(
+                db,
+                @event.BroadcasterId,
+                @event.OccurredAt,
+                cancellationToken
+            )
+        )
+            return;
+
         DateTime windowStart = WindowStart(@event.OccurredAt);
-        return MarkDeletedAsync(
+        await MarkDeletedAsync(
             m => m.BroadcasterId == @event.BroadcasterId && m.CreatedAt >= windowStart,
             cancellationToken
         );

@@ -119,7 +119,7 @@ public record RaidAlertDto(
     public int Viewers => ViewerCount;
 }
 
-public record ChatClearedDto(string ClearedByUserId);
+public record ChatClearedDto(string ClearedByUserId, bool KeepsMessages);
 
 public record MessageDeletedDto(
     string MessageId,

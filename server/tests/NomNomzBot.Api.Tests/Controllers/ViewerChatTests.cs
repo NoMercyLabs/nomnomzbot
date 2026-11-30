@@ -373,7 +373,7 @@ public sealed class ViewerChatTests
         await notifier.NotifyChannelAsync(
             Channel.ToString(),
             "chat_cleared",
-            new ChatClearedDto("mod-id")
+            new ChatClearedDto("mod-id", true)
         );
 
         await viewer
@@ -392,7 +392,7 @@ public sealed class ViewerChatTests
             };
 
     private static bool IsAnonymousClear(object? data) =>
-        data is ChatClearedDto { ClearedByUserId: "" };
+        data is ChatClearedDto { ClearedByUserId: "", KeepsMessages: true };
 
     [Fact]
     public async Task Moderation_only_events_never_reach_the_viewer_group()

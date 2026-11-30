@@ -263,6 +263,7 @@ interface NnzDashboardChatMessageDto {
 
 interface NnzChatClearedDto {
   clearedByUserId: string;
+  keepsMessages: boolean;
 }
 
 interface NnzMessageDeletedDto {

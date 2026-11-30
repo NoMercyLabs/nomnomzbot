@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Infrastructure.Chat.EventHandlers;
 using NomNomzBot.Infrastructure.Tests.Identity;
 
@@ -203,6 +204,52 @@ public sealed class ChatDeletionStoreHandlerTests
         rows.Single(r => r.Id == "a-old").DeletedAt.Should().Be(FirstDelete);
         rows.Single(r => r.Id == "a-2").DeletedAt.Should().BeNull();
         rows.Single(r => r.Id == "b-1").DeletedAt.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false, 5, false)] // end-of-stream cleanup: the history stays
+    [InlineData(false, 11, true)] // long after the stream: a real clear
+    [InlineData(true, 5, true)] // live again: a real clear
+    public async Task Chat_clear_keeps_history_only_for_the_cleanup_right_after_a_stream(
+        bool isLive,
+        int minutesSinceStreamEnd,
+        bool expectDeleted
+    )
+    {
+        AuthDbContext db = await SeedAsync();
+        db.Channels.Add(
+            new Channel
+            {
+                Id = ChannelA,
+                TwitchChannelId = "1",
+                Name = "a",
+                NameNormalized = "a",
+                IsLive = isLive,
+            }
+        );
+        db.Streams.Add(
+            new Domain.Stream.Entities.Stream
+            {
+                Id = "s-1",
+                ChannelId = ChannelA,
+                StartedAt = Clock.GetUtcNow().AddHours(-3),
+                EndedAt = Clock.GetUtcNow().AddMinutes(-minutesSinceStreamEnd),
+            }
+        );
+        await db.SaveChangesAsync();
+        ChatDeletionStoreHandler handler = new(db, Clock);
+
+        await handler.HandleAsync(
+            new ChatClearedEvent
+            {
+                BroadcasterId = ChannelA,
+                ClearedByUserId = string.Empty,
+                OccurredAt = Clock.GetUtcNow(),
+            }
+        );
+
+        ChatMessage row = (await AllAsync(db)).Single(r => r.Id == "a-1");
+        (row.DeletedAt is not null).Should().Be(expectDeleted);
     }
 
     private static ChatMessage At(string id, string userId, TimeSpan before)

@@ -188,6 +188,8 @@ export type MessageDeletedPayload = {
 // ChannelEvent type "chat_cleared".
 export type ChatClearedPayload = {
   clearedByUserId: string;
+  // The end-of-stream cleanup: Twitch chat is empty, but no message counts as removed.
+  keepsMessages: boolean;
 };
 
 // ChannelEvent type "user_messages_cleared". It belongs to the activity class, not the moderation class.

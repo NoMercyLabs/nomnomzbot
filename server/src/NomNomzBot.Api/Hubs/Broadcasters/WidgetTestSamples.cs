@@ -183,7 +183,7 @@ internal static class WidgetTestSamples
         ["timeout"] = now => ModAction("timeout", "Calm down for a bit", 600, now),
         ["unban"] = now => ModAction("unban", null, null, now),
         ["ChatMessage"] = now => ChatMessage(now),
-        ["ChatCleared"] = _ => new ChatClearedDto("100000010"),
+        ["ChatCleared"] = _ => new ChatClearedDto("100000010", false),
         ["MessageDeleted"] = _ => new MessageDeletedDto("test-message", "100000010", "100000011"),
         ["UserMessagesCleared"] = _ => new UserMessagesClearedDto(
             "100000011",

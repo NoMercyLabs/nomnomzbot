@@ -32,7 +32,7 @@ public static class ViewerChatEvents
                 DeletedByUserId = string.Empty,
                 DeletedByDisplayName = string.Empty,
             },
-            ChatClearedDto => new ChatClearedDto(string.Empty),
+            ChatClearedDto cleared => cleared with { ClearedByUserId = string.Empty },
             _ => data,
         };
 }

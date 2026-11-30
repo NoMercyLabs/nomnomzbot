@@ -23,6 +23,7 @@ import type { KeyParts } from '@/lib/array';
 import type { HubEventContext, HubEventHandler } from './hubEvent';
 import type {
   ChannelEventPayload,
+  ChatClearedPayload,
   ChatMessagePayload,
   MessageDeletedPayload,
   ModActionPayload,
@@ -147,7 +148,7 @@ export const chatHandlers: [
         );
       }
 
-      if (event.type === 'chat_cleared') {
+      if (event.type === 'chat_cleared' && !(event.data as ChatClearedPayload).keepsMessages) {
         markLines(queries, event.broadcasterId, { removed: 'cleared' },
           (line) => !line.kind || line.kind === 'message');
       }

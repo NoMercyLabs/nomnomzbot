@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Chat;
 
 namespace NomNomzBot.Api.Hubs.Broadcasters;
 
@@ -41,7 +42,13 @@ public sealed class ChatClearedBroadcastHandler : IEventHandler<ChatClearedEvent
         if (@event.BroadcasterId == Guid.Empty)
             return;
 
-        ChatClearedDto dto = new(@event.ClearedByUserId);
+        bool keepsMessages = await StreamEndChatClear.IsCleanupAsync(
+            _db,
+            @event.BroadcasterId,
+            @event.OccurredAt,
+            ct
+        );
+        ChatClearedDto dto = new(@event.ClearedByUserId, keepsMessages);
 
         await _notifier.NotifyChannelAsync(
             @event.BroadcasterId.ToString(),
