@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
 using FluentAssertions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
@@ -158,6 +159,9 @@ public sealed class ObsWidgetSourceResizerTests
         public bool VideoSettingsFail;
         public HashSet<string> TransformFailScenes = [];
 
+        // Group name -> the transform of the "Chat" item inside it. A scene's own item list does not show these.
+        public Dictionary<string, string> Groups = [];
+
         public Rig(
             Dictionary<string, string> sceneTransforms,
             bool bridgeUp = true,
@@ -216,9 +220,18 @@ public sealed class ObsWidgetSourceResizerTests
                                     null
                                 )
                             );
+                    if (request.RequestType == "GetGroupList")
+                        return Answer("groups", JsonSerializer.Serialize(Groups.Keys));
+                    if (request.RequestType == "GetGroupSceneItemList")
+                        return Answer(
+                            "sceneItems",
+                            "[{\"sceneItemId\":3,\"sourceName\":\"Chat\",\"sceneItemEnabled\":true}]"
+                        );
                     if (request.RequestType == "GetSceneItemTransform")
                     {
                         string scene = (string)request.RequestData!["sceneName"]!;
+                        if (Groups.TryGetValue(scene, out string? grouped))
+                            return Answer("sceneItemTransform", grouped);
                         return TransformFailScenes.Contains(scene)
                             ? Result.Failure<ObsResponse>("no")
                             : Result.Success(
@@ -236,6 +249,11 @@ public sealed class ObsWidgetSourceResizerTests
                     return Result.Success(new ObsResponse(true, null, null));
                 });
         }
+
+        private static Result<ObsResponse> Answer(string key, string json) =>
+            Result.Success(
+                new ObsResponse(true, new Dictionary<string, object?> { [key] = json }, null)
+            );
 
         public ObsWidgetSourceResizer.Outcome Outcome;
 
@@ -322,16 +340,51 @@ public sealed class ObsWidgetSourceResizerTests
         rig.Of("SetSceneItemTransform").Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task A_bounding_box_item_inside_a_group_keeps_the_source_size()
+    {
+        Rig rig = new(new())
+        {
+            Groups = new() { ["Overlays"] = TransformJson(0, 0, bounds: "OBS_BOUNDS_STRETCH") },
+        };
+
+        await rig.RunAsync();
+
+        rig.Outcome.Should().Be(ObsWidgetSourceResizer.Outcome.ResizedSomeSkipped);
+        rig.Of("SetInputSettings").Should().BeEmpty();
+        rig.Of("SetSceneItemTransform").Should().BeEmpty();
+    }
+
+    // A bounding box draws the source at the box size, whatever the source size is. A smaller source is then
+    // stretched up to the box, which makes a blurry picture on stream.
+    [Theory]
+    [InlineData("OBS_BOUNDS_STRETCH")]
+    [InlineData("OBS_BOUNDS_SCALE_INNER")]
+    public async Task A_source_shown_in_a_bounding_box_keeps_its_size(string bounds)
+    {
+        Rig rig = new(
+            new()
+            {
+                ["Boxed"] = TransformJson(0, 0, bounds: bounds),
+                ["Free"] = TransformJson(100, 1000, 0.5),
+            }
+        );
+
+        await rig.RunAsync();
+
+        rig.Outcome.Should().Be(ObsWidgetSourceResizer.Outcome.ResizedSomeSkipped);
+        rig.Of("SetInputSettings").Should().BeEmpty();
+        rig.Of("SetSceneItemTransform").Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData("rotated")]
-    [InlineData("bounded")]
     [InlineData("flipped")]
     public async Task An_unsupported_item_is_skipped_while_the_other_scenes_still_move(string kind)
     {
         string bad = kind switch
         {
             "rotated" => TransformJson(0, 0, rotation: 90),
-            "bounded" => TransformJson(0, 0, bounds: "OBS_BOUNDS_STRETCH"),
             _ => TransformJson(0, 0, scaleX: -0.5),
         };
         Rig rig = new(new() { ["Bad"] = bad, ["Good"] = TransformJson(100, 1000, 0.5) });

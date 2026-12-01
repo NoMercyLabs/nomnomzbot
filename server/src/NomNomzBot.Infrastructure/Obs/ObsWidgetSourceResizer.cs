@@ -26,8 +26,9 @@ namespace NomNomzBot.Infrastructure.Obs;
 /// browser source that shows the widget gets the new width and height, so a bigger overlay is never clipped. In
 /// every scene that holds the source the anchor point of the on-screen box stays where it is (see
 /// <see cref="AnchorResizeCalculator"/>): hand-set positions and scales are honoured and the box is clamped to the
-/// canvas. Rotated or bounding-box items are left untouched. With OBS not connected nothing happens; the next Add
-/// to scene sets the size, and only the in-page part (content pinned to the anchor) applies.
+/// canvas. Rotated and flipped items are not moved. A source shown in a bounding box anywhere, a group included,
+/// keeps its size and place. With OBS not connected nothing happens; the next Add to scene sets the size, and only
+/// the in-page part (content pinned to the anchor) applies.
 /// </summary>
 public sealed class ObsWidgetSourceResizer(
     IObsControlService obs,
@@ -138,7 +139,8 @@ public sealed class ObsWidgetSourceResizer(
     }
 
     // Returns true when a scene item was skipped. The input has one size, so the smallest size every scene allows
-    // is used; each scene then moves its item so the anchor point stays.
+    // is used; each scene then moves its item so the anchor point stays. One bounding box anywhere keeps the input
+    // as it is: the box draws the source at the box size, so a smaller source is only stretched into a blur.
     private async Task<bool> ResizeSourceAsync(
         Guid broadcasterId,
         string sourceName,
@@ -152,7 +154,9 @@ public sealed class ObsWidgetSourceResizer(
         bool skipped = false;
         (double canvasW, double canvasH) = await ReadCanvasAsync(broadcasterId, ct);
         Result<IReadOnlyList<ObsSceneDto>> scenes = await obs.GetScenesAsync(broadcasterId, ct);
-        if (canvasW > 0 && scenes is { IsSuccess: true })
+        if (await IsBoundedInAGroupAsync(broadcasterId, sourceName, ct))
+            return true;
+        if (scenes is { IsSuccess: true })
             foreach (ObsSceneDto scene in scenes.Value)
             {
                 Result<IReadOnlyList<ObsSceneItemDto>> list = await obs.GetSceneItemListAsync(
@@ -173,13 +177,16 @@ public sealed class ObsWidgetSourceResizer(
                     );
                     if (transform is null)
                         continue;
+                    if (IsBounded(transform))
+                        return true;
                     if (!AnchorResizeCalculator.IsSupported(transform))
                     {
                         skipped = true;
                         continue;
                     }
 
-                    items.Add((scene.Name, item.SceneItemId, transform));
+                    if (canvasW > 0)
+                        items.Add((scene.Name, item.SceneItemId, transform));
                 }
             }
 
@@ -247,6 +254,70 @@ public sealed class ObsWidgetSourceResizer(
         }
 
         return skipped;
+    }
+
+    private static bool IsBounded(SceneItemTransform transform) =>
+        transform.BoundsType != "OBS_BOUNDS_NONE";
+
+    // A scene's item list shows a group as one item, not what is inside it, so groups are read on their own.
+    private async Task<bool> IsBoundedInAGroupAsync(
+        Guid broadcasterId,
+        string sourceName,
+        CancellationToken ct
+    )
+    {
+        foreach (
+            JsonElement group in await ReadListAsync(
+                broadcasterId,
+                new("GetGroupList", null),
+                "groups",
+                ct
+            )
+        )
+        {
+            string groupName = group.GetString() ?? "";
+            IReadOnlyList<JsonElement> children = await ReadListAsync(
+                broadcasterId,
+                new(
+                    "GetGroupSceneItemList",
+                    new Dictionary<string, object?> { ["sceneName"] = groupName }
+                ),
+                "sceneItems",
+                ct
+            );
+            foreach (JsonElement child in children)
+            {
+                if (child.GetProperty("sourceName").GetString() != sourceName)
+                    continue;
+
+                SceneItemTransform? transform = await ReadTransformAsync(
+                    broadcasterId,
+                    groupName,
+                    child.GetProperty("sceneItemId").GetInt32(),
+                    ct
+                );
+                if (transform is not null && IsBounded(transform))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async Task<IReadOnlyList<JsonElement>> ReadListAsync(
+        Guid broadcasterId,
+        ObsRequest request,
+        string key,
+        CancellationToken ct
+    )
+    {
+        Result<ObsResponse> response = await obs.RequestAsync(broadcasterId, request, ct);
+        if (response is not { IsSuccess: true } || !response.Value.Ok)
+            return [];
+
+        return response.Value.ResponseData?.GetValueOrDefault(key) is string json
+            ? JsonSerializer.Deserialize<List<JsonElement>>(json) ?? []
+            : [];
     }
 
     private async Task<(double Width, double Height)> ReadCanvasAsync(
