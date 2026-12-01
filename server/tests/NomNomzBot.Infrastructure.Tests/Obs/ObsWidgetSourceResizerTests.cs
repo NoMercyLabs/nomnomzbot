@@ -300,7 +300,7 @@ public sealed class ObsWidgetSourceResizerTests
         // Scene A: scale 0.5 at the bottom-left (100, 1000): room above for 1000 / 0.5 -> wanted 400 fits.
         // Scene B: scale 1 at (50, 200), box 200..360: only 360 px above its bottom point, so at most 360 source px high.
         Rig rig = new(
-            new() { ["A"] = TransformJson(100, 1000, 0.5), ["B"] = TransformJson(50, 200, 1) }
+            new() { ["A"] = TransformJson(100, 1000), ["B"] = TransformJson(50, 200, 1) }
         );
 
         await rig.RunAsync();
@@ -355,6 +355,32 @@ public sealed class ObsWidgetSourceResizerTests
         rig.Of("SetSceneItemTransform").Should().BeEmpty();
     }
 
+    // On screen the box is 200x80 with its bottom at 1080; at 200x200 the same bottom puts the top at 880.
+    [Fact]
+    public async Task An_item_inside_a_group_keeps_its_anchor_point_too()
+    {
+        Rig rig = new(new()) { Groups = new() { ["Overlays"] = TransformJson(100, 1000) } };
+
+        await rig.RunAsync();
+
+        rig.Outcome.Should().Be(ObsWidgetSourceResizer.Outcome.Resized);
+        rig.InputSize().Should().Be((400, 400));
+        rig.MovedTo("Overlays").Should().Be((100d, 880d));
+    }
+
+    // Positions inside a group are measured from the group, not from the canvas, so 0 is no edge there. The box
+    // is 400x160 at the top of the group; growing to 400x400 from its bottom puts the top 240 px above 0.
+    [Fact]
+    public async Task A_grouped_item_is_not_cut_off_at_the_canvas_edge()
+    {
+        Rig rig = new(new()) { Groups = new() { ["Overlays"] = TransformJson(0, 0, 1) } };
+
+        await rig.RunAsync();
+
+        rig.InputSize().Should().Be((400, 400));
+        rig.MovedTo("Overlays").Should().Be((0d, -240d));
+    }
+
     // A bounding box draws the source at the box size, whatever the source size is. A smaller source is then
     // stretched up to the box, which makes a blurry picture on stream.
     [Theory]
@@ -366,7 +392,7 @@ public sealed class ObsWidgetSourceResizerTests
             new()
             {
                 ["Boxed"] = TransformJson(0, 0, bounds: bounds),
-                ["Free"] = TransformJson(100, 1000, 0.5),
+                ["Free"] = TransformJson(100, 1000),
             }
         );
 
@@ -387,7 +413,7 @@ public sealed class ObsWidgetSourceResizerTests
             "rotated" => TransformJson(0, 0, rotation: 90),
             _ => TransformJson(0, 0, scaleX: -0.5),
         };
-        Rig rig = new(new() { ["Bad"] = bad, ["Good"] = TransformJson(100, 1000, 0.5) });
+        Rig rig = new(new() { ["Bad"] = bad, ["Good"] = TransformJson(100, 1000) });
 
         await rig.RunAsync();
 
@@ -434,7 +460,7 @@ public sealed class ObsWidgetSourceResizerTests
             }
         );
 
-        await obs.DidNotReceiveWithAnyArgs().GetBrowserSourcesAsync(default, default);
+        await obs.DidNotReceiveWithAnyArgs().GetBrowserSourcesAsync(default);
     }
 
     private static WidgetSettingsChangedEvent Changed(Guid widgetId, int width, int height) =>

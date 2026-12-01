@@ -134,14 +134,14 @@ public static class AnchorResizeCalculator
             wantedVisibleW * item.ScaleX,
             anchorX,
             anchor.FactorX,
-            Math.Min(0, left),
+            NearEdge(canvasWidth, left),
             Math.Max(canvasWidth, left + width)
         );
         double newHeight = Fit(
             wantedVisibleH * item.ScaleY,
             anchorY,
             anchor.FactorY,
-            Math.Min(0, top),
+            NearEdge(canvasHeight, top),
             Math.Max(canvasHeight, top + height)
         );
 
@@ -156,6 +156,10 @@ public static class AnchorResizeCalculator
             SourceHeight = newHeight / item.ScaleY + item.CropTop + item.CropBottom,
         };
     }
+
+    // The left or top limit. An endless canvas has no edge on either side.
+    private static double NearEdge(double canvasLength, double start) =>
+        double.IsPositiveInfinity(canvasLength) ? double.NegativeInfinity : Math.Min(0, start);
 
     // The on-screen length: the wanted one, cut so neither end passes its limit, and never below one pixel.
     private static double Fit(double wanted, double anchor, double factor, double min, double max)

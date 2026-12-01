@@ -24,9 +24,9 @@ namespace NomNomzBot.Infrastructure.Obs;
 /// <summary>
 /// Saved settings can change the size an overlay is drawn for (the size percent, the number of rows). Every OBS
 /// browser source that shows the widget gets the new width and height, so a bigger overlay is never clipped. In
-/// every scene that holds the source the anchor point of the on-screen box stays where it is (see
-/// <see cref="AnchorResizeCalculator"/>): hand-set positions and scales are honoured and the box is clamped to the
-/// canvas. Rotated and flipped items are not moved. A source shown in a bounding box anywhere, a group included,
+/// every scene and group that holds the source the anchor point of the on-screen box stays where it is (see
+/// <see cref="AnchorResizeCalculator"/>): hand-set positions and scales are honoured, and a box in a scene is
+/// clamped to the canvas. Rotated and flipped items are not moved. A source shown in a bounding box anywhere, a group included,
 /// keeps its size and place. With OBS not connected nothing happens; the next Add to scene sets the size, and only
 /// the in-page part (content pinned to the anchor) applies.
 /// </summary>
@@ -109,7 +109,7 @@ public sealed class ObsWidgetSourceResizer(
                 FirstPartyWidgetCatalogue.AnchorSettingKey,
                 out object? rawAnchor
             )
-                ? rawAnchor?.ToString()
+                ? rawAnchor.ToString()
                 : null
         );
         bool skipped = false;
@@ -150,12 +150,32 @@ public sealed class ObsWidgetSourceResizer(
         CancellationToken ct
     )
     {
-        List<(string Scene, int ItemId, SceneItemTransform Transform)> items = [];
+        List<PlacedItem> items = [];
         bool skipped = false;
         (double canvasW, double canvasH) = await ReadCanvasAsync(broadcasterId, ct);
         Result<IReadOnlyList<ObsSceneDto>> scenes = await obs.GetScenesAsync(broadcasterId, ct);
-        if (await IsBoundedInAGroupAsync(broadcasterId, sourceName, ct))
-            return true;
+        foreach (
+            (string group, int itemId, SceneItemTransform transform) in await ReadGroupItemsAsync(
+                broadcasterId,
+                sourceName,
+                ct
+            )
+        )
+        {
+            if (IsBounded(transform))
+                return true;
+            if (!AnchorResizeCalculator.IsSupported(transform))
+            {
+                skipped = true;
+                continue;
+            }
+
+            // Positions in a group are measured from the group, which grows with its items: it has no edges.
+            items.Add(
+                new(group, itemId, transform, double.PositiveInfinity, double.PositiveInfinity)
+            );
+        }
+
         if (scenes is { IsSuccess: true })
             foreach (ObsSceneDto scene in scenes.Value)
             {
@@ -186,18 +206,18 @@ public sealed class ObsWidgetSourceResizer(
                     }
 
                     if (canvasW > 0)
-                        items.Add((scene.Name, item.SceneItemId, transform));
+                        items.Add(new(scene.Name, item.SceneItemId, transform, canvasW, canvasH));
                 }
             }
 
         double finalWidth = width;
         double finalHeight = height;
-        foreach ((_, _, SceneItemTransform transform) in items)
+        foreach (PlacedItem item in items)
         {
             SceneItemTransform fitted = AnchorResizeCalculator.Resize(
-                transform,
-                canvasW,
-                canvasH,
+                item.Transform,
+                item.CanvasWidth,
+                item.CanvasHeight,
                 anchor,
                 width,
                 height
@@ -224,12 +244,12 @@ public sealed class ObsWidgetSourceResizer(
             ct
         );
 
-        foreach ((string scene, int itemId, SceneItemTransform transform) in items)
+        foreach (PlacedItem item in items)
         {
             SceneItemTransform moved = AnchorResizeCalculator.Resize(
-                transform,
-                canvasW,
-                canvasH,
+                item.Transform,
+                item.CanvasWidth,
+                item.CanvasHeight,
                 anchor,
                 Math.Round(finalWidth),
                 Math.Round(finalHeight)
@@ -240,8 +260,8 @@ public sealed class ObsWidgetSourceResizer(
                     "SetSceneItemTransform",
                     new Dictionary<string, object?>
                     {
-                        ["sceneName"] = scene,
-                        ["sceneItemId"] = itemId,
+                        ["sceneName"] = item.Container,
+                        ["sceneItemId"] = item.ItemId,
                         ["sceneItemTransform"] = new Dictionary<string, object?>
                         {
                             ["positionX"] = moved.PositionX,
@@ -260,12 +280,11 @@ public sealed class ObsWidgetSourceResizer(
         transform.BoundsType != "OBS_BOUNDS_NONE";
 
     // A scene's item list shows a group as one item, not what is inside it, so groups are read on their own.
-    private async Task<bool> IsBoundedInAGroupAsync(
-        Guid broadcasterId,
-        string sourceName,
-        CancellationToken ct
-    )
+    private async Task<
+        List<(string Group, int ItemId, SceneItemTransform Transform)>
+    > ReadGroupItemsAsync(Guid broadcasterId, string sourceName, CancellationToken ct)
     {
+        List<(string Group, int ItemId, SceneItemTransform Transform)> found = [];
         foreach (
             JsonElement group in await ReadListAsync(
                 broadcasterId,
@@ -290,19 +309,29 @@ public sealed class ObsWidgetSourceResizer(
                 if (child.GetProperty("sourceName").GetString() != sourceName)
                     continue;
 
+                int itemId = child.GetProperty("sceneItemId").GetInt32();
                 SceneItemTransform? transform = await ReadTransformAsync(
                     broadcasterId,
                     groupName,
-                    child.GetProperty("sceneItemId").GetInt32(),
+                    itemId,
                     ct
                 );
-                if (transform is not null && IsBounded(transform))
-                    return true;
+                if (transform is not null)
+                    found.Add((groupName, itemId, transform));
             }
         }
 
-        return false;
+        return found;
     }
+
+    // A scene or a group that holds the source, and the edges its item may not grow past.
+    private sealed record PlacedItem(
+        string Container,
+        int ItemId,
+        SceneItemTransform Transform,
+        double CanvasWidth,
+        double CanvasHeight
+    );
 
     private async Task<IReadOnlyList<JsonElement>> ReadListAsync(
         Guid broadcasterId,
@@ -421,7 +450,7 @@ public sealed class ObsWidgetSourceResizer(
     {
         value = 0;
         return settings.TryGetValue(key, out object? raw)
-            && int.TryParse(raw?.ToString(), out value)
+            && int.TryParse(raw.ToString(), out value)
             && value > 0;
     }
 }
