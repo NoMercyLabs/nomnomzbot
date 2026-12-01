@@ -257,7 +257,11 @@ public sealed class ObsWidgetSourceResizerTests
 
         public ObsWidgetSourceResizer.Outcome Outcome;
 
-        public async Task RunAsync(string anchor = "bottom-left")
+        public async Task RunAsync(
+            string anchor = "bottom-left",
+            int designWidth = 400,
+            bool keepSourceWidth = false
+        )
         {
             Outcome = await new ObsWidgetSourceResizer(Obs).ResizeAsync(
                 new()
@@ -266,9 +270,10 @@ public sealed class ObsWidgetSourceResizerTests
                     WidgetId = WidgetId,
                     Settings = new Dictionary<string, object>
                     {
-                        ["designWidth"] = 400,
+                        ["designWidth"] = designWidth,
                         ["designHeight"] = 400,
                         ["anchor"] = anchor,
+                        ["keepSourceWidth"] = keepSourceWidth,
                     },
                 }
             );
@@ -315,6 +320,23 @@ public sealed class ObsWidgetSourceResizerTests
         double bottomB = 200 + 160 * 1;
         rig.MovedTo("A").Y.Should().BeApproximately(bottomA - rig.InputSize().H * 0.5, 0.6);
         rig.MovedTo("B").Y.Should().BeApproximately(bottomB - rig.InputSize().H * 1, 1.1);
+    }
+
+    // A full-width bar spans whatever width the streamer gave the source: a save sets the height only, and the
+    // anchor is kept with the width the source has now (400), not the design width (900).
+    [Fact]
+    public async Task A_full_width_overlay_keeps_the_source_width_and_only_gets_its_height()
+    {
+        Rig rig = new(new() { ["A"] = TransformJson(100, 1000) });
+
+        await rig.RunAsync("bottom-right", designWidth: 900, keepSourceWidth: true);
+
+        IReadOnlyDictionary<string, object?> size =
+            (IReadOnlyDictionary<string, object?>)
+                rig.Of("SetInputSettings").Single().RequestData!["inputSettings"]!;
+        size.Should().NotContainKey("width");
+        size["height"].Should().Be(400);
+        rig.MovedTo("A").X.Should().Be(100);
     }
 
     [Fact]

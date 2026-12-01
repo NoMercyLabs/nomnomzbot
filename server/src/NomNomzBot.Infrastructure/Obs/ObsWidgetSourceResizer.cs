@@ -112,6 +112,13 @@ public sealed class ObsWidgetSourceResizer(
                 ? rawAnchor.ToString()
                 : null
         );
+        bool keepWidth =
+            @event.Settings.TryGetValue(
+                FirstPartyWidgetCatalogue.KeepSourceWidthSettingKey,
+                out object? rawKeep
+            )
+            && bool.TryParse(rawKeep.ToString(), out bool keep)
+            && keep;
         bool skipped = false;
         bool found = false;
         foreach (ObsBrowserSourceDto source in sources.Value)
@@ -126,7 +133,7 @@ public sealed class ObsWidgetSourceResizer(
             skipped |= await ResizeSourceAsync(
                 @event.BroadcasterId,
                 source.Name,
-                width,
+                keepWidth ? null : width,
                 height,
                 anchor,
                 cancellationToken
@@ -141,10 +148,11 @@ public sealed class ObsWidgetSourceResizer(
     // Returns true when a scene item was skipped. The input has one size, so the smallest size every scene allows
     // is used; each scene then moves its item so the anchor point stays. One bounding box anywhere keeps the input
     // as it is: the box draws the source at the box size, so a smaller source is only stretched into a blur.
+    // A null width leaves the width the source has now, and each item is anchored with that width.
     private async Task<bool> ResizeSourceAsync(
         Guid broadcasterId,
         string sourceName,
-        int width,
+        int? width,
         int height,
         ObsAnchor anchor,
         CancellationToken ct
@@ -210,7 +218,7 @@ public sealed class ObsWidgetSourceResizer(
                 }
             }
 
-        double finalWidth = width;
+        double finalWidth = width ?? double.PositiveInfinity;
         double finalHeight = height;
         foreach (PlacedItem item in items)
         {
@@ -219,12 +227,17 @@ public sealed class ObsWidgetSourceResizer(
                 item.CanvasWidth,
                 item.CanvasHeight,
                 anchor,
-                width,
+                width ?? item.Transform.SourceWidth,
                 height
             );
-            finalWidth = Math.Min(finalWidth, fitted.SourceWidth);
+            if (width is not null)
+                finalWidth = Math.Min(finalWidth, fitted.SourceWidth);
             finalHeight = Math.Min(finalHeight, fitted.SourceHeight);
         }
+
+        Dictionary<string, object?> size = new() { ["height"] = (int)Math.Round(finalHeight) };
+        if (width is not null)
+            size["width"] = (int)Math.Round(finalWidth);
 
         await obs.RequestAsync(
             broadcasterId,
@@ -233,11 +246,7 @@ public sealed class ObsWidgetSourceResizer(
                 new Dictionary<string, object?>
                 {
                     ["inputName"] = sourceName,
-                    ["inputSettings"] = new Dictionary<string, object?>
-                    {
-                        ["width"] = (int)Math.Round(finalWidth),
-                        ["height"] = (int)Math.Round(finalHeight),
-                    },
+                    ["inputSettings"] = size,
                     ["overwrite"] = false,
                 }
             ),
@@ -251,7 +260,7 @@ public sealed class ObsWidgetSourceResizer(
                 item.CanvasWidth,
                 item.CanvasHeight,
                 anchor,
-                Math.Round(finalWidth),
+                width is null ? item.Transform.SourceWidth : Math.Round(finalWidth),
                 Math.Round(finalHeight)
             );
             await obs.RequestAsync(

@@ -47,6 +47,17 @@ public static class FirstPartyWidgetObsSizing
     private const int PollChoicePx = 69;
 
     private const string ChatBoxKey = "chat_box";
+    private const string EventTickerKey = "event_ticker";
+    private const string FullWidthKey = "fullWidth";
+    private const string WidthKey = "width";
+    private const string ChatWidthKey = "chatWidth";
+    private const int MinChatWidth = 360;
+
+    /// <summary>The room beside a chat line for its border and shadow (chat_box.vue, the list's padding).</summary>
+    private const int ChatSidePadding = 14;
+
+    /// <summary>The most rows the list settings accept (the settings form's maximum).</summary>
+    private const int MaxListRows = 50;
     private const string MaxMessagesKey = "maxMessages";
     private const string FontSizeKey = "fontSize";
     private const string CountKey = "count";
@@ -55,6 +66,17 @@ public static class FirstPartyWidgetObsSizing
     private const string MaxChoicesKey = "maxChoices";
     private const int DefaultRows = 5;
     private const int DefaultFontSize = 16;
+
+    /// <summary>
+    /// True when the overlay spans whatever width its browser source has (the full-width event ticker), so a
+    /// settings change must not overwrite the width the streamer gave the source in OBS.
+    /// </summary>
+    public static bool KeepsSourceWidth(
+        FirstPartyWidgetDefinition definition,
+        IReadOnlyDictionary<string, object> saved
+    ) =>
+        definition.Key == EventTickerKey
+        && (Flag(saved, FullWidthKey) ?? Flag(definition.DefaultSettings, FullWidthKey) ?? true);
 
     /// <summary>The size for <paramref name="definition"/> with the settings a streamer saved (an absent key means its default).</summary>
     public static ObsBrowserSource For(
@@ -67,9 +89,10 @@ public static class FirstPartyWidgetObsSizing
         {
             ChatBoxKey => ChatBoxHeight(definition, saved),
             "sr_queue" or "recent_followers" or "top_cheerers" => basis.Height
-                + (Rows(definition, saved, CountKey) - DefaultRows) * RowPx,
+                + (Rows(definition, saved, CountKey, MaxListRows) - DefaultRows) * RowPx,
             "poll_prediction" => basis.Height
-                + (Rows(definition, saved, MaxChoicesKey) - DefaultRows) * PollChoicePx,
+                + (Rows(definition, saved, MaxChoicesKey, DefaultRows) - DefaultRows)
+                    * PollChoicePx,
             _ => basis.Height,
         };
         bool placed = definition.DefaultSettings.ContainsKey(
@@ -81,12 +104,50 @@ public static class FirstPartyWidgetObsSizing
             MusicCardSourceHeight(definition, saved, scale)
             ?? Math.Max(1, height) * scale + extraHeight;
 
+        double exactWidth =
+            WidthFromSettings(definition, saved, scale) ?? basis.Width * scale + extraWidth;
+
         return basis with
         {
-            Width = Math.Max(1, (int)Math.Ceiling(basis.Width * scale + extraWidth)),
+            Width = Math.Max(1, (int)Math.Ceiling(exactWidth)),
             Height = Math.Max(1, (int)Math.Ceiling(exactHeight)),
         };
     }
+
+    // The overlays whose width the streamer types in: what they draw plus the two side margins. The ticker's
+    // width is screen pixels; a chat line and the 14 px beside it grow with the scale. Null for every other overlay.
+    private static double? WidthFromSettings(
+        FirstPartyWidgetDefinition definition,
+        IReadOnlyDictionary<string, object> saved,
+        double scale
+    )
+    {
+        double? drawn = definition.Key switch
+        {
+            ChatBoxKey => (
+                Math.Max(MinChatWidth, SavedOrDefault(definition, saved, ChatWidthKey))
+                + 2 * ChatSidePadding
+            ) * scale,
+            EventTickerKey when !KeepsSourceWidth(definition, saved) => SavedOrDefault(
+                definition,
+                saved,
+                WidthKey
+            ),
+            _ => null,
+        };
+        if (drawn is not double width)
+            return null;
+
+        (double right, double left) = Margins(definition, saved, 1, 3);
+
+        return width + right + left;
+    }
+
+    private static double SavedOrDefault(
+        FirstPartyWidgetDefinition definition,
+        IReadOnlyDictionary<string, object> saved,
+        string key
+    ) => Number(saved, key) ?? Number(definition.DefaultSettings, key) ?? 0;
 
     // The stacked music cards: the card as drawn plus its two margins. Null for every other overlay.
     private static double? MusicCardSourceHeight(
@@ -98,7 +159,10 @@ public static class FirstPartyWidgetObsSizing
         string? theme = Text(saved, FirstPartyWidgetCatalogue.ThemeSettingKey);
         double? card = definition.Key switch
         {
-            "sr_queue" => MusicCardHeight.Queue(theme, Rows(definition, saved, CountKey)),
+            "sr_queue" => MusicCardHeight.Queue(
+                theme,
+                Rows(definition, saved, CountKey, MaxListRows)
+            ),
             "now_playing" => MusicCardHeight.NowPlaying(
                 theme,
                 (Text(saved, LayoutKey) ?? Text(definition.DefaultSettings, LayoutKey)) == "card",
@@ -182,7 +246,8 @@ public static class FirstPartyWidgetObsSizing
         IReadOnlyDictionary<string, object> saved
     )
     {
-        int messages = Rows(definition, saved, MaxMessagesKey);
+        // Past 5 messages the box stays as it is and drops the oldest line.
+        int messages = Rows(definition, saved, MaxMessagesKey, DefaultRows);
         // A bigger font shows fewer lines in the same box; the box never grows for it.
         double fontSize = Math.Min(Number(saved, FontSizeKey) ?? DefaultFontSize, DefaultFontSize);
         double perMessage = Math.Ceiling(
@@ -195,14 +260,14 @@ public static class FirstPartyWidgetObsSizing
     private static int Rows(
         FirstPartyWidgetDefinition definition,
         IReadOnlyDictionary<string, object> saved,
-        string key
+        string key,
+        int most
     )
     {
         double? savedValue = Number(saved, key);
         double fallback = Number(definition.DefaultSettings, key) ?? DefaultRows;
 
-        // Rows past the design count are dropped from the list instead of growing the box.
-        return Math.Clamp((int)Math.Round(savedValue ?? fallback), 1, DefaultRows);
+        return Math.Clamp((int)Math.Round(savedValue ?? fallback), 1, most);
     }
 
     private static double Scale(IReadOnlyDictionary<string, object> saved)

@@ -254,7 +254,12 @@ public sealed class ChatBoxRedesignTests
         root.Value.Should().NotContain("lines.value");
         root.Value.Should().NotContain("maxMessages");
         Styles.Should().NotContain("--nnz-z");
-        Styles.Should().NotContain("zoom: var");
+        // The only zoom is the streamer's own "Size (%)" setting, never anything computed from the lines.
+        Regex
+            .Matches(Styles, @"zoom: var\([^)]*\)")
+            .Select(m => m.Value)
+            .Should()
+            .OnlyContain(v => v == "zoom: var(--nnz-scale)");
         Asset.Should().NotContain("nnz-zoomed");
     }
 

@@ -854,6 +854,11 @@ public class WidgetService : IWidgetService
             effective[FirstPartyWidgetCatalogue.DesignWidthSettingKey] = design.Width;
             effective[FirstPartyWidgetCatalogue.DesignHeightSettingKey] = design.Height;
         }
+        if (
+            FirstPartyWidgetCatalogue.Find(gallery?.NaturalKey) is { } definition
+            && FirstPartyWidgetObsSizing.KeepsSourceWidth(definition, widget.Settings)
+        )
+            effective[FirstPartyWidgetCatalogue.KeepSourceWidthSettingKey] = true;
         // Only a version whose own files declare it fixed turns the page zoom off (see FixedOverlayMarker).
         if (DeclaresFixedOverlay(filesJson))
             effective[FirstPartyWidgetCatalogue.PageFitSettingKey] = false;

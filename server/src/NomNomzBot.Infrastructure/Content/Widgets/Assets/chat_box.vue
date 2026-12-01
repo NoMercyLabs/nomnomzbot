@@ -811,7 +811,7 @@ onUnmounted(() => {
   flex-direction: column;
   justify-content: flex-start;
   gap: 16px;
-  padding: calc(var(--nnz-mt) + 14px) calc(var(--nnz-mr) + 14px) calc(var(--nnz-mb) + 14px) calc(var(--nnz-ml) + 14px);
+  padding: calc(var(--nnz-mt) + 14px * var(--nnz-scale)) calc(var(--nnz-mr) + 14px * var(--nnz-scale)) calc(var(--nnz-mb) + 14px * var(--nnz-scale)) calc(var(--nnz-ml) + 14px * var(--nnz-scale));
   overflow: hidden;
   pointer-events: none;
   font-size: 1em;
@@ -901,10 +901,10 @@ onUnmounted(() => {
   height: 1.25em;
   border-radius: 50%;
 }
-/* The card part (.nnz-card from the theme) draws the surface, outline, shadow and print's halftone. The theme zooms a
-   card; the chat box never zooms, so the line cancels it and its text stays the size of the setting. */
+/* The card part (.nnz-card from the theme) draws the surface, outline, shadow and print's halftone. The chat box drops
+   the theme's own zoom, so the text is the size of the setting at 100%, and only "Size (%)" draws the line bigger. */
 .line.nnz-card {
-  zoom: 1;
+  zoom: var(--nnz-scale);
 }
 /* So the line draws the theme's outline and shadow at the weight the zoomed widgets show them. The shadows stay
    inside the list's 14px clip padding. */

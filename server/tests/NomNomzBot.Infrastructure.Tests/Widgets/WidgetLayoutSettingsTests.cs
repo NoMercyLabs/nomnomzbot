@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
 using FluentAssertions;
 using Jint;
 using NomNomzBot.Application.Widgets.Dtos;
@@ -170,7 +171,7 @@ public sealed class WidgetLayoutSettingsTests
     }
 
     [Fact]
-    public void The_scale_setting_scales_the_browser_source_and_extra_rows_are_dropped_not_added()
+    public void The_scale_setting_scales_the_browser_source_and_each_extra_row_adds_its_height()
     {
         FirstPartyWidgetDefinition queue = FirstPartyWidgetCatalogue.Find("sr_queue")!;
 
@@ -185,11 +186,109 @@ public sealed class WidgetLayoutSettingsTests
 
         doubled.Width.Should().Be(queue.ObsSetup.Width * 2);
         doubled.Height.Should().Be(queue.ObsSetup.Height * 2);
-        tenRows.Height.Should().Be(queue.ObsSetup.Height, "rows past the design size are dropped");
+        // Five more rows of 59.45 px: the queue draws every row the setting asks for.
+        tenRows
+            .Height.Should()
+            .BeInRange(queue.ObsSetup.Height + 297, queue.ObsSetup.Height + 298);
         FirstPartyWidgetObsSizing
             .For(queue, new Dictionary<string, object> { ["count"] = 3 })
             .Height.Should()
             .Be(queue.ObsSetup.Height - 119); // two rows of 59.45 px, rounded up as one size
+    }
+
+    // Drawn heights measured in a browser with 12 rows: 704 px for both lists.
+    [Theory]
+    [InlineData("recent_followers")]
+    [InlineData("top_cheerers")]
+    public void A_list_of_12_rows_gets_a_source_tall_enough_to_show_them(string key)
+    {
+        FirstPartyWidgetDefinition list = FirstPartyWidgetCatalogue.Find(key)!;
+
+        ObsBrowserSource source = FirstPartyWidgetObsSizing.For(
+            list,
+            new Dictionary<string, object> { ["count"] = 12 }
+        );
+
+        source.Height.Should().Be(list.ObsSetup.Height + 7 * 60);
+    }
+
+    // Owner, 2026-12-01: "this one still resizes to the wrong size, any size sets it back to ~1300px". The bar is
+    // drawn `width` screen pixels wide, so the source is that plus the side margins, whatever the scale.
+    [Theory]
+    [InlineData(1700, 100, 1764)]
+    [InlineData(1900, 100, 1964)]
+    [InlineData(500, 100, 564)]
+    [InlineData(1700, 200, 1764)]
+    public void A_ticker_with_its_own_width_gets_a_source_of_that_width_and_its_margins(
+        int width,
+        int scale,
+        int expected
+    )
+    {
+        FirstPartyWidgetDefinition ticker = FirstPartyWidgetCatalogue.Find("event_ticker")!;
+        Dictionary<string, object> saved = new()
+        {
+            ["fullWidth"] = JsonSerializer.SerializeToElement(false),
+            ["width"] = JsonSerializer.SerializeToElement(width),
+            ["edgeOffset"] = 32,
+            ["scale"] = scale,
+        };
+
+        FirstPartyWidgetObsSizing.For(ticker, saved).Width.Should().Be(expected);
+        FirstPartyWidgetObsSizing.KeepsSourceWidth(ticker, saved).Should().BeFalse();
+    }
+
+    [Fact]
+    public void A_full_width_ticker_keeps_the_source_width_the_streamer_set_and_no_other_widget_does()
+    {
+        FirstPartyWidgetDefinition ticker = FirstPartyWidgetCatalogue.Find("event_ticker")!;
+
+        FirstPartyWidgetObsSizing
+            .KeepsSourceWidth(ticker, new Dictionary<string, object> { ["width"] = 1700 })
+            .Should()
+            .BeTrue("full width is the default");
+        FirstPartyWidgetCatalogue
+            .All.Where(w => w.Key != "event_ticker")
+            .Should()
+            .OnlyContain(w => !FirstPartyWidgetObsSizing.KeepsSourceWidth(w, w.DefaultSettings));
+    }
+
+    // A chat line is at most chatWidth screen pixels (the chat never zooms), inside 14 px of padding and the side
+    // margins on each side.
+    [Theory]
+    [InlineData(630, 4, 666)]
+    [InlineData(630, 32, 722)]
+    [InlineData(1200, 32, 1292)]
+    [InlineData(360, 32, 452)]
+    public void The_chat_box_source_is_as_wide_as_its_chat_width_setting(
+        int chatWidth,
+        int edge,
+        int expected
+    )
+    {
+        FirstPartyWidgetDefinition chat = FirstPartyWidgetCatalogue.Find("chat_box")!;
+
+        FirstPartyWidgetObsSizing
+            .For(
+                chat,
+                new Dictionary<string, object> { ["chatWidth"] = chatWidth, ["edgeOffset"] = edge }
+            )
+            .Width.Should()
+            .Be(expected);
+    }
+
+    // "Size (%)" draws the chat bigger: the line width and the padding around it grow, the screen margins do not.
+    [Fact]
+    public void A_chat_box_at_200_percent_is_twice_as_wide_inside_the_same_margins()
+    {
+        FirstPartyWidgetDefinition chat = FirstPartyWidgetCatalogue.Find("chat_box")!;
+
+        ObsBrowserSource doubled = FirstPartyWidgetObsSizing.For(
+            chat,
+            new Dictionary<string, object> { ["scale"] = 200, ["edgeOffset"] = 32 }
+        );
+
+        doubled.Width.Should().Be((630 + 28) * 2 + 64);
     }
 
     [Fact]

@@ -173,6 +173,12 @@ public static class FirstPartyWidgetCatalogue
     /// <summary>The browser source height the overlay is drawn for (read only).</summary>
     public const string DesignHeightSettingKey = "designHeight";
 
+    /// <summary>
+    /// The effective setting (read only) that tells the OBS resize to leave the source width alone: the overlay
+    /// spans whatever width the streamer gave it.
+    /// </summary>
+    public const string KeepSourceWidthSettingKey = "keepSourceWidth";
+
     /// <summary>The effective setting that turns the whole-page zoom to the browser source off ("false").</summary>
     public const string PageFitSettingKey = "pageFit";
 
@@ -356,9 +362,9 @@ public static class FirstPartyWidgetCatalogue
         ),
         new(
             Key: "chat_box",
-            // A 420 px column (1.45x) that stacks the default 5 messages from the bottom. The height is what
-            // FirstPartyWidgetObsSizing gives at the default settings: 5 messages of 154 px, plus the padding.
-            ObsSetup: Overlay(660, 796),
+            // The size FirstPartyWidgetObsSizing gives at the default settings. Width: the 630 px chat width, 14 px
+            // beside it and the 4 px edge distance. Height: 5 messages of 154 px, plus the padding.
+            ObsSetup: Overlay(666, 796),
             Name: "Chat Box",
             Description: "Live chat rendered from the decorated message feed — resolved emotes, badges, name colours, "
                 + "and pronouns — with theming, font/size/background controls, timestamps, command/bot filtering, and optional per-message fade.",
