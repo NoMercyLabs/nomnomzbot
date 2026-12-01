@@ -24,6 +24,7 @@ using NomNomzBot.Application.Rewards.Dtos;
 using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Rewards.Entities;
@@ -95,6 +96,35 @@ public sealed class RewardRedeemedHandler
         using IServiceScope scope = _scopeFactory.CreateScope();
         IApplicationDbContext db =
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+
+        // The viewer's text is spam-checked at the door, before anything speaks, shows or runs it (Stoney,
+        // 2026-12-01). A replay never acts on an account: the redemption is long settled.
+        if (
+            !replay
+            && !string.IsNullOrWhiteSpace(@event.UserInput)
+            && await scope
+                .ServiceProvider.GetRequiredService<IViewerTextSpamGate>()
+                .BlocksAsync(
+                    new ViewerTextEntry(
+                        broadcasterId,
+                        AuthEnums.Platform.Twitch,
+                        @event.RedemptionId,
+                        @event.UserId,
+                        @event.UserLogin ?? @event.UserId,
+                        @event.UserDisplayName,
+                        @event.UserInput
+                    ),
+                    cancellationToken
+                )
+        )
+        {
+            _logger.LogWarning(
+                "Redemption {RedemptionId} in {Channel} carried spam text — nothing of it ran",
+                @event.RedemptionId,
+                broadcasterId
+            );
+            return EventResponseOutcome.None;
+        }
 
         // Look up Reward entity matched by TwitchRewardId
         Reward? reward = await db.Rewards.FirstOrDefaultAsync(

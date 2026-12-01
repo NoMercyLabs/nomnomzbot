@@ -19,6 +19,7 @@ using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform;
 
 namespace NomNomzBot.Infrastructure.Platform.Eventing;
@@ -74,6 +75,36 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
     protected abstract Dictionary<string, string> BuildVariables(TEvent @event);
 
     protected virtual string? HeldViewerText(TEvent @event) => null;
+
+    /// <summary>
+    /// Runs the shared spam gate on the viewer's own text before anything else of a live event runs. A replay
+    /// never calls it: the live event was already judged.
+    /// </summary>
+    private async Task<bool> CarriesSpamAsync(
+        IServiceScope scope,
+        TEvent @event,
+        CancellationToken ct
+    )
+    {
+        string? viewerText = HeldViewerText(@event);
+        string? userId = GetUserId(@event);
+        if (string.IsNullOrWhiteSpace(viewerText) || userId is null)
+            return false;
+        IViewerTextSpamGate? gate = scope.ServiceProvider.GetService<IViewerTextSpamGate>();
+        return gate is not null
+            && await gate.BlocksAsync(
+                new ViewerTextEntry(
+                    @event.BroadcasterId,
+                    AuthEnums.Platform.Twitch,
+                    EventTypeKey,
+                    userId,
+                    GetUserLogin(@event) ?? userId,
+                    GetUserDisplayName(@event) ?? userId,
+                    viewerText
+                ),
+                ct
+            );
+    }
 
     private async Task<Dictionary<string, string>> OutputVariablesAsync(
         IServiceScope scope,
@@ -179,6 +210,16 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
         using IServiceScope scope = ScopeFactory.CreateScope();
         IApplicationDbContext db =
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+
+        if (await CarriesSpamAsync(scope, @event, ct))
+        {
+            Logger.LogWarning(
+                "{EventType} for {BroadcasterId} carried spam text — nothing of it ran",
+                EventTypeKey,
+                broadcasterId
+            );
+            return;
+        }
 
         Dictionary<string, string> variables = await OutputVariablesAsync(scope, @event, ct);
         await LogChannelEventAsync(db, @event, broadcasterId, ct, variables);

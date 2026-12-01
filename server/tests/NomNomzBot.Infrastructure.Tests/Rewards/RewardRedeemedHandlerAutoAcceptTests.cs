@@ -78,6 +78,9 @@ public sealed class RewardRedeemedHandlerAutoAcceptTests
         services.AddSingleton(
             Substitute.For<NomNomzBot.Application.Moderation.Services.IHeldTextService>()
         );
+        services.AddSingleton(
+            Substitute.For<NomNomzBot.Application.Moderation.Services.IViewerTextSpamGate>()
+        );
         IPipelineEngine engine = Substitute.For<IPipelineEngine>();
         arrange(engine);
         RewardRedeemedHandler sut = new(

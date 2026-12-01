@@ -97,6 +97,9 @@ public sealed class RewardDirectBindingTests
             .AddSingleton(
                 Substitute.For<NomNomzBot.Application.Moderation.Services.IHeldTextService>()
             )
+            .AddSingleton(
+                Substitute.For<NomNomzBot.Application.Moderation.Services.IViewerTextSpamGate>()
+            )
             .BuildServiceProvider();
 
         RewardRedeemedHandler handler = new(

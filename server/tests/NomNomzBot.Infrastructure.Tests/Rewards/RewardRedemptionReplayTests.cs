@@ -158,6 +158,7 @@ public sealed class RewardRedemptionReplayTests
             .AddSingleton(rewards)
             .AddSingleton(roles)
             .AddSingleton(held)
+            .AddSingleton(Substitute.For<IViewerTextSpamGate>())
             .BuildServiceProvider();
 
         RecordingEventBus bus = new();

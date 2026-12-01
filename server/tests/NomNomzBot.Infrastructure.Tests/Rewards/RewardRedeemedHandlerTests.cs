@@ -133,7 +133,8 @@ public sealed partial class RewardRedeemedHandlerTests
             .AddSingleton(composer)
             .AddSingleton(roles)
             .AddSingleton(tts)
-            .AddSingleton(Substitute.For<IHeldTextService>());
+            .AddSingleton(Substitute.For<IHeldTextService>())
+            .AddSingleton(Substitute.For<IViewerTextSpamGate>());
         configure?.Invoke(services);
         ServiceProvider provider = services.BuildServiceProvider();
 

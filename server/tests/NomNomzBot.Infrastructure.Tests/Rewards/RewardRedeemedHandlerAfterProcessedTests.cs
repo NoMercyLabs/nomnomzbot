@@ -63,6 +63,9 @@ public sealed class RewardRedeemedHandlerAfterProcessedTests
         services.AddSingleton(
             Substitute.For<NomNomzBot.Application.Moderation.Services.IHeldTextService>()
         );
+        services.AddSingleton(
+            Substitute.For<NomNomzBot.Application.Moderation.Services.IViewerTextSpamGate>()
+        );
         IPipelineEngine engine = Substitute.For<IPipelineEngine>();
         arrange(engine);
         RecordingEventBus bus = new();

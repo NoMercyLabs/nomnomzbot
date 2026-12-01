@@ -1286,6 +1286,9 @@ public static class DependencyInjection
         // <X>Service) does not reach it. Separate from SpamDefenseService because deciding and acting
         // are different responsibilities: the decision is pure, acting touches somebody's account.
         services.AddScoped<SpamEnforcementExecutor>();
+        // The spam check for viewer text that does not come through chat. Its name does not end in
+        // "Service", so convention scanning does not reach it.
+        services.AddScoped<IViewerTextSpamGate, ViewerTextSpamGate>();
         // Trust collaborators of SpamDefenseService, injected by concrete type (no I<X>Service pair).
         services.AddScoped<StaffMessageEchoes>();
         services.AddScoped<OperatorModeratedSenders>();

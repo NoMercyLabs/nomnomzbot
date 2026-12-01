@@ -1,0 +1,148 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Contracts.Security;
+using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Moderation.SpamDefense;
+
+namespace NomNomzBot.Infrastructure.Moderation;
+
+/// <inheritdoc cref="IViewerTextSpamGate" />
+public sealed class ViewerTextSpamGate : IViewerTextSpamGate
+{
+    private readonly IApplicationDbContext _db;
+    private readonly ISpamDefenseService _spamDefense;
+    private readonly SpamEnforcementExecutor _executor;
+    private readonly IOutboundSanctionAccessor? _sanctions;
+    private readonly ILogger<ViewerTextSpamGate> _logger;
+
+    public ViewerTextSpamGate(
+        IApplicationDbContext db,
+        ISpamDefenseService spamDefense,
+        SpamEnforcementExecutor executor,
+        ILogger<ViewerTextSpamGate> logger,
+        IOutboundSanctionAccessor? sanctions = null
+    )
+    {
+        _db = db;
+        _spamDefense = spamDefense;
+        _executor = executor;
+        _logger = logger;
+        _sanctions = sanctions;
+    }
+
+    public async Task<bool> BlocksAsync(ViewerTextEntry entry, CancellationToken ct = default)
+    {
+        if (entry.BroadcasterId == Guid.Empty || string.IsNullOrWhiteSpace(entry.Text))
+            return false;
+
+        // A failure here must never take down the redemption, cheer or request that carries the text: this
+        // runs on the hot path of every entry point, and chat's own spam handler fails open the same way.
+        try
+        {
+            // The channel's spam defense is what authorises the ban, timeout and removal below.
+            using IDisposable? sanction = _sanctions?.Begin(
+                OutboundSanction.ChannelConfiguration("spam_defense")
+            );
+
+            (bool isBroadcaster, bool isModerator) = await RolesAsync(entry, ct);
+            SpamEvaluationResult? result = await _spamDefense.EvaluateAsync(
+                new SpamEvaluationRequest(
+                    entry.BroadcasterId,
+                    entry.Provider,
+                    entry.SourceId,
+                    entry.PlatformUserId,
+                    entry.DisplayName,
+                    entry.Text,
+                    isBroadcaster,
+                    isModerator,
+                    IsVip: false,
+                    IsSubscriber: false
+                ),
+                ct
+            );
+
+            if (result is null || result.Decision.IsDryRun)
+                return false;
+            if (result.Decision.Outcome < SpamOutcome.DeleteAndQueue)
+                return false;
+
+            // No chat message exists to remove, so the message id stays empty and only the account is acted on.
+            await _executor.ExecuteAsync(
+                entry.BroadcasterId,
+                entry.Provider,
+                string.Empty,
+                entry.PlatformUserId,
+                result.Decision,
+                ct,
+                entry.UserLogin,
+                entry.DisplayName
+            );
+
+            _logger.LogInformation(
+                "Spam defence stopped viewer text in {Channel}: {Outcome} for {User} — {Reason}",
+                entry.BroadcasterId,
+                result.Decision.Outcome,
+                entry.UserLogin,
+                result.Decision.Reason
+            );
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Spam defence check of viewer text failed for {Channel}",
+                entry.BroadcasterId
+            );
+
+            return false;
+        }
+    }
+
+    // The channel's own streamer and moderators are never judged. Only Twitch ids are known here.
+    private async Task<(bool IsBroadcaster, bool IsModerator)> RolesAsync(
+        ViewerTextEntry entry,
+        CancellationToken ct
+    )
+    {
+        if (
+            !string.Equals(
+                entry.Provider,
+                AuthEnums.Platform.Twitch,
+                StringComparison.OrdinalIgnoreCase
+            )
+        )
+            return (false, false);
+
+        bool isBroadcaster = await _db
+            .Channels.AsNoTracking()
+            .AnyAsync(
+                c => c.Id == entry.BroadcasterId && c.TwitchChannelId == entry.PlatformUserId,
+                ct
+            );
+        bool isModerator = await _db
+            .ChannelModerators.AsNoTracking()
+            .AnyAsync(
+                m =>
+                    m.ChannelId == entry.BroadcasterId
+                    && m.User.TwitchUserId == entry.PlatformUserId,
+                ct
+            );
+
+        return (isBroadcaster, isModerator);
+    }
+}

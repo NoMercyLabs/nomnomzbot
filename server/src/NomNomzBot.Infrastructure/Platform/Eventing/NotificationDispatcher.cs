@@ -14,6 +14,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.DTOs.Twitch.EventSub;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Twitch.Events;
 
@@ -65,6 +66,7 @@ public sealed class NotificationDispatcher : INotificationDispatcher
     private readonly IDuplicateNotificationSuppressor _duplicateSuppressor;
     private readonly TimeProvider _clock;
     private readonly ILogger<NotificationDispatcher> _logger;
+    private readonly IViewerTextSpamGate? _spamGate;
 
     public NotificationDispatcher(
         IEventJournal journal,
@@ -72,9 +74,11 @@ public sealed class NotificationDispatcher : INotificationDispatcher
         IEventSubTranslatorRegistry translators,
         IDuplicateNotificationSuppressor duplicateSuppressor,
         TimeProvider clock,
-        ILogger<NotificationDispatcher> logger
+        ILogger<NotificationDispatcher> logger,
+        IViewerTextSpamGate? spamGate = null
     )
     {
+        _spamGate = spamGate;
         _journal = journal;
         _eventBus = eventBus;
         _translators = translators;
@@ -191,6 +195,21 @@ public sealed class NotificationDispatcher : INotificationDispatcher
 
         try
         {
+            ViewerTextEntry? viewerText = EventSubViewerText.TryRead(notification);
+            if (
+                viewerText is not null
+                && _spamGate is not null
+                && await _spamGate.BlocksAsync(viewerText, ct)
+            )
+            {
+                _logger.LogWarning(
+                    "EventSub {Type} for {Broadcaster} carried spam text — nothing of it ran",
+                    notification.SubscriptionType,
+                    notification.BroadcasterId
+                );
+                return;
+            }
+
             await translator.TranslateAsync(notification, ct);
         }
         catch (Exception ex)
