@@ -398,7 +398,7 @@ public static class FirstPartyWidgetCatalogue
         new(
             Key: "now_playing",
             // The default pill (art, a marquee title, artist, requester) is at most 440 px wide (1.45x).
-            ObsSetup: Overlay(680, 180),
+            ObsSetup: Overlay(680, 164),
             Name: "Now Playing",
             Description: "A standing display of the current track — pill or card layout, optional album art and an "
                 + "animated progress sweep — that hides itself while nothing plays. Adapts to whichever provider is "
@@ -415,8 +415,8 @@ public static class FirstPartyWidgetCatalogue
         ),
         new(
             Key: "sr_queue",
-            // One 360 px card (1.45x) with a heading and the default 5 rows.
-            ObsSetup: Overlay(550, 370),
+            // One card as wide as the Now Playing card (616 px), with a heading and the default 5 rows.
+            ObsSetup: Overlay(680, 409),
             Name: "SR Queue",
             Description: "The upcoming song-request queue as a compact list — position, title, and optional requester "
                 + "and duration — fed by sr_queue snapshot events and hidden while the queue is empty.",

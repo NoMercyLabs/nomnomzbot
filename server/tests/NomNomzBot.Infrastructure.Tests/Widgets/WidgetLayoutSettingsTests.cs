@@ -189,7 +189,7 @@ public sealed class WidgetLayoutSettingsTests
         FirstPartyWidgetObsSizing
             .For(queue, new Dictionary<string, object> { ["count"] = 3 })
             .Height.Should()
-            .Be(queue.ObsSetup.Height - 2 * 60);
+            .Be(queue.ObsSetup.Height - 119); // two rows of 59.45 px, rounded up as one size
     }
 
     [Fact]
@@ -233,9 +233,64 @@ public sealed class WidgetLayoutSettingsTests
         );
 
         (margins.Width - queue.ObsSetup.Width).Should().Be(28 - 4, "right +28, left -4");
-        (margins.Height - queue.ObsSetup.Height).Should().Be(28, "top +28, bottom keeps the edge");
+        // The queue is a music card: 379.6 px plus each margin, never less than its 14.5 px shadow.
+        margins.Height.Should().Be(427, "379.6 + 32 on top + the shadow below");
         (biggerEdge.Width - queue.ObsSetup.Width).Should().Be(32);
-        (biggerEdge.Height - queue.ObsSetup.Height).Should().Be(32);
+        biggerEdge.Height.Should().Be(420, "379.6 + 20 + 20");
+    }
+
+    // Owner, 2026-12-01: "i am now stuck with a widget that is clipped off". The queue card is drawn as wide as
+    // the Now Playing card so the two stack as one column, but its source was sized for an older, narrower card.
+    [Fact]
+    public void The_queue_source_is_as_wide_as_the_now_playing_source_because_their_cards_are_as_wide()
+    {
+        FirstPartyWidgetDefinition queue = FirstPartyWidgetCatalogue.Find("sr_queue")!;
+        FirstPartyWidgetDefinition nowPlaying = FirstPartyWidgetCatalogue.Find("now_playing")!;
+
+        queue.ObsSetup.Width.Should().Be(nowPlaying.ObsSetup.Width);
+    }
+
+    // Owner, 2026-12-01: "i want the gap to be 32 pixels and have set both to 16 bottom and top". Margins are the
+    // free space around the card only when the source is the card plus the two margins. The card heights are
+    // measured in a browser at scale 100. A margin smaller than the theme's shadow (14.5 px in sticker) is raised
+    // to it, so the shadow is never cut off.
+    [Theory]
+    [InlineData("sr_queue", "print", "card", 3, 100, 16, 32, 307)] // 258.7 + 16 + 32
+    [InlineData("sr_queue", "sticker", "card", 5, 200, 16, 32, 821)] // 379.6 x 2 + 29 (shadow beats 16) + 32
+    [InlineData("sr_queue", "sticker", "card", 1, 100, 0, 0, 171)] // 141.9 + 14.5 + 14.5
+    [InlineData("sr_queue", "classic", "card", 1, 100, 0, 0, 134)] // 133.9, no shadow
+    [InlineData("now_playing", "print", "card", 3, 100, 16, 32, 194)] // 145.4 + 48
+    [InlineData("now_playing", "print", "pill", 3, 100, 32, 16, 181)] // 132.3 + 48
+    [InlineData("now_playing", "ink", "card", 3, 100, 32, 32, 194)] // 129.4 + 64
+    public void A_music_card_source_is_the_card_plus_its_top_and_bottom_margins(
+        string key,
+        string theme,
+        string layout,
+        int rows,
+        int scale,
+        int marginTop,
+        int marginBottom,
+        int height
+    )
+    {
+        FirstPartyWidgetDefinition widget = FirstPartyWidgetCatalogue.Find(key)!;
+
+        ObsBrowserSource source = FirstPartyWidgetObsSizing.For(
+            widget,
+            new Dictionary<string, object>
+            {
+                ["overlayTheme"] = theme,
+                ["layout"] = layout,
+                ["showProgressBar"] = true,
+                ["count"] = rows,
+                ["scale"] = scale,
+                ["edgeOffset"] = 32,
+                ["marginTop"] = marginTop,
+                ["marginBottom"] = marginBottom,
+            }
+        );
+
+        source.Height.Should().Be(height);
     }
 
     [Fact]

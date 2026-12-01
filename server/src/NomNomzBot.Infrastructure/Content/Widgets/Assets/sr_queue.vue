@@ -114,9 +114,32 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* The same on-screen width as the Now Playing card (616 px), so the two stack as one column. */
+/* As wide as the Now Playing card (616 px at scale 100), so the two stack as one column. The width follows the
+   scale setting and never passes the room the source has. The card is zoomed, so both limits are unzoomed px. */
 .nnz-srqueue {
-  width: calc(616px / var(--nnz-own-zoom));
+  width: min(
+    calc(616px / var(--nnz-zoom)),
+    calc(100 * var(--nnz-vw, 1vw) / var(--nnz-z) - var(--nnz-inset-left) - var(--nnz-inset-right))
+  );
+}
+/* The margins are the free space around the card: the theme's shadow sits inside them, and a margin smaller than
+   the shadow is raised to it so the shadow is never cut off. */
+.nnz-placed.nnz-srqueue {
+  --reach: calc(var(--nnz-shadow-reach) * var(--nnz-z));
+  --nnz-mt: max(var(--nnz-m-top, var(--nnz-edge)), var(--reach));
+  --nnz-mr: max(var(--nnz-m-right, var(--nnz-edge)), var(--reach));
+  --nnz-mb: max(var(--nnz-m-bottom, var(--nnz-edge)), var(--reach));
+  --nnz-ml: max(var(--nnz-m-left, var(--nnz-edge)), var(--reach));
+  --nnz-inset: calc(max(var(--nnz-edge), var(--reach)) / var(--nnz-own-zoom));
+  --nnz-inset-top: calc(var(--nnz-mt) / var(--nnz-own-zoom));
+  --nnz-inset-right: calc(var(--nnz-mr) / var(--nnz-own-zoom));
+  --nnz-inset-bottom: calc(var(--nnz-mb) / var(--nnz-own-zoom));
+  --nnz-inset-left: calc(var(--nnz-ml) / var(--nnz-own-zoom));
+}
+/* Every row, empty or filled, is as tall as the number badge row, so the card keeps one height as songs come. */
+.nnz-srqueue .nnz-row {
+  min-height: 36px;
+  box-sizing: border-box;
 }
 .code {
   flex: none;

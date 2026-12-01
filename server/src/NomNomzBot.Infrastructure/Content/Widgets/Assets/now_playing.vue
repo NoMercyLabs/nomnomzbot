@@ -255,14 +255,20 @@ onUnmounted(() => {
 <style scoped>
 /* The box keeps one width whatever the title length, so it never jumps between songs; the anchor puts it in its corner. */
 .nnz-placed.nnz-nowplaying {
-  /* The zoomed box inside carries the shadow, so its reach is zoomed too; each side keeps its own margin. */
+  /* The zoomed box inside carries the shadow, so its reach is zoomed too. The margins are the free space around
+     the card: the shadow sits inside them, and a margin smaller than the shadow is raised to it. */
   --reach: calc(var(--nnz-shadow-reach) * var(--nnz-z));
-  --nnz-inset: calc(var(--nnz-edge) + var(--reach));
-  --nnz-inset-top: calc(var(--nnz-mt) + var(--reach));
-  --nnz-inset-right: calc(var(--nnz-mr) + var(--reach));
-  --nnz-inset-bottom: calc(var(--nnz-mb) + var(--reach));
-  --nnz-inset-left: calc(var(--nnz-ml) + var(--reach));
-  width: min(calc(100% - var(--nnz-ml) - var(--nnz-mr) - 2 * var(--reach)), 616px);
+  --nnz-mt: max(var(--nnz-m-top, var(--nnz-edge)), var(--reach));
+  --nnz-mr: max(var(--nnz-m-right, var(--nnz-edge)), var(--reach));
+  --nnz-mb: max(var(--nnz-m-bottom, var(--nnz-edge)), var(--reach));
+  --nnz-ml: max(var(--nnz-m-left, var(--nnz-edge)), var(--reach));
+  --nnz-inset: max(var(--nnz-edge), var(--reach));
+  --nnz-inset-top: var(--nnz-mt);
+  --nnz-inset-right: var(--nnz-mr);
+  --nnz-inset-bottom: var(--nnz-mb);
+  --nnz-inset-left: var(--nnz-ml);
+  /* 616 px at scale 100; the box follows the scale setting and never passes the room the source has. */
+  width: min(calc(100% - var(--nnz-ml) - var(--nnz-mr)), calc(616px * var(--nnz-scale)));
 }
 .box {
   display: flex;

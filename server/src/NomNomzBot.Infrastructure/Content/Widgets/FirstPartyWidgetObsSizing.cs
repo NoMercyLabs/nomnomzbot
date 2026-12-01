@@ -50,6 +50,8 @@ public static class FirstPartyWidgetObsSizing
     private const string MaxMessagesKey = "maxMessages";
     private const string FontSizeKey = "fontSize";
     private const string CountKey = "count";
+    private const string LayoutKey = "layout";
+    private const string ProgressBarKey = "showProgressBar";
     private const string MaxChoicesKey = "maxChoices";
     private const int DefaultRows = 5;
     private const int DefaultFontSize = 16;
@@ -75,12 +77,42 @@ public static class FirstPartyWidgetObsSizing
         );
         double scale = placed ? Scale(saved) : 1.0;
         (double extraWidth, double extraHeight) = placed ? MarginGrowth(definition, saved) : (0, 0);
+        double exactHeight =
+            MusicCardSourceHeight(definition, saved, scale)
+            ?? Math.Max(1, height) * scale + extraHeight;
 
         return basis with
         {
             Width = Math.Max(1, (int)Math.Ceiling(basis.Width * scale + extraWidth)),
-            Height = Math.Max(1, (int)Math.Ceiling(Math.Max(1, height) * scale + extraHeight)),
+            Height = Math.Max(1, (int)Math.Ceiling(exactHeight)),
         };
+    }
+
+    // The stacked music cards: the card as drawn plus its two margins. Null for every other overlay.
+    private static double? MusicCardSourceHeight(
+        FirstPartyWidgetDefinition definition,
+        IReadOnlyDictionary<string, object> saved,
+        double scale
+    )
+    {
+        string? theme = Text(saved, FirstPartyWidgetCatalogue.ThemeSettingKey);
+        double? card = definition.Key switch
+        {
+            "sr_queue" => MusicCardHeight.Queue(theme, Rows(definition, saved, CountKey)),
+            "now_playing" => MusicCardHeight.NowPlaying(
+                theme,
+                (Text(saved, LayoutKey) ?? Text(definition.DefaultSettings, LayoutKey)) == "card",
+                Flag(saved, ProgressBarKey) ?? true
+            ),
+            _ => null,
+        };
+        if (card is not double cardHeight)
+            return null;
+
+        double reach = MusicCardHeight.ShadowReach(theme, scale);
+        (double top, double bottom) = Margins(definition, saved, 0, 2);
+
+        return cardHeight * scale + Math.Max(top, reach) + Math.Max(bottom, reach);
     }
 
     // The catalogue size holds the default edge distance on every side. A side margin, or a changed edge
@@ -91,20 +123,59 @@ public static class FirstPartyWidgetObsSizing
         IReadOnlyDictionary<string, object> saved
     )
     {
-        double defaultEdge =
-            Number(definition.DefaultSettings, FirstPartyWidgetCatalogue.EdgeOffsetSettingKey)
-            ?? FirstPartyWidgetCatalogue.DefaultEdgeOffset;
-        double edge = Number(saved, FirstPartyWidgetCatalogue.EdgeOffsetSettingKey) ?? defaultEdge;
-        // The same rule as the SDK: a negative or empty margin keeps the edge distance, a margin stops at 2000.
-        double Side(string key) =>
-            Number(saved, key) is >= 0 and double margin ? Math.Min(margin, 2000) : edge;
-        IReadOnlyList<string> sides = FirstPartyWidgetCatalogue.MarginSettingKeys;
+        double defaultEdge = DefaultEdge(definition);
+        (double right, double left) = Margins(definition, saved, 1, 3);
+        (double top, double bottom) = Margins(definition, saved, 0, 2);
 
-        return (
-            Side(sides[1]) + Side(sides[3]) - 2 * defaultEdge,
-            Side(sides[0]) + Side(sides[2]) - 2 * defaultEdge
-        );
+        return (right + left - 2 * defaultEdge, top + bottom - 2 * defaultEdge);
     }
+
+    private static double DefaultEdge(FirstPartyWidgetDefinition definition) =>
+        Number(definition.DefaultSettings, FirstPartyWidgetCatalogue.EdgeOffsetSettingKey)
+        ?? FirstPartyWidgetCatalogue.DefaultEdgeOffset;
+
+    // Two sides by their index in MarginSettingKeys, with the same rule as the SDK: a negative or empty margin
+    // keeps the edge distance, a margin stops at 2000.
+    private static (double First, double Second) Margins(
+        FirstPartyWidgetDefinition definition,
+        IReadOnlyDictionary<string, object> saved,
+        int first,
+        int second
+    )
+    {
+        double edge =
+            Number(saved, FirstPartyWidgetCatalogue.EdgeOffsetSettingKey)
+            ?? DefaultEdge(definition);
+        double Side(int index) =>
+            Number(saved, FirstPartyWidgetCatalogue.MarginSettingKeys[index])
+                is >= 0
+                    and double margin
+                ? Math.Min(margin, 2000)
+                : edge;
+
+        return (Side(first), Side(second));
+    }
+
+    private static string? Text(IReadOnlyDictionary<string, object> settings, string key) =>
+        settings.TryGetValue(key, out object? value)
+            ? value switch
+            {
+                string text => text,
+                JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
+                _ => null,
+            }
+            : null;
+
+    private static bool? Flag(IReadOnlyDictionary<string, object> settings, string key) =>
+        settings.TryGetValue(key, out object? value)
+            ? value switch
+            {
+                bool flag => flag,
+                JsonElement { ValueKind: JsonValueKind.True } => true,
+                JsonElement { ValueKind: JsonValueKind.False } => false,
+                _ => null,
+            }
+            : null;
 
     private static int ChatBoxHeight(
         FirstPartyWidgetDefinition definition,
