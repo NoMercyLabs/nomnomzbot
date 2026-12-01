@@ -135,7 +135,7 @@ public static class FirstPartyWidgetObsSizing
             ),
             _ => null,
         };
-        if (drawn is not double width)
+        if (drawn is not { } width)
             return null;
 
         (double right, double left) = Margins(definition, saved, 1, 3);
@@ -170,7 +170,7 @@ public static class FirstPartyWidgetObsSizing
             ),
             _ => null,
         };
-        if (card is not double cardHeight)
+        if (card is not { } cardHeight)
             return null;
 
         double reach = MusicCardHeight.ShadowReach(theme, scale);
@@ -211,9 +211,7 @@ public static class FirstPartyWidgetObsSizing
             Number(saved, FirstPartyWidgetCatalogue.EdgeOffsetSettingKey)
             ?? DefaultEdge(definition);
         double Side(int index) =>
-            Number(saved, FirstPartyWidgetCatalogue.MarginSettingKeys[index])
-                is >= 0
-                    and double margin
+            Number(saved, FirstPartyWidgetCatalogue.MarginSettingKeys[index]) is >= 0 and { } margin
                 ? Math.Min(margin, 2000)
                 : edge;
 

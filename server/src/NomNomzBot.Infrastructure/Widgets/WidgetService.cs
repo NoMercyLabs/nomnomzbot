@@ -879,7 +879,7 @@ public class WidgetService : IWidgetService
                         )
                     ) == true;
         }
-        catch (System.Text.Json.JsonException)
+        catch (JsonException)
         {
             return false;
         }
@@ -1502,7 +1502,7 @@ public class WidgetService : IWidgetService
                             cancellationToken
                         )
                     ).ToDictionary(k => k.Key, v => (object?)v.Value),
-                    widget.GalleryItemId is Guid galleryItemId
+                    widget.GalleryItemId is { } galleryItemId
                         ? galleryKeys.GetValueOrDefault(galleryItemId)
                         : null
                 )
