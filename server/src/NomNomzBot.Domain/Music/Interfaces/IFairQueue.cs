@@ -80,6 +80,13 @@ public interface IFairQueue<T>
     /// </summary>
     void SetNowPlayingOwner(string? ownerKey);
 
+    /// <summary>
+    /// Locks the items from the head through the first one that matches: later enqueues and fair re-sorts
+    /// stay behind it. Null, or no match, removes the lock, and the lock ends when that item leaves the
+    /// queue. Operator moves ignore it.
+    /// </summary>
+    void LockThrough(Func<T, bool>? isLastLocked);
+
     /// <summary>Returns a snapshot of all items in fair-schedule order.</summary>
     IReadOnlyList<(T Item, int Rank, string OwnerKey)> GetSnapshot();
 }

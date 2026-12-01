@@ -47,6 +47,9 @@ public sealed class SongRequestPlaybackQueue(FairQueue<SongRequestEntry> queue) 
         return removed;
     }
 
+    public void LockThrough(string? itemId) =>
+        queue.LockThrough(itemId is null ? null : e => IdOf(e) == itemId);
+
     public void RequeueAtHead(PlaybackItem item)
     {
         SongRequestEntry entry = _removed.GetValueOrDefault(item.Id) ?? ToEntry(item);

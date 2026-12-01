@@ -197,6 +197,14 @@ plays (Spotify's song, or the video Spotify is held for); the 1 s deadline tick 
 stays in the fair queue, where a later request can still rank above it. A song of unknown length lines up at once.
 15 s is above Spotify's longest crossfade (12 s) and the owner hand-over (6 s).
 
+**Changed 2026-12-01.** Stoney, during his stream: "when a song request comes in at the very last moment right
+before it needs to transition it needs to not override the pending track, we already enqueue a song at the last
+moment so lets not override this at the very last moment, this is bad for the music flow". The pending song is
+locked: the lined-up request, else the request that is starting, else the queue head (a waiting video) once the
+playing song has 15 s or less left. A later request is placed behind it, and a fair re-sort does not pass it.
+Requests already ranked above it keep their place. A manual move by the streamer or a moderator still wins
+(then "fair order first" of 2026-11-08 applies to that move).
+
 Changed 2026-10-19 evening (qtkitte live: every YouTube request was refused twice and dropped while her OBS had no
 Music Player page open). An engine that cannot take a start (no player page, Spotify not connected, a typed
 engine block) is not a fault of the item: the item waits at the head and never counts a failed start. Only a

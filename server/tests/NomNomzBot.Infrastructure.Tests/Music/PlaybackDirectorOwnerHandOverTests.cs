@@ -30,9 +30,8 @@ public sealed partial class PlaybackDirectorTests
     private const string OwnNextTrack = "spotify:track:own2";
 
     /// <summary>
-    /// The song playing belongs to bob, so bob's next request ranks second, and it is already lined up in
-    /// Spotify's own queue when stoney's first request takes the top of the fair queue. That can only happen in
-    /// the last seconds of the owner's song, when the next request is lined up.
+    /// The song playing belongs to bob, and bob's next request is already lined up in Spotify's own queue when
+    /// the streamer moves stoney's request above it by hand. A new request alone cannot pass a lined-up song.
     /// </summary>
     private static async Task<(
         Rig Rig,
@@ -48,10 +47,61 @@ public sealed partial class PlaybackDirectorTests
         PlaybackItem newHead = Item("stoney1", owner: "stoney");
         await rig.Request(linedUp);
         await rig.Request(newHead);
+        fairQueue.MoveToFront(1);
 
         rig.QueueIds.Should().Equal("stoney1", "bob2");
         rig.Spotify.Calls.Should().Equal(new EngineCall("QueueNext", "bob2"));
         return (rig, linedUp, newHead);
+    }
+
+    /// <summary>
+    /// Stoney, 2026-12-01: "when a song request comes in at the very last moment right before it needs to
+    /// transition it needs to not override the pending track".
+    /// </summary>
+    [Fact]
+    public async Task A_last_moment_request_waits_behind_the_lined_up_song()
+    {
+        FairQueue<PlaybackItem> fairQueue = new();
+        fairQueue.SetNowPlayingOwner("bob");
+        Rig rig = new(fairQueue);
+        await rig.OwnerPlays(rig.Spotify, OwnTrack, 190_000);
+        PlaybackItem linedUp = Item("bob2", owner: "bob");
+        await rig.Request(linedUp);
+        await rig.Request(Item("stoney1", owner: "stoney"));
+
+        rig.QueueIds.Should().Equal("bob2", "stoney1");
+
+        await SpotifyMovesOn(rig, OwnTrack, linedUp.Uri);
+
+        rig.Director.State.Should().Be(PlaybackState.Playing(EngineKind.Spotify, linedUp));
+        rig.QueueIds.Should().Equal("stoney1");
+        rig.Spotify.Calls.Should().Equal(new EngineCall("QueueNext", "bob2"));
+    }
+
+    [Fact]
+    public async Task A_last_moment_request_waits_behind_a_pending_video()
+    {
+        FairQueue<PlaybackItem> fairQueue = new();
+        fairQueue.SetNowPlayingOwner("bob");
+        Rig rig = new(fairQueue);
+        await rig.OwnerPlays(rig.Spotify, OwnTrack, 190_000);
+        await rig.Request(Item("bobvideo", EngineKind.YouTube, "bob"));
+        await rig.Request(Item("stoney1", owner: "stoney"));
+
+        rig.QueueIds.Should().Equal("bobvideo", "stoney1");
+    }
+
+    [Fact]
+    public async Task A_request_before_the_last_moment_still_takes_its_fair_place()
+    {
+        FairQueue<PlaybackItem> fairQueue = new();
+        fairQueue.SetNowPlayingOwner("bob");
+        Rig rig = new(fairQueue);
+        await rig.OwnerPlays(rig.Spotify, OwnTrack, 100_000);
+        await rig.Request(Item("bob2", owner: "bob"));
+        await rig.Request(Item("stoney1", owner: "stoney"));
+
+        rig.QueueIds.Should().Equal("stoney1", "bob2");
     }
 
     [Fact]

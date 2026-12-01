@@ -28,6 +28,10 @@ public sealed class FairQueue<T> : IFairQueue<T>
     private readonly List<QueueEntry> _queue = [];
     private readonly Lock _lock = new();
     private string? _nowPlayingKey;
+    private QueueEntry? _lastLocked;
+
+    /// <summary>The first index fair ordering may use: behind the locked entry while it is still queued.</summary>
+    private int FairFloor => _lastLocked is null ? 0 : _queue.IndexOf(_lastLocked) + 1;
 
     public int Count
     {
@@ -89,8 +93,8 @@ public sealed class FairQueue<T> : IFairQueue<T>
 
         // Ranks are positional and the queue is incremental (removals and MoveToFront can leave it
         // non-monotonic), so insert before the FIRST entry with a higher rank, scanning front to back.
-        // Equal ranks stay FIFO because the new entry lands after them.
-        int insertAt = _queue.FindIndex(e => e.Rank > rank);
+        // Equal ranks stay FIFO because the new entry lands after them. A locked entry is never passed.
+        int insertAt = _queue.FindIndex(FairFloor, e => e.Rank > rank);
         if (insertAt < 0)
             insertAt = _queue.Count;
 
@@ -229,6 +233,16 @@ public sealed class FairQueue<T> : IFairQueue<T>
         }
     }
 
+    public void LockThrough(Func<T, bool>? isLastLocked)
+    {
+        lock (_lock)
+        {
+            _lastLocked = isLastLocked is null
+                ? null
+                : _queue.FirstOrDefault(e => isLastLocked(e.Item));
+        }
+    }
+
     /// <summary>A pinned head (the song already handed to the provider) stays at index 0: when it starts
     /// playing, everything up to it leaves the queue, so an entry placed ahead of it would be lost.</summary>
     private int FirstMovableIndex(Func<T, bool>? isPinnedHead) =>
@@ -285,8 +299,9 @@ public sealed class FairQueue<T> : IFairQueue<T>
     /// </summary>
     private void SettleAfterPlayedSongsLeave()
     {
-        List<QueueEntry> sorted = [.. _queue.OrderBy(e => e.Rank)];
-        _queue.Clear();
+        int floor = FairFloor;
+        List<QueueEntry> sorted = [.. _queue.Skip(floor).OrderBy(e => e.Rank)];
+        _queue.RemoveRange(floor, sorted.Count);
         _queue.AddRange(sorted);
     }
 

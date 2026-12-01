@@ -48,7 +48,8 @@ public sealed partial class PlaybackDirector
     /// <summary>
     /// The first Spotify request in fair order goes into Spotify's own queue, one at a time, in the last
     /// <see cref="LineUpWindowMs"/> of the song that plays. Until then it waits in the fair queue, where a later
-    /// request can still rank above it (Stoney, 2026-11-17). A refused add is tried again on a later input or tick.
+    /// request can still rank above it (Stoney, 2026-11-17); once lined up it is locked
+    /// (<see cref="PendingNextId"/>). A refused add is tried again on a later input or tick.
     /// </summary>
     private async Task LineUpNextSpotifyAsync(string inputName, CancellationToken ct)
     {
@@ -105,12 +106,34 @@ public sealed partial class PlaybackDirector
         return RemainingMs(report) <= LineUpWindowMs;
     }
 
+    /// <summary>
+    /// The queued song that is already on its way (Stoney, 2026-12-01: a last-moment request must not override
+    /// the pending track): the lined-up request, else the one that is starting, else the head once the playing
+    /// song is in its last <see cref="LineUpWindowMs"/>. A later request is placed behind it.
+    /// </summary>
+    private string? PendingNextId()
+    {
+        if (LinedUpRow() is { } linedUp)
+            return linedUp.Id;
+
+        if (State.Kind == PlaybackStateKind.Starting)
+            return State.Item?.Id;
+
+        return
+            State is { Kind: PlaybackStateKind.Playing, Engine: { } engine }
+            && _reports.TryGetValue(engine, out EngineReport? report)
+            && report.DurationMs > 0
+            && RemainingMs(report) <= LineUpWindowMs
+            ? _queue.Head?.Id
+            : null;
+    }
+
     /// <summary>The lined-up request while it still waits in the queue.</summary>
     private PlaybackItem? LinedUpRow() =>
         _linedUpId is null ? null : _queue.Snapshot.FirstOrDefault(i => i.Id == _linedUpId);
 
     /// <summary>
-    /// What Spotify plays next. A fair-queue insert can rank a new request above the row already in Spotify's own
+    /// What Spotify plays next. A manual move can put a request above the row already in Spotify's own
     /// queue, but Spotify still plays that row first and a start is a queue add plus a skip, so starting the new
     /// head would skip the lined-up song (live 2026-11-08).
     /// </summary>

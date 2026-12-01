@@ -28,6 +28,12 @@ public interface IPlaybackQueue
     /// <summary>Removes only the row with this id. Returns false when no row has it.</summary>
     bool Remove(string itemId);
 
+    /// <summary>
+    /// Locks the rows from the head through this one: a later request is placed behind it. Null, or an id no
+    /// row has, locks nothing.
+    /// </summary>
+    void LockThrough(string? itemId);
+
     /// <summary>Puts the item at the head and leaves the order below it unchanged.</summary>
     void RequeueAtHead(PlaybackItem item);
 }

@@ -139,6 +139,7 @@ public sealed partial class PlaybackDirector : IDisposable
                 ? PlaybackInputOutcome.Ignored
                 : PlaybackInputOutcome.Applied;
             await LineUpNextSpotifyAsync(input.GetType().Name, ct);
+            _queue.LockThrough(PendingNextId());
             await ForgetFinishedHoldAsync(ct);
 
             return outcome;
