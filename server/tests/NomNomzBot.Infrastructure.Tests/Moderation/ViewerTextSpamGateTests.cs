@@ -103,7 +103,7 @@ public class ViewerTextSpamGateTests : IDisposable
             .Returns(call =>
             {
                 _evaluated = call.Arg<SpamEvaluationRequest>();
-                return Task.FromResult<SpamEvaluationResult?>(
+                return Task.FromResult(
                     _decision is null
                         ? null
                         : new SpamEvaluationResult(

@@ -144,7 +144,7 @@ public sealed class NotificationDispatcherSpamGateTests
         (CapturingEventBus bus, IViewerTextSpamGate gate, Result<NotificationDispatchResult> _) =
             await DispatchAsync(Notification("channel.bits.use", BitsPayload(null)), true);
 
-        await gate.DidNotReceiveWithAnyArgs().BlocksAsync(default!, default);
+        await gate.DidNotReceiveWithAnyArgs().BlocksAsync(default!);
         bus.EventsOf<BitsUsedEvent>().Should().ContainSingle();
     }
 }

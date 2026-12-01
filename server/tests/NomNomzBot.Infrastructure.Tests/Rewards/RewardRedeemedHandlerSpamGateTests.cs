@@ -120,6 +120,6 @@ public sealed class RewardRedeemedHandlerSpamGateTests
 
         await h.Handler.ReplayAsync(Redemption(), CancellationToken.None);
 
-        await gate.DidNotReceiveWithAnyArgs().BlocksAsync(default!, default);
+        await gate.DidNotReceiveWithAnyArgs().BlocksAsync(default!);
     }
 }

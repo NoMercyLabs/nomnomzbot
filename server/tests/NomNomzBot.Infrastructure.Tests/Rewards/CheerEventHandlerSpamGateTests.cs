@@ -109,6 +109,6 @@ public sealed class CheerEventHandlerSpamGateTests
 
         await handler.HandleAsync(Cheer(anonymous: true));
 
-        await gate.DidNotReceiveWithAnyArgs().BlocksAsync(default!, default);
+        await gate.DidNotReceiveWithAnyArgs().BlocksAsync(default!);
     }
 }
