@@ -93,8 +93,7 @@ public static class AnchorResizeCalculator
     public static bool IsSupported(SceneItemTransform item) =>
         double.IsFinite(item.ScaleX)
         && double.IsFinite(item.ScaleY)
-        && item.ScaleX > 0
-        && item.ScaleY > 0
+        && item is { ScaleX: > 0, ScaleY: > 0 }
         && Math.Abs(item.Rotation) < 0.001
         && (string.IsNullOrEmpty(item.BoundsType) || item.BoundsType == "OBS_BOUNDS_NONE");
 
