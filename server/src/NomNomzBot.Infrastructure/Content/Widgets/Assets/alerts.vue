@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, nextTick, watch, onMounted, onUnmounted } from 'vue'
 
 // The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
 // (NnzWidgetSettings) comes from this widget's own SDK types. An event payload is read as a loose record: one
@@ -155,6 +155,27 @@ function handle(type: string, data: unknown): void {
   if (!current.value) showNext()
 }
 
+const titleEl = ref<HTMLElement | null>(null)
+// Under this share of the theme's size a header is too small to read on stream, so a very long one wraps instead.
+const SMALLEST_TITLE_SHARE = 0.5
+
+// The header stays on one line: its type shrinks by as much as the line is wider than the card can get.
+function fitTitle(): void {
+  const title: HTMLElement | null = titleEl.value
+  if (!title) return
+  title.style.fontSize = ''
+  title.style.whiteSpace = 'nowrap'
+  const share: number = title.clientWidth / title.scrollWidth
+  if (!(share < 1)) return
+  const themeSize: number = parseFloat(getComputedStyle(title).fontSize)
+  // A hair under the exact share, so rounding never leaves the last letter outside.
+  title.style.fontSize = themeSize * Math.max(SMALLEST_TITLE_SHARE, share * 0.98) + 'px'
+  if (share < SMALLEST_TITLE_SHARE) title.style.whiteSpace = 'normal'
+}
+
+// A new card, another place or a late web font all change the room or the width of the line.
+watch([cardKey, () => cfg.anchor], () => { void nextTick(fitTitle) })
+
 // One card at a time: enter (next frame → .show), hold for durationMs, exit, then the next card after the fade.
 function showNext(): void {
   const next: AlertCard | undefined = queue.shift()
@@ -174,6 +195,8 @@ function showNext(): void {
 const handlers: Record<string, (d: unknown) => void> = {}
 
 onMounted(() => {
+  window.addEventListener('resize', fitTitle)
+  document.fonts?.addEventListener('loadingdone', fitTitle)
   if (typeof NomNomz === 'undefined') return
   // onSettings fires immediately with saved settings and again on every change — react live.
   NomNomz.onSettings((s: NnzWidgetSettings) => {
@@ -196,6 +219,8 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('resize', fitTitle)
+  document.fonts?.removeEventListener('loadingdone', fitTitle)
   if (timer) window.clearTimeout(timer)
   if (typeof NomNomz === 'undefined') return
   Object.entries(handlers).forEach(([type, fn]) => NomNomz.off(type, fn))
@@ -218,7 +243,7 @@ onUnmounted(() => {
       <span class="nnz-face"></span>
       <div class="body">
         <img v-if="current.imageUrl" class="sticker" :src="sized(current.imageUrl, 240)" alt="" />
-        <div class="nnz-title">{{ current.title }}</div>
+        <div ref="titleEl" class="nnz-title">{{ current.title }}</div>
         <div v-if="current.detail" class="nnz-sub">{{ current.detail }}</div>
       </div>
     </div>
@@ -232,13 +257,21 @@ onUnmounted(() => {
   pointer-events: none;
 }
 /* .show is the widget's own in/out switch (driven by `visible`), timed with the shared theme motion. */
+/* As wide as its one-line header. Without a set width, a card centred from left: 50% only gets the right half of
+   the source before the text wraps. */
 .card {
+  width: max-content;
   min-width: 280px;
-  max-width: calc(70 * var(--nnz-vw, 1vw));
+  /* The card is zoomed, so a share of the source is divided by that zoom. */
+  max-width: calc(70 * var(--nnz-vw, 1vw) / var(--nnz-z));
   opacity: 0;
   translate: 0 -18px;
   scale: 0.96;
   transition: opacity var(--nnz-out) ease-in, translate var(--nnz-in) var(--nnz-ease), scale var(--nnz-in) var(--nnz-ease);
+}
+/* An anchored card may use the whole source between its edge distances. */
+.card[data-anchor] {
+  max-width: calc(100 * var(--nnz-vw, 1vw) / var(--nnz-z) - var(--nnz-inset-left) - var(--nnz-inset-right));
 }
 .card.show {
   opacity: 1;
