@@ -95,7 +95,9 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
             && await gate.BlocksAsync(
                 new ViewerTextEntry(
                     @event.BroadcasterId,
-                    AuthEnums.Platform.Twitch,
+                    @event is IProviderScopedEvent scoped
+                        ? scoped.Provider
+                        : AuthEnums.Platform.Twitch,
                     EventTypeKey,
                     userId,
                     GetUserLogin(@event) ?? userId,

@@ -16,6 +16,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Infrastructure.Rewards.EventHandlers;
 using NomNomzBot.Infrastructure.Tests.Identity;
@@ -83,6 +84,34 @@ public sealed class CheerEventHandlerSpamGateTests
                     && entry.PlatformUserId == "42"
                     && entry.DisplayName == "Bit_Baron"
                     && entry.Text == Spam
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task A_kick_gift_message_reaches_the_gate_as_a_kick_viewer()
+    {
+        (CheerEventHandler handler, IEventResponseExecutor _, IViewerTextSpamGate gate) = Build(
+            true
+        );
+        CheerEvent kick = new()
+        {
+            BroadcasterId = Channel,
+            Provider = AuthEnums.Platform.Kick,
+            UserId = "kick:77",
+            UserDisplayName = "Kick_Baron",
+            Bits = 100,
+            Message = Spam,
+            IsAnonymous = false,
+        };
+
+        await handler.HandleAsync(kick);
+
+        await gate.Received(1)
+            .BlocksAsync(
+                Arg.Is<ViewerTextEntry>(entry =>
+                    entry.Provider == AuthEnums.Platform.Kick && entry.PlatformUserId == "kick:77"
                 ),
                 Arg.Any<CancellationToken>()
             );
