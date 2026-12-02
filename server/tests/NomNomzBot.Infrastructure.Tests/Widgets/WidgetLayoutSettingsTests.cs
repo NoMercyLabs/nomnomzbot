@@ -238,6 +238,91 @@ public sealed class WidgetLayoutSettingsTests
         FirstPartyWidgetObsSizing.KeepsSourceWidth(ticker, saved).Should().BeFalse();
     }
 
+    // Owner, 2026-12-02: the bot listens for a resize in OBS and the settings follow. The inverse of the rule above.
+    [Theory]
+    [InlineData(1932, 1868)]
+    [InlineData(564, 500)]
+    public void A_ticker_resized_in_obs_gets_the_width_that_fits_the_new_source(
+        int obsWidth,
+        int expectedWidth
+    )
+    {
+        FirstPartyWidgetDefinition ticker = FirstPartyWidgetCatalogue.Find("event_ticker")!;
+        Dictionary<string, object> saved = new()
+        {
+            ["fullWidth"] = false,
+            ["width"] = 1300,
+            ["edgeOffset"] = 32,
+        };
+
+        IReadOnlyDictionary<string, object>? change =
+            FirstPartyWidgetObsSizing.SettingsForSourceWidth(ticker, saved, obsWidth);
+
+        change.Should().NotBeNull();
+        change
+            .Should()
+            .ContainSingle()
+            .Which.Should()
+            .Be(new KeyValuePair<string, object>("width", expectedWidth));
+        Dictionary<string, object> after = new(saved) { ["width"] = change["width"] };
+        FirstPartyWidgetObsSizing.For(ticker, after).Width.Should().Be(obsWidth);
+    }
+
+    [Fact]
+    public void A_source_that_already_has_the_computed_width_changes_no_setting()
+    {
+        FirstPartyWidgetDefinition ticker = FirstPartyWidgetCatalogue.Find("event_ticker")!;
+        Dictionary<string, object> saved = new()
+        {
+            ["fullWidth"] = false,
+            ["width"] = 1700,
+            ["edgeOffset"] = 32,
+        };
+        int computed = FirstPartyWidgetObsSizing.For(ticker, saved).Width;
+
+        FirstPartyWidgetObsSizing.SettingsForSourceWidth(ticker, saved, computed).Should().BeNull();
+    }
+
+    [Fact]
+    public void A_full_width_ticker_and_an_overlay_without_a_typed_width_ignore_the_obs_width()
+    {
+        FirstPartyWidgetObsSizing
+            .SettingsForSourceWidth(
+                FirstPartyWidgetCatalogue.Find("event_ticker")!,
+                new Dictionary<string, object> { ["fullWidth"] = true },
+                1000
+            )
+            .Should()
+            .BeNull();
+        FirstPartyWidgetObsSizing
+            .SettingsForSourceWidth(
+                FirstPartyWidgetCatalogue.Find("sr_queue")!,
+                new Dictionary<string, object>(),
+                1000
+            )
+            .Should()
+            .BeNull();
+    }
+
+    [Fact]
+    public void A_chat_box_resized_in_obs_gets_the_chat_width_that_fits_and_never_goes_below_the_minimum()
+    {
+        FirstPartyWidgetDefinition chat = FirstPartyWidgetCatalogue.Find("chat_box")!;
+        Dictionary<string, object> saved = new() { ["edgeOffset"] = 32 };
+
+        IReadOnlyDictionary<string, object>? wide =
+            FirstPartyWidgetObsSizing.SettingsForSourceWidth(chat, saved, 900);
+
+        wide.Should().NotBeNull();
+        Dictionary<string, object> after = new(saved) { ["chatWidth"] = wide["chatWidth"] };
+        FirstPartyWidgetObsSizing.For(chat, after).Width.Should().BeInRange(899, 901);
+
+        FirstPartyWidgetObsSizing
+            .SettingsForSourceWidth(chat, saved, 100)!["chatWidth"]
+            .Should()
+            .Be(360);
+    }
+
     [Fact]
     public void A_full_width_ticker_keeps_the_source_width_the_streamer_set_and_no_other_widget_does()
     {

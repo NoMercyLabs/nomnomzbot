@@ -114,6 +114,45 @@ public static class FirstPartyWidgetObsSizing
         };
     }
 
+    /// <summary>
+    /// The inverse of <see cref="For"/> for the width: the setting a streamer's resize in OBS stands for. Null
+    /// when the overlay's width is not a setting (or the ticker spans the source), and when the source already has
+    /// the width the saved settings compute, so the resize the bot itself made is never written back.
+    /// </summary>
+    public static IReadOnlyDictionary<string, object>? SettingsForSourceWidth(
+        FirstPartyWidgetDefinition definition,
+        IReadOnlyDictionary<string, object> saved,
+        int sourceWidth
+    )
+    {
+        bool isChat = definition.Key == ChatBoxKey;
+        if (!isChat && (definition.Key != EventTickerKey || KeepsSourceWidth(definition, saved)))
+            return null;
+        if (For(definition, saved).Width == sourceWidth)
+            return null;
+
+        (double right, double left) = Margins(definition, saved, 1, 3);
+        double drawn = sourceWidth - right - left;
+        if (!isChat)
+            return new Dictionary<string, object>
+            {
+                [WidthKey] = Math.Max(1, (int)Math.Round(drawn)),
+            };
+
+        bool placed = definition.DefaultSettings.ContainsKey(
+            FirstPartyWidgetCatalogue.ScaleSettingKey
+        );
+        double scale = placed ? Scale(saved) : 1.0;
+
+        return new Dictionary<string, object>
+        {
+            [ChatWidthKey] = Math.Max(
+                MinChatWidth,
+                (int)Math.Round(drawn / scale - 2 * ChatSidePadding)
+            ),
+        };
+    }
+
     // The overlays whose width the streamer types in: what they draw plus the two side margins. The ticker's
     // width is screen pixels; a chat line and the 14 px beside it grow with the scale. Null for every other overlay.
     private static double? WidthFromSettings(
