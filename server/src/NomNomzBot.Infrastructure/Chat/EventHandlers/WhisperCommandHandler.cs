@@ -14,8 +14,10 @@ using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat.Whispers;
 
@@ -34,6 +36,7 @@ public sealed class WhisperCommandHandler(
     IChatProvider chat,
     IOutboundSanctionAccessor sanctions,
     WhisperRecipientCap cap,
+    IViewerTextSpamGate spamGate,
     ILogger<WhisperCommandHandler> logger
 ) : IEventHandler<WhisperReceivedEvent>
 {
@@ -65,6 +68,27 @@ public sealed class WhisperCommandHandler(
                 null,
                 $"Which channel? Whisper me like {Prefix}{words[0]} <channel>.",
                 ct
+            );
+            return;
+        }
+
+        // A whisper names no channel until now, so this is the first place the spam check can run for one. A
+        // spam whisper is neither run nor answered.
+        ViewerTextEntry entry = new(
+            channel.BroadcasterId,
+            AuthEnums.Platform.Twitch,
+            @event.WhisperId,
+            @event.FromUserId,
+            @event.FromUserLogin,
+            @event.FromUserDisplayName,
+            text
+        );
+        if (await spamGate.BlocksAsync(entry, ct))
+        {
+            logger.LogWarning(
+                "Whisper {WhisperId} from {User} carried spam text — nothing of it ran",
+                @event.WhisperId,
+                @event.FromUserLogin
             );
             return;
         }

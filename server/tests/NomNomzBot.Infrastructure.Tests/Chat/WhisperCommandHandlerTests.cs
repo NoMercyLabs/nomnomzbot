@@ -16,6 +16,7 @@ using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.Interfaces;
@@ -43,6 +44,7 @@ public sealed class WhisperCommandHandlerTests
     private readonly IChatProvider _chat = Substitute.For<IChatProvider>();
     private readonly IOutboundSanctionAccessor _sanctions =
         Substitute.For<IOutboundSanctionAccessor>();
+    private readonly IViewerTextSpamGate _spamGate = Substitute.For<IViewerTextSpamGate>();
     private readonly FakeTimeProvider _clock = new();
     private readonly WhisperCommandHandler _handler;
     private readonly WhisperRecipientCap _cap;
@@ -51,9 +53,9 @@ public sealed class WhisperCommandHandlerTests
     {
         _cap = new(_clock);
         _whispers
-            .SendAsBotAsync(default, default!, default!, default!, default)
+            .SendAsBotAsync(default, default!, default!, default!)
             .ReturnsForAnyArgs(Result.Success());
-        _chat.SendMessageAsync(default, default!, default).ReturnsForAnyArgs(true);
+        _chat.SendMessageAsync(default, default!).ReturnsForAnyArgs(true);
         _sanctions.Begin(default!).ReturnsForAnyArgs(Substitute.For<IDisposable>());
         _handler = new(
             _catalog,
@@ -62,6 +64,7 @@ public sealed class WhisperCommandHandlerTests
             _chat,
             _sanctions,
             _cap,
+            _spamGate,
             NullLogger<WhisperCommandHandler>.Instance
         );
     }
@@ -85,7 +88,7 @@ public sealed class WhisperCommandHandlerTests
         builtin.BuiltinKey.Returns(key);
         builtin.WhisperSafe.Returns(whisperSafe);
         builtin.DefaultMinPermissionLevel.Returns(0);
-        builtin.ExecuteAsync(default!, default).ReturnsForAnyArgs(Result.Success(reply));
+        builtin.ExecuteAsync(default!).ReturnsForAnyArgs(Result.Success(reply));
         _catalog.Get(key).Returns(builtin);
         return builtin;
     }
@@ -110,18 +113,59 @@ public sealed class WhisperCommandHandlerTests
 
         await _handler.HandleAsync(Whisper("!queue"));
 
-        await _whispers
-            .Received(1)
-            .SendAsBotAsync(StoneyId, BotId, "42", "Queue: Song A, Song B", default);
-        await _chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!, default);
+        await _whispers.Received(1).SendAsBotAsync(StoneyId, BotId, "42", "Queue: Song A, Song B");
+        await _chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!);
         await queue
             .Received(1)
             .ExecuteAsync(
                 Arg.Is<BuiltinCommandContext>(c =>
                     c.BroadcasterId == StoneyId && c.TriggeringUserId == "42" && c.RoleLevel == 0
-                ),
-                default
+                )
             );
+    }
+
+    [Fact]
+    public async Task SpamInAWhisper_RunsNothing_AndSendsNoReply()
+    {
+        IBuiltinCommand queue = Builtin("queue", true, "never");
+        _registry.GetAll().Returns([Channel(StoneyId, "stoney_eagle", "42")]);
+        _spamGate
+            .BlocksAsync(Arg.Any<ViewerTextEntry>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        await _handler.HandleAsync(Whisper("!queue free viewers at spam.example"));
+
+        await queue.DidNotReceiveWithAnyArgs().ExecuteAsync(default!);
+        await _whispers
+            .DidNotReceiveWithAnyArgs()
+            .SendAsBotAsync(default, default!, default!, default!);
+        await _spamGate
+            .Received(1)
+            .BlocksAsync(
+                Arg.Is<ViewerTextEntry>(entry =>
+                    entry.BroadcasterId == StoneyId
+                    && entry.SourceId == "w1"
+                    && entry.PlatformUserId == "42"
+                    && entry.UserLogin == "bamo16"
+                    && entry.Text == "!queue free viewers at spam.example"
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task CleanWhisper_StillRuns_AfterTheSpamCheck()
+    {
+        IBuiltinCommand queue = Builtin("queue", true, "Queue: Song A");
+        _registry.GetAll().Returns([Channel(StoneyId, "stoney_eagle", "42")]);
+        _spamGate
+            .BlocksAsync(Arg.Any<ViewerTextEntry>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+
+        await _handler.HandleAsync(Whisper("!queue"));
+
+        await queue.ReceivedWithAnyArgs(1).ExecuteAsync(default!);
+        await _whispers.Received(1).SendAsBotAsync(StoneyId, BotId, "42", "Queue: Song A");
     }
 
     [Fact]
@@ -139,10 +183,9 @@ public sealed class WhisperCommandHandlerTests
             .ExecuteAsync(
                 Arg.Is<BuiltinCommandContext>(c =>
                     c.BroadcasterId == OtherId && c.Args == string.Empty
-                ),
-                default
+                )
             );
-        await _whispers.Received(1).SendAsBotAsync(OtherId, BotId, "42", "other queue", default);
+        await _whispers.Received(1).SendAsBotAsync(OtherId, BotId, "42", "other queue");
     }
 
     [Fact]
@@ -155,15 +198,14 @@ public sealed class WhisperCommandHandlerTests
 
         await _handler.HandleAsync(Whisper("!queue"));
 
-        await queue.DidNotReceiveWithAnyArgs().ExecuteAsync(default!, default);
+        await queue.DidNotReceiveWithAnyArgs().ExecuteAsync(default!);
         await _whispers
             .Received(1)
             .SendAsBotAsync(
                 Guid.Empty,
                 BotId,
                 "42",
-                Arg.Is<string>(m => m.Contains("Which channel?")),
-                default
+                Arg.Is<string>(m => m.Contains("Which channel?"))
             );
     }
 
@@ -175,17 +217,16 @@ public sealed class WhisperCommandHandlerTests
 
         await _handler.HandleAsync(Whisper("!skip"));
 
-        await skip.DidNotReceiveWithAnyArgs().ExecuteAsync(default!, default);
+        await skip.DidNotReceiveWithAnyArgs().ExecuteAsync(default!);
         await _whispers
             .Received(1)
             .SendAsBotAsync(
                 Guid.Empty,
                 BotId,
                 "42",
-                Arg.Is<string>(m => m.Contains("works in chat only")),
-                default
+                Arg.Is<string>(m => m.Contains("works in chat only"))
             );
-        await _chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!, default);
+        await _chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!);
     }
 
     [Fact]
@@ -200,13 +241,12 @@ public sealed class WhisperCommandHandlerTests
 
         await _whispers
             .DidNotReceiveWithAnyArgs()
-            .SendAsBotAsync(default, default!, default!, default!, default);
+            .SendAsBotAsync(default, default!, default!, default!);
         await _chat
             .Received(1)
             .SendMessageAsync(
                 StoneyId,
-                Arg.Is<string>(m => m.Contains("whisper limit") && !m.Contains("Song A")),
-                default
+                Arg.Is<string>(m => m.Contains("whisper limit") && !m.Contains("Song A"))
             );
     }
 
