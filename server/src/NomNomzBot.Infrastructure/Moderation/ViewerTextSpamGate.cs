@@ -80,16 +80,18 @@ public sealed class ViewerTextSpamGate : IViewerTextSpamGate
                 return false;
 
             // No chat message exists to remove, so the message id stays empty and only the account is acted on.
-            await _executor.ExecuteAsync(
-                entry.BroadcasterId,
-                entry.Provider,
-                string.Empty,
-                entry.PlatformUserId,
-                result.Decision,
-                ct,
-                entry.UserLogin,
-                entry.DisplayName
-            );
+            // An anonymous sender (the public song request page) has no account: the text is stopped, no one is banned.
+            if (!string.IsNullOrWhiteSpace(entry.PlatformUserId))
+                await _executor.ExecuteAsync(
+                    entry.BroadcasterId,
+                    entry.Provider,
+                    string.Empty,
+                    entry.PlatformUserId,
+                    result.Decision,
+                    ct,
+                    entry.UserLogin,
+                    entry.DisplayName
+                );
 
             _logger.LogInformation(
                 "Spam defence stopped viewer text in {Channel}: {Outcome} for {User} — {Reason}",

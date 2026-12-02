@@ -15,8 +15,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Api.Controllers.V1;
 
@@ -31,7 +33,8 @@ namespace NomNomzBot.Api.Controllers.V1;
 [EnableRateLimiting(RateLimiting.RateLimitPolicyNames.Anonymous)]
 public sealed class PublicSongRequestController(
     ISongRequestPageTokenService pageTokens,
-    IMusicService music
+    IMusicService music,
+    IViewerTextSpamGate spamGate
 ) : BaseController
 {
     /// <summary>Resolves a public SR-page token to its channel context; 404 on an unknown/disabled token.</summary>
@@ -92,6 +95,22 @@ public sealed class PublicSongRequestController(
             return NotFoundResponse(page.ErrorMessage);
         if (!page.Value.IsAcceptingRequests)
             return ConflictResponse("This channel is not accepting song requests right now.");
+
+        // The page is anonymous: no account exists to ban, so the gate only stops the text.
+        string requestedBy = string.IsNullOrWhiteSpace(request.RequestedBy)
+            ? "Anonymous"
+            : request.RequestedBy;
+        ViewerTextEntry entry = new(
+            page.Value.BroadcasterId,
+            AuthEnums.Platform.Twitch,
+            string.Empty,
+            string.Empty,
+            requestedBy,
+            requestedBy,
+            $"{request.Query} {request.RequestedBy}".Trim()
+        );
+        if (await spamGate.BlocksAsync(entry, cancellationToken))
+            return ConflictResponse("This request was refused.");
 
         Result<MusicTrack> requested = await music.RequestTrackAsync(
             page.Value.BroadcasterId.ToString(),

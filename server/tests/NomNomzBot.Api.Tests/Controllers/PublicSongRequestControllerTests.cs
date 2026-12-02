@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
 using NSubstitute;
@@ -38,11 +39,52 @@ public sealed class PublicSongRequestControllerTests
         PublicSongRequestController Controller,
         ISongRequestPageTokenService Tokens,
         IMusicService Music
-    ) Build()
+    ) Build(IViewerTextSpamGate? spamGate = null)
     {
         ISongRequestPageTokenService tokens = Substitute.For<ISongRequestPageTokenService>();
         IMusicService music = Substitute.For<IMusicService>();
-        return (new(tokens, music), tokens, music);
+        return (
+            new(tokens, music, spamGate ?? Substitute.For<IViewerTextSpamGate>()),
+            tokens,
+            music
+        );
+    }
+
+    [Fact]
+    public async Task Submit_with_spam_text_queues_nothing_and_says_conflict()
+    {
+        IViewerTextSpamGate spamGate = Substitute.For<IViewerTextSpamGate>();
+        (
+            PublicSongRequestController controller,
+            ISongRequestPageTokenService tokens,
+            IMusicService music
+        ) = Build(spamGate);
+        tokens
+            .ResolveAsync("tok", Arg.Any<CancellationToken>())
+            .Returns(Result.Success(Page(accepting: true)));
+        spamGate
+            .BlocksAsync(Arg.Any<ViewerTextEntry>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        IActionResult result = await controller.Submit(
+            "tok",
+            new() { Query = "free viewers at spam.example", RequestedBy = "bot1" },
+            default
+        );
+
+        result.Should().BeOfType<ConflictObjectResult>();
+        await music.DidNotReceiveWithAnyArgs().RequestTrackAsync(default!, default!);
+        await spamGate
+            .Received(1)
+            .BlocksAsync(
+                Arg.Is<ViewerTextEntry>(entry =>
+                    entry.BroadcasterId == Channel
+                    && entry.PlatformUserId == string.Empty
+                    && entry.DisplayName == "bot1"
+                    && entry.Text == "free viewers at spam.example bot1"
+                ),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     private static SongRequestPageDto Page(bool accepting) =>

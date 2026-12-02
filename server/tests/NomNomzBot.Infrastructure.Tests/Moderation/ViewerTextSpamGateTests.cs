@@ -196,6 +196,22 @@ public class ViewerTextSpamGateTests : IDisposable
     }
 
     [Fact]
+    public async Task AnAnonymousSender_IsStopped_ButThereIsNoAccountToBan()
+    {
+        _decision = SpamEnforcement.Decide(
+            SpamConfidence.High,
+            SpamTrustTier.Untrusted,
+            dryRun: false,
+            certain: true
+        );
+
+        bool blocked = await BlocksAsync(string.Empty);
+
+        blocked.Should().BeTrue();
+        await _moderation.DidNotReceiveWithAnyArgs().BanAsync(default!, default, default!);
+    }
+
+    [Fact]
     public async Task ACleanText_PassesAndTouchesNobody()
     {
         _decision = SpamEnforcement.Decide(
