@@ -475,6 +475,28 @@ public sealed class SpotifyPlaybackEngineTests
         await _provider.Received(1).SkipAsync(Channel, Arg.Any<CancellationToken>());
     }
 
+    /// <summary>
+    /// Owner, 2026-12-03: "why did it fail to play merlin's song?" Spotify's queue held the request behind another
+    /// track. A bare skip plays the FIRST queued track, so every start played the other song, and after two misses
+    /// the request was dropped. Only a request at the front starts by a skip; any other is added and skipped to.
+    /// </summary>
+    [Fact]
+    public async Task A_request_Spotify_holds_behind_another_track_is_added_and_skipped_to_not_bare_skipped()
+    {
+        List<string> spotifyQueue = SpotifyQueue();
+        PlaybackItem other = PlaybackDirectorTestKit.Item("other");
+        PlaybackItem item = Item();
+        spotifyQueue.Add(other.Uri);
+        spotifyQueue.Add(item.Uri);
+
+        (await _engine.StartAsync(item)).Accepted.Should().BeTrue();
+
+        await StartTrack
+            .Received(1)
+            .StartTrackAsync(Channel, item.Uri, Arg.Any<CancellationToken>());
+        await _provider.DidNotReceiveWithAnyArgs().SkipAsync(default);
+    }
+
     [Fact]
     public async Task A_request_Spotify_does_not_hold_is_still_added()
     {

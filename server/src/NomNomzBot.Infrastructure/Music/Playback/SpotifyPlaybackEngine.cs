@@ -91,7 +91,7 @@ public sealed class SpotifyPlaybackEngine(
         return await GuardedStartAsync(
             lease,
             async () =>
-                await HoldsAsync(lease, item, ct)
+                await HoldsFirstAsync(lease, item, ct)
                     ? await SkipHeldAsync(lease, ct)
                     : await lease.StartTrack.StartTrackAsync(broadcasterId, item.Uri, ct),
             "Spotify could not start the track.",
@@ -111,6 +111,23 @@ public sealed class SpotifyPlaybackEngine(
         return held?.Any(t =>
                 string.Equals(t.TrackUri, item.Uri, StringComparison.OrdinalIgnoreCase)
             ) == true;
+    }
+
+    /// <summary>
+    /// Whether the item is the FIRST track in Spotify's queue, so a bare skip plays it. Held further back, a skip
+    /// plays another track (live 2026-12-03: a request was skipped past twice and dropped); then it is added again
+    /// and skipped to, which may leave a second copy behind, better than a dropped request.
+    /// </summary>
+    private async Task<bool> HoldsFirstAsync(
+        EngineLease lease,
+        PlaybackItem item,
+        CancellationToken ct
+    )
+    {
+        IReadOnlyList<TrackInfo>? held = await lease.Provider.GetQueueAsync(broadcasterId, ct);
+
+        return held is { Count: > 0 }
+            && string.Equals(held[0].TrackUri, item.Uri, StringComparison.OrdinalIgnoreCase);
     }
 
     public async Task<bool> IsStillQueuedAsync(PlaybackItem item, CancellationToken ct = default)
