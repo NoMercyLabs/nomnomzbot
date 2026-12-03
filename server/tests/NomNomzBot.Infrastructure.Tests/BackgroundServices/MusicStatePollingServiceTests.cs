@@ -671,6 +671,32 @@ public sealed class MusicStatePollingServiceTests
     }
 
     /// <summary>
+    /// Owner, 2026-12-03: "add more resiliency to the whole bot and prevent stupid failures like these". A reply
+    /// the bot cannot read (live: Spotify's "progress_ms": null) is not an overloaded provider; growing the wait
+    /// to 5 minutes kept the now-playing data stale long after Spotify sent good data again. A data error keeps
+    /// the base 30 s retry and never grows.
+    /// </summary>
+    [Fact]
+    public async Task A_reply_the_bot_cannot_read_retries_every_30s_and_the_wait_never_grows()
+    {
+        (
+            MusicStatePollingService sut,
+            RecordingEventBus _,
+            FakeMusicService music,
+            FakeTimeProvider clock,
+            RecordingInputSink _
+        ) = Build([ChannelA]);
+        music.SetThrowsJson(ChannelA);
+
+        for (int attempt = 1; attempt <= 4; attempt++)
+        {
+            await sut.PollAllChannelsOnceAsync(CancellationToken.None);
+            music.Calls.Should().HaveCount(attempt);
+            clock.Advance(TimeSpan.FromSeconds(31));
+        }
+    }
+
+    /// <summary>
     /// The song-request queue advances off playback CHANGES, but a handover that could not land — the
     /// streamer's player was closed, the token had died — leaves requests waiting with nothing at the
     /// provider, and a paused or unchanging player publishes no further change to wake the reconciler.
@@ -1528,6 +1554,11 @@ public sealed class MusicStatePollingServiceTests
 
         public void SetThrows(Guid broadcasterId) => _throwing.Add(broadcasterId);
 
+        private readonly HashSet<Guid> _badJson = [];
+
+        /// <summary>A provider reply the bot cannot read, the way Spotify's null progress_ms threw live.</summary>
+        public void SetThrowsJson(Guid broadcasterId) => _badJson.Add(broadcasterId);
+
         /// <summary>Reproduces an HttpClient TIMEOUT, which surfaces as TaskCanceledException — a
         /// subclass of OperationCanceledException, and therefore the exact shape that escaped the
         /// old `ex is not OperationCanceledException` filter and stopped the whole host.</summary>
@@ -1544,6 +1575,11 @@ public sealed class MusicStatePollingServiceTests
 
             if (_throwing.Contains(channelId))
                 throw new InvalidOperationException($"Simulated provider failure for {channelId}.");
+
+            if (_badJson.Contains(channelId))
+                throw new System.Text.Json.JsonException(
+                    "The JSON value could not be converted to System.Int32. Path: $.progress_ms"
+                );
 
             if (_timingOut.Contains(channelId))
                 throw new TaskCanceledException(

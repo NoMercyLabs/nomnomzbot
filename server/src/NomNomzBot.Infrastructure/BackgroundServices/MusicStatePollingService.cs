@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -690,11 +691,17 @@ public sealed class MusicStatePollingService : BackgroundService
                     : 0
             ) + 1;
 
-        double cappedDelayMs = Math.Min(
-            BackoffCap.TotalMilliseconds,
-            BackoffBase.TotalMilliseconds * Math.Pow(2, failures - 1)
-        );
-        TimeSpan delay = TimeSpan.FromMilliseconds(cappedDelayMs);
+        // A reply the bot cannot read is not an overloaded provider: growing the wait only keeps the data stale
+        // after the provider sends good data again (live 2026-12-03). It keeps the base retry.
+        TimeSpan delay =
+            ex is JsonException
+                ? BackoffBase
+                : TimeSpan.FromMilliseconds(
+                    Math.Min(
+                        BackoffCap.TotalMilliseconds,
+                        BackoffBase.TotalMilliseconds * Math.Pow(2, failures - 1)
+                    )
+                );
 
         _backoff[channelId] = new(failures, now + delay);
 
