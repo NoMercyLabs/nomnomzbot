@@ -27,14 +27,20 @@ public sealed class EventBus : IEventBus
     private readonly ILogger<EventBus> _logger;
     private readonly EventLogger _eventLogger;
     private readonly IChannelOnboardingGate _onboardingGate;
+    private readonly TimeProvider _clock;
+
+    /// <summary>Handlers run one after another, so one that takes longer than this holds up the rest.</summary>
+    public static readonly TimeSpan SlowHandlerLimit = TimeSpan.FromSeconds(2);
 
     public EventBus(
         IServiceProvider serviceProvider,
         ILogger<EventBus> logger,
         EventLogger eventLogger,
-        IChannelOnboardingGate onboardingGate
+        IChannelOnboardingGate onboardingGate,
+        TimeProvider clock
     )
     {
+        _clock = clock;
         _serviceProvider = serviceProvider;
         _logger = logger;
         _eventLogger = eventLogger;
@@ -143,6 +149,7 @@ public sealed class EventBus : IEventBus
         where TEvent : class, IDomainEvent
     {
         string handlerName = handler.GetType().Name;
+        long started = _clock.GetTimestamp();
         try
         {
             _logger.LogTrace(
@@ -172,5 +179,22 @@ public sealed class EventBus : IEventBus
                 @event.EventId
             );
         }
+        finally
+        {
+            WarnWhenSlow(handlerName, typeof(TEvent).Name, _clock.GetElapsedTime(started));
+        }
+    }
+
+    private void WarnWhenSlow(string handlerName, string eventType, TimeSpan took)
+    {
+        if (took <= SlowHandlerLimit)
+            return;
+
+        _logger.LogWarning(
+            "Handler {Handler} held the event bus for {ElapsedMs} ms on {EventType}; the handlers after it waited",
+            handlerName,
+            (long)took.TotalMilliseconds,
+            eventType
+        );
     }
 }

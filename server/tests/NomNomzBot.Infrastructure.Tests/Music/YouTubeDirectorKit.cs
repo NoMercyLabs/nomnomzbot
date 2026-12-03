@@ -136,7 +136,8 @@ internal static class YouTubeDirectorKit
                 handlers,
                 NullLogger<EventBus>.Instance,
                 new(NullLogger<EventLogger>.Instance),
-                Substitute.For<IChannelOnboardingGate>()
+                Substitute.For<IChannelOnboardingGate>(),
+                TimeProvider.System
             );
 
         public Task PublishAsync<TEvent>(

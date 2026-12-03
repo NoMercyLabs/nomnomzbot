@@ -12,11 +12,14 @@
 using System.Diagnostics;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Eventing;
+using NomNomzBot.Infrastructure.Tests.Seeding;
 using NSubstitute;
 // ReSharper disable InconsistentNaming
 
@@ -63,6 +66,18 @@ internal sealed class SlowCancellableHandler : IEventHandler<TestEvent>
     }
 }
 
+// ─── Handler that takes a while (on a fake clock) ────────────────────────────
+
+internal sealed class ClockAdvancingHandler(FakeTimeProvider clock, TimeSpan takes)
+    : IEventHandler<TestEvent>
+{
+    public Task HandleAsync(TestEvent @event, CancellationToken ct)
+    {
+        clock.Advance(takes);
+        return Task.CompletedTask;
+    }
+}
+
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 public class EventBusTests
@@ -84,7 +99,13 @@ public class EventBusTests
 
         ServiceProvider sp = services.BuildServiceProvider();
         EventLogger eventLogger = new(NullLogger<EventLogger>.Instance);
-        InfraEventBus bus = new(sp, NullLogger<InfraEventBus>.Instance, eventLogger, OpenGate);
+        InfraEventBus bus = new(
+            sp,
+            NullLogger<InfraEventBus>.Instance,
+            eventLogger,
+            OpenGate,
+            TimeProvider.System
+        );
 
         return (bus, tracker);
     }
@@ -105,7 +126,13 @@ public class EventBusTests
         ServiceCollection services = new();
         ServiceProvider sp = services.BuildServiceProvider();
         EventLogger eventLogger = new(NullLogger<EventLogger>.Instance);
-        InfraEventBus bus = new(sp, NullLogger<InfraEventBus>.Instance, eventLogger, OpenGate);
+        InfraEventBus bus = new(
+            sp,
+            NullLogger<InfraEventBus>.Instance,
+            eventLogger,
+            OpenGate,
+            TimeProvider.System
+        );
 
         Func<Task> act = async () =>
             await bus.PublishAsync(new TestEvent { Payload = "nobody home" });
@@ -123,7 +150,13 @@ public class EventBusTests
         services.AddScoped<IEventHandler<TestEvent>>(_ => tracker);
         ServiceProvider sp = services.BuildServiceProvider();
         EventLogger eventLogger = new(NullLogger<EventLogger>.Instance);
-        InfraEventBus bus = new(sp, NullLogger<InfraEventBus>.Instance, eventLogger, OpenGate);
+        InfraEventBus bus = new(
+            sp,
+            NullLogger<InfraEventBus>.Instance,
+            eventLogger,
+            OpenGate,
+            TimeProvider.System
+        );
 
         Func<Task> act = async () =>
             await bus.PublishAsync(new TestEvent { Payload = "resilient" });
@@ -142,7 +175,13 @@ public class EventBusTests
         services.AddScoped<IEventHandler<TestEvent>>(_ => tracker2);
         ServiceProvider sp = services.BuildServiceProvider();
         EventLogger eventLogger = new(NullLogger<EventLogger>.Instance);
-        InfraEventBus bus = new(sp, NullLogger<InfraEventBus>.Instance, eventLogger, OpenGate);
+        InfraEventBus bus = new(
+            sp,
+            NullLogger<InfraEventBus>.Instance,
+            eventLogger,
+            OpenGate,
+            TimeProvider.System
+        );
 
         await bus.PublishAsync(new TestEvent { Payload = "broadcast" });
 
@@ -173,7 +212,13 @@ public class EventBusTests
         services.AddScoped<IEventHandler<TestEvent>>(_ => slowHandler);
         ServiceProvider sp = services.BuildServiceProvider();
         EventLogger eventLogger = new(NullLogger<EventLogger>.Instance);
-        InfraEventBus bus = new(sp, NullLogger<InfraEventBus>.Instance, eventLogger, OpenGate);
+        InfraEventBus bus = new(
+            sp,
+            NullLogger<InfraEventBus>.Instance,
+            eventLogger,
+            OpenGate,
+            TimeProvider.System
+        );
 
         using CancellationTokenSource cts = new();
         cts.Cancel();
@@ -183,5 +228,41 @@ public class EventBusTests
 
         // The bus swallows OperationCanceledException from handlers
         await act.Should().NotThrowAsync();
+    }
+
+    // Live 2026-12-03: a raid alert waited behind a slow handler on the serial bus and nothing in the log
+    // said which one. A handler that holds the bus past the limit is named, so the next stall has a cause.
+    [Fact]
+    public async Task A_handler_that_holds_the_bus_too_long_is_named_in_a_warning()
+    {
+        FakeTimeProvider clock = new();
+        ListLogger<InfraEventBus> log = new();
+        ServiceCollection services = new();
+        services.AddScoped<IEventHandler<TestEvent>>(_ => new ClockAdvancingHandler(
+            clock,
+            TimeSpan.FromMilliseconds(100)
+        ));
+        services.AddScoped<IEventHandler<TestEvent>>(_ => new ClockAdvancingHandler(
+            clock,
+            TimeSpan.FromSeconds(3)
+        ));
+        ServiceProvider sp = services.BuildServiceProvider();
+        InfraEventBus bus = new(
+            sp,
+            log,
+            new EventLogger(NullLogger<EventLogger>.Instance),
+            OpenGate,
+            clock
+        );
+
+        await bus.PublishAsync(new TestEvent { Payload = "raid" });
+
+        log.Entries.Where(e => e.Level == LogLevel.Warning)
+            .Should()
+            .ContainSingle()
+            .Which.Message.Should()
+            .Contain(nameof(ClockAdvancingHandler))
+            .And.Contain(nameof(TestEvent))
+            .And.Contain("3000");
     }
 }

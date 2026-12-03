@@ -312,6 +312,7 @@ public sealed class ChannelOnlineHandlerTests
         services.AddSingleton(Substitute.For<ITwitchStreamsApi>());
         services.AddSingleton<EventLogger>();
         services.AddSingleton<IChannelOnboardingGate, ChannelOnboardingGate>();
+        services.AddSingleton(TimeProvider.System);
         services.AddSingleton<EventBus>();
         services.AddSingleton<IEventHandler<ChannelOnlineEvent>>(sp => new ChannelOnlineHandler(
             sp.GetRequiredService<IServiceScopeFactory>(),
@@ -345,7 +346,7 @@ public sealed class ChannelOnlineHandlerTests
         (await db.Streams.CountAsync(s => s.ChannelId == Broadcaster)).Should().Be(1);
         await executor
             .DidNotReceiveWithAnyArgs()
-            .ExecuteAsync(default, default!, default, default, default!, default);
+            .ExecuteAsync(default, default!, default, default, default!);
     }
 
     private static QueuedShoutout WaitingShoutout(Guid broadcasterId, string targetId) =>

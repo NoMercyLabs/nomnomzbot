@@ -225,7 +225,8 @@ public sealed class ChatDecorationFeatureTogglingTests
             provider,
             NullLogger<EventBus>.Instance,
             new(NullLogger<EventLogger>.Instance),
-            Substitute.For<IChannelOnboardingGate>()
+            Substitute.For<IChannelOnboardingGate>(),
+            TimeProvider.System
         );
     }
 
