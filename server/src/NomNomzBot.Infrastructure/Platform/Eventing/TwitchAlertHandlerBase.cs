@@ -228,10 +228,23 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
         if (!Responds(@event) || !RespondsLive(@event))
             return;
 
-        // THE one execution path for configured responses — shared with every other trigger source.
+        // THE one execution path for configured responses — shared with every other trigger source. Live, it runs
+        // beside the overlay alert instead of before it (DetachedEventResponseRunner).
+        ResponseTrigger trigger = TriggerFor(@event, variables);
+        if (scope.ServiceProvider.GetService<DetachedEventResponseRunner>() is { } runner)
+        {
+            await runner.Start(
+                broadcasterId,
+                trigger.ResponseKey,
+                trigger.UserId,
+                trigger.UserDisplayName,
+                trigger.Variables
+            );
+            return;
+        }
+
         IEventResponseExecutor executor =
             scope.ServiceProvider.GetRequiredService<IEventResponseExecutor>();
-        ResponseTrigger trigger = TriggerFor(@event, variables);
         await executor.ExecuteAsync(
             broadcasterId,
             trigger.ResponseKey,

@@ -1173,6 +1173,8 @@ public static class DependencyInjection
         // The ONE event-response execution path every trigger source dispatches through (alert handlers,
         // supporter triggers, stream online/offline, reward redemptions). Not an I<X>Service — explicit.
         services.AddScoped<IEventResponseExecutor, EventResponseExecutor>();
+        // Alert handlers start their response here so the overlay alert does not wait for the pipeline.
+        services.AddSingleton<DetachedEventResponseRunner>();
         services.AddScoped<IBindingUsageSource, EventResponseBindingUsageSource>();
         // The presentation half of every alert handler, keyed by event type, for the dashboard's activity
         // replay (IActivityReplayService, registered by convention). A replay rebuilds each event from the journal
