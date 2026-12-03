@@ -17,6 +17,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Domain.Tts.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Tts;
 
@@ -189,6 +190,7 @@ public sealed class AzureTtsProvider : ITtsProvider
                 return [];
 
             List<AzureVoice>? voices = await response.Content.ReadFromJsonAsync<List<AzureVoice>>(
+                ProviderJson.Web,
                 cancellationToken: cancellationToken
             );
             if (voices is null)

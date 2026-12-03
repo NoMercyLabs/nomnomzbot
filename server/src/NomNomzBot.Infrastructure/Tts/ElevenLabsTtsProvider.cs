@@ -16,6 +16,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Domain.Tts.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Tts;
 
@@ -209,6 +210,7 @@ public sealed class ElevenLabsTtsProvider : ITtsProvider
 
             ElevenLabsVoicesResponse? data =
                 await response.Content.ReadFromJsonAsync<ElevenLabsVoicesResponse>(
+                    ProviderJson.Web,
                     cancellationToken: cancellationToken
                 );
 

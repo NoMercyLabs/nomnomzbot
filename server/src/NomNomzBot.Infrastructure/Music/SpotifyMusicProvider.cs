@@ -29,6 +29,7 @@ using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Music.Exceptions;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Resilience;
+using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Music;
 
@@ -320,6 +321,7 @@ public sealed class SpotifyMusicProvider
         }
 
         SpotifyPlaybackState? json = await response.Content.ReadFromJsonAsync<SpotifyPlaybackState>(
+            ProviderJson.Web,
             cancellationToken: cancellationToken
         );
         if (json?.Item is null)
@@ -561,6 +563,7 @@ public sealed class SpotifyMusicProvider
         try
         {
             return await response.Content.ReadFromJsonAsync<T>(
+                ProviderJson.Web,
                 cancellationToken: cancellationToken
             );
         }
@@ -866,6 +869,7 @@ public sealed class SpotifyMusicProvider
 
         SpotifyDevicesResponse? json =
             await response.Content.ReadFromJsonAsync<SpotifyDevicesResponse>(
+                ProviderJson.Web,
                 cancellationToken: cancellationToken
             );
 
@@ -1001,6 +1005,7 @@ public sealed class SpotifyMusicProvider
             return outcome.WithValue<MusicPlaylistDto>(default!);
 
         SpotifyPlaylist? created = await response!.Content.ReadFromJsonAsync<SpotifyPlaylist>(
+            ProviderJson.Web,
             cancellationToken: cancellationToken
         );
         if (created is null)
@@ -1060,6 +1065,7 @@ public sealed class SpotifyMusicProvider
             return Unavailable<MusicPlaylistDto>();
 
         SpotifyPlaylist? updated = await getResponse.Content.ReadFromJsonAsync<SpotifyPlaylist>(
+            ProviderJson.Web,
             cancellationToken: cancellationToken
         );
         if (updated is null)
@@ -1156,7 +1162,7 @@ public sealed class SpotifyMusicProvider
 
             SpotifyPaging<SpotifyPlaylistItem>? page = await response.Content.ReadFromJsonAsync<
                 SpotifyPaging<SpotifyPlaylistItem>
-            >(cancellationToken: cancellationToken);
+            >(ProviderJson.Web, cancellationToken: cancellationToken);
             if (page?.Items is null)
                 return Unavailable<bool>();
 
@@ -1417,7 +1423,7 @@ public sealed class SpotifyMusicProvider
 
         SpotifyPaging<SpotifySavedTrack>? page = await response.Content.ReadFromJsonAsync<
             SpotifyPaging<SpotifySavedTrack>
-        >(cancellationToken: cancellationToken);
+        >(ProviderJson.Web, cancellationToken: cancellationToken);
         if (page?.Items is null)
             return Unavailable<IReadOnlyList<TrackInfo>>();
 
@@ -1473,6 +1479,7 @@ public sealed class SpotifyMusicProvider
                 return Unavailable<IReadOnlyList<bool>>();
 
             List<bool>? chunkFlags = await response.Content.ReadFromJsonAsync<List<bool>>(
+                ProviderJson.Web,
                 cancellationToken: cancellationToken
             );
             if (chunkFlags is null)
@@ -1552,6 +1559,7 @@ public sealed class SpotifyMusicProvider
 
         SpotifyFollowingResponse? json =
             await artistResponse.Content.ReadFromJsonAsync<SpotifyFollowingResponse>(
+                ProviderJson.Web,
                 cancellationToken: cancellationToken
             );
         if (json?.Artists?.Items is null)
@@ -1783,6 +1791,7 @@ public sealed class SpotifyMusicProvider
 
             SpotifyTokenResponse? json =
                 await response.Content.ReadFromJsonAsync<SpotifyTokenResponse>(
+                    ProviderJson.Web,
                     cancellationToken: cancellationToken
                 );
             if (json is null)
@@ -1878,7 +1887,7 @@ public sealed class SpotifyMusicProvider
 
         SpotifyPaging<SpotifyPlaylist>? page = await response.Content.ReadFromJsonAsync<
             SpotifyPaging<SpotifyPlaylist>
-        >(cancellationToken: cancellationToken);
+        >(ProviderJson.Web, cancellationToken: cancellationToken);
         return (response.StatusCode, page);
     }
 
@@ -2005,7 +2014,9 @@ public sealed class SpotifyMusicProvider
         try
         {
             string body = await response.Content.ReadAsStringAsync(cancellationToken);
-            return JsonSerializer.Deserialize<SpotifyErrorEnvelope>(body)?.Error?.Message;
+            return JsonSerializer
+                .Deserialize<SpotifyErrorEnvelope>(body, ProviderJson.Web)
+                ?.Error?.Message;
         }
         catch (JsonException)
         {
@@ -2206,7 +2217,10 @@ public sealed class SpotifyMusicProvider
         try
         {
             string body = await response.Content.ReadAsStringAsync(cancellationToken);
-            SpotifyErrorEnvelope? envelope = JsonSerializer.Deserialize<SpotifyErrorEnvelope>(body);
+            SpotifyErrorEnvelope? envelope = JsonSerializer.Deserialize<SpotifyErrorEnvelope>(
+                body,
+                ProviderJson.Web
+            );
             return string.Equals(
                 envelope?.Error?.Reason,
                 reason,

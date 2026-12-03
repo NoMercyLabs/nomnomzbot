@@ -18,6 +18,7 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Analytics;
 using NomNomzBot.Application.Contracts.YouTube;
+using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Services.Analytics;
 
@@ -109,7 +110,7 @@ public sealed class YouTubeAnalyticsService(
 
             return (
                 response.StatusCode,
-                await response.Content.ReadFromJsonAsync<ResultTable>(cancellationToken: ct)
+                await response.Content.ReadFromJsonAsync<ResultTable>(ProviderJson.Web, ct)
             );
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)

@@ -21,6 +21,7 @@ using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Infrastructure.Music.SponsorBlock;
 using NomNomzBot.Infrastructure.Music.YouTubeKeyless;
+using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Music;
 
@@ -659,6 +660,7 @@ public sealed class YouTubeMusicProvider
             return outcome.WithValue<MusicPlaylistDto>(default!);
 
         YouTubePlaylist? created = await response!.Content.ReadFromJsonAsync<YouTubePlaylist>(
+            ProviderJson.Web,
             cancellationToken: cancellationToken
         );
         if (created is null)
@@ -727,6 +729,7 @@ public sealed class YouTubeMusicProvider
             return outcome.WithValue<MusicPlaylistDto>(default!);
 
         YouTubePlaylist? updated = await response!.Content.ReadFromJsonAsync<YouTubePlaylist>(
+            ProviderJson.Web,
             cancellationToken: cancellationToken
         );
         if (updated is null)
@@ -1264,6 +1267,7 @@ public sealed class YouTubeMusicProvider
                 return (response.StatusCode, null);
 
             T? body = await response.Content.ReadFromJsonAsync<T>(
+                ProviderJson.Web,
                 cancellationToken: cancellationToken
             );
             return (response.StatusCode, body);
@@ -1396,6 +1400,7 @@ public sealed class YouTubeMusicProvider
             }
 
             T? body = await response.Content.ReadFromJsonAsync<T>(
+                ProviderJson.Web,
                 cancellationToken: cancellationToken
             );
             return (body, MusicProviderFailureReason.None);
@@ -1418,6 +1423,7 @@ public sealed class YouTubeMusicProvider
             return false;
 
         YouTubeErrorResponse? body = await response.Content.ReadFromJsonAsync<YouTubeErrorResponse>(
+            ProviderJson.Web,
             cancellationToken: cancellationToken
         );
         return body?.Error?.Errors?.Any(error =>

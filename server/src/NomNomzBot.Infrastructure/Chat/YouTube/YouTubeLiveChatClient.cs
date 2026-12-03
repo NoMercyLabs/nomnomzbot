@@ -15,6 +15,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.YouTube;
+using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Chat.YouTube;
 
@@ -426,6 +427,7 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
                 );
 
             TBody? body = await response.Content.ReadFromJsonAsync<TBody>(
+                ProviderJson.Web,
                 cancellationToken: cancellationToken
             );
             return body is null
@@ -486,6 +488,7 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         {
             GoogleErrorEnvelope? envelope =
                 await response.Content.ReadFromJsonAsync<GoogleErrorEnvelope>(
+                    ProviderJson.Web,
                     cancellationToken: cancellationToken
                 );
             return envelope?.Error?.Errors?.FirstOrDefault()?.Reason;
@@ -599,6 +602,7 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
             }
 
             T? body = await response.Content.ReadFromJsonAsync<T>(
+                ProviderJson.Web,
                 cancellationToken: cancellationToken
             );
             return (response.StatusCode, body, null);

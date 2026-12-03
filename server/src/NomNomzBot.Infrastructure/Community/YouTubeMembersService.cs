@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.YouTube;
+using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Community;
 
@@ -200,7 +201,7 @@ public sealed class YouTubeMembersService(
 
             return (
                 response.StatusCode,
-                await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct)
+                await response.Content.ReadFromJsonAsync<T>(ProviderJson.Web, ct)
             );
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)

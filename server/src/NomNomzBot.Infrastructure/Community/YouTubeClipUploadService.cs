@@ -19,6 +19,7 @@ using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Contracts.YouTube;
+using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Community;
 
@@ -227,7 +228,7 @@ public sealed class YouTubeClipUploadService(
             return null;
         }
 
-        return (await done.Content.ReadFromJsonAsync<UploadedVideo>(cancellationToken: ct))?.Id;
+        return (await done.Content.ReadFromJsonAsync<UploadedVideo>(ProviderJson.Web, ct))?.Id;
     }
 
     private async Task<Result<YouTubeClipUploadDto>> OutcomeAsync(

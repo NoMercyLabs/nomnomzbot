@@ -15,6 +15,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Kick;
+using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Chat.Kick;
 
@@ -373,6 +374,7 @@ public sealed class KickApiClient : IKickApiClient
                 );
 
             TBody? body = await response.Content.ReadFromJsonAsync<TBody>(
+                ProviderJson.Web,
                 cancellationToken: cancellationToken
             );
             return body is null

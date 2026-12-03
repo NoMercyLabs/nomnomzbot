@@ -19,6 +19,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
+using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Discord.Gateway;
 
@@ -55,10 +56,12 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
     private const int LinkButtonStyle = 5;
     private const int MaxButtonLabelLength = 80;
 
-    private static readonly JsonSerializerOptions WireJson = new(JsonSerializerDefaults.Web)
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    };
+    private static readonly JsonSerializerOptions WireJson = ProviderJson.Tolerant(
+        new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        }
+    );
 
     private readonly HttpClient _http;
     private readonly IApplicationDbContext _db;
