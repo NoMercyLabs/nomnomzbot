@@ -23,8 +23,11 @@ namespace NomNomzBot.Infrastructure.Platform.Eventing.Translators;
 /// <see cref="NewSubscriptionEvent.IsGift"/> — a recipient is never a self-subscriber. The gifter/recipient
 /// pairing comes from the <c>sub_gift</c> chat notice (<see cref="GiftSubscriptionReceivedEvent"/>).
 /// </summary>
-public sealed class ChannelSubscribeTranslator(IEventBus bus, TimeProvider clock)
-    : EventSubEventTranslator(bus, clock)
+public sealed class ChannelSubscribeTranslator(
+    IEventBus bus,
+    TimeProvider clock,
+    SubscriptionActPairing pairing
+) : EventSubEventTranslator(bus, clock)
 {
     public override string SubscriptionType => "channel.subscribe";
 
@@ -45,7 +48,14 @@ public sealed class ChannelSubscribeTranslator(IEventBus bus, TimeProvider clock
             IsGift = payload.GetBool("is_gift"),
         };
 
-        return PublishAsync(subscribed, ct);
+        // A gift recipient is never followed by a resub message; a self-sub may be (SubscriptionActPairing).
+        return subscribed.IsGift
+            ? PublishAsync(subscribed, ct)
+            : pairing.HoldAsync(
+                subscribed.BroadcasterId,
+                subscribed.UserId,
+                () => PublishAsync(subscribed, CancellationToken.None)
+            );
     }
 }
 
@@ -54,8 +64,11 @@ public sealed class ChannelSubscribeTranslator(IEventBus bus, TimeProvider clock
 /// <c>user_id</c>, <c>user_name</c>, <c>tier</c>, <c>cumulative_months</c>, <c>streak_months</c> and the
 /// nested <c>message.text</c> (the public resub message — null when the resubscriber sent none).
 /// </summary>
-public sealed class ChannelSubscriptionMessageTranslator(IEventBus bus, TimeProvider clock)
-    : EventSubEventTranslator(bus, clock)
+public sealed class ChannelSubscriptionMessageTranslator(
+    IEventBus bus,
+    TimeProvider clock,
+    SubscriptionActPairing pairing
+) : EventSubEventTranslator(bus, clock)
 {
     public override string SubscriptionType => "channel.subscription.message";
 
@@ -79,6 +92,7 @@ public sealed class ChannelSubscriptionMessageTranslator(IEventBus bus, TimeProv
             Message = message?.GetString("text"),
         };
 
+        pairing.TakeOver(resubscribed.BroadcasterId, resubscribed.UserId);
         return PublishAsync(resubscribed, ct);
     }
 }

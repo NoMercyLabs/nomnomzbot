@@ -18,6 +18,7 @@ using NomNomzBot.Application.DevPlatform.Services;
 using NomNomzBot.Application.DTOs.Twitch.EventSub;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Eventing.Translators;
 
 namespace NomNomzBot.Infrastructure.DevPlatform;
 
@@ -121,6 +122,8 @@ internal sealed class TranslatedEventSamples
                 arguments.Add(bus);
             else if (parameter.ParameterType == typeof(TimeProvider))
                 arguments.Add(new FixedTimeProvider());
+            else if (parameter.ParameterType == typeof(SubscriptionActPairing))
+                arguments.Add(new SubscriptionActPairing(new FixedTimeProvider(), TimeSpan.Zero));
             else if (
                 parameter.ParameterType
                 == typeof(Application.Chat.Services.IChatColorAssignmentService)

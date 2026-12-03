@@ -29,6 +29,9 @@ public sealed class SubscriptionTranslatorsTests
 {
     private static readonly FakeTimeProvider Clock = new(new(2026, 6, 20, 12, 0, 0, TimeSpan.Zero));
 
+    // No hold: these tests read one translator's fields; the sub/resub pairing has its own tests.
+    private static readonly SubscriptionActPairing Immediate = new(Clock, TimeSpan.Zero);
+
     private static EventSubNotification Notification(Guid tenant, string type, string payload)
     {
         using JsonDocument doc = JsonDocument.Parse(payload);
@@ -49,7 +52,7 @@ public sealed class SubscriptionTranslatorsTests
     {
         Guid tenant = Guid.NewGuid();
         CapturingEventBus bus = new();
-        ChannelSubscribeTranslator translator = new(bus, Clock);
+        ChannelSubscribeTranslator translator = new(bus, Clock, Immediate);
 
         await translator.TranslateAsync(
             Notification(
@@ -88,7 +91,7 @@ public sealed class SubscriptionTranslatorsTests
     )
     {
         CapturingEventBus bus = new();
-        ChannelSubscribeTranslator translator = new(bus, Clock);
+        ChannelSubscribeTranslator translator = new(bus, Clock, Immediate);
 
         await translator.TranslateAsync(
             Notification(
@@ -119,7 +122,7 @@ public sealed class SubscriptionTranslatorsTests
     {
         Guid tenant = Guid.NewGuid();
         CapturingEventBus bus = new();
-        ChannelSubscriptionMessageTranslator translator = new(bus, Clock);
+        ChannelSubscriptionMessageTranslator translator = new(bus, Clock, Immediate);
 
         await translator.TranslateAsync(
             Notification(
@@ -158,7 +161,7 @@ public sealed class SubscriptionTranslatorsTests
     public async Task ChannelSubscriptionMessage_WithoutMessageObject_HasNullMessage()
     {
         CapturingEventBus bus = new();
-        ChannelSubscriptionMessageTranslator translator = new(bus, Clock);
+        ChannelSubscriptionMessageTranslator translator = new(bus, Clock, Immediate);
 
         await translator.TranslateAsync(
             Notification(

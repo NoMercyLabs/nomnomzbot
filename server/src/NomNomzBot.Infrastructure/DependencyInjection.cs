@@ -58,6 +58,7 @@ using NomNomzBot.Infrastructure.Platform.Caching;
 using NomNomzBot.Infrastructure.Platform.ChannelOps;
 using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Platform.Eventing;
+using NomNomzBot.Infrastructure.Platform.Eventing.Translators;
 using NomNomzBot.Infrastructure.Platform.Messaging;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Platform.Persistence.Interceptors;
@@ -2051,6 +2052,11 @@ public static class DependencyInjection
 
         // Typed fan-out (§3.7): one IEventSubEventTranslator per subscription type, auto-discovered (drop a file
         // → it is live next boot, no DI list to edit), indexed by the singleton registry the dispatcher resolves.
+        // One returning subscriber is one act: a resub message takes over the held sub (SubscriptionActPairing).
+        services.AddSingleton(sp => new SubscriptionActPairing(
+            sp.GetRequiredService<TimeProvider>(),
+            SubscriptionActPairing.LiveWindow
+        ));
         services.AddImplementationsOf<IEventSubEventTranslator>(
             infrastructure,
             ServiceLifetime.Singleton
