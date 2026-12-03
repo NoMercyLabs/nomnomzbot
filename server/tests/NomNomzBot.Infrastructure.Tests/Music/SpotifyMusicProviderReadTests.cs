@@ -308,6 +308,34 @@ public sealed class SpotifyMusicProviderReadTests
         handler.RequestUrls.Should().NotContain(url => url.Contains("/currently-playing"));
     }
 
+    /// <summary>
+    /// Owner, 2026-12-03: "the bot is not queueing songs from chat". Live, Spotify sent "progress_ms": null;
+    /// reading it as a number threw, so every now-playing read and every !sr duplicate check failed.
+    /// </summary>
+    [Fact]
+    public async Task Now_playing_with_null_progress_still_reads_the_track()
+    {
+        (SpotifyMusicProvider spotify, RecordingHttpHandler handler) = BuildProvider();
+        handler.RespondWhen(
+            r =>
+                r.Method == HttpMethod.Get
+                && r.RequestUri!.AbsolutePath.EndsWith("/me/player", StringComparison.Ordinal),
+            HttpStatusCode.OK,
+            """
+            {"is_playing":true,"progress_ms":null,"shuffle_state":false,"repeat_state":"off",
+             "item":{"id":"t2","name":"Private","uri":"spotify:track:t2","duration_ms":200000,
+              "explicit":false,"artists":[{"name":"B"}],"album":{"name":"Al","images":[]}}}
+            """
+        );
+
+        TrackInfo? track = await spotify.GetCurrentTrackAsync(ChannelId);
+
+        track.Should().NotBeNull();
+        track.TrackName.Should().Be("Private");
+        track.IsPlaying.Should().BeTrue();
+        track.ProgressMs.Should().Be(0);
+    }
+
     [Fact]
     public async Task Now_playing_surfaces_the_active_devices_real_volume()
     {

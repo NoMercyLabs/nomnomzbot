@@ -332,7 +332,7 @@ public sealed class SpotifyMusicProvider
         return MapToTrackInfo(
             json.Item,
             json.IsPlaying,
-            json.ProgressMs,
+            json.ProgressMs ?? 0,
             json.ShuffleState,
             ParseRepeatState(json.RepeatState),
             json.Device?.VolumePercent,
@@ -2462,8 +2462,9 @@ public sealed class SpotifyMusicProvider
         [JsonPropertyName("is_playing")]
         public bool IsPlaying { get; set; }
 
+        // Spotify documents this as nullable and does send null; a non-null int threw and broke every read.
         [JsonPropertyName("progress_ms")]
-        public int ProgressMs { get; set; }
+        public int? ProgressMs { get; set; }
 
         [JsonPropertyName("shuffle_state")]
         public bool ShuffleState { get; set; }
