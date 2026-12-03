@@ -216,29 +216,27 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         string url = $"{YouTubeApiBase}/liveChat/bans?part=snippet";
         HttpRequestMessage request = new(HttpMethod.Post, url);
         request.Headers.Authorization = new("Bearer", accessToken);
-        request.Content = JsonContent.Create(
-            durationSeconds is { } seconds
-                ? new
+        object body = durationSeconds is { } seconds
+            ? new
+            {
+                snippet = new
                 {
-                    snippet = new
-                    {
-                        liveChatId,
-                        type = "temporary",
-                        banDurationSeconds = seconds,
-                        bannedUserDetails = new { channelId = bannedChannelId },
-                    },
-                }
-                : (object)
-                    new
-                    {
-                        snippet = new
-                        {
-                            liveChatId,
-                            type = "permanent",
-                            bannedUserDetails = new { channelId = bannedChannelId },
-                        },
-                    }
-        );
+                    liveChatId,
+                    type = "temporary",
+                    banDurationSeconds = seconds,
+                    bannedUserDetails = new { channelId = bannedChannelId },
+                },
+            }
+            : new
+            {
+                snippet = new
+                {
+                    liveChatId,
+                    type = "permanent",
+                    bannedUserDetails = new { channelId = bannedChannelId },
+                },
+            };
+        request.Content = JsonContent.Create(body);
 
         // The insert response's resource id is the ONLY key liveChatBans.delete accepts — surface it so
         // the platform can ledger it for a later unban.

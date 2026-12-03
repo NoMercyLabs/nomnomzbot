@@ -25,32 +25,32 @@ public sealed class NullAsDefaultConverterFactory : JsonConverterFactory
     private static readonly Dictionary<Type, JsonConverter> Converters = new()
     {
         [typeof(int)] = new NullAsDefault<int>(
-            static (ref Utf8JsonReader r) => r.GetInt32(),
+            static (ref r) => r.GetInt32(),
             static s => int.Parse(s, CultureInfo.InvariantCulture),
             static (w, v) => w.WriteNumberValue(v)
         ),
         [typeof(long)] = new NullAsDefault<long>(
-            static (ref Utf8JsonReader r) => r.GetInt64(),
+            static (ref r) => r.GetInt64(),
             static s => long.Parse(s, CultureInfo.InvariantCulture),
             static (w, v) => w.WriteNumberValue(v)
         ),
         [typeof(double)] = new NullAsDefault<double>(
-            static (ref Utf8JsonReader r) => r.GetDouble(),
+            static (ref r) => r.GetDouble(),
             static s => double.Parse(s, CultureInfo.InvariantCulture),
             static (w, v) => w.WriteNumberValue(v)
         ),
         [typeof(float)] = new NullAsDefault<float>(
-            static (ref Utf8JsonReader r) => r.GetSingle(),
+            static (ref r) => r.GetSingle(),
             static s => float.Parse(s, CultureInfo.InvariantCulture),
             static (w, v) => w.WriteNumberValue(v)
         ),
         [typeof(decimal)] = new NullAsDefault<decimal>(
-            static (ref Utf8JsonReader r) => r.GetDecimal(),
+            static (ref r) => r.GetDecimal(),
             static s => decimal.Parse(s, CultureInfo.InvariantCulture),
             static (w, v) => w.WriteNumberValue(v)
         ),
         [typeof(bool)] = new NullAsDefault<bool>(
-            static (ref Utf8JsonReader r) => r.GetBoolean(),
+            static (ref r) => r.GetBoolean(),
             static s => bool.Parse(s),
             static (w, v) => w.WriteBooleanValue(v)
         ),
