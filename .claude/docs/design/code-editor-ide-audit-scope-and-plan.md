@@ -72,7 +72,28 @@ Editor lane (dashboard):
 4. **S-SDK-STRICT** — discriminated settings field, picker union, typed widget emit, writer refuses
    `unknown`, JSDoc coverage test, SDK reference read from the TS worker.
 5. **S-SCRIPT-SETTINGS** — `defineSettings` for code scripts → generated form on the script page →
-   typed `nnz.settings` at run time.
+   typed `nnz.settings` at run time. Design (2026-12-04):
+   - Same call as widgets, `nnz.defineSettings({ fields })`, values at `nnz.settings`; S-CAP-MIG renames
+     both surfaces together (a third root now would split the SDK).
+   - Reader: `SdkSettingsDeclaration.ReadAsync` needs only `StripTypesAsync`; narrow its parameter to a
+     new `ITypeScriptStripper` (implemented by `EsbuildWidgetBuildService`) so scripts reuse it unchanged.
+     Field parsing stays `CustomWidgetSettingsDeclaration.Parse` (one parser for both).
+   - Storage: `CodeScriptVersion.SettingsSchemaJson` (the declared fields of that compiled version, set in
+     `ValidateAndBuildAsync`; a bad declaration fails the save with file and line like widgets) and
+     `CodeScript.SettingsJson` (the chosen values). Both migration sets.
+   - API: schema on the script detail DTO (`WidgetSettingsField[]`, the widget contract), a values PUT that
+     validates against the published version's schema; OpenAPI snapshot refreshed, `schema.d.ts`
+     regenerated.
+   - Run time: the Jint bootstrap (`JintScriptExecutor.cs:109`) gets `nnz.settings` = defaults merged with
+     saved values, frozen.
+   - Types: the script context's SDK `.d.ts` declares `nnz.settings` from the published schema with
+     `WidgetSettingsTypeWriter` (no `Record<string, unknown>` once a schema exists).
+   - Dashboard: extract the field list + save from `OverlaySettings.vue` into one generic settings form
+     (fields, values, save callback) used by the overlay page and the script page; `ScriptDetail.vue:16-17`
+     comment goes.
+   - Done-when: a test saves a script whose code declares 3 fields, the detail returns those 3 fields, a
+     values PUT with a wrong type is refused, a run reads the saved value through `nnz.settings`, and an E2E
+     edits a value on the script page and the next test run logs it.
 6. **S-SCRIPT-LIBRARY** — `@lib/<name>` modules: store, API, editor types, both bundlers, rebuild of
    importers.
 7. **S-IDE-NAV** — import path completion, organize imports, add-import fix, file move updates importers,
