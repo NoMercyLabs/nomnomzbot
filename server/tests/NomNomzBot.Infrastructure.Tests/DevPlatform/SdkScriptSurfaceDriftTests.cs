@@ -98,6 +98,14 @@ public sealed partial class SdkScriptSurfaceDriftTests
         {
             if (open is null)
             {
+                // A declared function (setTimeout, …) is a global with no members of its own.
+                Match function = FunctionDeclaration().Match(line);
+                if (function.Success)
+                {
+                    declared.TryAdd(function.Groups[1].Value, []);
+                    continue;
+                }
+
                 Match start = BlockStart().Match(line);
                 if (!start.Success)
                     continue;
@@ -129,6 +137,9 @@ public sealed partial class SdkScriptSurfaceDriftTests
     [GeneratedRegex(@"^  (?:readonly\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\s*[:(<]")]
     private static partial Regex TopLevelMember();
 
+    [GeneratedRegex(@"^declare function ([A-Za-z_$][A-Za-z0-9_$]*)\s*[(<]")]
+    private static partial Regex FunctionDeclaration();
+
     [Fact]
     public void Script_dts_declares_exactly_the_globals_the_bootstrap_creates()
     {
@@ -139,7 +150,18 @@ public sealed partial class SdkScriptSurfaceDriftTests
         ];
 
         // Sanity: the diff really did isolate the SDK, not the whole global object.
-        runtime.Should().Equal("bot", "console", "nnz");
+        runtime
+            .Should()
+            .Equal(
+                "bot",
+                "clearInterval",
+                "clearTimeout",
+                "console",
+                "nnz",
+                "queueMicrotask",
+                "setInterval",
+                "setTimeout"
+            );
 
         List<string> undeclared = [.. runtime.Except(declared, StringComparer.Ordinal)];
         List<string> phantom = [.. declared.Except(runtime, StringComparer.Ordinal)];

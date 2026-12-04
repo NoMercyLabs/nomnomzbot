@@ -14,6 +14,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Jint;
+using Jint.Native;
 using Jint.Runtime;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -79,6 +80,25 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
                 };
             }
             return { log: line(''), info: line(''), warn: line('warn'), error: line('error') };
+        })();
+        // The standard timers. Callbacks run after the main code, in time order, inside the run's own time budget.
+        var setTimeout, setInterval, clearTimeout, clearInterval, queueMicrotask;
+        (function () {
+            function schedule(name, repeats) {
+                return function (handler, ms) {
+                    if (typeof handler !== 'function') { throw new TypeError(name + ' needs a function to call'); }
+                    return __timerAdd(handler, Number(ms) || 0, repeats, Array.prototype.slice.call(arguments, 2));
+                };
+            }
+            function clear(id) { if (typeof id === 'number') { __timerClear(id); } }
+            setTimeout = schedule('setTimeout', false);
+            setInterval = schedule('setInterval', true);
+            clearTimeout = clear;
+            clearInterval = clear;
+            queueMicrotask = function (callback) {
+                if (typeof callback !== 'function') { throw new TypeError('queueMicrotask needs a function to call'); }
+                Promise.resolve().then(callback);
+            };
         })();
         var bot, nnz;
         (function () {
@@ -436,10 +456,13 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
 
         // The script's own run time is bounded by WallClockMs; the clock pauses while a host call waits.
         using ScriptRunClock clock = new(request.Budget.WallClockMs, cancellationToken);
+        ScriptTimerQueue timers = new(TimeProvider.System);
 
         try
         {
             Engine engine = JintEngineFactory.CreateHardened(request.Budget, clock.Token);
+            engine.SetValue("__timerAdd", (Func<JsValue, double, bool, JsValue, int>)timers.Add);
+            engine.SetValue("__timerClear", (Action<double>)timers.Clear);
 
             engine.SetValue(
                 "__getVar",
@@ -556,6 +579,8 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
 
             engine.Execute(Bootstrap, BootstrapSourceName);
             engine.Execute(request.CompiledJs, ScriptSourceName);
+            // A timer's wait is the script's own time, like nnz.time.sleep: the run clock cuts it short at the budget.
+            timers.Drain(engine, until => Task.Delay(until, clock.Token).GetAwaiter().GetResult());
             outcome = ScriptExecutionOutcome.Success;
         }
         catch (ScriptHostBudgetException)
@@ -579,7 +604,9 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
             )
         {
             outcome = ScriptExecutionOutcome.Timeout;
-            error = "Execution exceeded its time budget.";
+            error = timers.HasInterval
+                ? "Execution exceeded its time budget while an interval was still set. Call clearInterval when the work is done."
+                : "Execution exceeded its time budget.";
             failureShape = TimeLimitShape(ex, request.Budget, cancellationToken);
         }
         catch (Exception ex)

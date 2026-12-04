@@ -765,6 +765,31 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("  /** Marks the line with \"error:\". */");
         sb.AppendLine("  error(...values: unknown[]): void;");
         sb.AppendLine("};");
+        sb.AppendLine();
+        AppendTimers(sb);
+    }
+
+    // The standard timers the bootstrap installs. They run after the main code, inside the run's time budget.
+    private static void AppendTimers(StringBuilder sb)
+    {
+        sb.AppendLine(
+            "/** Calls handler once after the delay, with the extra arguments. Runs inside this run's time limit. Returns an id for clearTimeout. */"
+        );
+        sb.AppendLine(
+            "declare function setTimeout<TArgs extends unknown[]>(handler: (...args: TArgs) => void | Promise<void>, delayMs?: number, ...args: TArgs): number;"
+        );
+        sb.AppendLine(
+            "/** Calls handler every delayMs (at least 4 ms) until clearInterval. An interval left running ends the run at its time limit. */"
+        );
+        sb.AppendLine(
+            "declare function setInterval<TArgs extends unknown[]>(handler: (...args: TArgs) => void | Promise<void>, delayMs?: number, ...args: TArgs): number;"
+        );
+        sb.AppendLine("/** Stops a timer from setTimeout before it runs. */");
+        sb.AppendLine("declare function clearTimeout(id: number | undefined): void;");
+        sb.AppendLine("/** Stops an interval from setInterval. */");
+        sb.AppendLine("declare function clearInterval(id: number | undefined): void;");
+        sb.AppendLine("/** Calls callback after the current code, before any timer. */");
+        sb.AppendLine("declare function queueMicrotask(callback: () => void): void;");
     }
 
     // One named interface per nnz.<namespace> — hovering `nnz` itself now shows six short type references
