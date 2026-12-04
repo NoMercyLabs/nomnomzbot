@@ -75,9 +75,21 @@ public sealed class QueueBuiltinTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Contain("f0xb17");
-        result.Value.Should().Contain("#2 Dr. Mabuse by Propaganda (in ~5 min)");
-        result.Value.Should().Contain("#4 Song D by Artist D (in ~10 min)");
+        result.Value.Should().Contain("#2 Dr. Mabuse (in ~5 min) | #4 Song D (in ~10 min)");
         result.Value.Should().NotContain("Song A").And.NotContain("Song C");
+    }
+
+    // Stoney 2026-12-04, on a !queue reply split over two chat messages: "lets cut off the artists, this is a bit much".
+    [Fact]
+    public async Task A_viewers_own_requests_name_the_titles_without_the_artists()
+    {
+        Result<string> result = await Sut(Playing, Requests).ExecuteAsync(Context("@f0xb17"));
+
+        result
+            .Value.Should()
+            .NotContain("Propaganda")
+            .And.NotContain("Artist D")
+            .And.NotContain(" by ");
     }
 
     [Fact]
@@ -88,7 +100,7 @@ public sealed class QueueBuiltinTests
         Result<string> fox = await sut.ExecuteAsync(Context("@f0xb17"));
         Result<string> stoney = await sut.ExecuteAsync(Context("@Stoney_Eagle"));
 
-        stoney.Value.Should().Contain("#1 Song A by Artist A (in ~2 min)");
+        stoney.Value.Should().Contain("#1 Song A (in ~2 min)");
         stoney.Value.Should().NotContain("Dr. Mabuse");
         fox.Value.Should().NotContain("Song A");
     }
@@ -99,8 +111,7 @@ public sealed class QueueBuiltinTests
         Result<string> result = await Sut(Playing, Requests)
             .ExecuteAsync(Context(string.Empty, caller: "f0xb17"));
 
-        result.Value.Should().Contain("#2 Dr. Mabuse by Propaganda (in ~5 min)");
-        result.Value.Should().Contain("#4 Song D by Artist D");
+        result.Value.Should().Contain("#2 Dr. Mabuse (in ~5 min) | #4 Song D (in ~10 min)");
         result.Value.Should().NotContain("Song C");
     }
 
@@ -128,7 +139,7 @@ public sealed class QueueBuiltinTests
     {
         Result<string> result = await Sut(null, Requests).ExecuteAsync(Context("@Stoney_Eagle"));
 
-        result.Value.Should().Contain("#1 Song A by Artist A (up next)");
+        result.Value.Should().Contain("#1 Song A (up next)");
     }
 
     [Fact]

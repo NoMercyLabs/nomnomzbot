@@ -1403,8 +1403,7 @@ public static partial class ToneTemplateCatalog
         samples["query"] = "never gonna give you up";
         samples["queue.list"] =
             "1. Take On Me by a-ha (StreamFan42) | 2. Africa by Toto (NightOwl)";
-        samples["queue.mine"] =
-            "#2 Africa by Toto (in ~4 min) | #5 Hold the Line by Toto (in ~15 min)";
+        samples["queue.mine"] = "#2 Africa (in ~4 min) | #5 Hold the Line (in ~15 min)";
         samples["queue.mine.count"] = "2";
         samples["queue.count"] = "2";
         samples["queue.next"] = "Take On Me — a-ha";

@@ -416,8 +416,9 @@ public sealed class QueueBuiltin(IMusicService music, IBuiltinResponseComposer c
         CancellationToken ct
     )
     {
+        // Titles only: with the artists a few requests already filled two chat messages (Stoney, 2026-12-04).
         IEnumerable<string> mine = positions.Select(position =>
-            $"#{QueueNumbering.NumberOf(position)} {Describe(queue.Queue[position])} ({FormatWait(WaitBefore(queue, position))})"
+            $"#{QueueNumbering.NumberOf(position)} {queue.Queue[position].TrackName} ({FormatWait(WaitBefore(queue, position))})"
         );
 
         return composer.ComposeAsync(
