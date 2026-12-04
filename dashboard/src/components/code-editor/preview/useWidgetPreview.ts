@@ -86,6 +86,10 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
   const srcdoc = ref<string>('');
   const error = shallowRef<PreviewError | null>(null);
   const log = shallowRef<readonly LogRow[]>([]);
+  // What the widget listens to as of the last render; the fire bar lists these (server refreshFireBar).
+  const openedFiles = options.snapshot();
+  const listened = subscribedEvents(openedFiles, options.eventSubscriptions);
+  const events = shallowRef<readonly string[]>(listened);
 
   let esbuild: EsbuildApi | null = null;
   let sfc: VueSfcApi | null = null;
@@ -120,6 +124,8 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
   function scripts(files: EditorFiles): FrameScripts {
     const widget = options.widget;
 
+    events.value = subscribedEvents(files, options.eventSubscriptions);
+
     return {
       globals: {
         WIDGET_PREVIEW_STATS: options.fireSamples?.[STREAM_STATS_SAMPLE] ?? null,
@@ -127,7 +133,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
         WIDGET_TOKEN: 'preview',
         WIDGET_NAME: widget?.name ?? t('codeEditor.labels.previewWidgetName'),
         WIDGET_SETTINGS: widget?.settings ?? {},
-        WIDGET_EVENT_SUBSCRIPTIONS: subscribedEvents(files, options.eventSubscriptions),
+        WIDGET_EVENT_SUBSCRIPTIONS: [...events.value],
       },
       sdk: sdk ?? '',
       vueRuntime,
@@ -307,6 +313,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
     srcdoc,
     error,
     log,
+    events,
     schedule,
     rebuildNow,
     fire,

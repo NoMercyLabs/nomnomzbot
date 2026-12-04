@@ -13,9 +13,9 @@ import type { WorkerLanguageService } from '@volar/monaco/worker';
 import { activateAutoInsertion, registerProviders } from '@volar/monaco';
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import './monaco-features';
-import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker';
 import VueWorker from './vue.worker?worker';
 import type { EditorContext } from '../editor-languages';
+import { installWorkerEnvironment } from './worker-environment';
 import { activateWorkspaceMarkers } from './workspace-markers';
 
 const LANGUAGE_IDS = ['vue', 'typescript', 'javascript'];
@@ -33,7 +33,7 @@ export async function registerVueLanguage(
   declarations: VirtualFiles = {},
   context: EditorContext = 'widget',
 ): Promise<monaco.IDisposable> {
-  self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
+  installWorkerEnvironment();
   monaco.languages.register({ id: 'vue', extensions: ['.vue'] });
   monaco.languages.register({ id: 'typescript', extensions: ['.ts'] });
   monaco.languages.register({ id: 'javascript', extensions: ['.js'] });

@@ -10,8 +10,8 @@
 // -----------------------------------------------------------------------------
 
 // The code editor window's live widget preview. Ported from the server editor's E2E tests (EditorPreviewTests,
-// EditorPreviewErrorTests, EditorPreviewTtsTests). The fire bar is a later step, so an event is fired through
-// the window's exposed fire(); the optional-chained fire bar case waits for that step. The fixture's fake
+// EditorPreviewErrorTests, EditorPreviewTtsTests). An event is fired through the window's exposed fire(); the
+// fire bar and its optional-chained case are in code-editor-fire-bar.spec.ts. The fixture's fake
 // preview action host stands in for the API. Every request to another host is refused, so the preview must
 // run from the npm packages the dev server serves.
 import { expect, test, type Page } from '@playwright/test';

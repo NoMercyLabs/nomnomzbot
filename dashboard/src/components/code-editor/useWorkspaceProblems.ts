@@ -10,8 +10,14 @@
 // -----------------------------------------------------------------------------
 
 import * as monaco from 'monaco-editor/editor/editor.api.js';
-import { onScopeDispose, shallowRef, type ShallowRef } from 'vue';
+import { onScopeDispose, shallowRef, watch, type ShallowRef } from 'vue';
 import type { WorkspaceModels } from './useWorkspaceModels';
+
+/** The files whose markers are listed: the code files, and the event tabs while they are open. */
+export type ProblemFiles = {
+  paths: () => readonly string[];
+  modelOf: WorkspaceModels['modelOf'];
+};
 
 export type ProblemSeverity = 'error' | 'warning' | 'info';
 
@@ -55,13 +61,13 @@ function byPlace(a: Problem, b: Problem): number {
 }
 
 /** The markers of the project's files, kept current as the language service reports. */
-export function useWorkspaceProblems(models: WorkspaceModels): ShallowRef<readonly Problem[]> {
+export function useWorkspaceProblems(files: ProblemFiles): ShallowRef<readonly Problem[]> {
   const problems = shallowRef<readonly Problem[]>([]);
 
   function collect(): void {
-    problems.value = models.paths
+    problems.value = files.paths()
       .flatMap((path) => {
-        const uri = models.modelOf(path)?.uri;
+        const uri = files.modelOf(path)?.uri;
         const markers = uri
           ? monaco.editor.getModelMarkers({ resource: uri })
           : [];
@@ -75,6 +81,8 @@ export function useWorkspaceProblems(models: WorkspaceModels): ShallowRef<readon
   const subscription = monaco.editor.onDidChangeMarkers(collect);
 
   onScopeDispose(() => subscription.dispose());
+  // A file that opens or closes (an event tab) changes the list even when no marker changed.
+  watch(files.paths, collect);
   collect();
 
   return problems;

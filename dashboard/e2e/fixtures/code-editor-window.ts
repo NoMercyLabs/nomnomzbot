@@ -50,6 +50,7 @@ type WindowPayload = {
   testTriggers?: TestTrigger[];
   widget?: EditorOpenPayload['widget'];
   fireSamples?: JsonObject;
+  fireSamplesError?: string;
   eventSubscriptions?: string[];
   previewHost?: HostBehavior;
 };
@@ -186,6 +187,7 @@ const Host = defineComponent(() => {
             : undefined,
           widget: payload.value.widget,
           fireSamples: payload.value.fireSamples,
+          fireSamplesError: payload.value.fireSamplesError,
           eventSubscriptions: payload.value.eventSubscriptions,
           previewAction: payload.value.previewHost
             ? previewHost(payload.value.previewHost)

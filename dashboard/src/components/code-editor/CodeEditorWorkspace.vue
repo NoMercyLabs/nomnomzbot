@@ -13,9 +13,13 @@
 // (CodeEditorWindow) owns Save & Compile; Ctrl+S here asks it to save.
 // The layout is the server editor's (approved 2026-10-17); the look is the dashboard's.
 import * as monaco from 'monaco-editor/editor/editor.api.js';
-import { inject, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
+import { computed, inject, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
 import AlertIcon from '~icons/nnz/alert-triangle';
 import type { BuildError, EditorFiles } from '@/composables/useEditorBridge';
+import { merge } from '@/lib/array';
+import type { JsonValue } from '@/lib/json';
+import EventTabBar from './fire/EventTabBar.vue';
+import type { EventTabs } from './fire/useEventTabs';
 import EditorFileList from './EditorFileList.vue';
 import EditorProblems from './EditorProblems.vue';
 import EditorTabs from './EditorTabs.vue';
@@ -37,11 +41,15 @@ const props = defineProps<{
   buildErrors?: readonly BuildError[];
   // The line the last test run threw on; a clean run clears it, a build result never does.
   runErrors?: readonly BuildError[];
+  // The JSON tabs of edited event samples (a widget only); they sit among the file tabs.
+  eventTabs?: EventTabs;
 }>();
 
 const emit = defineEmits<{
   save: [];
   edit: [];
+  fireEvent: [type: string, data: JsonValue];
+  closeEvent: [];
 }>();
 
 const setupLanguage = inject(languageSetupKey, defaultLanguageSetup);
@@ -55,7 +63,14 @@ onScopeDispose(() => {
 useMonacoTheme();
 
 const models = useWorkspaceModels(monaco, props.files);
-const problems = useWorkspaceProblems(models);
+const tabPaths = computed<readonly string[]>(() =>
+  merge(models.paths, props.eventTabs?.paths.value ?? []));
+
+function modelAt(path: string): monaco.editor.ITextModel | undefined {
+  return models.modelOf(path) ?? props.eventTabs?.modelOf(path);
+}
+
+const problems = useWorkspaceProblems({ paths: () => tabPaths.value, modelOf: modelAt });
 const showBuildErrors = useCompileMarkers(models, props.entry);
 
 const showRunErrors = useCompileMarkers(models, props.entry, TEST_RUN_MARKER_OWNER);
@@ -70,8 +85,53 @@ const active = ref<string>(models.modelOf(props.entry)
   ? props.entry
   : models.paths[0] ?? '');
 const host = useTemplateRef<HTMLElement>('host');
-const editor = useMonacoEditor(host, () => models.modelOf(active.value), () =>
+const editor = useMonacoEditor(host, () => modelAt(active.value), () =>
   emit('save'));
+
+// The event tab in view, null on a code file (server editor.js syncEventBar).
+const eventType = computed<string | null>(() =>
+  props.eventTabs?.paths.value.includes(active.value)
+    ? props.eventTabs.typeOf(active.value)
+    : null);
+
+const canFire = computed<boolean>(() => {
+  if (!props.eventTabs || eventType.value === null)
+    return false;
+
+  // Read so a keystroke in the tab re-checks the text.
+  void props.eventTabs.revision.value;
+
+  return props.eventTabs.parse(active.value).ok;
+});
+
+function fireEventTab(): void {
+  const parsed = props.eventTabs?.parse(active.value);
+
+  if (eventType.value === null || !parsed?.ok) return;
+
+  emit('fireEvent', eventType.value, parsed.value);
+}
+
+function resetEventTab(): void {
+  props.eventTabs?.reset(active.value);
+}
+
+function closeEventTab(): void {
+  props.eventTabs?.close(active.value);
+  active.value = props.entry;
+  emit('closeEvent');
+}
+
+// Ctrl+Enter fires the event tab in view; on a code file the key does what the editor does with it.
+let eventKey: monaco.editor.IContextKey<boolean> | undefined;
+
+watch(editor, (instance) => {
+  eventKey = instance?.createContextKey('nnzEventTab', eventType.value !== null);
+  instance?.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, fireEventTab, 'nnzEventTab');
+});
+
+watch(eventType, (type) =>
+  eventKey?.set(type !== null));
 
 async function revealAt(path: string, line: number, column = 1): Promise<void> {
   active.value = path;
@@ -116,7 +176,15 @@ defineExpose({ snapshot: models.snapshot, reveal: revealAt });
           {{ $t('codeEditor.labels.sdkTypesNotice') }}
         </p>
         <div class="flex min-h-0 flex-1 flex-col gap-2 rounded-xl border bg-card p-2">
-          <EditorTabs v-model="active" :paths="models.paths" />
+          <EditorTabs v-model="active" :paths="tabPaths" />
+          <EventTabBar
+            v-if="eventType !== null"
+            :type="eventType"
+            :can-fire="canFire"
+            @fire="fireEventTab"
+            @reset="resetEventTab"
+            @close="closeEventTab"
+          />
           <div ref="host" class="min-h-0 flex-1 overflow-hidden rounded-md" data-editor-host />
         </div>
         <div class="flex max-h-48 shrink-0 gap-2">

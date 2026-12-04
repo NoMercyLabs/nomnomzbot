@@ -14,6 +14,7 @@
 // Close, Esc and the back button ask first when edits are unsaved (server editor.js requestClose).
 import { useEventListener } from '@vueuse/core';
 import { onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,8 @@ import EditorConsole from './EditorConsole.vue';
 import EditorTestRunForm from './EditorTestRunForm.vue';
 import EditorTestRunResult from './EditorTestRunResult.vue';
 import { contextOf } from './editor-languages';
+import { joinSampleFiles, splitSampleFiles } from './fire/event-sample-files';
+import { useEventTabs } from './fire/useEventTabs';
 import type { FileLine } from './preview/stack-location';
 import WidgetPreviewPane from './preview/WidgetPreviewPane.vue';
 import { useEditorConsole } from './useEditorConsole';
@@ -76,26 +79,51 @@ const props = withDefaults(
 
 const emit = defineEmits<{ close: [] }>();
 
+const { t } = useI18n();
 const workspace = useTemplateRef<InstanceType<typeof CodeEditorWorkspace>>('workspace');
 const root = useTemplateRef<HTMLElement>('root');
-const unsaved = useUnsavedChanges(props.files);
+// Saved event samples (`events/<type>.json`) are no code files: they open as event tabs, and Save joins them back.
+const opened = splitSampleFiles(props.files);
+const eventTabs = useEventTabs({
+  stock: props.fireSamples ?? {},
+  saved: opened.samples,
+  settings: props.widget?.settings ?? {},
+});
+const unsaved = useUnsavedChanges(joinSampleFiles(opened.code, opened.samples));
 const saving = ref<boolean>(false);
 const feedback = shallowRef<CompileFeedback>();
 const confirming = ref<boolean>(false);
 
+function codeFiles(): EditorFiles {
+  return workspace.value?.snapshot() ?? opened.code;
+}
+
 function currentFiles(): EditorFiles {
-  return workspace.value?.snapshot() ?? props.files;
+  return joinSampleFiles(codeFiles(), eventTabs.samples());
+}
+
+function hasEdits(): boolean {
+  return eventTabs.invalidTypes().length > 0 || unsaved.hasEdits(currentFiles());
 }
 
 const output = useEditorConsole();
 // A test run sends the files as edited, unsaved edits included; it never saves them.
 const testRun = props.testRun
-  ? useTestRun(props.testRun, currentFiles, output)
+  ? useTestRun(props.testRun, codeFiles, output)
   : undefined;
 
 // Only a compile the host accepted makes the sent files the saved ones; a failed compile leaves them unsaved.
 async function saveFiles(): Promise<void> {
   if (saving.value) return;
+
+  // Event data that is not a JSON object cannot be saved as a sample (server editor.js requestSave).
+  const invalid = eventTabs.invalidTypes();
+
+  if (invalid.length > 0) {
+    feedback.value = { ok: false, message: t('codeEditor.labels.eventSampleInvalid', { types: invalid.join(', ') }) };
+
+    return;
+  }
 
   saving.value = true;
   const files = currentFiles();
@@ -112,7 +140,7 @@ async function saveFiles(): Promise<void> {
 }
 
 function requestClose(): void {
-  if (unsaved.hasEdits(currentFiles())) {
+  if (hasEdits()) {
     confirming.value = true;
 
     return;
@@ -162,6 +190,14 @@ function fire(type: string, data: JsonValue): void {
   preview.value?.fire(type, data);
 }
 
+// The event whose data tab was opened from the fire bar, until that tab closes (server setEditingType).
+const editingType = ref<string | null>(null);
+
+function editSample(type: string): void {
+  editingType.value = type;
+  void workspace.value?.reveal(eventTabs.open(type), 1);
+}
+
 defineExpose({ log: output.add, fire });
 </script>
 
@@ -195,15 +231,18 @@ defineExpose({ log: output.add, fire });
     <CodeEditorWorkspace
       ref="workspace"
       class="min-h-0 flex-1"
-      :files="props.files"
+      :files="opened.code"
       :entry="props.entry"
       :language="props.language"
       :sdk-types="props.sdkTypes"
       :sdk-types-unavailable="props.sdkTypesUnavailable"
       :build-errors="feedback?.errors"
       :run-errors="testRun?.errors.value"
+      :event-tabs="isWidget ? eventTabs : undefined"
       @save="saveFiles"
       @edit="preview?.schedule()"
+      @fire-event="fire"
+      @close-event="editingType = null"
     >
       <template v-if="testRun || isWidget" #output>
         <EditorConsole
@@ -217,14 +256,18 @@ defineExpose({ log: output.add, fire });
           ref="preview"
           :entry="props.entry"
           :language="props.language"
-          :snapshot="currentFiles"
+          :snapshot="codeFiles"
           :log="output.add"
           :clear-console="output.clear"
           :widget="props.widget"
           :fire-samples="props.fireSamples"
           :event-subscriptions="props.eventSubscriptions"
           :preview-action="props.previewAction"
+          :event-tabs="eventTabs"
+          :fire-samples-error="props.fireSamplesError"
+          :editing="editingType"
           @reveal="revealInEditor"
+          @edit="editSample"
         />
       </template>
       <template v-else-if="testRun" #aside>

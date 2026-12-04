@@ -20,6 +20,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { EditorFiles, EditorOpenPayload } from '@/composables/useEditorBridge';
 import type { JsonObject, JsonValue } from '@/lib/json';
+import EventFireBar from '../fire/EventFireBar.vue';
+import type { EventTabs } from '../fire/useEventTabs';
 import type { ConsoleEntry } from '../useEditorConsole';
 import type { HostAction } from './host-action';
 import PreviewErrorOverlay from './PreviewErrorOverlay.vue';
@@ -37,9 +39,17 @@ const props = defineProps<{
   fireSamples?: JsonObject;
   eventSubscriptions?: string[];
   previewAction?: HostAction;
+  eventTabs: EventTabs;
+  // Set when the server could not load the test events: nothing can be fired then.
+  fireSamplesError?: string;
+  // The event whose data tab was opened last, marked in the fire bar.
+  editing: string | null;
 }>();
 
-const emit = defineEmits<{ reveal: [where: FileLine] }>();
+const emit = defineEmits<{
+  reveal: [where: FileLine];
+  edit: [type: string];
+}>();
 
 const pane = useTemplateRef<HTMLElement>('pane');
 const frame = useTemplateRef<HTMLIFrameElement>('frame');
@@ -60,7 +70,8 @@ const preview = useWidgetPreview({
   previewAction: props.previewAction,
 });
 
-const { note, srcdoc, error, log: logRows } = preview;
+const { note, srcdoc, error, log: logRows, events } = preview;
+const samplesFailed = computed<boolean>(() => Boolean(props.fireSamplesError));
 
 const { t } = useI18n();
 
@@ -78,6 +89,13 @@ const noteText = computed<string>(() => {
 
 function fire(type: string, data: JsonValue): void {
   preview.fire(type, data);
+}
+
+// Without the server's samples every payload would be empty, so nothing is fired at all.
+function fireSample(type: string): void {
+  if (samplesFailed.value) return;
+
+  preview.fire(type, props.eventTabs.sampleToFire(type));
 }
 
 defineExpose({ schedule: preview.schedule, fire });
@@ -128,6 +146,13 @@ defineExpose({ schedule: preview.schedule, fire });
       </template>
       <PreviewErrorOverlay v-if="error" :error="error" @reveal="(where) => emit('reveal', where)" />
     </div>
+    <EventFireBar
+      :events="events"
+      :failed="samplesFailed"
+      :editing="props.editing"
+      @fire="fireSample"
+      @edit="(type) => emit('edit', type)"
+    />
     <PreviewLog :rows="logRows" />
   </aside>
 </template>
