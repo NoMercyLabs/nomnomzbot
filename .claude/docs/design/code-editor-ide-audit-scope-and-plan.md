@@ -35,6 +35,33 @@ reference panel parses the `.d.ts` with regexes (`sdk-reference.js:1-60`); the S
 retry (`editor.js:225`); no ETag on the SDK types; Monaco's TS version is not pinned to the bundler's; the
 E2E suite proves diagnostics only — nothing guards completion, hover, rename or definition.
 
+## Part D — expectations ledger (owner, 2026-12-04: "not miss stupid things like types for settimeout or any other expectations for a proper editor")
+
+Every row is checked two ways by script: typed in the editor for that context, and present and working at
+run time. A row that only type-checks is a fail. A gap the owner names becomes a row first.
+
+Script context (server, Jint, `lib: esnext` plus the SDK `.d.ts`):
+
+| Global | Expected | State |
+|---|---|---|
+| `setTimeout` `setInterval` `clearTimeout` `clearInterval` `queueMicrotask` | work inside the run's time budget | done 2026-12-04, `1625d49`: 8 `JintScriptTimerTests`; live test run on nomnomz.bot logged microtask, timeout and a cleared interval; live `types.d.ts?context=script` declares all five |
+| `Promise`, `async`/`await` | settle before the run ends | done 2026-12-04 (drained after the main code and between timers) |
+| `console.log/info/warn/error` | lines in the test panel | present |
+| `URL`, `URLSearchParams` | parse and build URLs | probe |
+| `TextEncoder`, `TextDecoder` | UTF-8 bytes | probe |
+| `atob`, `btoa` | base64 | probe |
+| `structuredClone` | deep copy | probe |
+| `crypto.randomUUID`, `crypto.getRandomValues` | ids and random bytes | probe |
+| `performance.now` | elapsed time | probe |
+| `AbortController`, `AbortSignal` | cancel a timer or request | probe |
+| `fetch` | an HTTP call through the script's granted http power | probe (design: maps onto `nnz.api.http`, same grant) |
+| `Intl.NumberFormat`, `Intl.DateTimeFormat`, `toLocaleString` | formatting | probe |
+
+Widget context (browser, `lib: esnext + dom`): all DOM and browser globals are typed by the TS `dom` lib and
+present in the overlay page; probe one per family (timers, fetch, DOM, audio, canvas) in the preview.
+
+Editor features: the 19 rows of Part B (8 present, 11 missing), each with an E2E check (S-IDE-E2E).
+
 ## Decision — the editor moves into the dashboard
 
 Recorded 2026-12-04 by Arc (Stoney's rule: a decision with a clear recommendation is acted on and reported).
