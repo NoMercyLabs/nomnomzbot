@@ -10,6 +10,8 @@
 -->
 <script setup lang="ts">
 // One cell of a BoardGrid: panel = the board panel id it holds, span = columns of 12, rows = rows it covers.
+// fit = the cell is never shorter than its content: its row grows and the board scrolls, so a panel with no list
+// of its own (the music player) is never cut off on a short window (Stoney, 2026-12-04).
 import { computed, inject } from 'vue';
 
 import { boardKey } from './board';
@@ -18,9 +20,11 @@ const props = withDefaults(defineProps<{
   panel: string;
   span?: number;
   rows?: number;
+  fit?: boolean;
 }>(), {
   span: 12,
   rows: 1,
+  fit: false,
 });
 
 const shows = inject(boardKey, () => true);
@@ -37,7 +41,8 @@ const placement = computed(() => ({
     v-show="shows(panel)"
     data-slot="board-cell"
     :data-panel="panel"
-    class="flex min-h-0 min-w-0 flex-1 flex-col *:min-h-0 *:flex-1 in-data-board-wide:col-(--cell-span) in-data-board-wide:row-(--cell-rows)"
+    class="flex min-w-0 flex-1 flex-col *:flex-1 in-data-board-wide:col-(--cell-span) in-data-board-wide:row-(--cell-rows)"
+    :class="fit ? undefined : 'min-h-0 *:min-h-0 in-data-board-wide:contain-size'"
     :style="placement"
   >
     <slot />

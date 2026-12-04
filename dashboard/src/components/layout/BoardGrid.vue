@@ -36,7 +36,9 @@ const props = withDefaults(
   },
 );
 
-const rowTemplate = computed<string>(() => `repeat(${props.rows}, minmax(0, 1fr))`);
+// A content floor: a cell marked fit holds its row open at its content height; every other cell is size-contained,
+// so it adds nothing to the floor and its own list scrolls.
+const rowTemplate = computed<string>(() => `repeat(${props.rows}, minmax(min-content, 1fr))`);
 // Stoney 2026-10-14: "constrained layouts need to be considered for". The sidebar takes its share of the window,
 // so the board measures itself and counts columns from what its panels declare they need (minWidth).
 const root = useTemplateRef('root');
@@ -91,7 +93,7 @@ provide(boardKey, (panel: string) =>
       data-slot="board-grid"
       data-page-body
       :data-board-wide="wide || undefined"
-      class="grid min-h-0 flex-1 auto-rows-[minmax(20rem,auto)] grid-cols-1 gap-4 overflow-y-auto px-6 pt-4 pb-6 data-board-wide:grid-cols-12 data-board-wide:grid-rows-(--board-rows) data-board-wide:overflow-visible"
+      class="grid min-h-0 flex-1 auto-rows-[minmax(20rem,auto)] grid-cols-1 gap-4 overflow-y-auto px-6 pt-4 pb-6 data-board-wide:grid-cols-12 data-board-wide:grid-rows-(--board-rows)"
       :style="{ '--board-rows': rowTemplate }"
     >
       <slot />

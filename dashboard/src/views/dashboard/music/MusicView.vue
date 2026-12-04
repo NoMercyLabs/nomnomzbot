@@ -278,7 +278,7 @@ const span = layout.span;
   </PageHeader>
   <PanelBeside>
     <BoardGrid ref="board" :panels="panels" :board="layout" :rows="2">
-      <BoardCell panel="now" :span="span">
+      <BoardCell panel="now" :span="span" fit>
         <PanelCard
           tier="lead"
           :title="$t('dashboard.music.now.title')"

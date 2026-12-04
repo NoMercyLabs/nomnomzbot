@@ -45,7 +45,7 @@ describe('the board', () => {
     const board = grid.find('[data-slot="board-grid"]');
 
     expect(board.attributes('data-board-wide')).toBe('true');
-    expect(board.attributes('style')).toContain('--board-rows: repeat(3, minmax(0, 1fr))');
+    expect(board.attributes('style')).toContain('--board-rows: repeat(3, minmax(min-content, 1fr))');
     expect(cell.attributes('style')).toContain('--cell-span: span 5');
     expect(cell.attributes('style')).toContain('--cell-rows: span 2');
   });

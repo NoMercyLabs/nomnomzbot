@@ -182,6 +182,10 @@ jobs:
       - name: Code editor browser tests
         run: npx playwright test e2e/code-editor-type-checking.spec.ts e2e/code-editor-syntax-and-problems.spec.ts e2e/code-editor-window.spec.ts e2e/code-editor-test-run.spec.ts e2e/code-editor-preview.spec.ts e2e/code-editor-fire-bar.spec.ts e2e/monaco-volar.spec.ts --project=chromium --reporter=line
 
+      # Board layout in a real browser: jsdom measures no boxes, so a panel cut off by a short window shows only here.
+      - name: Layout browser tests
+        run: npx playwright test e2e/board-fit.spec.ts --project=chromium --reporter=line
+
       # No production build here: the image build runs the same `npm run build-only` in its Node stage, next to
       # this job, so a second build would be the same work twice.
 
