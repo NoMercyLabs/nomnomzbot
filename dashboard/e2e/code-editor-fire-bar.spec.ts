@@ -308,6 +308,22 @@ test.describe('Code editor fire bar', () => {
     await expect(page.locator('[data-fire-empty]')).toBeVisible();
   });
 
+  test('Esc in the event search leaves the search and keeps the editor open', async ({ page }) => {
+    await openWidget(page, { samples: { raid: { viewers: 3 }, _default: {} }, declared: ['raid'] });
+
+    await page.locator('[data-fire-search] input').fill('rai');
+    await page.locator('[data-fire-search] input').press('Escape');
+
+    await expect(page.locator('[data-code-editor-window]')).toHaveCount(1);
+    expect(await page.evaluate(() => window.closes)).toBe(0);
+
+    // The same Esc in the code still closes the editor.
+    await page.locator('[data-editor-host] .view-line').first().click();
+    await page.keyboard.press('Escape');
+
+    await expect(page.locator('[data-code-editor-window]')).toHaveCount(0);
+  });
+
   test('a widget that listens to nothing says how to listen instead of listing events', async ({ page }) => {
     await openWidget(page, { samples: { follow: { user_name: 'a' }, raid: { viewers: 3 } }, declared: [] });
 

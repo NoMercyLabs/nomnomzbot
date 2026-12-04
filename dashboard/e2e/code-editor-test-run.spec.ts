@@ -177,6 +177,26 @@ function tokenColor(page: Page, className: string): Promise<string> {
   }, className);
 }
 
+test.describe('Code editor window test run fields', () => {
+  for (const field of ['[data-test-run-args]', '[data-test-run-variables]']) {
+    test(`Esc in ${field} leaves the field and keeps the editor open`, async ({ page }) => {
+      await openScript(page);
+
+      await page.locator(field).fill('x');
+      await page.locator(field).press('Escape');
+
+      await expect(page.locator('[data-code-editor-window]')).toHaveCount(1);
+      expect(await page.evaluate(() => window.closes)).toBe(0);
+
+      // The same Esc in the code still closes the editor.
+      await page.locator('[data-editor-host] .view-line').first().click();
+      await page.keyboard.press('Escape');
+
+      await expect(page.locator('[data-code-editor-window]')).toHaveCount(0);
+    });
+  }
+});
+
 test.describe('Code editor window console', () => {
   test('every console level is one row with its level, a time and the source line', async ({ page }) => {
     await openScript(page);

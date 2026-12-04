@@ -79,6 +79,9 @@ const props = withDefaults(
 
 const emit = defineEmits<{ close: [] }>();
 
+const FORM_FIELD = 'input, textarea, select, [contenteditable="true"]';
+const CODE_EDITOR = '.monaco-editor';
+
 const { t } = useI18n();
 const workspace = useTemplateRef<InstanceType<typeof CodeEditorWorkspace>>('workspace');
 const root = useTemplateRef<HTMLElement>('root');
@@ -157,9 +160,19 @@ function discard(): void {
 // The phone back button asks to close, the same as Close, so unsaved work is asked about instead of lost.
 useBackLayer(ref(true), requestClose);
 
+// An Esc typed into a form field (a search, a test run input) only leaves that field; the code itself is
+// a textarea too, inside Monaco, and its Esc does ask to close.
+function inFormField(target: EventTarget | null): boolean {
+  return target instanceof Element &&
+    target.closest(FORM_FIELD) !== null &&
+    target.closest(CODE_EDITOR) === null;
+}
+
 // An Esc that a layer above already handled (the confirm, a suggestion list) prevented its default.
 useEventListener(window, 'keydown', (event) => {
   if (event.key !== 'Escape' || event.defaultPrevented || confirming.value) return;
+
+  if (inFormField(event.target)) return;
 
   event.preventDefault();
   requestClose();
