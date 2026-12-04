@@ -1,0 +1,3833 @@
+// nnz.d.ts — generated from the NomNomzBot Event Catalog (dev-platform.md §2). DO NOT EDIT.
+// context: widget
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+/** THE canonical chat fact — published for every chat message the bot ingests on any platform: Twitch (EventSub channel.chat.message) and YouTube (Live Chat poller); Provider names the source. This is the HOT PATH event — handlers must be fast, and Twitch-only consumers (command replies, auto-mod enforcement, pronouns, decoration) gate on Provider. */
+interface NnzChatMessageReceived {
+  /** The unique id of this chat message. */
+  messageId: string;
+  /** The platform this message arrived on — Platform key (the vocabulary shared with Channel.Provider / UserIdentity.Provider). Defaults to Twitch, the dominant source. */
+  provider: string;
+  /** The id of the channel owner on the platform the message came from (a Twitch user id is a number as text). */
+  twitchBroadcasterId: string;
+  /** The id of the viewer who wrote the message on that platform (a Twitch user id is a number as text). */
+  userId: string;
+  /** The name of the viewer as shown in chat. */
+  userDisplayName: string;
+  /** The login name of the viewer, in lowercase. */
+  userLogin: string;
+  /** Raw plain-text content (concatenation of all fragment texts). */
+  message: string;
+  /** Structured fragments from EventSub: text, emote, cheermote, mention. Enables inline emote rendering, colored mentions, animated cheermotes. */
+  fragments: NnzChatMessageFragment[];
+  /** User's chat color as #RRGGBB hex (or null if unset). */
+  colorHex?: string | null;
+  /** Message type from EventSub: "text" | "channel_points_highlighted" | "channel_points_sub_only" | "user_intro" | "power_ups_message_effect" | "power_ups_gigantified_emote" */
+  messageType: string;
+  /** The Message Effect Power-up bought with this message, from EventSub channel_points_animation_id (for example "simmer", "rainbow-eclipse", "cosmic-abyss"). Kept as Twitch sends it; null when none. */
+  animationId?: string | null;
+  /** Parsed badges with their set ID, badge ID, and info field. */
+  badges: NnzChatBadge[];
+  /** True when the viewer is a subscriber of the channel. */
+  isSubscriber: boolean;
+  /** True when the viewer is a VIP of the channel. */
+  isVip: boolean;
+  /** True when Twitch's artist-badge is on the message: the channel named the chatter an artist. */
+  isArtist: boolean;
+  /** True when the viewer is a moderator of the channel. */
+  isModerator: boolean;
+  /** True when the viewer is the channel owner. */
+  isBroadcaster: boolean;
+  /** True when YouTube marks the author's channel as verified (authorDetails.isVerified); false on every other platform. */
+  isYouTubeChannelVerified: boolean;
+  /** Bits cheered in this message, or 0. */
+  bits: number;
+  /** If this is a reply, the parent message ID. */
+  replyParentMessageId?: string | null;
+  /** If this is a reply, the first message ID in its thread. */
+  replyThreadParentMessageId?: string | null;
+  /** The parent reply message text (for display in the UI thread). */
+  replyParentMessageBody?: string | null;
+  /** Display name of the user being replied to. */
+  replyParentUserName?: string | null;
+  /** Login of the user being replied to; Twitch prefixes a reply's text with "@" plus this or the display name. */
+  replyParentUserLogin?: string | null;
+  /** Display name of the user who started the reply thread (Twitch thread_user_name). For a reply to the bot's own answer, this is the viewer the bot answered. */
+  replyThreadUserName?: string | null;
+  /** The Twitch id of the channel the line came from in shared chat. Empty when it came from this channel. */
+  sourceChannelId?: string | null;
+  /** The name of the channel the line came from in shared chat. Empty when it came from this channel. */
+  sourceChannelName?: string | null;
+  /** The badges the chatter wears in the channel they typed in (Twitch source_badges), for display only. Null when the line was typed here. Never a source for a role, identity or community read: Badges is. */
+  sourceBadges?: NnzChatBadge[] | null;
+}
+
+/** Published when a channel's stream goes offline (EventSub stream.offline). */
+interface NnzChannelOffline {
+  /** The platform the channel went offline on: twitch or kick. */
+  provider: string;
+  /** The name of the channel owner as shown in chat. */
+  broadcasterDisplayName: string;
+  /** How long the stream ran, from the moment the channel went live to this offline signal. Neither Twitch nor Kick sends a duration, so it is computed from the channel's recorded go-live time. It is zero when that time is unknown, for example when the stream started while the bot was down and no live check has run yet. */
+  streamDuration: string;
+  /** When the stream that just ended went live: the stream's own identity, the same instant the matching StartedAt carried. Null when the go-live time is unknown. */
+  streamStartedAt?: string | null;
+}
+
+/** Published when a channel's stream goes online (EventSub stream.online). */
+interface NnzChannelOnline {
+  /** The platform the channel went live on: twitch or kick. */
+  provider: string;
+  /** The name of the channel owner as shown in chat. */
+  broadcasterDisplayName: string;
+  /** The title of the stream when it started. */
+  streamTitle: string;
+  /** The name of the game or category when the stream started. */
+  gameName: string;
+  /** When the stream started, in UTC time. */
+  startedAt: string;
+}
+
+/** AvatarUrl/Pronouns/CommunityStanding are additive hub-broadcast-layer enrichment (IHubUserEnricher) — null when the viewer has no internal User row yet, no avatar/pronouns on file, or no recorded standing in this channel. */
+interface NnzFollowAlertDto {
+  userId: string;
+  displayName: string;
+  login: string;
+  followedAt?: string | null;
+  avatarUrl?: string | null;
+  pronouns?: string | null;
+  communityStanding?: string | null;
+  /** Canonical subject name — see the vocabulary note above. */
+  user: string;
+}
+
+interface NnzSubscriptionAlertDto {
+  userId: string;
+  displayName: string;
+  tier: string;
+  /** Canonical subject name — see the vocabulary note above. */
+  user: string;
+}
+
+interface NnzResubAlertDto {
+  userId: string;
+  displayName: string;
+  tier: string;
+  months: number;
+  streak: number;
+  message?: string | null;
+  /** Canonical subject name — see the vocabulary note above. */
+  user: string;
+}
+
+interface NnzGiftSubAlertDto {
+  gifterId?: string | null;
+  gifterDisplayName: string;
+  tier: string;
+  count: number;
+  anonymous: boolean;
+  /** Canonical subject name — the GIFTER, the only identity a gift-sub event carries. */
+  user: string;
+  /** Canonical headline scalar — how many subs were gifted. */
+  amount: number;
+}
+
+interface NnzCheerAlertDto {
+  userId?: string | null;
+  displayName: string;
+  bits: number;
+  message: string;
+  anonymous: boolean;
+  imageUrl?: string | null;
+  /** Canonical subject name — see the vocabulary note above. */
+  user: string;
+  /** Canonical headline scalar — the bits cheered. */
+  amount: number;
+}
+
+interface NnzRaidAlertDto {
+  fromUserId: string;
+  fromDisplayName: string;
+  fromLogin: string;
+  viewerCount: number;
+  /** Canonical subject name — the raiding channel. */
+  user: string;
+  /** Canonical headline scalar — the size of the incoming raid party. */
+  viewers: number;
+}
+
+/** The answer to stream-stats: the stream window plus one named property per requested metric key. A metric that was not requested (or has nothing to show, such as the peak of a stream that never recorded one) is omitted. A new metric adds a property here and a class implementing IStreamMetric; never an endpoint. */
+interface NnzStreamStatsDto {
+  /** The stream these numbers belong to. */
+  stream: NnzStreamStatsWindowDto;
+  /** Who streamed: the channel's display name and profile picture, for headers and watermarks. */
+  channel?: NnzStreamStatsChannelDto | null;
+  /** Seconds from the start of the stream to its end (or to now while live). */
+  duration?: number | null;
+  /** The highest viewer count the stream recorded. */
+  peakViewers?: number | null;
+  /** New followers during the stream. */
+  followers?: number | null;
+  /** Display names of the viewers who followed during the stream, oldest first. */
+  newFollowers?: string[] | null;
+  /** Subscriptions during the stream: new, resubscribed, gifted and the total. */
+  subs?: NnzStreamStatsSubsDto | null;
+  /** Gifters by gift count; anonymous gifts are merged as "Anonymous". */
+  gifters?: NnzStreamStatsNamedCountDto[] | null;
+  /** Viewers who subscribed or resubscribed themselves (gift recipients excluded), in order. */
+  selfSubs?: string[] | null;
+  /** Total bits and the top cheerers (count = bits). */
+  bits?: NnzStreamStatsRankedDto | null;
+  /** Raids that arrived during the stream: who raided and with how many viewers. */
+  raidsIn?: NnzStreamStatsRaidDto[] | null;
+  /** The hype trains that ended during the stream. Absent when there was none. */
+  hypeTrain?: NnzStreamStatsHypeTrainDto | null;
+  /** Redemption total and the top reward titles. */
+  redemptions?: NnzStreamStatsRankedDto | null;
+  /** Song request total and the top requesters; never song titles. */
+  songRequesters?: NnzStreamStatsRankedDto | null;
+  /** Chat message count and the number of different chatters. */
+  chat?: NnzStreamStatsChatDto | null;
+  /** The chatters with the most messages. */
+  topChatters?: NnzStreamStatsNamedCountDto[] | null;
+  /** Commands run in the window and the most-used ones. */
+  commandsRun?: NnzStreamStatsRankedDto | null;
+}
+
+/** TargetDisplayName/TargetAvatarUrl/TargetPronouns/ TargetCommunityStanding are additive hub-broadcast-layer enrichment (IHubUserEnricher) for the moderated viewer — null when unavailable. ModeratorDisplayName comes straight off the originating domain event's own ModeratorDisplayName field (moderator_user_name on Twitch ingests) — no extra lookup. Timestamp is the originating event's OccurredAt. BroadcasterId is the channel the action happened in, so a client that watches several channels marks only that channel's lines; blank on payloads built without a channel (widget test samples). */
+interface NnzModActionDto {
+  action: string;
+  moderatorId: string;
+  targetUserId: string;
+  reason?: string | null;
+  durationSeconds?: number | null;
+  targetDisplayName?: string | null;
+  targetAvatarUrl?: string | null;
+  targetPronouns?: string | null;
+  targetCommunityStanding?: string | null;
+  moderatorDisplayName?: string | null;
+  timestamp: string;
+  broadcasterId: string;
+}
+
+/** Rich chat message DTO sent to dashboard/overlay clients via SignalR. Includes structured fragments for inline emote, mention, and cheermote rendering; field names match the frontend ChatMessagePayload type exactly. Message is the raw plain-text fallback for clients that don't render fragments; Fragments are the structured text/emote/cheermote/mention pieces; UserType is the derived role (broadcaster | moderator | vip | subscriber | viewer); Color is the user's chat color (#RRGGBB); MessageType is text | channel_points_highlighted | channel_points_sub_only | user_intro; AvatarUrl and Pronouns are additive hub-broadcast-layer enrichment (IHubUserEnricher), null when unavailable. */
+interface NnzDashboardChatMessageDto {
+  id: string;
+  channelId: string;
+  userId: string;
+  displayName: string;
+  username: string;
+  message: string;
+  fragments: NnzChatFragmentDto[];
+  userType: string;
+  isSubscriber: boolean;
+  isVip: boolean;
+  isModerator: boolean;
+  isBroadcaster: boolean;
+  isCheer: boolean;
+  isCommand: boolean;
+  badges: NnzChatBadgeDto[];
+  bitsAmount: number;
+  color?: string | null;
+  messageType: string;
+  replyToMessageId?: string | null;
+  replyParentMessageBody?: string | null;
+  replyParentUserName?: string | null;
+  timestamp: string;
+  replyThreadParentMessageId?: string | null;
+  avatarUrl?: string | null;
+  pronouns?: string | null;
+  provider: string;
+  paint?: NnzChatPaintDto | null;
+  isArtist: boolean;
+  overlayLine?: NnzOverlayLineDto | null;
+  hints?: NnzChatHintsDto | null;
+  kind: string;
+  noticeType?: string | null;
+  systemText?: string | null;
+  announcementColor?: string | null;
+  sourceChannelId?: string | null;
+  sourceChannelName?: string | null;
+  subTier?: string | null;
+  cumulativeMonths?: number | null;
+  giftCount?: number | null;
+  raidViewerCount?: number | null;
+  recipientUserId?: string | null;
+  recipientDisplayName?: string | null;
+  heldStatus?: string | null;
+  removed?: string | null;
+  sourceBadges?: NnzChatBadgeDto[] | null;
+  sourceChannelAvatarUrl?: string | null;
+  animationId?: string | null;
+}
+
+interface NnzChatClearedDto {
+  clearedByUserId: string;
+  keepsMessages: boolean;
+}
+
+interface NnzMessageDeletedDto {
+  messageId: string;
+  deletedByUserId: string;
+  targetUserId: string;
+  deletedByDisplayName: string;
+}
+
+interface NnzUserMessagesClearedDto {
+  targetUserId: string;
+  targetUserDisplayName: string;
+  targetUserLogin: string;
+}
+
+/** ChatMessageEnriched: the link preview resolved for a chat message after it was shown. */
+interface NnzChatMessageEnrichedWidgetPayload {
+  messageId: string;
+  linkUrl?: string | null;
+  title?: string | null;
+  description?: string | null;
+  imageUrl?: string | null;
+  provider?: string | null;
+  userDisplayName?: string | null;
+  userLogin?: string | null;
+}
+
+interface NnzHypeTrainBeganAlertDto {
+  hypeTrainId: string;
+  level: number;
+  total: number;
+  progress: number;
+  goal: number;
+  topContributions: NnzHypeTrainContributionDto[];
+  expiresAt: string;
+}
+
+interface NnzHypeTrainProgressAlertDto {
+  hypeTrainId: string;
+  level: number;
+  total: number;
+  progress: number;
+  goal: number;
+  topContributions: NnzHypeTrainContributionDto[];
+  expiresAt: string;
+}
+
+interface NnzHypeTrainEndedAlertDto {
+  hypeTrainId: string;
+  level: number;
+  total: number;
+  topContributions: NnzHypeTrainContributionDto[];
+  endedAt: string;
+}
+
+interface NnzPollBeganAlertDto {
+  pollId: string;
+  title: string;
+  choices: NnzPollChoiceDto[];
+  durationSeconds: number;
+  endsAt: string;
+}
+
+interface NnzPollProgressAlertDto {
+  pollId: string;
+  title: string;
+  choices: NnzPollChoiceDto[];
+  endsAt: string;
+}
+
+interface NnzPollEndedAlertDto {
+  pollId: string;
+  title: string;
+  status: string;
+  choices: NnzPollChoiceDto[];
+  winningChoiceId?: string | null;
+}
+
+interface NnzPredictionBeganAlertDto {
+  predictionId: string;
+  title: string;
+  outcomes: NnzPredictionOutcomeDto[];
+  windowSeconds: number;
+  locksAt: string;
+}
+
+interface NnzPredictionProgressAlertDto {
+  predictionId: string;
+  title: string;
+  outcomes: NnzPredictionOutcomeDto[];
+  locksAt: string;
+}
+
+interface NnzPredictionLockedAlertDto {
+  predictionId: string;
+  title: string;
+  outcomes: NnzPredictionOutcomeDto[];
+}
+
+interface NnzPredictionEndedAlertDto {
+  predictionId: string;
+  title: string;
+  status: string;
+  outcomes: NnzPredictionOutcomeDto[];
+  winningOutcomeId?: string | null;
+}
+
+/** AvatarUrl/Pronouns/CommunityStanding are additive hub-broadcast-layer enrichment (IHubUserEnricher) for the redeeming viewer — null when unavailable. */
+interface NnzRewardRedeemedDto {
+  broadcasterId: string;
+  rewardId: string;
+  rewardTitle: string;
+  redemptionId: string;
+  userId: string;
+  userDisplayName: string;
+  cost: number;
+  userInput?: string | null;
+  timestamp: string;
+  avatarUrl?: string | null;
+  pronouns?: string | null;
+  communityStanding?: string | null;
+  eventId?: string | null;
+}
+
+/** Shared shape for moderator and VIP role grants/revocations (identical fields on all four events). AvatarUrl/Pronouns/CommunityStanding are additive hub-broadcast-layer enrichment (IHubUserEnricher). */
+interface NnzRoleChangedAlertDto {
+  userId: string;
+  userDisplayName: string;
+  userLogin: string;
+  avatarUrl?: string | null;
+  pronouns?: string | null;
+  communityStanding?: string | null;
+}
+
+interface NnzShoutoutSentAlertDto {
+  toUserId: string;
+  toDisplayName: string;
+}
+
+/** AvatarUrl/Pronouns/CommunityStanding are additive hub-broadcast-layer enrichment (IHubUserEnricher), keyed off the shouting-out broadcaster's Twitch id — usually null since that broadcaster is rarely also a recorded viewer of this channel. */
+interface NnzShoutoutReceivedAlertDto {
+  fromBroadcasterId: string;
+  fromBroadcasterDisplayName: string;
+  fromBroadcasterLogin: string;
+  viewerCount: number;
+  avatarUrl?: string | null;
+  pronouns?: string | null;
+  communityStanding?: string | null;
+}
+
+/** sr_queue: the whole song-request queue, in play order. */
+interface NnzSrQueueWidgetPayload {
+  items: NnzSongRequestQueueSnapshotItem[];
+}
+
+/** media_share_command: what the server tells the media-share player to do. Command is one of load | play | pause | stop | seek | volume; the item fields (RequestId … DurationSeconds) are set only for load, PositionSeconds for seek, Volume for volume (0-100). */
+interface NnzMediaShareCommandWidgetPayload {
+  command: string;
+  requestId?: string | null;
+  sourceType?: string | null;
+  mediaRef?: string | null;
+  sourceUrl?: string | null;
+  title?: string | null;
+  durationSeconds?: number | null;
+  positionSeconds?: number | null;
+  volume?: number | null;
+}
+
+/** now_playing: the standing music snapshot. RequestedBy is null when the streamer started the track themselves. */
+interface NnzNowPlayingWidgetPayload {
+  isPlaying: boolean;
+  track?: string | null;
+  artist?: string | null;
+  artUrl?: string | null;
+  provider?: string | null;
+  trackUri?: string | null;
+  durationMs: number;
+  progressMs: number;
+  observedAt: string;
+  requestedBy?: string | null;
+  requestedByColor?: string | null;
+}
+
+/** The wire form of the one now-playing shape (music-playback-determinism.md section 2.1), pushed as the hub event music.nowPlaying. Engine is "spotify" or "youtube"; every other field is filled the same way for both engines. State is the camelCase director state: idle, starting, playing, pausedByOwner or blocked. */
+interface NnzNowPlayingShapeDto {
+  engine: string;
+  itemId?: string | null;
+  title: string;
+  artists: string[];
+  albumArtUrl?: string | null;
+  durationMs: number;
+  progressMs: number;
+  isPlaying: boolean;
+  requestedBy?: string | null;
+  volume: number;
+  muted: boolean;
+  state: string;
+  blockedReason?: string | null;
+}
+
+/** ad_schedule: the channel's ad schedule, sent on every poll while live (times are UTC, null when none). */
+interface NnzAdScheduleWidgetPayload {
+  nextAdAt?: string | null;
+  lastAdAt?: string | null;
+  durationSeconds: number;
+  prerollFreeTimeSeconds: number;
+  snoozeCount: number;
+  snoozeRefreshAt?: string | null;
+  timeUntilNextAdSeconds?: number | null;
+}
+
+/** ad_upcoming: an ad is near; sent once per warn threshold (300, 120, 60, 30 and 10 seconds) for each next-ad slot. */
+interface NnzAdUpcomingWidgetPayload {
+  secondsUntilAd: number;
+  thresholdSeconds: number;
+  durationSeconds: number;
+  nextAdAt: string;
+}
+
+/** youtube.play: the overlay player loads and plays this video now. Start and end, in seconds, are the music section of the video; null means the video plays whole. */
+interface NnzYouTubePlayWidgetPayload {
+  videoId: string;
+  trackUri: string;
+  startSeconds?: number | null;
+  endSeconds?: number | null;
+}
+
+/** youtube.pause / youtube.resume / youtube.stop: the overlay player pauses, resumes or stops (and reports ENDED); no fields. */
+interface NnzYouTubeTransportWidgetPayload {
+}
+
+/** youtube.seek: the overlay player jumps to this position, in milliseconds, in the video it plays. */
+interface NnzYouTubeSeekWidgetPayload {
+  positionMs: number;
+}
+
+/** youtube.volume: the overlay player plays at this volume (0-100) from now on, for this video and the ones after it. With fadeMs above 0 the player ramps to it over that time; a fade to 0 holds the silence until the next video and leaves the level the streamer set. */
+interface NnzYouTubeVolumeWidgetPayload {
+  percent: number;
+  fadeMs: number;
+}
+
+/** track_saved_changed: the current track was liked or unliked. */
+interface NnzTrackSavedWidgetPayload {
+  trackUri: string;
+  track?: string | null;
+  artist?: string | null;
+  isSaved: boolean;
+}
+
+/** tts_speak: one dispatched utterance. User is the requester's display name ("" when unknown). */
+interface NnzTtsSpeakWidgetPayload {
+  text: string;
+  voice: string;
+  user: string;
+  durationMs: number;
+  audioUrl?: string | null;
+}
+
+/** stage_effect: one effect for the stage widget to play. Text is plain text the widget sets through a text node, never markup. Intensity and Color are null when the caller left them out, and the widget then uses its own channel settings. */
+interface NnzStageEffectPayload {
+  preset: string;
+  text?: string | null;
+  durationMs: number;
+  intensity?: number | null;
+  color?: string | null;
+}
+
+/** The wire shape `goal_bar.vue`/`labels.vue`'s nnz.on('goal', ...) handlers expect (widget-quality-audit §1): the authoritative absolute value for one metric, not a delta. */
+interface NnzGoalWidgetEventPayload {
+  metric: string;
+  value: number;
+  target: number;
+}
+
+/** The wire shape of the count widget event: the authoritative absolute total of one metric (followers or subs), sent as a seed after an overlay reload. It is not a goal, so it never moves a goal bar; labels.vue sets its running count to Value. */
+interface NnzCountWidgetEventPayload {
+  metric: string;
+  value: number;
+}
+
+/** The real wire shape a supporter.tip/supporter.membership/supporter.merch/ supporter.charity widget event carries — every field SupporterEventReceived actually publishes, reduced to what an overlay needs (no internal ids). Amounts stay in minor units (cents) so the widget, not this payload, decides how to format them. */
+interface NnzSupporterAlertPayload {
+  kind: string;
+  supporterDisplayName: string;
+  amountMinor?: number | null;
+  currency?: string | null;
+  tier?: string | null;
+  quantity?: number | null;
+  messageText?: string | null;
+  isRecurring: boolean;
+  /** Canonical subject name, matching the widget-facing vocabulary every alert payload exposes (AlertDtos.cs) — so a widget reads data.user for a supporter event exactly as it does for a raid or a follow, instead of having to know this payload spells it supporterDisplayName. */
+  user: string;
+  /** Canonical headline scalar — the supported amount in major units, null when the kind carries none. */
+  amount?: number | null;
+}
+
+/** The wire shape the Alert widget's voice_trigger card reads: word + live count + sticker image. */
+interface NnzVoiceTriggerWidgetEventPayload {
+  word: string;
+  count: number;
+  stickerImageUrl?: string | null;
+}
+
+/** The lobby opened. The drop game adds the target its widget draws. */
+interface NnzGameRoundOpenFrame {
+  kind: 'round_open';
+  lobbySeconds: number;
+  target?: number | null;
+  radius?: number | null;
+  /** The drop game's type, pinned by the server when the round opened: parachute (PixelPlush) or seedlingdrop (Coding Garden). A setting changed mid-round does not change it. */
+  gameType?: string | null;
+}
+
+/** A player bought in. The raffle adds the pot and the entrants so far. */
+interface NnzGameJoinFrame {
+  kind: 'join';
+  player: string;
+  stake: number;
+  pot?: number | null;
+  entrants?: NnzGameRosterEntry[] | null;
+}
+
+/** A drop-game player landed their marker. */
+interface NnzGameDropFrame {
+  kind: 'drop';
+  /** 1 for the first drop of the round, then counting up; one per player. */
+  dropId: number;
+  player: string;
+  landed: number;
+  /** Where the server decided the drop lands, 0 to 100. The overlay path ends exactly here. */
+  landingX: number;
+  distance: number;
+  hit: boolean;
+  /** 0 to 100: 100 on the target center, 0 at the win radius edge or beyond. */
+  score: number;
+  /** The 64-bit flight seed as a decimal string; the overlay draws the same sway from it everywhere. */
+  seed: string;
+  /** Where the item enters at the top, 0 to 100; the flight still ends on LandingX. */
+  spawnX: number;
+  /** The picture the viewer dropped (!drop me, an emote or an emoji) in place of the pack's payload art; null drops the pack's own art. */
+  image?: NnzGameDropImage | null;
+  /** The seeded landing before any bump, 0 to 100; LandingX is where the drop finally rests. */
+  rawLandingX?: number | null;
+  /** True when an earlier drop bumped this one away from its seeded landing. */
+  bumped?: boolean | null;
+  /** How long the fall lasts, in milliseconds; Path times are inside this. */
+  flightMs?: number | null;
+  /** The server-resolved path: spawn, the seeded landing when bumped, and the final rest. Times in ms. */
+  path?: NnzGameDropWaypoint[] | null;
+}
+
+/** The round resolved. Each game adds its own summary next to results: drop the target and radius, raffle the pot and the winner. */
+interface NnzGameResultsFrame {
+  kind: 'results';
+  results: NnzGameResultRow[];
+  target?: number | null;
+  radius?: number | null;
+  pot?: number | null;
+  winner?: string | null;
+  payout?: number | null;
+}
+
+/** The round was cancelled and every stake refunded. cancelled stays on the wire for older widgets. */
+interface NnzGameCancelledFrame {
+  kind: 'cancelled';
+  cancelled: boolean;
+  reason: string;
+}
+
+/** Payload the overlay receives to start playback of a clip on its audio bus. */
+interface NnzPlaySoundPayload {
+  playbackUrl: string;
+  volume: number;
+  handle?: string | null;
+  synced: boolean;
+}
+
+/** Payload the overlay receives to stop in-progress clip playback. */
+interface NnzStopSoundPayload {
+  handle?: string | null;
+  all: boolean;
+}
+
+/** custom.<source>: one reading from a custom data source; every value arrives as text. */
+interface NnzCustomDataWidgetPayload {
+  fields: Record<string, string>;
+}
+
+/** A single fragment of a Twitch chat message. Corresponds to one element in the EventSub channel.chat.message `fragments[]` array. A record so the decoration pipeline can copy a fragment with with { } — a hand-written field-by-field clone silently drops whatever field was added to this type last, which is how native GIFs reached every renderer with no url and rendered as their caption text. */
+interface NnzChatMessageFragment {
+  /** Fragment type: "text" | "emote" | "cheermote" | "mention" | "gif" */
+  type: string;
+  /** The raw text of this fragment. */
+  text: string;
+  /** Twitch emote ID (e.g. "25" for Kappa). */
+  emoteId?: string | null;
+  /** The emote set this emote belongs to. */
+  emoteSetId?: string | null;
+  /** Channel that owns this emote (for channel-specific emotes). */
+  emoteOwnerId?: string | null;
+  /** Available formats for this emote: "static" | "animated". Use "animated" if available, fall back to "static". */
+  emoteFormats: string[];
+  /** The fully-resolved, render-ready emote for this fragment (Type == "emote"), unifying Twitch and third-party (BTTV/FFZ/7TV) emotes behind one shape — provider tag, scale-keyed urls, animated and zero-width flags (chat-decoration spec §4). Null until the decoration pipeline resolves it; the flat Twitch Emote* fields above carry the raw EventSub payload until then. Settable so a decoration adapter can enrich the fragment in place (the orchestrator seeds the pipeline with copies, not the event's own fragments). */
+  emote?: NnzChatEmote | null;
+  /** Cheermote prefix (e.g. "Cheer", "PogChamp"). */
+  cheermotePrefix?: string | null;
+  /** Number of bits in this cheermote fragment. */
+  cheermoteBits?: number | null;
+  /** Cheer tier (1, 2, 3, 4, or 5) — determines animation and color. */
+  cheermoteTier?: number | null;
+  /** The resolved cheermote image (scale-keyed urls + animated flag + tier colour), filled in place by the cheermote decoration step from the cached Helix cheermotes (chat-decoration spec §4). Null until resolved, or on a miss. */
+  cheermoteImage?: NnzCheermoteImage | null;
+  /** Twitch user ID of the mentioned user. */
+  mentionUserId?: string | null;
+  /** Login (lowercase) of the mentioned user. */
+  mentionUserLogin?: string | null;
+  /** Display name of the mentioned user. */
+  mentionUserName?: string | null;
+  /** The mentioned user's chat colour as #RRGGBB, filled in place by the mention decoration step from the per-channel colour memory (chat-decoration spec §3.1). Null until resolved, or when that user has not been seen recently. */
+  mentionColorHex?: string | null;
+  /** The shared url, when this fragment is a standalone link (chat-decoration spec §4). */
+  linkUrl?: string | null;
+  /** The OpenGraph preview for LinkUrl, filled by the (opt-in, gated) link step. Null until resolved, when previews are off, or when the page exposes no OpenGraph tags — the link still renders with its url. */
+  linkPreview?: NnzLinkPreview | null;
+  /** GIPHY-backed GIF id Twitch assigns this fragment (the EventSub payload's gif.id). */
+  gifId?: string | null;
+  /** The GIF's directly-fetchable image url (the EventSub payload's gif.url). */
+  gifUrl?: string | null;
+}
+
+/** One chat badge a user wears, such as moderator or subscriber. */
+interface NnzChatBadge {
+  /** The badge family, for example moderator or subscriber. */
+  setId: string;
+  /** The version inside the family, for example the number of subscribed months. */
+  id: string;
+  /** Extra text for the badge, such as the exact subscribed months. Null when there is none. */
+  info?: string | null;
+  /** Whether this badge is Twitch's artist badge. */
+  isArtist: boolean;
+}
+
+/** The window of one stream: its id, start, end, title and game. */
+interface NnzStreamStatsWindowDto {
+  /** The stream id. */
+  id: string;
+  /** When the stream started. */
+  startedAt: string;
+  /** When the stream ended. Null while it is live. */
+  endedAt?: string | null;
+  /** The stream title. */
+  title?: string | null;
+  /** The game or category name. */
+  game?: string | null;
+}
+
+/** The channel a stream belongs to. */
+interface NnzStreamStatsChannelDto {
+  /** The channel display name. */
+  name: string;
+  /** The channel profile picture URL. Null when the platform gave none. */
+  avatarUrl?: string | null;
+}
+
+/** Subscription counts of a stream. */
+interface NnzStreamStatsSubsDto {
+  /** First-time subscriptions. */
+  new: number;
+  /** Resubscriptions. */
+  resub: number;
+  /** Gifted subscriptions. */
+  gift: number;
+  /** All subscriptions together. */
+  total: number;
+}
+
+/** A name with a count. */
+interface NnzStreamStatsNamedCountDto {
+  /** The viewer or reward name. */
+  name: string;
+  /** How many times it counted. */
+  count: number;
+}
+
+/** A total and its top entries, ranked by count then name. */
+interface NnzStreamStatsRankedDto {
+  /** The total across all entries. */
+  total: number;
+  /** The top entries, highest first. */
+  top: NnzStreamStatsNamedCountDto[];
+}
+
+/** One raid that arrived. */
+interface NnzStreamStatsRaidDto {
+  /** The raiding channel. */
+  name: string;
+  /** How many viewers came with the raid. */
+  viewers: number;
+}
+
+/** The hype trains that ended during a stream. */
+interface NnzStreamStatsHypeTrainDto {
+  /** The highest level any hype train reached. */
+  level: number;
+  /** How many hype trains ended during the stream. */
+  trains: number;
+}
+
+/** Chat activity of a stream. */
+interface NnzStreamStatsChatDto {
+  /** The number of chat messages. */
+  messages: number;
+  /** The number of different chatters. */
+  uniqueChatters: number;
+}
+
+/** A single fragment of a chat message: text | emote | cheermote | mention | link | gif. */
+interface NnzChatFragmentDto {
+  type: string;
+  text: string;
+  emote?: NnzChatEmoteDto | null;
+  cheermote?: NnzChatCheermoteDto | null;
+  mention?: NnzChatMentionDto | null;
+  linkUrl?: string | null;
+  linkPreview?: NnzChatLinkPreviewDto | null;
+  gif?: NnzChatGifDto | null;
+}
+
+/** A chat badge (subscriber, moderator, etc.) resolved to its scale-keyed image urls ("1"/"2"/"4") from the cached Helix badge sets (chat-decoration spec §3.3). Urls is empty when the badge set is not yet warmed in cache. */
+interface NnzChatBadgeDto {
+  setId: string;
+  id: string;
+  info?: string | null;
+  urls: Record<string, string>;
+}
+
+/** A 7TV paint, already flattened to the CSS a widget applies directly — the wire mirror of ChatPaint (chat-decoration spec, 7TV paint theming). */
+interface NnzChatPaintDto {
+  id: string;
+  name: string;
+  backgroundImage?: string | null;
+  color?: string | null;
+  textShadow?: string | null;
+  isImageOnly: boolean;
+}
+
+/** What a chat widget needs to draw a bot overlay line beyond its text: the viewer who asked for it (drawn as "requested by ...", like the song request card; the line is never shown under the viewer's name) and the look the channel chose. A null look value means the widget's default for that part. */
+interface NnzOverlayLineDto {
+  /** The display name of the viewer who triggered the reply; null when nobody did. */
+  requestedBy?: string | null;
+  /** A design token name (primary | success | warning | destructive); null = the widget accent. */
+  highlight?: string | null;
+  /** normal | large. */
+  size: string;
+  /** How long the line stays before it fades; null = the widget's own show time. */
+  durationSeconds?: number | null;
+}
+
+/** The facts behind a chat line's hints. The client decides what each one looks like and whether it shows, so a threshold such as "account younger than N days" is never baked in here. AccountCreatedAt is an ISO 8601 UTC time, null when the platform account date is unknown. */
+interface NnzChatHintsDto {
+  firstEver: boolean;
+  firstOfDay: boolean;
+  firstOfStream: boolean;
+  accountCreatedAt?: string | null;
+}
+
+interface NnzHypeTrainContributionDto {
+  userId: string;
+  userLogin: string;
+  userDisplayName: string;
+  type: string;
+  total: number;
+}
+
+interface NnzPollChoiceDto {
+  id: string;
+  title: string;
+  votes: number;
+  channelPointsVotes: number;
+}
+
+interface NnzPredictionOutcomeDto {
+  id: string;
+  title: string;
+  channelPoints: number;
+  users: number;
+  color: string;
+}
+
+/** One upcoming request in the snapshot — exactly the fields the sr_queue overlay renders. */
+interface NnzSongRequestQueueSnapshotItem {
+  /** The song title. */
+  title: string;
+  /** The display name of the viewer who requested the song. */
+  requestedBy: string;
+  /** The song length in seconds. */
+  durationSec: number;
+  /** The number viewers see for this entry: the same one !queue prints and !wrongsong N reads back (1 plays next). */
+  number: number;
+  /** The short handle a viewer says to name this request, for example K7QM. Empty only for a snapshot made before codes existed. */
+  code: string;
+}
+
+/** One raffle entrant. */
+interface NnzGameRosterEntry {
+  player: string;
+  stake: number;
+}
+
+/** A dropped picture: a server-built https link, and whether it is drawn as a circle (an avatar). */
+interface NnzGameDropImage {
+  src: string;
+  round: boolean;
+}
+
+/** One point of a drop's path: milliseconds after it entered, and the track position 0 to 100. */
+interface NnzGameDropWaypoint {
+  t: number;
+  x: number;
+}
+
+/** One player's outcome in a GameResultsFrame. Each game fills the fields it has: drop sends landed, distance (both null when the player never dropped) and won, with no stake; raffle sends won. */
+interface NnzGameResultRow {
+  player: string;
+  stake?: number | null;
+  landed?: number | null;
+  distance?: number | null;
+  /** The drop game's 0 to 100 score; null when the player never dropped. */
+  score?: number | null;
+  won?: boolean | null;
+  payout: number;
+}
+
+/** The single emote shape for EVERY provider (Twitch emotes use it too). The decorator fills Urls/Animated/ZeroWidth so the client renders any emote identically (chat-decoration spec §4). Urls is keyed by scale "1".."4"; ZeroWidth (a 7TV overlay) lets the renderer stack this emote over the preceding one and is false for the rest. SetId/OwnerId/Formats are populated for Twitch only. */
+interface NnzChatEmote {
+  /** The service the emote comes from, such as Twitch or 7TV. */
+  provider: 'Twitch' | 'Bttv' | 'Ffz' | 'SevenTv';
+  /** The emote id at that service. */
+  id: string;
+  /** The text a viewer types to use the emote. */
+  code: string;
+  /** Image links keyed by scale, from "1" (small) to "4" (large). */
+  urls: Record<string, string>;
+  /** True when the emote image is animated. */
+  animated: boolean;
+  /** True when the emote draws on top of the emote before it (a 7TV overlay). */
+  zeroWidth: boolean;
+  /** The Twitch emote set id. Set for Twitch emotes only. */
+  setId?: string | null;
+  /** The user id of the channel that owns the emote. Set for Twitch emotes only. */
+  ownerId?: string | null;
+  /** The image formats Twitch offers, such as static or animated. Set for Twitch emotes only. */
+  formats?: string[] | null;
+  /** Twitch: the Helix emote_type (such as subscriptions, follower, bitstier, globals). Third party: "channel" or "global", the set the emote came from. Null when the cache does not know it. */
+  type?: string | null;
+  /** The subscription tier 1, 2 or 3 of a Twitch subscription emote. Null for every other emote. */
+  tier?: number | null;
+  /** The owning channel (Twitch) or the uploader (7TV, BTTV, FFZ). Null when the cache does not know it. */
+  owner?: NnzChatEmoteOwner | null;
+  /** The artist when the provider names one apart from the owner (FFZ). Null otherwise. */
+  artist?: NnzChatEmoteOwner | null;
+  /** Whose emote this is for the operator who asked for the catalogue. Set by the catalogue per request; null on a cached emote and on the live feed. */
+  origin?: ('Own' | 'Channel' | 'Other' | 'Global') | null;
+  /** The channel the picker groups this emote under: the owning channel of a Twitch emote, or the viewed channel for a 7TV, BTTV or FFZ channel set. Null for a global emote. Set by the catalogue per request. */
+  ownerChannel?: NnzChatEmoteOwner | null;
+  /** Still-image links with the same scales as Urls, for a viewer who asks for reduced motion. An emote that is not animated carries the same links as Urls. Null only on an entry cached before this field existed. */
+  staticUrls?: Record<string, string> | null;
+}
+
+/** A cheermote fragment resolved to its render-ready image (chat-decoration spec §4): the scale-keyed CDN urls for the tier the cheer qualified for, whether that image is animated, and the tier's colour. Null on the fragment until the cheermote step resolves it from the cached Helix cheermotes; a miss leaves it null (the client falls back to text). */
+interface NnzCheermoteImage {
+  /** Image links keyed by scale, from "1" (small) to "4" (large). */
+  urls: Record<string, string>;
+  /** True when the cheermote image is animated. */
+  animated: boolean;
+  /** The colour of the tier the cheer reached, as a hex colour such as #979797. */
+  colorHex: string;
+}
+
+/** An OpenGraph link preview for a url shared in chat (chat-decoration spec §4): the host plus the page's og:title, og:description and og:image when present. Null on the fragment until the (opt-in, gated) link step resolves it; any missing tag is simply null — the link still renders with its url. */
+interface NnzLinkPreview {
+  /** The site the link points to, for example example.com. */
+  host: string;
+  /** The page title (og:title). Null when the page has none. */
+  title?: string | null;
+  /** The page description (og:description). Null when the page has none. */
+  description?: string | null;
+  /** The preview image link (og:image). Null when the page has none. */
+  imageUrl?: string | null;
+}
+
+/** Emote fragment data — the unified, render-ready shape covering Twitch and third-party (BTTV/FFZ/7TV) emotes (chat-decoration spec §4). Urls is scale-keyed ("1"/"2"/"3"); Provider is the source network. StaticUrls holds the still image per scale for reduced motion; a non-animated emote repeats Urls. */
+interface NnzChatEmoteDto {
+  id: string;
+  setId?: string | null;
+  format: string;
+  provider: string;
+  urls: Record<string, string>;
+  animated: boolean;
+  zeroWidth: boolean;
+  code: string;
+  type?: string | null;
+  tier?: number | null;
+  owner?: NnzChatEmoteOwnerDto | null;
+  artist?: NnzChatEmoteOwnerDto | null;
+  staticUrls?: Record<string, string> | null;
+}
+
+/** Cheermote fragment data — the raw prefix/bits/tier plus the resolved tier image (chat-decoration spec §3.4): scale-keyed Urls, whether animated, and the tier ColorHex. The image fields are null/empty until the channel's cheermotes are warmed in cache. */
+interface NnzChatCheermoteDto {
+  prefix: string;
+  bits: number;
+  tier: number;
+  urls?: Record<string, string> | null;
+  animated: boolean;
+  colorHex?: string | null;
+}
+
+/** Mention fragment data (@user) plus the mentioned user's last-seen chat colour as #RRGGBB (chat-decoration spec §3.1), or null when that user has not been seen recently. */
+interface NnzChatMentionDto {
+  userId: string;
+  username: string;
+  displayName: string;
+  color?: string | null;
+}
+
+/** OpenGraph link-preview data (chat-decoration spec §3.5); fields are null when the page exposes no tags. */
+interface NnzChatLinkPreviewDto {
+  host: string;
+  title?: string | null;
+  description?: string | null;
+  imageUrl?: string | null;
+}
+
+/** Twitch's native chat GIF fragment data (GIPHY-backed, Tier 2+ subscriber feature): the wire payload already carries a directly-fetchable url, so — unlike emotes/cheermotes/badges — there is no separate resolve step. */
+interface NnzChatGifDto {
+  gifId: string;
+  url: string;
+}
+
+/** Who owns an emote. For a Twitch emote this is the owning channel (platform user id, login, display name). For a 7TV, BTTV or FFZ emote it is the uploader as that provider returns it. A field the provider or cache does not have is null. */
+interface NnzChatEmoteOwner {
+  /** The owner id at the emote's service. */
+  id?: string | null;
+  /** The owner login name (lowercase), when known. */
+  login?: string | null;
+  /** The owner display name, when known. */
+  displayName?: string | null;
+  /** A public profile link for the owner, when the provider has one. */
+  profileUrl?: string | null;
+  /** The owner profile image link, when the platform has one (Twitch owners). */
+  avatarUrl?: string | null;
+}
+
+/** Who owns an emote: the channel for a Twitch emote, the uploader for a 7TV, BTTV or FFZ emote. A field the provider or cache does not have is null. */
+interface NnzChatEmoteOwnerDto {
+  id?: string | null;
+  login?: string | null;
+  displayName?: string | null;
+  profileUrl?: string | null;
+}
+
+/** The window of one stream: its id, start, end, title and game. */
+interface NnzStreamWindow {
+  /** The stream id. */
+  id: string;
+  /** When the stream started. */
+  startedAt: string;
+  /** When the stream ended. Null while it is live. */
+  endedAt: string | null;
+  /** The stream title. */
+  title: string | null;
+  /** The game or category name. */
+  game: string | null;
+}
+
+/** A total and its top entries, ranked by count then name. */
+interface NnzStreamRanked {
+  /** The total across all entries. */
+  total: number;
+  /** The top entries, highest first. */
+  top: NnzStreamNamedCount[];
+}
+
+/** A name with a count. */
+interface NnzStreamNamedCount {
+  /** The viewer or reward name. */
+  name: string;
+  /** How many times it counted. */
+  count: number;
+}
+
+/** The channel a stream belongs to. */
+interface NnzStreamChannel {
+  /** The channel display name. */
+  name: string;
+  /** The channel profile picture URL. Null when the platform gave none. */
+  avatarUrl: string | null;
+}
+
+/** Chat activity of a stream. */
+interface NnzStreamChat {
+  /** The number of chat messages. */
+  messages: number;
+  /** The number of different chatters. */
+  uniqueChatters: number;
+}
+
+/** The hype trains that ended during a stream. */
+interface NnzStreamHypeTrain {
+  /** The highest level any hype train reached. */
+  level: number;
+  /** How many hype trains ended during the stream. */
+  trains: number;
+}
+
+/** One raid that arrived. */
+interface NnzStreamRaid {
+  /** The raiding channel. */
+  name: string;
+  /** How many viewers came with the raid. */
+  viewers: number;
+}
+
+/** Subscription counts of a stream. */
+interface NnzStreamSubs {
+  /** First-time subscriptions. */
+  new: number;
+  /** Resubscriptions. */
+  resub: number;
+  /** Gifted subscriptions. */
+  gift: number;
+  /** All subscriptions together. */
+  total: number;
+}
+
+/** Each stream metric key and the value it returns. */
+interface NnzStreamMetricMap {
+  /** Total bits and the top cheerers (count = bits). */
+  bits: NnzStreamRanked;
+  /** Who streamed: the channel's display name and profile picture, for headers and watermarks. */
+  channel: NnzStreamChannel;
+  /** Chat message count and the number of different chatters. */
+  chat: NnzStreamChat;
+  /** Commands run in the window and the most-used ones. */
+  commandsRun: NnzStreamRanked;
+  /** Seconds from the start of the stream to its end (or to now while live). */
+  duration: number;
+  /** New followers during the stream. */
+  followers: number;
+  /** Gifters by gift count; anonymous gifts are merged as "Anonymous". */
+  gifters: NnzStreamNamedCount[];
+  /** The hype trains that ended during the stream. Absent when there was none. */
+  hypeTrain: NnzStreamHypeTrain;
+  /** Display names of the viewers who followed during the stream, oldest first. */
+  newFollowers: string[];
+  /** The highest viewer count the stream recorded. */
+  peakViewers?: number;
+  /** Raids that arrived during the stream: who raided and with how many viewers. */
+  raidsIn: NnzStreamRaid[];
+  /** Redemption total and the top reward titles. */
+  redemptions: NnzStreamRanked;
+  /** Viewers who subscribed or resubscribed themselves (gift recipients excluded), in order. */
+  selfSubs: string[];
+  /** Song request total and the top requesters; never song titles. */
+  songRequesters: NnzStreamRanked;
+  /** Subscriptions during the stream: new, resubscribed, gifted and the total. */
+  subs: NnzStreamSubs;
+  /** The chatters with the most messages. */
+  topChatters: NnzStreamNamedCount[];
+}
+
+type NnzStreamMetricKey = keyof NnzStreamMetricMap;
+
+/** The answer of streamStats: the stream window plus the requested metrics. An optional metric (?) is absent when it has nothing to show. */
+type NnzStreamStats<K extends NnzStreamMetricKey> = Pick<NnzStreamMetricMap, K> & { stream: NnzStreamWindow };
+
+/** What to read: the stream (the latest when left out) and the metric keys. */
+interface NnzStreamStatsOptions<K extends NnzStreamMetricKey> {
+  /** The stream id. Leave out for the latest stream, live or ended. */
+  stream?: string;
+  /** The metric keys to read. */
+  metrics: readonly K[];
+}
+
+
+/** Every template helper name, as written in a template: {name} or {name:argument}. */
+type TemplateHelperName =
+  | 'activity.busiestDay'
+  | 'activity.busiestHour'
+  | 'activity.chatters.active'
+  | 'activity.chatters.lurkers'
+  | 'activity.chatters.now'
+  | 'activity.chatters.unique'
+  | 'activity.commands.stream'
+  | 'activity.last.chatter'
+  | 'activity.last.message.ago'
+  | 'activity.messages.hour'
+  | 'activity.messages.stream'
+  | 'activity.messages.today'
+  | 'activity.mpm'
+  | 'activity.random.recent'
+  | 'activity.top.hour'
+  | 'activity.top.list'
+  | 'activity.top.stream'
+  | 'activity.top.today'
+  | 'activity.top.today.count'
+  | 'ad.automatic'
+  | 'ad.duration'
+  | 'ad.isScheduled'
+  | 'ad.last.ago'
+  | 'ad.last.at'
+  | 'ad.next.at'
+  | 'ad.next.duration'
+  | 'ad.next.in'
+  | 'ad.next.in.long'
+  | 'ad.next.seconds'
+  | 'ad.prerollFree'
+  | 'ad.seconds'
+  | 'ad.snoozes.left'
+  | 'ad.snoozes.refreshIn'
+  | 'ad.when'
+  | 'also_said'
+  | 'anonymous'
+  | 'args'
+  | 'args.<a>-<b>'
+  | 'args.<n>'
+  | 'args.<n>+'
+  | 'args.<n>.clean'
+  | 'args.<n>.isMention'
+  | 'args.<n>.isNumber'
+  | 'args.<n>.length'
+  | 'args.<n>.number'
+  | 'args.<n>.upper'
+  | 'args.<n>.urlEncoded'
+  | 'args.<n>.user.accountAge'
+  | 'args.<n>.user.accountAge.days'
+  | 'args.<n>.user.activity.level'
+  | 'args.<n>.user.avatar'
+  | 'args.<n>.user.bio'
+  | 'args.<n>.user.color'
+  | 'args.<n>.user.createdAt'
+  | 'args.<n>.user.data.<key>'
+  | 'args.<n>.user.display'
+  | 'args.<n>.user.followAge'
+  | 'args.<n>.user.followAge.days'
+  | 'args.<n>.user.followedAt'
+  | 'args.<n>.user.game'
+  | 'args.<n>.user.isFollower'
+  | 'args.<n>.user.isLive'
+  | 'args.<n>.user.isSub'
+  | 'args.<n>.user.login'
+  | 'args.<n>.user.mention'
+  | 'args.<n>.user.platform'
+  | 'args.<n>.user.platform.name'
+  | 'args.<n>.user.points'
+  | 'args.<n>.user.points.name'
+  | 'args.<n>.user.points.nextRank.gap'
+  | 'args.<n>.user.points.nextRank.name'
+  | 'args.<n>.user.points.rank'
+  | 'args.<n>.user.points.rank.ordinal'
+  | 'args.<n>.user.points.raw'
+  | 'args.<n>.user.quotes.count'
+  | 'args.<n>.user.shoutoutLink'
+  | 'args.<n>.user.stats.bits'
+  | 'args.<n>.user.stats.firstSeen.relative'
+  | 'args.<n>.user.stats.lastSeen'
+  | 'args.<n>.user.stats.lastSeen.relative'
+  | 'args.<n>.user.stats.streak'
+  | 'args.<n>.user.stats.streak.best'
+  | 'args.<n>.user.stats.watchTime.hours'
+  | 'args.<n>.user.stats.watchTime.long'
+  | 'args.<n>.user.subTier'
+  | 'args.<n>.user.subTier.name'
+  | 'args.<n>.user.title'
+  | 'args.<n>.user.viewers'
+  | 'args.<n>:<default>'
+  | 'args.all.quoted'
+  | 'args.all.urlEncoded'
+  | 'args.count'
+  | 'args.duration'
+  | 'args.first'
+  | 'args.isEmpty'
+  | 'args.last'
+  | 'args.mentions'
+  | 'args.mentions.count'
+  | 'args.numbers'
+  | 'args.rest'
+  | 'bits'
+  | 'bot.channel.loadedAgo'
+  | 'bot.commands.count'
+  | 'bot.commands.list'
+  | 'bot.commands.list.builtin'
+  | 'bot.commands.list.custom'
+  | 'bot.commands.list.forUser'
+  | 'bot.dashboard'
+  | 'bot.isMod'
+  | 'bot.language'
+  | 'bot.lastRestart.relative'
+  | 'bot.license'
+  | 'bot.mention'
+  | 'bot.name'
+  | 'bot.personality'
+  | 'bot.prefix'
+  | 'bot.sourceCode'
+  | 'bot.startedAt'
+  | 'bot.timers.count'
+  | 'bot.uptime'
+  | 'bot.uptime.long'
+  | 'bot.version'
+  | 'botname'
+  | 'broadcaster'
+  | 'chance'
+  | 'channel'
+  | 'channel.age'
+  | 'channel.avatar'
+  | 'channel.ccls'
+  | 'channel.display'
+  | 'channel.editors.count'
+  | 'channel.followers'
+  | 'channel.followers.compact'
+  | 'channel.game'
+  | 'channel.id'
+  | 'channel.isBranded'
+  | 'channel.language'
+  | 'channel.localTime'
+  | 'channel.login'
+  | 'channel.members'
+  | 'channel.mention'
+  | 'channel.mods.count'
+  | 'channel.name'
+  | 'channel.personality'
+  | 'channel.prefix'
+  | 'channel.raids.inCount'
+  | 'channel.raids.lastIn.at'
+  | 'channel.raids.lastOut'
+  | 'channel.raids.outCount'
+  | 'channel.subs'
+  | 'channel.tags'
+  | 'channel.team'
+  | 'channel.timezone'
+  | 'channel.title'
+  | 'channel.url'
+  | 'channel.vips.count'
+  | 'channel.vod.latest'
+  | 'channel.vod.latest.title'
+  | 'charity.bar'
+  | 'charity.donations.count'
+  | 'charity.donations.latest'
+  | 'charity.link'
+  | 'charity.name'
+  | 'charity.percent'
+  | 'charity.raised'
+  | 'charity.target'
+  | 'chars.newline'
+  | 'chars.nothing'
+  | 'chars.pipe'
+  | 'chars.space'
+  | 'chars.zws'
+  | 'chat.fit'
+  | 'chat.fit.words'
+  | 'chat.isShared'
+  | 'chat.limit'
+  | 'chat.me'
+  | 'chat.mention'
+  | 'chat.mention.off'
+  | 'chat.mention.soft'
+  | 'chat.mention.user'
+  | 'chat.message'
+  | 'chat.message.bits'
+  | 'chat.message.length'
+  | 'chat.message.noCommand'
+  | 'chat.pinned'
+  | 'chat.settings.emoteOnly'
+  | 'chat.settings.followersOnly'
+  | 'chat.settings.slow'
+  | 'chat.settings.subOnly'
+  | 'chat.shared.channels'
+  | 'clip.creator'
+  | 'clip.title'
+  | 'clip.url'
+  | 'coalesce'
+  | 'cost'
+  | 'count'
+  | 'count.<key>'
+  | 'custom.<name>.<field>'
+  | 'date'
+  | 'date:<source>'
+  | 'date:<source>|<+/-amount><unit>'
+  | 'date:<source>|diff:<date>[:<unit>]'
+  | 'date:<source>|end:<unit>'
+  | 'date:<source>|format:<pattern>'
+  | 'date:<source>|lang:<language>'
+  | 'date:<source>|next:<weekday>'
+  | 'date:<source>|ordinal'
+  | 'date:<source>|prev:<weekday>'
+  | 'date:<source>|relative'
+  | 'date:<source>|since[:<unit>]'
+  | 'date:<source>|start:<unit>'
+  | 'date:<source>|tz:<zone>'
+  | 'date:<source>|until[:<unit>]'
+  | 'default'
+  | 'duration'
+  | 'emote'
+  | 'emote.channel.top'
+  | 'emote.channel.top.stream'
+  | 'emote.cheermote'
+  | 'emote.count.7tv'
+  | 'emote.count.bttv'
+  | 'emote.count.channel'
+  | 'emote.count.ffz'
+  | 'emote.image'
+  | 'emote.list.7tv'
+  | 'emote.list.bttv'
+  | 'emote.list.channel'
+  | 'emote.list.ffz'
+  | 'emote.message.count'
+  | 'emote.message.first'
+  | 'emote.provider'
+  | 'emote.random'
+  | 'emote.random.7tv'
+  | 'emote.random.any'
+  | 'emote.random.bits'
+  | 'emote.random.bttv'
+  | 'emote.random.ffz'
+  | 'emote.random.follower'
+  | 'emote.random.global'
+  | 'emote.random.sub'
+  | 'emote.repeat'
+  | 'emote.user.favorite'
+  | 'emote.user.top'
+  | 'emote.user.top.count'
+  | 'emote.wall'
+  | 'engagement.daysSinceLastSeen'
+  | 'engagement.months'
+  | 'engagement.streak'
+  | 'engagement.years'
+  | 'followed_at'
+  | 'fun.8ball'
+  | 'fun.card'
+  | 'fun.coin'
+  | 'fun.coin.emoji'
+  | 'fun.countdown'
+  | 'fun.dice'
+  | 'fun.dice.detail'
+  | 'fun.dice.emoji'
+  | 'fun.flip'
+  | 'fun.lenny'
+  | 'fun.love'
+  | 'fun.meter'
+  | 'fun.percent'
+  | 'fun.random.animal'
+  | 'fun.random.color.name'
+  | 'fun.random.emoji'
+  | 'fun.random.food'
+  | 'fun.rate'
+  | 'fun.roulette'
+  | 'fun.rps'
+  | 'fun.rps.vs'
+  | 'fun.ship'
+  | 'fun.shrug'
+  | 'fun.slots'
+  | 'fun.slots.win'
+  | 'fun.unflip'
+  | 'game'
+  | 'genderedTerm'
+  | 'gifter'
+  | 'gifter.id'
+  | 'goal.followers.bar'
+  | 'goal.followers.current'
+  | 'goal.followers.description'
+  | 'goal.followers.percent'
+  | 'goal.followers.remaining'
+  | 'goal.followers.target'
+  | 'goal.list'
+  | 'goal.newSubs.current'
+  | 'goal.newSubs.percent'
+  | 'goal.subs.bar'
+  | 'goal.subs.current'
+  | 'goal.subs.percent'
+  | 'goal.subs.remaining'
+  | 'goal.subs.target'
+  | 'hype_train.goal'
+  | 'hype_train.id'
+  | 'hype_train.level'
+  | 'hype_train.total'
+  | 'hypetrain.bar'
+  | 'hypetrain.goal'
+  | 'hypetrain.isActive'
+  | 'hypetrain.isGolden'
+  | 'hypetrain.isShared'
+  | 'hypetrain.level'
+  | 'hypetrain.percent'
+  | 'hypetrain.progress'
+  | 'hypetrain.record.level'
+  | 'hypetrain.remaining'
+  | 'hypetrain.timeLeft'
+  | 'hypetrain.topContributor'
+  | 'hypetrain.total'
+  | 'if'
+  | 'if.<path>'
+  | 'if.<path>.contains'
+  | 'if.<path>.endswith'
+  | 'if.<path>.equals'
+  | 'if.<path>.gt'
+  | 'if.<path>.gte'
+  | 'if.<path>.iequals'
+  | 'if.<path>.lt'
+  | 'if.<path>.lte'
+  | 'if.<path>.matches'
+  | 'if.<path>.startswith'
+  | 'if.all'
+  | 'if.any'
+  | 'if.empty'
+  | 'if.not'
+  | 'include.builtin'
+  | 'include.cmd'
+  | 'include.list'
+  | 'input'
+  | 'link'
+  | 'link.bluesky'
+  | 'link.mastodon'
+  | 'link.threads'
+  | 'link.x'
+  | 'list.contains'
+  | 'list.count'
+  | 'list.first'
+  | 'list.indexOf'
+  | 'list.inline.item'
+  | 'list.inline.join'
+  | 'list.inline.length'
+  | 'list.item'
+  | 'list.join'
+  | 'list.join.and'
+  | 'list.last'
+  | 'list.length'
+  | 'list.pick'
+  | 'list.pick.<name>'
+  | 'list.random.index'
+  | 'list.shuffle'
+  | 'list.sorted'
+  | 'literal'
+  | 'lookup.currency'
+  | 'lookup.currency.date'
+  | 'lookup.currency.rate'
+  | 'lookup.game'
+  | 'lookup.game.top'
+  | 'lookup.time'
+  | 'lookup.translate'
+  | 'lookup.translate.chat'
+  | 'lookup.twitch'
+  | 'lookup.weather'
+  | 'math'
+  | 'math.abs'
+  | 'math.add'
+  | 'math.avg'
+  | 'math.ceil'
+  | 'math.div'
+  | 'math.div.int'
+  | 'math.floor'
+  | 'math.log'
+  | 'math.median'
+  | 'math.mod'
+  | 'math.mul'
+  | 'math.pow'
+  | 'math.sqrt'
+  | 'math.sub'
+  | 'math.sum'
+  | 'message'
+  | 'meter'
+  | 'meter.hearts'
+  | 'meter.plain'
+  | 'meter.stars'
+  | 'moderator'
+  | 'months'
+  | 'music.favorite.artist'
+  | 'music.favorite.count'
+  | 'music.favorite.outcome'
+  | 'music.favorite.track'
+  | 'music.history.count.stream'
+  | 'music.history.last'
+  | 'music.history.list'
+  | 'music.history.topArtist.stream'
+  | 'music.history.topRequester.stream'
+  | 'music.now'
+  | 'music.now.album'
+  | 'music.now.artist'
+  | 'music.now.bar'
+  | 'music.now.cover'
+  | 'music.now.duration'
+  | 'music.now.isPlaying'
+  | 'music.now.link'
+  | 'music.now.percent'
+  | 'music.now.progress'
+  | 'music.now.remaining'
+  | 'music.now.requester'
+  | 'music.now.requester.mention'
+  | 'music.now.status'
+  | 'music.now.title'
+  | 'music.provider'
+  | 'music.queue.cost.total'
+  | 'music.queue.duration'
+  | 'music.queue.isEmpty'
+  | 'music.queue.item'
+  | 'music.queue.length'
+  | 'music.queue.list'
+  | 'music.queue.mine.code'
+  | 'music.queue.mine.count'
+  | 'music.queue.mine.next'
+  | 'music.queue.mine.titles'
+  | 'music.queue.next'
+  | 'music.queue.next.requester'
+  | 'music.queue.position'
+  | 'music.queue.position.ordinal'
+  | 'music.queue.requesters'
+  | 'music.queue.target.count'
+  | 'music.queue.wait'
+  | 'music.queue.wait.at'
+  | 'music.repeat'
+  | 'music.requests.maxDuration'
+  | 'music.requests.maxPerUser'
+  | 'music.requests.open'
+  | 'music.shuffle'
+  | 'music.user.lastRequest'
+  | 'music.user.requests.stream'
+  | 'music.user.requests.total'
+  | 'music.volume'
+  | 'name'
+  | 'num.abs'
+  | 'num.bar'
+  | 'num.between'
+  | 'num.binary'
+  | 'num.bytes'
+  | 'num.clamp'
+  | 'num.compact'
+  | 'num.convert'
+  | 'num.currency'
+  | 'num.currency.compact'
+  | 'num.dec'
+  | 'num.diff'
+  | 'num.digitSum'
+  | 'num.digits'
+  | 'num.duration'
+  | 'num.duration.clock'
+  | 'num.duration.long'
+  | 'num.format'
+  | 'num.fromRoman'
+  | 'num.hex'
+  | 'num.inc'
+  | 'num.isEven'
+  | 'num.max'
+  | 'num.min'
+  | 'num.ordinal'
+  | 'num.ordinal.words'
+  | 'num.parity'
+  | 'num.parse'
+  | 'num.percent'
+  | 'num.percentOf'
+  | 'num.ratio'
+  | 'num.roman'
+  | 'num.round'
+  | 'num.sign'
+  | 'num.truncate'
+  | 'num.words'
+  | 'object'
+  | 'obs.event.<field>'
+  | 'pick'
+  | 'pick.inline'
+  | 'pick.n'
+  | 'pick.shuffle'
+  | 'pick.weighted'
+  | 'platform.chatters.stream'
+  | 'platform.connected'
+  | 'platform.count'
+  | 'platform.event'
+  | 'platform.followers.twitch'
+  | 'platform.isLive'
+  | 'platform.link.kick'
+  | 'platform.link.twitch'
+  | 'platform.link.youtube'
+  | 'platform.link.youtube.live'
+  | 'platform.links'
+  | 'platform.live.count'
+  | 'platform.live.list'
+  | 'platform.messages.stream'
+  | 'platform.title'
+  | 'platform.top'
+  | 'platform.user'
+  | 'platform.user.icon'
+  | 'platform.user.name'
+  | 'platform.viewers.breakdown'
+  | 'platform.viewers.kick'
+  | 'platform.viewers.share'
+  | 'platform.viewers.total'
+  | 'platform.viewers.twitch'
+  | 'platform.viewers.youtube'
+  | 'playlist_id'
+  | 'poll.choices'
+  | 'poll.duration'
+  | 'poll.endsAt'
+  | 'poll.id'
+  | 'poll.isActive'
+  | 'poll.isTie'
+  | 'poll.last.question'
+  | 'poll.last.winner'
+  | 'poll.leading'
+  | 'poll.leading.percent'
+  | 'poll.leading.votes'
+  | 'poll.option'
+  | 'poll.option.percent'
+  | 'poll.option.votes'
+  | 'poll.options'
+  | 'poll.options.numbered'
+  | 'poll.question'
+  | 'poll.results'
+  | 'poll.results.bars'
+  | 'poll.status'
+  | 'poll.timeLeft'
+  | 'poll.title'
+  | 'poll.votes.total'
+  | 'poll.winner'
+  | 'poll.winner.percentage'
+  | 'poll.winner.votes'
+  | 'possessive'
+  | 'prediction.id'
+  | 'prediction.isActive'
+  | 'prediction.last.winner'
+  | 'prediction.leading'
+  | 'prediction.leading.percent'
+  | 'prediction.leading.points'
+  | 'prediction.outcome'
+  | 'prediction.outcome.odds'
+  | 'prediction.outcome.percent'
+  | 'prediction.outcome.points'
+  | 'prediction.outcomes'
+  | 'prediction.outcomes.list'
+  | 'prediction.points.total'
+  | 'prediction.question'
+  | 'prediction.status'
+  | 'prediction.status.now'
+  | 'prediction.timeLeft'
+  | 'prediction.title'
+  | 'prediction.topPredictor'
+  | 'prediction.total_points'
+  | 'prediction.users.total'
+  | 'prediction.window'
+  | 'prediction.winner'
+  | 'prediction.winner.points'
+  | 'prediction.winner.users'
+  | 'presentTense'
+  | 'provider'
+  | 'quote'
+  | 'quote.author'
+  | 'quote.count'
+  | 'quote.date'
+  | 'quote.game'
+  | 'quote.latest'
+  | 'quote.text'
+  | 'random.bool'
+  | 'random.chatter'
+  | 'random.chatter.mention'
+  | 'random.chatter.notMe'
+  | 'random.color'
+  | 'random.decimal'
+  | 'random.letter'
+  | 'random.number'
+  | 'random.number.<min>.<max>[.<step>]'
+  | 'random.number.<n>'
+  | 'random.percent'
+  | 'random.pick.<a.b.c>'
+  | 'random.quote'
+  | 'random.user'
+  | 'raw.message'
+  | 'reason'
+  | 'redemption.id'
+  | 'reward'
+  | 'reward.id'
+  | 'roll.<name>'
+  | 'roll.<name>.<min>.<max>[.<step>]'
+  | 'roll.<name>.complement'
+  | 'schedule.ical'
+  | 'schedule.link'
+  | 'schedule.list'
+  | 'schedule.next.at'
+  | 'schedule.next.date'
+  | 'schedule.next.duration'
+  | 'schedule.next.full'
+  | 'schedule.next.game'
+  | 'schedule.next.in'
+  | 'schedule.next.isRecurring'
+  | 'schedule.next.relative'
+  | 'schedule.next.title'
+  | 'schedule.next.viewerTime'
+  | 'schedule.today'
+  | 'schedule.vacation'
+  | 'schedule.vacation.until'
+  | 'schedule.week'
+  | 'set'
+  | 'status'
+  | 'streak'
+  | 'stream.bits.top'
+  | 'stream.bits.total'
+  | 'stream.chatters.unique'
+  | 'stream.commandsRun'
+  | 'stream.count'
+  | 'stream.count.month'
+  | 'stream.followers.latest'
+  | 'stream.followers.new'
+  | 'stream.followers.newList'
+  | 'stream.game'
+  | 'stream.game.boxart'
+  | 'stream.game.link'
+  | 'stream.game.short'
+  | 'stream.games.history'
+  | 'stream.hours.month'
+  | 'stream.hypetrains'
+  | 'stream.hypetrains.topLevel'
+  | 'stream.id'
+  | 'stream.isLive'
+  | 'stream.last.duration'
+  | 'stream.last.endedAt'
+  | 'stream.last.followers'
+  | 'stream.last.game'
+  | 'stream.last.messages'
+  | 'stream.last.peak'
+  | 'stream.last.relative'
+  | 'stream.last.since'
+  | 'stream.last.subs'
+  | 'stream.last.title'
+  | 'stream.messages'
+  | 'stream.number'
+  | 'stream.raids.in'
+  | 'stream.raids.lastRaider'
+  | 'stream.raids.lastRaiderViewers'
+  | 'stream.redemptions'
+  | 'stream.songRequesters'
+  | 'stream.startedAt'
+  | 'stream.startedAt.local'
+  | 'stream.startedAt.relative'
+  | 'stream.status'
+  | 'stream.subs.gifted'
+  | 'stream.subs.new'
+  | 'stream.subs.resubs'
+  | 'stream.subs.selfSubs'
+  | 'stream.subs.topGifter'
+  | 'stream.subs.total'
+  | 'stream.thumbnail'
+  | 'stream.title'
+  | 'stream.title.short'
+  | 'stream.topChatter'
+  | 'stream.topChatters'
+  | 'stream.topCommand'
+  | 'stream.uptime'
+  | 'stream.uptime.clock'
+  | 'stream.uptime.hours'
+  | 'stream.uptime.long'
+  | 'stream.uptime.minutes'
+  | 'stream.uptime.since'
+  | 'stream.url'
+  | 'stream.viewers'
+  | 'stream.viewers.compact'
+  | 'stream.viewers.peak'
+  | 'streamer'
+  | 'subject'
+  | 'supporter.amount'
+  | 'supporter.currency'
+  | 'supporter.kind'
+  | 'supporter.message'
+  | 'supporter.name'
+  | 'supporter.quantity'
+  | 'supporter.tier'
+  | 'switch'
+  | 'switch.range'
+  | 'target'
+  | 'target.accountAge'
+  | 'target.activity.level'
+  | 'target.avatar'
+  | 'target.avgperday'
+  | 'target.bio'
+  | 'target.botpercent'
+  | 'target.color'
+  | 'target.commands'
+  | 'target.createdAt'
+  | 'target.data.<key>'
+  | 'target.days'
+  | 'target.displayname'
+  | 'target.firstseen'
+  | 'target.followAge'
+  | 'target.game'
+  | 'target.genderedTerm'
+  | 'target.id'
+  | 'target.isFollower'
+  | 'target.isLive'
+  | 'target.isSub'
+  | 'target.known'
+  | 'target.lastmessage'
+  | 'target.lastmessage.full'
+  | 'target.link'
+  | 'target.mention'
+  | 'target.messages'
+  | 'target.name'
+  | 'target.object'
+  | 'target.points'
+  | 'target.points.rank'
+  | 'target.possessive'
+  | 'target.presentTense'
+  | 'target.randommessage'
+  | 'target.redemptions'
+  | 'target.shoutoutLink'
+  | 'target.songrequests'
+  | 'target.stats.bits'
+  | 'target.stats.lastSeen'
+  | 'target.stats.streak'
+  | 'target.subject'
+  | 'target.tense'
+  | 'target.title'
+  | 'target.verb:<sing|plur>'
+  | 'target.viewers'
+  | 'target.watchtime'
+  | 'tense'
+  | 'text.alternating'
+  | 'text.article'
+  | 'text.base64.decode'
+  | 'text.base64.encode'
+  | 'text.bold'
+  | 'text.bubble'
+  | 'text.camel'
+  | 'text.capitalize'
+  | 'text.censor'
+  | 'text.center'
+  | 'text.chars.count'
+  | 'text.chars.shuffle'
+  | 'text.clap'
+  | 'text.count'
+  | 'text.cut'
+  | 'text.cut.words'
+  | 'text.decapitalize'
+  | 'text.digits'
+  | 'text.escape.chat'
+  | 'text.first'
+  | 'text.fullwidth'
+  | 'text.hashtag'
+  | 'text.html.strip'
+  | 'text.initials'
+  | 'text.italic'
+  | 'text.join.and'
+  | 'text.join.or'
+  | 'text.kebab'
+  | 'text.last'
+  | 'text.leet'
+  | 'text.length.fit'
+  | 'text.letters'
+  | 'text.letters.count'
+  | 'text.lines.count'
+  | 'text.lines.first'
+  | 'text.lines.join'
+  | 'text.lines.wrap'
+  | 'text.links.strip'
+  | 'text.lower'
+  | 'text.mask'
+  | 'text.mentions.strip'
+  | 'text.mocking'
+  | 'text.monospace'
+  | 'text.pad.left'
+  | 'text.pad.right'
+  | 'text.paren'
+  | 'text.pascal'
+  | 'text.path.encode'
+  | 'text.plain'
+  | 'text.plural'
+  | 'text.plural.auto'
+  | 'text.plural.count'
+  | 'text.possessive'
+  | 'text.query.encode'
+  | 'text.quote'
+  | 'text.remove'
+  | 'text.repeat'
+  | 'text.replace'
+  | 'text.replace.first'
+  | 'text.replace.icase'
+  | 'text.reverse'
+  | 'text.reverse.words'
+  | 'text.rot13'
+  | 'text.script'
+  | 'text.sentence'
+  | 'text.singular'
+  | 'text.slug'
+  | 'text.smallcaps'
+  | 'text.snake'
+  | 'text.spaced'
+  | 'text.spongecase'
+  | 'text.squared'
+  | 'text.squish'
+  | 'text.strike'
+  | 'text.stutter'
+  | 'text.substring'
+  | 'text.superscript'
+  | 'text.swapcase'
+  | 'text.title'
+  | 'text.trim'
+  | 'text.truncate'
+  | 'text.underline'
+  | 'text.upper'
+  | 'text.upsidedown'
+  | 'text.url.decode'
+  | 'text.url.encode'
+  | 'text.uwu'
+  | 'text.vowels.remove'
+  | 'text.word'
+  | 'text.word.first'
+  | 'text.word.last'
+  | 'text.word.longest'
+  | 'text.word.random'
+  | 'text.words.count'
+  | 'text.words.first'
+  | 'text.words.from'
+  | 'text.words.last'
+  | 'text.words.range'
+  | 'text.words.shuffle'
+  | 'text.words.sort'
+  | 'text.words.unique'
+  | 'text.wrap'
+  | 'text.yell'
+  | 'tier'
+  | 'time'
+  | 'time.utc'
+  | 'title'
+  | 'track_name'
+  | 'transform.<name>:<text>'
+  | 'tts.audioconnected'
+  | 'tts.lexicon'
+  | 'tts.numbers'
+  | 'tts.plain'
+  | 'tts.plain.keepEmotes'
+  | 'user'
+  | 'user.accountAge'
+  | 'user.accountAge.days'
+  | 'user.activity.level'
+  | 'user.avatar'
+  | 'user.bio'
+  | 'user.color'
+  | 'user.createdAt'
+  | 'user.data.<key>'
+  | 'user.display'
+  | 'user.followAge'
+  | 'user.followAge.days'
+  | 'user.followedAt'
+  | 'user.genderedTerm'
+  | 'user.id'
+  | 'user.isFollower'
+  | 'user.isSub'
+  | 'user.lastmessage'
+  | 'user.link'
+  | 'user.login'
+  | 'user.mention'
+  | 'user.messageCount'
+  | 'user.name'
+  | 'user.object'
+  | 'user.platform'
+  | 'user.platform.name'
+  | 'user.points'
+  | 'user.points.name'
+  | 'user.points.nextRank.gap'
+  | 'user.points.nextRank.name'
+  | 'user.points.rank'
+  | 'user.points.rank.ordinal'
+  | 'user.points.raw'
+  | 'user.possessive'
+  | 'user.presentTense'
+  | 'user.pronouns'
+  | 'user.provider'
+  | 'user.quotes.count'
+  | 'user.stats.bits'
+  | 'user.stats.firstSeen.relative'
+  | 'user.stats.lastSeen'
+  | 'user.stats.lastSeen.relative'
+  | 'user.stats.streak'
+  | 'user.stats.streak.best'
+  | 'user.stats.watchTime.hours'
+  | 'user.stats.watchTime.long'
+  | 'user.subTier'
+  | 'user.subTier.name'
+  | 'user.subject'
+  | 'user.tense'
+  | 'user.verb:<sing|plur>'
+  | 'var.<name>'
+  | 'verb:<sing|plur>'
+  | 'viewer.avgperday'
+  | 'viewer.botpercent'
+  | 'viewer.commands'
+  | 'viewer.data.<key>'
+  | 'viewer.days'
+  | 'viewer.firstseen'
+  | 'viewer.messages'
+  | 'viewer.name'
+  | 'viewer.redemptions'
+  | 'viewer.songrequests'
+  | 'viewer.watchtime'
+  | 'viewers'
+  | 'vts.event.<field>'
+  ;
+
+/** Each template helper name and what it gives, in one line. */
+interface NnzTemplateHelperMap {
+  'activity.busiestDay': 'The busiest day of the week in chat over the last 90 days: Friday';
+  'activity.busiestHour': 'The busiest hour of the day in chat over the last 90 days, in the channel time zone: 21:00';
+  'activity.chatters.active': 'Different people who chatted in the last minutes, for example activity.chatters.active:10 (1 to 60): 12';
+  'activity.chatters.lurkers': 'People connected to chat who have not chatted: 18';
+  'activity.chatters.now': 'People connected to chat right now: 51';
+  'activity.chatters.unique': 'Different people who have chatted since the bot joined: 33';
+  'activity.commands.stream': 'Commands run since the bot joined: 88';
+  'activity.last.chatter': 'The last person who chatted, other than the person who triggered this';
+  'activity.last.message.ago': 'How long ago the last chat activity was: 4s';
+  'activity.messages.hour': 'Chat messages in the last hour: 1,080';
+  'activity.messages.stream': 'Chat messages in this stream: 2,430';
+  'activity.messages.today': 'Chat messages today (channel day): 2,610';
+  'activity.mpm': 'Chat messages per minute over the last minute; activity.mpm:5 averages the last 5 minutes (1 to 60): 18';
+  'activity.random.recent': 'A random person who chatted in the last minutes, for example activity.random.recent:5 (1 to 60)';
+  'activity.top.hour': 'The person who chatted most in the last hour';
+  'activity.top.list': 'The top chatters of this stream with their counts, for example activity.top.list:3 (1 to 25): ViewerOne 140, ViewerTwo 96';
+  'activity.top.stream': 'The person who chatted most this stream, with the count: ViewerOne (140)';
+  'activity.top.today': 'The person who chatted most today';
+  'activity.top.today.count': 'How many messages the top chatter of today sent: 140';
+  'ad.automatic': 'For example true';
+  'ad.duration': 'For example 3 minutes';
+  'ad.isScheduled': 'true while an ad break is planned, false when none is';
+  'ad.last.ago': 'How long ago the last ad break ran: 48m';
+  'ad.last.at': 'The clock time of the last ad break in the channel time zone: 14:42';
+  'ad.next.at': 'The clock time of the next ad break in the channel time zone: 15:42';
+  'ad.next.duration': 'How long the next ad break lasts: 1m 30s';
+  'ad.next.in': 'How long until the next ad break, rounded to the minute: 12m';
+  'ad.next.in.long': 'How long until the next ad break in words: 12 minutes';
+  'ad.next.seconds': 'How many seconds until the next ad break: 720';
+  'ad.prerollFree': 'How much pre-roll free time is left: 20m';
+  'ad.seconds': 'For example 300';
+  'ad.snoozes.left': 'How many ad snoozes are left: 2';
+  'ad.snoozes.refreshIn': 'How long until the ad snoozes are refilled: 34m';
+  'ad.when': 'For example 5 minutes';
+  'also_said': 'For example Great stream!';
+  'anonymous': 'For example false';
+  'args': 'For example hello world';
+  'args.<a>-<b>': 'The words from the a-th to the b-th, for example args.2-3';
+  'args.<n>': 'For example hello';
+  'args.<n>+': 'Every word from the n-th one to the end, for example args.2+';
+  'args.<n>.clean': 'The n-th word without a leading @';
+  'args.<n>.isMention': 'True when the n-th word is an @mention';
+  'args.<n>.isNumber': 'True when the n-th word is a number';
+  'args.<n>.length': 'How many characters the n-th word has';
+  'args.<n>.number': 'The n-th word when it is a number, else the default after the colon or nothing';
+  'args.<n>.upper': 'The n-th word in UPPERCASE';
+  'args.<n>.urlEncoded': 'The n-th word made safe for a web address';
+  'args.<n>.user.accountAge': 'How old the account of the viewer typed as the n-th word is, in years and months';
+  'args.<n>.user.accountAge.days': 'How many days old the account of the viewer typed as the n-th word is';
+  'args.<n>.user.activity.level': 'How active the viewer typed as the n-th word is in this channel (new, casual, regular or veteran)';
+  'args.<n>.user.avatar': 'The link to the profile picture of the viewer typed as the n-th word';
+  'args.<n>.user.bio': 'The profile description of the viewer typed as the n-th word';
+  'args.<n>.user.color': 'The chat color of the viewer typed as the n-th word';
+  'args.<n>.user.createdAt': 'The date the account of the viewer typed as the n-th word was created';
+  'args.<n>.user.data.<key>': 'A value stored for the viewer typed as the n-th word, with an optional default after a colon';
+  'args.<n>.user.display': 'The display name of the viewer typed as the n-th word';
+  'args.<n>.user.followAge': 'How long the viewer typed as the n-th word has followed, in words';
+  'args.<n>.user.followAge.days': 'How many days the viewer typed as the n-th word has followed';
+  'args.<n>.user.followedAt': 'The date the viewer typed as the n-th word started following';
+  'args.<n>.user.game': 'The category the channel of the n-th word set';
+  'args.<n>.user.isFollower': 'Whether the viewer typed as the n-th word follows the channel: true or false';
+  'args.<n>.user.isLive': 'Whether the viewer typed as the n-th word is live now: true or false';
+  'args.<n>.user.isSub': 'Whether the viewer typed as the n-th word is a subscriber: true or false';
+  'args.<n>.user.login': 'The login name of the viewer typed as the n-th word';
+  'args.<n>.user.mention': 'The viewer typed as the n-th word, as an @mention';
+  'args.<n>.user.platform': 'The platform of the viewer typed as the n-th word, in lower case';
+  'args.<n>.user.platform.name': 'The platform of the viewer typed as the n-th word, as a name';
+  'args.<n>.user.points': 'The channel points of the viewer typed as the n-th word, with a thousands separator';
+  'args.<n>.user.points.name': 'The name of the channel points currency';
+  'args.<n>.user.points.nextRank.gap': 'How many points the viewer typed as the n-th word needs to pass the next place';
+  'args.<n>.user.points.nextRank.name': 'The viewer one place above the viewer typed as the n-th word';
+  'args.<n>.user.points.rank': 'The place of the viewer typed as the n-th word on the channel points ranking';
+  'args.<n>.user.points.rank.ordinal': 'The ranking place of the viewer typed as the n-th word as an ordinal: 4th';
+  'args.<n>.user.points.raw': 'The channel points of the viewer typed as the n-th word, as a plain number';
+  'args.<n>.user.quotes.count': 'How many quotes the viewer typed as the n-th word has said';
+  'args.<n>.user.shoutoutLink': 'The link to the channel of the viewer typed as the n-th word';
+  'args.<n>.user.stats.bits': 'The bits the viewer typed as the n-th word cheered in this channel';
+  'args.<n>.user.stats.firstSeen.relative': 'How long ago the viewer typed as the n-th word was first seen';
+  'args.<n>.user.stats.lastSeen': 'The date the viewer typed as the n-th word was last seen';
+  'args.<n>.user.stats.lastSeen.relative': 'How long ago the viewer typed as the n-th word was last seen';
+  'args.<n>.user.stats.streak': 'The current attendance streak of the viewer typed as the n-th word';
+  'args.<n>.user.stats.streak.best': 'The best attendance streak of the viewer typed as the n-th word';
+  'args.<n>.user.stats.watchTime.hours': 'The watch time of the viewer typed as the n-th word, in hours';
+  'args.<n>.user.stats.watchTime.long': 'The watch time of the viewer typed as the n-th word, in words';
+  'args.<n>.user.subTier': 'The subscription tier of the viewer typed as the n-th word, as a number';
+  'args.<n>.user.subTier.name': 'The subscription tier of the viewer typed as the n-th word, as a name';
+  'args.<n>.user.title': 'The stream title the channel of the n-th word set';
+  'args.<n>.user.viewers': 'How many viewers the channel of the n-th word has now';
+  'args.<n>:<default>': 'The n-th word, or the default after the colon when the command has fewer words';
+  'args.all.quoted': 'All arguments in double quotes';
+  'args.all.urlEncoded': 'All arguments made safe for a web address';
+  'args.count': 'How many words follow the command';
+  'args.duration': 'The n-th word read as a time (5m, 1h30m, 90) in seconds';
+  'args.first': 'The first word after the command, as written';
+  'args.isEmpty': 'True when the command has no arguments, false when it has some';
+  'args.last': 'The last word after the command';
+  'args.mentions': 'Every @mention in the arguments';
+  'args.mentions.count': 'How many @mentions are in the arguments';
+  'args.numbers': 'Every word that is a number';
+  'args.rest': 'Every word after the first one';
+  'bits': 'For example 100';
+  'bot.channel.loadedAgo': 'How long ago the bot loaded this channel: 2h 20m';
+  'bot.commands.count': 'How many commands are on in this channel: 5';
+  'bot.commands.list': 'Every command that is on in this channel, as typed in chat: !hug !lurk !so !uptime !sr';
+  'bot.commands.list.builtin': 'The built-in commands that are on in this channel: !so !uptime !sr';
+  'bot.commands.list.custom': 'The custom commands of this channel: !hug !lurk';
+  'bot.commands.list.forUser': 'The commands the person who typed the command may run: !hug !lurk !sr';
+  'bot.dashboard': 'The link to the dashboard of this channel. Empty when no public address is set up';
+  'bot.isMod': 'true when the bot can moderate this chat, false when it cannot. Empty when this is not known yet';
+  'bot.language': 'The language code of this channel: en';
+  'bot.lastRestart.relative': 'How long ago the bot started: 3 days ago';
+  'bot.license': 'The licence of the bot source code: PolyForm-Noncommercial-1.0.0';
+  'bot.mention': 'The bot name as a mention: @SampleBot';
+  'bot.name': 'The name of the bot in chat: SampleBot';
+  'bot.personality': 'The personality of the bot in this channel: Informative';
+  'bot.prefix': 'The character that starts a command in this channel: !';
+  'bot.sourceCode': 'The address of the bot source code: https://github.com/NoMercyLabs/nomnomzbot';
+  'bot.startedAt': 'When the bot started, in the channel time zone: 2026-10-23 12:30';
+  'bot.timers.count': 'How many timers of this channel are on: 5';
+  'bot.uptime': 'How long the bot has been running, short: 3d 4h';
+  'bot.uptime.long': 'How long the bot has been running, in words: 3 days, 4 hours';
+  'bot.version': 'The version of the running bot: 1.42.0';
+  'botname': 'For example NomNomzBot';
+  'broadcaster': 'For example Example_Channel';
+  'chance': 'Shows the first text with the given chance in percent, else the second: {chance:10|then|else}';
+  'channel': 'For example example_channel';
+  'channel.age': 'How old the channel account is, in words: 6 years, 2 months';
+  'channel.avatar': 'For example https://static-cdn.jtvnw.net/jtv_user_pictures/example_channel.png';
+  'channel.ccls': 'The content labels of the channel, empty when it has none';
+  'channel.display': 'For example Example_Channel';
+  'channel.editors.count': 'How many editors the channel has';
+  'channel.followers': 'How many followers the channel has';
+  'channel.followers.compact': 'How many followers the channel has, short: 1.2k';
+  'channel.game': 'For example Just Chatting';
+  'channel.id': 'For example 123456789';
+  'channel.isBranded': 'Whether the stream is marked as branded content: true or false';
+  'channel.language': 'The language of the channel';
+  'channel.localTime': 'The time now in the channel time zone';
+  'channel.login': 'For example example_channel';
+  'channel.members': 'How many YouTube members the channel has';
+  'channel.mention': 'The channel name with an @, to mention it in chat';
+  'channel.mods.count': 'How many moderators the channel has';
+  'channel.name': 'For example Example_Channel';
+  'channel.personality': 'The personality the bot uses in this channel';
+  'channel.prefix': 'The command prefix of the channel';
+  'channel.raids.inCount': 'How many times a given channel raided this channel';
+  'channel.raids.lastIn.at': 'The date another channel raided this channel last';
+  'channel.raids.lastOut': 'The channel this channel raided last';
+  'channel.raids.outCount': 'How many times the channel raided a given channel';
+  'channel.subs': 'How many subscribers the channel has';
+  'channel.tags': 'The tags of the channel, as a list';
+  'channel.team': 'The name of the channel team';
+  'channel.timezone': 'The time zone of the channel';
+  'channel.title': 'For example Cozy coding night';
+  'channel.url': 'For example https://www.twitch.tv/example_channel';
+  'channel.vips.count': 'How many VIPs the channel has';
+  'channel.vod.latest': 'The link to the latest past broadcast';
+  'channel.vod.latest.title': 'The title of the latest past broadcast';
+  'charity.bar': 'A bar of how far the campaign is: ████░░░░░░ 42%';
+  'charity.donations.count': 'How many donations the campaign has: 17';
+  'charity.donations.latest': 'The newest donation, with the donor and the amount: ViewerOne (€10.00)';
+  'charity.link': 'The website of the charity: https://www.samplecharity.org';
+  'charity.name': 'The name of the charity of the running campaign: Sample Charity';
+  'charity.percent': 'How far the campaign is towards its target: 42%';
+  'charity.raised': 'The money raised so far, with its currency: €420.00';
+  'charity.target': 'The money target of the campaign, with its currency: €1,000.00';
+  'chars.newline': 'A line break (for Discord and webhooks; chat shows a space)';
+  'chars.nothing': 'Nothing at all, for an empty branch that reads clearly';
+  'chars.pipe': 'The pipe character, which would otherwise split arguments';
+  'chars.space': 'A space';
+  'chars.zws': 'A zero-width space, which stops a mention such as @everyone from working';
+  'chat.fit': 'The text cut to fit one chat line, ending in an ellipsis or in your own end text: short text';
+  'chat.fit.words': 'The text cut to fit one chat line, at the last whole word: short text';
+  'chat.isShared': 'true while the channel is in a shared chat session, false when not';
+  'chat.limit': 'The most characters one chat line may hold on the platform that delivers it: 500';
+  'chat.me': 'The text as an action line on Twitch (/me), plain text elsewhere: /me dances';
+  'chat.mention': 'A name with an @ in front so chat pings it: @ViewerTwo';
+  'chat.mention.off': 'A name without the @, so nobody is pinged: ViewerTwo';
+  'chat.mention.soft': 'A name with an invisible space inside it, so it shows but does not ping: ViewerTwo';
+  'chat.mention.user': 'The viewer who triggered this, with an @ in front: @ViewerOne';
+  'chat.message': 'The chat message that triggered this: hello big world';
+  'chat.message.bits': 'How many bits came with the trigger message: 0';
+  'chat.message.length': 'How many characters the trigger message has: 15';
+  'chat.message.noCommand': 'The trigger message without its command word (the first word, when it starts with the channel\'s command prefix): hello big world';
+  'chat.pinned': 'The text of the pinned chat message, empty when nothing is pinned: Welcome to the stream';
+  'chat.settings.emoteOnly': 'true while emote-only chat is on, false when not';
+  'chat.settings.followersOnly': 'How long a viewer must follow before chatting (on when any follower may chat), or off: 10m';
+  'chat.settings.slow': 'The slow mode wait time, or off: 3s';
+  'chat.settings.subOnly': 'true while subscribers-only chat is on, false when not';
+  'chat.shared.channels': 'The other channels in the shared chat session, separated by commas: OtherStreamer';
+  'clip.creator': 'For example ViewerOne';
+  'clip.title': 'For example Insane clutch';
+  'clip.url': 'For example https://clips.twitch.tv/ExampleClip';
+  'coalesce': 'The first value that is not empty: {coalesce:a|b|c}';
+  'cost': 'For example 500';
+  'count': 'For example 12';
+  'count.<key>': 'For example 12';
+  'custom.<name>.<field>': 'For example Blue';
+  'date': 'For example 2026-10-06';
+  'date:<source>': 'For example 2026-10-06 20:15';
+  'date:<source>|<+/-amount><unit>': 'For example 2026-10-13 20:15';
+  'date:<source>|diff:<date>[:<unit>]': 'For example 411 days';
+  'date:<source>|end:<unit>': 'For example 2026-10-31 23:59';
+  'date:<source>|format:<pattern>': 'For example Tuesday 6 October 2026';
+  'date:<source>|lang:<language>': 'For example dinsdag 6 oktober 2026';
+  'date:<source>|next:<weekday>': 'For example 2026-10-09 20:15';
+  'date:<source>|ordinal': 'For example 6th';
+  'date:<source>|prev:<weekday>': 'For example 2026-10-02 20:15';
+  'date:<source>|relative': 'For example 3 days ago';
+  'date:<source>|since[:<unit>]': 'For example 1 year, 1 month, 16 days';
+  'date:<source>|start:<unit>': 'For example 2026-10-01 00:00';
+  'date:<source>|tz:<zone>': 'For example 2026-10-06 14:15';
+  'date:<source>|until[:<unit>]': 'For example 59 days';
+  'default': 'The value, or the fallback when the value is empty: {default:value|fallback}';
+  'duration': 'For example 10 minutes';
+  'emote': 'An emote by name when the channel has it, else the fallback text (or nothing): catJAM';
+  'emote.channel.top': 'The emote chat used most, over the last 5,000 chat lines: KEKW';
+  'emote.channel.top.stream': 'The emote chat used most this stream, over the last 5,000 chat lines: catJAM';
+  'emote.cheermote': 'The cheermote for an amount of Bits, the biggest tier that fits: Cheer100';
+  'emote.count.7tv': 'How many emotes the channel 7TV set has: 48';
+  'emote.count.bttv': 'How many emotes the channel BTTV set has: 20';
+  'emote.count.channel': 'How many Twitch emotes the channel has: 12';
+  'emote.count.ffz': 'How many emotes the channel FFZ set has: 9';
+  'emote.image': 'The picture link of an emote of the channel: https://cdn.7tv.app/emote/catjam01/2x.webp';
+  'emote.list.7tv': 'Every emote of the channel 7TV set, one space apart: catJAM KEKW';
+  'emote.list.bttv': 'Every emote of the channel BTTV set, one space apart: catJAM';
+  'emote.list.channel': 'Every Twitch emote of the channel, one space apart: sampleHype sampleLove sampleWave';
+  'emote.list.ffz': 'Every emote of the channel FFZ set, one space apart: monkaS';
+  'emote.message.count': 'How many emotes the message holds, repeats counted: 3';
+  'emote.message.first': 'The first emote in the message: KEKW';
+  'emote.provider': 'The network an emote comes from: 7TV, BTTV, FFZ or Twitch';
+  'emote.random': 'A random emote from the channel Twitch emotes: sampleHype';
+  'emote.random.7tv': 'A random emote from the channel 7TV set: catJAM';
+  'emote.random.any': 'A random emote from every network the channel uses: catJAM';
+  'emote.random.bits': 'A random Bits tier emote of the channel: sampleBits';
+  'emote.random.bttv': 'A random emote from the channel BTTV set: catJAM';
+  'emote.random.ffz': 'A random emote from the channel FFZ set: monkaS';
+  'emote.random.follower': 'A random follower emote of the channel: sampleWave';
+  'emote.random.global': 'A random Twitch global emote: Kappa';
+  'emote.random.sub': 'A random subscriber emote of the channel: sampleLove';
+  'emote.repeat': 'An emote repeated a number of times, from 1 to 50: catJAM catJAM catJAM';
+  'emote.user.favorite': 'The newest favorite emote of the channel owner: catJAM';
+  'emote.user.top': 'The emote the viewer used most, over the last 5,000 chat lines: KEKW';
+  'emote.user.top.count': 'How many times the viewer used their top emote: 212';
+  'emote.wall': 'A wall of one emote with rows and columns, rows split by a slash: catJAM catJAM / catJAM catJAM';
+  'engagement.daysSinceLastSeen': 'For example 14';
+  'engagement.months': 'For example 18';
+  'engagement.streak': 'For example 5';
+  'engagement.years': 'For example 1';
+  'followed_at': 'For example 2026-10-06T18:30:00Z';
+  'fun.8ball': 'One answer from your own pick list named 8ball';
+  'fun.card': 'Draws a playing card from a deck of 52';
+  'fun.coin': 'Flips a coin: heads or tails';
+  'fun.coin.emoji': 'Flips a coin and shows it with a coin emoji';
+  'fun.countdown': 'Counts down from your number to 1 (up to 20)';
+  'fun.dice': 'Rolls dice and gives the total: a six-sided die, a die with your own number of sides, or several dice like 2d6';
+  'fun.dice.detail': 'Rolls dice like 2d6 and shows every roll, then the total';
+  'fun.dice.emoji': 'Shows one die face, or as many as you ask for (up to 20)';
+  'fun.flip': 'Flips a table and turns your text upside down';
+  'fun.lenny': 'A lenny face';
+  'fun.love': 'A love score from 0 to 100 percent for two names, the same all day whichever name comes first';
+  'fun.meter': 'A progress bar with its percent, the same as meter';
+  'fun.percent': 'A percentage for something, the same all day for the same viewer and thing';
+  'fun.random.animal': 'A random animal with its emoji';
+  'fun.random.color.name': 'A random color name';
+  'fun.random.emoji': 'A random party emoji from a fixed, safe set';
+  'fun.random.food': 'A random food with its emoji';
+  'fun.rate': 'Rates something from 1 to 10, the same all day for the same thing';
+  'fun.roulette': 'Pulls the trigger: click, or bang one time in six';
+  'fun.rps': 'Picks rock, paper or scissors';
+  'fun.rps.vs': 'Plays rock, paper, scissors against your choice and says who won';
+  'fun.ship': 'Blends two names into a ship name';
+  'fun.shrug': 'A shrug';
+  'fun.slots': 'Spins a slot machine with three reels';
+  'fun.slots.win': 'True when the last slot machine spin in this message matched on all three reels, otherwise false';
+  'fun.unflip': 'Puts the table back';
+  'game': 'For example Just Chatting';
+  'genderedTerm': 'For example person';
+  'gifter': 'For example Example_Supporter';
+  'gifter.id': 'For example 987654321';
+  'goal.followers.bar': 'A bar of how far the follower goal is: ████████░░ 82%';
+  'goal.followers.current': 'The followers counted for the follower goal: 1,234';
+  'goal.followers.description': 'The description the streamer gave the follower goal: Road to 1.5k';
+  'goal.followers.percent': 'How far the follower goal is: 82%';
+  'goal.followers.remaining': 'The followers still needed for the goal: 266';
+  'goal.followers.target': 'The target of the follower goal: 1,500';
+  'goal.list': 'Every active goal with its progress: followers 82%, subs 80%';
+  'goal.newSubs.current': 'The new subscriptions counted for the new-subscription goal: 6';
+  'goal.newSubs.percent': 'How far the new-subscription goal is: 30%';
+  'goal.subs.bar': 'A bar of how far the subscription goal is: ████████░░ 80%';
+  'goal.subs.current': 'The subscriptions counted for the subscription goal: 80';
+  'goal.subs.percent': 'How far the subscription goal is: 80%';
+  'goal.subs.remaining': 'The subscriptions still needed for the goal: 20';
+  'goal.subs.target': 'The target of the subscription goal: 100';
+  'hype_train.goal': 'For example 8000';
+  'hype_train.id': 'For example 1b0AsbInCHZW2SQFQkCzqN07Ib2';
+  'hype_train.level': 'For example 3';
+  'hype_train.total': 'For example 6400';
+  'hypetrain.bar': 'A bar of how far the train is towards the next level: ██████░░░░ 60%';
+  'hypetrain.goal': 'The points needed to finish the current level: 3,000';
+  'hypetrain.isActive': 'Whether a Hype Train runs now, as true or false, for if and switch';
+  'hypetrain.isGolden': 'Whether the running train is a Golden Kappa train, as true or false, for if and switch';
+  'hypetrain.isShared': 'Whether the running train is shared with other channels, as true or false, for if and switch';
+  'hypetrain.level': 'The level of the running Hype Train: 3';
+  'hypetrain.percent': 'How far the train is towards the next level: 60%';
+  'hypetrain.progress': 'The points earned towards the next level: 1,800';
+  'hypetrain.record.level': 'The highest level the channel ever reached: 5';
+  'hypetrain.remaining': 'The points still needed for the next level: 1,200';
+  'hypetrain.timeLeft': 'The time left before the train ends: 4m 10s';
+  'hypetrain.topContributor': 'The name of the biggest contributor to the train: ViewerOne';
+  'hypetrain.total': 'The total points of the running train: 5,400';
+  'if': 'Shows the first text when the value is set (not empty, false, 0 or no), else the second: {if:value|then|else}';
+  'if.<path>': 'Shows the first text when a helper such as stream.live is set, else the second: {if.stream.live:then|else}';
+  'if.<path>.contains': 'Tests that a helper contains a text: {if.args.all.contains:text:then|else}';
+  'if.<path>.endswith': 'Tests that a helper ends with a text: {if.args.all.endswith:text:then|else}';
+  'if.<path>.equals': 'Tests that a helper equals a text, exactly: {if.user.login.equals:text:then|else}';
+  'if.<path>.gt': 'Tests that a helper is a number greater than a number: {if.count.deaths.gt:10:then|else}';
+  'if.<path>.gte': 'Tests that a helper is a number greater than or equal to a number: {if.user.months.gte:6:then|else}';
+  'if.<path>.iequals': 'Tests that a helper equals a text, ignoring upper and lower case: {if.user.login.iequals:text:then|else}';
+  'if.<path>.lt': 'Tests that a helper is a number less than a number: {if.stream.viewers.lt:10:then|else}';
+  'if.<path>.lte': 'Tests that a helper is a number less than or equal to a number: {if.count.wins.lte:3:then|else}';
+  'if.<path>.matches': 'Tests that a helper matches a regular expression: {if.args.2.matches:pattern:then|else}';
+  'if.<path>.startswith': 'Tests that a helper starts with a text: {if.args.1.startswith:text:then|else}';
+  'if.all': 'Shows the first text when both values are set, else the second: {if.all:a|b|then|else}';
+  'if.any': 'Shows the first text when at least one value is set, else the second: {if.any:a|b|then|else}';
+  'if.empty': 'Shows the first text when the value is empty, else the second: {if.empty:value|then|else}';
+  'if.not': 'Shows the first text when the value is not set, else the second: {if.not:value|then|else}';
+  'include.builtin': 'Prints the reply of a built-in command that only reads information any viewer may see, for example uptime: {include.builtin:uptime}';
+  'include.cmd': 'Prints the reply of another command of the channel, filled in for the same viewer: {include.cmd:name}';
+  'include.list': 'Prints one entry of a pick list by its position, counted from 1: {include.list:name|position}';
+  'input': 'For example Hello chat';
+  'link': 'For example https://twitch.tv/example_viewer';
+  'link.bluesky': 'A link that opens Bluesky with the text ready to post: https://bsky.app/intent/compose?text=Live%20now';
+  'link.mastodon': 'A link that opens a Mastodon server (first argument) with the text ready to post: https://mastodon.social/share?text=Live%20now';
+  'link.threads': 'A link that opens Threads with the text ready to post: https://www.threads.net/intent/post?text=Live%20now';
+  'link.x': 'A link that opens X with the text ready to post: https://x.com/intent/post?text=Live%20now';
+  'list.contains': 'Whether a pick list holds an entry: true or false';
+  'list.count': 'How many pick lists the channel has';
+  'list.first': 'The first entry of a pick list';
+  'list.indexOf': 'The position of an entry in a pick list, or 0 when it is not there';
+  'list.inline.item': 'The entry of an inline list a;b;c at a position';
+  'list.inline.join': 'An inline list a;b;c joined with your own separator';
+  'list.inline.length': 'How many entries an inline list a;b;c has';
+  'list.item': 'The entry of a pick list at a position, counting from 1';
+  'list.join': 'All entries of a pick list, joined with a comma or your own separator';
+  'list.join.and': 'All entries of a pick list as a sentence: a, b and c';
+  'list.last': 'The last entry of a pick list';
+  'list.length': 'How many entries a pick list has';
+  'list.pick': 'One random entry of a pick list';
+  'list.pick.<name>': 'One random entry of a pick list';
+  'list.random.index': 'A random position inside a pick list';
+  'list.shuffle': 'All entries of a pick list in a random order';
+  'list.sorted': 'All entries of a pick list in alphabetical order';
+  'literal': 'The text as written, with nothing inside it resolved: {literal:{user}} shows {user}';
+  'lookup.currency': 'An amount in another currency, written {lookup.currency:amount|from|to}. Example: 10 EUR = 11.62 USD';
+  'lookup.currency.date': 'The day of the latest exchange rates, with an optional from|to pair (EUR|USD by default): 2026-10-26';
+  'lookup.currency.rate': 'The exchange rate between two currencies, written {lookup.currency.rate:from|to}. Example: 1.162';
+  'lookup.game': 'The box art link of a Twitch category, written {lookup.game:name.boxart}. Example: https://static-cdn.jtvnw.net/ttv-boxart/27471-285x380.jpg';
+  'lookup.game.top': 'The most watched Twitch category right now: Just Chatting';
+  'lookup.time': 'The local time in a city, written {lookup.time:city} with the optional fields date and offset. Off when the bot runs in saas mode. Example: 23:30';
+  'lookup.translate': 'A translation, written {lookup.translate:language|text} (from English) or {lookup.translate:from|to|text}. Example: goedemorgen';
+  'lookup.translate.chat': 'The text of the command (or the chat message) translated into a language, written {lookup.translate.chat:language}. The text is taken to be in the channel language. Example: good morning';
+  'lookup.twitch': 'A fact about any Twitch user, written {lookup.twitch:login.field}. Fields: game, title, isLive, viewers, display, avatar, createdAt, uptime, lastGame, url. The fields followers and followage:channel work for your own channel only. Example: Minecraft';
+  'lookup.weather': 'The weather in a city, written {lookup.weather:city.field}. Fields: temp, temp.f, feels, condition, emoji, wind, humidity, tomorrow. Without a field it prints the city, the temperature and the condition. Off when the bot runs in saas mode. Example: Amsterdam: 12 °C, light rain';
+  'math': 'Calculates an expression: numbers, + - * / % ^, brackets and sqrt, abs, floor, ceil, pow, log';
+  'math.abs': 'Absolute value of a number';
+  'math.add': 'Adds two numbers';
+  'math.avg': 'Average of the numbers';
+  'math.ceil': 'Rounds a number up to a whole number';
+  'math.div': 'Divides the first number by the second (no answer when the second is 0)';
+  'math.div.int': 'Divides and drops the fraction';
+  'math.floor': 'Rounds a number down to a whole number';
+  'math.log': 'Logarithm of a number, with your own base or the natural base';
+  'math.median': 'Middle value of the numbers';
+  'math.mod': 'Remainder of the first number divided by the second';
+  'math.mul': 'Multiplies two numbers';
+  'math.pow': 'First number to the power of the second';
+  'math.sqrt': 'Square root of a number';
+  'math.sub': 'Subtracts the second number from the first';
+  'math.sum': 'Adds all the numbers';
+  'message': 'For example Great stream!';
+  'meter': 'A progress bar from a percentage, with its number; width and marks are optional';
+  'meter.hearts': 'Five hearts that show a percentage';
+  'meter.plain': 'A progress bar from a percentage, without the number';
+  'meter.stars': 'Stars that show a value out of a maximum';
+  'moderator': 'For example Example_Moderator';
+  'months': 'For example 12';
+  'music.favorite.artist': 'For example The Weeknd';
+  'music.favorite.count': 'For example 12';
+  'music.favorite.outcome': 'For example added';
+  'music.favorite.track': 'For example Blinding Lights';
+  'music.history.count.stream': 'How many songs were requested since the stream went live';
+  'music.history.last': 'The last song that was requested, with its artist';
+  'music.history.list': 'The titles of the last requested songs; the number of songs is the argument';
+  'music.history.topArtist.stream': 'The artist requested most this stream';
+  'music.history.topRequester.stream': 'The viewer with the most requests this stream, with the count: ViewerTwo (4)';
+  'music.now': 'The track that plays now, with its artist: Song A by Artist A';
+  'music.now.album': 'The album of the track that plays now';
+  'music.now.artist': 'The artist of the track that plays now';
+  'music.now.bar': 'A progress bar of the track that plays now, with the clock; add a width to get the bare bar';
+  'music.now.cover': 'The cover image address of the track that plays now';
+  'music.now.duration': 'The length of the track that plays now: 3:30';
+  'music.now.isPlaying': 'Whether music is playing, as true or false, for if and switch';
+  'music.now.link': 'A link that opens the track that plays now';
+  'music.now.percent': 'How far the track that plays now has come, in percent: 40%';
+  'music.now.progress': 'How far the track that plays now has come: 1:23';
+  'music.now.remaining': 'How much of the track that plays now is left: 2:07';
+  'music.now.requester': 'The viewer who requested the track that plays now';
+  'music.now.requester.mention': 'The viewer who requested the track that plays now, as a mention: @ViewerTwo';
+  'music.now.status': 'The state of the player: playing, paused, starting, blocked or idle';
+  'music.now.title': 'The title of the track that plays now';
+  'music.provider': 'The music service the channel uses: Spotify';
+  'music.queue.cost.total': 'The points spent on the songs that wait in the queue';
+  'music.queue.duration': 'The total length of the request queue: 17m 20s';
+  'music.queue.isEmpty': 'Whether the request queue is empty, as true or false, for if and switch';
+  'music.queue.item': 'The song at a place in the queue, with its artist; the place is the argument';
+  'music.queue.length': 'How many songs wait in the request queue';
+  'music.queue.list': 'The first songs of the queue as a numbered list; the number of songs is the argument';
+  'music.queue.mine.code': 'The short code of the next song of the viewer, to name it in !wrongsong';
+  'music.queue.mine.count': 'How many songs of the viewer wait in the queue';
+  'music.queue.mine.next': 'The title of the next song of the viewer in the queue';
+  'music.queue.mine.titles': 'The titles of the songs of the viewer in the queue';
+  'music.queue.next': 'The next song in the request queue, with its artist';
+  'music.queue.next.requester': 'The viewer who requested the next song';
+  'music.queue.position': 'The place of the next song of the viewer who typed the command';
+  'music.queue.position.ordinal': 'The place of the next song of the viewer as an ordinal: 3rd';
+  'music.queue.requesters': 'How many different viewers have a song in the queue';
+  'music.queue.target.count': 'How many songs of the mentioned viewer wait in the queue';
+  'music.queue.wait': 'How long until the next song of the viewer starts: 7m 40s';
+  'music.queue.wait.at': 'At what time the next song of the viewer starts, in the channel time zone: about 15:38';
+  'music.repeat': 'The repeat mode: off, track or context';
+  'music.requests.maxDuration': 'The longest song a viewer may request: 6:00';
+  'music.requests.maxPerUser': 'How many songs one viewer may have in the queue';
+  'music.requests.open': 'Whether song requests are open, as true or false, for if and switch';
+  'music.shuffle': 'Whether shuffle is on or off';
+  'music.user.lastRequest': 'The title of the last song the viewer requested';
+  'music.user.requests.stream': 'How many songs the viewer has requested this stream';
+  'music.user.requests.total': 'How many songs the viewer has requested in this channel, all time';
+  'music.volume': 'The music volume in percent: 60%';
+  'name': 'For example Example_Viewer';
+  'num.abs': 'Absolute value of a number';
+  'num.bar': 'A bar from a value and its maximum';
+  'num.between': 'True when a number is inside a range, ends included';
+  'num.binary': 'A whole number in binary';
+  'num.bytes': 'A size in bytes as KB, MB or GB';
+  'num.clamp': 'Keeps a number between a minimum and a maximum';
+  'num.compact': 'Short form of a big number: 1.2k, 3.4M, 2.1B';
+  'num.convert': 'Converts length, weight, volume or temperature between units';
+  'num.currency': 'An amount of money with a currency code, for example 5 and USD';
+  'num.currency.compact': 'A short money amount with a currency code: $1.5k';
+  'num.dec': 'A number minus one';
+  'num.diff': 'Difference between two numbers, always positive';
+  'num.digitSum': 'Sum of the digits of a whole number';
+  'num.digits': 'How many digits a whole number has';
+  'num.duration': 'Seconds as a short time: 2h 15m';
+  'num.duration.clock': 'Seconds as a clock: 1:23';
+  'num.duration.long': 'Seconds as a time in words: 2 hours, 15 minutes';
+  'num.format': 'Writes a number with group marks in the channel language, with optional decimals';
+  'num.fromRoman': 'A Roman numeral as a number';
+  'num.hex': 'A whole number in hexadecimal';
+  'num.inc': 'A number plus one';
+  'num.isEven': 'True when a whole number is even, false when it is odd';
+  'num.max': 'Largest of the numbers';
+  'num.min': 'Smallest of the numbers';
+  'num.ordinal': 'Ordinal of a whole number: 3rd (3e in a Dutch channel)';
+  'num.ordinal.words': 'Ordinal of a whole number in words: third';
+  'num.parity': 'The word odd or even, in the channel language';
+  'num.parse': 'Reads a short number such as 1.2k or 3M as a plain number';
+  'num.percent': 'Part of a whole as a percentage, with optional decimals';
+  'num.percentOf': 'A percentage of a number';
+  'num.ratio': 'Ratio of two whole numbers in lowest terms';
+  'num.roman': 'A whole number from 1 to 3999 as a Roman numeral';
+  'num.round': 'Rounds a number to a number of decimals (default 0), halves away from zero';
+  'num.sign': 'A number with a plus sign when it is positive';
+  'num.truncate': 'Cuts the decimals off a number';
+  'num.words': 'A whole number in words, in the channel language: forty-two';
+  'object': 'For example them';
+  'obs.event.<field>': 'For example Scene 1';
+  'pick': 'Picks one of the texts at random, never the same twice in a row: {pick:a|b|c}';
+  'pick.inline': 'Picks one item of a list written with semicolons, so an item may hold a pipe: {pick.inline:a;b;c}';
+  'pick.n': 'Picks a number of different texts at random: {pick.n:2|a|b|c}';
+  'pick.shuffle': 'Lists all texts in a random order: {pick.shuffle:a|b|c}';
+  'pick.weighted': 'Picks one text at random, a bigger weight is more likely: {pick.weighted:1=rare|9=common}';
+  'platform.chatters.stream': 'The different chatters on one platform since the stream started, for example youtube: 6';
+  'platform.connected': 'The platforms the streamer connected: Twitch, Kick, YouTube';
+  'platform.count': 'How many platforms the streamer connected: 3';
+  'platform.event': 'The platform the event came from: twitch';
+  'platform.followers.twitch': 'The Twitch follower count: 1,234';
+  'platform.isLive': 'true when the platform is live now, for example youtube: true';
+  'platform.link.kick': 'The link to the Kick channel: https://kick.com/samplechannel';
+  'platform.link.twitch': 'The link to the Twitch channel: https://twitch.tv/samplechannel';
+  'platform.link.youtube': 'The link to the YouTube channel: https://youtube.com/channel/UCsample';
+  'platform.link.youtube.live': 'The link to the YouTube stream that is live now: https://youtube.com/watch?v=sample';
+  'platform.links': 'The links to every connected channel, without https: twitch.tv/samplechannel · kick.com/samplechannel';
+  'platform.live.count': 'How many platforms are live now: 3';
+  'platform.live.list': 'The platforms that are live now: Twitch, Kick, YouTube';
+  'platform.messages.stream': 'The chat messages on one platform since the stream started, for example kick: 120';
+  'platform.title': 'The stream title on one platform, for example youtube: Building a bot';
+  'platform.top': 'The live platform with the most viewers: Twitch';
+  'platform.user': 'The platform of the person who typed the command: twitch';
+  'platform.user.icon': 'The icon of that platform: a purple, green or red dot';
+  'platform.user.name': 'The display name of that platform: Twitch';
+  'platform.viewers.breakdown': 'The viewers per live platform: Twitch 42 · Kick 10 · YouTube 8';
+  'platform.viewers.kick': 'The viewers on Kick now: 10. Empty when Kick is not connected or not live';
+  'platform.viewers.share': 'The share of all viewers on one platform, for example kick: 17%';
+  'platform.viewers.total': 'The viewers on every live platform together: 60';
+  'platform.viewers.twitch': 'The viewers on Twitch now: 42. Empty when Twitch is not live';
+  'platform.viewers.youtube': 'The viewers on YouTube now: 8. Empty when YouTube is not connected or not live';
+  'playlist_id': 'For example 37i9dQZF1DX';
+  'poll.choices': 'For example Pizza, Pasta';
+  'poll.duration': 'For example 5 minutes';
+  'poll.endsAt': 'The time the running poll ends, in the channel time zone: 15:32';
+  'poll.id': 'For example ed961efd-8a3f-4cf5-a9d0-e616c590cd2a';
+  'poll.isActive': 'true while a Twitch poll is running, false when none is';
+  'poll.isTie': 'true when two or more options share the most votes';
+  'poll.last.question': 'The question of the last poll that finished';
+  'poll.last.winner': 'The winning option of the last poll that finished';
+  'poll.leading': 'The option with the most votes; empty before the first vote';
+  'poll.leading.percent': 'The share of the votes of the leading option: 60%';
+  'poll.leading.votes': 'The votes of the leading option';
+  'poll.option': 'The text of one option, by its number, for example 2';
+  'poll.option.percent': 'The share of the votes of one option, by its number, for example 2';
+  'poll.option.votes': 'The votes of one option, by its number, for example 2';
+  'poll.options': 'All options of the running poll: chips, cookies';
+  'poll.options.numbered': 'All options of the running poll with their numbers: 1. chips 2. cookies';
+  'poll.question': 'The question of the Twitch poll that is running now; empty when no poll is running';
+  'poll.results': 'For example Pizza 28, Pasta 22';
+  'poll.results.bars': 'Each option with a bar and its share of the votes';
+  'poll.status': 'For example completed';
+  'poll.timeLeft': 'How long the running poll has left: 1m 30s';
+  'poll.title': 'For example What next?';
+  'poll.votes.total': 'The total number of votes in the running poll';
+  'poll.winner': 'For example Pizza';
+  'poll.winner.percentage': 'For example 56';
+  'poll.winner.votes': 'For example 28';
+  'possessive': 'For example their';
+  'prediction.id': 'For example 4de1a8b0-c3a0-4ed0-8b6f-7d1f0d1c2a11';
+  'prediction.isActive': 'true while bets are open on a prediction, false otherwise';
+  'prediction.last.winner': 'The winning outcome of the last prediction that finished';
+  'prediction.leading': 'The outcome with the most points; empty before the first bet';
+  'prediction.leading.percent': 'The share of all points on the leading outcome: 75%';
+  'prediction.leading.points': 'The channel points on the leading outcome: 3,000';
+  'prediction.outcome': 'The text of one outcome, by its number, for example 2';
+  'prediction.outcome.odds': 'The payout ratio of one outcome, by its number: 1:4';
+  'prediction.outcome.percent': 'The share of all points on one outcome, by its number';
+  'prediction.outcome.points': 'The channel points on one outcome, by its number';
+  'prediction.outcomes': 'For example Yes, No';
+  'prediction.outcomes.list': 'All outcomes of the prediction: Yes, No';
+  'prediction.points.total': 'All channel points bet on the prediction: 4,000';
+  'prediction.question': 'The question of the Twitch prediction that is in progress; empty when none is';
+  'prediction.status': 'For example resolved';
+  'prediction.status.now': 'The status of the prediction in progress: open or locked';
+  'prediction.timeLeft': 'How long bets stay open: 45s; empty once the prediction is locked';
+  'prediction.title': 'For example Will we win?';
+  'prediction.topPredictor': 'The person who bet the most points, with that amount: ViewerOne (1,000)';
+  'prediction.total_points': 'For example 5000';
+  'prediction.users.total': 'How many people bet on the prediction';
+  'prediction.window': 'For example 120';
+  'prediction.winner': 'For example Yes';
+  'prediction.winner.points': 'For example 3200';
+  'prediction.winner.users': 'For example 41';
+  'presentTense': 'For example are';
+  'provider': 'For example twitch';
+  'quote': 'One quote of the channel by its number, for example #12 "text": {quote:12}';
+  'quote.author': 'Who said a quote, by its number: {quote.author:12}';
+  'quote.count': 'How many quotes the channel has: {quote.count}';
+  'quote.date': 'The day a quote was said, in the channel\'s time zone: {quote.date:12}';
+  'quote.game': 'The game that was on when a quote was said, by its number: {quote.game:12}';
+  'quote.latest': 'The newest quote of the channel with its number: {quote.latest}';
+  'quote.text': 'The words of a quote by its number: {quote.text:12}';
+  'random.bool': 'Randomly true or false, for use inside {if:...}';
+  'random.chatter': 'A random viewer who has chatted this stream: {random.chatter}';
+  'random.chatter.mention': 'A random chatter this stream with an @ in front, so they get a mention: {random.chatter.mention}';
+  'random.chatter.notMe': 'A random chatter this stream, never the viewer who triggered it: {random.chatter.notMe}';
+  'random.color': 'A random color as a hex code, such as #3FA7D6';
+  'random.decimal': 'A random number with decimals: {random.decimal:min|max|places}';
+  'random.letter': 'A random letter from A to Z';
+  'random.number': 'A random whole number: {random.number:6} is 1 to 6, {random.number:10|50|10} is 10, 20 up to 50';
+  'random.number.<min>.<max>[.<step>]': 'For example 42';
+  'random.number.<n>': 'For example 7';
+  'random.percent': 'A random percent from 0% to 100%';
+  'random.pick.<a.b.c>': 'For example b';
+  'random.quote': 'A random quote of the channel with its number, author and date: {random.quote}';
+  'random.user': 'For example example_viewer';
+  'raw.message': 'For example !hello world';
+  'reason': 'For example Spam';
+  'redemption.id': 'For example e5f6a7b8';
+  'reward': 'For example Hydrate';
+  'reward.id': 'For example a1b2c3d4';
+  'roll.<name>': 'For example 13';
+  'roll.<name>.<min>.<max>[.<step>]': 'For example 13';
+  'roll.<name>.complement': 'For example 87';
+  'schedule.ical': 'The link to the channel schedule as a calendar file (iCalendar)';
+  'schedule.link': 'The link to the channel schedule page';
+  'schedule.list': 'The next scheduled streams with their start times, for example schedule.list:3: Fri 20:00 Bot night · Sun 14:00 Chill';
+  'schedule.next.at': 'The day and start time of the next scheduled stream: Friday 20:00';
+  'schedule.next.date': 'The day and date of the next scheduled stream: Friday 30 October';
+  'schedule.next.duration': 'How long the next scheduled stream lasts: 3h';
+  'schedule.next.full': 'The next scheduled stream in one line: next stream in 4 days, Friday 20:00';
+  'schedule.next.game': 'The category of the next scheduled stream';
+  'schedule.next.in': 'How long until the next scheduled stream: 4 days';
+  'schedule.next.isRecurring': 'true when the next scheduled stream repeats every week, false when it is a one-off';
+  'schedule.next.relative': 'How long until the next scheduled stream, as a phrase: in 4 days';
+  'schedule.next.title': 'The title of the next scheduled stream';
+  'schedule.next.viewerTime': 'The day and start time of the next scheduled stream in another time zone, for example schedule.next.viewerTime:America/New_York: Fri 15:00';
+  'schedule.today': 'The scheduled streams of today with their start times; empty when there is none: 21:00 Quick one';
+  'schedule.vacation': 'The schedule break that is planned or running; empty when there is none: Fri 6 Nov - Sun 15 Nov';
+  'schedule.vacation.until': 'The day the schedule break ends; empty when there is no break: Sunday 15 November';
+  'schedule.week': 'The days this week (Monday to Sunday) with a scheduled stream: Fri, Sun';
+  'set': 'Keeps a value under a name for the rest of this reply and prints nothing. Read it with {name} or {var.name}: {set:name=value}';
+  'status': 'For example live';
+  'streak': 'For example 6';
+  'stream.bits.top': 'The top cheerer of this stream with the bits they gave';
+  'stream.bits.total': 'All bits cheered this stream';
+  'stream.chatters.unique': 'How many different people chatted this stream';
+  'stream.commandsRun': 'How many commands ran this stream';
+  'stream.count': 'How many streams the channel has done';
+  'stream.count.month': 'How many streams the channel started this month';
+  'stream.followers.latest': 'The latest person who followed during this stream';
+  'stream.followers.new': 'How many people followed during this stream';
+  'stream.followers.newList': 'The names of the people who followed during this stream';
+  'stream.game': 'For example Just Chatting';
+  'stream.game.boxart': 'The box art picture link of the current category';
+  'stream.game.link': 'The Twitch directory link of the current category';
+  'stream.game.short': 'The category name, cut to 40 characters';
+  'stream.games.history': 'The latest categories you streamed, newest first, as many as you ask for';
+  'stream.hours.month': 'How many hours the channel streamed this month';
+  'stream.hypetrains': 'How many hype trains this stream had';
+  'stream.hypetrains.topLevel': 'The highest hype train level of this stream';
+  'stream.id': 'The Twitch id of the running stream';
+  'stream.isLive': 'For example true';
+  'stream.last.duration': 'How long the last finished stream lasted: 4h 10m';
+  'stream.last.endedAt': 'The date the last finished stream ended';
+  'stream.last.followers': 'How many people followed during the last finished stream';
+  'stream.last.game': 'The category of the last finished stream';
+  'stream.last.messages': 'How many chat messages the last finished stream had';
+  'stream.last.peak': 'The highest viewer count of the last finished stream';
+  'stream.last.relative': 'How long ago the last finished stream ended, rounded: 2 days ago';
+  'stream.last.since': 'How long ago the last finished stream ended, in words';
+  'stream.last.subs': 'How many people subscribed during the last finished stream';
+  'stream.last.title': 'The title of the last finished stream';
+  'stream.messages': 'How many chat messages this stream has';
+  'stream.number': 'The number of this stream: stream #214';
+  'stream.raids.in': 'How many raids came in this stream';
+  'stream.raids.lastRaider': 'The channel of the biggest raid this stream';
+  'stream.raids.lastRaiderViewers': 'The viewer count of the biggest raid this stream';
+  'stream.redemptions': 'How many channel point rewards were redeemed this stream';
+  'stream.songRequesters': 'How many people requested a song this stream';
+  'stream.startedAt': 'For example 2026-10-06T18:00:00Z';
+  'stream.startedAt.local': 'The time the stream went live, in the channel time zone';
+  'stream.startedAt.relative': 'How long ago the stream went live: 2 hours ago';
+  'stream.status': 'live or offline';
+  'stream.subs.gifted': 'How many gifted subscriptions this stream has';
+  'stream.subs.new': 'How many new subscribers this stream has';
+  'stream.subs.resubs': 'How many resubscriptions this stream has';
+  'stream.subs.selfSubs': 'How many people subscribed for themselves this stream';
+  'stream.subs.topGifter': 'Who gifted the most subscriptions this stream';
+  'stream.subs.total': 'All subscription events of this stream';
+  'stream.thumbnail': 'For example https://static-cdn.jtvnw.net/previews-ttv/live_user_example_channel-1280x720.jpg';
+  'stream.title': 'For example Cozy coding night';
+  'stream.title.short': 'The stream title cut to a number of characters, closed with an ellipsis';
+  'stream.topChatter': 'The chatter with the most messages this stream';
+  'stream.topChatters': 'The top chatters of this stream, as many as you ask for';
+  'stream.topCommand': 'The command that ran most this stream, with its count';
+  'stream.uptime': 'For example 2h 15m';
+  'stream.uptime.clock': 'How long the stream has been live as a clock: 2:15:00';
+  'stream.uptime.hours': 'How many hours the stream has been live, with decimals';
+  'stream.uptime.long': 'How long the stream has been live, in words: 2 hours, 15 minutes';
+  'stream.uptime.minutes': 'How many minutes the stream has been live';
+  'stream.uptime.since': 'The time the stream went live in the channel time zone: live since 13:15';
+  'stream.url': 'For example https://www.twitch.tv/example_channel';
+  'stream.viewers': 'For example 42';
+  'stream.viewers.compact': 'The current viewer count, short: 1.2k';
+  'stream.viewers.peak': 'The highest viewer count of this stream';
+  'streamer': 'For example Example_Channel';
+  'subject': 'For example they';
+  'supporter.amount': 'For example 5.00';
+  'supporter.currency': 'For example EUR';
+  'supporter.kind': 'For example tip';
+  'supporter.message': 'For example Keep it up!';
+  'supporter.name': 'For example Example_Supporter';
+  'supporter.quantity': 'For example 1';
+  'supporter.tier': 'For example Gold';
+  'switch': 'Picks the text of the first case that equals the value, else the last text: {switch:value|case=text|case=text|else}';
+  'switch.range': 'Picks the text of the first limit that is at least the number, else the last text: {switch.range:number|limit=text|limit=text|else}';
+  'target': 'For example example_viewer';
+  'target.accountAge': 'How old the account of the @mentioned viewer is, in years and months';
+  'target.activity.level': 'How active the @mentioned viewer is in this channel (new, casual, regular or veteran), from the viewer\'s message count and the channel\'s own steps';
+  'target.avatar': 'The link to the profile picture of the @mentioned viewer';
+  'target.avgperday': 'For example 8';
+  'target.bio': 'The profile description of the @mentioned viewer';
+  'target.botpercent': 'For example 5';
+  'target.color': 'The chat color of the @mentioned viewer';
+  'target.commands': 'For example 40';
+  'target.createdAt': 'The date the account of the @mentioned viewer was created';
+  'target.data.<key>': 'For example Blue';
+  'target.days': 'For example 30';
+  'target.displayname': 'For example Example_Viewer';
+  'target.firstseen': 'For example 2025-03-01';
+  'target.followAge': 'For example 1 year';
+  'target.game': 'The category the @mentioned channel set';
+  'target.genderedTerm': 'For example person';
+  'target.id': 'For example 123456789';
+  'target.isFollower': 'Whether the @mentioned viewer follows the channel: true or false';
+  'target.isLive': 'Whether the @mentioned viewer is live now: true or false';
+  'target.isSub': 'Whether the @mentioned viewer is a subscriber: true or false';
+  'target.known': 'For example true';
+  'target.lastmessage': 'For example see you tomorrow';
+  'target.lastmessage.full': 'For example see you tomorrow';
+  'target.link': 'For example twitch.tv/example_viewer';
+  'target.mention': 'The @mentioned viewer, as an @mention';
+  'target.messages': 'For example 250';
+  'target.name': 'For example example_viewer';
+  'target.object': 'For example them';
+  'target.points': 'The channel points of the @mentioned viewer';
+  'target.points.rank': 'The place of the @mentioned viewer on the channel points ranking';
+  'target.possessive': 'For example their';
+  'target.presentTense': 'For example are';
+  'target.randommessage': 'For example nice play';
+  'target.redemptions': 'For example 8';
+  'target.shoutoutLink': 'The link to the channel of the @mentioned viewer';
+  'target.songrequests': 'For example 3';
+  'target.stats.bits': 'The bits the @mentioned viewer cheered in this channel';
+  'target.stats.lastSeen': 'The date the @mentioned viewer was last seen in the channel';
+  'target.stats.streak': 'The current attendance streak of the @mentioned viewer';
+  'target.subject': 'For example they';
+  'target.tense': 'For example are';
+  'target.title': 'The stream title the @mentioned channel set';
+  'target.verb:<sing|plur>': 'For example plays';
+  'target.viewers': 'How many viewers the @mentioned channel has now';
+  'target.watchtime': 'For example 12h';
+  'tense': 'For example is';
+  'text.alternating': 'Alternates upper and lower case, starting with upper';
+  'text.article': 'A word with a or an in front (English only)';
+  'text.base64.decode': 'A base64 text turned back to plain text';
+  'text.base64.encode': 'The text encoded as base64';
+  'text.bold': 'The text in bold letters';
+  'text.bubble': 'The text in circled letters';
+  'text.camel': 'The text in camelCase';
+  'text.capitalize': 'Capitalizes the first letter and keeps the rest as written';
+  'text.censor': 'The text with a word replaced by stars';
+  'text.center': 'Pads both sides of the text to a width with a character (a space by default)';
+  'text.chars.count': 'Counts the characters in the text';
+  'text.chars.shuffle': 'The characters in a random order';
+  'text.clap': 'The words of the text with a clap between them';
+  'text.count': 'Counts how many times a text appears in the text';
+  'text.cut': 'Cuts the text to a maximum length, the ending included: text, max=number, end=text';
+  'text.cut.words': 'Keeps the first number of words and adds an ellipsis when it cut';
+  'text.decapitalize': 'Lowercases the first letter and keeps the rest as written';
+  'text.digits': 'Only the digits of the text';
+  'text.escape.chat': 'The text made safe so chat does not run it as a command';
+  'text.first': 'The first characters of the text';
+  'text.fullwidth': 'The text in wide full-width letters';
+  'text.hashtag': 'The text as a #Hashtag';
+  'text.html.strip': 'The text without HTML tags';
+  'text.initials': 'The first letter of every word, in capitals';
+  'text.italic': 'The text in italic letters';
+  'text.join.and': 'A list of items joined with commas and the word and';
+  'text.join.or': 'A list of items joined with commas and the word or';
+  'text.kebab': 'The text in kebab-case';
+  'text.last': 'The last characters of the text';
+  'text.leet': 'The text in leet speak';
+  'text.length.fit': 'The text cut to a length, with no ending mark';
+  'text.letters': 'Only the letters of the text';
+  'text.letters.count': 'Counts only the letters in the text';
+  'text.lines.count': 'Counts the lines in the text';
+  'text.lines.first': 'The first line of the text';
+  'text.lines.join': 'The lines of the text joined with a separator';
+  'text.lines.wrap': 'Wraps the text at a width and joins the lines with a slash';
+  'text.links.strip': 'The text without links';
+  'text.lower': 'Makes the text lowercase';
+  'text.mask': 'The text with all but the last characters replaced by stars';
+  'text.mentions.strip': 'The text without @mentions';
+  'text.mocking': 'Alternates lower and upper case, starting with lower';
+  'text.monospace': 'The text in monospace letters';
+  'text.pad.left': 'Pads the start of the text to a width with a character (a space by default)';
+  'text.pad.right': 'Pads the end of the text to a width with a character (a space by default)';
+  'text.paren': 'Puts the text between parentheses';
+  'text.pascal': 'The text in PascalCase';
+  'text.path.encode': 'The text escaped for one part of a link path';
+  'text.plain': 'Fancy letters turned back to plain letters';
+  'text.plural': 'The singular word for one, the plural word for any other number';
+  'text.plural.auto': 'A word in its plural form, unless the number is one';
+  'text.plural.count': 'The number with its singular or plural word';
+  'text.possessive': 'A name in its possessive form, like James\' or Anna\'s';
+  'text.query.encode': 'The text escaped for a link query, with + for spaces';
+  'text.quote': 'Puts the text between double quotes';
+  'text.remove': 'Removes every match of a text';
+  'text.repeat': 'Repeats the text a number of times, with an optional separator';
+  'text.replace': 'Replaces every match of a text with another text';
+  'text.replace.first': 'Replaces only the first match of a text with another text';
+  'text.replace.icase': 'Replaces every match of a text with another text, ignoring case';
+  'text.reverse': 'Reverses the text character by character';
+  'text.reverse.words': 'Reverses the order of the words';
+  'text.rot13': 'The text with every letter moved 13 places (ROT13)';
+  'text.script': 'The text in script letters';
+  'text.sentence': 'Lowercases the text and capitalizes the start of each sentence';
+  'text.singular': 'A word in its singular form';
+  'text.slug': 'The text as a web-safe slug, like hello-big-world';
+  'text.smallcaps': 'The text in small capitals';
+  'text.snake': 'The text in snake_case';
+  'text.spaced': 'Puts a space, or your own separator, between every character';
+  'text.spongecase': 'Alternates lower and upper case across the letters, like a mocking meme';
+  'text.squared': 'The text in squared capital letters';
+  'text.squish': 'Trims the text and turns every run of spaces into one space';
+  'text.strike': 'The text with a line through it';
+  'text.stutter': 'The text with a stuttered first letter';
+  'text.substring': 'A part of the text from a position, with a length';
+  'text.superscript': 'The text in small raised letters';
+  'text.swapcase': 'Swaps upper and lower case letter by letter';
+  'text.title': 'Capitalizes every word and lowercases the rest';
+  'text.trim': 'Removes spaces from the start and the end';
+  'text.truncate': 'Cuts the text to a number of characters and adds an ellipsis when it cut';
+  'text.underline': 'The text with an underline';
+  'text.upper': 'Makes the text UPPERCASE';
+  'text.upsidedown': 'The text turned upside down';
+  'text.url.decode': 'A link-escaped text turned back to plain text';
+  'text.url.encode': 'The text escaped for use in a link';
+  'text.uwu': 'The text in uwu speak';
+  'text.vowels.remove': 'The text without vowels';
+  'text.word': 'The word at a position, counting from 1';
+  'text.word.first': 'The first word of the text';
+  'text.word.last': 'The last word of the text';
+  'text.word.longest': 'The longest word of the text';
+  'text.word.random': 'One random word of the text';
+  'text.words.count': 'Counts the words in the text';
+  'text.words.first': 'The first number of words';
+  'text.words.from': 'All words from a position to the end, counting from 1';
+  'text.words.last': 'The last number of words';
+  'text.words.range': 'The words from one position to another, both included';
+  'text.words.shuffle': 'The words in a random order';
+  'text.words.sort': 'The words in alphabetical order';
+  'text.words.unique': 'The words with repeated words removed';
+  'text.wrap': 'Puts a left mark before the text and a right mark after it';
+  'text.yell': 'The text in capitals with an exclamation mark';
+  'tier': 'For example Tier 1';
+  'time': 'For example 20:15';
+  'time.utc': 'For example 18:15';
+  'title': 'For example Cozy coding night';
+  'track_name': 'For example Blinding Lights';
+  'transform.<name>:<text>': 'For example HELLO';
+  'tts.audioconnected': 'For example true';
+  'tts.lexicon': 'The text with the channel pronunciation list applied: good game';
+  'tts.numbers': 'Whole numbers in the text written as words, in the channel language: I have three cats';
+  'tts.plain': 'Text made ready to be spoken: no links, no @, no emotes of the channel, fancy letters turned to plain ones: hi ViewerTwo hi';
+  'tts.plain.keepEmotes': 'Text made ready to be spoken, with the emote names kept: hi KEKW';
+  'user': 'For example Example_Viewer';
+  'user.accountAge': 'For example 3 years';
+  'user.accountAge.days': 'How many days old the account of the viewer is';
+  'user.activity.level': 'How active the viewer is in this channel (new, casual, regular or veteran), from the viewer\'s message count and the channel\'s own steps';
+  'user.avatar': 'The link to the profile picture of the viewer';
+  'user.bio': 'The profile description of the viewer';
+  'user.color': 'The chat color of the viewer';
+  'user.createdAt': 'The date the account of the viewer was created';
+  'user.data.<key>': 'A value stored for the viewer, with an optional default after a colon';
+  'user.display': 'The display name of the viewer who triggered this';
+  'user.followAge': 'For example 1 year';
+  'user.followAge.days': 'How many days the viewer has followed';
+  'user.followedAt': 'The date the viewer started following';
+  'user.genderedTerm': 'For example person';
+  'user.id': 'For example 123456789';
+  'user.isFollower': 'Whether the viewer follows the channel: true or false';
+  'user.isSub': 'Whether the viewer is a subscriber: true or false';
+  'user.lastmessage': 'For example see you tomorrow';
+  'user.link': 'For example twitch.tv/example_viewer';
+  'user.login': 'The login name of the viewer who triggered this';
+  'user.mention': 'The viewer who triggered this, as an @mention';
+  'user.messageCount': 'For example 250';
+  'user.name': 'For example example_viewer';
+  'user.object': 'For example them';
+  'user.platform': 'The platform the viewer is on, in lower case';
+  'user.platform.name': 'The platform the viewer is on, as a name';
+  'user.points': 'The channel points of the viewer, with a thousands separator';
+  'user.points.name': 'The name of the points currency of the channel';
+  'user.points.nextRank.gap': 'How many points the viewer needs to pass the next place';
+  'user.points.nextRank.name': 'The viewer one place above on the points ranking';
+  'user.points.rank': 'The place of the viewer on the channel points ranking';
+  'user.points.rank.ordinal': 'The place of the viewer on the points ranking as an ordinal: 4th';
+  'user.points.raw': 'The channel points of the viewer as a plain number';
+  'user.possessive': 'For example their';
+  'user.presentTense': 'For example are';
+  'user.pronouns': 'For example they/them';
+  'user.provider': 'For example twitch';
+  'user.quotes.count': 'How many quotes the viewer said';
+  'user.stats.bits': 'The bits the viewer cheered in this channel';
+  'user.stats.firstSeen.relative': 'How long ago the viewer was first seen in the channel';
+  'user.stats.lastSeen': 'The date the viewer was last seen in the channel';
+  'user.stats.lastSeen.relative': 'How long ago the viewer was last seen in the channel';
+  'user.stats.streak': 'The current attendance streak of the viewer, in streams';
+  'user.stats.streak.best': 'The best attendance streak of the viewer, in streams';
+  'user.stats.watchTime.hours': 'The watch time of the viewer in hours';
+  'user.stats.watchTime.long': 'The watch time of the viewer in words';
+  'user.subTier': 'The subscription tier of the viewer as a number';
+  'user.subTier.name': 'The subscription tier of the viewer as a name';
+  'user.subject': 'For example they';
+  'user.tense': 'For example are';
+  'user.verb:<sing|plur>': 'For example plays';
+  'var.<name>': 'Reads a value that {set:name=value} kept earlier in this reply: {var.name}';
+  'verb:<sing|plur>': 'For example plays';
+  'viewer.avgperday': 'For example 8';
+  'viewer.botpercent': 'For example 5';
+  'viewer.commands': 'For example 40';
+  'viewer.data.<key>': 'For example Blue';
+  'viewer.days': 'For example 30';
+  'viewer.firstseen': 'For example 2025-03-01';
+  'viewer.messages': 'For example 250';
+  'viewer.name': 'For example Example_Viewer';
+  'viewer.redemptions': 'For example 8';
+  'viewer.songrequests': 'For example 3';
+  'viewer.watchtime': 'For example 12h';
+  'viewers': 'For example 25';
+  'vts.event.<field>': 'For example Model 1';
+}
+
+interface NnzEventMap {
+  'chat.message': NnzChatMessageReceived;
+  'stream.offline': NnzChannelOffline;
+  'stream.online': NnzChannelOnline;
+}
+
+/** The parameters of every pipeline action, keyed by action type. */
+interface NnzActionParams {
+  'adjust_counter': {
+    key: string;
+    delta?: number;
+  };
+  'adjust_viewer_data': {
+    key: string;
+    delta?: number;
+    target?: string;
+  };
+  'announce': {
+    message: string;
+    color?: 'primary' | 'purple' | 'blue' | 'green' | 'orange';
+  };
+  'ban': {
+    user_id?: string;
+    reason?: string;
+  };
+  'break': {
+  };
+  'cancel_live_game': {
+  };
+  'check_balance': {
+    set_var?: string;
+    min?: number;
+  };
+  'clear_viewer_data': {
+    key: string;
+  };
+  'continue': {
+  };
+  'deduct_currency': {
+    amount: number;
+    reason?: string;
+  };
+  'delete_message': {
+    message_id?: string;
+  };
+  'draw_giveaway': {
+    giveaway_id?: string;
+  };
+  'enter_giveaway': {
+    giveaway_id?: string;
+  };
+  'grant_currency': {
+    amount: number;
+    reason?: string;
+  };
+  'jar_contribute': {
+    jar_id: string;
+    amount: number;
+  };
+  'media_playback': {
+    command: 'play' | 'pause' | 'stop' | 'skip' | 'seek' | 'volume' | 'replay' | 'play_now';
+    value?: string;
+  };
+  'music_add_to_playlist': {
+    playlistId: string;
+    provider?: 'spotify' | 'youtube';
+  };
+  'music_cycle_repeat': {
+  };
+  'music_follow_artist': {
+  };
+  'music_next': {
+  };
+  'music_pause': {
+  };
+  'music_play': {
+  };
+  'music_play_pause': {
+  };
+  'music_previous': {
+  };
+  'music_remove_from_playlist': {
+    playlistId: string;
+    provider?: 'spotify' | 'youtube';
+  };
+  'music_save_track': {
+  };
+  'music_seek': {
+    positionSeconds: number;
+  };
+  'music_set_repeat': {
+    mode: 'off' | 'track' | 'context';
+  };
+  'music_set_shuffle': {
+    enabled: boolean;
+  };
+  'music_set_volume': {
+    volume: number;
+  };
+  'music_toggle_saved': {
+  };
+  'music_toggle_shuffle': {
+  };
+  'music_transfer_device': {
+    deviceId?: string;
+  };
+  'music_unfollow_artist': {
+  };
+  'music_unsave_track': {
+  };
+  'music_volume_down': {
+    step?: number;
+  };
+  'music_volume_mute': {
+    unmuteVolume?: number;
+  };
+  'music_volume_up': {
+    step?: number;
+  };
+  'obs_add_browser_source': {
+    scene: string;
+    source_name: string;
+    url: string;
+    width?: number;
+    height?: number;
+    control_audio?: boolean;
+    shutdown_when_hidden?: boolean;
+  };
+  'obs_call_vendor': {
+    vendor: string;
+    request_type: string;
+    request_data?: string;
+  };
+  'obs_create_scene': {
+    scene_name: string;
+  };
+  'obs_filter': {
+    source: string;
+    filter: string;
+    enabled?: boolean;
+  };
+  'obs_hotkey': {
+    hotkey_name: string;
+  };
+  'obs_input_mute': {
+    input: string;
+    muted?: boolean;
+    toggle?: boolean;
+  };
+  'obs_input_volume': {
+    input: string;
+    volume_db?: number;
+    volume_mul?: number;
+  };
+  'obs_media': {
+    input: string;
+    action?: 'play' | 'pause' | 'stop' | 'restart' | 'next' | 'previous';
+  };
+  'obs_recording': {
+    action?: 'start' | 'stop' | 'toggle' | 'pause' | 'resume' | 'split';
+  };
+  'obs_refresh_browser': {
+    input: string;
+  };
+  'obs_replay_buffer': {
+    action?: 'start' | 'stop' | 'toggle';
+  };
+  'obs_request': {
+    request_type: string;
+    request_data?: string;
+  };
+  'obs_request_batch': {
+    requests: string[];
+    execution?: 'realtime' | 'frame' | 'parallel';
+    halt_on_failure?: boolean;
+  };
+  'obs_save_replay': {
+  };
+  'obs_screenshot': {
+    source: string;
+    format?: 'png' | 'jpg' | 'jpeg';
+  };
+  'obs_set_preview_scene': {
+    scene: string;
+  };
+  'obs_set_source': {
+    scene: string;
+    source: string;
+    visible?: boolean;
+  };
+  'obs_streaming': {
+    action?: 'start' | 'stop' | 'toggle';
+  };
+  'obs_switch_scene': {
+    scene: string;
+  };
+  'obs_transition': {
+    transition?: string;
+    studio?: boolean;
+    duration_ms?: number;
+  };
+  'obs_virtual_cam': {
+    action?: 'start' | 'stop' | 'toggle';
+  };
+  'open_giveaway': {
+    giveaway_id: string;
+  };
+  'permit': {
+    target_variable?: string;
+    role_or_capability: string;
+    duration_minutes?: number;
+  };
+  'pick_from_list': {
+    list: string;
+    variable?: string;
+  };
+  'play_game': {
+    game_type: string;
+    bet: number;
+  };
+  'play_sound': {
+    clip: string;
+    volume?: number;
+    wait_for_finish?: boolean;
+    synced?: boolean;
+    handle?: string;
+  };
+  'play_track_once': {
+    track_uri: string;
+  };
+  'play_tts': {
+    text?: string;
+    segments?: string;
+    voice?: string;
+    provider?: string;
+    share?: string;
+    as?: string;
+    rate?: string;
+    mode?: 'async' | 'sync';
+    scene_token?: string;
+  };
+  'playlist_add': {
+    playlist_id: string;
+    provider?: 'spotify' | 'youtube';
+    track_uri?: string;
+    message?: string;
+    already_message?: string;
+  };
+  'post_quote': {
+    number?: string;
+  };
+  'redemption_fulfill': {
+  };
+  'redemption_refund': {
+  };
+  'require_tier': {
+    min_tier: 'free' | 'base' | 'pro' | 'premium';
+    denied_message?: string;
+  };
+  'return_value': {
+    value?: string;
+  };
+  'run_code': {
+    code_script_id: string;
+  };
+  'run_pipeline': {
+    pipeline: string;
+    mode?: 'inline' | 'detached';
+    args?: string[];
+    named_args?: Record<string, string>;
+    wait?: boolean;
+  };
+  'scene_release': {
+    scene_token: string;
+  };
+  'scene_reserve': {
+    max_hold_seconds?: number;
+  };
+  'schedule_pipeline': {
+    pipeline?: string;
+    command?: string;
+    action_type?: string;
+    action_params?: Record<string, string>;
+    delay_seconds: number;
+    dedupe_key?: string;
+  };
+  'send_discord_notification': {
+    trigger_type: 'go_live' | 'follow' | 'subscription' | 'gift_subscription' | 'cheer' | 'raid' | 'stream_end' | 'resubscription' | 'poll_end' | 'prediction_resolved';
+    dedupe_key?: string;
+  };
+  'send_message': {
+    message: string;
+    sender?: 'bot' | 'broadcaster';
+    reply_target?: 'chat' | 'overlay' | 'both' | 'none';
+    reply_html?: boolean;
+  };
+  'send_reply': {
+    message: string;
+  };
+  'send_webhook': {
+    endpoint: string;
+    event_type?: string;
+  };
+  'send_whisper': {
+    recipient: string;
+    message: string;
+  };
+  'set_counter': {
+    key: string;
+    value: number;
+  };
+  'set_pronoun': {
+    username: string;
+    pronoun: string;
+  };
+  'set_stream_info': {
+    title?: string;
+    category?: string;
+    tags?: string[];
+    language?: string;
+    labels_on?: ('DebatedSocialIssuesAndPolitics' | 'DrugsIntoxication' | 'SexualThemes' | 'ViolentGraphic' | 'Gambling' | 'ProfanityVulgarity')[];
+    labels_off?: ('DebatedSocialIssuesAndPolitics' | 'DrugsIntoxication' | 'SexualThemes' | 'ViolentGraphic' | 'Gambling' | 'ProfanityVulgarity')[];
+    branded_content?: 'on' | 'off';
+  };
+  'set_variable': {
+    name: string;
+    value?: string;
+  };
+  'set_viewer_data': {
+    key: string;
+    value?: string;
+    target?: string;
+  };
+  'shoutout': {
+    user_id: string;
+    cooldown_minutes?: number;
+    global_cooldown_minutes?: number;
+    tts?: boolean;
+    priority?: boolean;
+    template?: string;
+  };
+  'show_raid_recap': {
+  };
+  'song_ban': {
+    reason?: string;
+  };
+  'song_clear_requester': {
+    requester: string;
+  };
+  'song_current': {
+  };
+  'song_pause': {
+  };
+  'song_previous': {
+  };
+  'song_queue': {
+    max?: number;
+  };
+  'song_queue_close': {
+  };
+  'song_queue_open': {
+  };
+  'song_request': {
+    query: string;
+  };
+  'song_request_favorite': {
+    user_id?: string;
+  };
+  'song_resume': {
+  };
+  'song_skip': {
+  };
+  'song_volume': {
+    volume: number;
+  };
+  'song_wrong': {
+  };
+  'stage_effect': {
+    preset: 'confetti' | 'flash' | 'run_across' | 'shake';
+    text?: string;
+    duration_ms?: number;
+    intensity?: number;
+    color?: string;
+  };
+  'start_live_game': {
+    game_type: string;
+  };
+  'start_raid': {
+    target: string;
+    delay_seconds?: number;
+    raid_window_seconds?: number;
+  };
+  'stop': {
+  };
+  'stop_sound': {
+    handle?: string;
+    all?: boolean;
+  };
+  'submit_media': {
+    url: string;
+  };
+  'timeout': {
+    user_id?: string;
+    duration: number;
+    reason?: string;
+  };
+  'tts_clear_voice': {
+    target_variable?: string;
+  };
+  'tts_set_voice': {
+    voice_id: string;
+    target_variable?: string;
+  };
+  'tts_synthesize': {
+    text: string;
+    voice?: string;
+    rate?: number;
+    pitch?: number;
+    play_on_audio?: boolean;
+  };
+  'unpermit': {
+    target_variable?: string;
+    role_or_capability?: string;
+  };
+  'unwhitelist': {
+    target_variable?: string;
+  };
+  'vts_color_tint': {
+    r: number;
+    g: number;
+    b: number;
+    a?: number;
+    art_mesh_tag?: string;
+  };
+  'vts_load_model': {
+    model: string;
+  };
+  'vts_move_model': {
+    x?: number;
+    y?: number;
+    rotation?: number;
+    size?: number;
+    time_seconds?: number;
+    relative?: boolean;
+  };
+  'vts_request': {
+    request_type: string;
+    payload_json?: string;
+  };
+  'vts_set_expression': {
+    expression: string;
+    active?: boolean;
+  };
+  'vts_trigger_hotkey': {
+    hotkey: string;
+  };
+  'wait': {
+    milliseconds?: number;
+    seconds?: number;
+  };
+  'wait_for_event': {
+    event_name: string;
+    timeout_seconds?: number;
+  };
+  'wait_until_raid_fires': {
+  };
+  'whitelist': {
+    target_variable?: string;
+    standing: 'subscriber' | 'vip' | 'artist' | 'moderator';
+  };
+  'widget_event': {
+    widget_id: string;
+    event_type: string;
+    data?: string;
+  };
+}
+
+/** The action types whose params object has no required field, so params may be left out. */
+type NnzActionsWithOptionalParams = {
+  [K in keyof NnzActionParams]: {} extends NnzActionParams[K] ? K : never;
+}[keyof NnzActionParams];
+
+/** Every event a widget can receive, by the name it passes to NomNomz.on(...). */
+interface NnzWidgetEventMap {
+  'follow': NnzFollowAlertDto;
+  'subscription': NnzSubscriptionAlertDto;
+  'resub': NnzResubAlertDto;
+  'gift': NnzGiftSubAlertDto;
+  'cheer': NnzCheerAlertDto;
+  'raid': NnzRaidAlertDto;
+  'raid_recap.show': NnzStreamStatsDto;
+  'ban': NnzModActionDto;
+  'timeout': NnzModActionDto;
+  'unban': NnzModActionDto;
+  'ChatMessage': NnzDashboardChatMessageDto;
+  'ChatCleared': NnzChatClearedDto;
+  'MessageDeleted': NnzMessageDeletedDto;
+  'UserMessagesCleared': NnzUserMessagesClearedDto;
+  'ChatMessageEnriched': NnzChatMessageEnrichedWidgetPayload;
+  'hype_train_begin': NnzHypeTrainBeganAlertDto;
+  'hype_train_progress': NnzHypeTrainProgressAlertDto;
+  'hype_train_end': NnzHypeTrainEndedAlertDto;
+  'poll_begin': NnzPollBeganAlertDto;
+  'poll_progress': NnzPollProgressAlertDto;
+  'poll_end': NnzPollEndedAlertDto;
+  'prediction_begin': NnzPredictionBeganAlertDto;
+  'prediction_progress': NnzPredictionProgressAlertDto;
+  'prediction_lock': NnzPredictionLockedAlertDto;
+  'prediction_end': NnzPredictionEndedAlertDto;
+  'reward_redeemed': NnzRewardRedeemedDto;
+  'moderator_added': NnzRoleChangedAlertDto;
+  'moderator_removed': NnzRoleChangedAlertDto;
+  'vip_added': NnzRoleChangedAlertDto;
+  'vip_removed': NnzRoleChangedAlertDto;
+  'shoutout_sent': NnzShoutoutSentAlertDto;
+  'shoutout_received': NnzShoutoutReceivedAlertDto;
+  'sr_queue': NnzSrQueueWidgetPayload;
+  'media_share_command': NnzMediaShareCommandWidgetPayload;
+  'now_playing': NnzNowPlayingWidgetPayload;
+  'music.nowPlaying': NnzNowPlayingShapeDto;
+  'ad_schedule': NnzAdScheduleWidgetPayload;
+  'ad_upcoming': NnzAdUpcomingWidgetPayload;
+  'youtube.play': NnzYouTubePlayWidgetPayload;
+  'youtube.pause': NnzYouTubeTransportWidgetPayload;
+  'youtube.resume': NnzYouTubeTransportWidgetPayload;
+  'youtube.stop': NnzYouTubeTransportWidgetPayload;
+  'youtube.seek': NnzYouTubeSeekWidgetPayload;
+  'youtube.volume': NnzYouTubeVolumeWidgetPayload;
+  'track_saved_changed': NnzTrackSavedWidgetPayload;
+  'tts_speak': NnzTtsSpeakWidgetPayload;
+  'stage_effect': NnzStageEffectPayload;
+  'goal': NnzGoalWidgetEventPayload;
+  'count': NnzCountWidgetEventPayload;
+  'supporter.tip': NnzSupporterAlertPayload;
+  'supporter.membership': NnzSupporterAlertPayload;
+  'supporter.merch': NnzSupporterAlertPayload;
+  'supporter.charity': NnzSupporterAlertPayload;
+  'voice_trigger': NnzVoiceTriggerWidgetEventPayload;
+  'game.lobby': NnzGameRoundOpenFrame | NnzGameJoinFrame | NnzGameDropFrame;
+  'game.running': NnzGameRoundOpenFrame | NnzGameJoinFrame | NnzGameDropFrame;
+  'game.resolved': NnzGameResultsFrame | NnzGameCancelledFrame;
+  'play_sound': NnzPlaySoundPayload;
+  'stop_sound': NnzStopSoundPayload;
+  'test': Record<string, unknown>;
+}
+
+/** The arguments of an onAny handler: the event name, and the payload that name carries. */
+type NnzWidgetAnyEvent =
+  | [eventType: 'follow', data: NnzFollowAlertDto]
+  | [eventType: 'subscription', data: NnzSubscriptionAlertDto]
+  | [eventType: 'resub', data: NnzResubAlertDto]
+  | [eventType: 'gift', data: NnzGiftSubAlertDto]
+  | [eventType: 'cheer', data: NnzCheerAlertDto]
+  | [eventType: 'raid', data: NnzRaidAlertDto]
+  | [eventType: 'raid_recap.show', data: NnzStreamStatsDto]
+  | [eventType: 'ban', data: NnzModActionDto]
+  | [eventType: 'timeout', data: NnzModActionDto]
+  | [eventType: 'unban', data: NnzModActionDto]
+  | [eventType: 'ChatMessage', data: NnzDashboardChatMessageDto]
+  | [eventType: 'ChatCleared', data: NnzChatClearedDto]
+  | [eventType: 'MessageDeleted', data: NnzMessageDeletedDto]
+  | [eventType: 'UserMessagesCleared', data: NnzUserMessagesClearedDto]
+  | [eventType: 'ChatMessageEnriched', data: NnzChatMessageEnrichedWidgetPayload]
+  | [eventType: 'hype_train_begin', data: NnzHypeTrainBeganAlertDto]
+  | [eventType: 'hype_train_progress', data: NnzHypeTrainProgressAlertDto]
+  | [eventType: 'hype_train_end', data: NnzHypeTrainEndedAlertDto]
+  | [eventType: 'poll_begin', data: NnzPollBeganAlertDto]
+  | [eventType: 'poll_progress', data: NnzPollProgressAlertDto]
+  | [eventType: 'poll_end', data: NnzPollEndedAlertDto]
+  | [eventType: 'prediction_begin', data: NnzPredictionBeganAlertDto]
+  | [eventType: 'prediction_progress', data: NnzPredictionProgressAlertDto]
+  | [eventType: 'prediction_lock', data: NnzPredictionLockedAlertDto]
+  | [eventType: 'prediction_end', data: NnzPredictionEndedAlertDto]
+  | [eventType: 'reward_redeemed', data: NnzRewardRedeemedDto]
+  | [eventType: 'moderator_added', data: NnzRoleChangedAlertDto]
+  | [eventType: 'moderator_removed', data: NnzRoleChangedAlertDto]
+  | [eventType: 'vip_added', data: NnzRoleChangedAlertDto]
+  | [eventType: 'vip_removed', data: NnzRoleChangedAlertDto]
+  | [eventType: 'shoutout_sent', data: NnzShoutoutSentAlertDto]
+  | [eventType: 'shoutout_received', data: NnzShoutoutReceivedAlertDto]
+  | [eventType: 'sr_queue', data: NnzSrQueueWidgetPayload]
+  | [eventType: 'media_share_command', data: NnzMediaShareCommandWidgetPayload]
+  | [eventType: 'now_playing', data: NnzNowPlayingWidgetPayload]
+  | [eventType: 'music.nowPlaying', data: NnzNowPlayingShapeDto]
+  | [eventType: 'ad_schedule', data: NnzAdScheduleWidgetPayload]
+  | [eventType: 'ad_upcoming', data: NnzAdUpcomingWidgetPayload]
+  | [eventType: 'youtube.play', data: NnzYouTubePlayWidgetPayload]
+  | [eventType: 'youtube.pause', data: NnzYouTubeTransportWidgetPayload]
+  | [eventType: 'youtube.resume', data: NnzYouTubeTransportWidgetPayload]
+  | [eventType: 'youtube.stop', data: NnzYouTubeTransportWidgetPayload]
+  | [eventType: 'youtube.seek', data: NnzYouTubeSeekWidgetPayload]
+  | [eventType: 'youtube.volume', data: NnzYouTubeVolumeWidgetPayload]
+  | [eventType: 'track_saved_changed', data: NnzTrackSavedWidgetPayload]
+  | [eventType: 'tts_speak', data: NnzTtsSpeakWidgetPayload]
+  | [eventType: 'stage_effect', data: NnzStageEffectPayload]
+  | [eventType: 'goal', data: NnzGoalWidgetEventPayload]
+  | [eventType: 'count', data: NnzCountWidgetEventPayload]
+  | [eventType: 'supporter.tip', data: NnzSupporterAlertPayload]
+  | [eventType: 'supporter.membership', data: NnzSupporterAlertPayload]
+  | [eventType: 'supporter.merch', data: NnzSupporterAlertPayload]
+  | [eventType: 'supporter.charity', data: NnzSupporterAlertPayload]
+  | [eventType: 'voice_trigger', data: NnzVoiceTriggerWidgetEventPayload]
+  | [eventType: 'game.lobby', data: NnzGameRoundOpenFrame | NnzGameJoinFrame | NnzGameDropFrame]
+  | [eventType: 'game.running', data: NnzGameRoundOpenFrame | NnzGameJoinFrame | NnzGameDropFrame]
+  | [eventType: 'game.resolved', data: NnzGameResultsFrame | NnzGameCancelledFrame]
+  | [eventType: 'play_sound', data: NnzPlaySoundPayload]
+  | [eventType: 'stop_sound', data: NnzStopSoundPayload]
+  | [eventType: 'test', data: Record<string, unknown>]
+  | [eventType: `custom.${string}`, data: NnzCustomDataWidgetPayload];
+
+/** The settings of this widget, from its settings schema. */
+interface NnzWidgetSettings {
+  accentLabel: string;
+}
+
+/**
+ * The overlay SDK global, served as /overlay/sdk.js and installed before the widget bundle
+ * runs. Event names are this widget's OWN subscription keys (see
+ * WIDGET_EVENT_SUBSCRIPTIONS) — e.g. 'follow', 'tts_speak' — not the NnzEventMap wire names.
+ * Every registration returns the SDK, so calls chain.
+ */
+/** Says whether an event is a live one or a replay of a remembered one sent on join. */
+interface NnzEventMeta {
+  /** True for a seed frame the bot replays on join; false for a live event. */
+  replay: boolean;
+  /** ISO time the replayed event really happened. Set only when replay is true. */
+  occurredAt?: string;
+  /** True for a dashboard test fire: show it, but never keep it as the widget's value or count. */
+  test?: boolean;
+}
+
+/** One option of a select or multiselect field. */
+interface NnzSettingOption {
+  value: string;
+  label?: string;
+}
+
+/** One field of the settings form. Every field needs a key, a type and a default. */
+interface NnzSettingField {
+  key: string;
+  type: 'bool' | 'number' | 'text' | 'color' | 'select' | 'multiselect' | 'json' | 'list' | 'group';
+  default: unknown;
+  label?: string;
+  help?: string;
+  group?: string;
+  /** Required for select and multiselect. */
+  options?: readonly NnzSettingOption[];
+  min?: number;
+  max?: number;
+  step?: number;
+  /** A resource picker kind; allowed on text fields only. */
+  picker?: string;
+}
+
+/** What nnz.defineSettings takes: the settings form of this widget. */
+interface NnzSettingsDeclaration {
+  fields: readonly NnzSettingField[];
+}
+
+/** The value type one declared field holds. */
+type NnzSettingValue<F extends NnzSettingField> =
+  F extends { type: 'bool' } ? boolean
+  : F extends { type: 'number' } ? number
+  : F extends { type: 'text' | 'color' } ? string
+  : F extends { type: 'select'; options: readonly { value: infer V }[] } ? V
+  : F extends { type: 'multiselect'; options: readonly { value: infer V }[] } ? V[]
+  : F extends { type: 'list' } ? string[]
+  : unknown;
+
+/** The settings of a widget, typed from the form it declares. */
+type NnzDeclaredSettings<D extends NnzSettingsDeclaration> = { [F in D['fields'][number] as F['key']]: NnzSettingValue<F> };
+
+interface NnzOverlaySdk {
+  on<K extends keyof NnzWidgetEventMap>(eventType: K, handler: (data: NnzWidgetEventMap[K], eventType: K, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  on(eventType: `custom.${string}`, handler: (data: NnzCustomDataWidgetPayload, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  on(eventType: string, handler: (data: unknown, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  /** Removes a handler registered with on() — pass the SAME function reference. */
+  off<K extends keyof NnzWidgetEventMap>(eventType: K, handler: (data: NnzWidgetEventMap[K], eventType: K, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  off(eventType: `custom.${string}`, handler: (data: NnzCustomDataWidgetPayload, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  off(eventType: string, handler: (data: unknown, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  onAny(handler: (...event: NnzWidgetAnyEvent) => void): NnzOverlaySdk;
+  /** Fires immediately with the injected settings, then again on every dashboard change. */
+  onSettings(handler: (settings: NnzWidgetSettings) => void): NnzOverlaySdk;
+  /** Declares this widget's settings form from its own code, with no gallery link and no settings.json. The bot reads
+   *  the object literal when it builds the widget and never runs it, so write plain values only (no variables or calls).
+   *  Returns the injected settings, typed from the declared fields. */
+  defineSettings<const D extends NnzSettingsDeclaration>(declaration: D): NnzDeclaredSettings<D>;
+  /** Logs the message and reports it to the server as a widget runtime error. */
+  reportError(message: string): void;
+  /** The address of an image through the overlay image endpoint: a WebP at twice cssPx, the width the element is drawn at.
+   *  Returns url unchanged when it is empty, data:, blob:, an .svg, not https, or already optimized. Use it for every img src. */
+  image(url: string | null | undefined, cssPx: number): string;
+  /** A YouTube player page tells the bot what it plays: state is 'PLAYING', 'PAUSED' or 'ENDED', positionMs the
+   *  playhead in milliseconds. Resolves true when the bot accepted it; rejects when the overlay is offline. */
+  reportYouTubePlayerState(videoId: string, state: string, positionMs: number): Promise<boolean>;
+  /** The media-share page tells the bot what its player does: state is 'idle', 'playing', 'paused', 'ended' or
+   *  'error'; an ended or error report moves the queue on. Resolves true when the bot accepted it. */
+  reportMediaSharePlayerState(requestId: string | null, state: string, positionSeconds: number, durationSeconds: number, volume: number): Promise<boolean>;
+  readonly settings: NnzWidgetSettings;
+  readonly actions: NnzOverlayActions;
+  /** Snapshots of the channel's state. The SDK sends the overlay token itself. */
+  readonly data: NnzOverlayData;
+  readonly spotify: NnzOverlaySpotify;
+  /** Renders a template, with any of the template helpers, for this channel. */
+  readonly template: NnzOverlayTemplate;
+  /** Who this page is. */
+  readonly widget: NnzOverlayWidget;
+}
+
+interface NnzMusicQueueItem {
+  trackName: string;
+  artist: string;
+  imageUrl: string | null;
+  durationMs: number;
+  requestedBy: string | null;
+  cost: number;
+  code: string;
+  inFlight: boolean;
+}
+
+/** A width and height in the pack's stage pixels. */
+interface NnzDropPackSize { w: number; h: number; }
+
+/** One picture of a pack; src is relative to the pack's own URL. */
+interface NnzDropPackSlot {
+  src: string;
+  anchor?: string;
+  size: NnzDropPackSize;
+  z?: number;
+  /** Payload only: how many pixels the payload hangs up into the carrier. */
+  tuck?: number;
+}
+
+/** The landing band (src null: no band art). hitbox.y is where a payload stands; hitbox.w is the marker art's scoring width. */
+interface NnzDropPackTarget extends Omit<NnzDropPackSlot, 'src'> {
+  src: string | null;
+  repeat?: 'x' | 'none';
+  hitbox: { y: number; w: number };
+  marker?: NnzDropPackSlot;
+}
+
+/** What stays on the ground: a stage picture by score, scaled from minScale to maxScale over growMs. A null miss leaves the payload standing. */
+interface NnzDropPackLanded {
+  anchor?: string;
+  size: NnzDropPackSize;
+  z?: number;
+  growWithScore?: { minScale: number; maxScale: number };
+  growMs?: number;
+  stages: { minScore: number; src: string }[];
+  miss?: { src: string } | null;
+}
+
+/** The pack.json of a drop-game theme pack. */
+interface NnzDropPackManifest {
+  id: string;
+  name: string;
+  version: string;
+  kind: string;
+  author: string;
+  license: string;
+  credits: string[];
+  stage: NnzDropPackSize;
+  motion: { carrier: string; releaseAt?: number; sway?: number; windSensitivity?: number };
+  slots: {
+    background: NnzDropPackSlot | null;
+    foreground: NnzDropPackSlot | null;
+    carrier: NnzDropPackSlot | null;
+    payload: NnzDropPackSlot;
+    target: NnzDropPackTarget;
+    landed: NnzDropPackLanded;
+  };
+  effects?: { name: string; on: 'hit' | 'land' | 'miss'; src: string; size: NnzDropPackSize }[];
+  sounds?: { spawn?: string; land?: string; hit?: string; miss?: string };
+  labels?: { tag?: string; font?: string; colors?: { text?: string; background?: string } };
+}
+
+/** A loaded pack: the manifest and the URL its src paths resolve against. */
+interface NnzDropPack {
+  url: string;
+  manifest: NnzDropPackManifest;
+}
+
+/** Reads of the channel's current state. Each rejects when the request fails. */
+interface NnzOverlayData {
+  /** The track playing now, or null when nothing plays. Use it on mount, before the next music.nowPlaying event. */
+  nowPlaying(): Promise<NnzWidgetEventMap['music.nowPlaying'] | null>;
+  /** The playback queue, without the track playing now. */
+  queue(): Promise<NnzMusicQueueItem[]>;
+  /** One value from the channel's script storage, or null when the key has no value. */
+  storage(key: string): Promise<string | null>;
+  /** Any metrics of one stream, by key. Rejects on an unknown key or when the channel has no such stream. */
+  streamStats<K extends NnzStreamMetricKey>(options: NnzStreamStatsOptions<K>): Promise<NnzStreamStats<K>>;
+  /** A drop-game theme pack by id: its manifest and the URL its art paths resolve against. An unknown id is the default pack. */
+  dropPack(packId: string): Promise<NnzDropPack>;
+  /** The text of one drop-pack file (an inline drawing) by the URL resolved against NnzDropPack.url. Only pack files load. */
+  dropArt(url: string): Promise<string>;
+}
+
+interface NnzOverlaySpotify {
+  /** A short-lived Spotify token for the Web Playback SDK. Never rejects: 'blocked' means the bot may not play
+   *  here (401/403), 'error' means the request failed. Ask again whenever the Spotify player wants a token. */
+  playbackToken(): Promise<{ token: string } | { error: 'blocked' | 'error' }>;
+}
+
+interface NnzOverlayTemplate {
+  /** Renders the template for this channel. Write helpers as {name:argument}; the names are in TemplateHelperName.
+   *  values fill the plain names of the template. Rejects when the template is empty or over 4096 characters. */
+  render(template: string, values?: Record<string, string | number | boolean>): Promise<string>;
+}
+
+interface NnzOverlayWidget {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** Pipeline actions the widget runs as the channel owner, within the owner's own permissions. */
+interface NnzOverlayActions {
+  /** Runs one action (e.g. 'tts_synthesize', 'song_pause') with a pipeline step's parameters. Resolves with
+   *  the outcome, also when the bot refuses or the action fails; rejects only when the overlay is offline. */
+  invoke<T extends keyof NnzActionParams>(actionType: T, params: NnzActionParams[T], variables?: Record<string, string | number>): Promise<NnzActionResult>;
+  /** Same call for an action with no required field: params may be left out. */
+  invoke<T extends NnzActionsWithOptionalParams>(actionType: T, params?: NnzActionParams[T], variables?: Record<string, string | number>): Promise<NnzActionResult>;
+  /** Resolves true only for the first open copy of this widget to claim the key (e.g. a redemption id), for
+   *  ten minutes; false when another copy already claimed it. Claim an event before acting on it, so two OBS
+   *  sources never both act.
+   *  REJECTS (it never resolves false for these) when the overlay is not connected to the bot or the connection
+   *  drops mid-call, and when the bot refuses the claim: not authenticated, a widget that is not this channel's
+   *  (NOT_FOUND), or an empty key or one over 200 characters (VALIDATION_FAILED). Catch it, or an offline overlay
+   *  surfaces as an unhandled rejection. */
+  claim(key: string): Promise<boolean>;
+}
+
+interface NnzActionResult {
+  success: boolean;
+  output: string | null;
+  error: string | null;
+  /** Set when the bot refused to run it: AUTH_REQUIRED (the overlay connection is not signed in),
+   *  FORBIDDEN (another channel's widget, or this widget is turned off), NOT_FOUND, VALIDATION_FAILED or
+   *  RATE_LIMITED. A refusal is not exhaustive: treat an unknown code as a refusal too. */
+  errorCode: string | null;
+  /** The action's context after the run, e.g. tts.audioUrl and tts.durationMs. */
+  variables: Record<string, string>;
+}
+
+declare const NomNomz: NnzOverlaySdk;
+
+declare const WIDGET_SETTINGS: NnzWidgetSettings;
+declare const WIDGET_EVENT_SUBSCRIPTIONS: string[];

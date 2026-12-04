@@ -15,6 +15,7 @@ import * as monaco from 'monaco-editor/editor/editor.api.js';
 import './monaco-features';
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker';
 import VueWorker from './vue.worker?worker';
+import type { EditorContext } from '../editor-languages';
 
 const LANGUAGE_IDS = ['vue', 'typescript', 'javascript'];
 const MARKERS_OWNER = 'vue';
@@ -29,6 +30,7 @@ export type VirtualFiles = Readonly<Record<string, string>>;
  */
 export async function registerVueLanguage(
   declarations: VirtualFiles = {},
+  context: EditorContext = 'widget',
 ): Promise<monaco.IDisposable> {
   self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
   monaco.languages.register({ id: 'vue', extensions: ['.vue'] });
@@ -39,7 +41,10 @@ export async function registerVueLanguage(
     monaco.editor.createModel(text, 'typescript', monaco.Uri.file(path)),
   );
 
-  const worker = monaco.editor.createWebWorker<WorkerLanguageService>({ worker: new VueWorker() });
+  // The worker reads its compiler options from its name: Monaco's worker API carries no create data.
+  const worker = monaco.editor.createWebWorker<WorkerLanguageService>({
+    worker: new VueWorker({ name: context }),
+  });
 
   const getSyncUris = (): monaco.Uri[] => monaco.editor.getModels().map((model) => model.uri);
   const markers = activateMarkers(worker, LANGUAGE_IDS, MARKERS_OWNER, getSyncUris, monaco.editor);

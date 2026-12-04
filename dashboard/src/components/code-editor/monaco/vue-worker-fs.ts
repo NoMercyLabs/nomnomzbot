@@ -23,6 +23,7 @@ const tsLibs = import.meta.glob<string>(
   [
     '/node_modules/typescript/lib/lib.es5.d.ts',
     '/node_modules/typescript/lib/lib.es20*.d.ts',
+    '/node_modules/typescript/lib/lib.esnext*.d.ts',
     '/node_modules/typescript/lib/lib.dom*.d.ts',
     '/node_modules/typescript/lib/lib.decorators*.d.ts',
   ],

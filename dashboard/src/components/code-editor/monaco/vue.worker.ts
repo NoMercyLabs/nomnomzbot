@@ -17,18 +17,14 @@ import { start } from 'monaco-editor/editor/editor.worker.start.js';
 import ts from 'typescript';
 import { create as createTypeScriptSemanticPlugin } from 'volar-service-typescript/lib/plugins/semantic.js';
 import { URI } from 'vscode-uri';
+import { compilerOptionsFor } from './compiler-options';
 import { vueTypeFiles } from './vue-type-files';
 import { createMemoryFileSystem } from './vue-worker-fs';
 
-const compilerOptions = {
-  target: ts.ScriptTarget.ES2022,
-  module: ts.ModuleKind.ESNext,
-  moduleResolution: ts.ModuleResolutionKind.Bundler,
-  lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'],
-  strict: true,
-  jsx: ts.JsxEmit.Preserve,
-  allowNonTsExtensions: true,
-} as const satisfies ts.CompilerOptions;
+// The page names the worker after the editor context (register-vue-language.ts).
+const compilerOptions = compilerOptionsFor(self.name === 'script'
+  ? 'script'
+  : 'widget');
 
 // Pug has no web build, and the rest need requests to a TypeScript server plugin that does not run here.
 const UNSUPPORTED_PLUGINS: ReadonlySet<string> = new Set([
