@@ -50,11 +50,13 @@ kept; only the look and the language services change.
 
 Generic infrastructure first, then what unblocks the most. "The SDK is finished" is the capability
 catalogue work: its decisions were taken on defaults on 2026-11-28 (`capability-ledger/R9-slice-list.md`,
-D1–D8, option C) and its slices run in a second lane beside the editor lane. The two security slices go
-first because they are bugs that exist today.
+D1–D8, option C) and its slices run in a second lane beside the editor lane. R9's two security slices are
+dropped: S-CAP-SEC-1 (owner derives `user.*`) and S-CAP-SEC-2 (invoke path checks the action's IAM key)
+both add a per-action check to scripts, which Stoney ruled out on 2026-11-29 ("I permit someone to do it,
+they get to do it. It's that simple."; memory scripts-act-as-streamer-no-extra-checks). A script runs as
+the streamer, so a supplied `user.role` grants nothing the script does not already have.
 
-SDK lane (server): S-CAP-SEC-1 (owner derives `user.*`), S-CAP-SEC-2 (invoke path checks the action's IAM
-key), S-CAP-1 catalogue model, S-CAP-2 parity test, S-CAP-3 generator, S-CAP-4 typed option unions, then
+SDK lane (server): S-CAP-1 catalogue model, S-CAP-2 parity test, S-CAP-3 generator, S-CAP-4 typed option unions, then
 S-CAP-5..n per domain, S-CAP-MIG, S-CAP-EV, S-CAP-VENDOR — in `R9-slice-list.md` order. S-SDK-STRICT and
 S-SCRIPT-SETTINGS below land on top of S-CAP-3/4.
 
