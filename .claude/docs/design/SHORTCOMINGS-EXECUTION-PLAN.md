@@ -32,7 +32,8 @@ Close and the unsaved-changes confirm's Keep editing, 2026-12-04 screenshots). D
 defines every `--kit-*` token; a Playwright check on two pages asserts the outline button's computed
 background is lighter than its text in light and darker in dark; light and dark screenshots of the pages
 that use outline buttons pass the Sleak one-primary rule. Also: panel and dialog-footer borders measure
-about 1.2:1 against their surface (below the 3:1 non-text bar) in both themes.
+about 1.2:1 against their surface (below the 3:1 non-text bar) in both themes, and the light `--warning`
+token is about 2.7:1 on white (below 4.5:1 for text; seen in the editor's problems list and SDK notice).
 
 ## OWNER REQUEST 2026-11-19 — making the bot a moderator is the opt-in for spam removal (later)
 

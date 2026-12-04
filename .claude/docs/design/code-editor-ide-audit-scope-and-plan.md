@@ -98,7 +98,10 @@ Editor lane (dashboard):
    ops, unsaved changes, splitter, view options; the E2E list is `server/tests/NomNomzBot.E2E.Tests/Editor`),
    save/compile through the existing bridge contract. The workspace itself (Monaco + Volar, files, tabs,
    `--syntax-*` colors for every file kind, problems for every file) exists and is guarded by the three
-   `dashboard/e2e/code-editor-*` and `monaco-volar` specs in CI. The SDK reference panel lists every
+   `dashboard/e2e/code-editor-*` and `monaco-volar` specs in CI. When wiring the test run: a run the API
+   refuses with a compile error (an HTTP error, so `runScriptTest` throws) reaches the window as a bare
+   message, so its line is never underlined; the wiring must pass the error's file, line and column through
+   (`useCompileMarkers` owner `nnz-test-run` already handles them). The SDK reference panel lists every
    global the d.ts declares, classes and functions too (today it lists only `declare const` roots, so `URL`,
    `fetch` and `setTimeout` are missing from it; `EditorSdkReferenceTests` pins the current list).
 2. **S-IDE-VOLAR** — Volar worker: `.vue` completion, hover, definition, template type errors, real `vue`
