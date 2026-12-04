@@ -12,6 +12,7 @@
 using System.Text;
 using FluentAssertions;
 using Newtonsoft.Json.Linq;
+using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Domain.CustomCode.Enums;
 using NomNomzBot.Infrastructure.CustomCode;
@@ -149,6 +150,25 @@ public sealed class ScriptFetchTests
 
         output.Should().Be("threw AbortError: This operation was aborted");
         host.Calls.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("const r = fetch('https://e.co/');", true)]
+    [InlineData("const r = globalThis.fetch(new URL('https://e.co/'));", true)]
+    [InlineData("const go = fetch ;", false)]
+    [InlineData("const store = { fetch: (k) => k }; const r = store.fetch('key');", false)]
+    [InlineData("const prefetch = (x) => x; prefetch(1);", false)]
+    public async Task The_save_time_scan_declares_http_fetch_for_a_call_to_the_global_fetch(
+        string source,
+        bool declared
+    )
+    {
+        Result<ScriptCompilation> compile = await new JintScriptExecutor().CompileAsync(source);
+
+        compile
+            .Value.DeclaredCapabilities.Contains("http.fetch")
+            .Should()
+            .Be(declared, $"'{source}' {(declared ? "calls" : "does not call")} the global fetch");
     }
 
     [Theory]

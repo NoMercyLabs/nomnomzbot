@@ -378,6 +378,11 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
     )]
     private static partial Regex ActionInvokePattern();
 
+    // The standard `fetch(...)` (bare or `globalThis.fetch(...)`) goes out through the http.fetch grant, so the scan
+    // declares it like `nnz.api.http.fetch`. A method named fetch on another object is not the global.
+    [GeneratedRegex("""(?<![\w$.])(?:globalThis\.)?fetch\s*\(""")]
+    private static partial Regex GlobalFetchPattern();
+
     private static bool HasNonLiteralActionType(string sourceCode) =>
         ActionInvokePattern().Matches(sourceCode).Any(m => !m.Groups[2].Success);
 
@@ -426,6 +431,8 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
                 keys.Add(capability);
         if (TemplateRenderPattern().IsMatch(sourceCode))
             keys.Add("template.render");
+        if (GlobalFetchPattern().IsMatch(sourceCode))
+            keys.Add("http.fetch");
         foreach (Match match in ActionInvokePattern().Matches(sourceCode))
             if (match.Groups[2].Success)
                 keys.Add($"actions.invoke:{match.Groups[2].Value}");
