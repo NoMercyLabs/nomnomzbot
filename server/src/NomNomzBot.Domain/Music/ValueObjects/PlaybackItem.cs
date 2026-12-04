@@ -26,4 +26,20 @@ public sealed record PlaybackItem(
     string? AlbumArtUrl,
     int DurationMs,
     string? RequestedBy
-);
+)
+{
+    /// <summary>
+    /// Whether a track an engine names is this item under another id. Spotify can play a request as another
+    /// copy of the same song (another release with its own id): the same length to the millisecond, and the
+    /// same title apart from brackets and punctuation (live 2026-12-04, the queue waited for it forever).
+    /// </summary>
+    public bool IsOtherCopy(string uri, string? title, int durationMs) =>
+        !string.Equals(uri, Uri, StringComparison.OrdinalIgnoreCase)
+        && DurationMs > 0
+        && durationMs == DurationMs
+        && title is not null
+        && TitleKey(title) == TitleKey(Title);
+
+    private static string TitleKey(string title) =>
+        string.Concat(title.Where(char.IsLetterOrDigit)).ToUpperInvariant();
+}

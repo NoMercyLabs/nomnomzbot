@@ -123,6 +123,7 @@ public sealed partial class PlaybackDirector : IDisposable
         await _gate.WaitAsync(ct);
         try
         {
+            input = AsRequestedCopy(input);
             await RestoreVolumeAsync(input, ct);
             await ObserveHeldRecoveryAsync(input, ct);
             await ObserveSpotifyReturnAsync(input, ct);

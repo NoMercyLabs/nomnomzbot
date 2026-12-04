@@ -108,10 +108,13 @@ public sealed class SpotifyPlaybackEngine(
     {
         IReadOnlyList<TrackInfo>? held = await lease.Provider.GetQueueAsync(broadcasterId, ct);
 
-        return held?.Any(t =>
-                string.Equals(t.TrackUri, item.Uri, StringComparison.OrdinalIgnoreCase)
-            ) == true;
+        return held?.Any(t => IsItem(t, item)) == true;
     }
+
+    /// <summary>The track is the item: its own id, or another copy of the same song (Spotify swaps copies).</summary>
+    private static bool IsItem(TrackInfo track, PlaybackItem item) =>
+        string.Equals(track.TrackUri, item.Uri, StringComparison.OrdinalIgnoreCase)
+        || item.IsOtherCopy(track.TrackUri, track.TrackName, track.DurationMs);
 
     /// <summary>
     /// Whether the item is the FIRST track in Spotify's queue, so a bare skip plays it. Held further back, a skip
@@ -126,8 +129,7 @@ public sealed class SpotifyPlaybackEngine(
     {
         IReadOnlyList<TrackInfo>? held = await lease.Provider.GetQueueAsync(broadcasterId, ct);
 
-        return held is { Count: > 0 }
-            && string.Equals(held[0].TrackUri, item.Uri, StringComparison.OrdinalIgnoreCase);
+        return held is { Count: > 0 } && IsItem(held[0], item);
     }
 
     public async Task<bool> IsStillQueuedAsync(PlaybackItem item, CancellationToken ct = default)
@@ -290,7 +292,8 @@ public sealed class SpotifyPlaybackEngine(
                     polled.ProgressMs,
                     polled.DurationMs,
                     polled.DeviceId,
-                    polled.VolumePercent
+                    polled.VolumePercent,
+                    polled.TrackName
                 )
             );
     }
@@ -315,7 +318,8 @@ public sealed class SpotifyPlaybackEngine(
                 current.ProgressMs,
                 current.DurationMs,
                 current.DeviceId,
-                current.VolumePercent
+                current.VolumePercent,
+                current.TrackName
             );
     }
 

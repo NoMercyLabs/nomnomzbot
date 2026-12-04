@@ -79,6 +79,8 @@ public sealed partial class PlaybackDirectorTests
         );
         PlaybackItem request = Item("a");
         await rig.Request(request);
+        // Spotify holds the song behind the owner's own queue the whole time.
+        rig.Spotify.Held.Add("a");
 
         string playing = "spotify:track:own0";
         foreach (string next in new[] { "own1", "own2", "own3", "own4" })

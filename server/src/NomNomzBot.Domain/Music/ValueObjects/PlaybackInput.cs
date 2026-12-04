@@ -20,7 +20,10 @@ public abstract record PlaybackInput;
 /// <summary>An input that comes from an engine and names the track it concerns.</summary>
 public abstract record EngineSignal(EngineKind Engine, string Uri) : PlaybackInput;
 
-/// <summary>A state report from an engine (Spotify poll, YouTube player). Same shape for both.</summary>
+/// <summary>
+/// A state report from an engine (Spotify poll, YouTube player). Same shape for both. <paramref name="Title"/> is
+/// the track name the engine shows; null when the engine does not say.
+/// </summary>
 public sealed record EngineReport(
     EngineKind Engine,
     string Uri,
@@ -28,7 +31,8 @@ public sealed record EngineReport(
     int ProgressMs,
     int DurationMs,
     string? DeviceId = null,
-    int? VolumePercent = null
+    int? VolumePercent = null,
+    string? Title = null
 ) : EngineSignal(Engine, Uri);
 
 /// <summary>The track on <see cref="EngineSignal.Engine"/> ended.</summary>

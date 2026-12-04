@@ -212,7 +212,14 @@ public sealed partial class PlaybackDirector
             // Spotify accepted the song and plays the owner's own queue first: it waits its turn (Stoney, 2026-11-09).
             case StartTimeout
                 when _queuedAhead.Contains(item.Id) && OwnerMusicPlayingOver(item) is { } music:
-                await FollowOwnerMusicAsync(music, name, "waiting_in_spotify_queue", item.Id);
+                if (await IsStillQueuedAsync(item, ct))
+                {
+                    await FollowOwnerMusicAsync(music, name, "waiting_in_spotify_queue", item.Id);
+                    break;
+                }
+
+                ForgetLineUp(item);
+                await FailStartAsync(item, name, "left Spotify's queue", "left_spotify_queue", ct);
                 break;
             case StartTimeout when await IsStillQueuedAsync(item, ct):
                 await KeepWaitingOrResumeQueueAsync(item, name, ct);

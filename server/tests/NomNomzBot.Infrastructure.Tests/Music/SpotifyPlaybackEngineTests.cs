@@ -335,7 +335,16 @@ public sealed class SpotifyPlaybackEngineTests
 
         _signals
             .Should()
-            .Equal(new EngineReport(EngineKind.Spotify, "spotify:track:a", true, 30_000, 200_000));
+            .Equal(
+                new EngineReport(
+                    EngineKind.Spotify,
+                    "spotify:track:a",
+                    true,
+                    30_000,
+                    200_000,
+                    Title: "T"
+                )
+            );
     }
 
     [Fact]
@@ -350,7 +359,14 @@ public sealed class SpotifyPlaybackEngineTests
             .Should()
             .Equal(
                 new TrackEnded(EngineKind.Spotify, "spotify:track:a"),
-                new EngineReport(EngineKind.Spotify, "spotify:track:b", true, 1_000, 200_000)
+                new EngineReport(
+                    EngineKind.Spotify,
+                    "spotify:track:b",
+                    true,
+                    1_000,
+                    200_000,
+                    Title: "T"
+                )
             );
     }
 
@@ -460,6 +476,19 @@ public sealed class SpotifyPlaybackEngineTests
 
         spotifyQueue.Clear();
         (await _engine.IsStillQueuedAsync(item)).Should().BeFalse();
+    }
+
+    // Live 2026-12-04: Spotify swaps a request for another copy of the same song (another id, same title and length).
+    [Fact]
+    public async Task Spotifys_queue_holding_another_copy_of_the_song_still_holds_the_request()
+    {
+        List<string> spotifyQueue = SpotifyQueue();
+        PlaybackItem item = Item() with { Title = "T" };
+
+        spotifyQueue.Add("spotify:track:other-copy");
+
+        (await _engine.IsStillQueuedAsync(item)).Should().BeTrue();
+        (await _engine.IsStillQueuedAsync(item with { Title = "Another song" })).Should().BeFalse();
     }
 
     [Fact]
