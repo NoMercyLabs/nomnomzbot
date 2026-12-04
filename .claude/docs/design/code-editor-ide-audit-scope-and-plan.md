@@ -1,0 +1,84 @@
+# Code editor as a WebStorm-grade IDE — audit and plan (2026-12-04)
+
+Owner, verbatim (2026-12-04): "I want you to dedicate yourself to meet the quality bar for the script editor
+and it's "IDE" features and turn it into a fully qualified code editor that meets my expectation for helping
+with autocomplete and all other luxuries that come with using webstorm for the bot, nothing goes untyped or
+guessed. Make sure the look and feel matches the bots design intended by aaoa and that the thing feels part
+of the bot and contains all the tools and whistles including but not limited to previews and tests. Ensure
+full Vue and Typescript support and get a library for importing scripts from other scripts, ensure that the
+sdk is finished and can correctly setup our form fields for configuration without handwriting them."
+
+Earlier asks this builds on: 2026-08-24 "VS Code-for-web grade" (memory code-editor-vscode-web-real-sdk),
+2026-10-06 "like codepen goes vscode" (the Editor lane in `SHORTCOMINGS-EXECUTION-PLAN.md`, 28 slices),
+2026-10-17 "i like my code editor now ... integrate the full editor into the new ui".
+
+## Part A — the six asks, current state (grounded) → what must change
+
+| # | Ask | Current state | Must change |
+|---|---|---|---|
+| A1 | Typed autocomplete, nothing guessed | TS/JS files: Monaco TS worker with the generated SDK `.d.ts` (`editor.js:877-912`). `.vue` files are `html` (`editor.js:70`); no completion/hover/definition provider is registered (grep `register.*Provider`: 0), so `nnz.` inside `<script setup>` gets HTML completion. SDK writer falls back to `unknown`/`Record<string, unknown>` (`TypeScriptDefinitionWriter.cs:157,212,238`); `NnzSettingField.default: unknown`, `picker?: string` (`SdkRuntimeSurface.cs:531,541`); `nnz.api.widget.emit(string, string, unknown)` (`SdkRuntimeSurface.cs:1036`). | Volar language service for `.vue`; settings field as a discriminated union per type, picker as the `PICKER_KINDS` union; widget emit typed from the channel's widgets and their events; the writer fails (or lists) every type it cannot name; a test fails on a public SDK member without JSDoc. |
+| A2 | Full Vue + TS | Hand-written `vue` module with 14 exports (`editor-libs-vue.js:19-52`; no `provide/inject/toRefs/h/defineModel/defineSlots/useTemplateRef/PropType`); macros loose (`:55-58`); every `.vue` import is a bare `Component` (`vue-script-model.js:34-41`); unused-variable errors dropped in `.vue` (`:30-35`); React types hand-written (`editor-libs-react.js:20-203`). | Real `vue` and `@types/react` declarations from the pinned packages; Volar gives template completion, prop/emit checks and cross-file component types; the unused-code filter goes. |
+| A3 | Library for importing scripts from other scripts | Relative imports inside ONE project bundle (`EsbuildScriptBundler.cs:79`, `EsbuildWidgetBuildService.cs:30`). Nothing is shared across projects (grep `shared library|@lib/|ScriptModule`: 0). | A per-channel module library: a module is a project of `.ts` files with an export surface; scripts and widgets import it as `@lib/<name>`; the editor gets its types; both bundlers resolve the same path; a library change rebuilds its importers. |
+| A4 | Previews and tests | Widget preview and fire bar, script test run and timeline exist (`preview.js`, `ScriptTestCard.vue`). Open slices: S-EDITOR-TEST-CASES, -EVENT-TAB, -JSON-SCHEMA, -REAL-ACTIONS, -PREVIEW-SIZES, -REAL-SAMPLES, -CONSOLE-REPL, -RUN-TIMELINE, -SCRIPT-TEST-PANEL, -RUN-CODELENS, -LAST-REAL-EVENT. | Carried over unchanged; built on the new editor (Part C order). |
+| A5 | SDK finished; config forms generated from code | Widgets: `nnz.defineSettings({ fields })` read from code (`SdkSettingsDeclaration.cs:22-28`), form renders all 9 field types (`OverlaySettingField.vue:142`). Code scripts: no declaration at all (`ScriptDetail.vue:16-17`). | `defineSettings` for code scripts, read by the same reader, stored with the compiled version, rendered by the same form on the script page, values injected typed (`nnz.settings`). |
+| A6 | aaoa's look, feels part of the bot | The editor is a separate server page in a frame with its own token copy: `--bg: #0a0a0a`, 43 hex colours, no light theme (`editor.css:13-20`); dashboard tokens are `oklch`, radius 20px, light + dark (`styles/tokens.css:78-116,202`). | The editor moves into the dashboard as Vue components on the shadcn tokens (decision below). |
+
+## Part B — editor intelligence lane (28 findings, `editor.js` and friends)
+
+WebStorm features present 8 of 19: diagnostics (TS/JS, `.vue` script), completion, hover, signature help,
+definition, references, rename (TS/JS only), format document. Missing 11: Vue template intelligence; `.vue`
+script completion/hover; cross-file `.vue` props/emits; shared library; import path completion
+(`quickSuggestions.strings: false`, `editor.js:930-940`); organize imports and add-import quick fix (grep
+`registerCodeActionProvider|organizeImports`: 0); file move updates importers (`editor.js:549-557`); search
+across files; outline; snippets; split view. Also: no format for `.vue`, no format on save; the SDK
+reference panel parses the `.d.ts` with regexes (`sdk-reference.js:1-60`); the SDK `.d.ts` load has no
+retry (`editor.js:225`); no ETag on the SDK types; Monaco's TS version is not pinned to the bundler's; the
+E2E suite proves diagnostics only — nothing guards completion, hover, rename or definition.
+
+## Decision — the editor moves into the dashboard
+
+Recorded 2026-12-04 by Arc (Stoney's rule: a decision with a clear recommendation is acted on and reported).
+Volar needs bundled npm packages in a web worker; the editor page has no build step and loads Monaco 0.52.2
+from jsDelivr. The dashboard already builds with Vite and owns the tokens, the theme and the shadcn
+components. So: `monaco-editor` (0.58) + `@volar/monaco` (2.4) + `@vue/language-service` (3.3) from npm, set
+up the way `@vue/repl` (the official Vue playground) does it, inside a dashboard editor module whose chrome
+is shadcn-vue. The server `/editor` page and its E2E suite stay until the dashboard editor reaches parity
+(every E2E test ported and green), then the page is removed. The layout Stoney approved on 2026-10-17 is
+kept; only the look and the language services change.
+
+## Part C — remediation order
+
+Generic infrastructure first, then what unblocks the most. "The SDK is finished" is the capability
+catalogue work: its decisions were taken on defaults on 2026-11-28 (`capability-ledger/R9-slice-list.md`,
+D1–D8, option C) and its slices run in a second lane beside the editor lane. The two security slices go
+first because they are bugs that exist today.
+
+SDK lane (server): S-CAP-SEC-1 (owner derives `user.*`), S-CAP-SEC-2 (invoke path checks the action's IAM
+key), S-CAP-1 catalogue model, S-CAP-2 parity test, S-CAP-3 generator, S-CAP-4 typed option unions, then
+S-CAP-5..n per domain, S-CAP-MIG, S-CAP-EV, S-CAP-VENDOR — in `R9-slice-list.md` order. S-SDK-STRICT and
+S-SCRIPT-SETTINGS below land on top of S-CAP-3/4.
+
+Editor lane (dashboard):
+
+1. **S-IDE-HOST** — editor module in the dashboard: Monaco + TS worker from npm, files, tabs, problems,
+   save/compile through the existing bridge contract; dashboard tokens, light + dark. Done-when: the ported
+   `EditorTypeCheckingTests` cases pass against the dashboard editor.
+2. **S-IDE-VOLAR** — Volar worker: `.vue` completion, hover, definition, template type errors, real `vue`
+   types; the unused-code filter removed. Done-when: E2E `nnz.` completion inside `<script setup>`, a
+   template prop typo marker, go to definition into a sibling `.vue` file.
+3. **S-IDE-REAL-LIBS** — real `vue`/`@types/react` declarations, TS version pinned against esbuild.
+4. **S-SDK-STRICT** — discriminated settings field, picker union, typed widget emit, writer refuses
+   `unknown`, JSDoc coverage test, SDK reference read from the TS worker.
+5. **S-SCRIPT-SETTINGS** — `defineSettings` for code scripts → generated form on the script page →
+   typed `nnz.settings` at run time.
+6. **S-SCRIPT-LIBRARY** — `@lib/<name>` modules: store, API, editor types, both bundlers, rebuild of
+   importers.
+7. **S-IDE-NAV** — import path completion, organize imports, add-import fix, file move updates importers,
+   search/replace across files, outline, breadcrumbs, snippets, Prettier format (with `.vue`) and format on
+   save, split view (absorbs S-EDITOR-CODE-NAV, -SNIPPETS, -SEARCH-REPLACE, -SPLIT-VIEW).
+8. **S-IDE-E2E** — E2E guards for completion, hover, signature help, definition, rename (absorbs part of
+   S-EDITOR-UX-GATES).
+9. The rest of the Editor lane in `SHORTCOMINGS-EXECUTION-PLAN.md`, in its own order, on the new host.
+10. **S-IDE-RETIRE-PAGE** — remove the server `/editor` page and `Assets/editor/*` once 1–8 hold.
+
+Coverage: 6 of 6 asks have a slice. Outstanding before any is built: none blocked on Stoney.

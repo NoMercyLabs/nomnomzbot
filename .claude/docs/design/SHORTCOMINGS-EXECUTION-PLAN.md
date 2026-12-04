@@ -1774,6 +1774,10 @@ names its rules and proves their checks. Two lanes run in parallel: **Editor** (
 
 ### Editor lane
 
+**Runs after the S-IDE-* foundation of `code-editor-ide-audit-scope-and-plan.md` (owner request
+2026-12-04: WebStorm-grade editor, full Vue + TS, script library, SDK-generated settings forms).** The
+editor moves into the dashboard; the slices below are then built on that host.
+
 Ranked first (order of `benchmarks/code-editor.md` ## Ranking), then the rest.
 
 - **S-EDITOR-EVENT-TAB** The event sample opens in a Monaco tab (not a textarea) so a streamer edits the
