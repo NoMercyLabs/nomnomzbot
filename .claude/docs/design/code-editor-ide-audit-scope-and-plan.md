@@ -101,7 +101,13 @@ Editor lane (dashboard):
    `dashboard/e2e/code-editor-*` and `monaco-volar` specs in CI. When wiring the test run: a run the API
    refuses with a compile error (an HTTP error, so `runScriptTest` throws) reaches the window as a bare
    message, so its line is never underlined; the wiring must pass the error's file, line and column through
-   (`useCompileMarkers` owner `nnz-test-run` already handles them). The SDK reference panel lists every
+   (`useCompileMarkers` owner `nnz-test-run` already handles them). The widget preview
+   (`code-editor/preview/`) renders into a `srcdoc` frame, and a srcdoc frame inherits its parent's CSP: the
+   dashboard's script-src has no `'unsafe-inline'`, so the preview cannot run once the window replaces the
+   iframe. Do not loosen the dashboard CSP: serve the preview frame as its own document under `/editor`
+   (which already has its own policy, `SecurityHeadersMiddleware.cs:66-78`), sandboxed `allow-scripts`, and
+   post the built bundle into it. After the iframe editor retires, drop `https://esm.sh` and
+   `https://cdn.jsdelivr.net` from both policies (the dashboard editor loads nothing from a CDN). The SDK reference panel lists every
    global the d.ts declares, classes and functions too (today it lists only `declare const` roots, so `URL`,
    `fetch` and `setTimeout` are missing from it; `EditorSdkReferenceTests` pins the current list).
 2. **S-IDE-VOLAR** — Volar worker: `.vue` completion, hover, definition, template type errors, real `vue`
