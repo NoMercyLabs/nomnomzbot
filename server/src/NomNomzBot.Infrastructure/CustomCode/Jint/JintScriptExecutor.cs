@@ -66,247 +66,250 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
     /// <summary>How many <c>console.*</c> lines one run keeps; the rest are counted, not stored.</summary>
     internal const int MaxLogLines = 200;
 
-    internal const string Bootstrap = """
-        var console = (function () {
-            function text(value) {
-                if (typeof value === 'string') { return value; }
-                if (value === undefined) { return 'undefined'; }
-                try { var json = JSON.stringify(value); return json === undefined ? String(value) : json; }
-                catch (e) { return String(value); }
-            }
-            function line(level) {
-                return function () {
-                    __log(level, Array.prototype.slice.call(arguments).map(text).join(' '));
-                };
-            }
-            return { log: line(''), info: line(''), warn: line('warn'), error: line('error') };
-        })();
-        // The standard timers. Callbacks run after the main code, in time order, inside the run's own time budget.
-        var setTimeout, setInterval, clearTimeout, clearInterval, queueMicrotask;
-        (function () {
-            function schedule(name, repeats) {
-                return function (handler, ms) {
-                    if (typeof handler !== 'function') { throw new TypeError(name + ' needs a function to call'); }
-                    return __timerAdd(handler, Number(ms) || 0, repeats, Array.prototype.slice.call(arguments, 2));
-                };
-            }
-            function clear(id) { if (typeof id === 'number') { __timerClear(id); } }
-            setTimeout = schedule('setTimeout', false);
-            setInterval = schedule('setInterval', true);
-            clearTimeout = clear;
-            clearInterval = clear;
-            queueMicrotask = function (callback) {
-                if (typeof callback !== 'function') { throw new TypeError('queueMicrotask needs a function to call'); }
-                Promise.resolve().then(callback);
-            };
-        })();
-        var bot, nnz;
-        (function () {
-        // A left-out argument is never turned into the text "undefined" or "null": a required one is a
-        // script error that names the call and the argument; an optional one is skipped by the caller.
-        function missing(v) { return v === undefined || v === null; }
-        // Own-key lookup: a name every object inherits (constructor, __proto__, ...) is never a table entry.
-        function own(table, name) { return Object.prototype.hasOwnProperty.call(table, name); }
-        function need(call, what, v) {
-            if (missing(v)) { throw new Error(call + ' needs ' + what); }
-            return String(v);
-        }
-        bot = {
-            args: JSON.parse(__argsJson),
-            getVar: function (k) { return __getVar(need('bot.getVar', 'a key', k)); },
-            setVar: function (k, v) { __setVar(need('bot.setVar', 'a key', k), need('bot.setVar', 'a value', v)); },
-            send: function (m) { __send(need('bot.send', 'a message', m)); },
-            stopPipeline: function () { __stop(); },
-            call: function (k) {
-                var key = need('bot.call', 'a key', k);
-                var rest = Array.prototype.slice.call(arguments, 1);
-                for (var i = 0; i < rest.length; i++) {
-                    if (missing(rest[i])) { throw new Error('bot.call needs a value for argument ' + (i + 1)); }
+    internal const string Bootstrap =
+        ScriptWebGlobals.Source
+        + """
+
+            var console = (function () {
+                function text(value) {
+                    if (typeof value === 'string') { return value; }
+                    if (value === undefined) { return 'undefined'; }
+                    try { var json = JSON.stringify(value); return json === undefined ? String(value) : json; }
+                    catch (e) { return String(value); }
                 }
-                return __call(key, JSON.stringify(rest.map(String)));
+                function line(level) {
+                    return function () {
+                        __log(level, Array.prototype.slice.call(arguments).map(text).join(' '));
+                    };
+                }
+                return { log: line(''), info: line(''), warn: line('warn'), error: line('error') };
+            })();
+            // The standard timers. Callbacks run after the main code, in time order, inside the run's own time budget.
+            var setTimeout, setInterval, clearTimeout, clearInterval, queueMicrotask;
+            (function () {
+                function schedule(name, repeats) {
+                    return function (handler, ms) {
+                        if (typeof handler !== 'function') { throw new TypeError(name + ' needs a function to call'); }
+                        return __timerAdd(handler, Number(ms) || 0, repeats, Array.prototype.slice.call(arguments, 2));
+                    };
+                }
+                function clear(id) { if (typeof id === 'number') { __timerClear(id); } }
+                setTimeout = schedule('setTimeout', false);
+                setInterval = schedule('setInterval', true);
+                clearTimeout = clear;
+                clearInterval = clear;
+                queueMicrotask = function (callback) {
+                    if (typeof callback !== 'function') { throw new TypeError('queueMicrotask needs a function to call'); }
+                    Promise.resolve().then(callback);
+                };
+            })();
+            var bot, nnz;
+            (function () {
+            // A left-out argument is never turned into the text "undefined" or "null": a required one is a
+            // script error that names the call and the argument; an optional one is skipped by the caller.
+            function missing(v) { return v === undefined || v === null; }
+            // Own-key lookup: a name every object inherits (constructor, __proto__, ...) is never a table entry.
+            function own(table, name) { return Object.prototype.hasOwnProperty.call(table, name); }
+            function need(call, what, v) {
+                if (missing(v)) { throw new Error(call + ' needs ' + what); }
+                return String(v);
             }
-        };
-        nnz = {
-            get lastError() { var r = __call('last.error', '[]'); return r ? JSON.parse(r) : null; },
-            units: {
-                convert: function (value, from, to) {
-                    var v = Number(value);
-                    var f = String(from).toLowerCase();
-                    var t = String(to).toLowerCase();
-                    var temp = { c: 1, celsius: 1, f: 1, fahrenheit: 1, k: 1, kelvin: 1 };
-                    if (own(temp, f) && own(temp, t)) {
-                        var celsius;
-                        if (f === 'c' || f === 'celsius') { celsius = v; }
-                        else if (f === 'f' || f === 'fahrenheit') { celsius = (v - 32) * 5 / 9; }
-                        else { celsius = v - 273.15; }
-                        if (t === 'c' || t === 'celsius') { return celsius; }
-                        if (t === 'f' || t === 'fahrenheit') { return celsius * 9 / 5 + 32; }
-                        return celsius + 273.15;
+            bot = {
+                args: JSON.parse(__argsJson),
+                getVar: function (k) { return __getVar(need('bot.getVar', 'a key', k)); },
+                setVar: function (k, v) { __setVar(need('bot.setVar', 'a key', k), need('bot.setVar', 'a value', v)); },
+                send: function (m) { __send(need('bot.send', 'a message', m)); },
+                stopPipeline: function () { __stop(); },
+                call: function (k) {
+                    var key = need('bot.call', 'a key', k);
+                    var rest = Array.prototype.slice.call(arguments, 1);
+                    for (var i = 0; i < rest.length; i++) {
+                        if (missing(rest[i])) { throw new Error('bot.call needs a value for argument ' + (i + 1)); }
                     }
-                    var dims = [
-                        { mm: 0.001, cm: 0.01, m: 1, km: 1000, "in": 0.0254, inch: 0.0254, ft: 0.3048, foot: 0.3048, yd: 0.9144, yard: 0.9144, mi: 1609.344, mile: 1609.344 },
-                        { mg: 0.001, g: 1, kg: 1000, oz: 28.349523125, lb: 453.59237, ton: 1000000 },
-                        { ms: 0.001, s: 1, sec: 1, min: 60, h: 3600, hr: 3600, hour: 3600, day: 86400, week: 604800 }
-                    ];
-                    for (var i = 0; i < dims.length; i++) {
-                        if (own(dims[i], f) && own(dims[i], t)) {
-                            return v * dims[i][f] / dims[i][t];
+                    return __call(key, JSON.stringify(rest.map(String)));
+                }
+            };
+            nnz = {
+                get lastError() { var r = __call('last.error', '[]'); return r ? JSON.parse(r) : null; },
+                units: {
+                    convert: function (value, from, to) {
+                        var v = Number(value);
+                        var f = String(from).toLowerCase();
+                        var t = String(to).toLowerCase();
+                        var temp = { c: 1, celsius: 1, f: 1, fahrenheit: 1, k: 1, kelvin: 1 };
+                        if (own(temp, f) && own(temp, t)) {
+                            var celsius;
+                            if (f === 'c' || f === 'celsius') { celsius = v; }
+                            else if (f === 'f' || f === 'fahrenheit') { celsius = (v - 32) * 5 / 9; }
+                            else { celsius = v - 273.15; }
+                            if (t === 'c' || t === 'celsius') { return celsius; }
+                            if (t === 'f' || t === 'fahrenheit') { return celsius * 9 / 5 + 32; }
+                            return celsius + 273.15;
+                        }
+                        var dims = [
+                            { mm: 0.001, cm: 0.01, m: 1, km: 1000, "in": 0.0254, inch: 0.0254, ft: 0.3048, foot: 0.3048, yd: 0.9144, yard: 0.9144, mi: 1609.344, mile: 1609.344 },
+                            { mg: 0.001, g: 1, kg: 1000, oz: 28.349523125, lb: 453.59237, ton: 1000000 },
+                            { ms: 0.001, s: 1, sec: 1, min: 60, h: 3600, hr: 3600, hour: 3600, day: 86400, week: 604800 }
+                        ];
+                        for (var i = 0; i < dims.length; i++) {
+                            if (own(dims[i], f) && own(dims[i], t)) {
+                                return v * dims[i][f] / dims[i][t];
+                            }
+                        }
+                        return NaN;
+                    }
+                },
+                time: {
+                    now: function () { return new Date().toISOString(); },
+                    parse: function (iso) { return Date.parse(String(iso)); },
+                    format: function (epochMs) { return new Date(Number(epochMs)).toISOString(); },
+                    add: function (iso, ms) { return new Date(Date.parse(String(iso)) + Number(ms)).toISOString(); },
+                    diff: function (a, b) { return Date.parse(String(a)) - Date.parse(String(b)); },
+                    // A bounded, synchronous pause — NOT a callback-based setTimeout: Jint runs the script to
+                    // completion in one call with no event loop to invoke a callback afterward, so a script simply
+                    // holds here (consuming its own wall-clock budget, request.Budget.WallClockMs — no separate
+                    // timer, no extra thread) before its NEXT statement runs. Clamped host-side (__sleep) so one
+                    // call can never claim the whole budget. The going example: nnz.api.tts.speak(line) returns
+                    // { durationMs }, and nnz.time.sleep(result.durationMs) holds chat.send until the line is
+                    // actually spoken.
+                    sleep: function (ms) { need('nnz.time.sleep', 'a number of milliseconds', ms); var n = Number(ms); if (n !== n) { throw new Error('nnz.time.sleep needs a number of milliseconds'); } __sleep(n); }
+                },
+                math: {
+                    clamp: function (value, min, max) { value = Number(value); min = Number(min); max = Number(max); return value < min ? min : (value > max ? max : value); },
+                    round: function (value, digits) { var d = Math.pow(10, Number(digits) || 0); return Math.round(Number(value) * d) / d; },
+                    lerp: function (a, b, t) { return Number(a) + (Number(b) - Number(a)) * Number(t); },
+                    sum: function (values) { var s = 0; for (var i = 0; i < values.length; i++) { s += Number(values[i]); } return s; },
+                    avg: function (values) { return values.length ? nnz.math.sum(values) / values.length : 0; },
+                    min: function (values) { return Math.min.apply(null, values.map(Number)); },
+                    max: function (values) { return Math.max.apply(null, values.map(Number)); },
+                    randomInt: function (min, max) { var a = Number(min), b = Number(max); var lo = Math.ceil(Math.min(a, b)); var hi = Math.floor(Math.max(a, b)); if (lo > hi) { return NaN; } return Math.floor(Math.random() * (hi - lo + 1)) + lo; }
+                },
+                str: {
+                    padStart: function (value, length, pad) { return String(value).padStart(Number(length), pad === undefined || pad === null ? ' ' : String(pad)); },
+                    padEnd: function (value, length, pad) { return String(value).padEnd(Number(length), pad === undefined || pad === null ? ' ' : String(pad)); },
+                    trim: function (value) { return String(value).trim(); },
+                    upper: function (value) { return String(value).toUpperCase(); },
+                    lower: function (value) { return String(value).toLowerCase(); },
+                    title: function (value) { return String(value).replace(/\w\S*/g, function (w) { return w.charAt(0).toUpperCase() + w.substr(1).toLowerCase(); }); },
+                    truncate: function (value, length, ellipsis) { value = String(value); ellipsis = ellipsis === undefined || ellipsis === null ? '…' : String(ellipsis); length = Number(length); return value.length <= length ? value : value.slice(0, Math.max(0, length - ellipsis.length)) + ellipsis; },
+                    slugify: function (value) { return String(value).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); },
+                    format: function (template, values) { return String(template).replace(/\{(\w+)\}/g, function (m, k) { return values && own(values, k) && values[k] !== undefined ? String(values[k]) : m; }); }
+                },
+                json: {
+                    parse: function (text) { try { return JSON.parse(String(text)); } catch (e) { return null; } },
+                    // JSON.stringify returns undefined (no throw) for undefined, a function, a symbol, or a toJSON that
+                    // yields one; the declared type is string, so those become 'null' like a throwing value does.
+                    stringify: function (value) { try { var s = JSON.stringify(value); return typeof s === 'string' ? s : 'null'; } catch (e) { return 'null'; } }
+                },
+                random: {
+                    int: function (min, max) { return nnz.math.randomInt(min, max); },
+                    pick: function (items) { if (missing(items) || !(items.length > 0)) { throw new Error('nnz.random.pick needs a list with at least one item'); } return items[Math.floor(Math.random() * items.length)]; },
+                    shuffle: function (items) { var a = items.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = a[i]; a[i] = a[j]; a[j] = tmp; } return a; },
+                    uuid: function () { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; var val = c === 'x' ? r : (r & 0x3 | 0x8); return val.toString(16); }); }
+                },
+                template: {
+                    render: function (template, values) { return bot.call('template.render', need('nnz.template.render', 'a template', template), missing(values) ? '{}' : JSON.stringify(values)); }
+                },
+                api: {
+                    actions: {
+                        invoke: function (actionType, params, variables) {
+                            var args = ['actions.invoke:' + need('actions.invoke', 'an action type', actionType)];
+                            var hasVariables = variables !== undefined && variables !== null;
+                            if (hasVariables || (params !== undefined && params !== null))
+                                args.push(params === undefined || params === null ? '' : JSON.stringify(params));
+                            if (hasVariables) args.push(JSON.stringify(variables));
+                            return JSON.parse(bot.call.apply(bot, args));
+                        }
+                    },
+                    chat: {
+                        send: function (text) { bot.call('chat.send', need('chat.send', 'a message', text)); },
+                        reply: function (text) { bot.call('chat.reply', need('chat.reply', 'a message', text)); }
+                    },
+                    user: {
+                        get: function (id) { var r = id === undefined || id === null ? bot.call('user.get') : bot.call('user.get', String(id)); return r ? JSON.parse(r) : null; },
+                        lookup: function (login) { var r = bot.call('user.lookup', need('user.lookup', 'a twitch login', login)); return r ? JSON.parse(r) : null; }
+                    },
+                    economy: {
+                        balance: function (userId) { var r = userId === undefined || userId === null ? bot.call('economy.read') : bot.call('economy.read', String(userId)); return Number(r); }
+                    },
+                    music: {
+                        queue: function (uri) { return bot.call('music.queue', need('music.queue', 'a track uri', uri)) === 'true'; },
+                        playNow: function (uri) { return nnz.api.actions.invoke('play_track_once', { track_uri: need('music.playNow', 'a track uri', uri) }).success === true; },
+                        nowPlaying: function () { var r = bot.call('music.nowPlaying'); return r ? JSON.parse(r) : null; }
+                    },
+                    http: {
+                        fetch: function (url) { return bot.call('http.fetch', need('http.fetch', 'a url', url)); }
+                    },
+                    storage: {
+                        get: function (key) { return bot.call('storage.get', need('storage.get', 'a key', key)); },
+                        set: function (key, value) { return bot.call('storage.set', need('storage.set', 'a key', key), need('storage.set', 'a value', value)) === 'ok'; },
+                        delete: function (key) { return bot.call('storage.delete', need('storage.delete', 'a key', key)) === 'ok'; },
+                        list: function (prefix) { var r = prefix === undefined || prefix === null ? bot.call('storage.list') : bot.call('storage.list', String(prefix)); return r ? JSON.parse(r) : []; }
+                    },
+                    tts: {
+                        // ratePercent/pitchPercent are optional per-call SSML prosody overrides (e.g. an "evil
+                        // wizard" voice for one line) -- never persisted against the channel's TTS config. An
+                        // undefined or null param is "no override" (''), never the literal "undefined"; trailing
+                        // ones are dropped so a 1-arg call still sends one arg.
+                        speak: function (text, voiceId, ratePercent, pitchPercent, asUser) {
+                            var args = ['tts.speak', need('tts.speak', 'the text to say', text)];
+                            var rest = [voiceId, ratePercent, pitchPercent, asUser];
+                            while (rest.length && (rest[rest.length - 1] === undefined || rest[rest.length - 1] === null)) rest.pop();
+                            for (var i = 0; i < rest.length; i++) args.push(rest[i] === undefined || rest[i] === null ? '' : String(rest[i]));
+                            var r = bot.call.apply(bot, args);
+                            return r ? JSON.parse(r) : null;
+                        },
+                        // One call, up to 20 { text, voice?, rate?, pitch?, breakAfterMs? } parts, played as ONE audio
+                        // clip. The host validates the shape; a non-array is sent as-is so it fails there, not here.
+                        speakSequence: function (segments) {
+                            var r = bot.call('tts.speakSequence', JSON.stringify(segments === undefined ? null : segments));
+                            return r ? JSON.parse(r) : null;
+                        },
+                        getVoice: function (userIdOrLogin) { var r = missing(userIdOrLogin) ? bot.call('tts.voice.get') : bot.call('tts.voice.get', String(userIdOrLogin)); return r ? JSON.parse(r) : null; },
+                        setVoice: function (userIdOrLogin, voiceId) { return bot.call('tts.voice.set', need('tts.setVoice', 'a user id or login', userIdOrLogin), missing(voiceId) ? '' : String(voiceId)) === 'ok'; },
+                        listVoices: function (provider, locale) {
+                            var args = ['tts.voice.list'];
+                            if (!missing(provider) || !missing(locale)) args.push(missing(provider) ? '' : String(provider));
+                            if (!missing(locale)) args.push(String(locale));
+                            var r = bot.call.apply(bot, args);
+                            return r ? JSON.parse(r) : [];
+                        }
+                    },
+                    stats: {
+                        viewer: function (userIdOrLogin) { var r = userIdOrLogin === undefined || userIdOrLogin === null ? bot.call('stats.viewer') : bot.call('stats.viewer', String(userIdOrLogin)); return r ? JSON.parse(r) : null; },
+                        stream: function (options) { var o = options || {}; var keys = (o.metrics || []).join(','); var r = missing(o.stream) ? bot.call('stats.stream', keys) : bot.call('stats.stream', keys, String(o.stream)); return r ? JSON.parse(r) : null; }
+                    },
+                    widget: {
+                        emit: function (widgetIdOrName, eventType, data) {
+                            var widget = need('widget.emit', 'a widget id or name', widgetIdOrName);
+                            var type = need('widget.emit', 'an event type', eventType);
+                            var r = missing(data) ? bot.call('widget.emit', widget, type) : bot.call('widget.emit', widget, type, JSON.stringify(data));
+                            return r === 'ok';
+                        }
+                    },
+                    reward: {
+                        get: function (rewardIdOrTitle) { var r = bot.call('reward.get', need('reward.get', 'a reward id or title', rewardIdOrTitle)); return r ? JSON.parse(r) : null; },
+                        update: function (rewardIdOrTitle, patch) {
+                            var reward = need('reward.update', 'a reward id or title', rewardIdOrTitle);
+                            if (missing(patch)) { throw new Error('reward.update needs a patch'); }
+                            return bot.call('reward.update', reward, JSON.stringify(patch)) === 'ok';
+                        }
+                    },
+                    schedule: {
+                        pipeline: function (pipelineName, delaySeconds, variables, dedupeKey) {
+                            // The host schedules whole seconds; rounding up never fires a pipeline early.
+                            var name = need('schedule.pipeline', 'a pipeline name', pipelineName);
+                            var d = String(Math.ceil(Number(need('schedule.pipeline', 'a delay in seconds', delaySeconds))));
+                            var v = missing(variables) ? '{}' : JSON.stringify(variables);
+                            return (missing(dedupeKey)
+                                ? bot.call('schedule.pipeline', name, d, v)
+                                : bot.call('schedule.pipeline', name, d, v, String(dedupeKey))) === 'ok';
                         }
                     }
-                    return NaN;
                 }
-            },
-            time: {
-                now: function () { return new Date().toISOString(); },
-                parse: function (iso) { return Date.parse(String(iso)); },
-                format: function (epochMs) { return new Date(Number(epochMs)).toISOString(); },
-                add: function (iso, ms) { return new Date(Date.parse(String(iso)) + Number(ms)).toISOString(); },
-                diff: function (a, b) { return Date.parse(String(a)) - Date.parse(String(b)); },
-                // A bounded, synchronous pause — NOT a callback-based setTimeout: Jint runs the script to
-                // completion in one call with no event loop to invoke a callback afterward, so a script simply
-                // holds here (consuming its own wall-clock budget, request.Budget.WallClockMs — no separate
-                // timer, no extra thread) before its NEXT statement runs. Clamped host-side (__sleep) so one
-                // call can never claim the whole budget. The going example: nnz.api.tts.speak(line) returns
-                // { durationMs }, and nnz.time.sleep(result.durationMs) holds chat.send until the line is
-                // actually spoken.
-                sleep: function (ms) { need('nnz.time.sleep', 'a number of milliseconds', ms); var n = Number(ms); if (n !== n) { throw new Error('nnz.time.sleep needs a number of milliseconds'); } __sleep(n); }
-            },
-            math: {
-                clamp: function (value, min, max) { value = Number(value); min = Number(min); max = Number(max); return value < min ? min : (value > max ? max : value); },
-                round: function (value, digits) { var d = Math.pow(10, Number(digits) || 0); return Math.round(Number(value) * d) / d; },
-                lerp: function (a, b, t) { return Number(a) + (Number(b) - Number(a)) * Number(t); },
-                sum: function (values) { var s = 0; for (var i = 0; i < values.length; i++) { s += Number(values[i]); } return s; },
-                avg: function (values) { return values.length ? nnz.math.sum(values) / values.length : 0; },
-                min: function (values) { return Math.min.apply(null, values.map(Number)); },
-                max: function (values) { return Math.max.apply(null, values.map(Number)); },
-                randomInt: function (min, max) { var a = Number(min), b = Number(max); var lo = Math.ceil(Math.min(a, b)); var hi = Math.floor(Math.max(a, b)); if (lo > hi) { return NaN; } return Math.floor(Math.random() * (hi - lo + 1)) + lo; }
-            },
-            str: {
-                padStart: function (value, length, pad) { return String(value).padStart(Number(length), pad === undefined || pad === null ? ' ' : String(pad)); },
-                padEnd: function (value, length, pad) { return String(value).padEnd(Number(length), pad === undefined || pad === null ? ' ' : String(pad)); },
-                trim: function (value) { return String(value).trim(); },
-                upper: function (value) { return String(value).toUpperCase(); },
-                lower: function (value) { return String(value).toLowerCase(); },
-                title: function (value) { return String(value).replace(/\w\S*/g, function (w) { return w.charAt(0).toUpperCase() + w.substr(1).toLowerCase(); }); },
-                truncate: function (value, length, ellipsis) { value = String(value); ellipsis = ellipsis === undefined || ellipsis === null ? '…' : String(ellipsis); length = Number(length); return value.length <= length ? value : value.slice(0, Math.max(0, length - ellipsis.length)) + ellipsis; },
-                slugify: function (value) { return String(value).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); },
-                format: function (template, values) { return String(template).replace(/\{(\w+)\}/g, function (m, k) { return values && own(values, k) && values[k] !== undefined ? String(values[k]) : m; }); }
-            },
-            json: {
-                parse: function (text) { try { return JSON.parse(String(text)); } catch (e) { return null; } },
-                // JSON.stringify returns undefined (no throw) for undefined, a function, a symbol, or a toJSON that
-                // yields one; the declared type is string, so those become 'null' like a throwing value does.
-                stringify: function (value) { try { var s = JSON.stringify(value); return typeof s === 'string' ? s : 'null'; } catch (e) { return 'null'; } }
-            },
-            random: {
-                int: function (min, max) { return nnz.math.randomInt(min, max); },
-                pick: function (items) { if (missing(items) || !(items.length > 0)) { throw new Error('nnz.random.pick needs a list with at least one item'); } return items[Math.floor(Math.random() * items.length)]; },
-                shuffle: function (items) { var a = items.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = a[i]; a[i] = a[j]; a[j] = tmp; } return a; },
-                uuid: function () { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; var val = c === 'x' ? r : (r & 0x3 | 0x8); return val.toString(16); }); }
-            },
-            template: {
-                render: function (template, values) { return bot.call('template.render', need('nnz.template.render', 'a template', template), missing(values) ? '{}' : JSON.stringify(values)); }
-            },
-            api: {
-                actions: {
-                    invoke: function (actionType, params, variables) {
-                        var args = ['actions.invoke:' + need('actions.invoke', 'an action type', actionType)];
-                        var hasVariables = variables !== undefined && variables !== null;
-                        if (hasVariables || (params !== undefined && params !== null))
-                            args.push(params === undefined || params === null ? '' : JSON.stringify(params));
-                        if (hasVariables) args.push(JSON.stringify(variables));
-                        return JSON.parse(bot.call.apply(bot, args));
-                    }
-                },
-                chat: {
-                    send: function (text) { bot.call('chat.send', need('chat.send', 'a message', text)); },
-                    reply: function (text) { bot.call('chat.reply', need('chat.reply', 'a message', text)); }
-                },
-                user: {
-                    get: function (id) { var r = id === undefined || id === null ? bot.call('user.get') : bot.call('user.get', String(id)); return r ? JSON.parse(r) : null; },
-                    lookup: function (login) { var r = bot.call('user.lookup', need('user.lookup', 'a twitch login', login)); return r ? JSON.parse(r) : null; }
-                },
-                economy: {
-                    balance: function (userId) { var r = userId === undefined || userId === null ? bot.call('economy.read') : bot.call('economy.read', String(userId)); return Number(r); }
-                },
-                music: {
-                    queue: function (uri) { return bot.call('music.queue', need('music.queue', 'a track uri', uri)) === 'true'; },
-                    playNow: function (uri) { return nnz.api.actions.invoke('play_track_once', { track_uri: need('music.playNow', 'a track uri', uri) }).success === true; },
-                    nowPlaying: function () { var r = bot.call('music.nowPlaying'); return r ? JSON.parse(r) : null; }
-                },
-                http: {
-                    fetch: function (url) { return bot.call('http.fetch', need('http.fetch', 'a url', url)); }
-                },
-                storage: {
-                    get: function (key) { return bot.call('storage.get', need('storage.get', 'a key', key)); },
-                    set: function (key, value) { return bot.call('storage.set', need('storage.set', 'a key', key), need('storage.set', 'a value', value)) === 'ok'; },
-                    delete: function (key) { return bot.call('storage.delete', need('storage.delete', 'a key', key)) === 'ok'; },
-                    list: function (prefix) { var r = prefix === undefined || prefix === null ? bot.call('storage.list') : bot.call('storage.list', String(prefix)); return r ? JSON.parse(r) : []; }
-                },
-                tts: {
-                    // ratePercent/pitchPercent are optional per-call SSML prosody overrides (e.g. an "evil
-                    // wizard" voice for one line) -- never persisted against the channel's TTS config. An
-                    // undefined or null param is "no override" (''), never the literal "undefined"; trailing
-                    // ones are dropped so a 1-arg call still sends one arg.
-                    speak: function (text, voiceId, ratePercent, pitchPercent, asUser) {
-                        var args = ['tts.speak', need('tts.speak', 'the text to say', text)];
-                        var rest = [voiceId, ratePercent, pitchPercent, asUser];
-                        while (rest.length && (rest[rest.length - 1] === undefined || rest[rest.length - 1] === null)) rest.pop();
-                        for (var i = 0; i < rest.length; i++) args.push(rest[i] === undefined || rest[i] === null ? '' : String(rest[i]));
-                        var r = bot.call.apply(bot, args);
-                        return r ? JSON.parse(r) : null;
-                    },
-                    // One call, up to 20 { text, voice?, rate?, pitch?, breakAfterMs? } parts, played as ONE audio
-                    // clip. The host validates the shape; a non-array is sent as-is so it fails there, not here.
-                    speakSequence: function (segments) {
-                        var r = bot.call('tts.speakSequence', JSON.stringify(segments === undefined ? null : segments));
-                        return r ? JSON.parse(r) : null;
-                    },
-                    getVoice: function (userIdOrLogin) { var r = missing(userIdOrLogin) ? bot.call('tts.voice.get') : bot.call('tts.voice.get', String(userIdOrLogin)); return r ? JSON.parse(r) : null; },
-                    setVoice: function (userIdOrLogin, voiceId) { return bot.call('tts.voice.set', need('tts.setVoice', 'a user id or login', userIdOrLogin), missing(voiceId) ? '' : String(voiceId)) === 'ok'; },
-                    listVoices: function (provider, locale) {
-                        var args = ['tts.voice.list'];
-                        if (!missing(provider) || !missing(locale)) args.push(missing(provider) ? '' : String(provider));
-                        if (!missing(locale)) args.push(String(locale));
-                        var r = bot.call.apply(bot, args);
-                        return r ? JSON.parse(r) : [];
-                    }
-                },
-                stats: {
-                    viewer: function (userIdOrLogin) { var r = userIdOrLogin === undefined || userIdOrLogin === null ? bot.call('stats.viewer') : bot.call('stats.viewer', String(userIdOrLogin)); return r ? JSON.parse(r) : null; },
-                    stream: function (options) { var o = options || {}; var keys = (o.metrics || []).join(','); var r = missing(o.stream) ? bot.call('stats.stream', keys) : bot.call('stats.stream', keys, String(o.stream)); return r ? JSON.parse(r) : null; }
-                },
-                widget: {
-                    emit: function (widgetIdOrName, eventType, data) {
-                        var widget = need('widget.emit', 'a widget id or name', widgetIdOrName);
-                        var type = need('widget.emit', 'an event type', eventType);
-                        var r = missing(data) ? bot.call('widget.emit', widget, type) : bot.call('widget.emit', widget, type, JSON.stringify(data));
-                        return r === 'ok';
-                    }
-                },
-                reward: {
-                    get: function (rewardIdOrTitle) { var r = bot.call('reward.get', need('reward.get', 'a reward id or title', rewardIdOrTitle)); return r ? JSON.parse(r) : null; },
-                    update: function (rewardIdOrTitle, patch) {
-                        var reward = need('reward.update', 'a reward id or title', rewardIdOrTitle);
-                        if (missing(patch)) { throw new Error('reward.update needs a patch'); }
-                        return bot.call('reward.update', reward, JSON.stringify(patch)) === 'ok';
-                    }
-                },
-                schedule: {
-                    pipeline: function (pipelineName, delaySeconds, variables, dedupeKey) {
-                        // The host schedules whole seconds; rounding up never fires a pipeline early.
-                        var name = need('schedule.pipeline', 'a pipeline name', pipelineName);
-                        var d = String(Math.ceil(Number(need('schedule.pipeline', 'a delay in seconds', delaySeconds))));
-                        var v = missing(variables) ? '{}' : JSON.stringify(variables);
-                        return (missing(dedupeKey)
-                            ? bot.call('schedule.pipeline', name, d, v)
-                            : bot.call('schedule.pipeline', name, d, v, String(dedupeKey))) === 'ok';
-                    }
-                }
-            }
-        };
-        })();
-        """;
+            };
+            })();
+            """;
 
     public Task<Result<ScriptCompilation>> CompileAsync(
         string sourceCode,
@@ -463,6 +466,9 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
             Engine engine = JintEngineFactory.CreateHardened(request.Budget, clock.Token);
             engine.SetValue("__timerAdd", (Func<JsValue, double, bool, JsValue, int>)timers.Add);
             engine.SetValue("__timerClear", (Action<double>)timers.Clear);
+            engine.SetValue("__randomHex", (Func<int, string>)RandomHex);
+            Stopwatch runWatch = Stopwatch.StartNew();
+            engine.SetValue("__nowMs", (Func<double>)(() => runWatch.Elapsed.TotalMilliseconds));
 
             engine.SetValue(
                 "__getVar",
@@ -742,6 +748,10 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
             );
         }
     }
+
+    // Random bytes for crypto.getRandomValues and crypto.randomUUID, as lowercase hex; the JS side caps the count.
+    private static string RandomHex(int byteCount) =>
+        Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(Math.Clamp(byteCount, 0, 65_536)));
 
     // The Jint source names, so a runtime location tells the author's script apart from the sandbox's own helpers.
     private const string BootstrapSourceName = "nnz-bootstrap";

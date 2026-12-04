@@ -767,6 +767,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("};");
         sb.AppendLine();
         AppendTimers(sb);
+        sb.AppendLine(SdkWebGlobalsTypings.Source);
     }
 
     // The standard timers the bootstrap installs. They run after the main code, inside the run's time budget.

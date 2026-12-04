@@ -92,6 +92,7 @@ public sealed partial class SdkScriptSurfaceDriftTests
     {
         Dictionary<string, List<string>> declared = new(StringComparer.Ordinal);
         string? open = null;
+        bool openIsClass = false;
         int depth = 0;
 
         foreach (string line in dts.Split('\n').Select(l => l.TrimEnd('\r')))
@@ -107,19 +108,21 @@ public sealed partial class SdkScriptSurfaceDriftTests
                 }
 
                 Match start = BlockStart().Match(line);
-                if (!start.Success)
+                Match classStart = ClassStart().Match(line);
+                if (!start.Success && !classStart.Success)
                     continue;
-                open = start.Groups[1].Value;
+                openIsClass = classStart.Success;
+                open = (openIsClass ? classStart : start).Groups[1].Value;
                 declared[open] = [];
                 depth = 1;
                 continue;
             }
 
             // Only a line at the block's own indent level is a top-level member; anything deeper belongs to a
-            // nested object literal.
+            // nested object literal. A class's own members are its statics; the rest live on its instances.
             if (depth == 1)
             {
-                Match member = TopLevelMember().Match(line);
+                Match member = (openIsClass ? StaticMember() : TopLevelMember()).Match(line);
                 if (member.Success)
                     declared[open].Add(member.Groups[1].Value);
             }
@@ -140,6 +143,12 @@ public sealed partial class SdkScriptSurfaceDriftTests
     [GeneratedRegex(@"^declare function ([A-Za-z_$][A-Za-z0-9_$]*)\s*[(<]")]
     private static partial Regex FunctionDeclaration();
 
+    [GeneratedRegex(@"^declare class ([A-Za-z_$][A-Za-z0-9_$]*)\s*\{\s*$")]
+    private static partial Regex ClassStart();
+
+    [GeneratedRegex(@"^  static (?:readonly\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\s*[:(<]")]
+    private static partial Regex StaticMember();
+
     [Fact]
     public void Script_dts_declares_exactly_the_globals_the_bootstrap_creates()
     {
@@ -153,14 +162,25 @@ public sealed partial class SdkScriptSurfaceDriftTests
         runtime
             .Should()
             .Equal(
+                "AbortController",
+                "AbortSignal",
+                "TextDecoder",
+                "TextEncoder",
+                "URL",
+                "URLSearchParams",
+                "atob",
                 "bot",
+                "btoa",
                 "clearInterval",
                 "clearTimeout",
                 "console",
+                "crypto",
                 "nnz",
+                "performance",
                 "queueMicrotask",
                 "setInterval",
-                "setTimeout"
+                "setTimeout",
+                "structuredClone"
             );
 
         List<string> undeclared = [.. runtime.Except(declared, StringComparer.Ordinal)];
