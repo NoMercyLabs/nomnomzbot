@@ -37,6 +37,8 @@ const props = withDefaults(
     description?: string;
     consequences?: readonly string[];
     action: string;
+    // The label of the button that backs out; common.cancel when not given.
+    cancel?: string;
     pending?: boolean;
     // A confirm that must be armed by typing: the exact words to type, and the label of the field that takes them.
     typeToConfirm?: string;
@@ -45,6 +47,7 @@ const props = withDefaults(
   {
     description: undefined,
     consequences: () => [],
+    cancel: undefined,
     pending: false,
     typeToConfirm: undefined,
     typeLabel: undefined,
@@ -94,7 +97,7 @@ watch(() => props.open, () => {
         />
       </div>
       <AlertDialogFooter class="flex-none border-t border-border px-6 py-4">
-        <AlertDialogCancel>{{ $t('common.cancel') }}</AlertDialogCancel>
+        <AlertDialogCancel>{{ cancel ?? $t('common.cancel') }}</AlertDialogCancel>
         <Button
           data-confirm-action
           variant="destructive"

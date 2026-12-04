@@ -1,0 +1,186 @@
+<!--
+  Copyright (c) NoMercy Labs.
+
+  This file is part of NomNomzBot. You may use, change and share it for free,
+  for any noncommercial purpose, under the PolyForm Noncommercial License
+  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
+<script setup lang="ts">
+// The code editor window: a top bar (title, Close, Save & Compile) over the workspace. It takes the props of
+// CodeEditor.vue so it can replace the frame in one line; the props it does not use yet are later steps.
+// Close, Esc and the back button ask first when edits are unsaved (server editor.js requestClose).
+import { useEventListener } from '@vueuse/core';
+import { onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue';
+
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import { Button } from '@/components/ui/button';
+import { useBackLayer } from '@/composables/useBackCloses';
+import type {
+  CompileFeedback,
+  EditorFiles,
+  EditorHistoryRunner,
+  EditorOpenPayload,
+  EditorOutcome,
+  PreviewActionRequest,
+  PreviewActionResult,
+  TestRunRequest,
+  TestRunResult,
+  TestTrigger,
+  VersionsPage,
+} from '@/composables/useEditorBridge';
+import type { JsonObject } from '@/lib/json';
+import CodeEditorWorkspace from './CodeEditorWorkspace.vue';
+import { useUnsavedChanges } from './useUnsavedChanges';
+
+const props = withDefaults(
+  defineProps<{
+    title: string;
+    files: EditorFiles;
+    entry: string;
+    language?: string;
+    sdkTypes?: string;
+    sdkTypesUnavailable?: boolean;
+    testTriggers?: TestTrigger[];
+    widget?: EditorOpenPayload['widget'];
+    fireSamples?: JsonObject;
+    fireSamplesError?: string;
+    eventSubscriptions?: string[];
+    save: (files: EditorFiles) => Promise<CompileFeedback>;
+    initialHistory?: VersionsPage;
+    history?: EditorHistoryRunner;
+    testRun?: (request: TestRunRequest) => Promise<EditorOutcome<TestRunResult>>;
+    previewAction?: (request: PreviewActionRequest) => Promise<PreviewActionResult>;
+  }>(),
+  {
+    language: 'script',
+    sdkTypes: '',
+    sdkTypesUnavailable: false,
+    testTriggers: () => [],
+    initialHistory: undefined,
+    history: undefined,
+    testRun: undefined,
+    previewAction: undefined,
+  },
+);
+
+const emit = defineEmits<{ close: [] }>();
+
+const workspace = useTemplateRef<InstanceType<typeof CodeEditorWorkspace>>('workspace');
+const root = useTemplateRef<HTMLElement>('root');
+const unsaved = useUnsavedChanges(props.files);
+const saving = ref<boolean>(false);
+const feedback = shallowRef<CompileFeedback>();
+const confirming = ref<boolean>(false);
+
+function currentFiles(): EditorFiles {
+  return workspace.value?.snapshot() ?? props.files;
+}
+
+// Only a compile the host accepted makes the sent files the saved ones; a failed compile leaves them unsaved.
+async function saveFiles(): Promise<void> {
+  if (saving.value) return;
+
+  saving.value = true;
+  const files = currentFiles();
+
+  try {
+    feedback.value = await props.save(files);
+
+    if (feedback.value.ok) {
+      unsaved.accept(files);
+    }
+  } finally {
+    saving.value = false;
+  }
+}
+
+function requestClose(): void {
+  if (unsaved.hasEdits(currentFiles())) {
+    confirming.value = true;
+
+    return;
+  }
+
+  emit('close');
+}
+
+function discard(): void {
+  confirming.value = false;
+  emit('close');
+}
+
+// The phone back button asks to close, the same as Close, so unsaved work is asked about instead of lost.
+useBackLayer(ref(true), requestClose);
+
+// An Esc that a layer above already handled (the confirm, a suggestion list) prevented its default.
+useEventListener(window, 'keydown', (event) => {
+  if (event.key !== 'Escape' || event.defaultPrevented || confirming.value) return;
+
+  event.preventDefault();
+  requestClose();
+});
+
+const opener = ref<HTMLElement | null>(null);
+
+onMounted(() => {
+  opener.value = document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : null;
+
+  root.value?.focus();
+});
+
+onBeforeUnmount(() => opener.value?.focus());
+</script>
+
+<template>
+  <div
+    ref="root"
+    class="fixed inset-0 z-50 flex flex-col bg-background text-foreground outline-none"
+    role="dialog"
+    aria-modal="true"
+    :aria-label="props.title"
+    tabindex="-1"
+    data-code-editor-window
+  >
+    <header class="flex items-center gap-3 px-4 pt-2">
+      <h2 class="truncate text-sm font-semibold">{{ props.title }}</h2>
+      <span class="flex-1" />
+      <span
+        v-if="feedback"
+        role="status"
+        data-compile-result
+        class="truncate text-sm"
+        :class="feedback.ok ? 'text-muted-foreground' : 'text-destructive'"
+      >{{ feedback.message }}</span>
+      <Button variant="outline" data-editor-close @click="requestClose">
+        {{ $t('codeEditor.labels.close') }}
+      </Button>
+      <Button :disabled="saving" data-editor-save @click="saveFiles">
+        {{ saving ? $t('codeEditor.labels.compiling') : $t('codeEditor.labels.saveAndCompile') }}
+      </Button>
+    </header>
+    <CodeEditorWorkspace
+      ref="workspace"
+      class="min-h-0 flex-1"
+      :files="props.files"
+      :entry="props.entry"
+      :language="props.language"
+      :sdk-types="props.sdkTypes"
+      :sdk-types-unavailable="props.sdkTypesUnavailable"
+      :build-errors="feedback?.errors"
+      @save="saveFiles"
+    />
+    <ConfirmDialog
+      v-model:open="confirming"
+      :title="$t('codeEditor.labels.unsavedChangesTitle')"
+      :description="$t('codeEditor.labels.unsavedChangesBody')"
+      :cancel="$t('codeEditor.labels.keepEditing')"
+      :action="$t('codeEditor.labels.discardChanges')"
+      @confirm="discard"
+    />
+  </div>
+</template>

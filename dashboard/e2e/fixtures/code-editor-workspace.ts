@@ -16,7 +16,7 @@ import * as monaco from 'monaco-editor/editor/editor.api.js';
 import { createApp, h } from 'vue';
 import CodeEditorWorkspace from '@/components/code-editor/CodeEditorWorkspace.vue';
 import { languageSetupKey, type LanguageSetup } from '@/components/code-editor/workspace-language';
-import type { CompileFeedback, EditorFiles } from '@/composables/useEditorBridge';
+import type { EditorFiles } from '@/composables/useEditorBridge';
 import { i18n } from '@/i18n';
 import { applyAccent, defaultAccent } from '@/lib/accent';
 
@@ -32,7 +32,6 @@ declare global {
   interface Window {
     monaco: typeof monaco;
     openWorkspace: (payload: OpenPayload) => void;
-    savedFiles?: EditorFiles;
   }
 }
 
@@ -42,16 +41,10 @@ const noLanguageSetup: LanguageSetup = async () => ({ dispose: () => undefined }
 document.documentElement.classList.toggle('light', params.get('theme') === 'light');
 applyAccent(defaultAccent);
 
-async function save(files: EditorFiles): Promise<CompileFeedback> {
-  window.savedFiles = files;
-
-  return { ok: true, message: 'Compiled' };
-}
-
 window.monaco = monaco;
 
 window.openWorkspace = (payload) => {
-  const app = createApp({ render: () => h(CodeEditorWorkspace, { ...payload, save }) });
+  const app = createApp({ render: () => h(CodeEditorWorkspace, payload) });
 
   app.use(i18n);
 

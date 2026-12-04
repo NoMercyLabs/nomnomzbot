@@ -16,6 +16,7 @@ import { chromium, type FullConfig } from '@playwright/test';
 const WARM_PAGES = [
   { path: '/e2e/fixtures/monaco-volar.html', ready: '#editor[data-ready="true"]' },
   { path: '/e2e/fixtures/code-editor-workspace.html', ready: 'body[data-ready="true"]' },
+  { path: '/e2e/fixtures/code-editor-window.html', ready: 'body[data-ready="true"]' },
 ] as const satisfies ReadonlyArray<{ path: string; ready: string }>;
 
 const WARM_TIMEOUT_MS = 300_000;
