@@ -101,7 +101,7 @@ public sealed class EditorSdkReferenceTests
         result
             .Should()
             .StartWith(
-                """[["bot","console","nnz","template helpers"],["units","time","math","str","json","random","template","api"],["nnz.api.user.get","nnz.api.user.lookup"]]"""
+                """[["bot","console","crypto","nnz","performance","template helpers"],["units","time","math","str","json","random","template","api"],["nnz.api.user.get","nnz.api.user.lookup"]]"""
             );
     }
 
