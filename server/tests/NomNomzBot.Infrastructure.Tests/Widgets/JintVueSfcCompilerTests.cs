@@ -154,6 +154,30 @@ public sealed class JintVueSfcCompilerTests : IClassFixture<VueSfcCompilerFixtur
         compiler.WarmEngineCount.Should().Be(1);
     }
 
+    // The limit stops a runaway compile; the largest first-party widget needs seconds on a busy machine, so the
+    // limit is configuration, not a fixed 30 s. A 1 ms limit cannot even load the compiler.
+    [Fact]
+    public void The_configured_time_limit_stops_a_compile_that_runs_past_it()
+    {
+        using JintVueSfcCompiler compiler = new(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(
+                    new Dictionary<string, string?>
+                    {
+                        ["Widgets:VueCompilerTimeoutSeconds"] = "0.001",
+                    }
+                )
+                .Build(),
+            NullLogger<JintVueSfcCompiler>.Instance
+        );
+
+        Result<VueSfcOutput> result = compiler.Compile(RepresentativeSfc, "Slow.vue");
+
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be(JintVueSfcCompiler.CompileFailedCode);
+        result.ErrorMessage.Should().Contain("timed out");
+    }
+
     [Fact]
     public async Task A_failed_engine_creation_returns_a_coded_failure_and_frees_the_pool_slot()
     {

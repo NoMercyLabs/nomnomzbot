@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -49,6 +50,10 @@ public sealed class JintVueSfcCompiler : IVueSfcCompiler, IDisposable
     private const string PromoteGlobal =
         "if(typeof VueCompilerSFC!=='undefined'){globalThis.VueCompilerSFC=VueCompilerSFC;}";
 
+    // A guard against a runaway compile, not a budget: the largest first-party widget (chat_box) needs about 5 s
+    // alone and went past 30 s on a loaded CI runner. Widgets:VueCompilerTimeoutSeconds overrides it.
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(120);
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -58,6 +63,7 @@ public sealed class JintVueSfcCompiler : IVueSfcCompiler, IDisposable
     private readonly Prepared<Script> _preparedBundle;
     private readonly Prepared<Script> _preparedWrapper;
     private readonly SemaphoreSlim _gate;
+    private readonly TimeSpan _timeout;
     private readonly ConcurrentQueue<Engine> _pool = new();
     private int _createdEngines;
     private bool _disposed;
@@ -75,6 +81,7 @@ public sealed class JintVueSfcCompiler : IVueSfcCompiler, IDisposable
     )
     {
         _logger = logger;
+        _timeout = ReadTimeout(configuration);
         _createEngine = engineFactory ?? CreateWarmEngine;
 
         int configured = int.TryParse(configuration["Widgets:VueCompilerPoolSize"], out int parsed)
@@ -193,7 +200,7 @@ public sealed class JintVueSfcCompiler : IVueSfcCompiler, IDisposable
         Engine engine = new(options =>
         {
             options.Strict(false);
-            options.TimeoutInterval(TimeSpan.FromSeconds(30));
+            options.TimeoutInterval(_timeout);
         });
         engine.SetValue("__sink", new Action<object?>(_ => { }));
         engine.Execute(ConsoleShim);
@@ -203,6 +210,17 @@ public sealed class JintVueSfcCompiler : IVueSfcCompiler, IDisposable
         Interlocked.Increment(ref _createdEngines);
         return engine;
     }
+
+    private static TimeSpan ReadTimeout(IConfiguration configuration) =>
+        double.TryParse(
+            configuration["Widgets:VueCompilerTimeoutSeconds"],
+            NumberStyles.Float,
+            CultureInfo.InvariantCulture,
+            out double seconds
+        )
+        && seconds > 0
+            ? TimeSpan.FromSeconds(seconds)
+            : DefaultTimeout;
 
     private static string ReadEmbeddedResource(string name)
     {
