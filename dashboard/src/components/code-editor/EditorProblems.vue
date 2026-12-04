@@ -82,12 +82,12 @@ const summary = computed(() => {
     <p v-if="problems.length === 0" class="px-2 pb-1 text-sm text-muted-foreground">
       {{ $t('codeEditor.labels.noProblemsDetected') }}
     </p>
-    <ul v-else class="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
+    <ul v-else class="flex min-h-0 flex-col gap-0.5 overflow-y-auto p-0.5">
       <li v-for="problem in problems" :key="`${problem.path}:${problem.line}:${problem.column}:${problem.code}`">
         <button
           type="button"
           data-editor-problem
-          class="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          class="flex w-full items-start gap-2 rounded-md p-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
           @click="emit('reveal', problem)"
         >
           <component
