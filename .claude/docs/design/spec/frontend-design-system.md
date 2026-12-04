@@ -81,6 +81,7 @@ holder; components read them through `LocalTokens.current`.
 | Destructive | `destructive` · `destructive-foreground` | dangerous actions |
 | Lines | `border` · `input` | dividers + field outlines |
 | Charts | `chart-1` … `chart-5` | data-viz series |
+| Syntax | `syntax-comment` · `syntax-keyword` · `syntax-string` · `syntax-number` · `syntax-type` · `syntax-function` · `syntax-tag` · `syntax-attribute` | code editor token colors (below) |
 | Sidebar | `sidebar` · `sidebar-foreground` · `sidebar-primary` · `sidebar-primary-foreground` · `sidebar-accent` · `sidebar-accent-foreground` · `sidebar-border` · `sidebar-ring` | left-nav shell |
 | Radius | `radius` | base corner radius |
 
@@ -88,6 +89,22 @@ holder; components read them through `LocalTokens.current`.
 > `sidebar-primary`, `sidebar-primary-foreground`, `sidebar-ring`) is produced by the chat-color
 > function in §2. Everything else is **static neutral** (§1.2). The neutral `accent`/`accent-foreground`
 > hover tokens deliberately stay neutral so color reads as an accent, not a wash (DS5).
+
+**Syntax tokens (code editor).** The code editor paints code with these tokens only; plain code is
+`card-foreground`. They are calm hues (chroma 0.13 or less in dark, 0.16 or less in light), never the
+accent, and each is at least 4.5:1 on `card`, comments included. `components/code-editor/monaco/syntax-scopes.ts`
+maps the TextMate scopes onto them; `syntax-scopes.spec.ts` fails when a token is missing from a theme.
+
+| Token | Paints | Dark (`:root`) | Light (`:root.light`) |
+|---|---|---|---|
+| `syntax-comment` | comments | `oklch(0.72 0.02 250)` | `oklch(0.52 0.02 250)` |
+| `syntax-keyword` | keywords, `this` | `oklch(0.78 0.1 300)` | `oklch(0.5 0.16 300)` |
+| `syntax-string` | strings | `oklch(0.8 0.11 150)` | `oklch(0.5 0.12 150)` |
+| `syntax-number` | numbers, `true`/`null` | `oklch(0.8 0.1 60)` | `oklch(0.53 0.13 55)` |
+| `syntax-type` | types, classes | `oklch(0.8 0.08 190)` | `oklch(0.5 0.08 200)` |
+| `syntax-function` | function names | `oklch(0.8 0.09 250)` | `oklch(0.5 0.13 255)` |
+| `syntax-tag` | HTML and Vue tags | `oklch(0.76 0.1 20)` | `oklch(0.52 0.16 25)` |
+| `syntax-attribute` | attributes, JSON keys, CSS properties | `oklch(0.84 0.09 95)` | `oklch(0.5 0.1 85)` |
 
 ### 1.2 Token values — generated, never transcribed
 

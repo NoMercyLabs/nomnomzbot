@@ -10,12 +10,13 @@
 // -----------------------------------------------------------------------------
 
 import type { WorkerLanguageService } from '@volar/monaco/worker';
-import { activateAutoInsertion, activateMarkers, registerProviders } from '@volar/monaco';
+import { activateAutoInsertion, registerProviders } from '@volar/monaco';
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import './monaco-features';
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker';
 import VueWorker from './vue.worker?worker';
 import type { EditorContext } from '../editor-languages';
+import { activateWorkspaceMarkers } from './workspace-markers';
 
 const LANGUAGE_IDS = ['vue', 'typescript', 'javascript'];
 const MARKERS_OWNER = 'vue';
@@ -47,7 +48,14 @@ export async function registerVueLanguage(
   });
 
   const getSyncUris = (): monaco.Uri[] => monaco.editor.getModels().map((model) => model.uri);
-  const markers = activateMarkers(worker, LANGUAGE_IDS, MARKERS_OWNER, getSyncUris, monaco.editor);
+  const declarationUris = new Set(declarationModels.map((model) => model.uri.toString()));
+  const markers = activateWorkspaceMarkers({
+    worker,
+    languages: LANGUAGE_IDS,
+    owner: MARKERS_OWNER,
+    isChecked: (model) => !declarationUris.has(model.uri.toString()),
+    editor: monaco.editor,
+  });
   const autoInsertion = activateAutoInsertion(worker, LANGUAGE_IDS, getSyncUris, monaco.editor);
   const providers = await registerProviders(worker, LANGUAGE_IDS, getSyncUris, monaco.languages);
 

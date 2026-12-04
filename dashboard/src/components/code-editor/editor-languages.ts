@@ -15,8 +15,8 @@ export type EditorContext = 'script' | 'widget';
 /** The project kinds the host opens the editor with. */
 export type EditorLanguage = 'script' | 'vanilla-js' | 'vanilla-ts' | 'vue';
 
-/** The Monaco languages the Volar worker serves. */
-export type MonacoLanguageId = 'vue' | 'typescript' | 'javascript' | 'plaintext';
+/** The Monaco languages of the project files: the Volar worker checks the first three, Shiki colors all six. */
+export type MonacoLanguageId = 'vue' | 'typescript' | 'javascript' | 'css' | 'html' | 'json' | 'plaintext';
 
 const LANGUAGE_BY_EXTENSION = {
   ts: 'typescript',
@@ -27,6 +27,9 @@ const LANGUAGE_BY_EXTENSION = {
   mjs: 'javascript',
   cjs: 'javascript',
   vue: 'vue',
+  css: 'css',
+  html: 'html',
+  json: 'json',
 } as const satisfies Record<string, MonacoLanguageId>;
 
 function isKnownExtension(extension: string): extension is keyof typeof LANGUAGE_BY_EXTENSION {

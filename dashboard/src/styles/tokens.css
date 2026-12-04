@@ -111,6 +111,15 @@
   --chart-3: oklch(0.52 0 0);
   --chart-4: oklch(0.4 0 0);
   --chart-5: oklch(0.3 0 0);
+  /* Code editor syntax: calm hues, each 4.5:1 or more on --card (frontend-design-system.md §1.1). */
+  --syntax-comment: oklch(0.72 0.02 250);
+  --syntax-keyword: oklch(0.78 0.1 300);
+  --syntax-string: oklch(0.8 0.11 150);
+  --syntax-number: oklch(0.8 0.1 60);
+  --syntax-type: oklch(0.8 0.08 190);
+  --syntax-function: oklch(0.8 0.09 250);
+  --syntax-tag: oklch(0.76 0.1 20);
+  --syntax-attribute: oklch(0.84 0.09 95);
 
   /* Radii() in Tokens.kt; --radius is the shadcn base (= lg) that toasts and input-group key caps read. */
   --radius: 20px;
@@ -233,6 +242,14 @@ html[data-density='touch'] {
   --chart-3: oklch(0.64 0 0);
   --chart-4: oklch(0.76 0 0);
   --chart-5: oklch(0.86 0 0);
+  --syntax-comment: oklch(0.52 0.02 250);
+  --syntax-keyword: oklch(0.5 0.16 300);
+  --syntax-string: oklch(0.5 0.12 150);
+  --syntax-number: oklch(0.53 0.13 55);
+  --syntax-type: oklch(0.5 0.08 200);
+  --syntax-function: oklch(0.5 0.13 255);
+  --syntax-tag: oklch(0.52 0.16 25);
+  --syntax-attribute: oklch(0.5 0.1 85);
 }
 
 /* One scrollbar for every scroll area, so no OS default ever shows (owner 2026-10-12). A touch screen keeps

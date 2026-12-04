@@ -12,6 +12,8 @@
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import { onScopeDispose } from 'vue';
 import { merge } from '@/lib/array';
+import { loadSyntaxHighlighting } from './monaco/syntax-highlighting';
+import { SYNTAX_KINDS } from './monaco/syntax-scopes';
 
 const THEME_NAME = 'nnz-dashboard';
 
@@ -71,9 +73,26 @@ function isLight(): boolean {
   return document.documentElement.classList.contains('light');
 }
 
-function buildColors(readColor: ReturnType<typeof createColorReader>): Record<string, string> {
+type ColorReader = ReturnType<typeof createColorReader>;
+
+function tokenReader(): (token: string) => string {
   const style = getComputedStyle(document.documentElement);
-  const tokenValue = (token: string): string => style.getPropertyValue(token).trim();
+
+  return (token) => style.getPropertyValue(token).trim();
+}
+
+// Each syntax kind's first scope is the token name the Shiki tokenizer gives it (syntax-highlighting.ts).
+function buildRules(readColor: ColorReader): monaco.editor.ITokenThemeRule[] {
+  const tokenValue = tokenReader();
+
+  return SYNTAX_KINDS.map((kind) => ({
+    token: kind.scopes[0],
+    foreground: readColor(tokenValue(kind.token)),
+  }));
+}
+
+function buildColors(readColor: ColorReader): Record<string, string> {
+  const tokenValue = tokenReader();
   const plain = Object.entries(TOKEN_COLORS)
     .map(([key, token]) => [key, readColor(tokenValue(token))] as const);
   const tints = Object.entries(TINTS)
@@ -82,7 +101,10 @@ function buildColors(readColor: ReturnType<typeof createColorReader>): Record<st
   return Object.fromEntries(merge(plain, tints));
 }
 
-/** Paints Monaco with the dashboard's tokens, and paints it again when the theme or the accent changes. */
+/**
+ * Paints Monaco and its code with the dashboard's tokens, and paints it again when the theme or the accent
+ * changes. Call it before the models are made: it registers the languages they need.
+ */
 export function useMonacoTheme(): void {
   const readColor = createColorReader();
 
@@ -92,7 +114,7 @@ export function useMonacoTheme(): void {
         ? 'vs'
         : 'vs-dark',
       inherit: true,
-      rules: [],
+      rules: buildRules(readColor),
       colors: buildColors(readColor),
     });
 
@@ -101,8 +123,21 @@ export function useMonacoTheme(): void {
 
   // The theme is the `light` class on <html>; the accent is set as inline custom properties on it.
   const observer = new MutationObserver(apply);
+  let active = true;
 
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
-  onScopeDispose(() => observer.disconnect());
+
+  onScopeDispose(() => {
+    active = false;
+    observer.disconnect();
+  });
+
   apply();
+
+  // Shiki defines its own theme under this name when its grammars are in, so the dashboard's goes on again.
+  void loadSyntaxHighlighting(THEME_NAME).then(() => {
+    if (active) {
+      apply();
+    }
+  });
 }

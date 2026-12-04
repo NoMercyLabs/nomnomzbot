@@ -43,10 +43,10 @@ onScopeDispose(() => {
   void languageServices.then((services) => services.dispose());
 });
 
+useMonacoTheme();
+
 const models = useWorkspaceModels(monaco, props.files);
 const problems = useWorkspaceProblems(models);
-
-useMonacoTheme();
 
 const active = ref<string>(models.modelOf(props.entry)
   ? props.entry

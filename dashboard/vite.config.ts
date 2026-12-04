@@ -152,8 +152,13 @@ export default defineConfig({
   },
   // The code editor's web workers import these. Found only when a worker first loads, they made the dev
   // server re-bundle and reload the page in the middle of the first editor session; bundled up front they don't.
+  // The Shiki modules are imported lazily by the editor's syntax colors, so they are listed here for the same reason.
   optimizeDeps: {
     include: [
+      '@shikijs/core',
+      '@shikijs/engine-javascript',
+      '@shikijs/langs/vue',
+      '@shikijs/monaco',
       '@volar/monaco/worker',
       '@vue/language-core',
       '@vue/language-service',
