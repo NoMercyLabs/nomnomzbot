@@ -1,0 +1,95 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+// The document the sandboxed preview frame shows (server preview.js renderBundle and renderHtmlDirect): the
+// WIDGET_* globals the overlay host injects, the SDK stub, the Vue runtime, then the widget.
+import type { JsonValue } from '@/lib/json';
+
+export type FrameGlobals = {
+  WIDGET_PREVIEW_STATS: JsonValue | null;
+  WIDGET_ID: string;
+  WIDGET_TOKEN: string;
+  WIDGET_NAME: string;
+  WIDGET_SETTINGS: JsonValue;
+  WIDGET_EVENT_SUBSCRIPTIONS: string[];
+};
+
+/** The scripts every frame starts with: the globals, the SDK stub and, for a Vue widget, the Vue runtime. */
+export type FrameScripts = {
+  globals: FrameGlobals;
+  sdk: string;
+  vueRuntime: string | null;
+};
+
+/** A frame document and the number of its lines before the author's code, for mapping a stack line back. */
+export type FrameDocument = {
+  srcdoc: string;
+  lineOffset: number;
+};
+
+const CLOSING_SCRIPT = /<\/script/gi;
+const OPEN_ANGLE = /</g;
+const HEAD_TAG = /<head[^>]*>/i;
+
+// Inline <script> text must never contain its own closing tag.
+function inlineScript(source: string): string {
+  return `<script>${source.replace(CLOSING_SCRIPT, '<\\/script')}</script>`;
+}
+
+function globalsScript(globals: FrameGlobals): string {
+  return Object.entries(globals)
+    .map(([name, value]) => `window.${name}=${JSON.stringify(value).replace(OPEN_ANGLE, '\\u003c')};`)
+    .join('');
+}
+
+function headScripts(scripts: FrameScripts): string {
+  const runtime = scripts.vueRuntime === null
+    ? ''
+    : inlineScript(scripts.vueRuntime);
+
+  return inlineScript(globalsScript(scripts.globals)) + inlineScript(scripts.sdk) + runtime;
+}
+
+function newlinesIn(text: string): number {
+  return text.split('\n').length - 1;
+}
+
+/**
+ * A bundled widget. `foreground` is the pane's text color, so a widget that sets none stays readable on the
+ * pane in either theme; the widget's own styles win over it.
+ */
+export function bundleDocument(
+  scripts: FrameScripts,
+  javascript: string,
+  css: string,
+  foreground: string,
+) {
+  const reset = `html,body{margin:0;padding:0;background:transparent;color:${foreground};font-family:system-ui,sans-serif;}`;
+  const before = '<!doctype html><html><head><meta charset="utf-8">' +
+    `<style>${reset}</style><style>${css}</style>${headScripts(scripts)}</head><body>` +
+    '<div id="app"></div><div id="root"></div><script type="module">';
+
+  return {
+    srcdoc: `${before}${javascript.replace(CLOSING_SCRIPT, '<\\/script')}</script></body></html>`,
+    lineOffset: newlinesIn(before),
+  } as const satisfies FrameDocument;
+}
+
+/** A vanilla HTML widget runs as written; the SDK goes in as early as the page allows. */
+export function htmlDocument(scripts: FrameScripts, html: string) {
+  const sdk = headScripts(scripts);
+  const srcdoc = HEAD_TAG.test(html)
+    ? html.replace(HEAD_TAG, (tag) =>
+        tag + sdk)
+    : sdk + html;
+
+  return { srcdoc, lineOffset: newlinesIn(sdk) } as const satisfies FrameDocument;
+}

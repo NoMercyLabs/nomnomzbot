@@ -31,11 +31,14 @@ import type {
   TestTrigger,
   VersionsPage,
 } from '@/composables/useEditorBridge';
-import type { JsonObject } from '@/lib/json';
+import type { JsonObject, JsonValue } from '@/lib/json';
 import CodeEditorWorkspace from './CodeEditorWorkspace.vue';
 import EditorConsole from './EditorConsole.vue';
 import EditorTestRunForm from './EditorTestRunForm.vue';
 import EditorTestRunResult from './EditorTestRunResult.vue';
+import { contextOf } from './editor-languages';
+import type { FileLine } from './preview/stack-location';
+import WidgetPreviewPane from './preview/WidgetPreviewPane.vue';
 import { useEditorConsole } from './useEditorConsole';
 import { useTestRun } from './useTestRun';
 import { useUnsavedChanges } from './useUnsavedChanges';
@@ -146,8 +149,20 @@ onMounted(() => {
 
 onBeforeUnmount(() => opener.value?.focus());
 
-// The widget preview (a later step) writes its console calls here too.
-defineExpose({ log: output.add });
+// A widget renders in the live preview beside the code; a script runs in the test run panel instead.
+const isWidget = contextOf(props.language) === 'widget';
+const preview = useTemplateRef<InstanceType<typeof WidgetPreviewPane>>('preview');
+
+function revealInEditor(where: FileLine): void {
+  void workspace.value?.reveal(where.file, where.line);
+}
+
+/** Fires an event at the previewed widget, as the overlay would deliver it. */
+function fire(type: string, data: JsonValue): void {
+  preview.value?.fire(type, data);
+}
+
+defineExpose({ log: output.add, fire });
 </script>
 
 <template>
@@ -188,15 +203,31 @@ defineExpose({ log: output.add });
       :build-errors="feedback?.errors"
       :run-errors="testRun?.errors.value"
       @save="saveFiles"
+      @edit="preview?.schedule()"
     >
-      <template v-if="testRun" #output>
+      <template v-if="testRun || isWidget" #output>
         <EditorConsole
           class="min-w-0 flex-1 rounded-xl border bg-card p-2"
           :rows="output.rows.value"
           @clear="output.clear"
         />
       </template>
-      <template v-if="testRun" #aside>
+      <template v-if="isWidget" #aside>
+        <WidgetPreviewPane
+          ref="preview"
+          :entry="props.entry"
+          :language="props.language"
+          :snapshot="currentFiles"
+          :log="output.add"
+          :clear-console="output.clear"
+          :widget="props.widget"
+          :fire-samples="props.fireSamples"
+          :event-subscriptions="props.eventSubscriptions"
+          :preview-action="props.previewAction"
+          @reveal="revealInEditor"
+        />
+      </template>
+      <template v-else-if="testRun" #aside>
         <aside
           class="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto rounded-xl border bg-card p-3"
           :aria-label="$t('codeEditor.labels.runAndTest')"

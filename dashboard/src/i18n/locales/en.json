@@ -1445,6 +1445,7 @@
       "previewUnavailable": "Live preview unavailable (it could not load):",
       "previewUnavailableHint": "Save & Compile still builds on the server.",
       "previewCannotResolve": "Cannot resolve {path} from {importer}",
+      "previewUnsupportedImport": "{path} cannot be imported: a widget can import only vue and its own files.",
       "previewErrorBuildTitle": "The preview could not be built",
       "previewErrorRunTitle": "The widget stopped with an error",
       "previewErrorDetails": "Details",

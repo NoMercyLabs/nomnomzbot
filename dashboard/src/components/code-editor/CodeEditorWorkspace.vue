@@ -39,7 +39,10 @@ const props = defineProps<{
   runErrors?: readonly BuildError[];
 }>();
 
-const emit = defineEmits<{ save: [] }>();
+const emit = defineEmits<{
+  save: [];
+  edit: [];
+}>();
 
 const setupLanguage = inject(languageSetupKey, defaultLanguageSetup);
 // The setup registers the languages before its first await, so the models made next get them.
@@ -70,18 +73,27 @@ const host = useTemplateRef<HTMLElement>('host');
 const editor = useMonacoEditor(host, () => models.modelOf(active.value), () =>
   emit('save'));
 
-async function reveal(problem: Problem): Promise<void> {
-  active.value = problem.path;
+async function revealAt(path: string, line: number, column = 1): Promise<void> {
+  active.value = path;
   // The editor switches its model on the next tick; the position must follow that switch.
   await nextTick();
-  const position = { lineNumber: problem.line, column: problem.column };
+  const position = { lineNumber: line, column };
 
   editor.value?.setPosition(position);
   editor.value?.revealPositionInCenter(position);
   editor.value?.focus();
 }
 
-defineExpose({ snapshot: models.snapshot });
+function reveal(problem: Problem): Promise<void> {
+  return revealAt(problem.path, problem.line, problem.column);
+}
+
+// Every keystroke in any file: the widget preview rebuilds from the files as edited.
+const edits = models.paths.map((path) => models.modelOf(path)?.onDidChangeContent(() => emit('edit')));
+
+onScopeDispose(() => edits.forEach((subscription) => subscription?.dispose()));
+
+defineExpose({ snapshot: models.snapshot, reveal: revealAt });
 </script>
 
 <template>

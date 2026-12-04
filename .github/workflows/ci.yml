@@ -180,7 +180,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Code editor browser tests
-        run: npx playwright test e2e/code-editor-type-checking.spec.ts e2e/code-editor-syntax-and-problems.spec.ts e2e/code-editor-window.spec.ts e2e/code-editor-test-run.spec.ts e2e/monaco-volar.spec.ts --project=chromium --reporter=line
+        run: npx playwright test e2e/code-editor-type-checking.spec.ts e2e/code-editor-syntax-and-problems.spec.ts e2e/code-editor-window.spec.ts e2e/code-editor-test-run.spec.ts e2e/code-editor-preview.spec.ts e2e/monaco-volar.spec.ts --project=chromium --reporter=line
 
       # No production build here: the image build runs the same `npm run build-only` in its Node stage, next to
       # this job, so a second build would be the same work twice.

@@ -1,0 +1,316 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+// The live widget preview (server preview.js initPreview): it builds the files as edited, debounced, renders
+// them in the sandboxed frame and reports what the widget does. This is a dev-loop aid only; Save & Compile
+// on the server stays the build that counts.
+import { useDebounceFn } from '@vueuse/core';
+import { onMounted, ref, shallowRef, type ShallowRef } from 'vue';
+import { useI18n } from 'vue-i18n';
+import type { EditorFiles, EditorOpenPayload } from '@/composables/useEditorBridge';
+import type { JsonObject, JsonValue } from '@/lib/json';
+import type { ConsoleEntry } from '../useEditorConsole';
+import { bundleWidget, type Bundle, type Translate } from './bundler';
+import { bundleDocument, htmlDocument, type FrameDocument, type FrameScripts } from './frame-document';
+import { hostActionReply, runHostAction, type HostAction } from './host-action';
+import { buildError, runError, type PreviewError } from './preview-error';
+import type { LogEntry, LogRow } from './preview-log';
+import { loadPreviewSdk, type ConsoleMessage, type ErrorMessage, type HostActionMessage } from './preview-sdk';
+import { formatFileLine, locateInStack, type RenderedLayout } from './stack-location';
+import { subscribedEvents } from './subscriptions';
+import { loadEsbuild, loadVueRuntime, loadVueSfc, type EsbuildApi, type VueSfcApi } from './toolchain';
+import { usePreviewMessages } from './usePreviewMessages';
+
+export type PreviewMode = 'bundle' | 'html';
+
+/** A label key over the pane, with the reason a load failed when there is one. */
+export type PreviewNote = {
+  key: string;
+  values: Record<string, string>;
+  detail: string;
+  error: boolean;
+};
+
+export type WidgetPreviewOptions = {
+  frame: Readonly<ShallowRef<HTMLIFrameElement | null>>;
+  entry: string;
+  language: string;
+  snapshot: () => EditorFiles;
+  // The pane's text color: a widget that sets none stays readable on the pane in either theme.
+  foreground: () => string;
+  widget?: EditorOpenPayload['widget'];
+  fireSamples?: JsonObject;
+  eventSubscriptions: readonly string[];
+  console: {
+    add: (entry: ConsoleEntry) => void;
+    clear: () => void;
+  };
+  previewAction?: HostAction;
+};
+
+const REBUILD_DEBOUNCE_MS = 500;
+// The server's sample of a stream's numbers (every metric filled); the SDK answers data.streamStats with it.
+const STREAM_STATS_SAMPLE = 'raid_recap.show';
+const HTML_ENTRY = /\.html?$/i;
+
+export function previewModeOf(language: string, entry: string): PreviewMode {
+  return language.toLowerCase() !== 'vue' && HTML_ENTRY.test(entry)
+    ? 'html'
+    : 'bundle';
+}
+
+// A thrown value has no type to name; this guard is where it gets one.
+function isError(failure: unknown): failure is Error {
+  return failure instanceof Error;
+}
+
+export function useWidgetPreview(options: WidgetPreviewOptions) {
+  const { t } = useI18n();
+  const mode = previewModeOf(options.language, options.entry);
+  const isVue = options.language.toLowerCase() === 'vue';
+
+  const note = shallowRef<PreviewNote | null>({
+    key: 'previewStarting',
+    values: {},
+    detail: '',
+    error: false,
+  });
+  const srcdoc = ref<string>('');
+  const error = shallowRef<PreviewError | null>(null);
+  const log = shallowRef<readonly LogRow[]>([]);
+
+  let esbuild: EsbuildApi | null = null;
+  let sfc: VueSfcApi | null = null;
+  let sdk: string | null = null;
+  let vueRuntime: string | null = null;
+  let layout: RenderedLayout = {
+    entry: options.entry,
+    lineOffset: 0,
+    bundleMap: null,
+    vueMaps: new Map(),
+  };
+  let nextLogId = 0;
+  // A slow build that finishes after a newer one never replaces the newer result.
+  let generation = 0;
+
+  const translate: Translate = (key, values) => t(`codeEditor.labels.${key}`, values);
+
+  function showNote(key: string, failed: boolean, detail = '', values: Record<string, string> = {}): void {
+    note.value = {
+      key,
+      values,
+      detail,
+      error: failed,
+    };
+  }
+
+  function addLog(entry: LogEntry): void {
+    nextLogId += 1;
+    log.value = [...log.value, { id: nextLogId, entry }];
+  }
+
+  function scripts(files: EditorFiles): FrameScripts {
+    const widget = options.widget;
+
+    return {
+      globals: {
+        WIDGET_PREVIEW_STATS: options.fireSamples?.[STREAM_STATS_SAMPLE] ?? null,
+        WIDGET_ID: widget?.id ?? 'preview',
+        WIDGET_TOKEN: 'preview',
+        WIDGET_NAME: widget?.name ?? t('codeEditor.labels.previewWidgetName'),
+        WIDGET_SETTINGS: widget?.settings ?? {},
+        WIDGET_EVENT_SUBSCRIPTIONS: subscribedEvents(files, options.eventSubscriptions),
+      },
+      sdk: sdk ?? '',
+      vueRuntime,
+    };
+  }
+
+  function showFrame(document: FrameDocument, bundle: Bundle | null): void {
+    log.value = [];
+    options.console.clear();
+    error.value = null;
+    note.value = null;
+
+    layout = {
+      entry: options.entry,
+      lineOffset: document.lineOffset,
+      bundleMap: bundle?.bundleMap ?? null,
+      vueMaps: bundle?.vueMaps ?? new Map(),
+    };
+
+    srcdoc.value = document.srcdoc;
+  }
+
+  async function ensureVueCompiler(): Promise<boolean> {
+    if (!isVue || sfc)
+      return true;
+
+    showNote('previewLoadingVue', false);
+
+    try {
+      sfc = await loadVueSfc();
+
+      return true;
+    } catch (failure) {
+      showNote('previewVueLoadFailed', true, isError(failure)
+        ? failure.message
+        : String(failure));
+
+      return false;
+    }
+  }
+
+  async function buildBundle(compiler: EsbuildApi): Promise<void> {
+    const files = options.snapshot();
+
+    if (!(options.entry in files)) {
+      showNote('previewEntryMissing', true, '', { entry: options.entry });
+
+      return;
+    }
+
+    if (!(await ensureVueCompiler())) return;
+
+    generation += 1;
+    const current = generation;
+
+    try {
+      const bundle = await bundleWidget({
+        esbuild: compiler,
+        sfc,
+        files,
+        entry: options.entry,
+        translate,
+      });
+
+      if (current !== generation) return;
+
+      const frameScripts = scripts(files);
+      const { javascript, css } = bundle;
+
+      const foreground = options.foreground();
+
+      showFrame(bundleDocument(frameScripts, javascript, css, foreground), bundle);
+    } catch (failure) {
+      if (current !== generation) return;
+
+      const thrown = isError(failure)
+        ? failure
+        : new Error(String(failure));
+
+      // The last good frame stays under the message, so a typo does not blank the widget.
+      note.value = null;
+      error.value = buildError(thrown);
+    }
+  }
+
+  function renderHtml(): void {
+    const files = options.snapshot();
+    const frameScripts = scripts(files);
+
+    showFrame(htmlDocument(frameScripts, files[options.entry] ?? ''), null);
+  }
+
+  function rebuildNow(): void {
+    if (sdk === null) return;
+
+    if (mode === 'html') {
+      renderHtml();
+
+      return;
+    }
+
+    if (esbuild) {
+      void buildBundle(esbuild);
+    }
+  }
+
+  const schedule = useDebounceFn(rebuildNow, REBUILD_DEBOUNCE_MS);
+
+  function where(stack: string) {
+    return locateInStack(stack, layout, options.snapshot());
+  }
+
+  function showConsoleEntry(entry: ConsoleMessage): void {
+    const source = where(entry.stack);
+
+    options.console.add({
+      level: entry.level,
+      text: entry.text,
+      where: formatFileLine(source),
+      at: entry.at,
+    });
+  }
+
+  function showRunError(entry: ErrorMessage): void {
+    const message = entry.message || t('codeEditor.labels.previewLogError');
+
+    error.value = runError(message, entry.stack, where(entry.stack));
+  }
+
+  const frameMessages = usePreviewMessages(options.frame, {
+    console: showConsoleEntry,
+    hostAction: async (entry: HostActionMessage) => {
+      const result = await runHostAction(entry, options.previewAction);
+
+      frameMessages.post(hostActionReply(entry.requestId, result));
+    },
+    log: addLog,
+    error: showRunError,
+  });
+
+  /** Fires an event at the widget, as the overlay would deliver it. */
+  function fire(type: string, data: JsonValue): void {
+    addLog({ kind: 'fired', type });
+    frameMessages.post({ __nnzFire: { type, data } });
+  }
+
+  async function start(): Promise<void> {
+    try {
+      const [loadedSdk, compiler, runtime] = await Promise.all([
+        loadPreviewSdk(),
+        mode === 'bundle'
+          ? loadEsbuild()
+          : null,
+        isVue
+          ? loadVueRuntime()
+          : null,
+      ]);
+
+      sdk = loadedSdk;
+      esbuild = compiler;
+      vueRuntime = runtime;
+      rebuildNow();
+    } catch (failure) {
+      showNote('previewUnavailable', true, isError(failure)
+        ? failure.message
+        : String(failure));
+    }
+  }
+
+  onMounted(() => {
+    void start();
+  });
+
+  return {
+    mode,
+    note,
+    srcdoc,
+    error,
+    log,
+    schedule,
+    rebuildNow,
+    fire,
+  } as const;
+}
+
+export type WidgetPreview = ReturnType<typeof useWidgetPreview>;

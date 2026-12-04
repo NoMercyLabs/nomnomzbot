@@ -160,6 +160,9 @@ export default defineConfig({
       '@shikijs/langs/vue',
       '@shikijs/monaco',
       '@volar/monaco/worker',
+      // The widget preview's toolchain, imported when a preview first opens.
+      '@vue/compiler-sfc',
+      'esbuild-wasm/esm/browser.js',
       '@vue/language-core',
       '@vue/language-service',
       'monaco-editor/editor/editor.worker.start.js',

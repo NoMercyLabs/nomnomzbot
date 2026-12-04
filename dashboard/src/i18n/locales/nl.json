@@ -1445,6 +1445,7 @@
       "previewUnavailable": "Live voorbeeld niet beschikbaar (het kon niet laden):",
       "previewUnavailableHint": "Opslaan & compileren bouwt nog steeds op de server.",
       "previewCannotResolve": "{path} is niet te vinden vanuit {importer}",
+      "previewUnsupportedImport": "{path} kan niet worden geïmporteerd: een widget kan alleen vue en zijn eigen bestanden importeren.",
       "previewErrorBuildTitle": "Het voorbeeld kon niet worden gebouwd",
       "previewErrorRunTitle": "De widget is gestopt met een fout",
       "previewErrorDetails": "Details",
