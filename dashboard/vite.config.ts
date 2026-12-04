@@ -150,4 +150,17 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // The code editor's web workers import these. Found only when a worker first loads, they made the dev
+  // server re-bundle and reload the page in the middle of the first editor session; bundled up front they don't.
+  optimizeDeps: {
+    include: [
+      '@volar/monaco/worker',
+      '@vue/language-core',
+      '@vue/language-service',
+      'monaco-editor/editor/editor.worker.start.js',
+      'typescript',
+      'volar-service-typescript/lib/plugins/semantic.js',
+      'vscode-uri',
+    ],
+  },
 });
