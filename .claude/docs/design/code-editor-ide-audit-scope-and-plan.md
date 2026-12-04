@@ -47,15 +47,19 @@ Script context (server, Jint, `lib: esnext` plus the SDK `.d.ts`):
 | `setTimeout` `setInterval` `clearTimeout` `clearInterval` `queueMicrotask` | work inside the run's time budget | done 2026-12-04, `1625d49`: 8 `JintScriptTimerTests`; live test run on nomnomz.bot logged microtask, timeout and a cleared interval; live `types.d.ts?context=script` declares all five |
 | `Promise`, `async`/`await` | settle before the run ends | done 2026-12-04 (drained after the main code and between timers) |
 | `console.log/info/warn/error` | lines in the test panel | present |
-| `URL`, `URLSearchParams` | parse and build URLs | probe |
-| `TextEncoder`, `TextDecoder` | UTF-8 bytes | probe |
-| `atob`, `btoa` | base64 | probe |
-| `structuredClone` | deep copy | probe |
-| `crypto.randomUUID`, `crypto.getRandomValues` | ids and random bytes | probe |
-| `performance.now` | elapsed time | probe |
-| `AbortController`, `AbortSignal` | cancel a timer or request | probe |
-| `fetch` | an HTTP call through the script's granted http power | probe (design: maps onto `nnz.api.http`, same grant) |
-| `Intl.NumberFormat`, `Intl.DateTimeFormat`, `toLocaleString` | formatting | probe |
+| `URL`, `URLSearchParams` | parse and build URLs | done 2026-12-04 (`ScriptWebGlobals`): 4 `ScriptStandardGlobalsTests` rows (parts, relative, params, linked searchParams) |
+| `TextEncoder`, `TextDecoder` | UTF-8 bytes | done 2026-12-04: 2 rows |
+| `atob`, `btoa` | base64 | done 2026-12-04: 1 row |
+| `structuredClone` | deep copy | done 2026-12-04: 1 row (Date, Map, Set, nested arrays stay separate) |
+| `crypto.randomUUID`, `crypto.getRandomValues` | ids and random bytes | done 2026-12-04: 2 rows (host secure random) |
+| `performance.now` | elapsed time | done 2026-12-04: 1 row (host run clock) |
+| `AbortController`, `AbortSignal` | cancel a timer or request | done 2026-12-04: 1 row |
+| `fetch`, `Headers`, `Response` | an HTTP call through the script's granted http power | done 2026-12-04, `d77f002` + `d794787`: same `http.fetch` grant (the save-time scan now declares it for `fetch(`); any method, headers, body; any status resolves. 10 `ScriptFetchTests` + 3 host tests. Live test run on nomnomz.bot: 200 with JSON, 404 as `ok: false`, aborted signal as `AbortError` |
+| `Intl.NumberFormat`, `Intl.DateTimeFormat`, `toLocaleString` | formatting | present: 2 rows already passed before any change |
+
+Typings for the rows above live in `SdkWebGlobalsTypings` and are held to the sandbox by
+`SdkScriptSurfaceDriftTests` (it now reads `declare class` statics). Checked with tsc 5.9 strict,
+`lib: esnext`, no DOM: correct use compiles, 6 of 6 planted mistakes are caught.
 
 Widget context (browser, `lib: esnext + dom`): all DOM and browser globals are typed by the TS `dom` lib and
 present in the overlay page; probe one per family (timers, fetch, DOM, audio, canvas) in the preview.
@@ -91,7 +95,9 @@ Editor lane (dashboard):
 
 1. **S-IDE-HOST** — editor module in the dashboard: Monaco + TS worker from npm, files, tabs, problems,
    save/compile through the existing bridge contract; dashboard tokens, light + dark. Done-when: the ported
-   `EditorTypeCheckingTests` cases pass against the dashboard editor.
+   `EditorTypeCheckingTests` cases pass against the dashboard editor. The SDK reference panel lists every
+   global the d.ts declares, classes and functions too (today it lists only `declare const` roots, so `URL`,
+   `fetch` and `setTimeout` are missing from it; `EditorSdkReferenceTests` pins the current list).
 2. **S-IDE-VOLAR** — Volar worker: `.vue` completion, hover, definition, template type errors, real `vue`
    types; the unused-code filter removed. Done-when: E2E `nnz.` completion inside `<script setup>`, a
    template prop typo marker, go to definition into a sibling `.vue` file.
