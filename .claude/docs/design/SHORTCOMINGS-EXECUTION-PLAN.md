@@ -21,6 +21,19 @@ Slice IDs are stable; the order is the queue.
 
 ---
 
+## FINDING 2026-12-04 — light theme: every outline button is filled near-black
+
+### S-LIGHT-KIT-BUTTONS: the kit button tokens get light-theme values
+`dashboard/src/styles/tokens.css:63-66` sets `--kit-surface` (#222222), `--kit-surface-hover` and
+`--kit-action-text` once, with dark values, and the light block never overrides them; the outline
+variant (`src/components/ui/button/index.ts:12`) paints from them. In light mode every outline button on
+every page is a dark slab, heavier than the pale primary beside it (seen in the code editor window's
+Close and the unsaved-changes confirm's Keep editing, 2026-12-04 screenshots). Done-when: the light block
+defines every `--kit-*` token; a Playwright check on two pages asserts the outline button's computed
+background is lighter than its text in light and darker in dark; light and dark screenshots of the pages
+that use outline buttons pass the Sleak one-primary rule. Also: panel and dialog-footer borders measure
+about 1.2:1 against their surface (below the 3:1 non-text bar) in both themes.
+
 ## OWNER REQUEST 2026-11-19 — making the bot a moderator is the opt-in for spam removal (later)
 
 Owner, verbatim: "serrybot functionality should be included as a moderator opt in, this should technically
