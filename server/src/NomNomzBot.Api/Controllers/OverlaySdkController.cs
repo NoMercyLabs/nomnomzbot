@@ -544,6 +544,30 @@ public sealed class OverlaySdkController : ControllerBase
             stopCurrentClip();
           }
 
+          // Synced lines play at once, outside the lane; kept here only so a retraction can stop them too.
+          var syncedTts = [];
+
+          // Moderation retraction (widgets-overlays.md §2a): a deleted message stops its line, a ban or timeout
+          // (no message id) stops every line of that viewer. Clips are not speech and are never touched.
+          function isRetracted(el, payload) {
+            if (el.isClip) return false;
+            if (payload.sourceMessageId) return el.sourceMessageId === payload.sourceMessageId;
+            return !!payload.authorUserId && el.authorUserId === payload.authorUserId;
+          }
+
+          function retractTts(payload) {
+            var head = ttsQueue[0];
+            var headRetracted = !!head && isRetracted(head, payload);
+            if (headRetracted) head.pause();
+            ttsQueue = ttsQueue.filter(function (el) { return !isRetracted(el, payload); });
+            syncedTts = syncedTts.filter(function (el) {
+              if (!isRetracted(el, payload)) return true;
+              el.pause();
+              return false;
+            });
+            if (headRetracted) playNextTts();
+          }
+
           function speakTts(payload) {
             // Server-synthesised audio is the only path: OBS captures a browser source's media elements, so
             // a line with no audio URL is reported and dropped.
@@ -555,7 +579,12 @@ public sealed class OverlaySdkController : ControllerBase
               tts.src = payload.audioUrl;
               var vol = (payload.options || {}).volume;
               tts.volume = vol == null ? 1 : Math.max(0, Math.min(1, Number(vol)));
+              // The chat message and the viewer the line came from, so a moderation retraction can stop it.
+              tts.sourceMessageId = payload.sourceMessageId || null;
+              tts.authorUserId = payload.authorUserId || null;
               if (payload.synced) {
+                syncedTts.push(tts);
+                tts.addEventListener("ended", function () { syncedTts = syncedTts.filter(function (el) { return el !== tts; }); });
                 tts.play().catch(function (e) { report("tts playback blocked: " + ((e && e.message) || e)); });
                 return;
               }
@@ -592,6 +621,7 @@ public sealed class OverlaySdkController : ControllerBase
               case "StopSound": { var ss = args[0] || {}; stopSound(ss); emit("stop_sound", ss); break; }
               case "TtsSpeak": { var ts = args[0] || {}; speakTts(ts); emit("tts_speak", ts); break; }
               case "TtsQueueControl": ttsQueueControl(args[0] || {}); break;
+              case "Retract": retractTts(args[0] || {}); break;
               default: break;
             }
           }

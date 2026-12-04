@@ -47,6 +47,16 @@ public sealed class TtsSpeakBroadcastHandler(
         CancellationToken cancellationToken = default
     )
     {
+        // Synthesis takes a moment: a message deleted before its line is ready must not play or caption at all.
+        if (
+            await SourceWasDeletedAsync(
+                @event.BroadcasterId,
+                @event.SourceMessageId,
+                cancellationToken
+            )
+        )
+            return;
+
         WarnIfNoAudioPage(@event.BroadcasterId);
         // Captions and indicators only need the words: the audio plays once, on the audio page, from the raw
         // TtsSpeak below. A widget event that carried audio would be played by every page that received it.
@@ -75,7 +85,9 @@ public sealed class TtsSpeakBroadcastHandler(
                     @event.Provider,
                     CueId: null,
                     Options: options,
-                    AudioUrl: @event.AudioUrl
+                    AudioUrl: @event.AudioUrl,
+                    SourceMessageId: @event.SourceMessageId,
+                    AuthorUserId: NullIfEmpty(@event.RequestedByTwitchUserId)
                 ),
                 cancellationToken
             );
@@ -104,6 +116,22 @@ public sealed class TtsSpeakBroadcastHandler(
     }
 
     /// <summary>The caption names the viewer, never their platform id; an unknown requester shows no name.</summary>
+    private async Task<bool> SourceWasDeletedAsync(
+        Guid broadcasterId,
+        string? messageId,
+        CancellationToken ct
+    ) =>
+        messageId is not null
+        && await db
+            .ChatMessages.IgnoreQueryFilters()
+            .AsNoTracking()
+            .AnyAsync(
+                m => m.BroadcasterId == broadcasterId && m.Id == messageId && m.DeletedAt != null,
+                ct
+            );
+
+    private static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
+
     private async Task<string> DisplayNameOfAsync(string? twitchUserId, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(twitchUserId))

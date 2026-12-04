@@ -512,7 +512,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
             ct,
             prepared,
             request.ProviderOverride,
-            request.BudgetShare
+            request.BudgetShare,
+            request.SourceMessageId
         );
     }
 
@@ -693,7 +694,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
             ct,
             prepared,
             request.ProviderOverride,
-            request.BudgetShare
+            request.BudgetShare,
+            request.SourceMessageId
         );
     }
 
@@ -743,7 +745,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
             entry.SpokenNames,
             ct,
             providerOverride: entry.ProviderOverride,
-            budgetShare: entry.BudgetShare
+            budgetShare: entry.BudgetShare,
+            sourceMessageId: entry.SourceMessageId
         );
         if (played.IsFailure)
             return played;
@@ -1315,7 +1318,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
         CancellationToken ct,
         TtsPreparedClip? prepared = null,
         string? providerOverride = null,
-        string? budgetShare = null
+        string? budgetShare = null,
+        string? sourceMessageId = null
     )
     {
         if (segments is not null)
@@ -1363,7 +1367,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 ct,
                 prepared,
                 providerOverride,
-                budgetShare
+                budgetShare,
+                sourceMessageId
             )
         );
     }
@@ -1385,7 +1390,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
         CancellationToken ct,
         TtsPreparedClip? prepared,
         string? providerOverride,
-        string? budgetShare
+        string? budgetShare,
+        string? sourceMessageId
     )
     {
         // The plan's monthly total counts the shared voices only; a byok channel pays its own provider.
@@ -1604,6 +1610,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 AudioUrl = dataUri,
                 ChannelEventId = channelEventId,
                 UsageRecordId = usage.Id,
+                SourceMessageId = sourceMessageId,
             },
             ct
         );

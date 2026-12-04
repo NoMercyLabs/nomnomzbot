@@ -96,8 +96,23 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
     public DbSet<WidgetGallerySubmissionEvent> WidgetGallerySubmissionEvents =>
         throw new NotSupportedException();
 
+    // Chat rows carry JSON columns (fragments, badges); the same SQLite JSON conventions as the app claim them.
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        configurationBuilder.ConfigureSqliteJsonConventions();
+    }
+
     protected override void OnModelCreating(ModelBuilder b)
     {
+        // The TTS push checks whether the message it reads was deleted.
+        b.Entity<ChatMessage>(e =>
+        {
+            e.HasKey(m => m.Id);
+            e.Ignore(m => m.Channel);
+            e.Ignore(m => m.Stream);
+        });
+
         b.Entity<Widget>(e =>
         {
             e.HasKey(w => w.Id);
@@ -142,7 +157,7 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
 
         b.Entity<ChannelAudioMix>(e => e.HasKey(m => m.Id));
 
-        b.Entity<NomNomzBot.Domain.Chat.Entities.FavoriteEmote>(e => e.HasKey(f => f.Id));
+        b.Entity<FavoriteEmote>(e => e.HasKey(f => f.Id));
 
         b.Entity<User>(e =>
         {
@@ -169,8 +184,9 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
         typeof(WidgetGalleryItem),
         typeof(WidgetVersion),
         typeof(ChannelAudioMix),
-        typeof(NomNomzBot.Domain.Chat.Entities.FavoriteEmote),
+        typeof(FavoriteEmote),
         typeof(User),
+        typeof(ChatMessage),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -270,7 +286,7 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
     public DbSet<EventSubConduit> EventSubConduits => throw new NotSupportedException();
     public DbSet<EventSubConduitShard> EventSubConduitShards => throw new NotSupportedException();
     public DbSet<IdempotencyKey> IdempotencyKeys => throw new NotSupportedException();
-    public DbSet<ChatMessage> ChatMessages => throw new NotSupportedException();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<ChatterAssignedColor> ChatterAssignedColors => throw new NotSupportedException();
     public DbSet<YouTubeLiveChatBan> YouTubeLiveChatBans => throw new NotSupportedException();
     public DbSet<Domain.Giveaways.Entities.Giveaway> Giveaways => throw new NotSupportedException();
@@ -438,8 +454,7 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
     public DbSet<CodeScriptVersion> CodeScriptVersions => throw new NotSupportedException();
     public DbSet<SoundClip> SoundClips => throw new NotSupportedException();
     public DbSet<ChannelAudioMix> ChannelAudioMixes => Set<ChannelAudioMix>();
-    public DbSet<NomNomzBot.Domain.Chat.Entities.FavoriteEmote> FavoriteEmotes =>
-        Set<NomNomzBot.Domain.Chat.Entities.FavoriteEmote>();
+    public DbSet<FavoriteEmote> FavoriteEmotes => Set<FavoriteEmote>();
     public DbSet<Domain.Assets.Entities.ChannelAsset> ChannelAssets =>
         throw new NotSupportedException();
     public DbSet<CustomDataSource> CustomDataSources => throw new NotSupportedException();

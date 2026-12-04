@@ -353,7 +353,9 @@ public record TtsSpeakPayload(
     TtsSpeakOptions? Options,
     string? Locale = null,
     string? AudioUrl = null,
-    bool Synced = false
+    bool Synced = false,
+    string? SourceMessageId = null,
+    string? AuthorUserId = null
 );
 
 /// <summary>Pushed to the audio page to skip, clear, pause or resume the TTS queue.</summary>

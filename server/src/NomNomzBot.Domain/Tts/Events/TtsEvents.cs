@@ -62,6 +62,9 @@ public sealed class TtsUtteranceDispatchedEvent : DomainEventBase
 
     /// <summary>The id of the spoken-history row (<c>TtsUsageRecord</c>) written for this utterance; <c>null</c> when none was written.</summary>
     public int? UsageRecordId { get; init; }
+
+    /// <summary>The platform id of the chat message the line reads, so deleting that message stops it; <c>null</c> when no message triggered it.</summary>
+    public string? SourceMessageId { get; init; }
 }
 
 /// <summary>
