@@ -66,6 +66,11 @@ const isLivePath = ({ url }: { url: URL }): boolean =>
 const isEmojiFont = ({ url }: { url: URL }): boolean =>
   url.pathname.startsWith('/assets/noto-color-emoji-');
 
+// The code editor's two biggest files (Monaco's API, the Vue language worker): only an author opening the editor
+// needs them, so they are cached on that first use instead of on every install.
+const isEditorBundle = ({ url }: { url: URL }): boolean =>
+  /^\/assets\/(?:editor\.api|vue\.worker)-/.test(url.pathname);
+
 const isPage = ({ request }: { request: Request }): boolean => request.mode === 'navigate';
 
 // https://vite.dev/config/
@@ -112,7 +117,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,woff2,png,svg,ico}'],
         // The color emoji font is 5.8 MB: too big to fetch up front on every install, so it is cached on
         // first use instead (cache-first; its name carries a hash, so it never goes stale).
-        globIgnores: ['**/noto-color-emoji-*'],
+        // The editor's two biggest files are cached on first use for the same reason (isEditorBundle).
+        globIgnores: ['**/noto-color-emoji-*', '**/editor.api-*', '**/vue.worker-*'],
         navigateFallback: null,
         cleanupOutdatedCaches: true,
         runtimeCaching: [
@@ -123,6 +129,15 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'emoji-font',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 8 },
+            },
+          },
+          {
+            urlPattern: isEditorBundle,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'code-editor',
               cacheableResponse: { statuses: [200] },
               expiration: { maxEntries: 8 },
             },

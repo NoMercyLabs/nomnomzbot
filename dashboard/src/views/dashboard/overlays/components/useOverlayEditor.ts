@@ -156,6 +156,14 @@ export function useOverlayEditor(widget: () => Widget) {
   }
 
   const history = {
+    refresh: () =>
+      guarded(async () => {
+        const first = await fetchWidgetVersions(channel(), widget().id, currentVersionId(), 1);
+
+        loaded = first.versions;
+        page = 1;
+        hasMore = first.hasMore;
+      }),
     loadMore: () =>
       guarded(async () => {
         const id = widget().id;
@@ -174,9 +182,7 @@ export function useOverlayEditor(widget: () => Widget) {
           isCurrent: entry.id === versionId,
         }));
       }),
-    // The bot has no way to delete a saved widget version; the editor shows the reason.
-    remove: () =>
-      Promise.resolve({ ok: false, message: t('dashboard.overlays.editor.deleteUnavailable') }),
+    // No remove: the bot has no way to delete a saved widget version.
   } as const satisfies EditorHistoryRunner;
 
   function currentVersionId(): string | null {

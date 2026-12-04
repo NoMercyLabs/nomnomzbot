@@ -76,8 +76,7 @@
       },
       "editor": {
         "compiled": "Saved and compiled. The overlay now runs this version.",
-        "samplesFailed": "The sample events could not be loaded, so the fire bar sends nothing.",
-        "deleteUnavailable": "A saved version of an overlay cannot be deleted."
+        "samplesFailed": "The sample events could not be loaded, so the fire bar sends nothing."
       },
       "tabs": {
         "all": "All",

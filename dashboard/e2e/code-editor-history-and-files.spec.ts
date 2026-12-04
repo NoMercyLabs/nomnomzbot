@@ -1,0 +1,206 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+// The editor window's saved versions and its file actions, as a page uses them: the fixture hands the window a
+// fake history runner (e2e/fixtures/code-editor-window.ts), and Save shows what files the window would send.
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+const PAGE_URL = '/e2e/fixtures/code-editor-window.html';
+const SOURCE = 'const a = 1;\n';
+const LIB = 'export const lib = 1;\n';
+
+test.use({ headless: true });
+test.describe.configure({ timeout: 60_000 });
+
+async function openWindow(page: Page, history?: { canDelete: boolean }): Promise<void> {
+  await page.goto(PAGE_URL);
+  await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
+
+  await page.evaluate((payload) => window.prepareWindow(payload), {
+    title: 'Chat greeter',
+    files: { 'index.js': SOURCE, 'src/lib.js': LIB },
+    entry: 'index.js',
+    ...(history
+      ? { history }
+      : {}),
+  });
+
+  await page.locator('#opener').click();
+  await expect(page.locator('[data-editor-host] .view-line').first()).toBeVisible();
+}
+
+function versionRows(page: Page): Locator {
+  return page.locator('[data-editor-version]');
+}
+
+function versionRow(page: Page, label: string): Locator {
+  return versionRows(page).filter({ hasText: label });
+}
+
+function fileRow(page: Page, path: string): Locator {
+  return page.locator('li', { has: page.locator(`[data-editor-file][title="${path}"]`) });
+}
+
+async function savedFiles(page: Page): Promise<Record<string, string>> {
+  await page.locator('[data-editor-save]').click();
+  await expect(page.locator('[data-compile-result]')).toHaveText('Compiled');
+
+  return page.evaluate(() => window.savedFiles.at(-1) ?? {});
+}
+
+function filePaths(page: Page): Promise<string[]> {
+  return page.locator('[data-editor-file]').evaluateAll((rows) => rows.map((row) => row.getAttribute('title') ?? ''));
+}
+
+test.describe('Code editor window history', () => {
+  test('lists the saved versions with the live one marked and without actions, and loads more', async ({ page }) => {
+    await openWindow(page, { canDelete: true });
+
+    await expect(versionRows(page)).toHaveText([/^v3 - Valid\s*\(current\)$/, /^v2 - Valid/]);
+    await expect(versionRow(page, 'v3').locator('[data-version-publish], [data-version-delete]')).toHaveCount(0);
+    await expect(versionRow(page, 'v2').locator('[data-version-publish]')).toBeVisible();
+
+    await page.locator('[data-history-more]').click();
+
+    await expect(versionRows(page)).toHaveCount(3);
+    await expect(page.locator('[data-history-more]')).toHaveCount(0);
+  });
+
+  test('publishing an older version makes it the live one', async ({ page }) => {
+    await openWindow(page, { canDelete: true });
+
+    await versionRow(page, 'v2').locator('[data-version-publish]').click();
+
+    await expect(versionRow(page, 'v2')).toHaveAttribute('data-current', 'true');
+    await expect(versionRow(page, 'v3')).not.toHaveAttribute('data-current', 'true');
+    expect(await page.evaluate(() => window.historyCalls)).toEqual(['rollback v2']);
+  });
+
+  test('delete asks first, and only the confirm deletes the version', async ({ page }) => {
+    await openWindow(page, { canDelete: true });
+
+    await versionRow(page, 'v2').locator('[data-version-delete]').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+
+    expect(await page.evaluate(() => window.historyCalls)).toEqual([]);
+    await expect(versionRow(page, 'v2')).toHaveCount(1);
+
+    await versionRow(page, 'v2').locator('[data-version-delete]').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete version' }).click();
+
+    await expect(versionRow(page, 'v2')).toHaveCount(0);
+    expect(await page.evaluate(() => window.historyCalls)).toEqual(['remove v2']);
+  });
+
+  test('a widget, whose versions the bot cannot delete, shows no Delete', async ({ page }) => {
+    await openWindow(page, { canDelete: false });
+
+    await expect(versionRow(page, 'v2').locator('[data-version-publish]')).toBeVisible();
+    await expect(page.locator('[data-version-delete]')).toHaveCount(0);
+  });
+
+  test('a save puts the new version on top as the live one', async ({ page }) => {
+    await openWindow(page, { canDelete: true });
+
+    await savedFiles(page);
+
+    await expect(versionRows(page).first()).toHaveText(/^v4 - Valid\s*\(current\)$/);
+    expect(await page.evaluate(() => window.historyCalls)).toEqual(['refresh']);
+  });
+
+  test('without a history runner the window shows no history', async ({ page }) => {
+    await openWindow(page);
+
+    await expect(page.locator('[data-editor-history]')).toHaveCount(0);
+  });
+});
+
+test.describe('Code editor window file actions', () => {
+  test('a new file is added at its typed path, opens, and is sent on Save', async ({ page }) => {
+    await openWindow(page);
+
+    await page.locator('[data-editor-new-file]').click();
+    await page.locator('[data-editor-file-name]').fill('lib//util.js');
+    await page.locator('[data-editor-file-name]').press('Enter');
+
+    expect(await filePaths(page)).toEqual(['index.js', 'lib/util.js', 'src/lib.js']);
+    await expect(page.locator('[data-editor-file][title="lib/util.js"]')).toHaveAttribute('aria-current', 'page');
+
+    expect(await savedFiles(page)).toEqual({
+      'index.js': SOURCE,
+      'lib/util.js': '',
+      'src/lib.js': LIB,
+    });
+  });
+
+  test('a taken path is refused where it was typed, and nothing is added', async ({ page }) => {
+    await openWindow(page);
+
+    await page.locator('[data-editor-new-file]').click();
+    await page.locator('[data-editor-file-name]').fill('src/lib.js');
+    await page.locator('[data-editor-file-name]').press('Enter');
+
+    await expect(page.getByRole('navigation', { name: 'Explorer' }).getByRole('alert'))
+      .toHaveText('src/lib.js already exists.');
+
+    await expect(page.locator('[data-editor-file-name]')).toHaveAttribute('aria-invalid', 'true');
+    expect(await filePaths(page)).toEqual(['index.js', 'src/lib.js']);
+  });
+
+  test('Esc in the name field drops it and keeps the editor open', async ({ page }) => {
+    await openWindow(page);
+
+    await page.locator('[data-editor-new-file]').click();
+    await page.locator('[data-editor-file-name]').fill('draft.js');
+    await page.locator('[data-editor-file-name]').press('Escape');
+
+    await expect(page.locator('[data-editor-file-name]')).toHaveCount(0);
+    await expect(page.locator('[data-code-editor-window]')).toBeVisible();
+    expect(await filePaths(page)).toEqual(['index.js', 'src/lib.js']);
+  });
+
+  test('a rename moves the file with its text, and Save sends only the new path', async ({ page }) => {
+    await openWindow(page);
+
+    await fileRow(page, 'src/lib.js').hover();
+    await fileRow(page, 'src/lib.js').locator('[data-editor-file-rename]').click();
+    await page.locator('[data-editor-file-name]').fill('src/numbers.js');
+    await page.locator('[data-editor-file-name]').press('Enter');
+
+    expect(await filePaths(page)).toEqual(['index.js', 'src/numbers.js']);
+    expect(await savedFiles(page)).toEqual({ 'index.js': SOURCE, 'src/numbers.js': LIB });
+  });
+
+  test('delete asks first, then the file is gone from the list and from Save', async ({ page }) => {
+    await openWindow(page);
+
+    await fileRow(page, 'src/lib.js').hover();
+    await fileRow(page, 'src/lib.js').locator('[data-editor-file-delete]').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+
+    expect(await filePaths(page)).toEqual(['index.js', 'src/lib.js']);
+
+    await fileRow(page, 'src/lib.js').hover();
+    await fileRow(page, 'src/lib.js').locator('[data-editor-file-delete]').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+
+    expect(await filePaths(page)).toEqual(['index.js']);
+    expect(await savedFiles(page)).toEqual({ 'index.js': SOURCE });
+  });
+
+  test('the entry file has no rename or delete', async ({ page }) => {
+    await openWindow(page);
+
+    await fileRow(page, 'index.js').hover();
+
+    await expect(fileRow(page, 'index.js').locator('[data-editor-file-rename], [data-editor-file-delete]')).toHaveCount(0);
+  });
+});

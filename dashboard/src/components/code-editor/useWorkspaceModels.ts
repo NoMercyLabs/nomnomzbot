@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import type * as monaco from 'monaco-editor/editor/editor.api.js';
-import { getCurrentScope, onScopeDispose } from 'vue';
+import { getCurrentScope, onScopeDispose, shallowRef, type ShallowRef } from 'vue';
 import type { EditorFiles } from '@/composables/useEditorBridge';
 import { monacoLanguageOf } from './editor-languages';
 
@@ -18,11 +18,14 @@ export type MonacoApi = Pick<typeof monaco, 'editor' | 'Uri'>;
 
 export type WorkspaceModels = {
   /** The file paths, sorted, as the file list and the tabs show them. */
-  paths: readonly string[];
+  paths: Readonly<ShallowRef<readonly string[]>>;
   modelOf: (path: string) => monaco.editor.ITextModel | undefined;
   pathOf: (uri: monaco.Uri) => string | undefined;
   /** The text of every file as it is in the editor now: what Save sends. */
   snapshot: () => EditorFiles;
+  create: (path: string) => string | null;
+  rename: (from: string, to: string) => string | null;
+  remove: (path: string) => boolean;
   dispose: () => void;
 };
 
@@ -33,23 +36,94 @@ function uriOf(api: MonacoApi, path: string): monaco.Uri {
   return api.Uri.file(`/${path}`);
 }
 
-/** One Monaco model per project file, disposed with the scope that made them. */
-export function useWorkspaceModels(api: MonacoApi, files: EditorFiles) {
-  const models = new Map<string, monaco.editor.ITextModel>();
+/** A typed path with empty segments and outer spaces dropped (server editor.js normalizePath). */
+export function cleanPath(raw: string): string {
+  return raw
+    .split('/')
+    .map((segment) => segment.trim())
+    .filter((segment) => segment.length > 0)
+    .join('/');
+}
 
-  for (const [path, text] of Object.entries(files)) {
+/**
+ * One Monaco model per project file, disposed with the scope that made them. Files can be added, renamed
+ * and deleted; `onEdit` hears every keystroke in any file and every such change.
+ */
+export function useWorkspaceModels(
+  api: MonacoApi,
+  files: EditorFiles,
+  onEdit: () => void = () => undefined,
+) {
+  const models = new Map<string, monaco.editor.ITextModel>();
+  const paths = shallowRef<readonly string[]>([]);
+
+  function add(path: string, text: string): void {
     const model = api.editor.createModel(text, monacoLanguageOf(path), uriOf(api, path));
 
     model.updateOptions({ tabSize: TAB_SIZE, insertSpaces: true });
+    model.onDidChangeContent(onEdit);
     models.set(path, model);
   }
 
-  const byUri = new Map([...models].map(([path, model]) => [model.uri.toString(), path]));
+  function listChanged(): void {
+    paths.value = [...models.keys()].sort();
+  }
+
+  for (const [path, text] of Object.entries(files)) {
+    add(path, text);
+  }
+
+  listChanged();
+
+  /** The new file's path, or null when the cleaned path is empty or taken. */
+  function create(raw: string): string | null {
+    const path = cleanPath(raw);
+
+    if (path === '' || models.has(path))
+      return null;
+
+    add(path, '');
+    listChanged();
+    onEdit();
+
+    return path;
+  }
+
+  // A model's URI is fixed, so a rename is a new model with the text and the old one disposed.
+  function rename(from: string, raw: string): string | null {
+    const path = cleanPath(raw);
+    const model = models.get(from);
+
+    if (!model || path === '' || models.has(path))
+      return null;
+
+    add(path, model.getValue());
+    models.delete(from);
+    model.dispose();
+    listChanged();
+    onEdit();
+
+    return path;
+  }
+
+  function remove(path: string): boolean {
+    const model = models.get(path);
+
+    if (!model)
+      return false;
+
+    models.delete(path);
+    model.dispose();
+    listChanged();
+    onEdit();
+
+    return true;
+  }
 
   function dispose(): void {
     models.forEach((model) => model.dispose());
     models.clear();
-    byUri.clear();
+    listChanged();
   }
 
   if (getCurrentScope()) {
@@ -57,12 +131,15 @@ export function useWorkspaceModels(api: MonacoApi, files: EditorFiles) {
   }
 
   return {
-    paths: [...models.keys()].sort(),
+    paths,
     modelOf: (path) => models.get(path),
-    pathOf: (uri) => byUri.get(uri.toString()),
+    pathOf: (uri) => [...models].find(([, model]) => model.uri.toString() === uri.toString())?.[0],
     snapshot: () => Object.fromEntries(
       [...models].map(([path, model]) => [path, model.getValue()]),
     ),
+    create,
+    rename,
+    remove,
     dispose,
   } as const satisfies WorkspaceModels;
 }

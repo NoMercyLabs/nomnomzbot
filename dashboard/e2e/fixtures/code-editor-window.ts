@@ -20,17 +20,21 @@ import { createRouter, createWebHistory } from 'vue-router';
 import CodeEditorWindow from '@/components/code-editor/CodeEditorWindow.vue';
 import type { ConsoleEntry } from '@/components/code-editor/useEditorConsole';
 import { languageSetupKey, type LanguageSetup } from '@/components/code-editor/workspace-language';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { useBackCloses } from '@/composables/useBackCloses';
 import type {
   CompileFeedback,
   EditorFiles,
-  EditorOpenPayload,
+  EditorHistoryRunner,
   EditorOutcome,
+  EditorWidget,
   PreviewActionRequest,
   PreviewActionResult,
   TestRunRequest,
   TestRunResult,
   TestTrigger,
+  VersionsPage,
+  VersionSummary,
 } from '@/composables/useEditorBridge';
 import { i18n } from '@/i18n';
 import type { JsonObject, JsonValue } from '@/lib/json';
@@ -48,11 +52,13 @@ type WindowPayload = {
   language?: string;
   withTestRun?: boolean;
   testTriggers?: TestTrigger[];
-  widget?: EditorOpenPayload['widget'];
+  widget?: EditorWidget;
   fireSamples?: JsonObject;
   fireSamplesError?: string;
   eventSubscriptions?: string[];
   previewHost?: HostBehavior;
+  // The fake saved versions below; `canDelete: false` is a widget, whose versions the bot cannot delete.
+  history?: { canDelete: boolean };
 };
 
 declare global {
@@ -67,6 +73,7 @@ declare global {
     editorLog: (entry: ConsoleEntry) => void;
     editorFire: (type: string, data: JsonValue) => void;
     previewActions: PreviewActionRequest[];
+    historyCalls: string[];
   }
 }
 
@@ -144,6 +151,73 @@ function previewHost(behavior: HostBehavior) {
   };
 }
 
+window.historyCalls = [];
+
+// Three saved versions, v3 live, two to a page; every save adds the next one on top.
+let saved: VersionSummary[] = [];
+let shownCount = 2;
+
+function versionsPage(): EditorOutcome<VersionsPage> {
+  const value = { versions: saved.slice(0, shownCount), hasMore: shownCount < saved.length };
+
+  return { ok: true, value };
+}
+
+function fakeHistory(canDelete: boolean): EditorHistoryRunner {
+  saved = [3, 2, 1].map((version) => ({
+    id: `v${version}`,
+    version,
+    validationStatus: 'Valid',
+    isCurrent: version === 3,
+  }));
+
+  shownCount = 2;
+
+  const runner: EditorHistoryRunner = {
+    refresh: async () => {
+      window.historyCalls.push('refresh');
+
+      const next = saved.length + 1;
+
+      saved = [{
+        id: `v${next}`,
+        version: next,
+        validationStatus: 'Valid',
+        isCurrent: true,
+      },
+      ...saved.map((entry) => ({ ...entry, isCurrent: false }))];
+
+      shownCount = 2;
+
+      return versionsPage();
+    },
+    loadMore: async () => {
+      window.historyCalls.push('loadMore');
+      shownCount += 2;
+
+      return versionsPage();
+    },
+    rollback: async (versionId) => {
+      window.historyCalls.push(`rollback ${versionId}`);
+      saved = saved.map((entry) => ({ ...entry, isCurrent: entry.id === versionId }));
+
+      return versionsPage();
+    },
+  };
+
+  return canDelete
+    ? {
+        ...runner,
+        remove: async (versionId) => {
+          window.historyCalls.push(`remove ${versionId}`);
+          saved = saved.filter((entry) => entry.id !== versionId);
+
+          return versionsPage();
+        },
+      }
+    : runner;
+}
+
 const editorWindow = shallowRef<InstanceType<typeof CodeEditorWindow>>();
 
 window.editorLog = (entry) => editorWindow.value?.log(entry);
@@ -164,11 +238,20 @@ const Host = defineComponent(() => {
     open.value = false;
   }
 
+  const history = shallowRef<EditorHistoryRunner>();
+
   function show(): void {
+    const wanted = payload.value?.history;
+
+    history.value = wanted
+      ? fakeHistory(wanted.canDelete)
+      : undefined;
+
     open.value = true;
   }
 
-  return () => [
+  // The app frame mounts the one TooltipProvider the editor's icon actions use; this page stands in for it.
+  return () => h(TooltipProvider, null, () => [
     h('button', {
       id: 'opener',
       type: 'button',
@@ -192,11 +275,17 @@ const Host = defineComponent(() => {
           previewAction: payload.value.previewHost
             ? previewHost(payload.value.previewHost)
             : undefined,
+          ...(history.value
+            ? {
+                history: history.value,
+                initialHistory: { versions: saved.slice(0, 2), hasMore: true },
+              }
+            : {}),
           save,
           onClose: close,
         })
       : null,
-  ];
+  ]);
 });
 
 const router = createRouter({

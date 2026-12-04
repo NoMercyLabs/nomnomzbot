@@ -76,8 +76,7 @@
       },
       "editor": {
         "compiled": "Opgeslagen en gecompileerd. De overlay draait nu deze versie.",
-        "samplesFailed": "De voorbeeldgebeurtenissen konden niet worden geladen, dus de vuurbalk verstuurt niets.",
-        "deleteUnavailable": "Een opgeslagen versie van een overlay kan niet worden verwijderd."
+        "samplesFailed": "De voorbeeldgebeurtenissen konden niet worden geladen, dus de vuurbalk verstuurt niets."
       },
       "tabs": {
         "all": "Alles",

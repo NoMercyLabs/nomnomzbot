@@ -15,7 +15,7 @@
 import { useDebounceFn } from '@vueuse/core';
 import { onMounted, ref, shallowRef, type ShallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { EditorFiles, EditorOpenPayload } from '@/composables/useEditorBridge';
+import type { EditorFiles, EditorWidget } from '@/composables/useEditorBridge';
 import type { JsonObject, JsonValue } from '@/lib/json';
 import type { ConsoleEntry } from '../useEditorConsole';
 import { bundleWidget, type Bundle, type Translate } from './bundler';
@@ -46,7 +46,7 @@ export type WidgetPreviewOptions = {
   snapshot: () => EditorFiles;
   // The pane's text color: a widget that sets none stays readable on the pane in either theme.
   foreground: () => string;
-  widget?: EditorOpenPayload['widget'];
+  widget?: EditorWidget;
   fireSamples?: JsonObject;
   eventSubscriptions: readonly string[];
   console: {

@@ -15,7 +15,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
-import CodeEditor from '@/components/layout/CodeEditor.vue';
+import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import type {
   EditorHistoryRunner,
   VersionsPage,
@@ -221,7 +221,7 @@ vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ channelId: ref('c1') }),
 }));
 
-vi.mock('@/components/layout/CodeEditor.vue', async () => {
+vi.mock('@/components/code-editor/CodeEditorWindow.vue', async () => {
   const { defineComponent: define } = await import('vue');
 
   return {
@@ -236,6 +236,7 @@ vi.mock('@/components/layout/CodeEditor.vue', async () => {
         'initialHistory',
         'history',
         'save',
+        'testRun',
       ],
       emits: ['close'],
       template: '<div data-code-editor />',
@@ -325,7 +326,7 @@ describe('the script editor shows the saved versions', () => {
 
   it('loads the next page and keeps the first one in the list', async () => {
     const view = await openEditor();
-    const history = view.findComponent(CodeEditor).props('history') as EditorHistoryRunner;
+    const history = view.findComponent(CodeEditor).props('history') as Required<EditorHistoryRunner>;
     const page = pageOf(await history.loadMore());
 
     expect(ids(page.versions)).toEqual(['v3', 'v2', 'v1']);
@@ -338,7 +339,7 @@ describe('the script editor shows the saved versions', () => {
 
   it('makes an older version the live one through the publish call', async () => {
     const view = await openEditor();
-    const history = view.findComponent(CodeEditor).props('history') as EditorHistoryRunner;
+    const history = view.findComponent(CodeEditor).props('history') as Required<EditorHistoryRunner>;
     const outcome = await history.rollback('v2');
 
     expect(mutations()).toEqual([
@@ -358,7 +359,7 @@ describe('the script editor shows the saved versions', () => {
 
   it('deletes a version that is not live and drops it from the list', async () => {
     const view = await openEditor();
-    const history = view.findComponent(CodeEditor).props('history') as EditorHistoryRunner;
+    const history = view.findComponent(CodeEditor).props('history') as Required<EditorHistoryRunner>;
     const outcome = await history.remove('v2');
 
     expect(mutations()).toEqual([
@@ -377,11 +378,23 @@ describe('the script editor shows the saved versions', () => {
 
   it('does not send a delete for the live version and says why', async () => {
     const view = await openEditor();
-    const history = view.findComponent(CodeEditor).props('history') as EditorHistoryRunner;
+    const history = view.findComponent(CodeEditor).props('history') as Required<EditorHistoryRunner>;
     const outcome = await history.remove('v3');
 
     expect(mutations()).toEqual([]);
     expect(outcome).toEqual({ ok: false, message: en.dashboard.scripts.versions.deleteLive });
+  });
+
+  it('reads the first page again after a save, with the new version on top', async () => {
+    const view = await openEditor();
+    const editor = view.findComponent(CodeEditor);
+
+    await editor.props('save')({ 'index.ts': 'nnz.chat.send("changed")' });
+
+    const history = editor.props('history') as EditorHistoryRunner;
+    const refreshed = pageOf(await history.refresh());
+
+    expect(ids(refreshed.versions)).toEqual(['v4', 'v3']);
   });
 
   it('shows a version saved from the editor in the list afterward', async () => {

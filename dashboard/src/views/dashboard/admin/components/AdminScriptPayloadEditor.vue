@@ -16,7 +16,7 @@
 import { ref } from 'vue';
 
 import { fetchScriptSdkTypes } from '@/api/codeScripts';
-import CodeEditor from '@/components/layout/CodeEditor.vue';
+import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import type { CompileFeedback, EditorFiles } from '@/composables/useEditorBridge';
 
 import { SCRIPT_ENTRY, writeScriptPayload } from './scriptPayload';

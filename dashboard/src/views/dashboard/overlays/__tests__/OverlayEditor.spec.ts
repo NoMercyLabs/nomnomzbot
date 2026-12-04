@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
 import type { Widget } from '@/api/widgets';
-import CodeEditor from '@/components/layout/CodeEditor.vue';
+import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import type { CompileFeedback, EditorHistoryRunner } from '@/composables/useEditorBridge';
 import { i18n } from '@/i18n';
 
@@ -64,7 +64,7 @@ vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ channelId: ref('c1') }),
 }));
 
-vi.mock('@/components/layout/CodeEditor.vue', async () => {
+vi.mock('@/components/code-editor/CodeEditorWindow.vue', async () => {
   const { defineComponent: define } = await import('vue');
 
   return {

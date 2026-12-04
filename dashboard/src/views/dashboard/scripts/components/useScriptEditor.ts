@@ -21,7 +21,9 @@ import {
   fetchScriptSdkTypes,
   fetchScriptVersions,
   publishScriptVersion,
+  runScriptTest,
   saveScriptProject,
+  toEditorOutcome,
   type ScriptProject,
 } from '@/api/codeScripts';
 import type {
@@ -29,6 +31,8 @@ import type {
   EditorFiles,
   EditorHistoryRunner,
   EditorOutcome,
+  TestRunRequest,
+  TestRunResult,
   VersionsPage,
   VersionSummary,
 } from '@/composables/useEditorBridge';
@@ -114,6 +118,26 @@ export function useScriptEditor(scriptId: () => string, liveVersionId: () => str
     return outcome;
   }
 
+  // A dry run of the files as they are in the editor, saved or not: nothing it does reaches chat.
+  async function testRun(request: TestRunRequest): Promise<EditorOutcome<TestRunResult>> {
+    if (!session.value)
+      return { ok: false, message: '' };
+
+    try {
+      const outcome = await runScriptTest(scriptId(), {
+        variables: request.variables,
+        args: request.args,
+        trigger: request.trigger,
+        role: request.role,
+        project: { ...session.value.project, files: request.files },
+      });
+
+      return toEditorOutcome(outcome);
+    } catch (error) {
+      return { ok: false, message: errorText(error, t) };
+    }
+  }
+
   async function guarded(run: () => Promise<void>): Promise<EditorOutcome<VersionsPage>> {
     try {
       await run();
@@ -129,6 +153,7 @@ export function useScriptEditor(scriptId: () => string, liveVersionId: () => str
   }
 
   const history = {
+    refresh: () => guarded(readFirstPage),
     loadMore: () =>
       guarded(async () => {
         const next = await fetchScriptVersions(scriptId(), liveVersionId(), page + 1);
@@ -166,6 +191,7 @@ export function useScriptEditor(scriptId: () => string, liveVersionId: () => str
     missing,
     open,
     save,
+    testRun,
     history,
     close: (): void => {
       session.value = null;

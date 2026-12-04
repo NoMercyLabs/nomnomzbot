@@ -23,7 +23,7 @@ import type {
   CompileFeedback,
   EditorFiles,
   EditorHistoryRunner,
-  EditorOpenPayload,
+  EditorWidget,
   EditorOutcome,
   PreviewActionRequest,
   PreviewActionResult,
@@ -35,6 +35,7 @@ import type {
 import type { JsonObject, JsonValue } from '@/lib/json';
 import CodeEditorWorkspace from './CodeEditorWorkspace.vue';
 import EditorConsole from './EditorConsole.vue';
+import EditorHistory from './EditorHistory.vue';
 import EditorTestRunForm from './EditorTestRunForm.vue';
 import EditorTestRunResult from './EditorTestRunResult.vue';
 import { contextOf } from './editor-languages';
@@ -55,7 +56,7 @@ const props = withDefaults(
     sdkTypes?: string;
     sdkTypesUnavailable?: boolean;
     testTriggers?: TestTrigger[];
-    widget?: EditorOpenPayload['widget'];
+    widget?: EditorWidget;
     fireSamples?: JsonObject;
     fireSamplesError?: string;
     eventSubscriptions?: string[];
@@ -85,6 +86,7 @@ const CODE_EDITOR = '.monaco-editor';
 const { t } = useI18n();
 const workspace = useTemplateRef<InstanceType<typeof CodeEditorWorkspace>>('workspace');
 const root = useTemplateRef<HTMLElement>('root');
+const historyPanel = useTemplateRef<InstanceType<typeof EditorHistory>>('historyPanel');
 // Saved event samples (`events/<type>.json`) are no code files: they open as event tabs, and Save joins them back.
 const opened = splitSampleFiles(props.files);
 const eventTabs = useEventTabs({
@@ -136,6 +138,7 @@ async function saveFiles(): Promise<void> {
 
     if (feedback.value.ok) {
       unsaved.accept(files);
+      await historyPanel.value?.refresh();
     }
   } finally {
     saving.value = false;
@@ -257,6 +260,14 @@ defineExpose({ log: output.add, fire });
       @fire-event="fire"
       @close-event="editingType = null"
     >
+      <template v-if="props.history && props.initialHistory" #sidebar>
+        <EditorHistory
+          ref="historyPanel"
+          class="max-h-[50%] border-t pt-2"
+          :initial="props.initialHistory"
+          :runner="props.history"
+        />
+      </template>
       <template v-if="testRun || isWidget" #output>
         <EditorConsole
           class="min-w-0 flex-1 rounded-xl border bg-card p-2"

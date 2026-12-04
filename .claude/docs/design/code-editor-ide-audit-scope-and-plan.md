@@ -93,21 +93,20 @@ S-SCRIPT-SETTINGS below land on top of S-CAP-3/4.
 
 Editor lane (dashboard):
 
-1. **S-IDE-HOST** — what is left: wire `dashboard/src/components/code-editor/CodeEditorWorkspace.vue` into
-   `CodeEditor.vue` at parity with the iframe editor (history, test run panel, preview, fire bar, console, file
-   ops, unsaved changes, splitter, view options; the E2E list is `server/tests/NomNomzBot.E2E.Tests/Editor`),
-   save/compile through the existing bridge contract. The workspace itself (Monaco + Volar, files, tabs,
-   `--syntax-*` colors for every file kind, problems for every file) exists and is guarded by the three
-   `dashboard/e2e/code-editor-*` and `monaco-volar` specs in CI. When wiring the test run: a run the API
-   refuses with a compile error (an HTTP error, so `runScriptTest` throws) reaches the window as a bare
-   message, so its line is never underlined; the wiring must pass the error's file, line and column through
-   (`useCompileMarkers` owner `nnz-test-run` already handles them). The widget preview
-   (`code-editor/preview/`) renders into a `srcdoc` frame, and a srcdoc frame inherits its parent's CSP: the
-   dashboard's script-src has no `'unsafe-inline'`, so the preview cannot run once the window replaces the
-   iframe. Do not loosen the dashboard CSP: serve the preview frame as its own document under `/editor`
-   (which already has its own policy, `SecurityHeadersMiddleware.cs:66-78`), sandboxed `allow-scripts`, and
-   post the built bundle into it. After the iframe editor retires, drop `https://esm.sh` and
-   `https://cdn.jsdelivr.net` from both policies (the dashboard editor loads nothing from a CDN). The SDK reference panel lists every
+1. **S-IDE-HOST** — the window (`dashboard/src/components/code-editor/CodeEditorWindow.vue`) is THE editor:
+   all six pages open it in place since 2026-12-04 (Stoney: "it should be wired in from the start"; the old
+   iframe wrapper and its message bridge are deleted). It has the history, the test run panel (scripts run their
+   unsaved files through `runScriptTest`), the preview, the fire bar, the console, new/rename/delete files and
+   the unsaved-changes guard. The preview frame is the bot's `/editor/preview-frame.html` (editor policy), which
+   shows the document in its own srcdoc (so stack positions stay `about:srcdoc:line:column`); never a srcdoc
+   made by the dashboard (dashboard policy, which blocks the document's inline scripts); `e2e/preview-frame.ts` serves both
+   policies in the browser tests. What is left: the splitter, the view options, and a test run the API refuses
+   with a compile error (an HTTP error, so `runScriptTest` throws) still reaches the window as a bare message,
+   so its line is never underlined; pass the error's file, line and column through (`useCompileMarkers` owner
+   `nnz-test-run` already handles them). `composables/useEditorBridge.ts` now holds only the shared editor types:
+   move them beside the editor (44 importers) with S-IDE-RETIRE-PAGE. After the iframe page retires, drop
+   `https://esm.sh` and `https://cdn.jsdelivr.net` from both policies (the dashboard editor loads nothing from a
+   CDN). The SDK reference panel lists every
    global the d.ts declares, classes and functions too (today it lists only `declare const` roots, so `URL`,
    `fetch` and `setTimeout` are missing from it; `EditorSdkReferenceTests` pins the current list).
 2. **S-IDE-VOLAR** — Volar worker: `.vue` completion, hover, definition, template type errors, real `vue`
@@ -147,6 +146,7 @@ Editor lane (dashboard):
 8. **S-IDE-E2E** — E2E guards for completion, hover, signature help, definition, rename (absorbs part of
    S-EDITOR-UX-GATES).
 9. The rest of the Editor lane in `SHORTCOMINGS-EXECUTION-PLAN.md`, in its own order, on the new host.
-10. **S-IDE-RETIRE-PAGE** — remove the server `/editor` page and `Assets/editor/*` once 1–8 hold.
+10. **S-IDE-RETIRE-PAGE** — no page opens the server `/editor` page any more: remove it and `Assets/editor/*`
+    except `preview-frame.html`, `preview-frame.js` and `preview-sdk.js`, which the dashboard editor uses.
 
 Coverage: 6 of 6 asks have a slice. Outstanding before any is built: none blocked on Stoney.

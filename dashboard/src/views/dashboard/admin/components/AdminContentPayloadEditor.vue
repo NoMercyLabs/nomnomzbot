@@ -20,7 +20,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import CodeEditor from '@/components/layout/CodeEditor.vue';
+import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import type { CompileFeedback, EditorFiles } from '@/composables/useEditorBridge';
 
 import AdminCommandPayloadEditor from './AdminCommandPayloadEditor.vue';

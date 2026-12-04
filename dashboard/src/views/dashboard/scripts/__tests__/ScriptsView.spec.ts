@@ -295,6 +295,30 @@ vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ channelId: ref('c1') }),
 }));
 
+// Monaco needs a real browser (the e2e code-editor specs prove the window); here it only shows what it was given.
+vi.mock('@/components/code-editor/CodeEditorWindow.vue', async () => {
+  const { defineComponent: define, h: render } = await import('vue');
+
+  return {
+    default: define({
+      props: ['files', 'entry', 'testRun'],
+      setup: (props: {
+        files: Record<string, string>;
+        entry: string;
+        testRun?: unknown;
+      }) => () =>
+        render('div', {
+          role: 'dialog',
+          'aria-modal': 'true',
+          'data-code-editor-window': '',
+          'data-files': Object.keys(props.files).join(','),
+          'data-entry': props.entry,
+          'data-test-run': String(props.testRun !== undefined),
+        }),
+    }),
+  };
+});
+
 let mounted: VueWrapper | null = null;
 let pinia: Pinia;
 let router: Router;
@@ -732,7 +756,7 @@ describe('ScriptsView', () => {
     await open('/app/scripts?script=s1');
 
     expect(document.body.querySelector('pre')).toBeNull();
-    expect(document.body.querySelector('[role="dialog"][aria-modal="true"] iframe')).toBeNull();
+    expect(document.body.querySelector('[data-code-editor-window]')).toBeNull();
 
     byText('button', 'Edit code')!.click();
     await settle();
@@ -743,7 +767,13 @@ describe('ScriptsView', () => {
       ),
     ).toBe(true);
 
-    expect(document.body.querySelector('[role="dialog"][aria-modal="true"] iframe')).not.toBeNull();
+    const editor = document.body.querySelector<HTMLElement>('[data-code-editor-window]');
+
+    expect(editor?.dataset).toMatchObject({
+      files: 'index.ts',
+      entry: 'index.ts',
+      testRun: 'true',
+    });
   });
 
   it('shows the line of a validation error in the detail, without a code block', async () => {

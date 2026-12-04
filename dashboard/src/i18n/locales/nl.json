@@ -1353,6 +1353,7 @@
       "newFilePath": "Pad van het nieuwe bestand, bijvoorbeeld lib/helper.ts",
       "renameFilePath": "Nieuwe naam voor {path}",
       "fileExists": "{path} bestaat al.",
+      "deleteFileTitle": "{path} verwijderen?",
       "fileDeleted": "{path} verwijderd",
       "undo": "Ongedaan maken",
       "cancel": "Annuleren",

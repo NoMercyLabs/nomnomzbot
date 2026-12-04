@@ -16,6 +16,7 @@ import * as monaco from 'monaco-editor/editor/editor.api.js';
 import { createApp, h } from 'vue';
 import CodeEditorWorkspace from '@/components/code-editor/CodeEditorWorkspace.vue';
 import { languageSetupKey, type LanguageSetup } from '@/components/code-editor/workspace-language';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import type { EditorFiles } from '@/composables/useEditorBridge';
 import { i18n } from '@/i18n';
 import { applyAccent, defaultAccent } from '@/lib/accent';
@@ -44,7 +45,9 @@ applyAccent(defaultAccent);
 window.monaco = monaco;
 
 window.openWorkspace = (payload) => {
-  const app = createApp({ render: () => h(CodeEditorWorkspace, payload) });
+  // The app frame mounts the one TooltipProvider the file list's icon actions use; this page stands in for it.
+  const app = createApp({ render: () => h(TooltipProvider, null, () =>
+    h(CodeEditorWorkspace, payload)) });
 
   app.use(i18n);
 

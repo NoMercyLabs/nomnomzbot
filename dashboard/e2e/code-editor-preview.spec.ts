@@ -17,6 +17,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { EditorFiles, PreviewActionRequest } from '@/composables/useEditorBridge';
 import type { JsonObject } from '@/lib/json';
+import { serveLikeTheBot, widgetFrame } from './preview-frame';
 
 const PAGE_URL = '/e2e/fixtures/code-editor-window.html';
 const BUILD_TIMEOUT = { timeout: 60_000 } as const;
@@ -119,10 +120,13 @@ const SPEAKER_WIDGET = [
 test.use({ headless: true });
 test.describe.configure({ timeout: 90_000 });
 
-// Only the dev server may answer: a CDN request fails the test instead of quietly loading a runtime.
+// Only the dev server may answer: a CDN request fails the test instead of quietly loading a runtime. The
+// pages carry the deployed bot's policies, so a preview the live dashboard would block fails here too.
 test.beforeEach(async ({ page }) => {
   await page.route((url) => url.hostname !== 'localhost', (route) =>
     route.abort());
+
+  await serveLikeTheBot(page, PAGE_URL);
 });
 
 async function openWidget(page: Page, payload: WidgetPayload, theme = 'dark'): Promise<void> {
@@ -152,7 +156,7 @@ function openVue(page: Page, index: string, files: EditorFiles = {}, theme = 'da
   }, theme);
 }
 
-const frame = (page: Page) => page.frameLocator('[data-preview-frame]');
+const frame = widgetFrame;
 const overlay = (page: Page) => page.locator('[data-preview-error]');
 const logRows = (page: Page) => page.locator('[data-preview-log-row]');
 const consoleTexts = (page: Page) => page.locator('[data-console-row] [data-console-text]');

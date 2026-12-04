@@ -20,7 +20,7 @@ import {
   useCodeScripts,
   type ScriptProject,
 } from '@/api/codeScripts';
-import CodeEditor from '@/components/layout/CodeEditor.vue';
+import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import type { CompileFeedback, EditorFiles } from '@/composables/useEditorBridge';

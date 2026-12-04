@@ -17,6 +17,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { EditorFiles } from '@/composables/useEditorBridge';
 import type { JsonObject } from '@/lib/json';
+import { serveLikeTheBot, widgetFrame } from './preview-frame';
 
 const PAGE_URL = '/e2e/fixtures/code-editor-window.html';
 const BUILD_TIMEOUT = { timeout: 60_000 } as const;
@@ -69,6 +70,8 @@ test.describe.configure({ timeout: 90_000 });
 test.beforeEach(async ({ page }) => {
   await page.route((url) => url.hostname !== 'localhost', (route) =>
     route.abort());
+
+  await serveLikeTheBot(page, PAGE_URL);
 });
 
 function catalogEventNames(): string[] {
@@ -103,7 +106,7 @@ async function openWidget(page: Page, payload: FireBarPayload): Promise<void> {
   await expect(frame(page).locator('#ready')).toHaveText('ready', BUILD_TIMEOUT);
 }
 
-const frame = (page: Page) => page.frameLocator('[data-preview-frame]');
+const frame = widgetFrame;
 const received = (page: Page, type: string) => frame(page).locator(`#got li[data-type="${type}"]`);
 const fireRow = (page: Page, type: string) => page.locator(`[data-fire-row][data-type="${type}"]`);
 const fireButton = (page: Page, type: string) => fireRow(page, type).locator('[data-fire-button]');

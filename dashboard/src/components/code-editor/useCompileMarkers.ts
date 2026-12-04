@@ -68,7 +68,7 @@ export function useCompileMarkers(
   return (errors = []) => {
     const files = byFile(errors, entry);
 
-    for (const path of models.paths) {
+    for (const path of models.paths.value) {
       const model = models.modelOf(path);
 
       if (!model) continue;

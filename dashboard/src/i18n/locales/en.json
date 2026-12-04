@@ -1353,6 +1353,7 @@
       "newFilePath": "New file path, for example lib/helper.ts",
       "renameFilePath": "New name for {path}",
       "fileExists": "{path} already exists.",
+      "deleteFileTitle": "Delete {path}?",
       "fileDeleted": "Deleted {path}",
       "undo": "Undo",
       "cancel": "Cancel",

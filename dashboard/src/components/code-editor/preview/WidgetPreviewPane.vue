@@ -18,7 +18,7 @@ import RefreshIcon from '~icons/nnz/arrow-refresh-horizontal';
 import ErrorIcon from '~icons/nnz/alert-circle';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { EditorFiles, EditorOpenPayload } from '@/composables/useEditorBridge';
+import type { EditorFiles, EditorWidget } from '@/composables/useEditorBridge';
 import type { JsonObject, JsonValue } from '@/lib/json';
 import EventFireBar from '../fire/EventFireBar.vue';
 import type { EventTabs } from '../fire/useEventTabs';
@@ -27,6 +27,7 @@ import type { HostAction } from './host-action';
 import PreviewErrorOverlay from './PreviewErrorOverlay.vue';
 import PreviewLog from './PreviewLog.vue';
 import type { FileLine } from './stack-location';
+import { PREVIEW_FRAME_SRC, useFrameDocument } from './useFrameDocument';
 import { useWidgetPreview } from './useWidgetPreview';
 
 const props = defineProps<{
@@ -35,7 +36,7 @@ const props = defineProps<{
   snapshot: () => EditorFiles;
   log: (entry: ConsoleEntry) => void;
   clearConsole: () => void;
-  widget?: EditorOpenPayload['widget'];
+  widget?: EditorWidget;
   fireSamples?: JsonObject;
   eventSubscriptions?: string[];
   previewAction?: HostAction;
@@ -71,6 +72,8 @@ const preview = useWidgetPreview({
 });
 
 const { note, srcdoc, error, log: logRows, events } = preview;
+
+useFrameDocument(frame, srcdoc);
 const samplesFailed = computed<boolean>(() => Boolean(props.fireSamplesError));
 
 const { t } = useI18n();
@@ -124,7 +127,7 @@ defineExpose({ schedule: preview.schedule, fire });
         class="size-full border-0 bg-transparent"
         sandbox="allow-scripts"
         :title="$t('codeEditor.labels.widgetPreview')"
-        :srcdoc="srcdoc"
+        :src="PREVIEW_FRAME_SRC"
         data-preview-frame
       />
       <template v-if="note">

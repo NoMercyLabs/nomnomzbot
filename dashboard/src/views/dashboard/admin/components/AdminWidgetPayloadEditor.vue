@@ -19,7 +19,7 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { fetchWidgetSamples } from '@/api/widgetCode';
-import CodeEditor from '@/components/layout/CodeEditor.vue';
+import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,

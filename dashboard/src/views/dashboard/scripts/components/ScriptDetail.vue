@@ -29,7 +29,7 @@ import {
   type BlastRadius,
   type CodeScriptSummary,
 } from '@/api/codeScripts';
-import CodeEditor from '@/components/layout/CodeEditor.vue';
+import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import DetailPane from '@/components/layout/DetailPane.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
@@ -342,6 +342,7 @@ function confirmDelete(): void {
     :initial-history="editor.session.value.versions"
     :history="editor.history"
     :save="editor.save"
+    :test-run="editor.testRun"
     @close="editor.close"
   />
 </template>

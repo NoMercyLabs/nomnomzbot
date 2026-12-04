@@ -62,9 +62,11 @@ onScopeDispose(() => {
 
 useMonacoTheme();
 
-const models = useWorkspaceModels(monaco, props.files);
+// Every keystroke in any file, and every added, renamed or deleted file: the preview rebuilds from them.
+const models = useWorkspaceModels(monaco, props.files, () =>
+  emit('edit'));
 const tabPaths = computed<readonly string[]>(() =>
-  merge(models.paths, props.eventTabs?.paths.value ?? []));
+  merge(models.paths.value, props.eventTabs?.paths.value ?? []));
 
 function modelAt(path: string): monaco.editor.ITextModel | undefined {
   return models.modelOf(path) ?? props.eventTabs?.modelOf(path);
@@ -83,7 +85,7 @@ watch(() => props.runErrors, (errors) =>
 
 const active = ref<string>(models.modelOf(props.entry)
   ? props.entry
-  : models.paths[0] ?? '');
+  : models.paths.value[0] ?? '');
 const host = useTemplateRef<HTMLElement>('host');
 const editor = useMonacoEditor(host, () => modelAt(active.value), () =>
   emit('save'));
@@ -148,10 +150,34 @@ function reveal(problem: Problem): Promise<void> {
   return revealAt(problem.path, problem.line, problem.column);
 }
 
-// Every keystroke in any file: the widget preview rebuilds from the files as edited.
-const edits = models.paths.map((path) => models.modelOf(path)?.onDidChangeContent(() => emit('edit')));
+// A new or renamed file opens; a deleted one that was open gives way to the entry file.
+function createFile(path: string): string | null {
+  const created = models.create(path);
 
-onScopeDispose(() => edits.forEach((subscription) => subscription?.dispose()));
+  if (created !== null) {
+    active.value = created;
+  }
+
+  return created;
+}
+
+function renameFile(from: string, to: string): string | null {
+  const renamed = models.rename(from, to);
+
+  if (renamed !== null && active.value === from) {
+    active.value = renamed;
+  }
+
+  return renamed;
+}
+
+function deleteFile(path: string): void {
+  if (path === props.entry || !models.remove(path)) return;
+
+  if (active.value === path) {
+    active.value = props.entry;
+  }
+}
 
 defineExpose({ snapshot: models.snapshot, reveal: revealAt });
 </script>
@@ -159,12 +185,19 @@ defineExpose({ snapshot: models.snapshot, reveal: revealAt });
 <template>
   <div class="flex h-full min-h-0 flex-col gap-2 bg-background p-2 text-foreground" data-code-editor-workspace>
     <div class="flex min-h-0 flex-1 gap-2">
-      <EditorFileList
-        class="w-56 shrink-0 rounded-xl border bg-card p-2"
-        :paths="models.paths"
-        :active="active"
-        @select="active = $event"
-      />
+      <div class="flex w-56 shrink-0 flex-col gap-2 rounded-xl border bg-card p-2">
+        <EditorFileList
+          class="min-h-0 flex-1"
+          :paths="models.paths.value"
+          :active="active"
+          :entry="props.entry"
+          :create="createFile"
+          :rename="renameFile"
+          @select="active = $event"
+          @delete="deleteFile"
+        />
+        <slot name="sidebar" />
+      </div>
       <main class="flex min-w-0 flex-1 flex-col gap-2">
         <p
           v-if="sdkTypesUnavailable"
