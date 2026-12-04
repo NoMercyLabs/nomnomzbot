@@ -1396,6 +1396,7 @@
       "testRunSuccess": "Success: {ms}ms, {calls} host call(s)",
       "testRunFailedWith": "Failed: {error}",
       "testRunFailedPlain": "Failed",
+      "testRunStats": "Ran {ms}ms, {calls} host call(s)",
       "variablesSet": "Variables set",
       "chatOutput": "Chat output",
       "capturedEffects": "Captured effects",

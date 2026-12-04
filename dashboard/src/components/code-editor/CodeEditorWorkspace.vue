@@ -20,7 +20,7 @@ import EditorFileList from './EditorFileList.vue';
 import EditorProblems from './EditorProblems.vue';
 import EditorTabs from './EditorTabs.vue';
 import { contextOf } from './editor-languages';
-import { useCompileMarkers } from './useCompileMarkers';
+import { TEST_RUN_MARKER_OWNER, useCompileMarkers } from './useCompileMarkers';
 import { useMonacoEditor } from './useMonacoEditor';
 import { useMonacoTheme } from './useMonacoTheme';
 import { useWorkspaceModels } from './useWorkspaceModels';
@@ -35,6 +35,8 @@ const props = defineProps<{
   sdkTypesUnavailable: boolean;
   // The errors of the last compile result; a new result replaces them.
   buildErrors?: readonly BuildError[];
+  // The line the last test run threw on; a clean run clears it, a build result never does.
+  runErrors?: readonly BuildError[];
 }>();
 
 const emit = defineEmits<{ save: [] }>();
@@ -53,8 +55,13 @@ const models = useWorkspaceModels(monaco, props.files);
 const problems = useWorkspaceProblems(models);
 const showBuildErrors = useCompileMarkers(models, props.entry);
 
+const showRunErrors = useCompileMarkers(models, props.entry, TEST_RUN_MARKER_OWNER);
+
 watch(() => props.buildErrors, (errors) =>
   showBuildErrors(errors));
+
+watch(() => props.runErrors, (errors) =>
+  showRunErrors(errors));
 
 const active = ref<string>(models.modelOf(props.entry)
   ? props.entry
@@ -100,12 +107,18 @@ defineExpose({ snapshot: models.snapshot });
           <EditorTabs v-model="active" :paths="models.paths" />
           <div ref="host" class="min-h-0 flex-1 overflow-hidden rounded-md" data-editor-host />
         </div>
-        <EditorProblems
-          class="max-h-48 shrink-0 rounded-xl border bg-card p-2"
-          :problems="problems"
-          @reveal="reveal"
-        />
+        <div class="flex max-h-48 shrink-0 gap-2">
+          <EditorProblems
+            class="min-w-0 flex-1 rounded-xl border bg-card p-2"
+            :problems="problems"
+            @reveal="reveal"
+          />
+          <!-- Beside the problems: the run output the window adds (the console). -->
+          <slot name="output" />
+        </div>
       </main>
+      <!-- The right column the window fills (the test run). -->
+      <slot name="aside" />
     </div>
   </div>
 </template>

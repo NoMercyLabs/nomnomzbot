@@ -36,6 +36,18 @@ export const musicProviders = ['auto', 'spotify', 'youtube'] as const;
 
 export type MusicProvider = (typeof musicProviders)[number];
 
+// The chat role tokens a script test run accepts, highest first (the server's role ladder, UserRoleCondition).
+export const testRunRoles = [
+  'broadcaster',
+  'editor',
+  'lead_moderator',
+  'moderator',
+  'artist',
+  'vip',
+  'subscriber',
+  'viewer',
+] as const;
+
 // The rungs the bot knows for a per-role song cap, in the order they rank (MusicService role map).
 export const musicRoleRungs = ['viewer', 'subscriber', 'vip', 'moderator', 'broadcaster'] as const;
 

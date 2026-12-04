@@ -33,6 +33,11 @@ import type {
 } from '@/composables/useEditorBridge';
 import type { JsonObject } from '@/lib/json';
 import CodeEditorWorkspace from './CodeEditorWorkspace.vue';
+import EditorConsole from './EditorConsole.vue';
+import EditorTestRunForm from './EditorTestRunForm.vue';
+import EditorTestRunResult from './EditorTestRunResult.vue';
+import { useEditorConsole } from './useEditorConsole';
+import { useTestRun } from './useTestRun';
 import { useUnsavedChanges } from './useUnsavedChanges';
 
 const props = withDefaults(
@@ -78,6 +83,12 @@ const confirming = ref<boolean>(false);
 function currentFiles(): EditorFiles {
   return workspace.value?.snapshot() ?? props.files;
 }
+
+const output = useEditorConsole();
+// A test run sends the files as edited, unsaved edits included; it never saves them.
+const testRun = props.testRun
+  ? useTestRun(props.testRun, currentFiles, output)
+  : undefined;
 
 // Only a compile the host accepted makes the sent files the saved ones; a failed compile leaves them unsaved.
 async function saveFiles(): Promise<void> {
@@ -134,6 +145,9 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => opener.value?.focus());
+
+// The widget preview (a later step) writes its console calls here too.
+defineExpose({ log: output.add });
 </script>
 
 <template>
@@ -172,8 +186,38 @@ onBeforeUnmount(() => opener.value?.focus());
       :sdk-types="props.sdkTypes"
       :sdk-types-unavailable="props.sdkTypesUnavailable"
       :build-errors="feedback?.errors"
+      :run-errors="testRun?.errors.value"
       @save="saveFiles"
-    />
+    >
+      <template v-if="testRun" #output>
+        <EditorConsole
+          class="min-w-0 flex-1 rounded-xl border bg-card p-2"
+          :rows="output.rows.value"
+          @clear="output.clear"
+        />
+      </template>
+      <template v-if="testRun" #aside>
+        <aside
+          class="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto rounded-xl border bg-card p-3"
+          :aria-label="$t('codeEditor.labels.runAndTest')"
+          data-test-run-panel
+        >
+          <h2 class="text-xs font-medium text-muted-foreground">
+            {{ $t('codeEditor.labels.runAndTest') }}
+          </h2>
+          <EditorTestRunForm
+            v-model:trigger="testRun.input.trigger"
+            v-model:role="testRun.input.role"
+            v-model:variables="testRun.input.variables"
+            v-model:args="testRun.input.args"
+            :triggers="props.testTriggers"
+            :running="testRun.state.value.kind === 'running'"
+            @run="testRun.start"
+          />
+          <EditorTestRunResult :state="testRun.state.value" />
+        </aside>
+      </template>
+    </CodeEditorWorkspace>
     <ConfirmDialog
       v-model:open="confirming"
       :title="$t('codeEditor.labels.unsavedChangesTitle')"

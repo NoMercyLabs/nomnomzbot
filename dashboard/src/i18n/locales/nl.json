@@ -1396,6 +1396,7 @@
       "testRunSuccess": "Gelukt: {ms} ms, {calls} hostaanroep(en)",
       "testRunFailedWith": "Mislukt: {error}",
       "testRunFailedPlain": "Mislukt",
+      "testRunStats": "Liep {ms} ms, {calls} hostaanroep(en)",
       "variablesSet": "Ingestelde variabelen",
       "chatOutput": "Chatuitvoer",
       "capturedEffects": "Vastgelegde effecten",

@@ -16,6 +16,9 @@ import type { WorkspaceModels } from './useWorkspaceModels';
 /** The marker owner of build errors, apart from the language service's own markers. */
 export const BUILD_MARKER_OWNER = 'nnz-build';
 
+/** The marker owner of the line a test run threw on: a run result never clears a build error, nor the reverse. */
+export const TEST_RUN_MARKER_OWNER = 'nnz-test-run';
+
 type PlacedError = BuildError & { line: number };
 
 export type ShowBuildErrors = (errors?: readonly BuildError[]) => void;
@@ -55,8 +58,13 @@ function byFile(errors: readonly BuildError[], entry: string): Map<string, Place
 /**
  * Shows a compile result's build errors as Error markers on the project's files. Each call replaces the last, so
  * the next compile result clears them. An error naming a file the project lacks, or a line past its end, is skipped.
+ * `owner` keeps each source of errors (a compile, a test run) apart, so one never clears the other's markers.
  */
-export function useCompileMarkers(models: WorkspaceModels, entry: string): ShowBuildErrors {
+export function useCompileMarkers(
+  models: WorkspaceModels,
+  entry: string,
+  owner: string = BUILD_MARKER_OWNER,
+): ShowBuildErrors {
   return (errors = []) => {
     const files = byFile(errors, entry);
 
@@ -68,7 +76,7 @@ export function useCompileMarkers(models: WorkspaceModels, entry: string): ShowB
       const placed = (files.get(path) ?? []).filter((error) => error.line <= model.getLineCount());
       const markers = placed.map((error) => markerOf(model, error));
 
-      monaco.editor.setModelMarkers(model, BUILD_MARKER_OWNER, markers);
+      monaco.editor.setModelMarkers(model, owner, markers);
     }
   };
 }
