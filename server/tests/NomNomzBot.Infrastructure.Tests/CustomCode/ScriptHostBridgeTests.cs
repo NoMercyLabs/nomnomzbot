@@ -362,6 +362,148 @@ public sealed class ScriptHostBridgeTests
         handler.Requests.Should().Be(0);
     }
 
+    [Fact]
+    public void Http_fetch_with_options_sends_the_method_headers_and_body_and_returns_any_status()
+    {
+        RecordingHandler handler = new(
+            HttpStatusCode.NotFound,
+            "{\"missing\":true}",
+            ("x-trace", "abc")
+        );
+        IHttpClientFactory factory = Substitute.For<IHttpClientFactory>();
+        factory.CreateClient(EgressHttpClient.Name).Returns(new HttpClient(handler));
+        ScriptHostBridge bridge = Build(http: factory);
+        string options = new JObject
+        {
+            ["method"] = "post",
+            ["headers"] = new JArray(
+                new JArray("content-type", "application/json"),
+                new JArray("x-api-key", "k1")
+            ),
+            ["bodyBase64"] = Convert.ToBase64String("{\"a\":1}"u8.ToArray()),
+        }.ToString();
+
+        string? result = bridge.Resolve("http.fetch")(
+            "http.fetch",
+            ["https://example.com/items", options],
+            CancellationToken.None
+        );
+
+        handler.Method.Should().Be("POST");
+        handler
+            .Headers.Should()
+            .Contain("x-api-key: k1")
+            .And.Contain("Content-Type: application/json");
+        handler.Body.Should().Be("{\"a\":1}");
+        JObject response = JObject.Parse(result!);
+        response["status"]!.Value<int>().Should().Be(404);
+        response["statusText"]!.Value<string>().Should().Be("Not Found");
+        response["url"]!.Value<string>().Should().Be("https://example.com/items");
+        response["headers"]!
+            .Select(h => $"{h[0]}: {h[1]}")
+            .Should()
+            .Contain("x-trace: abc")
+            .And.Contain("content-type: application/json; charset=utf-8");
+        System
+            .Text.Encoding.UTF8.GetString(
+                Convert.FromBase64String(response["bodyBase64"]!.Value<string>()!)
+            )
+            .Should()
+            .Be("{\"missing\":true}");
+    }
+
+    [Fact]
+    public void Http_fetch_with_a_body_on_get_is_refused_before_sending()
+    {
+        RecordingHandler handler = new(HttpStatusCode.OK, "");
+        IHttpClientFactory factory = Substitute.For<IHttpClientFactory>();
+        factory.CreateClient(EgressHttpClient.Name).Returns(new HttpClient(handler));
+        ScriptHostBridge bridge = Build(http: factory);
+        string options = new JObject
+        {
+            ["method"] = "GET",
+            ["headers"] = new JArray(),
+            ["bodyBase64"] = Convert.ToBase64String("x"u8.ToArray()),
+        }.ToString();
+
+        string? result = bridge.Resolve("http.fetch")(
+            "http.fetch",
+            ["https://example.com/", options],
+            CancellationToken.None
+        );
+
+        result.Should().BeNull();
+        handler.Method.Should().BeNull();
+        JObject error = JObject.Parse(
+            bridge.Resolve(ScriptHostErrorCodes.LastErrorKey)(
+                "last.error",
+                [],
+                CancellationToken.None
+            )!
+        );
+        error["code"]!.Value<string>().Should().Be(ScriptHostErrorCodes.InvalidArgument);
+        error["message"]!.Value<string>().Should().Contain("GET");
+    }
+
+    [Fact]
+    public void Http_fetch_counts_the_request_body_against_the_egress_cap()
+    {
+        RecordingHandler handler = new(HttpStatusCode.OK, "");
+        IHttpClientFactory factory = Substitute.For<IHttpClientFactory>();
+        factory.CreateClient(EgressHttpClient.Name).Returns(new HttpClient(handler));
+        ScriptHostBridge bridge = Build(http: factory, egressCap: 100);
+        string options = new JObject
+        {
+            ["method"] = "PUT",
+            ["headers"] = new JArray(),
+            ["bodyBase64"] = Convert.ToBase64String(new byte[200]),
+        }.ToString();
+
+        string? result = bridge.Resolve("http.fetch")(
+            "http.fetch",
+            ["https://e.co/", options],
+            CancellationToken.None
+        );
+
+        result.Should().BeNull();
+        handler.Method.Should().BeNull();
+    }
+
+    private sealed class RecordingHandler(
+        HttpStatusCode status,
+        string body,
+        params (string Name, string Value)[] headers
+    ) : HttpMessageHandler
+    {
+        public string? Method { get; private set; }
+        public List<string> Headers { get; } = [];
+        public string? Body { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            Method = request.Method.Method;
+            foreach (KeyValuePair<string, IEnumerable<string>> header in request.Headers)
+                Headers.Add($"{header.Key}: {string.Join(", ", header.Value)}");
+            if (request.Content is not null)
+            {
+                foreach (
+                    KeyValuePair<string, IEnumerable<string>> header in request.Content.Headers
+                )
+                    Headers.Add($"{header.Key}: {string.Join(", ", header.Value)}");
+                Body = await request.Content.ReadAsStringAsync(cancellationToken);
+            }
+
+            HttpResponseMessage response = new(status) { Content = new StringContent(body) };
+            response.Content.Headers.ContentType = new("application/json") { CharSet = "utf-8" };
+            foreach ((string name, string value) in headers)
+                response.Headers.TryAddWithoutValidation(name, value);
+            return response;
+        }
+    }
+
     private sealed class CountingHandler(string body) : HttpMessageHandler
     {
         public int Requests { get; private set; }

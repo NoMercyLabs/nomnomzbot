@@ -370,7 +370,16 @@ public sealed partial class ScriptHostBridge(
                 "http.fetch needs an absolute https URL."
             );
 
-        long requestBytes = Encoding.UTF8.GetByteCount(uri.AbsoluteUri);
+        // A second argument is the standard fetch's options; without it this is the plain GET of nnz.api.http.
+        ScriptFetchRequest? options = null;
+        if (args.Count > 1)
+        {
+            string? refused = ScriptFetchRequest.TryParse(args[1], out options);
+            if (refused is not null)
+                return Fail(ScriptHostErrorCodes.InvalidArgument, refused);
+        }
+
+        long requestBytes = Encoding.UTF8.GetByteCount(uri.AbsoluteUri) + (options?.ByteCount ?? 0);
         if (_egressUsed + requestBytes > _egressCap)
             return EgressCapReached();
         _egressUsed += requestBytes;
@@ -379,11 +388,12 @@ public sealed partial class ScriptHostBridge(
             // The egress client resolves-then-pins + blocks non-public IPs + is https-only (SSRF-hardened);
             // bounded by the script's cancellation budget. Read is capped so a huge body can't flood the guest.
             HttpClient client = httpClientFactory.CreateClient(EgressHttpClient.Name);
+            using HttpRequestMessage message = options?.ToMessage(uri) ?? new(HttpMethod.Get, uri);
             using HttpResponseMessage response = client
-                .GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct)
+                .SendAsync(message, HttpCompletionOption.ResponseHeadersRead, ct)
                 .GetAwaiter()
                 .GetResult();
-            if (!response.IsSuccessStatusCode)
+            if (options is null && !response.IsSuccessStatusCode)
                 return Fail(
                     ScriptHostErrorCodes.UpstreamFailed,
                     $"The server answered {(int)response.StatusCode}."
@@ -400,7 +410,9 @@ public sealed partial class ScriptHostBridge(
             _egressUsed += total;
             if (total == allowed && allowed < MaxResponseBytes && body.ReadByte() >= 0)
                 return EgressCapReached();
-            return Encoding.UTF8.GetString(buffer, 0, total);
+            return options is null
+                ? Encoding.UTF8.GetString(buffer, 0, total)
+                : ScriptFetchRequest.Envelope(response, uri, buffer, total);
         }
         catch
         {

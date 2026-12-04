@@ -171,11 +171,107 @@ internal static class SdkWebGlobalsTypings
 
         /** Owns an AbortSignal and decides when it aborts. */
         declare class AbortController {
+          /** A controller with a fresh signal that has not aborted. */
           constructor();
           /** The signal to hand to the work that should stop. */
           readonly signal: AbortSignal;
           /** Aborts the signal with this reason, or an AbortError when none is given. */
           abort(reason?: unknown): void;
         }
+
+        /** Headers as an object, a list of [name, value] pairs, or a Headers. */
+        type HeadersInit = Headers | Record<string, string> | Iterable<readonly [string, string]>;
+
+        /** A request or response body. */
+        type BodyInit = string | URLSearchParams | ArrayBuffer | ArrayBufferView;
+
+        /** HTTP headers. Names are case-insensitive; a name added twice keeps both values, joined by ", ". */
+        declare class Headers {
+          /** Reads headers from an object, a list of pairs, or another Headers. */
+          constructor(init?: HeadersInit);
+          /** Adds a value to the header, after any value it already has. */
+          append(name: string, value: string): void;
+          /** Removes the header. */
+          delete(name: string): void;
+          /** The header's value, or null when it is not set. */
+          get(name: string): string | null;
+          /** True when the header is set. */
+          has(name: string): boolean;
+          /** Sets the header, replacing any value it had. */
+          set(name: string, value: string): void;
+          /** Calls callback for each header, sorted by lowercase name. */
+          forEach(callback: (value: string, name: string, headers: Headers) => void, thisArg?: unknown): void;
+          /** Every lowercase header name, sorted. */
+          keys(): IterableIterator<string>;
+          /** Every header value, sorted by name. */
+          values(): IterableIterator<string>;
+          /** Every header as [lowercase name, value], sorted by name. */
+          entries(): IterableIterator<[string, string]>;
+          /** Every header as [lowercase name, value], sorted by name. */
+          [Symbol.iterator](): IterableIterator<[string, string]>;
+        }
+
+        /** The options for a Response you make yourself. */
+        interface ResponseInit {
+          /** A whole number from 200 to 599. Defaults to 200. */
+          status?: number;
+          /** The status text, such as "OK". */
+          statusText?: string;
+          /** The response headers. */
+          headers?: HeadersInit;
+        }
+
+        /** An HTTP response. Its body can be read once, as text, JSON or bytes. */
+        declare class Response {
+          /** A response you make yourself, for example to test code that reads one. */
+          constructor(body?: BodyInit | null, init?: ResponseInit);
+          /** A response whose body is data as JSON, with content-type application/json. */
+          static json(data: unknown, init?: ResponseInit): Response;
+          /** The HTTP status, such as 200 or 404. */
+          readonly status: number;
+          /** True when status is from 200 to 299. */
+          readonly ok: boolean;
+          /** The status text the server sent, such as "Not Found". */
+          readonly statusText: string;
+          /** The response headers. */
+          readonly headers: Headers;
+          /** The final URL, after redirects. "" for a response you made yourself. */
+          readonly url: string;
+          /** True when the request was redirected to another URL. */
+          readonly redirected: boolean;
+          /** "basic" for a fetch response, "default" for one you made yourself. */
+          readonly type: 'basic' | 'default';
+          /** True once the body has been read. */
+          readonly bodyUsed: boolean;
+          /** The body as an ArrayBuffer. */
+          arrayBuffer(): Promise<ArrayBuffer>;
+          /** The body as bytes. */
+          bytes(): Promise<Uint8Array>;
+          /** The body as UTF-8 text. */
+          text(): Promise<string>;
+          /** The body parsed as JSON. Name the shape you expect: await res.json<{ id: number }>(). */
+          json<T = unknown>(): Promise<T>;
+          /** A copy whose body can be read separately. Throws once the body was read. */
+          clone(): Response;
+        }
+
+        /** The options for fetch. */
+        interface RequestInit {
+          /** The HTTP method, such as "GET" or "POST". Defaults to "GET". */
+          method?: string;
+          /** The request headers. */
+          headers?: HeadersInit;
+          /** The request body. A GET or HEAD request cannot have one. A string or URLSearchParams sets its content-type when you set none. */
+          body?: BodyInit | null;
+          /** When it has already aborted, fetch rejects with its reason and sends nothing. */
+          signal?: AbortSignal | null;
+        }
+
+        /**
+         * Sends an HTTPS request through this script's http.fetch permission and resolves with the response for any
+         * status. Rejects with a TypeError when no response arrives (blocked address, timeout, or the run's data
+         * limit). The script's run clock pauses while it waits.
+         */
+        declare function fetch(input: string | URL, init?: RequestInit): Promise<Response>;
         """;
 }

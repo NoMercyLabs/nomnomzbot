@@ -13,9 +13,10 @@ namespace NomNomzBot.Infrastructure.CustomCode.Jint;
 
 /// <summary>
 /// The web-standard globals a script author expects besides the ECMAScript built-ins Jint already has: URL,
-/// URLSearchParams, TextEncoder, TextDecoder, atob, btoa, structuredClone, crypto, performance and AbortController.
-/// They follow the WHATWG and W3C behaviour for the cases scripts use. Only random bytes (<c>__randomHex</c>) and the
-/// run's clock (<c>__nowMs</c>) come from the host; the rest is plain JavaScript. Each is a <c>var</c>, so it is a
+/// URLSearchParams, TextEncoder, TextDecoder, atob, btoa, structuredClone, crypto, performance, AbortController and
+/// fetch (with Headers and Response). They follow the WHATWG and W3C behaviour for the cases scripts use. Only random
+/// bytes (<c>__randomHex</c>), the run's clock (<c>__nowMs</c>) and the network (the <c>http.fetch</c> grant through
+/// <c>__call</c>) come from the host; the rest is plain JavaScript. Each is a <c>var</c>, so it is a
 /// property of the global object and the SDK drift test sees it.
 /// </summary>
 internal static class ScriptWebGlobals
@@ -465,6 +466,151 @@ internal static class ScriptWebGlobals
                 Object.defineProperty(this, 'signal', { value: makeSignal(), enumerable: true });
             };
             AbortController.prototype.abort = function (reason) { fire(this.signal, reason); };
+        })();
+
+        // fetch goes out through the script's own http.fetch grant; the host sends it and answers with an envelope.
+        var Headers, Response, fetch;
+        (function () {
+            var NAME = /^[!#$%&'*+.^_`|~0-9a-z-]+$/;
+            function headerName(name) {
+                var lower = String(name).toLowerCase();
+                if (!NAME.test(lower)) { throw new TypeError('Invalid header name: ' + name); }
+                return lower;
+            }
+            Headers = function Headers(init) {
+                if (!(this instanceof Headers)) { throw new TypeError("Constructor Headers requires 'new'"); }
+                Object.defineProperty(this, '_map', { value: new Map() });
+                if (init === undefined || init === null) { return; }
+                var self = this;
+                if (init instanceof Headers) { init.forEach(function (value, name) { self.append(name, value); }); }
+                else if (typeof init[Symbol.iterator] === 'function') {
+                    Array.from(init).forEach(function (pair) {
+                        var entry = Array.from(pair);
+                        if (entry.length !== 2) { throw new TypeError('Headers needs pairs of a name and a value'); }
+                        self.append(entry[0], entry[1]);
+                    });
+                } else { Object.keys(init).forEach(function (name) { self.append(name, init[name]); }); }
+            };
+            Headers.prototype = {
+                constructor: Headers,
+                append: function (name, value) {
+                    var key = headerName(name);
+                    var text = String(value).trim();
+                    var current = this._map.get(key);
+                    this._map.set(key, current === undefined ? text : current + ', ' + text);
+                },
+                delete: function (name) { this._map.delete(headerName(name)); },
+                get: function (name) { var value = this._map.get(headerName(name)); return value === undefined ? null : value; },
+                has: function (name) { return this._map.has(headerName(name)); },
+                set: function (name, value) { this._map.set(headerName(name), String(value).trim()); },
+                forEach: function (callback, thisArg) { this._sorted().forEach(function (p) { callback.call(thisArg, p[1], p[0], this); }, this); },
+                keys: function () { return this._sorted().map(function (p) { return p[0]; })[Symbol.iterator](); },
+                values: function () { return this._sorted().map(function (p) { return p[1]; })[Symbol.iterator](); },
+                entries: function () { return this._sorted()[Symbol.iterator](); },
+                _sorted: function () { return Array.from(this._map).sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; }); }
+            };
+            Object.defineProperty(Headers.prototype, '_sorted', { enumerable: false });
+            Headers.prototype[Symbol.iterator] = Headers.prototype.entries;
+
+            function bodyBytes(body) {
+                if (body === undefined || body === null) { return new Uint8Array(0); }
+                if (typeof body === 'string' || body instanceof URLSearchParams) { return new TextEncoder().encode(String(body)); }
+                if (body instanceof ArrayBuffer) { return new Uint8Array(body.slice(0)); }
+                if (ArrayBuffer.isView(body)) { return new Uint8Array(body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength)); }
+                throw new TypeError('A body must be a string, URLSearchParams, ArrayBuffer or typed array');
+            }
+            function contentTypeOf(body) {
+                if (typeof body === 'string') { return 'text/plain;charset=UTF-8'; }
+                if (body instanceof URLSearchParams) { return 'application/x-www-form-urlencoded;charset=UTF-8'; }
+                return null;
+            }
+            function build(bytes, status, statusText, headers) {
+                var response = Object.create(Response.prototype);
+                Object.defineProperty(response, '_bytes', { value: bytes });
+                Object.defineProperty(response, '_used', { value: false, writable: true });
+                response.status = status;
+                response.statusText = statusText;
+                response.ok = status >= 200 && status < 300;
+                response.headers = headers;
+                response.url = '';
+                response.redirected = false;
+                response.type = 'default';
+                return response;
+            }
+            function consume(response, read) {
+                if (response._used) { return Promise.reject(new TypeError('The body has already been read')); }
+                response._used = true;
+                try { return Promise.resolve(read(response._bytes)); } catch (e) { return Promise.reject(e); }
+            }
+            Response = function Response(body, init) {
+                if (!(this instanceof Response)) { throw new TypeError("Constructor Response requires 'new'"); }
+                var options = init || {};
+                var status = options.status === undefined ? 200 : Number(options.status);
+                if (!(status >= 200 && status <= 599) || status % 1 !== 0) { throw new RangeError('A Response status must be a whole number from 200 to 599'); }
+                var headers = new Headers(options.headers);
+                var type = contentTypeOf(body);
+                if (type !== null && !headers.has('content-type')) { headers.set('content-type', type); }
+                return build(bodyBytes(body), status, options.statusText === undefined ? '' : String(options.statusText), headers);
+            };
+            Response.prototype = {
+                constructor: Response,
+                get bodyUsed() { return this._used; },
+                arrayBuffer: function () { return consume(this, function (b) { return b.buffer.slice(0); }); },
+                bytes: function () { return consume(this, function (b) { return new Uint8Array(b); }); },
+                text: function () { return consume(this, function (b) { return new TextDecoder().decode(b); }); },
+                json: function () { return consume(this, function (b) { return JSON.parse(new TextDecoder().decode(b)); }); },
+                clone: function () {
+                    if (this._used) { throw new TypeError('A Response cannot be cloned after its body was read'); }
+                    var copy = build(new Uint8Array(this._bytes), this.status, this.statusText, new Headers(this.headers));
+                    copy.url = this.url;
+                    copy.redirected = this.redirected;
+                    copy.type = this.type;
+                    return copy;
+                }
+            };
+            Response.json = function (data, init) {
+                var options = init || {};
+                var headers = new Headers(options.headers);
+                if (!headers.has('content-type')) { headers.set('content-type', 'application/json'); }
+                return new Response(JSON.stringify(data), { status: options.status, statusText: options.statusText, headers: headers });
+            };
+
+            function toBase64(bytes) {
+                var text = '';
+                for (var i = 0; i < bytes.length; i += 8192) { text += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + 8192))); }
+                return btoa(text);
+            }
+            function fromBase64(text) {
+                var binary = atob(text);
+                var bytes = new Uint8Array(binary.length);
+                for (var i = 0; i < binary.length; i++) { bytes[i] = binary.charCodeAt(i); }
+                return bytes;
+            }
+            function send(input, init) {
+                if (init.signal && init.signal.aborted) { throw init.signal.reason; }
+                var url = new URL(input instanceof URL ? input.href : String(input)).href;
+                var method = init.method === undefined ? 'GET' : String(init.method).toUpperCase();
+                var headers = new Headers(init.headers);
+                var body = init.body === undefined || init.body === null ? null : init.body;
+                if (body !== null && (method === 'GET' || method === 'HEAD')) { throw new TypeError('A ' + method + ' request cannot have a body'); }
+                var type = body === null ? null : contentTypeOf(body);
+                if (type !== null && !headers.has('content-type')) { headers.set('content-type', type); }
+                var options = { method: method, headers: Array.from(headers.entries()), bodyBase64: body === null ? null : toBase64(bodyBytes(body)) };
+                var raw = __call('http.fetch', JSON.stringify([url, JSON.stringify(options)]));
+                if (raw === null || raw === undefined) {
+                    var error = __call('last.error', '[]');
+                    throw new TypeError('fetch failed: ' + (error ? JSON.parse(error).message : 'no response arrived'));
+                }
+                var envelope = JSON.parse(raw);
+                var response = build(fromBase64(envelope.bodyBase64), envelope.status, envelope.statusText, new Headers(envelope.headers));
+                response.url = envelope.url;
+                response.redirected = envelope.url !== url;
+                response.type = 'basic';
+                return response;
+            }
+            fetch = function fetch(input, init) {
+                return new Promise(function (resolve) { resolve(send(input, init || {})); });
+            };
         })();
         """;
 }

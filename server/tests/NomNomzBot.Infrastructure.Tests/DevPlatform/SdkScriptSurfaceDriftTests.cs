@@ -164,6 +164,8 @@ public sealed partial class SdkScriptSurfaceDriftTests
             .Equal(
                 "AbortController",
                 "AbortSignal",
+                "Headers",
+                "Response",
                 "TextDecoder",
                 "TextEncoder",
                 "URL",
@@ -175,6 +177,7 @@ public sealed partial class SdkScriptSurfaceDriftTests
                 "clearTimeout",
                 "console",
                 "crypto",
+                "fetch",
                 "nnz",
                 "performance",
                 "queueMicrotask",
