@@ -21,13 +21,13 @@ const ASIDE_WIDTH_KEY = 'nnz.editor.asideWidth';
 test.use({ headless: true });
 test.describe.configure({ timeout: 60_000 });
 
-async function openScript(page: Page): Promise<void> {
+async function openScript(page: Page, files: Record<string, string> = { 'index.js': 'const a = 1;\n' }): Promise<void> {
   await page.goto(PAGE_URL);
   await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
 
   await page.evaluate((payload) => window.prepareWindow(payload), {
     title: 'Chat greeter',
-    files: { 'index.js': 'const a = 1;\n' },
+    files,
     entry: 'index.js',
     withTestRun: true,
   });
@@ -136,6 +136,36 @@ test.describe('the side panel splitter', () => {
     expect(savedAside).toBe(String(grown));
   });
 });
+
+// Seen live 2026-12-05: a widget with many files drew its file tabs over the live preview panel.
+test.describe('the file tabs', () => {
+  test('many open files scroll inside the code panel and never reach the side panel', async ({ page }) => {
+    const files: Record<string, string> = { 'index.js': 'export {};\n' };
+
+    for (let index = 0; index < 14; index++) {
+      files[`components/BlueScreenVersion${index}.js`] = 'export {};\n';
+    }
+
+    await openScript(page, files);
+
+    const tabsRight = await rightEdge(page.getByRole('tablist').first());
+    const asideLeft = await leftEdge(page.locator('[data-editor-aside]'));
+
+    expect(tabsRight).toBeLessThanOrEqual(asideLeft);
+  });
+});
+
+async function rightEdge(locator: Locator): Promise<number> {
+  const box = await locator.boundingBox();
+
+  return (box?.x ?? 0) + (box?.width ?? 0);
+}
+
+async function leftEdge(locator: Locator): Promise<number> {
+  const box = await locator.boundingBox();
+
+  return box?.x ?? 0;
+}
 
 test.describe('the view options', () => {
   test('the minimap and wrap toggles change the editor and are kept for the next open', async ({ page }) => {

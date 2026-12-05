@@ -24,7 +24,8 @@ function fileName(path: string): string {
 <template>
   <Tabs v-model="active" activation-mode="manual">
     <!-- Concentric: the card is radius-xl with p-2, so the list is radius-md, and a tab sits p-0.5 inside it. -->
-    <TabsList class="max-w-full justify-start overflow-x-auto rounded-md p-0.5 scrollbar-none">
+    <!-- data-scroll-strip: the list shrinks to the panel and scrolls (styles/frame.css), never draws over the side panel. -->
+    <TabsList class="max-w-full justify-start overflow-x-auto rounded-md p-0.5 scrollbar-none" data-scroll-strip>
       <TabsTrigger
         v-for="path in paths"
         :key="path"

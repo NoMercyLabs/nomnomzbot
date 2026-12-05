@@ -150,6 +150,10 @@
 [data-segmented] {
   min-width: max-content;
 }
+/* A strip that scrolls (the code editor's file tabs) shrinks to its panel instead, or it draws over the next one. */
+[data-slot='tabs-list'][data-scroll-strip] {
+  min-width: 0;
+}
 [data-slot='tabs-trigger'],
 [data-segment] {
   flex: 1 0 auto;
