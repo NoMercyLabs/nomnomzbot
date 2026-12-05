@@ -186,6 +186,7 @@ export const apiOperations = {
   'code scripts': 'codeScripts',
   'code script': 'codeScripts',
   'code script switch': 'codeScripts',
+  'save script settings': 'codeScripts',
   'create code script': 'codeScripts',
   'blast radius': 'codeScripts',
   'delete code script': 'codeScripts',

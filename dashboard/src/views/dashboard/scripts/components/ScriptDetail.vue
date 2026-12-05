@@ -13,8 +13,8 @@
 // The body: how the last run went, what runs the script, what it can do, a test with its own card, and Delete.
 // Edit code opens the code in the editor; the code is never shown as a locked block here.
 // Delete reads the blast list first and asks; nothing is deleted before the owner confirms.
-// Powers are plain text here: the bot has no per-power switch yet. The bot does not yet declare settings
-// for a script, so there is no settings section until it does.
+// Powers are plain text here: the bot has no per-power switch yet. A script that declares settings in its
+// code gets a settings form built from that declaration; a script without any shows no settings section.
 import { useQuery, type UseQueryReturnType } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -24,11 +24,13 @@ import {
   fetchBlastRadius,
   useCreateCodeScript,
   useDeleteCodeScript,
+  useSaveScriptSettings,
   useScriptDetail,
   useSetScriptEnabled,
   type BlastRadius,
   type CodeScriptSummary,
 } from '@/api/codeScripts';
+import type { WidgetSettingsField } from '@/api/widgets';
 import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import DetailPane from '@/components/layout/DetailPane.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
@@ -38,12 +40,16 @@ import type { KeyValueItem } from '@/components/layout/keyValueItem';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vue';
 import { errorText } from '@/lib/errors';
+import type { JsonObject } from '@/lib/json';
 import { humanize } from '@/lib/text';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/composables/useCan';
 import { usePanelState } from '@/composables/usePanelState';
 import { useFormattedTime } from '@/composables/useTime';
+
+import SettingsForm from '@/views/dashboard/overlays/components/SettingsForm.vue';
+import type { SettingsFormLabels } from '@/views/dashboard/overlays/components/settingsFormLabels';
 
 import { blastLines } from './blastLines';
 import { powerLabel } from './powerLabel';
@@ -134,6 +140,24 @@ const problems = computed<string[]>(() =>
         }),
   ),
 );
+
+const saveSettings = useSaveScriptSettings();
+const settingsFields = computed<WidgetSettingsField[]>(() => script.value?.settingsFields ?? []);
+const settingsValues = computed<JsonObject>(
+  () => (script.value?.settingsValues ?? {}) as JsonObject,
+);
+const settingsLabels = computed(() => ({
+  title: t('dashboard.scripts.detail.settings.title'),
+  unsaved: t('dashboard.scripts.detail.settings.unsaved'),
+  allSaved: t('dashboard.scripts.detail.settings.allSaved'),
+  saved: t('dashboard.scripts.detail.settings.saved'),
+  failed: t('dashboard.scripts.detail.settings.failed'),
+  save: t('dashboard.scripts.detail.settings.save'),
+}) as const satisfies SettingsFormLabels);
+
+async function submitSettings(values: JsonObject): Promise<void> {
+  await saveSettings.mutateAsync({ id: props.scriptId, values });
+}
 
 function toggle(isEnabled: boolean): void {
   setEnabled.mutate({ id: props.scriptId, isEnabled });
@@ -290,6 +314,18 @@ function confirmDelete(): void {
         <InlineNotice v-if="deleteError" tone="error" compact>{{ deleteError }}</InlineNotice>
       </div>
     </PanelCard>
+
+    <SettingsForm
+      v-if="settingsFields.length > 0 && can('code:script:author')"
+      data-slot="script-settings"
+      class="shrink-0"
+      :fields="settingsFields"
+      :saved="settingsValues"
+      :owner="scriptId"
+      :can-write="can('code:script:author')"
+      :labels="settingsLabels"
+      :save="submitSettings"
+    />
 
     <ScriptTestCard
       :script-id="scriptId"

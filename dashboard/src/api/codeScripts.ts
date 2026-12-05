@@ -38,6 +38,7 @@ export type CodeScriptDetail = components['schemas']['CodeScriptDetail'];
 export type ScriptProject = components['schemas']['Project'];
 export type BlastRadius = components['schemas']['BlastRadius'];
 export type ScriptTestRequest = components['schemas']['ScriptTestRunRequest'];
+export type SaveScriptSettings = components['schemas']['SaveCodeScriptSettingsRequest'];
 export type NewCodeScript = components['schemas']['CreateCodeScriptRequest'];
 
 const version = '1';
@@ -124,6 +125,28 @@ export function useSetScriptEnabled(): UseMutationReturnType<
           ? { ...script, isEnabled } as const satisfies CodeScriptSummary
           : script,
       ),
+  });
+}
+
+type SettingsChange = { id: string; values: SaveScriptSettings['values'] };
+
+// The bot checks every key and value against the form the script declares; a refusal carries its reason.
+// The mutation settles after the script is read again, so the form sees the stored values.
+export function useSaveScriptSettings() {
+  const queries = useQueryClient();
+
+  return useMutation<void, Error, SettingsChange>({
+    mutationFn: async ({ id, values }: SettingsChange): Promise<void> => {
+      const { error, response } = await client.PUT('/api/v{version}/code-scripts/{id}/settings', {
+        params: { path: { version, id } },
+        body: { values },
+      });
+
+      if (error !== undefined)
+        throw refusal('save script settings', error, response.status);
+    },
+    onSuccess: (_none: void, { id }: SettingsChange): Promise<void> =>
+      queries.invalidateQueries({ queryKey: codeScriptKey(id) }),
   });
 }
 

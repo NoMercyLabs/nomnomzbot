@@ -61,6 +61,14 @@
             "timer_message": "The timer's message"
           }
         },
+        "settings": {
+          "title": "Settings",
+          "unsaved": "Unsaved changes.",
+          "allSaved": "All saved.",
+          "saved": "Saved.",
+          "failed": "Not saved. Your changes are still here; try again.",
+          "save": "Save settings"
+        },
         "powers": {
           "title": "What it can do",
           "none": "This script asks for nothing beyond its own code.",

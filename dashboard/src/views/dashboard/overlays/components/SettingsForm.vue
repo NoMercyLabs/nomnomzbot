@@ -1,0 +1,203 @@
+<!--
+  Copyright (c) NoMercy Labs.
+
+  This file is part of NomNomzBot. You may use, change and share it for free,
+  for any noncommercial purpose, under the PolyForm Noncommercial License
+  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
+<script setup lang="ts">
+import type { JsonObject, JsonValue } from '@/lib/json';
+// A settings form built from declared fields: the overlay page and the script page share it.
+// The form keeps its own unsaved copy. It takes the saved values again only for a new owner (a new overlay or
+// script) or after a successful save, so a refused save leaves the change in place and Save stays on.
+// "Changed" means the value differs from the default; Save is on when the form differs from what is saved.
+// The page gives the card's state and the words; the form gives the groups, the dirty state and Save.
+import Save from '~icons/nnz/floppy-disk';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+import type { WidgetSettingsField } from '@/api/widgets';
+import PanelCard from '@/components/layout/PanelCard.vue';
+import RowGroup from '@/components/layout/RowGroup.vue';
+import { Button } from '@/components/ui/button';
+import { useLocalizedText } from '@/composables/useLocalizedText';
+import type { PanelState } from '@/composables/usePanelState';
+import { errorText as failureText } from '@/lib/errors';
+import { humanize } from '@/lib/text';
+
+import OverlaySettingField from './OverlaySettingField.vue';
+import type { SettingsFormLabels } from './settingsFormLabels';
+import { defaultOf, sameValue } from './settingField';
+
+type Values = JsonObject;
+type SaveResult = 'none' | 'saved' | 'failed';
+
+const props = withDefaults(defineProps<{
+  fields: WidgetSettingsField[];
+  saved: Values;
+  // What the form belongs to; a new owner takes the saved values again and clears the last result.
+  owner: string;
+  canWrite: boolean;
+  labels: SettingsFormLabels;
+  // Resolves when the save is stored; a rejection is the refusal the form shows.
+  save: (values: Values) => Promise<void>;
+  state?: PanelState;
+  emptyText?: string;
+  errorText?: string;
+}>(), {
+  state: 'ready',
+  emptyText: undefined,
+  errorText: undefined,
+});
+const emit = defineEmits<{ retry: [] }>();
+
+const { t } = useI18n();
+const text = useLocalizedText();
+
+function savedValue(field: WidgetSettingsField): JsonValue | undefined {
+  return field.key in props.saved
+    ? props.saved[field.key]
+    : defaultOf(field);
+}
+
+const draft = ref<Values>({});
+const result = ref<SaveResult>('none');
+const reason = ref<string>('');
+const saving = ref<boolean>(false);
+
+function takeSaved(): void {
+  draft.value = Object.fromEntries(props.fields.map((field) => [field.key, savedValue(field)]));
+}
+
+watch([() => props.owner, () => props.fields], takeSaved, { immediate: true });
+
+watch(
+  () => props.owner,
+  () => {
+    result.value = 'none';
+  },
+);
+
+const edited = computed<WidgetSettingsField[]>(() =>
+  props.fields.filter((field) => !sameValue(draft.value[field.key], savedValue(field))),
+);
+const dirty = computed<boolean>(() => edited.value.length > 0);
+
+function isChanged(field: WidgetSettingsField): boolean {
+  return !sameValue(draft.value[field.key], defaultOf(field));
+}
+
+function set(key: string, value: JsonValue | undefined): void {
+  draft.value = { ...draft.value, [key]: value };
+  result.value = 'none';
+}
+
+// A per-type field shows only while its controlling setting (the Drop Game type) has its value.
+// A hidden field stays in the draft, so a switch and a switch back keep every value.
+function isShown(field: WidgetSettingsField): boolean {
+  if (!field.showWhenKey)
+    return true;
+
+  return String(draft.value[field.showWhenKey] ?? '') === (field.showWhenValue ?? '');
+}
+
+interface Group {
+  name: string;
+  fields: WidgetSettingsField[];
+}
+const groups = computed<Group[]>(() => {
+  const byName = new Map();
+
+  for (const field of props.fields.filter(isShown)) {
+    const lastKeyPart = field.group.key.split('.').pop() ?? '';
+    const name = text(field.group, humanize(lastKeyPart));
+
+    byName.set(name, [...(byName.get(name) ?? []), field]);
+  }
+
+  return [...byName].map(([name, list]) => ({ name, fields: list }) as const satisfies Group);
+});
+
+const hint = computed<string>(() => {
+  if (result.value === 'failed')
+    return `${props.labels.failed} ${reason.value}`.trim();
+
+  if (dirty.value)
+    return props.labels.unsaved;
+
+  return result.value === 'saved'
+    ? props.labels.saved
+    : props.labels.allSaved;
+});
+
+// Only the edited values travel over the saved map, so keys the schema does not list are kept.
+async function submit(): Promise<void> {
+  const changes: Values = Object.fromEntries(
+    edited.value.map((field) => [field.key, draft.value[field.key]]),
+  );
+
+  saving.value = true;
+
+  try {
+    await props.save({ ...props.saved, ...changes });
+    takeSaved();
+    result.value = 'saved';
+  } catch (failure) {
+    reason.value = failureText(failure, t);
+    result.value = 'failed';
+  } finally {
+    saving.value = false;
+  }
+}
+</script>
+
+<template>
+  <PanelCard
+    tier="lead"
+    :title="labels.title"
+    :state="state"
+    :empty-text="emptyText"
+    :error-text="errorText"
+    @retry="emit('retry')"
+  >
+    <fieldset v-if="fields.length > 0" :disabled="!canWrite" class="grid gap-4">
+      <section v-for="group in groups" :key="group.name" class="grid gap-2">
+        <h3 class="px-1 text-sm font-medium text-muted-foreground">{{ group.name }}</h3>
+        <RowGroup>
+          <OverlaySettingField
+            v-for="field in group.fields"
+            :key="field.key"
+            :field="field"
+            :value="draft[field.key]"
+            :changed="isChanged(field)"
+            @update="set(field.key, $event)"
+            @reset="set(field.key, defaultOf(field))"
+          />
+        </RowGroup>
+      </section>
+    </fieldset>
+    <slot v-else />
+
+    <template v-if="state === 'ready' && fields.length > 0 && canWrite" #footer>
+      <span
+        class="min-w-0 flex-1 text-sm"
+        :class="result === 'failed' ? 'text-destructive' : 'text-muted-foreground'"
+        role="status"
+        aria-live="polite"
+      >{{ hint }}</span>
+      <Button
+        data-save
+        :variant="dirty ? 'default' : 'outline'"
+        size="sm"
+        :disabled="!dirty || saving"
+        @click="submit"
+      >
+        <Save aria-hidden="true" />
+        {{ labels.save }}
+      </Button>
+    </template>
+  </PanelCard>
+</template>

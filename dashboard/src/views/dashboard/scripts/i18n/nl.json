@@ -61,6 +61,14 @@
             "timer_message": "Het bericht van de timer"
           }
         },
+        "settings": {
+          "title": "Instellingen",
+          "unsaved": "Niet opgeslagen wijzigingen.",
+          "allSaved": "Alles opgeslagen.",
+          "saved": "Opgeslagen.",
+          "failed": "Niet opgeslagen. Je wijzigingen staan er nog; probeer het opnieuw.",
+          "save": "Instellingen opslaan"
+        },
         "powers": {
           "title": "Wat het kan",
           "none": "Dit script vraagt niets buiten zijn eigen code.",
