@@ -171,10 +171,9 @@ public class SecurityHeadersMiddlewareTests
 
         string scriptSrc = DirectiveOf(context, "script-src");
         scriptSrc.Should().Contain("'unsafe-inline'");
-        // esbuild-wasm still needs both eval forms, and both CDNs stay reachable.
         scriptSrc.Should().Contain("'wasm-unsafe-eval'");
-        scriptSrc.Should().Contain("https://esm.sh");
-        scriptSrc.Should().Contain("https://cdn.jsdelivr.net");
+        scriptSrc.Should().NotContain("https://esm.sh");
+        scriptSrc.Should().NotContain("https://cdn.jsdelivr.net");
         // The relaxation is contained to the editor: the dashboard shell must stay free of inline script.
         DirectiveOf(context, "frame-ancestors").Should().Contain("'self'");
     }

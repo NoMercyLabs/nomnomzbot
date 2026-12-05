@@ -27,11 +27,9 @@ namespace NomNomzBot.Api.Middleware;
 /// (<c>OverlayHostController</c> emits a strict per-widget nonce policy via a <c>&lt;meta http-equiv&gt;</c>
 /// tag), the OBS bridge and voice-listener pages (both use the same per-response nonce pattern — their inline
 /// scripts would be flatly blocked by this middleware's stricter header), and Scalar's interactive docs (its
-/// own inline bootstrap script would be blocked by this policy's <c>script-src</c>). <c>/editor</c> gets its own near-identical policy — see
-/// <c>EditorContentSecurityPolicy</c>. Every remaining path is either the Compose/Wasm dashboard shell (<c>index.html</c> /
-/// its static assets) or the SPA fallback, which needs <c>wasm-unsafe-eval</c> for the Kotlin/Wasm runtime
-/// plus the CDN hosts the in-app code editor dynamically imports (esm.sh for React/Vue/CodeMirror/
-/// TypeScript/esbuild-wasm, cdn.jsdelivr.net for the TypeScript lib files and the emoji sprite sheet). A CSP
+/// own inline bootstrap script would be blocked by this policy's <c>script-src</c>). <c>/editor</c> (the widget preview frame) gets its own policy, see
+/// <c>EditorContentSecurityPolicy</c>. Every remaining path is either the dashboard shell (<c>index.html</c> /
+/// its static assets) or the SPA fallback, which keeps the dashboard policy below. A CSP
 /// header on a non-document asset response (e.g. a <c>.wasm</c> chunk) is inert — browsers only enforce it
 /// against documents/navigations — so applying it by path rather than by sniffed content-type costs
 /// nothing.</description></item>
@@ -63,20 +61,17 @@ public sealed class SecurityHeadersMiddleware
         + "worker-src 'self' blob:; "
         + "base-uri 'self'; object-src 'none'; frame-ancestors 'self'";
 
-    // Code-editor page CSP (/editor). Identical to the dashboard's except for 'unsafe-inline' on script-src,
-    // which the live preview cannot work without: the preview is a client-built document handed to a
-    // `srcdoc` iframe, and a srcdoc document INHERITS the creator's policy — so its import map, its SDK stub
-    // and the esbuild bundle itself are all inline scripts judged against this header. Under the dashboard
-    // policy all three are blocked and the preview pane renders an empty frame with no error in the UI.
-    // A nonce cannot help (these assets are static files, so there is no per-response nonce to mint) and
-    // neither can a hash (the bundle changes on every keystroke). The relaxation is contained: the only
-    // inline script it ever admits runs inside `sandbox="allow-scripts"` — an opaque origin with no
-    // same-origin access, no storage and no cookies — and the editor page itself renders every string it
-    // shows via textContent, so it has no inline-injection surface of its own.
+    // Preview frame CSP (/editor/preview-frame.html). It adds 'unsafe-inline' on script-src to the dashboard's
+    // policy, which the live preview cannot work without: the dashboard editor builds the widget document and
+    // the frame shows it in a `srcdoc` iframe, which INHERITS this policy, so the SDK stub and the bundle are
+    // inline scripts judged against this header. A nonce cannot help (the frame is a static file) and neither
+    // can a hash (the bundle changes on every keystroke). The relaxation is contained: the inline script runs
+    // inside `sandbox="allow-scripts"`, an opaque origin with no same-origin access, storage or cookies.
+    // No CDN host is listed: the dashboard bundles its own toolchain.
     private const string EditorContentSecurityPolicy =
         "default-src 'self'; "
-        + "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://esm.sh https://cdn.jsdelivr.net; "
-        + "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+        + "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; "
+        + "style-src 'self' 'unsafe-inline'; "
         + "img-src 'self' https: data: blob:; "
         + "media-src 'self' https: blob: data:; "
         + "font-src 'self' https: data:; "
