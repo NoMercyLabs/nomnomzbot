@@ -172,7 +172,7 @@ public sealed class SdkTypesWidgetTests
 
         string ts = result.Should().BeOfType<ContentResult>().Subject.Content!;
         ts.Should().NotContain("interface NnzWidgetSettings");
-        ts.Should().Contain("declare const WIDGET_SETTINGS: Record<string, unknown>;");
+        ts.Should().Contain("declare const WIDGET_SETTINGS: Record<string, NnzOpenSettingValue>;");
     }
 
     [Fact]
@@ -190,6 +190,6 @@ public sealed class SdkTypesWidgetTests
         IActionResult result = await Controller().GetTypes("widget", null, null);
 
         string ts = result.Should().BeOfType<ContentResult>().Subject.Content!;
-        ts.Should().Contain("declare const WIDGET_SETTINGS: Record<string, unknown>;");
+        ts.Should().Contain("declare const WIDGET_SETTINGS: Record<string, NnzOpenSettingValue>;");
     }
 }

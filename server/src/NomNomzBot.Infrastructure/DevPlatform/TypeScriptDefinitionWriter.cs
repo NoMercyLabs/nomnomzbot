@@ -150,11 +150,13 @@ internal sealed class TypeScriptDefinitionWriter
             sb.AppendLine();
         }
 
+        sb.AppendLine(SdkRuntimeSurface.JsonValueTypes());
+
         // Both contexts reach the same pipeline actions through invoke(), so both get the typed parameter map.
         sb.AppendLine(ActionParamsTypeWriter.Write(_actions));
 
         string? customPayloadName = RenderWidgetEventMap(sb);
-        string settingsType = "Record<string, unknown>";
+        string settingsType = "Record<string, NnzOpenSettingValue>";
         if (_widgetSettings is not null)
         {
             bool isScript = _context == SdkContext.Script;
@@ -218,7 +220,7 @@ internal sealed class TypeScriptDefinitionWriter
         if (entry.Variants is { Count: > 0 } variants)
             return string.Join(" | ", variants.Select(v => _interfaceNames[v]));
         return entry.PayloadType is null
-            ? "Record<string, unknown>"
+            ? "Record<string, NnzJsonValue>"
             : _interfaceNames[entry.PayloadType];
     }
 
@@ -244,7 +246,7 @@ internal sealed class TypeScriptDefinitionWriter
             SdkReflection.TypeCategory.Dictionary =>
                 $"Record<string, {TsType(classified.DictValueType!, false)}>",
             SdkReflection.TypeCategory.Object => RegisterObject(classified.Underlying),
-            _ => "unknown",
+            _ => "NnzJsonValue",
         };
 
         // The enum union already wraps itself for nullability; every other core is a single token.

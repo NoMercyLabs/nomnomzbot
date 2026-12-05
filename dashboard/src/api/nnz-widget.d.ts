@@ -1541,6 +1541,11 @@ interface NnzEventMap {
   'stream.online': NnzChannelOnline;
 }
 
+/** Any JSON value: what JSON.parse returns and JSON.stringify accepts. */
+type NnzJsonValue = string | number | boolean | null | NnzJsonValue[] | { [key: string]: NnzJsonValue };
+/** One value of a settings form that declares no schema: a text, number or switch, a list of texts, or a group of those. Not recursive, so Vue's reactive() can unwrap it. */
+type NnzOpenSettingValue = string | number | boolean | null | string[] | { [key: string]: string | number | boolean | null | string[] };
+
 /** The parameters of every pipeline action, keyed by action type. */
 interface NnzActionParams {
   'adjust_counter': {
@@ -2078,7 +2083,7 @@ interface NnzWidgetEventMap {
   'game.resolved': NnzGameResultsFrame | NnzGameCancelledFrame;
   'play_sound': NnzPlaySoundPayload;
   'stop_sound': NnzStopSoundPayload;
-  'test': Record<string, unknown>;
+  'test': Record<string, NnzJsonValue>;
 }
 
 /** The arguments of an onAny handler: the event name, and the payload that name carries. */
@@ -2142,11 +2147,11 @@ type NnzWidgetAnyEvent =
   | [eventType: 'game.resolved', data: NnzGameResultsFrame | NnzGameCancelledFrame]
   | [eventType: 'play_sound', data: NnzPlaySoundPayload]
   | [eventType: 'stop_sound', data: NnzStopSoundPayload]
-  | [eventType: 'test', data: Record<string, unknown>]
+  | [eventType: 'test', data: Record<string, NnzJsonValue>]
   | [eventType: `custom.${string}`, data: NnzCustomDataWidgetPayload];
 
 /** The settings of this widget; it declares no schema, so any key is allowed. */
-type NnzWidgetSettings = Record<string, unknown>;
+type NnzWidgetSettings = Record<string, NnzOpenSettingValue>;
 
 /**
  * The overlay SDK global, served as /overlay/sdk.js and installed before the widget bundle
@@ -2268,7 +2273,7 @@ interface NnzGroupSettingField extends NnzSettingFieldBase {
   /** The kind of value, which decides the control the form shows. */
   type: 'group';
   /** The value used until the streamer saves another. */
-  default: Record<string, unknown>;
+  default: Record<string, NnzJsonValue>;
 }
 
 /** One field of the settings form. Every field needs a key, a type and a default of that type. */
@@ -2297,7 +2302,7 @@ type NnzSettingValue<F extends NnzSettingField> =
   : F extends { type: 'select'; options: readonly { value: infer V }[] } ? V
   : F extends { type: 'multiselect'; options: readonly { value: infer V }[] } ? V[]
   : F extends { type: 'list' } ? string[]
-  : unknown;
+  : NnzJsonValue;
 
 /** The settings of a widget, typed from the form it declares. */
 type NnzDeclaredSettings<D extends NnzSettingsDeclaration> = { [F in D['fields'][number] as F['key']]: NnzSettingValue<F> };
@@ -2305,14 +2310,14 @@ type NnzDeclaredSettings<D extends NnzSettingsDeclaration> = { [F in D['fields']
 interface NnzOverlaySdk {
   on<K extends keyof NnzWidgetEventMap>(eventType: K, handler: (data: NnzWidgetEventMap[K], eventType: K, meta?: NnzEventMeta) => void): NnzOverlaySdk;
   on(eventType: `custom.${string}`, handler: (data: NnzCustomDataWidgetPayload, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
-  on(eventType: string, handler: (data: unknown, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  on(eventType: string, handler: (data: NnzJsonValue, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
   /** Removes a handler registered with on() — pass the SAME function reference. */
   off<K extends keyof NnzWidgetEventMap>(eventType: K, handler: (data: NnzWidgetEventMap[K], eventType: K, meta?: NnzEventMeta) => void): NnzOverlaySdk;
   off(eventType: `custom.${string}`, handler: (data: NnzCustomDataWidgetPayload, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
-  off(eventType: string, handler: (data: unknown, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  off(eventType: string, handler: (data: NnzJsonValue, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
   onAny(handler: (...event: NnzWidgetAnyEvent) => void): NnzOverlaySdk;
   /** Fires immediately with the injected settings, then again on every dashboard change. */
-  onSettings(handler: (settings: Record<string, unknown>) => void): NnzOverlaySdk;
+  onSettings(handler: (settings: Record<string, NnzOpenSettingValue>) => void): NnzOverlaySdk;
   /** Declares this widget's settings form from its own code, with no gallery link and no settings.json. The bot reads
    *  the object literal when it builds the widget and never runs it, so write plain values only (no variables or calls).
    *  Returns the injected settings, typed from the declared fields. */
@@ -2328,7 +2333,7 @@ interface NnzOverlaySdk {
   /** The media-share page tells the bot what its player does: state is 'idle', 'playing', 'paused', 'ended' or
    *  'error'; an ended or error report moves the queue on. Resolves true when the bot accepted it. */
   reportMediaSharePlayerState(requestId: string | null, state: string, positionSeconds: number, durationSeconds: number, volume: number): Promise<boolean>;
-  readonly settings: Record<string, unknown>;
+  readonly settings: Record<string, NnzOpenSettingValue>;
   readonly actions: NnzOverlayActions;
   /** Snapshots of the channel's state. The SDK sends the overlay token itself. */
   readonly data: NnzOverlayData;
@@ -2476,5 +2481,5 @@ interface NnzActionResult {
 
 declare const NomNomz: NnzOverlaySdk;
 
-declare const WIDGET_SETTINGS: Record<string, unknown>;
+declare const WIDGET_SETTINGS: Record<string, NnzOpenSettingValue>;
 declare const WIDGET_EVENT_SUBSCRIPTIONS: string[];

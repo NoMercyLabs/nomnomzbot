@@ -113,7 +113,7 @@ public sealed partial class SdkWidgetEventTypesTests
     {
         string dts = WidgetDts(new FakeRegistry());
 
-        dts.Should().Contain("  'game.lobby': Record<string, unknown>;");
+        dts.Should().Contain("  'game.lobby': Record<string, NnzJsonValue>;");
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public sealed partial class SdkWidgetEventTypesTests
 
         dts.Should()
             .Contain(
-                "on(eventType: string, handler: (data: unknown, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;"
+                "on(eventType: string, handler: (data: NnzJsonValue, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;"
             );
     }
 
@@ -180,9 +180,12 @@ public sealed partial class SdkWidgetEventTypesTests
     {
         string dts = WidgetDts(null);
 
-        dts.Should().Contain("readonly settings: Record<string, unknown>;");
-        dts.Should().Contain("onSettings(handler: (settings: Record<string, unknown>) => void)");
-        dts.Should().Contain("declare const WIDGET_SETTINGS: Record<string, unknown>;");
+        dts.Should().Contain("readonly settings: Record<string, NnzOpenSettingValue>;");
+        dts.Should()
+            .Contain(
+                "onSettings(handler: (settings: Record<string, NnzOpenSettingValue>) => void)"
+            );
+        dts.Should().Contain("declare const WIDGET_SETTINGS: Record<string, NnzOpenSettingValue>;");
     }
 
     [Fact]

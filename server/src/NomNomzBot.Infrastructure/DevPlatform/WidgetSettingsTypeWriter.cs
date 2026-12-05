@@ -53,7 +53,7 @@ internal static partial class WidgetSettingsTypeWriter
 
     /// <summary>The name for a widget with no settings schema: an open record, so a source that names it compiles.</summary>
     public static string WriteOpen() =>
-        $"/** The settings of this widget; it declares no schema, so any key is allowed. */\ntype {InterfaceName} = Record<string, unknown>;\n";
+        $"/** The settings of this widget; it declares no schema, so any key is allowed. */\ntype {InterfaceName} = Record<string, NnzOpenSettingValue>;\n";
 
     private static string MemberName(string key) => Identifier().IsMatch(key) ? key : Literal(key);
 

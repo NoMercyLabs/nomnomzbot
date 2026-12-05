@@ -238,7 +238,7 @@ internal static class SdkRuntimeSurface
     /// </summary>
     public static string ScriptGlobals(
         IReadOnlyList<string>? triggerKeys = null,
-        string settingsType = "Record<string, unknown>"
+        string settingsType = "Record<string, NnzOpenSettingValue>"
     )
     {
         StringBuilder sb = new();
@@ -298,7 +298,7 @@ internal static class SdkRuntimeSurface
     /// </summary>
     public static string WidgetGlobals(
         string? customPayloadName = null,
-        string settingsType = "Record<string, unknown>"
+        string settingsType = "Record<string, NnzOpenSettingValue>"
     )
     {
         StringBuilder sb = new();
@@ -561,7 +561,7 @@ internal static class SdkRuntimeSurface
             "  : F extends { type: 'multiselect'; options: readonly { value: infer V }[] } ? V[]"
         );
         sb.AppendLine("  : F extends { type: 'list' } ? string[]");
-        sb.AppendLine("  : unknown;");
+        sb.AppendLine("  : NnzJsonValue;");
         sb.AppendLine();
         sb.AppendLine("/** The settings of a widget, typed from the form it declares. */");
         sb.AppendLine(
@@ -651,7 +651,7 @@ internal static class SdkRuntimeSurface
             "Group",
             "group",
             "A nested object of plain JSON values.",
-            "Record<string, unknown>"
+            "Record<string, NnzJsonValue>"
         );
 
         sb.AppendLine(
@@ -772,12 +772,20 @@ internal static class SdkRuntimeSurface
         sb.AppendLine();
     }
 
+    /// <summary>The one named type for caller JSON, so no SDK member needs <c>unknown</c> for it.</summary>
+    public static string JsonValueTypes() =>
+        "/** Any JSON value: what JSON.parse returns and JSON.stringify accepts. */\n"
+        + "type NnzJsonValue = string | number | boolean | null | NnzJsonValue[] | { [key: string]: NnzJsonValue };\n"
+        + "/** One value of a settings form that declares no schema: a text, number or switch, a list of texts, or a group of those. Not recursive, so Vue's reactive() can unwrap it. */\n"
+        + "type NnzOpenSettingValue = string | number | boolean | null | string[] | { [key: string]: string | number | boolean | null | string[] };\n";
+
     // on / off / onAny. With the payload registry the handler gets the payload of the event it names; a name the
     // registry does not know (a variable event name, a frame the bot relays as is) stays usable but hands the
-    // handler `unknown`, never `any`.
+    // handler NnzJsonValue, never `any`.
     private static void AppendEventMethods(StringBuilder sb, string? customPayloadName)
     {
-        const string Handler = "(data: unknown, eventType: string, meta?: NnzEventMeta) => void";
+        const string Handler =
+            "(data: NnzJsonValue, eventType: string, meta?: NnzEventMeta) => void";
         if (customPayloadName is null)
         {
             sb.AppendLine($"  on(eventType: string, handler: {Handler}): NnzOverlaySdk;");
@@ -786,7 +794,7 @@ internal static class SdkRuntimeSurface
             );
             sb.AppendLine($"  off(eventType: string, handler: {Handler}): NnzOverlaySdk;");
             sb.AppendLine(
-                "  onAny(handler: (eventType: string, data: unknown, meta?: NnzEventMeta) => void): NnzOverlaySdk;"
+                "  onAny(handler: (eventType: string, data: NnzJsonValue, meta?: NnzEventMeta) => void): NnzOverlaySdk;"
             );
             return;
         }
@@ -1014,7 +1022,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine(
             "  /** Fills each {name} in the template from values. A name with no value stays as it is. */"
         );
-        sb.AppendLine("  format(template: string, values: Record<string, unknown>): string;");
+        sb.AppendLine("  format(template: string, values: Record<string, NnzJsonValue>): string;");
         sb.AppendLine("}");
         sb.AppendLine();
         sb.AppendLine("interface NnzJson {");
@@ -1183,7 +1191,7 @@ internal static class SdkRuntimeSurface
             "  /** Sends an event to a widget. data is optional. Returns false when no widget matches, the widget is turned off, no browser source has it open, or the send fails. */"
         );
         sb.AppendLine(
-            "  emit(widgetIdOrName: string, eventType: string, data?: unknown): boolean;"
+            "  emit(widgetIdOrName: string, eventType: string, data?: NnzJsonValue): boolean;"
         );
         sb.AppendLine("}");
         sb.AppendLine();

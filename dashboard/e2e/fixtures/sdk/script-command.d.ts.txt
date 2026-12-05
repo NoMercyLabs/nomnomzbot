@@ -5710,6 +5710,11 @@ interface NnzTemplateHelperMap {
   'vts.event.<field>': 'For example Model 1';
 }
 
+/** Any JSON value: what JSON.parse returns and JSON.stringify accepts. */
+type NnzJsonValue = string | number | boolean | null | NnzJsonValue[] | { [key: string]: NnzJsonValue };
+/** One value of a settings form that declares no schema: a text, number or switch, a list of texts, or a group of those. Not recursive, so Vue's reactive() can unwrap it. */
+type NnzOpenSettingValue = string | number | boolean | null | string[] | { [key: string]: string | number | boolean | null | string[] };
+
 /** The parameters of every pipeline action, keyed by action type. */
 interface NnzActionParams {
   'adjust_counter': {
@@ -6544,7 +6549,7 @@ interface NnzStr {
   /** Turns the text into a lower case slug with dashes, for example 'Hello World' becomes 'hello-world'. */
   slugify(value: string): string;
   /** Fills each {name} in the template from values. A name with no value stays as it is. */
-  format(template: string, values: Record<string, unknown>): string;
+  format(template: string, values: Record<string, NnzJsonValue>): string;
 }
 
 interface NnzJson {
@@ -6642,7 +6647,7 @@ interface NnzApiStatsNamespace {
 /** Push an event to one of this channel's enabled widgets (by id or name). */
 interface NnzApiWidgetNamespace {
   /** Sends an event to a widget. data is optional. Returns false when no widget matches, the widget is turned off, no browser source has it open, or the send fails. */
-  emit(widgetIdOrName: string, eventType: string, data?: unknown): boolean;
+  emit(widgetIdOrName: string, eventType: string, data?: NnzJsonValue): boolean;
 }
 
 /** Read / patch a channel-point reward (by id or title); update needs a bot-manageable reward. */
@@ -6817,7 +6822,7 @@ interface NnzGroupSettingField extends NnzSettingFieldBase {
   /** The kind of value, which decides the control the form shows. */
   type: 'group';
   /** The value used until the streamer saves another. */
-  default: Record<string, unknown>;
+  default: Record<string, NnzJsonValue>;
 }
 
 /** One field of the settings form. Every field needs a key, a type and a default of that type. */
@@ -6846,14 +6851,14 @@ type NnzSettingValue<F extends NnzSettingField> =
   : F extends { type: 'select'; options: readonly { value: infer V }[] } ? V
   : F extends { type: 'multiselect'; options: readonly { value: infer V }[] } ? V[]
   : F extends { type: 'list' } ? string[]
-  : unknown;
+  : NnzJsonValue;
 
 /** The settings of a widget, typed from the form it declares. */
 type NnzDeclaredSettings<D extends NnzSettingsDeclaration> = { [F in D['fields'][number] as F['key']]: NnzSettingValue<F> };
 
 declare const nnz: {
   /** The settings the streamer chose in this script's generated form, over the defaults it declares. Read only. */
-  readonly settings: Readonly<Record<string, unknown>>;
+  readonly settings: Readonly<Record<string, NnzOpenSettingValue>>;
   /** Declares this script's settings form from its own code. The bot reads the object literal when it saves the script
    *  and never runs it, so write plain values only (no variables or calls). Returns the settings, typed from the fields. */
   defineSettings<const D extends NnzSettingsDeclaration>(declaration: D): Readonly<NnzDeclaredSettings<D>>;

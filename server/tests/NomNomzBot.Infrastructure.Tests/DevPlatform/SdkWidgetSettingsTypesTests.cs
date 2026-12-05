@@ -183,7 +183,7 @@ public sealed partial class SdkWidgetSettingsTypesTests
         dts.Should().Contain("(settings: NnzWidgetSettings) => void): NnzOverlaySdk;");
         dts.Should().Contain("  readonly settings: NnzWidgetSettings;");
         dts.Should().Contain("declare const WIDGET_SETTINGS: NnzWidgetSettings;");
-        dts.Should().NotContain("Record<string, unknown>;\n  readonly actions");
+        dts.Should().NotContain("Record<string, NnzOpenSettingValue>;\n  readonly actions");
     }
 
     [Fact]
@@ -192,8 +192,8 @@ public sealed partial class SdkWidgetSettingsTypesTests
         string dts = new SdkTypeEmitter(new EventCatalog()).EmitTypeScript(SdkContext.Widget);
 
         dts.Should().NotContain("interface NnzWidgetSettings");
-        dts.Should().Contain("  readonly settings: Record<string, unknown>;");
-        dts.Should().Contain("declare const WIDGET_SETTINGS: Record<string, unknown>;");
+        dts.Should().Contain("  readonly settings: Record<string, NnzOpenSettingValue>;");
+        dts.Should().Contain("declare const WIDGET_SETTINGS: Record<string, NnzOpenSettingValue>;");
     }
 
     [Fact]
@@ -203,7 +203,7 @@ public sealed partial class SdkWidgetSettingsTypesTests
             .EmitTypeScript(SdkContext.Widget)
             .ReplaceLineEndings("\n");
 
-        dts.Should().Contain("type NnzWidgetSettings = Record<string, unknown>;");
+        dts.Should().Contain("type NnzWidgetSettings = Record<string, NnzOpenSettingValue>;");
     }
 
     // A cloned widget carries no gallery link and no settings.json, so it is served the schema-less surface. Every

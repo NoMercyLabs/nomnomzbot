@@ -227,7 +227,7 @@ public sealed class SdkTypeEmitterTests
                 """
                 declare const nnz: {
                   /** The settings the streamer chose in this script's generated form, over the defaults it declares. Read only. */
-                  readonly settings: Readonly<Record<string, unknown>>;
+                  readonly settings: Readonly<Record<string, NnzOpenSettingValue>>;
                   /** Declares this script's settings form from its own code. The bot reads the object literal when it saves the script
                    *  and never runs it, so write plain values only (no variables or calls). Returns the settings, typed from the fields. */
                   defineSettings<const D extends NnzSettingsDeclaration>(declaration: D): Readonly<NnzDeclaredSettings<D>>;
@@ -361,7 +361,7 @@ public sealed class SdkTypeEmitterTests
                 """
                 interface NnzApiWidgetNamespace {
                   /** Sends an event to a widget. data is optional. Returns false when no widget matches, the widget is turned off, no browser source has it open, or the send fails. */
-                  emit(widgetIdOrName: string, eventType: string, data?: unknown): boolean;
+                  emit(widgetIdOrName: string, eventType: string, data?: NnzJsonValue): boolean;
                 }
                 """
             );
@@ -402,15 +402,15 @@ public sealed class SdkTypeEmitterTests
         ts.Should().Contain("declare const NomNomz: NnzOverlaySdk;");
         ts.Should()
             .Contain(
-                "  on(eventType: string, handler: (data: unknown, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;"
+                "  on(eventType: string, handler: (data: NnzJsonValue, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;"
             );
         ts.Should()
             .Contain(
-                "  onAny(handler: (eventType: string, data: unknown, meta?: NnzEventMeta) => void): NnzOverlaySdk;"
+                "  onAny(handler: (eventType: string, data: NnzJsonValue, meta?: NnzEventMeta) => void): NnzOverlaySdk;"
             );
         ts.Should()
             .Contain(
-                "  onSettings(handler: (settings: Record<string, unknown>) => void): NnzOverlaySdk;"
+                "  onSettings(handler: (settings: Record<string, NnzOpenSettingValue>) => void): NnzOverlaySdk;"
             );
         ts.Should().Contain("  reportError(message: string): void;");
         ts.Should().Contain("  readonly actions: NnzOverlayActions;");
@@ -423,7 +423,7 @@ public sealed class SdkTypeEmitterTests
             .Contain(
                 "  reportYouTubePlayerState(videoId: string, state: string, positionMs: number): Promise<boolean>;"
             );
-        ts.Should().Contain("  readonly settings: Record<string, unknown>;");
+        ts.Should().Contain("  readonly settings: Record<string, NnzOpenSettingValue>;");
         ts.Should().Contain("  readonly data: NnzOverlayData;");
         ts.Should().Contain("  readonly spotify: NnzOverlaySpotify;");
         ts.Should().Contain("  readonly widget: NnzOverlayWidget;");
@@ -439,7 +439,7 @@ public sealed class SdkTypeEmitterTests
         ts.Should().NotContain("WIDGET_TOKEN");
         ts.Should().NotContain("declare const WIDGET_ID");
         ts.Should().NotContain("declare const WIDGET_NAME");
-        ts.Should().Contain("declare const WIDGET_SETTINGS: Record<string, unknown>;");
+        ts.Should().Contain("declare const WIDGET_SETTINGS: Record<string, NnzOpenSettingValue>;");
         ts.Should().Contain("declare const WIDGET_EVENT_SUBSCRIPTIONS: string[];");
 
         // There is no `nnz` in a browser — no capability broker, so neither the batteries nor ANY of the api.
