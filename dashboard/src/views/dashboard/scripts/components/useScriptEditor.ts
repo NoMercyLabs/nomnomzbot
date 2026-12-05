@@ -36,6 +36,7 @@ import type {
   VersionsPage,
   VersionSummary,
 } from '@/composables/useEditorBridge';
+import { ApiError } from '@/api/errors';
 import { merge } from '@/lib/array';
 import { errorText } from '@/lib/errors';
 
@@ -134,7 +135,13 @@ export function useScriptEditor(scriptId: () => string, liveVersionId: () => str
 
       return toEditorOutcome(outcome);
     } catch (error) {
-      return { ok: false, message: errorText(error, t) };
+      return {
+        ok: false,
+        message: errorText(error, t),
+        ...(error instanceof ApiError && error.buildErrors
+          ? { errors: error.buildErrors }
+          : {}),
+      };
     }
   }
 

@@ -16,17 +16,22 @@ import * as monaco from 'monaco-editor/editor/editor.api.js';
 import { computed, inject, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
 import AlertIcon from '~icons/nnz/alert-triangle';
 import type { BuildError, EditorFiles } from '@/composables/useEditorBridge';
+import { Button } from '@/components/ui/button';
 import { merge } from '@/lib/array';
 import type { JsonValue } from '@/lib/json';
 import EventTabBar from './fire/EventTabBar.vue';
 import type { EventTabs } from './fire/useEventTabs';
 import EditorFileList from './EditorFileList.vue';
 import EditorProblems from './EditorProblems.vue';
+import EditorSdkReference from './EditorSdkReference.vue';
 import EditorTabs from './EditorTabs.vue';
+import SplitHandle from './SplitHandle.vue';
 import { contextOf } from './editor-languages';
 import { TEST_RUN_MARKER_OWNER, useCompileMarkers } from './useCompileMarkers';
+import { useEditorViewOptions } from './useEditorViewOptions';
 import { useMonacoEditor } from './useMonacoEditor';
 import { useMonacoTheme } from './useMonacoTheme';
+import { useSplitter } from './useSplitter';
 import { useWorkspaceModels } from './useWorkspaceModels';
 import { useWorkspaceProblems, type Problem } from './useWorkspaceProblems';
 import { defaultLanguageSetup, languageSetupKey, sdkDeclarations } from './workspace-language';
@@ -89,6 +94,23 @@ const active = ref<string>(models.modelOf(props.entry)
 const host = useTemplateRef<HTMLElement>('host');
 const editor = useMonacoEditor(host, () => modelAt(active.value), () =>
   emit('save'));
+const viewOptions = useEditorViewOptions(editor);
+
+// The widths the viewer drags the side panels to; the next open of the editor keeps them.
+const sidebar = useSplitter({
+  key: 'nnz.editor.sidebarWidth',
+  initial: 224,
+  min: 180,
+  max: 480,
+  side: 'left',
+});
+const asideSplit = useSplitter({
+  key: 'nnz.editor.asideWidth',
+  initial: 360,
+  min: 260,
+  max: 720,
+  side: 'right',
+});
 
 // The event tab in view, null on a code file (server editor.js syncEventBar).
 const eventType = computed<string | null>(() =>
@@ -150,6 +172,12 @@ function reveal(problem: Problem): Promise<void> {
   return revealAt(problem.path, problem.line, problem.column);
 }
 
+// A click in the SDK reference puts the call at the cursor, in place of the selection.
+function insertText(text: string): void {
+  editor.value?.focus();
+  editor.value?.trigger('sdk-reference', 'type', { text });
+}
+
 // A new or renamed file opens; a deleted one that was open gives way to the entry file.
 function createFile(path: string): string | null {
   const created = models.create(path);
@@ -185,7 +213,11 @@ defineExpose({ snapshot: models.snapshot, reveal: revealAt });
 <template>
   <div class="flex h-full min-h-0 flex-col gap-2 bg-background p-2 text-foreground" data-code-editor-workspace>
     <div class="flex min-h-0 flex-1 gap-2">
-      <div class="flex w-56 shrink-0 flex-col gap-2 rounded-xl border bg-card p-2">
+      <div
+        class="flex shrink-0 flex-col gap-2 rounded-xl border bg-card p-2"
+        :style="{ width: `${sidebar.width.value}px` }"
+        data-editor-sidebar
+      >
         <EditorFileList
           class="min-h-0 flex-1"
           :paths="models.paths.value"
@@ -196,8 +228,15 @@ defineExpose({ snapshot: models.snapshot, reveal: revealAt });
           @select="active = $event"
           @delete="deleteFile"
         />
+        <EditorSdkReference
+          v-if="!sdkTypesUnavailable"
+          class="max-h-[45%] border-t pt-2"
+          :sdk-types="sdkTypes"
+          @insert="insertText"
+        />
         <slot name="sidebar" />
       </div>
+      <SplitHandle :splitter="sidebar" :label="$t('codeEditor.labels.resizeSidebar')" />
       <main class="flex min-w-0 flex-1 flex-col gap-2">
         <p
           v-if="sdkTypesUnavailable"
@@ -219,6 +258,28 @@ defineExpose({ snapshot: models.snapshot, reveal: revealAt });
             @close="closeEventTab"
           />
           <div ref="host" class="min-h-0 flex-1 overflow-hidden rounded-md" data-editor-host />
+          <div class="flex justify-end gap-1" data-editor-view-options>
+            <Button
+              variant="ghost"
+              size="xs"
+              data-view-wrap
+              :aria-pressed="viewOptions.wrap.value"
+              :title="$t('codeEditor.labels.toggleWordWrap')"
+              @click="viewOptions.wrap.value = !viewOptions.wrap.value"
+            >
+              {{ viewOptions.wrap.value ? $t('codeEditor.labels.wrapOn') : $t('codeEditor.labels.wrapOff') }}
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              data-view-minimap
+              :aria-pressed="viewOptions.minimap.value"
+              :title="$t('codeEditor.labels.toggleMinimap')"
+              @click="viewOptions.minimap.value = !viewOptions.minimap.value"
+            >
+              {{ viewOptions.minimap.value ? $t('codeEditor.labels.minimapOn') : $t('codeEditor.labels.minimapOff') }}
+            </Button>
+          </div>
         </div>
         <div class="flex max-h-48 shrink-0 gap-2">
           <EditorProblems
@@ -231,7 +292,12 @@ defineExpose({ snapshot: models.snapshot, reveal: revealAt });
         </div>
       </main>
       <!-- The right column the window fills (the test run). -->
-      <slot name="aside" />
+      <template v-if="$slots.aside">
+        <SplitHandle :splitter="asideSplit" :label="$t('codeEditor.labels.resizePanel')" />
+        <div class="flex shrink-0 flex-col" :style="{ width: `${asideSplit.width.value}px` }" data-editor-aside>
+          <slot name="aside" />
+        </div>
+      </template>
     </div>
   </div>
 </template>

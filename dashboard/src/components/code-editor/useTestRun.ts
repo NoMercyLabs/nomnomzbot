@@ -75,6 +75,7 @@ export function useTestRun(runner: TestRunner, files: () => EditorFiles, output:
     if (state.value.kind === 'running') return;
 
     state.value = { kind: 'running' };
+    errors.value = [];
     output.clear();
 
     try {
@@ -84,6 +85,7 @@ export function useTestRun(runner: TestRunner, files: () => EditorFiles, output:
       if (outcome.ok) {
         finish(outcome.value);
       } else {
+        errors.value = outcome.errors ?? [];
         state.value = { kind: 'refused', message: outcome.message };
       }
     } catch (error) {

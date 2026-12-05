@@ -39,7 +39,13 @@ export type VersionSummary = {
 };
 
 export type VersionsPage = { versions: VersionSummary[]; hasMore: boolean };
-export type EditorOutcome<T> = { ok: true; value: T } | { ok: false; message: string };
+
+// A refusal may carry the compile errors with the file, line and column each one names.
+export type EditorOutcome<T> = { ok: true; value: T } | {
+  ok: false;
+  message: string;
+  errors?: BuildError[];
+};
 
 export type TestTrigger = {
   id: string;

@@ -59,6 +59,28 @@ vi.mock('@/api/client', () => ({
         body: options.body,
       });
 
+      if (state.status === 400)
+        return {
+          error: {
+            message: 'The script does not compile.',
+            code: 'COMPILE_FAILED',
+            data: {
+              errors: [{
+                code: 'TS2304',
+                message: 'Cannot find name nope.',
+                file: 'lib/util.ts',
+                line: 4,
+                column: 9,
+              }],
+            },
+          },
+          response: {
+            status: 400,
+            ok: false,
+            headers: new Headers(),
+          },
+        };
+
       if (state.status === 429)
         return {
           error: { message: 'Slow down' },
@@ -184,5 +206,24 @@ describe('useScriptEditor test run', () => {
     const outcome = await editor.testRun(REQUEST);
 
     expect(outcome).toEqual({ ok: false, message: 'Slow down' });
+  });
+
+  it('answers a compile refusal with the file, line and column of each error the bot named', async () => {
+    state.status = 400;
+    const editor = await openEditor();
+
+    const outcome = await editor.testRun(REQUEST);
+
+    expect(outcome).toEqual({
+      ok: false,
+      message: 'Some of the input is not valid. The script does not compile.',
+      errors: [{
+        code: 'TS2304',
+        message: 'Cannot find name nope.',
+        file: 'lib/util.ts',
+        line: 4,
+        column: 9,
+      }],
+    });
   });
 });

@@ -14,6 +14,7 @@
 // answers with Microsoft ProblemDetails (RFC 9457) and ValidationProblemDetails; `parseProblem` reads them.
 
 import { merge } from '@/lib/array';
+import type { BuildError } from '@/composables/useEditorBridge';
 import type { JsonObject } from '@/lib/json';
 
 // The API module an error comes from. It is the first part of the code.
@@ -688,6 +689,8 @@ export type ApiProblem = {
   traceId?: string;
   violation?: ApiViolation;
   problems?: ApiFieldProblem[];
+  // The compile errors of a refused script project, each with the file, line and column it names.
+  buildErrors?: BuildError[];
   // The bot's own error code (for example DISCORD_BOT_TOKEN_NOT_CONFIGURED), when it sent one.
   serverCode?: string;
 };
@@ -813,6 +816,43 @@ function problemsOf(body: JsonObject): ApiFieldProblem[] | undefined {
     : undefined;
 }
 
+// One entry of the `data.errors` list of a refused script project.
+// eslint-disable-next-line no-restricted-syntax -- one element of a parsed JSON array can be anything
+function buildErrorOf(entry: unknown): BuildError | undefined {
+  if (!isRecord(entry))
+    return undefined;
+
+  const message = textOf(entry, 'message');
+
+  if (message === undefined)
+    return undefined;
+
+  return Object.fromEntries(
+    Object.entries({
+      code: textOf(entry, 'code'),
+      message,
+      file: textOf(entry, 'file'),
+      line: numberOf(entry, 'line'),
+      column: numberOf(entry, 'column'),
+    }).filter(([, value]) => value !== undefined),
+  ) as BuildError;
+}
+
+function buildErrorsOf(body: JsonObject): BuildError[] | undefined {
+  const data = body.data;
+
+  if (!isRecord(data) || !Array.isArray(data.errors))
+    return undefined;
+
+  const found = data.errors
+    .map(buildErrorOf)
+    .filter((error): error is BuildError => error !== undefined);
+
+  return found.length > 0
+    ? found
+    : undefined;
+}
+
 // Reads a response body into a problem. The bot's own refusals carry `message` instead of `detail`.
 // eslint-disable-next-line no-restricted-syntax -- every endpoint's error body has a different generated type, so the input must accept any of them
 export function parseProblem(body: unknown) {
@@ -829,6 +869,7 @@ export function parseProblem(body: unknown) {
     traceId: textOf(body, 'traceId'),
     violation: violationOf(body),
     problems: problemsOf(body),
+    buildErrors: buildErrorsOf(body),
     serverCode: textOf(body, 'code'),
   };
 
@@ -875,6 +916,7 @@ export class ApiError extends Error {
   readonly traceId?: string;
   readonly violation?: ApiViolation;
   readonly problems?: ApiFieldProblem[];
+  readonly buildErrors?: BuildError[];
   readonly serverCode?: string;
 
   constructor(operation: ApiOperation, status?: number, problem: ApiProblem = {}) {
@@ -898,6 +940,7 @@ export class ApiError extends Error {
     this.traceId = problem.traceId;
     this.violation = problem.violation;
     this.problems = problem.problems;
+    this.buildErrors = problem.buildErrors;
     this.serverCode = problem.serverCode;
   }
 }

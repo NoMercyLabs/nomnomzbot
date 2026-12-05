@@ -180,7 +180,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Code editor browser tests
-        run: npx playwright test e2e/code-editor-type-checking.spec.ts e2e/code-editor-syntax-and-problems.spec.ts e2e/code-editor-window.spec.ts e2e/code-editor-test-run.spec.ts e2e/code-editor-preview.spec.ts e2e/code-editor-fire-bar.spec.ts e2e/code-editor-history-and-files.spec.ts e2e/monaco-volar.spec.ts --project=chromium --reporter=line
+        run: npx playwright test e2e/code-editor-type-checking.spec.ts e2e/code-editor-syntax-and-problems.spec.ts e2e/code-editor-window.spec.ts e2e/code-editor-test-run.spec.ts e2e/code-editor-preview.spec.ts e2e/code-editor-fire-bar.spec.ts e2e/code-editor-history-and-files.spec.ts e2e/code-editor-splitter.spec.ts e2e/code-editor-sdk-reference.spec.ts e2e/monaco-volar.spec.ts --project=chromium --reporter=line
 
       # Board layout in a real browser: jsdom measures no boxes, so a panel cut off by a short window shows only here.
       - name: Layout browser tests

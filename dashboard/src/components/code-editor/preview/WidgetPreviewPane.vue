@@ -107,7 +107,7 @@ defineExpose({ schedule: preview.schedule, fire });
 <template>
   <aside
     ref="pane"
-    class="flex w-2/5 min-w-64 shrink-0 flex-col gap-2 rounded-xl border bg-card p-2 text-foreground"
+    class="flex min-h-0 w-full flex-1 flex-col gap-2 rounded-xl border bg-card p-2 text-foreground"
     :aria-label="$t('codeEditor.labels.livePreview')"
     data-widget-preview
   >

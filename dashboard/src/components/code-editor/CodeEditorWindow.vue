@@ -296,7 +296,7 @@ defineExpose({ log: output.add, fire });
       </template>
       <template v-else-if="testRun" #aside>
         <aside
-          class="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto rounded-xl border bg-card p-3"
+          class="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto rounded-xl border bg-card p-3"
           :aria-label="$t('codeEditor.labels.runAndTest')"
           data-test-run-panel
         >
