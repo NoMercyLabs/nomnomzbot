@@ -72,24 +72,28 @@ describe('overlay icon', () => {
     }
   });
 
-  it('leaves no empty tile on a list row without a picture', () => {
+  // Stoney, 2026-12-05: the list icons "serve no purpose and take away from the name and sub title".
+  it('gives a list row only its name and line, never a kind icon, even for a known kind', () => {
     i18n.global.mergeLocaleMessage('en', en);
 
-    const row = mount(OverlayRow, {
-      props: {
-        selected: false,
-        widget: {
-          name: 'Plain',
-          isEnabled: true,
-          isAttached: true,
-          eventSubscriptions: ['unknown.event'],
-        } as unknown as Widget,
-      },
-      global: { plugins: [i18n] },
-    });
+    for (const eventSubscriptions of [['unknown.event'], ['ChatMessage'], ['follow', 'cheer']]) {
+      const row = mount(OverlayRow, {
+        props: {
+          selected: false,
+          widget: {
+            name: 'Plain',
+            isEnabled: true,
+            isAttached: true,
+            eventSubscriptions,
+          } as unknown as Widget,
+        },
+        global: { plugins: [i18n] },
+      });
 
-    expect(row.find('[data-overlay-icon]').exists()).toBe(false);
-    row.unmount();
+      expect(row.find('[data-overlay-icon]').exists()).toBe(false);
+      expect(row.text()).toContain('Plain');
+      row.unmount();
+    }
   });
 
   it('never reads a name or title', async () => {
