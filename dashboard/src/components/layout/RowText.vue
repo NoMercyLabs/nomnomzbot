@@ -11,17 +11,27 @@
 <script setup lang="ts">
 // The text of a setting row: the title with a small hint (the default) at its right end, and the help line below.
 // The hint sits on the title line so a long help line never wraps because of it.
+// info is help folded into an info icon after the title, for a dense form where a help line per row is too much.
+import { FieldInfo } from '@/components/ui/field';
+
 defineProps<{
   title: string;
   titleId?: string;
   description?: string;
   hint?: string;
+  info?: string;
 }>();
 </script>
 
 <template>
   <span class="block min-w-0">
-    <span :id="titleId" data-row-title class="block text-sm font-medium wrap-break-word">{{
+    <span v-if="info" class="flex items-center gap-1">
+      <span :id="titleId" data-row-title class="min-w-0 text-sm font-medium wrap-break-word">{{
+        title
+      }}</span>
+      <FieldInfo>{{ info }}</FieldInfo>
+    </span>
+    <span v-else :id="titleId" data-row-title class="block text-sm font-medium wrap-break-word">{{
       title
     }}</span>
     <span v-if="description" data-row-description class="block text-sm text-muted-foreground">{{

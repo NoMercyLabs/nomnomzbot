@@ -24,6 +24,7 @@ import MultiChoice from '@/components/layout/MultiChoice.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
+import { FieldInfo } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -166,17 +167,17 @@ function onNumber(event: Event): void {
       class="min-w-0 flex-1"
       :model-value="value === true"
       :title="label"
-      :description="help || undefined"
+      :info="help || undefined"
       @update:model-value="emit('update', $event)"
     />
     <template v-else>
       <!-- A wide control (a group or a list) keeps its Reset beside its name, not under the block. -->
       <span data-setting-head class="flex min-w-40 flex-1 items-start gap-1">
         <span class="min-w-0 flex-1">
-          <span :id="titleId" class="block text-sm font-medium wrap-break-word">{{ label }}</span>
-          <span v-if="help" class="block text-sm text-muted-foreground wrap-break-word">{{
-            help
-          }}</span>
+          <span class="flex items-center gap-1">
+            <span :id="titleId" class="min-w-0 text-sm font-medium wrap-break-word">{{ label }}</span>
+            <FieldInfo v-if="help">{{ help }}</FieldInfo>
+          </span>
         </span>
         <Button
           v-if="flat"

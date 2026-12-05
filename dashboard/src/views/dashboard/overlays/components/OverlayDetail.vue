@@ -291,20 +291,6 @@ async function sendTest(eventType: string): Promise<void> {
           <p v-if="widget.description" class="text-sm text-muted-foreground">
             {{ widget.description }}
           </p>
-          <InlineNotice v-if="widget.galleryUpdateAvailable" data-gallery-update tone="info">
-            {{ $t("dashboard.overlays.detail.update.notice") }}
-            <template v-if="can('widget:write')" #action>
-              <Button
-                variant="outline"
-                size="sm"
-                :disabled="updateFromGallery.isPending.value"
-                @click="updateOpen = true"
-              >
-                {{ $t("dashboard.overlays.detail.update.button") }}
-              </Button>
-            </template>
-          </InlineNotice>
-          <InlineNotice v-if="updateError" tone="error" compact>{{ updateError }}</InlineNotice>
         </div>
         <div class="ml-auto flex flex-wrap items-center gap-3">
           <label
@@ -356,6 +342,22 @@ async function sendTest(eventType: string): Promise<void> {
         </div>
       </div>
     </template>
+
+    <!-- The update offer is one line across the page, so it never stretches the header beside the actions. -->
+    <InlineNotice v-if="widget.galleryUpdateAvailable" data-gallery-update tone="info" class="py-2">
+      {{ $t("dashboard.overlays.detail.update.notice") }}
+      <template v-if="can('widget:write')" #action>
+        <Button
+          variant="outline"
+          size="sm"
+          :disabled="updateFromGallery.isPending.value"
+          @click="updateOpen = true"
+        >
+          {{ $t("dashboard.overlays.detail.update.button") }}
+        </Button>
+      </template>
+    </InlineNotice>
+    <InlineNotice v-if="updateError" tone="error" compact>{{ updateError }}</InlineNotice>
 
     <!-- Settings lead, first in reading order; health and events sit beside them. A grid child does not
          shrink, so no panel scrolls inside itself. -->

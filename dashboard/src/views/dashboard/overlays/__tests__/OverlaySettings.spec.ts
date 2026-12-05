@@ -54,6 +54,7 @@ const fields = (): Field[] => [
     type: 'bool',
     group: text('Appearance'),
     default: true,
+    help: text('The cover beside the song'),
   },
   {
     key: 'size',
@@ -445,6 +446,21 @@ describe('the overlay settings form', () => {
     expect(settings().textContent).not.toContain('"at"');
     expect(settings().textContent).toContain('Appearance');
     expect(settings().textContent).toContain('Content');
+  });
+
+  it('folds each field\'s help into an info icon beside its name, never a line under it', async () => {
+    await open();
+
+    for (const [key, help] of [['title', 'Shown above the song'], ['showArt', 'The cover beside the song']]) {
+      const info = row(key!).querySelector<HTMLElement>('[data-slot="field-info"]');
+
+      expect(info?.textContent).toContain(help);
+      expect(row(key!).querySelector('[data-row-description]')).toBeNull();
+      expect(row(key!).querySelector('[data-setting-help]')).toBeNull();
+    }
+
+    // A field with no help gets no icon.
+    expect(row('size').querySelector('[data-slot="field-info"]')).toBeNull();
   });
 
   it('holds a number inside its min and max', async () => {

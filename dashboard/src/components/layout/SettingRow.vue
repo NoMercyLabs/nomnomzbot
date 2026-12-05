@@ -24,12 +24,14 @@ withDefaults(
     title: string;
     description?: string;
     hint?: string;
+    info?: string;
     disabled?: boolean;
     readonly?: boolean;
   }>(),
   {
     description: undefined,
     hint: undefined,
+    info: undefined,
     disabled: false,
     readonly: false,
   },
@@ -46,7 +48,13 @@ const titleId = useId();
     class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2"
   >
     <span class="min-w-0 flex-1">
-      <RowText :title="title" :title-id="titleId" :description="description" :hint="hint" />
+      <RowText
+        :title="title"
+        :title-id="titleId"
+        :description="description"
+        :hint="hint"
+        :info="info"
+      />
     </span>
     <EnabledState :enabled="checked" />
   </div>
@@ -57,7 +65,13 @@ const titleId = useId();
     :class="disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-foreground/5'"
   >
     <span class="min-w-0 flex-1">
-      <RowText :title="title" :title-id="titleId" :description="description" :hint="hint" />
+      <RowText
+        :title="title"
+        :title-id="titleId"
+        :description="description"
+        :hint="hint"
+        :info="info"
+      />
     </span>
     <Switch v-model="checked" :disabled="disabled" :aria-labelledby="titleId" />
   </label>
