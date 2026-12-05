@@ -250,6 +250,23 @@ test.describe('Code editor window file actions', () => {
     await expect(nested).toBeVisible();
   });
 
+  // Seen 2026-12-05: on hover the rename and delete icons covered the end of a nested file's name.
+  test('on hover the file actions sit beside the name and never cover it', async ({ page }) => {
+    await openWindow(page);
+
+    await fileRow(page, 'src/lib.js').hover();
+
+    const name = page.locator('[data-editor-file][title="src/lib.js"] span.truncate');
+    const rename = fileRow(page, 'src/lib.js').locator('[data-editor-file-rename]');
+
+    await expect(rename).toBeVisible();
+
+    const nameBox = await name.boundingBox();
+    const renameBox = await rename.boundingBox();
+
+    expect(nameBox && renameBox && nameBox.x + nameBox.width <= renameBox.x).toBe(true);
+  });
+
   test('the entry file has no rename or delete', async ({ page }) => {
     await openWindow(page);
 

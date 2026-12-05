@@ -191,12 +191,12 @@ function confirmDelete(): void {
             <span class="truncate">{{ row.name }}</span>
           </button>
         </li>
-        <li v-else class="group relative">
+        <li v-else class="group flex flex-wrap items-center rounded-md hover:bg-muted">
           <Input
             v-if="naming?.kind === 'rename' && naming.path === row.path"
             :ref="focusField"
             v-model="typed"
-            class="h-8 text-sm"
+            class="h-8 basis-full text-sm"
             :aria-label="$t('codeEditor.labels.renameFilePath', { path: row.path })"
             :aria-invalid="refusal !== '' || undefined"
             data-editor-file-name
@@ -210,7 +210,7 @@ function confirmDelete(): void {
               :title="row.path"
               :aria-current="row.path === active ? 'page' : undefined"
               :style="indent(row.depth)"
-              class="flex min-h-9 w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-sm text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
+              class="flex min-h-9 min-w-0 flex-1 items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
               @click="emit('select', row.path)"
             >
               <!-- The chevron's place, so a file's icon lines up under its sibling folders' icons. -->
@@ -220,7 +220,7 @@ function confirmDelete(): void {
             </button>
             <span
               v-if="row.path !== entry"
-              class="absolute inset-y-0 right-0 hidden items-center bg-muted group-focus-within:flex group-hover:flex"
+              class="hidden shrink-0 items-center group-focus-within:flex group-hover:flex"
             >
               <IconAction
                 :label="`${$t('codeEditor.labels.rename')} ${row.path}`"
@@ -241,7 +241,7 @@ function confirmDelete(): void {
           <p
             v-if="refusal && naming?.kind === 'rename' && naming.path === row.path"
             role="alert"
-            class="px-2 pt-1 text-xs text-destructive"
+            class="basis-full px-2 pt-1 text-xs text-destructive"
           >
             {{ refusal }}
           </p>

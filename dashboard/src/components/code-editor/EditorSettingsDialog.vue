@@ -120,7 +120,11 @@ function choose(model: Choice['model'], value: AcceptableValue): void {
         <SettingsIcon class="size-5" aria-hidden="true" />
       </IconAction>
     </DialogTrigger>
-    <DialogContent class="max-h-[90vh] gap-4 overflow-y-auto p-4" data-editor-settings>
+    <DialogContent
+      class="max-h-[90vh] gap-4 overflow-y-auto p-4"
+      :show-close-button="false"
+      data-editor-settings
+    >
       <DialogHeader>
         <DialogTitle>{{ $t('codeEditor.labels.editorSettings') }}</DialogTitle>
         <DialogDescription class="sr-only">

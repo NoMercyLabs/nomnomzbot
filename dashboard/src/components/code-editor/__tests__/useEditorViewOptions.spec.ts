@@ -15,8 +15,8 @@ import { nextTick, shallowRef } from 'vue';
 import { useEditorSettings, useEditorViewOptions } from '../useEditorViewOptions';
 
 function fakeEditor() {
-  const updateOptions = vi.fn();
-  const setScrollLeft = vi.fn();
+  const updateOptions = vi.fn<monaco.editor.IStandaloneCodeEditor['updateOptions']>();
+  const setScrollLeft = vi.fn<monaco.editor.IStandaloneCodeEditor['setScrollLeft']>();
   const instance = {
     updateOptions,
     setScrollLeft,
