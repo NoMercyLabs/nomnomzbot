@@ -20,6 +20,7 @@ import pluginUnusedImports from 'eslint-plugin-unused-imports';
 import pluginStylistic from '@stylistic/eslint-plugin';
 import pluginBetterTailwind from 'eslint-plugin-better-tailwindcss';
 import * as jsoncParser from 'jsonc-eslint-parser';
+import { env } from 'node:process';
 
 import { arrowTernaryBody } from './eslint-rules/arrow-ternary-body';
 import { bodyShape } from './eslint-rules/body-shape';
@@ -28,6 +29,10 @@ import { noRedundantTypeAnnotation } from './eslint-rules/no-redundant-type-anno
 import { trailingArrowArgument } from './eslint-rules/trailing-arrow-argument';
 import { membersPerLine } from './eslint-rules/members-per-line';
 import { genericOverAnnotation } from './eslint-rules/generic-over-annotation';
+
+// The Tailwind plugin answers through a sync worker that gives up after 30 s. On a busy machine a whole-tree run
+// crashed on that ("Atomics.wait() failed: timed-out") before it judged one rule, 2026-12-04 and -05.
+env.SYNCKIT_TIMEOUT ??= '300000';
 
 const pluginApp = {
   rules: {
