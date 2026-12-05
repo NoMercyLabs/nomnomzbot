@@ -75,6 +75,47 @@ public class SpamEnforcementTests
             .BeOneOf(SpamOutcome.None, SpamOutcome.Flag, SpamOutcome.DeleteAndQueue);
     }
 
+    // Stoney, 2026-12-05, after QTkittE's pasted script was deleted in a friend's chat: "Kitte is a
+    // highly established viewer, so she should not be judged with the same scrutiny".
+    [Theory]
+    [InlineData(SpamTrustTier.SemiTrusted, SpamConfidence.Medium)]
+    [InlineData(SpamTrustTier.SemiTrusted, SpamConfidence.High)]
+    [InlineData(SpamTrustTier.Trusted, SpamConfidence.High)]
+    public void AViewerWithStanding_IsFlaggedForAHuman_AndKeepsTheMessage(
+        SpamTrustTier tier,
+        SpamConfidence confidence
+    )
+    {
+        SpamDecision decision = SpamEnforcement.Decide(
+            confidence,
+            tier,
+            dryRun: false,
+            certain: true
+        );
+
+        decision.Outcome.Should().Be(SpamOutcome.Flag);
+        decision.TouchesAccount.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(SpamTrustTier.SemiTrusted)]
+    [InlineData(SpamTrustTier.Trusted)]
+    public void AKnownBadLink_FromAViewerWithStanding_IsStillDeleted_ButTheAccountIsNotTouched(
+        SpamTrustTier tier
+    )
+    {
+        // A hijacked regular's account is how phishing links spread; the link is judged, not the viewer.
+        SpamDecision decision = SpamEnforcement.Decide(
+            SpamConfidence.High,
+            tier,
+            dryRun: false,
+            knownBadLink: true
+        );
+
+        decision.Outcome.Should().Be(SpamOutcome.DeleteAndQueue);
+        decision.TouchesAccount.Should().BeFalse();
+    }
+
     [Theory]
     [MemberData(nameof(AllConfidences))]
     public void DryRunIsTheDefault_SoForgettingToPassItCannotStartPunishingPeople(

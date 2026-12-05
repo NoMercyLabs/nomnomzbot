@@ -474,7 +474,13 @@ public sealed class SpamDefenseService : ISpamDefenseService
                 ? content.Signals
                 : [.. content.Signals, ContentSignal.UnearnedCapability];
 
-        SpamDecision decision = SpamEnforcement.Decide(confidence, tier, observing, certain);
+        SpamDecision decision = SpamEnforcement.Decide(
+            confidence,
+            tier,
+            observing,
+            certain,
+            knownBadLink: content.Signals.Contains(ContentSignal.MaliciousLink)
+        );
         if (unearned.Count > 0)
             decision = decision with
             {
@@ -773,11 +779,12 @@ public sealed class SpamDefenseService : ISpamDefenseService
             .SumAsync(p => p.TotalWatchSeconds, ct);
         long secondsInstance = await profiles.SumAsync(p => p.TotalWatchSeconds, ct);
 
-        DateTime? accountCreatedAt = await _db
+        var account = await _db
             .Users.AsNoTracking()
             .Where(u => u.TwitchUserId == request.PlatformUserId)
-            .Select(u => u.AccountCreatedAt)
+            .Select(u => new { u.AccountCreatedAt, u.BroadcasterType })
             .FirstOrDefaultAsync(ct);
+        DateTime? accountCreatedAt = account?.AccountCreatedAt;
 
         // An unknown account age stays unknown (the default) instead of being guessed, so it can never
         // weigh against the viewer.
@@ -789,6 +796,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
             Follow = FollowState.Unknown,
             Username = request.DisplayName,
             IsSubscriberAnywhere = request.IsSubscriber,
+            IsPartnerOrAffiliate = account?.BroadcasterType is "partner" or "affiliate",
             LowTrustStatus = lowTrustStatus,
             WatchTimeHoursThisChannel = TimeSpan.FromSeconds(secondsHere).TotalHours,
             WatchTimeHoursInstanceWide = TimeSpan.FromSeconds(secondsInstance).TotalHours,

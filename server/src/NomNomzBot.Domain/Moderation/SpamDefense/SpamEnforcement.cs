@@ -102,7 +102,8 @@ public static class SpamEnforcement
         SpamConfidence confidence,
         SpamTrustTier tier,
         bool dryRun = true,
-        bool certain = false
+        bool certain = false,
+        bool knownBadLink = false
     )
     {
         // SD8, first and unconditionally. Not a lower score — a short-circuit.
@@ -118,24 +119,12 @@ public static class SpamEnforcement
                         + "An established regular is never actioned automatically."
                 );
 
-        // SD11 ceiling: standing means the engine may delete and flag, never touch the account.
+        // SD11 ceiling: standing means a pattern only flags for a human and the account is never touched
+        // (Stoney, 2026-12-05: an established viewer "should not be judged with the same scrutiny"). A
+        // link on the deny list is the exception: it is judged by the link, since a hijacked regular's
+        // account is how phishing spreads, so that message alone is deleted.
         if (TrustTierLadder.IsShieldedFromAutomatedAccountAction(tier))
-        {
-            SpamOutcome shielded = confidence switch
-            {
-                SpamConfidence.Zero => SpamOutcome.None,
-                SpamConfidence.Low => SpamOutcome.Flag,
-                _ => SpamOutcome.DeleteAndQueue,
-            };
-            return Build(
-                shielded,
-                dryRun,
-                shielded == SpamOutcome.None
-                    ? "Nothing fired."
-                    : $"{Describe(confidence)} — viewer has standing, so the message is handled "
-                        + "but the account is not. A human decides anything further."
-            );
-        }
+            return DecideWithStanding(confidence, dryRun, knownBadLink);
 
         SpamOutcome outcome = confidence switch
         {
@@ -185,6 +174,32 @@ public static class SpamEnforcement
     /// </summary>
     public static SpamDecision Gate(AccountAgeGateVerdict verdict, bool dryRun) =>
         Build(SpamOutcome.DeleteAndQueue, dryRun, verdict.Reason);
+
+    /// <summary>A viewer with standing: a fired pattern flags for a human; only a deny-listed link is deleted.</summary>
+    private static SpamDecision DecideWithStanding(
+        SpamConfidence confidence,
+        bool dryRun,
+        bool knownBadLink
+    )
+    {
+        if (confidence == SpamConfidence.Zero)
+            return Build(SpamOutcome.None, dryRun, "Nothing fired.");
+
+        if (knownBadLink)
+            return Build(
+                SpamOutcome.DeleteAndQueue,
+                dryRun,
+                "A link on the deny list — viewer has standing, so only the message is removed. "
+                    + "A human decides anything further."
+            );
+
+        return Build(
+            SpamOutcome.Flag,
+            dryRun,
+            $"{Describe(confidence)} — viewer has standing, so the message stays and is flagged "
+                + "for a human."
+        );
+    }
 
     /// <summary>
     /// In dry run the outcome becomes <see cref="SpamOutcome.None"/> while

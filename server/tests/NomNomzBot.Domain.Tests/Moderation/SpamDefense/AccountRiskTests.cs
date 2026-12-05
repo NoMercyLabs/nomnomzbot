@@ -226,10 +226,9 @@ public class AccountRiskTests
             .Be(expected);
 
     [Fact]
-    public void PartnerOrAffiliate_PinsTheCoefficient_ButIsNotSemiTrusted()
+    public void PartnerOrAffiliate_IsStanding_SoTheAccountIsSemiTrusted()
     {
-        // §L1.2 draws this distinction deliberately: their shape stops counting against them, but they
-        // do not inherit the no-automated-action ceiling that standing confers.
+        // Stoney, 2026-12-05: "Affiliate and partner should also increase the users status".
         AccountRiskAssessment risk = Assess(
             WorstPossibleShape() with
             {
@@ -238,7 +237,7 @@ public class AccountRiskTests
         );
 
         risk.Coefficient.Should().Be(1.0);
-        risk.IsSemiTrusted.Should().BeFalse();
+        risk.IsSemiTrusted.Should().BeTrue();
     }
 
     [Fact]

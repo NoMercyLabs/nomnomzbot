@@ -163,7 +163,7 @@ public class SpamEnforcementExecutorTests : IDisposable
     )
     {
         SeedChannelIfNeeded();
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         ActingModeratorResolverService actingModerator = new(db, _readers);
         SpamEnforcementExecutor executor = new(
             actingModerator,
@@ -250,11 +250,16 @@ public class SpamEnforcementExecutorTests : IDisposable
     }
 
     [Fact]
-    public async Task ASemiTrustedViewer_LosesTheMessageButNeverTheAccount()
+    public async Task ASemiTrustedViewer_LosesAKnownBadLinkButNeverTheAccount()
     {
         // SD11's ceiling, at the point where it would actually cost somebody something.
         SpamEnforcementOutcome outcome = await ExecuteAsync(
-            SpamEnforcement.Decide(SpamConfidence.High, SpamTrustTier.SemiTrusted, dryRun: false)
+            SpamEnforcement.Decide(
+                SpamConfidence.High,
+                SpamTrustTier.SemiTrusted,
+                dryRun: false,
+                knownBadLink: true
+            )
         );
 
         outcome.DeletedMessage.Should().BeTrue();

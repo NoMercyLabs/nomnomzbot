@@ -152,12 +152,16 @@ public static class AccountRisk
     {
         List<AccountRiskMark> marks = CollectMarks(facts);
 
-        if (HasPositiveStanding(facts, semiTrustedWatchHoursHere, semiTrustedWatchHoursInstance))
+        // A partner or affiliate is standing too (Stoney, 2026-12-05).
+        if (
+            facts.IsPartnerOrAffiliate
+            || HasPositiveStanding(facts, semiTrustedWatchHoursHere, semiTrustedWatchHoursInstance)
+        )
             return new AccountRiskAssessment(1.0, marks, IsSemiTrusted: true);
 
-        // Partner/affiliate and long-lived genuine accounts are not Semi-Trusted, but their shape stops
-        // counting against them: the coefficient is pinned at 1.0 (§L1.2).
-        if (facts.IsPartnerOrAffiliate || IsEstablishedGenuineAccount(facts))
+        // Long-lived genuine accounts are not Semi-Trusted, but their shape stops counting against
+        // them: the coefficient is pinned at 1.0 (§L1.2).
+        if (IsEstablishedGenuineAccount(facts))
             return new AccountRiskAssessment(1.0, marks, IsSemiTrusted: false);
 
         double coefficient = 1.0;

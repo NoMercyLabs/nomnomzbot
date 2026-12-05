@@ -199,14 +199,14 @@ public class SpamDefenseServiceTests : IDisposable
     {
         // The whole point of the slice: an engine nothing calls protects nobody, and a verdict nobody
         // recorded cannot be reviewed.
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db)
             .EvaluateAsync(Message("f​r​ee f​ollows"));
 
         result.Should().NotBeNull();
         result.DetectionId.Should().NotBeNull();
 
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         SpamDetection stored = await read.SpamDetections.SingleAsync();
 
         stored.Confidence.Should().Be(SpamConfidence.High);
@@ -222,7 +222,7 @@ public class SpamDefenseServiceTests : IDisposable
     {
         // No policy row exists. The defaults must be the safe ones, because this is the state every
         // channel is in on the day it installs the bot.
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db)
             .EvaluateAsync(Message("f​r​ee f​ollows"));
 
@@ -232,7 +232,7 @@ public class SpamDefenseServiceTests : IDisposable
             .Decision.WouldHaveBeen.Should()
             .Be(SpamOutcome.DeleteAndEscalate, "but the record shows what would have");
 
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         SpamDetection stored = await read.SpamDetections.SingleAsync();
         stored.WasDryRun.Should().BeTrue();
         stored.Outcome.Should().Be(SpamOutcome.None);
@@ -243,7 +243,7 @@ public class SpamDefenseServiceTests : IDisposable
     {
         // The streamboo campaign: an audience for sale next to a storefront link. Nothing about it is
         // ambiguous, so the new-channel observation week must not hold the bot back from it.
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db)
             .EvaluateAsync(Message("Best viewers with streamboo .com"));
 
@@ -251,10 +251,48 @@ public class SpamDefenseServiceTests : IDisposable
         result.Decision.Outcome.Should().Be(SpamOutcome.DeleteAndEscalate);
         result.Decision.Certain.Should().BeTrue();
 
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         SpamDetection stored = await read.SpamDetections.SingleAsync();
         stored.WasDryRun.Should().BeFalse();
         stored.Signals.Should().Contain(nameof(ContentSignal.SellingAudience));
+    }
+
+    [Theory]
+    [InlineData("partner")]
+    [InlineData("affiliate")]
+    public async Task APartnerOrAffiliate_WhoseMessageLooksLikeAnAdvert_IsFlaggedForAHuman_NotDeleted(
+        string broadcasterType
+    )
+    {
+        // Stoney, 2026-12-05: "Affiliate and partner should also increase the users status", after a
+        // well-known viewer's pasted script was deleted as a viewer seller.
+        await using (AppDbContext seed = NewDbContext())
+        {
+            seed.Users.Add(
+                new User
+                {
+                    TwitchUserId = "streamer-1",
+                    Username = "streamer-1",
+                    UsernameNormalized = "streamer-1",
+                    DisplayName = "streamer-1",
+                    BroadcasterType = broadcasterType,
+                    AccountCreatedAt = Now.UtcDateTime.AddYears(-3),
+                }
+            );
+            seed.SaveChanges();
+        }
+
+        await using AppDbContext db = NewDbContext();
+        SpamEvaluationResult? result = await NewService(db)
+            .EvaluateAsync(Message("Best viewers with streamboo .com", "streamer-1"));
+
+        result!.Decision.Outcome.Should().Be(SpamOutcome.Flag);
+        result.Decision.TouchesAccount.Should().BeFalse();
+
+        await using AppDbContext read = NewDbContext();
+        SpamDetection stored = await read.SpamDetections.SingleAsync();
+        stored.Tier.Should().Be(SpamTrustTier.SemiTrusted);
+        stored.Outcome.Should().Be(SpamOutcome.Flag);
     }
 
     [Fact]
@@ -301,7 +339,7 @@ public class SpamDefenseServiceTests : IDisposable
 
     private async Task<SpamEvaluationResult> EvaluateOne(SpamEvaluationRequest request)
     {
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         return (await NewService(db).EvaluateAsync(request))!;
     }
 
@@ -325,7 +363,7 @@ public class SpamDefenseServiceTests : IDisposable
     {
         // The chat history projection can store the line before spam defense reads it.
         SpamEvaluationRequest request = Message(MissedPitch);
-        using (AppDbContext db = NewDbContext())
+        await using (AppDbContext db = NewDbContext())
         {
             db.ChatMessages.Add(
                 new ChatMessage
@@ -393,29 +431,29 @@ public class SpamDefenseServiceTests : IDisposable
     {
         // The detection log is for verdicts a human might review, not a second copy of chat. A row per
         // message would make the review queue useless and the table enormous.
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamDefenseService service = NewService(db);
 
         await service.EvaluateAsync(Message("hey chat how's everyone doing"));
         await service.EvaluateAsync(Message("gg that was insane"));
 
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         (await read.SpamDetections.CountAsync()).Should().Be(0);
     }
 
     [Fact]
     public async Task TheKillSwitchIsRespected()
     {
-        using (AppDbContext setup = NewDbContext())
+        await using (AppDbContext setup = NewDbContext())
             await NewService(setup)
                 .UpdateSettingsAsync(Channel, new SpamDefenseSettings { IsEnabled = false });
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db)
             .EvaluateAsync(Message("f​r​ee f​ollows"));
 
         result.Should().BeNull();
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         (await read.SpamDetections.CountAsync()).Should().Be(0);
     }
 
@@ -428,11 +466,11 @@ public class SpamDefenseServiceTests : IDisposable
         // against SQLite, which is the part a mocked context would never have exercised.
         SeedHistory("regular-1", days: 40, perDay: 10);
 
-        using (AppDbContext setup = NewDbContext())
+        await using (AppDbContext setup = NewDbContext())
             await NewService(setup)
                 .UpdateSettingsAsync(Channel, new SpamDefenseSettings { DryRun = false });
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db)
             .EvaluateAsync(Message("f​r​ee f​ollows", userId: "regular-1"));
 
@@ -449,7 +487,7 @@ public class SpamDefenseServiceTests : IDisposable
         // if the query really does count distinct DAYS.
         SeedHistory("burst-1", days: 2, perDay: 200);
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db)
             .EvaluateAsync(Message("f​r​ee f​ollows", userId: "burst-1"));
 
@@ -499,7 +537,7 @@ public class SpamDefenseServiceTests : IDisposable
         bool isModerator
     )
     {
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db)
             .EvaluateAsync(
                 Message(FlaggableText, isModerator: isModerator) with
@@ -517,7 +555,7 @@ public class SpamDefenseServiceTests : IDisposable
     {
         SeedChat("streamer-1", "broadcaster", FlaggableText, TimeSpan.FromSeconds(24));
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db)
             .EvaluateAsync(Message(FlaggableText, userId: "pasting-viewer"));
 
@@ -530,7 +568,7 @@ public class SpamDefenseServiceTests : IDisposable
     {
         SeedChat("mod-1", "moderator", "free follows", TimeSpan.FromMinutes(9));
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db)
             .EvaluateAsync(Message(FlaggableText, userId: "pasting-viewer"));
 
@@ -583,7 +621,7 @@ public class SpamDefenseServiceTests : IDisposable
             .ResolveAsync(ChannelOwner(), Arg.Any<CancellationToken>())
             .Returns(ModeratedChannels("aidan-ext", "someone-else"));
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db, moderatedChannels: resolver)
             .EvaluateAsync(Message("hello chat", userId: "aidan-ext"));
 
@@ -599,7 +637,7 @@ public class SpamDefenseServiceTests : IDisposable
             .ResolveAsync(ChannelOwner(), Arg.Any<CancellationToken>())
             .Returns(ModeratedChannels("someone-else"));
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db, moderatedChannels: resolver)
             .EvaluateAsync(Message("hello chat", userId: "stranger-1"));
 
@@ -621,7 +659,7 @@ public class SpamDefenseServiceTests : IDisposable
                 )
             );
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db, moderatedChannels: resolver)
             .EvaluateAsync(Message("hello chat", userId: "regular-2"));
 
@@ -637,7 +675,7 @@ public class SpamDefenseServiceTests : IDisposable
             .ResolveAsync(ChannelOwner(), Arg.Any<CancellationToken>())
             .Returns(ModeratedChannels("aidan-ext"));
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamDefenseService service = NewService(db, moderatedChannels: resolver);
         SpamEvaluationResult? first = await service.EvaluateAsync(
             Message("hello", userId: "aidan-ext")
@@ -658,7 +696,7 @@ public class SpamDefenseServiceTests : IDisposable
     [Fact]
     public async Task AnUnbadgedViewerWith761MessagesOver56Days_And59WatchHours_IsNeverUntrusted()
     {
-        using (AppDbContext seed = NewDbContext())
+        await using (AppDbContext seed = NewDbContext())
         {
             for (int d = 0; d < 14; d++)
             for (int i = 0; i < (d == 13 ? 46 : 55); i++)
@@ -692,17 +730,18 @@ public class SpamDefenseServiceTests : IDisposable
     public async Task ASubscriber_HasStanding_AndIsNeverAutoActionedOnTheAccount()
     {
         // §L1.2: subscriber anywhere on this instance is a floor, not a score.
-        using (AppDbContext setup = NewDbContext())
+        await using (AppDbContext setup = NewDbContext())
             await NewService(setup)
                 .UpdateSettingsAsync(Channel, new SpamDefenseSettings { DryRun = false });
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db)
             .EvaluateAsync(Message("f​r​ee f​ollows", isSubscriber: true));
 
         result!.Tier.Should().Be(SpamTrustTier.SemiTrusted);
         result.Decision.TouchesAccount.Should().BeFalse();
-        result.Decision.Outcome.Should().Be(SpamOutcome.DeleteAndQueue);
+        // Standing keeps the message too: a human reads the flag (Stoney, 2026-12-05).
+        result.Decision.Outcome.Should().Be(SpamOutcome.Flag);
     }
 
     // ---- The tier comes from real watch time, and capabilities must be earned -------------------
@@ -728,7 +767,7 @@ public class SpamDefenseServiceTests : IDisposable
 
     private async Task ConfigureAsync(SpamDefenseSettings settings)
     {
-        using AppDbContext setup = NewDbContext();
+        await using AppDbContext setup = NewDbContext();
         Result<SpamDefenseSettings> saved = await NewService(setup)
             .UpdateSettingsAsync(Channel, settings);
         saved.IsSuccess.Should().BeTrue();
@@ -736,7 +775,7 @@ public class SpamDefenseServiceTests : IDisposable
 
     private async Task<SpamEvaluationResult> EvaluateAsync(SpamEvaluationRequest request)
     {
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db).EvaluateAsync(request);
         return result!;
     }
@@ -794,7 +833,7 @@ public class SpamDefenseServiceTests : IDisposable
         result.Decision.Outcome.Should().Be(SpamOutcome.DeleteAndQueue);
         result.Decision.TouchesAccount.Should().BeFalse();
 
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         SpamDetection stored = await read.SpamDetections.SingleAsync();
         stored.Confidence.Should().Be(SpamConfidence.Medium);
         stored.Outcome.Should().Be(SpamOutcome.DeleteAndQueue);
@@ -851,7 +890,7 @@ public class SpamDefenseServiceTests : IDisposable
 
         result.Signals.Should().Contain(ContentSignal.UnearnedCapability);
         DetectionCount().Should().Be(1);
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         (await read.SpamDetections.SingleAsync())
             .Reason.Should()
             .Contain(nameof(SpamCapability.PostLink));
@@ -881,7 +920,7 @@ public class SpamDefenseServiceTests : IDisposable
         result.Tier.Should().Be(SpamTrustTier.SemiTrusted);
         result.Decision.Outcome.Should().Be(SpamOutcome.None);
         result.DetectionId.Should().BeNull();
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         (await read.SpamDetections.CountAsync()).Should().Be(0);
     }
 
@@ -897,7 +936,7 @@ public class SpamDefenseServiceTests : IDisposable
         );
 
         result.Confidence.Should().Be(SpamConfidence.High);
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         SpamDetection stored = await read.SpamDetections.SingleAsync();
         stored.Confidence.Should().Be(SpamConfidence.High);
         stored.Outcome.Should().Be(SpamOutcome.DeleteAndEscalate);
@@ -915,7 +954,7 @@ public class SpamDefenseServiceTests : IDisposable
         );
 
         result.Confidence.Should().Be(SpamConfidence.Medium);
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         SpamDetection stored = await read.SpamDetections.SingleAsync();
         stored.Signals.Should().Contain(nameof(ContentSignal.PromoShape));
         stored.Signals.Should().Contain(nameof(ContentSignal.UnearnedCapability));
@@ -933,7 +972,7 @@ public class SpamDefenseServiceTests : IDisposable
 
         result.Tier.Should().Be(SpamTrustTier.Established);
         result.Decision.Outcome.Should().Be(SpamOutcome.None);
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         (await read.SpamDetections.CountAsync()).Should().Be(0);
     }
 
@@ -946,14 +985,14 @@ public class SpamDefenseServiceTests : IDisposable
         SpamEvaluationResult gateOff = await EvaluateAsync(Message(JapaneseChat, "reader-1"));
 
         gateOff.Decision.Outcome.Should().Be(SpamOutcome.None);
-        using (AppDbContext read = NewDbContext())
+        await using (AppDbContext read = NewDbContext())
             (await read.SpamDetections.CountAsync()).Should().Be(0);
 
         await ConfigureAsync(new SpamDefenseSettings { DryRun = false, NonLatinScriptGate = true });
         SpamEvaluationResult gateOn = await EvaluateAsync(Message(JapaneseChat, "reader-1"));
 
         gateOn.Decision.Outcome.Should().Be(SpamOutcome.DeleteAndQueue);
-        using AppDbContext after = NewDbContext();
+        await using AppDbContext after = NewDbContext();
         SpamDetection stored = await after.SpamDetections.SingleAsync();
         stored.Reason.Should().Contain(nameof(SpamCapability.NonLatinScript));
         stored.Signals.Should().Be(nameof(ContentSignal.UnearnedCapability));
@@ -1003,12 +1042,12 @@ public class SpamDefenseServiceTests : IDisposable
             SemiTrustedWatchHoursInstance = 40,
         };
 
-        using (AppDbContext write = NewDbContext())
+        await using (AppDbContext write = NewDbContext())
             (await NewService(write).UpdateSettingsAsync(Channel, edited))
                 .IsSuccess.Should()
                 .BeTrue();
 
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         SpamDefenseSettings loaded = await NewService(read).GetSettingsAsync(Channel);
 
         loaded.Should().BeEquivalentTo(edited);
@@ -1019,7 +1058,7 @@ public class SpamDefenseServiceTests : IDisposable
     {
         // Ranges are enforced server-side (§6.1). The failure names the control by the key the
         // dashboard translates, so a Dutch operator is not shown an English sentence.
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result<SpamDefenseSettings> result = await NewService(db)
             .UpdateSettingsAsync(Channel, new SpamDefenseSettings { MinimumCohortSize = 1 });
 
@@ -1031,7 +1070,7 @@ public class SpamDefenseServiceTests : IDisposable
     [Fact]
     public async Task TwoOutOfRangeValues_AreRefused_EachWithItsOwnFieldKeyAndRange()
     {
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result<SpamDefenseSettings> result = await NewService(db)
             .UpdateSettingsAsync(
                 Channel,
@@ -1063,7 +1102,7 @@ public class SpamDefenseServiceTests : IDisposable
     [Fact]
     public async Task TheCrossFieldRules_NameTheFieldToMark()
     {
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result<SpamDefenseSettings> result = await NewService(db)
             .UpdateSettingsAsync(
                 Channel,
@@ -1104,7 +1143,7 @@ public class SpamDefenseServiceTests : IDisposable
     {
         // The hysteresis band is a safety property, not a preference: inverted, a cohort on the line
         // would flap between actioning people and reversing it.
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result<SpamDefenseSettings> result = await NewService(db)
             .UpdateSettingsAsync(
                 Channel,
@@ -1136,12 +1175,12 @@ public class SpamDefenseServiceTests : IDisposable
             },
         };
 
-        using (AppDbContext write = NewDbContext())
+        await using (AppDbContext write = NewDbContext())
             (await NewService(write).UpdateSettingsAsync(Channel, edited))
                 .IsSuccess.Should()
                 .BeTrue();
 
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         SpamDefenseSettings loaded = await NewService(read).GetSettingsAsync(Channel);
 
         loaded.TrustThresholds.Should().Be(edited.TrustThresholds);
@@ -1150,7 +1189,7 @@ public class SpamDefenseServiceTests : IDisposable
     [Fact]
     public async Task AMissingRow_ResolvesToTheSingleDefaultSource_AndAReadWritesNothing()
     {
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
 
         SpamDefenseSettings loaded = await NewService(db).GetSettingsAsync(Channel);
 
@@ -1190,7 +1229,7 @@ public class SpamDefenseServiceTests : IDisposable
     [Fact]
     public async Task AWindowLongerThanItsHardCap_IsRejected()
     {
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result<SpamDefenseSettings> result = await NewService(db)
             .UpdateSettingsAsync(
                 Channel,
@@ -1205,7 +1244,7 @@ public class SpamDefenseServiceTests : IDisposable
     [Fact]
     public async Task ALockdownLongerThanItsCeiling_IsRejected()
     {
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result<SpamDefenseSettings> result = await NewService(db)
             .UpdateSettingsAsync(
                 Channel,
@@ -1220,7 +1259,7 @@ public class SpamDefenseServiceTests : IDisposable
     [Fact]
     public async Task AnUnconfiguredChannel_ReadsTheShippedDefaults()
     {
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
 
         (await NewService(db).GetSettingsAsync(Channel)).Should().Be(new SpamDefenseSettings());
     }
@@ -1229,12 +1268,12 @@ public class SpamDefenseServiceTests : IDisposable
     public async Task EnablingTheStackAfterItWasOff_StartsTheSevenDayObservationClockNow()
     {
         // §6.2 — so the dashboard can answer "how long have I been watching?" rather than guessing.
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamDefenseService service = NewService(db);
         await service.UpdateSettingsAsync(Channel, new SpamDefenseSettings { IsEnabled = false });
         await service.UpdateSettingsAsync(Channel, new SpamDefenseSettings());
 
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         SpamDefensePolicy policy = await read.SpamDefensePolicies.SingleAsync();
 
         policy.EnforcementEligibleAt.Should().Be(Now.UtcDateTime.AddDays(7));
@@ -1245,10 +1284,10 @@ public class SpamDefenseServiceTests : IDisposable
     {
         SetChannelCreatedAt(Now.UtcDateTime.AddDays(-2));
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         await NewService(db).UpdateSettingsAsync(Channel, new SpamDefenseSettings());
 
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         (await read.SpamDefensePolicies.SingleAsync())
             .EnforcementEligibleAt.Should()
             .Be(Now.UtcDateTime.AddDays(5));
@@ -1258,18 +1297,18 @@ public class SpamDefenseServiceTests : IDisposable
     public async Task TurningDryRunOffInsideTheSevenDayWindow_StillOnlyObserves()
     {
         SetChannelCreatedAt(Now.UtcDateTime.AddDays(-2));
-        using (AppDbContext setup = NewDbContext())
+        await using (AppDbContext setup = NewDbContext())
             await NewService(setup)
                 .UpdateSettingsAsync(Channel, new SpamDefenseSettings { DryRun = false });
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db)
             .EvaluateAsync(Message("f​r​ee f​ollows"));
 
         result!.Decision.IsDryRun.Should().BeTrue();
         result.Decision.Outcome.Should().Be(SpamOutcome.None);
         result.Decision.WouldHaveBeen.Should().Be(SpamOutcome.DeleteAndEscalate);
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         (await read.SpamDetections.SingleAsync()).WasDryRun.Should().BeTrue();
     }
 
@@ -1277,12 +1316,12 @@ public class SpamDefenseServiceTests : IDisposable
     public async Task OnceTheSevenDayWindowHasPassed_TheSameChannelActs()
     {
         SetChannelCreatedAt(Now.UtcDateTime.AddDays(-2));
-        using (AppDbContext setup = NewDbContext())
+        await using (AppDbContext setup = NewDbContext())
             await NewService(setup)
                 .UpdateSettingsAsync(Channel, new SpamDefenseSettings { DryRun = false });
         _time.Advance(TimeSpan.FromDays(6));
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db)
             .EvaluateAsync(Message("f​r​ee f​ollows"));
 
@@ -1295,7 +1334,7 @@ public class SpamDefenseServiceTests : IDisposable
     {
         SetChannelCreatedAt(Now.UtcDateTime.AddDays(-2));
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamDefensePolicyDto policy = await NewService(db).GetPolicyAsync(Channel);
 
         policy.EnforcementEligibleAt.Should().Be(Now.UtcDateTime.AddDays(5));
@@ -1304,7 +1343,7 @@ public class SpamDefenseServiceTests : IDisposable
     [Fact]
     public async Task ThePolicyPage_MarksASettingNothingReadsYet_AsNotActive_WithItsReasonAndSlice()
     {
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamDefensePolicyDto policy = await NewService(db).GetPolicyAsync(Channel);
 
         SpamSettingDescriptorDto lockdown = policy.Catalogue.Single(d =>
@@ -1377,7 +1416,7 @@ public class SpamDefenseServiceTests : IDisposable
         SeedBlocks(batch, 3, Channel);
         ITwitchUsersApi twitch = UnblockingTwitch();
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result<int> result = await NewService(db, twitchUsers: twitch)
             .RestoreFollowBotBatchAsync(Channel, batch);
 
@@ -1399,12 +1438,12 @@ public class SpamDefenseServiceTests : IDisposable
             .UnblockUserAsync(Channel, $"bot{batch:N}-1", Arg.Any<CancellationToken>())
             .Returns(Result.Failure("twitch said no"));
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result<int> result = await NewService(db, twitchUsers: twitch)
             .RestoreFollowBotBatchAsync(Channel, batch);
 
         result.Value.Should().Be(2);
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         List<FollowBotBlock> blocks = await read
             .FollowBotBlocks.Where(b => b.BatchId == batch)
             .OrderBy(b => b.SubjectPlatformUserId)
@@ -1427,12 +1466,12 @@ public class SpamDefenseServiceTests : IDisposable
             .UnblockUserAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure("twitch is down"));
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result<int> result = await NewService(db, twitchUsers: twitch)
             .RestoreFollowBotBatchAsync(Channel, batch);
 
         result.IsFailure.Should().BeTrue("claiming a restore that restored nothing is a quiet lie");
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         (await read.FollowBotBlocks.ToListAsync()).Should().OnlyContain(b => b.RestoredAt == null);
     }
 
@@ -1444,13 +1483,13 @@ public class SpamDefenseServiceTests : IDisposable
         SeedBlocks(batch, 2, Channel, dryRun: true);
         ITwitchUsersApi twitch = UnblockingTwitch();
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result<int> result = await NewService(db, twitchUsers: twitch)
             .RestoreFollowBotBatchAsync(Channel, batch);
 
         result.Value.Should().Be(2);
         twitch.ReceivedCalls().Should().BeEmpty();
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         (await read.FollowBotBlocks.ToListAsync()).Should().OnlyContain(b => b.RestoredAt != null);
     }
 
@@ -1464,14 +1503,14 @@ public class SpamDefenseServiceTests : IDisposable
         SeedBlocks(misread, 5, Channel);
         SeedBlocks(genuine, 3, Channel);
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result<int> result = await NewService(db, twitchUsers: UnblockingTwitch())
             .RestoreFollowBotBatchAsync(Channel, misread);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be(5);
 
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         (await read.FollowBotBlocks.Where(b => b.BatchId == misread).ToListAsync())
             .Should()
             .OnlyContain(b => b.RestoredAt != null);
@@ -1489,11 +1528,11 @@ public class SpamDefenseServiceTests : IDisposable
         Guid batch = Guid.NewGuid();
         SeedBlocks(batch, 4, OtherChannel);
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result<int> result = await NewService(db).RestoreFollowBotBatchAsync(Channel, batch);
 
         result.IsFailure.Should().BeTrue();
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         (await read.FollowBotBlocks.ToListAsync()).Should().OnlyContain(b => b.RestoredAt == null);
     }
 
@@ -1505,7 +1544,7 @@ public class SpamDefenseServiceTests : IDisposable
         Guid batch = Guid.NewGuid();
         SeedBlocks(batch, 3, Channel, restored: true);
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         (await NewService(db).RestoreFollowBotBatchAsync(Channel, batch))
             .IsFailure.Should()
             .BeTrue();
@@ -1518,7 +1557,7 @@ public class SpamDefenseServiceTests : IDisposable
         // Follow-bot blocks surface exists precisely so somebody can.
         SeedBlocks(Guid.NewGuid(), 3, Channel);
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         IReadOnlyList<FollowBotBlockDto> blocks = await NewService(db)
             .GetFollowBotBlocksAsync(Channel);
 
@@ -1538,7 +1577,7 @@ public class SpamDefenseServiceTests : IDisposable
     public async Task BlocksAndCampaignsFromAnotherChannel_AreNeverListed()
     {
         SeedBlocks(Guid.NewGuid(), 2, OtherChannel);
-        using (AppDbContext seed = NewDbContext())
+        await using (AppDbContext seed = NewDbContext())
         {
             seed.SpamCampaigns.Add(
                 new SpamCampaignRecord
@@ -1553,7 +1592,7 @@ public class SpamDefenseServiceTests : IDisposable
             seed.SaveChanges();
         }
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamDefenseService service = NewService(db);
 
         (await service.GetFollowBotBlocksAsync(Channel)).Should().BeEmpty();
@@ -1565,7 +1604,7 @@ public class SpamDefenseServiceTests : IDisposable
     {
         // Ordering is a distinction a "returns 2 rows" assertion would miss, and it is the one that
         // decides which incident an operator sees when they open the page during an attack.
-        using (AppDbContext seed = NewDbContext())
+        await using (AppDbContext seed = NewDbContext())
         {
             seed.SpamCampaigns.AddRange(
                 new SpamCampaignRecord
@@ -1599,7 +1638,7 @@ public class SpamDefenseServiceTests : IDisposable
             seed.SaveChanges();
         }
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         IReadOnlyList<SpamCampaignDto> campaigns = await NewService(db).GetCampaignsAsync(Channel);
 
         campaigns.Select(c => c.Skeleton).Should().ContainInOrder("newer", "older");
@@ -1618,7 +1657,7 @@ public class SpamDefenseServiceTests : IDisposable
     {
         // The dashboard must be able to tell "nobody tried" from "tried and fell short" from "fully
         // undone" — a partial restore left silent is exactly the defect this closes (20694769).
-        using (AppDbContext seed = NewDbContext())
+        await using (AppDbContext seed = NewDbContext())
         {
             seed.SpamCampaigns.AddRange(
                 new SpamCampaignRecord
@@ -1668,7 +1707,7 @@ public class SpamDefenseServiceTests : IDisposable
             seed.SaveChanges();
         }
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         IReadOnlyList<SpamCampaignDto> campaigns = await NewService(db).GetCampaignsAsync(Channel);
 
         SpamCampaignDto never = campaigns.Single(c => c.Skeleton == "never-attempted");
@@ -1711,14 +1750,14 @@ public class SpamDefenseServiceTests : IDisposable
         // §6: a channel setting left untouched TRACKS the default and moves when the default moves.
         // Falling straight through to the shipped constants would make the admin page a lie — an
         // operator would change a default and see nothing happen anywhere.
-        using (AppDbContext admin = NewDbContext())
+        await using (AppDbContext admin = NewDbContext())
             await NewService(admin)
                 .UpdateSettingsAsync(
                     SpamDefenseService.PlatformDefaultsScope,
                     new SpamDefenseSettings { ActionDelaySeconds = 45, MinimumCohortSize = 9 }
                 );
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamDefenseSettings effective = await NewService(db).GetSettingsAsync(Channel);
 
         effective.ActionDelaySeconds.Should().Be(45);
@@ -1730,18 +1769,18 @@ public class SpamDefenseServiceTests : IDisposable
     {
         // The other half of the same rule: editing PINS it. A channel that made a deliberate choice
         // must not have it silently overwritten by a platform-wide edit.
-        using (AppDbContext own = NewDbContext())
+        await using (AppDbContext own = NewDbContext())
             await NewService(own)
                 .UpdateSettingsAsync(Channel, new SpamDefenseSettings { ActionDelaySeconds = 12 });
 
-        using (AppDbContext admin = NewDbContext())
+        await using (AppDbContext admin = NewDbContext())
             await NewService(admin)
                 .UpdateSettingsAsync(
                     SpamDefenseService.PlatformDefaultsScope,
                     new SpamDefenseSettings { ActionDelaySeconds = 45 }
                 );
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         (await NewService(db).GetSettingsAsync(Channel))
             .ActionDelaySeconds.Should()
             .Be(12, "the channel pinned its own value");
@@ -1755,7 +1794,7 @@ public class SpamDefenseServiceTests : IDisposable
         // "platform defaults" the admin just saved would silently become their own channel's policy.
         CurrentTenantService tenant = new();
         tenant.SetTenant(Channel);
-        using (AppDbContext admin = NewDbContext(tenant))
+        await using (AppDbContext admin = NewDbContext(tenant))
         {
             Result<SpamDefenseSettings> saved = await NewService(admin, tenant: tenant)
                 .UpdateSettingsAsync(
@@ -1765,7 +1804,7 @@ public class SpamDefenseServiceTests : IDisposable
             saved.IsSuccess.Should().BeTrue();
         }
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         List<Guid> scopes = await db
             .SpamDefensePolicies.IgnoreQueryFilters()
             .Select(p => p.BroadcasterId)
@@ -1787,14 +1826,14 @@ public class SpamDefenseServiceTests : IDisposable
     {
         // The dashboard must show what actually runs for the channel: the platform defaults it tracks,
         // still marked as not pinned, rather than shipped constants the runtime no longer applies.
-        using (AppDbContext admin = NewDbContext())
+        await using (AppDbContext admin = NewDbContext())
             await NewService(admin)
                 .UpdateSettingsAsync(
                     SpamDefenseService.PlatformDefaultsScope,
                     new SpamDefenseSettings { ActionDelaySeconds = 45 }
                 );
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamDefensePolicyDto page = await NewService(db).GetPolicyAsync(Channel);
 
         page.Settings.ActionDelaySeconds.Should().Be(45);
@@ -1807,7 +1846,7 @@ public class SpamDefenseServiceTests : IDisposable
         // A default nobody could save on a channel page must not be settable platform-wide either —
         // otherwise the admin page becomes the way to put every channel into a state its own editor
         // rejects.
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result<SpamDefenseSettings> result = await NewService(db)
             .UpdateSettingsAsync(
                 SpamDefenseService.PlatformDefaultsScope,
@@ -1826,7 +1865,7 @@ public class SpamDefenseServiceTests : IDisposable
         SpamDefenseService.PlatformDefaultsScope.Should().Be(Guid.Empty);
         SpamDefenseService.PlatformDefaultsScope.Should().NotBe(Channel);
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         (await db.Channels.AnyAsync(c => c.Id == SpamDefenseService.PlatformDefaultsScope))
             .Should()
             .BeFalse();
@@ -1838,7 +1877,7 @@ public class SpamDefenseServiceTests : IDisposable
     public async Task Overturn_CallsUnban_AndOnlyThenStampsTheDetectionReversed()
     {
         Guid operatorUserId = Guid.Parse("0199c000-0000-7000-8000-0000000000ee");
-        using AppDbContext seed = NewDbContext();
+        await using AppDbContext seed = NewDbContext();
         SpamDetection detection = AutomaticDetection(Channel, "bot-9", "Bot9", Now.UtcDateTime);
         seed.SpamDetections.Add(detection);
         seed.SaveChanges();
@@ -1854,7 +1893,7 @@ public class SpamDefenseServiceTests : IDisposable
             )
             .Returns(Result.Success(new ModerationActionResult(true, "unbanned")));
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result overturn = await NewService(db, moderation)
             .OverturnDetectionAsync(Channel, detection.Id, operatorUserId);
 
@@ -1869,7 +1908,7 @@ public class SpamDefenseServiceTests : IDisposable
                 Arg.Any<CancellationToken>()
             );
 
-        using AppDbContext readBack = NewDbContext();
+        await using AppDbContext readBack = NewDbContext();
         SpamDetection stored = await readBack.SpamDetections.SingleAsync(d => d.Id == detection.Id);
         stored.OverturnedAt.Should().NotBeNull();
         stored
@@ -1881,7 +1920,7 @@ public class SpamDefenseServiceTests : IDisposable
     public async Task Overturn_WhenTheRealReversalFails_LeavesTheDetectionUntouched()
     {
         Guid operatorUserId = Guid.Parse("0199c000-0000-7000-8000-0000000000ef");
-        using AppDbContext seed = NewDbContext();
+        await using AppDbContext seed = NewDbContext();
         SpamDetection detection = AutomaticDetection(Channel, "bot-10", "Bot10", Now.UtcDateTime);
         seed.SpamDetections.Add(detection);
         seed.SaveChanges();
@@ -1897,14 +1936,14 @@ public class SpamDefenseServiceTests : IDisposable
             )
             .Returns(Result.Failure<ModerationActionResult>("Twitch is unreachable.", "transport"));
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         Result overturn = await NewService(db, moderation)
             .OverturnDetectionAsync(Channel, detection.Id, operatorUserId);
 
         overturn.IsFailure.Should().BeTrue();
         overturn.ErrorCode.Should().Be("REVERSAL_FAILED");
 
-        using AppDbContext readBack = NewDbContext();
+        await using AppDbContext readBack = NewDbContext();
         SpamDetection stored = await readBack.SpamDetections.SingleAsync(d => d.Id == detection.Id);
         stored
             .OverturnedAt.Should()
@@ -1919,7 +1958,7 @@ public class SpamDefenseServiceTests : IDisposable
         // ledger and the local ModerationService record both attribute it), and separately by the
         // OverturnedByUserId stamp this test asserts.
         Guid operatorUserId = Guid.Parse("0199c000-0000-7000-8000-0000000000f0");
-        using AppDbContext seed = NewDbContext();
+        await using AppDbContext seed = NewDbContext();
         SpamDetection detection = AutomaticDetection(Channel, "bot-11", "Bot11", Now.UtcDateTime);
         seed.SpamDetections.Add(detection);
         seed.SaveChanges();
@@ -1935,7 +1974,7 @@ public class SpamDefenseServiceTests : IDisposable
             )
             .Returns(Result.Success(new ModerationActionResult(true, "unbanned")));
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         await NewService(db, moderation)
             .OverturnDetectionAsync(Channel, detection.Id, operatorUserId);
 
@@ -1949,7 +1988,7 @@ public class SpamDefenseServiceTests : IDisposable
                 Arg.Any<CancellationToken>()
             );
 
-        using AppDbContext readBack = NewDbContext();
+        await using AppDbContext readBack = NewDbContext();
         (await readBack.SpamDetections.SingleAsync(d => d.Id == detection.Id))
             .OverturnedByUserId.Should()
             .Be(operatorUserId);
@@ -1981,7 +2020,7 @@ public class SpamDefenseServiceTests : IDisposable
         string provider = AuthEnums.Platform.Twitch
     )
     {
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(
                 db,
                 follows: new FollowStateService(api, cache)
@@ -2130,10 +2169,10 @@ public class SpamDefenseServiceTests : IDisposable
             SpamTrustTier.Untrusted
         );
 
-        using (AppDbContext db = NewDbContext())
+        await using (AppDbContext db = NewDbContext())
             await NewService(db).RecordCampaignEscalationAsync(request, evaluated, escalated);
 
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         SpamDetection stored = await read.SpamDetections.SingleAsync();
         stored.SubjectPlatformUserId.Should().Be("member-1");
         stored.MessageId.Should().Be(request.MessageId);
@@ -2155,7 +2194,7 @@ public class SpamDefenseServiceTests : IDisposable
         prior.Outcome = SpamOutcome.DeleteAndQueue;
         prior.WouldHaveBeen = SpamOutcome.DeleteAndQueue;
         prior.Signals = nameof(ContentSignal.PromoShape);
-        using (AppDbContext seed = NewDbContext())
+        await using (AppDbContext seed = NewDbContext())
         {
             seed.SpamDetections.Add(prior);
             await seed.SaveChangesAsync();
@@ -2168,10 +2207,10 @@ public class SpamDefenseServiceTests : IDisposable
             SpamTrustTier.Untrusted
         );
 
-        using (AppDbContext db = NewDbContext())
+        await using (AppDbContext db = NewDbContext())
             await NewService(db).RecordCampaignEscalationAsync(request, evaluated, escalated);
 
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         SpamDetection stored = await read.SpamDetections.SingleAsync();
         stored.Id.Should().Be(prior.Id);
         stored.Outcome.Should().Be(SpamOutcome.DeleteAndEscalate);
@@ -2197,7 +2236,7 @@ public class SpamDefenseServiceTests : IDisposable
             SpamTrustTier.Untrusted
         );
 
-        using (AppDbContext db = NewDbContext())
+        await using (AppDbContext db = NewDbContext())
             await NewService(db)
                 .RecordCampaignEscalationAsync(
                     Message("best viewers on bigfollows . com", "member-1"),
@@ -2205,7 +2244,7 @@ public class SpamDefenseServiceTests : IDisposable
                     escalated
                 );
 
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         SpamDetection stored = await read.SpamDetections.SingleAsync();
         stored.WasDryRun.Should().BeTrue();
         stored.Outcome.Should().Be(SpamOutcome.None);
@@ -2243,7 +2282,7 @@ public class SpamDefenseServiceTests : IDisposable
         result.Decision.Outcome.Should().Be(SpamOutcome.DeleteAndQueue);
         result.Decision.Reason.Should().Contain("7 day");
 
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         SpamDetection stored = await read.SpamDetections.SingleAsync();
         stored.Signals.Should().Be(nameof(ContentSignal.AccountAgeGate));
         stored.Outcome.Should().Be(SpamOutcome.DeleteAndQueue);
@@ -2256,12 +2295,12 @@ public class SpamDefenseServiceTests : IDisposable
         await ConfigureAsync(new SpamDefenseSettings { DryRun = false, AccountAgeGateDays = 7 });
         SeedAccount("mod-1", ageDays: 1);
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db)
             .EvaluateAsync(Message("hello everyone", "mod-1", isModerator: true));
 
         result.Should().BeNull();
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         (await read.SpamDetections.CountAsync()).Should().Be(0);
     }
 
@@ -2288,7 +2327,7 @@ public class SpamDefenseServiceTests : IDisposable
         result.Decision.Outcome.Should().Be(SpamOutcome.None);
         result.Decision.WouldHaveBeen.Should().Be(SpamOutcome.DeleteAndQueue);
         result.Decision.IsDryRun.Should().BeTrue();
-        using AppDbContext read = NewDbContext();
+        await using AppDbContext read = NewDbContext();
         SpamDetection stored = await read.SpamDetections.SingleAsync();
         stored.WasDryRun.Should().BeTrue();
         stored.Outcome.Should().Be(SpamOutcome.None);
@@ -2305,7 +2344,7 @@ public class SpamDefenseServiceTests : IDisposable
             .ResolveAsync(Channel, Arg.Any<string>(), "follower-9", Arg.Any<CancellationToken>())
             .Returns(new FollowLookup(FollowState.Following, Now.AddHours(-2)));
 
-        using AppDbContext db = NewDbContext();
+        await using AppDbContext db = NewDbContext();
         SpamEvaluationResult? result = await NewService(db, follows: follows)
             .EvaluateAsync(Message("hello everyone", "follower-9"));
 
@@ -2345,7 +2384,7 @@ public class SpamDefenseServiceTests : IDisposable
         await using AppDbContext read = NewDbContext();
         IReadOnlyList<SpamDetectionDto> listed = await NewService(read).GetDetectionsAsync(Channel);
 
-        listed.Select(d => d.Id).Should().BeEquivalentTo(new[] { real.Id });
+        listed.Select(d => d.Id).Should().BeEquivalentTo([real.Id]);
         listed.Should().OnlyContain(d => d.WouldHaveBeen != SpamOutcome.None);
     }
 
