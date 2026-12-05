@@ -95198,6 +95198,7 @@ export interface components {
             settingsValues: {
                 [key: string]: unknown;
             };
+            kind: string;
         };
         CodeScriptSummary: {
             /**
@@ -95218,6 +95219,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            kind: string;
         };
         CodeScriptVersion: {
             /**

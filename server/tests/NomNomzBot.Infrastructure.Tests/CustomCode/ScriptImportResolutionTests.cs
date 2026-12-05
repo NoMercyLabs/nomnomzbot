@@ -234,7 +234,7 @@ public sealed class ScriptImportResolutionTests
 
     // Minimal real-execution collaborators (ScriptRunner needs concrete implementations of these, not the
     // service-under-test) — deliberately permissive/no-op so the test's only variable is import resolution.
-    private sealed class AllowAllCapabilityBroker : IScriptCapabilityBroker
+    internal sealed class AllowAllCapabilityBroker : IScriptCapabilityBroker
     {
         public IReadOnlyList<ScriptCapabilityDescriptor> Catalog => [];
 
@@ -245,7 +245,7 @@ public sealed class ScriptImportResolutionTests
         ) => Task.FromResult(Result.Success(new ScriptCapabilityGrant(Guid.NewGuid(), [])));
     }
 
-    private sealed class NoopScriptExecutionMeter : IScriptExecutionMeter
+    internal sealed class NoopScriptExecutionMeter : IScriptExecutionMeter
     {
         public Task<Result<QuotaCheck>> CheckSandboxBudgetAsync(
             Guid broadcasterId,
@@ -263,7 +263,7 @@ public sealed class ScriptImportResolutionTests
         ) => Task.FromResult(Result.Success());
     }
 
-    private sealed class StubHostBridgeFactory : IScriptHostBridgeFactory
+    internal sealed class StubHostBridgeFactory : IScriptHostBridgeFactory
     {
         public IScriptHostBridge Create(
             Guid broadcasterId,

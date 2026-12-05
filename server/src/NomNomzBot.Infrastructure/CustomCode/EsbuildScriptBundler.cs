@@ -59,7 +59,7 @@ public sealed partial class EsbuildScriptBundler(
             ProcessRunResult run = await process.RunAsync(
                 new(
                     _esbuildPath,
-                    Arguments(entry),
+                    Arguments(entry, files.Keys),
                     StandardInput: null,
                     WorkingDirectory: workDir,
                     Timeout: _esbuildTimeout
@@ -74,8 +74,22 @@ public sealed partial class EsbuildScriptBundler(
         }
     }
 
-    private static List<string> Arguments(string entry) =>
+    // Each library the resolver added (its shim file) becomes one alias: `@lib/<slug>` -> the shim that re-exports
+    // the library's entry. The library's own relative imports resolve inside its folder as usual.
+    private static IEnumerable<string> LibraryAliases(IEnumerable<string> paths) =>
+        paths
+            .Select(Normalize)
+            .Where(p =>
+                p.StartsWith(ScriptLibraryResolver.LibraryPrefix, StringComparison.Ordinal)
+                && p.EndsWith("/" + ScriptLibraryResolver.EntryShimFile, StringComparison.Ordinal)
+            )
+            .Select(shim =>
+                $"--alias:{shim[..^(ScriptLibraryResolver.EntryShimFile.Length + 1)]}=./{shim}"
+            );
+
+    private static List<string> Arguments(string entry, IEnumerable<string> paths) =>
         [
+            .. LibraryAliases(paths),
             "--bundle",
             "--format=iife",
             "--platform=neutral",

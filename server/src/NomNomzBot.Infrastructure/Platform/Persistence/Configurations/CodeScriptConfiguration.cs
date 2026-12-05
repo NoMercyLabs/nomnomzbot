@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NomNomzBot.Domain.CustomCode.Entities;
+using NomNomzBot.Domain.CustomCode.Enums;
 
 namespace NomNomzBot.Infrastructure.Platform.Persistence.Configurations;
 
@@ -24,6 +25,11 @@ public class CodeScriptConfiguration : IEntityTypeConfiguration<CodeScript>
         builder.Property(e => e.Name).IsRequired().HasMaxLength(100);
         builder.Property(e => e.Description).HasMaxLength(500);
         builder.Property(e => e.Language).IsRequired().HasMaxLength(20);
+        builder
+            .Property(e => e.Kind)
+            .IsRequired()
+            .HasMaxLength(20)
+            .HasDefaultValue(CodeScriptKinds.Script);
         builder.Property(e => e.PlatformSourceHash).HasMaxLength(64);
 
         builder.HasIndex(e => e.BroadcasterId);

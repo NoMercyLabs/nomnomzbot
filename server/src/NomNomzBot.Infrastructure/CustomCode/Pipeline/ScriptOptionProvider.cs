@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Pipeline;
 using NomNomzBot.Domain.CustomCode.Entities;
+using NomNomzBot.Domain.CustomCode.Enums;
 using NomNomzBot.Domain.Platform;
 
 namespace NomNomzBot.Infrastructure.CustomCode.Pipeline;
@@ -41,7 +42,10 @@ internal sealed class ScriptOptionProvider : IPipelineOptionProvider
         CancellationToken ct = default
     )
     {
-        IQueryable<CodeScript> query = _db.CodeScripts.Where(s => s.BroadcasterId == broadcasterId);
+        // A library never runs, so no pipeline step can point at one.
+        IQueryable<CodeScript> query = _db.CodeScripts.Where(s =>
+            s.BroadcasterId == broadcasterId && s.Kind != CodeScriptKinds.Library
+        );
         if (request.IsValueLookup)
         {
             Guid valueId = OwnedIdCodec.TryDecode(request.Value, out Guid decoded)

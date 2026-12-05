@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Domain.CustomCode.Enums;
 using NomNomzBot.Domain.Platform;
 
 namespace NomNomzBot.Domain.CustomCode.Entities;
@@ -25,6 +26,12 @@ public class CodeScript : SoftDeletableEntity, ITenantScoped
     public string Name { get; set; } = null!;
     public string? Description { get; set; }
     public string Language { get; set; } = "typescript";
+
+    /// <summary>
+    /// <see cref="CodeScriptKinds.Script"/> (runs from a trigger) or <see cref="CodeScriptKinds.Library"/> (never
+    /// runs; other scripts of the channel import its published code as <c>@lib/&lt;name&gt;</c>).
+    /// </summary>
+    public string Kind { get; set; } = CodeScriptKinds.Script;
 
     /// <summary>The active version (hot-swap pointer); null until a valid version is published.</summary>
     public Guid? CurrentVersionId { get; set; }

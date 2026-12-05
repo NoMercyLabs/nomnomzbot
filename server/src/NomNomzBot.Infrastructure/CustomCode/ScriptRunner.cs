@@ -55,6 +55,10 @@ public sealed class ScriptRunner(
         if (script is null)
             return Result.Failure<ScriptRunResult>("Script not found.", "NOT_FOUND");
 
+        // A library has no trigger and never runs; other scripts import its code.
+        if (CodeScriptKinds.IsLibrary(script.Kind))
+            return Result.Failure<ScriptRunResult>("A library never runs.", "SCRIPT_IS_LIBRARY");
+
         if (!script.IsEnabled)
             return Faulted(
                 "Script is disabled.",

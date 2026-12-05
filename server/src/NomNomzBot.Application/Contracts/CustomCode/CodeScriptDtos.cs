@@ -33,7 +33,8 @@ public sealed record CodeScriptSummaryDto(
     string? LastRuntimeError,
     DateTime? LastRanAt,
     DateTime CreatedAt,
-    DateTime UpdatedAt
+    DateTime UpdatedAt,
+    string Kind
 );
 
 public sealed record CodeScriptDetailDto(
@@ -47,7 +48,8 @@ public sealed record CodeScriptDetailDto(
     DateTime CreatedAt,
     DateTime UpdatedAt,
     IReadOnlyList<WidgetSettingsField> SettingsFields,
-    IReadOnlyDictionary<string, object?> SettingsValues
+    IReadOnlyDictionary<string, object?> SettingsValues,
+    string Kind
 );
 
 /// <summary>The values PUT of a script's generated settings form: <c>key → value</c>, checked against the published schema.</summary>

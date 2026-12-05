@@ -2895,6 +2895,13 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("script");
+
                     b.Property<string>("Language")
                         .IsRequired()
                         .HasMaxLength(20)

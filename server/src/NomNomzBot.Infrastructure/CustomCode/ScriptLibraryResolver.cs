@@ -1,0 +1,233 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.DevPlatform.Projects;
+using NomNomzBot.Domain.CustomCode.Entities;
+using NomNomzBot.Domain.CustomCode.Enums;
+using NomNomzBot.Domain.CustomCode.ValueObjects;
+
+namespace NomNomzBot.Infrastructure.CustomCode;
+
+/// <summary>What <see cref="ScriptLibraryResolver"/> hands the bundler: the files to build and the errors to show.</summary>
+public sealed record ScriptLibraryResolution(
+    IReadOnlyDictionary<string, string> Files,
+    IReadOnlyList<ScriptValidationError> Errors
+);
+
+/// <summary>
+/// Resolves <c>import ... from '@lib/&lt;name&gt;'</c> for one script build. A library is a script of the same
+/// channel with kind <see cref="CodeScriptKinds.Library"/>. Its published version's files are copied into the build
+/// under <c>@lib/&lt;slug&gt;/</c>, and a shim file <c>@lib/&lt;slug&gt;/__entry.ts</c> re-exports the library's
+/// entry file. The bundler maps the import name to that shim. Another channel's library is never visible.
+/// </summary>
+public static partial class ScriptLibraryResolver
+{
+    public const string LibraryPrefix = "@lib/";
+    public const string EntryShimFile = "__entry.ts";
+
+    // `from '@lib/x'`, `import '@lib/x'` and `import('@lib/x')`; the name is whatever follows the prefix.
+    [GeneratedRegex(@"(?:\bfrom\s*|\bimport\s*\(?\s*)['""]@lib/(?<name>[^'""]*)['""]")]
+    private static partial Regex LibraryImport();
+
+    [GeneratedRegex("[^a-z0-9]+")]
+    private static partial Regex NonSlugRun();
+
+    [GeneratedRegex("^[a-z0-9]+(?:-[a-z0-9]+)*$")]
+    private static partial Regex ValidSlug();
+
+    [GeneratedRegex(@"\bexport\s+default\b")]
+    private static partial Regex DefaultExport();
+
+    /// <summary>
+    /// The import name of a script: lower case, every run of characters outside a-z and 0-9 becomes one dash,
+    /// and no dash starts or ends the name. "My Greetings!" becomes "my-greetings".
+    /// </summary>
+    public static string Slug(string name) =>
+        NonSlugRun().Replace(name.ToLowerInvariant(), "-").Trim('-');
+
+    /// <param name="ownLibraryName">The name of the library being built, so importing itself is a cycle; null for a
+    /// script, which may share a slug with a library it imports.</param>
+    public static async Task<ScriptLibraryResolution> ResolveAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        string? ownLibraryName,
+        IReadOnlyDictionary<string, string> files,
+        CancellationToken ct
+    )
+    {
+        Dictionary<string, string> merged = new(files);
+        List<ScriptValidationError> errors = [];
+        if (!files.Values.Any(source => source.Contains(LibraryPrefix, StringComparison.Ordinal)))
+            return new(merged, errors);
+
+        Dictionary<string, CodeScript> libraries = await LoadLibrariesAsync(db, broadcasterId, ct);
+        List<string> chain = ownLibraryName is null ? [] : [Slug(ownLibraryName)];
+        await VisitAsync(db, libraries, files, chain, merged, errors, ct);
+        return new(merged, errors);
+    }
+
+    private static async Task<Dictionary<string, CodeScript>> LoadLibrariesAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        List<CodeScript> rows = await db
+            .CodeScripts.Where(s =>
+                s.BroadcasterId == broadcasterId
+                && s.Kind == CodeScriptKinds.Library
+                && s.DeletedAt == null
+            )
+            .OrderBy(s => s.CreatedAt)
+            .ToListAsync(ct);
+        Dictionary<string, CodeScript> bySlug = [];
+        foreach (CodeScript row in rows)
+            bySlug.TryAdd(Slug(row.Name), row);
+        return bySlug;
+    }
+
+    // Walks the @lib imports of one file set. `chain` holds the libraries being resolved above this set, so an
+    // import of one of them is a cycle.
+    private static async Task VisitAsync(
+        IApplicationDbContext db,
+        Dictionary<string, CodeScript> libraries,
+        IReadOnlyDictionary<string, string> fileSet,
+        List<string> chain,
+        Dictionary<string, string> merged,
+        List<ScriptValidationError> errors,
+        CancellationToken ct
+    )
+    {
+        foreach ((string path, string source) in fileSet)
+        foreach (Match import in LibraryImport().Matches(source))
+        {
+            string name = import.Groups["name"].Value;
+            (int line, int column) = Position(
+                source,
+                import.Groups["name"].Index - LibraryPrefix.Length
+            );
+            if (!ValidSlug().IsMatch(name))
+            {
+                errors.Add(
+                    Error(
+                        path,
+                        line,
+                        column,
+                        $"'@lib/{name}' is not a library name. Use the library's name in lower case with dashes, for example '@lib/my-greetings'."
+                    )
+                );
+                continue;
+            }
+            if (chain.Contains(name))
+            {
+                errors.Add(
+                    Error(
+                        path,
+                        line,
+                        column,
+                        $"Import cycle: '@lib/{name}' is already being built ({string.Join(" -> ", chain.Append(name))})."
+                    )
+                );
+                continue;
+            }
+            if (merged.ContainsKey(LibraryPrefix + name + "/" + EntryShimFile))
+                continue;
+            if (!libraries.TryGetValue(name, out CodeScript? library))
+            {
+                errors.Add(
+                    Error(path, line, column, $"Unknown library '@lib/{name}' in this channel.")
+                );
+                continue;
+            }
+            Dictionary<string, string>? libraryFiles = await AddLibraryAsync(
+                db,
+                library,
+                name,
+                merged,
+                ct
+            );
+            if (libraryFiles is null)
+            {
+                errors.Add(
+                    Error(
+                        path,
+                        line,
+                        column,
+                        $"Library '@lib/{name}' has no published version yet."
+                    )
+                );
+                continue;
+            }
+            await VisitAsync(db, libraries, libraryFiles, [.. chain, name], merged, errors, ct);
+        }
+    }
+
+    // Copies the library's published files into the build and writes the shim; null when nothing is published.
+    private static async Task<Dictionary<string, string>?> AddLibraryAsync(
+        IApplicationDbContext db,
+        CodeScript library,
+        string slug,
+        Dictionary<string, string> merged,
+        CancellationToken ct
+    )
+    {
+        if (library.CurrentVersionId is not { } versionId)
+            return null;
+        CodeScriptVersion? version = await db.CodeScriptVersions.FirstOrDefaultAsync(
+            v => v.Id == versionId && v.BroadcasterId == library.BroadcasterId,
+            ct
+        );
+        Dictionary<string, string>? files = ProjectJson.DeserializeFiles(version?.FilesJson);
+        ProjectManifest? manifest = ProjectJson.DeserializeManifest(version?.ManifestJson);
+        if (
+            files is null
+            || manifest is null
+            || !files.TryGetValue(manifest.Entry, out string? entry)
+        )
+            return null;
+
+        string root = LibraryPrefix + slug + "/";
+        foreach ((string path, string source) in files)
+            merged[root + path.Replace('\\', '/').TrimStart('/')] = source;
+
+        string module = "./" + StripExtension(manifest.Entry.Replace('\\', '/').TrimStart('/'));
+        string shim = $"export * from '{module}';\n";
+        if (DefaultExport().IsMatch(entry))
+            shim += $"export {{ default }} from '{module}';\n";
+        merged[root + EntryShimFile] = shim;
+        return files.ToDictionary(
+            f => root + f.Key.Replace('\\', '/').TrimStart('/'),
+            f => f.Value
+        );
+    }
+
+    private static string StripExtension(string path) => path[..^Path.GetExtension(path).Length];
+
+    private static (int Line, int Column) Position(string source, int index)
+    {
+        int line = 1;
+        int lineStart = 0;
+        for (int i = 0; i < index; i++)
+        {
+            if (source[i] != '\n')
+                continue;
+            line++;
+            lineStart = i + 1;
+        }
+        return (line, index - lineStart + 1);
+    }
+
+    private static ScriptValidationError Error(string file, int line, int column, string message) =>
+        new("build", $"{file}:{line}:{column}: {message}", line, column, file);
+}

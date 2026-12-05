@@ -118121,7 +118121,8 @@
           "createdAt",
           "updatedAt",
           "settingsFields",
-          "settingsValues"
+          "settingsValues",
+          "kind"
         ],
         "type": "object",
         "properties": {
@@ -118180,6 +118181,9 @@
           "settingsValues": {
             "type": "object",
             "additionalProperties": { }
+          },
+          "kind": {
+            "type": "string"
           }
         }
       },
@@ -118190,7 +118194,8 @@
           "isEnabled",
           "currentValidationStatus",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "kind"
         ],
         "type": "object",
         "properties": {
@@ -118243,6 +118248,9 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "kind": {
+            "type": "string"
           }
         }
       },

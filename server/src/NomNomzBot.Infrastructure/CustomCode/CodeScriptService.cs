@@ -21,6 +21,7 @@ using NomNomzBot.Application.DevPlatform.Projects;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.CustomCode.Entities;
+using NomNomzBot.Domain.CustomCode.Enums;
 using NomNomzBot.Domain.CustomCode.Events;
 using NomNomzBot.Domain.CustomCode.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -92,7 +93,8 @@ public sealed class CodeScriptService(
                     s.LastRuntimeError,
                     s.LastRanAt,
                     s.CreatedAt,
-                    s.UpdatedAt
+                    s.UpdatedAt,
+                    s.Kind
                 );
             }),
         ];
@@ -194,6 +196,7 @@ public sealed class CodeScriptService(
             Name = name,
             Description = description,
             Language = "typescript",
+            Kind = CodeScriptKinds.FromManifestKind(manifest.Kind),
             IsEnabled = false,
             CreatedAt = now,
             UpdatedAt = now,
@@ -443,6 +446,9 @@ public sealed class CodeScriptService(
 
         // A clean compile: append the version, store the whole project, and hot-swap it live (publish).
         db.CodeScriptVersions.Add(version);
+        script.Kind = CodeScriptKinds.FromManifestKind(project.Manifest.Kind);
+        if (CodeScriptKinds.IsLibrary(script.Kind))
+            script.IsEnabled = false;
         version.PublishedAt = now;
         script.CurrentVersionId = version.Id;
         script.UpdatedAt = now;
@@ -536,6 +542,11 @@ public sealed class CodeScriptService(
         CodeScript? script = await LoadAsync(codeScriptId, cancellationToken);
         if (script is null)
             return Result.Failure("Script not found.", "NOT_FOUND");
+        if (isEnabled && CodeScriptKinds.IsLibrary(script.Kind))
+            return Result.Failure(
+                "A library never runs, so it cannot be switched on.",
+                "SCRIPT_IS_LIBRARY"
+            );
         // Turning a script off is always allowed, so a channel that dropped to a plan without scripts can stop them.
         if (
             isEnabled
@@ -630,7 +641,24 @@ public sealed class CodeScriptService(
             ManifestJson = ProjectJson.SerializeManifest(manifest),
         };
 
-        Result<string> bundled = await bundler.BundleAsync(files, manifest.Entry, ct);
+        // `@lib/<name>` imports: the channel's libraries join the build; a bad import rejects the version, with its line.
+        ScriptLibraryResolution libraries = await ScriptLibraryResolver.ResolveAsync(
+            db,
+            script.BroadcasterId,
+            CodeScriptKinds.IsLibrary(CodeScriptKinds.FromManifestKind(manifest.Kind))
+                ? script.Name
+                : null,
+            files,
+            ct
+        );
+        if (libraries.Errors.Count > 0)
+        {
+            version.ValidationStatus = "rejected";
+            version.ValidationErrorsJson = JsonConvert.SerializeObject(libraries.Errors);
+            return version;
+        }
+
+        Result<string> bundled = await bundler.BundleAsync(libraries.Files, manifest.Entry, ct);
         if (bundled.IsFailure)
         {
             version.ValidationStatus = "rejected";
@@ -770,7 +798,8 @@ public sealed class CodeScriptService(
             script.CreatedAt,
             script.UpdatedAt,
             CodeScriptSettings.ReadSchema(current?.SettingsSchemaJson),
-            CodeScriptSettings.ReadValues(script.SettingsJson)
+            CodeScriptSettings.ReadValues(script.SettingsJson),
+            script.Kind
         );
     }
 
