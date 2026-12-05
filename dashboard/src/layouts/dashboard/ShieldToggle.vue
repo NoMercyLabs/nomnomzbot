@@ -53,7 +53,7 @@ function confirm(): void {
   <!-- The state comes from Twitch, so the button shows only once the real state is known. -->
   <Toggle
     v-if="shield.data.value !== undefined && can('moderation:shieldmode:write')"
-    variant="outline"
+    variant="danger"
     data-slot="shield-toggle"
     :model-value="shield.data.value"
     :disabled="setShield.isPending.value"
