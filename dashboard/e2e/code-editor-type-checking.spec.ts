@@ -421,7 +421,8 @@ const props = defineProps<{ label: string }>();
 
     // Volar checks the file open in the editor, so each file is opened before it is read.
     for (const path of ['index.vue', 'components/GlitchLayer.vue', 'components/StatusLine.vue']) {
-      await page.locator('[data-editor-file]', { hasText: path }).click();
+      // The file tree shows a nested file by its own name under its folder; its full path is the row's title.
+      await page.locator(`[data-editor-file][title="${path}"]`).click();
       await settle(page, path);
       expect(await markers(page)).toEqual([]);
     }
