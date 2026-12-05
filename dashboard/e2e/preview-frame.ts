@@ -20,8 +20,8 @@ const EDITOR_ASSETS = fileURLToPath(new URL('../../server/src/NomNomzBot.Api/Ass
 // policy would block fails here too.
 const EDITOR_POLICY = [
   'default-src \'self\'',
-  'script-src \'self\' \'unsafe-inline\' \'unsafe-eval\' \'wasm-unsafe-eval\' https://esm.sh https://cdn.jsdelivr.net',
-  'style-src \'self\' \'unsafe-inline\' https://cdn.jsdelivr.net',
+  'script-src \'self\' \'unsafe-inline\' \'unsafe-eval\' \'wasm-unsafe-eval\'',
+  'style-src \'self\' \'unsafe-inline\'',
   'img-src \'self\' https: data: blob:',
   'media-src \'self\' https: blob: data:',
   'font-src \'self\' https: data:',
@@ -33,8 +33,8 @@ const EDITOR_POLICY = [
 // SecurityHeadersMiddleware.DashboardContentSecurityPolicy: every dashboard page carries it on the deployed bot.
 const DASHBOARD_POLICY = [
   'default-src \'self\'',
-  'script-src \'self\' \'unsafe-eval\' \'wasm-unsafe-eval\' https://esm.sh https://cdn.jsdelivr.net',
-  'style-src \'self\' \'unsafe-inline\' https://cdn.jsdelivr.net',
+  'script-src \'self\' \'unsafe-eval\' \'wasm-unsafe-eval\'',
+  'style-src \'self\' \'unsafe-inline\'',
   'img-src \'self\' https: data: blob:',
   'media-src \'self\' https: blob: data:',
   'font-src \'self\' https: data:',
