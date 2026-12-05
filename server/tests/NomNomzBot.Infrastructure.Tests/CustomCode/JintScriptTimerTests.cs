@@ -60,9 +60,11 @@ public sealed class JintScriptTimerTests
     [Fact]
     public async Task Timeouts_fire_in_the_order_of_their_delay_and_pass_their_extra_arguments()
     {
+        // Each timer is due on the real clock from the moment it is set, like a browser. A loaded CI runner took
+        // more than 25 ms between two calls (run 47522501563), so the delays differ by far more than that.
         ScriptExecutionOutcomeResult r = await RunAsync(
             "let o = ''; const add = (s) => { o += s; bot.setVar('o', o); };"
-                + "setTimeout(add, 30, 'c'); setTimeout(add, 5, 'b'); add('a');"
+                + "setTimeout(add, 400, 'c'); setTimeout(add, 5, 'b'); add('a');"
         );
 
         r.VariablesOut["o"].Should().Be("abc");
