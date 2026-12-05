@@ -3091,6 +3091,8 @@ interface NnzTtsUtteranceDispatched {
   channelEventId?: string | null;
   /** The id of the spoken-history row (TtsUsageRecord) written for this utterance; null when none was written. */
   usageRecordId?: number | null;
+  /** The platform id of the chat message the line reads, so deleting that message stops it; null when no message triggered it. */
+  sourceMessageId?: string | null;
 }
 
 /** A TTS utterance was held for moderator approval instead of being spoken immediately (tts.md P.1a) — the channel runs with ModApprovalRequired. Carries the queue entry id and the raw text for the activity feed / a live moderator-queue push. */
