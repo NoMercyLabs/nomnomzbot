@@ -21,6 +21,26 @@ Slice IDs are stable; the order is the queue.
 
 ---
 
+## OWNER REQUEST 2026-12-05 — a full pass on call-to-action buttons
+
+Stoney, verbatim: "I think we should have another full pass on CTA buttons to ensure they are intuïtieve and
+visibly standing out of the page. But finish the current tasks first"
+
+Context the same evening: the Shield mode toggle read as a plain button although it locks down the whole chat
+(fixed in ed50d2e06 with a `danger` toggle variant).
+
+### S-CTA-PASS: every page's main action is clear and stands out
+
+- Count the population first: every page and dialog of the dashboard, by script, with its buttons and their
+  variants (N of M).
+- Per group, the Sleak rules: one primary action that wins the eye; siblings outline or ghost; a destructive or
+  channel-wide action wears the danger treatment; the label says verb + object.
+- Done when the script reports every page with exactly one primary per group, every destructive action in the
+  danger look, and a screenshot of each changed page has been judged.
+- Starts after the open editor work (Vim mode, syntax themes, Keep my version, the deploy) lands.
+
+---
+
 ## FINDING 2026-12-04 — light theme: every outline button is filled near-black
 
 ### S-LIGHT-KIT-BUTTONS: the kit button tokens get light-theme values
