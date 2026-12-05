@@ -12,8 +12,11 @@
 // The saved versions, newest first (server editor.js renderHistoryPage): load more, make an older one live,
 // delete one. The live version has no actions; the bot refuses both for it too. Every answer replaces the list.
 import { ref, shallowRef } from 'vue';
+import PublishIcon from '~icons/nnz/rotate-left';
+import DeleteIcon from '~icons/nnz/trash';
 
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import IconAction from '@/components/layout/IconAction.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import type { EditorHistoryRunner, EditorOutcome, VersionsPage } from '@/composables/useEditorBridge';
@@ -71,7 +74,7 @@ defineExpose({ refresh: () => run(props.runner.refresh) });
       <li
         v-for="version in page.versions"
         :key="version.id"
-        class="flex items-center gap-1 rounded-md px-2 py-1 text-sm"
+        class="group flex items-center gap-1 rounded-md px-2 py-1 text-sm hover:bg-accent/50"
         data-editor-version
         :data-current="version.isCurrent || undefined"
       >
@@ -79,27 +82,29 @@ defineExpose({ refresh: () => run(props.runner.refresh) });
           {{ $t('codeEditor.labels.versionLabel', { version: version.version, status: version.validationStatus }) }}
           <span v-if="version.isCurrent" class="text-muted-foreground">{{ $t('codeEditor.labels.current') }}</span>
         </span>
-        <template v-if="!version.isCurrent">
-          <Button
-            variant="ghost"
-            size="xs"
+        <!-- Icon actions keep the narrow sidebar for the version name; they show on hover and on keyboard focus. -->
+        <div
+          v-if="!version.isCurrent"
+          class="flex shrink-0 gap-0.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+        >
+          <IconAction
+            :label="$t('codeEditor.labels.publish')"
             :disabled="busy"
             data-version-publish
             @click="run(() => props.runner.rollback(version.id))"
           >
-            {{ $t('codeEditor.labels.publish') }}
-          </Button>
-          <Button
+            <PublishIcon class="size-5" aria-hidden="true" />
+          </IconAction>
+          <IconAction
             v-if="props.runner.remove"
-            variant="ghost"
-            size="xs"
+            :label="$t('codeEditor.labels.delete')"
             :disabled="busy"
             data-version-delete
             @click="deleting = version.id"
           >
-            {{ $t('codeEditor.labels.delete') }}
-          </Button>
-        </template>
+            <DeleteIcon class="size-5" aria-hidden="true" />
+          </IconAction>
+        </div>
       </li>
     </ul>
     <InlineNotice v-if="failure" tone="error" compact data-history-error>{{ failure }}</InlineNotice>

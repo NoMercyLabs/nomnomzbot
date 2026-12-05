@@ -228,13 +228,17 @@ defineExpose({ snapshot: models.snapshot, reveal: revealAt });
           @select="active = $event"
           @delete="deleteFile"
         />
+        <!-- Files, SDK reference and history share the height evenly and each scrolls on its own: a long
+             history must never squeeze the file list to one row (seen live 2026-12-05). -->
         <EditorSdkReference
           v-if="!sdkTypesUnavailable"
-          class="max-h-[45%] border-t pt-2"
+          class="min-h-0 flex-1 border-t pt-2"
           :sdk-types="sdkTypes"
           @insert="insertText"
         />
-        <slot name="sidebar" />
+        <div v-if="$slots.sidebar" class="min-h-0 flex-1 overflow-y-auto border-t pt-2" data-editor-sidebar-extra>
+          <slot name="sidebar" />
+        </div>
       </div>
       <SplitHandle :splitter="sidebar" :label="$t('codeEditor.labels.resizeSidebar')" />
       <main class="flex min-w-0 flex-1 flex-col gap-2">

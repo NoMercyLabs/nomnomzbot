@@ -50,6 +50,8 @@ type WindowPayload = {
   files: EditorFiles;
   entry: string;
   language?: string;
+  // The SDK declarations the reference panel lists; none when left out.
+  sdkTypes?: string;
   withTestRun?: boolean;
   testTriggers?: TestTrigger[];
   widget?: EditorWidget;
@@ -58,7 +60,8 @@ type WindowPayload = {
   eventSubscriptions?: string[];
   previewHost?: HostBehavior;
   // The fake saved versions below; `canDelete: false` is a widget, whose versions the bot cannot delete.
-  history?: { canDelete: boolean };
+  // `versions` sets how many are saved (3 when left out).
+  history?: { canDelete: boolean; versions?: number };
 };
 
 declare global {
@@ -153,7 +156,7 @@ function previewHost(behavior: HostBehavior) {
 
 window.historyCalls = [];
 
-// Three saved versions, v3 live, two to a page; every save adds the next one on top.
+// Three saved versions (or as many as asked), the newest live, two to a page; every save adds the next one on top.
 let saved: VersionSummary[] = [];
 let shownCount = 2;
 
@@ -163,12 +166,13 @@ function versionsPage(): EditorOutcome<VersionsPage> {
   return { ok: true, value };
 }
 
-function fakeHistory(canDelete: boolean): EditorHistoryRunner {
-  saved = [3, 2, 1].map((version) => ({
+function fakeHistory(canDelete: boolean, count = 3): EditorHistoryRunner {
+  saved = Array.from({ length: count }, (_, index) =>
+    count - index).map((version) => ({
     id: `v${version}`,
     version,
     validationStatus: 'Valid',
-    isCurrent: version === 3,
+    isCurrent: version === count,
   }));
 
   shownCount = 2;
@@ -244,7 +248,7 @@ const Host = defineComponent(() => {
     const wanted = payload.value?.history;
 
     history.value = wanted
-      ? fakeHistory(wanted.canDelete)
+      ? fakeHistory(wanted.canDelete, wanted.versions)
       : undefined;
 
     open.value = true;
@@ -264,6 +268,7 @@ const Host = defineComponent(() => {
           files: payload.value.files,
           entry: payload.value.entry,
           language: payload.value.language,
+          sdkTypes: payload.value.sdkTypes,
           testTriggers: payload.value.testTriggers,
           testRun: payload.value.withTestRun
             ? testRun

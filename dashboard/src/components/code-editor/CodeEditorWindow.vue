@@ -263,7 +263,7 @@ defineExpose({ log: output.add, fire });
       <template v-if="props.history && props.initialHistory" #sidebar>
         <EditorHistory
           ref="historyPanel"
-          class="max-h-[50%] border-t pt-2"
+          class="h-full"
           :initial="props.initialHistory"
           :runner="props.history"
         />

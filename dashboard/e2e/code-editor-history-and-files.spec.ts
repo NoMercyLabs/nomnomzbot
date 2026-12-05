@@ -11,16 +11,22 @@
 
 // The editor window's saved versions and its file actions, as a page uses them: the fixture hands the window a
 // fake history runner (e2e/fixtures/code-editor-window.ts), and Save shows what files the window would send.
+import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const PAGE_URL = '/e2e/fixtures/code-editor-window.html';
+const SCRIPT_SDK = readFileSync(new URL('./fixtures/sdk/script-command.d.ts.txt', import.meta.url), 'utf8');
 const SOURCE = 'const a = 1;\n';
 const LIB = 'export const lib = 1;\n';
 
 test.use({ headless: true });
 test.describe.configure({ timeout: 60_000 });
 
-async function openWindow(page: Page, history?: { canDelete: boolean }): Promise<void> {
+async function openWindow(
+  page: Page,
+  history?: { canDelete: boolean; versions?: number },
+  sdkTypes?: string,
+): Promise<void> {
   await page.goto(PAGE_URL);
   await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
 
@@ -28,6 +34,7 @@ async function openWindow(page: Page, history?: { canDelete: boolean }): Promise
     title: 'Chat greeter',
     files: { 'index.js': SOURCE, 'src/lib.js': LIB },
     entry: 'index.js',
+    sdkTypes,
     ...(history
       ? { history }
       : {}),
@@ -72,6 +79,27 @@ test.describe('Code editor window history', () => {
 
     await expect(versionRows(page)).toHaveCount(3);
     await expect(page.locator('[data-history-more]')).toHaveCount(0);
+  });
+
+  // Seen live 2026-12-05: the history and the SDK reference squeezed the file list to one cut-off row.
+  test('on a short window the history never squeezes the file list', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await openWindow(page, { canDelete: true, versions: 14 }, SCRIPT_SDK);
+
+    while (await page.locator('[data-history-more]').count() > 0) {
+      await page.locator('[data-history-more]').click();
+    }
+
+    await expect(versionRows(page)).toHaveCount(14);
+
+    const clipped = await page.locator('[data-editor-file]').evaluateAll((rows) => rows.filter((row) => {
+      const list = row.closest('nav');
+      const box = row.getBoundingClientRect();
+
+      return !list || box.height === 0 || box.bottom > list.getBoundingClientRect().bottom + 1;
+    }).length);
+
+    expect(clipped).toBe(0);
   });
 
   test('publishing an older version makes it the live one', async ({ page }) => {
