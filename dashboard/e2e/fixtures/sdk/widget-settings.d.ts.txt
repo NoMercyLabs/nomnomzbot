@@ -3622,31 +3622,116 @@ interface NnzSettingOption {
   label?: string;
 }
 
-/** One field of the settings form. Every field needs a key, a type and a default. */
-interface NnzSettingField {
+/** The keys every settings field shares. */
+interface NnzSettingFieldBase {
   /** The name the script reads: settings.<key>. */
   key: string;
-  /** The kind of value, which decides the control the form shows. */
-  type: 'bool' | 'number' | 'text' | 'color' | 'select' | 'multiselect' | 'json' | 'list' | 'group';
-  /** The value used until the streamer saves another. */
-  default: unknown;
   /** The name the form shows. */
   label?: string;
   /** A short hint under the control. */
   help?: string;
   /** The section of the form this field sits in. */
   group?: string;
-  /** Required for select and multiselect. */
-  options?: readonly NnzSettingOption[];
+}
+
+/** A resource picker kind: the lookup list a text field shows. */
+type NnzSettingPicker = 'discord_channel' | 'discord_role' | 'twitch_user' | 'reward' | 'widget' | 'voice' | 'sound_clip' | 'pick_list' | 'asset' | 'script' | 'music_playlist' | 'twitch_reward' | 'obs_audio_input' | 'obs_scene' | 'obs_scene_item' | 'obs_filter' | 'obs_transition' | 'obs_input' | 'obs_hotkey' | 'vts_model' | 'vts_hotkey' | 'vts_expression' | 'game_type' | 'live_game_type' | 'pronoun' | 'music_device' | 'music_track' | 'pipeline' | 'pipeline_name' | 'command_name' | 'action_type' | 'savings_jar' | 'giveaway' | 'quote' | 'webhook_endpoint' | 'counter_key' | 'viewer_data_key' | 'permit_token' | 'event_name' | 'widget_event_type' | 'webhook_event_type' | 'vts_request_type' | 'vts_art_mesh_tag' | 'tts_speaker' | 'discord_user' | 'stream_category' | 'stream_language';
+
+/** A true/false switch. */
+interface NnzBoolSettingField extends NnzSettingFieldBase {
+  /** The kind of value, which decides the control the form shows. */
+  type: 'bool';
+  /** The value used until the streamer saves another. */
+  default: boolean;
+}
+
+/** A number control. */
+interface NnzNumberSettingField extends NnzSettingFieldBase {
+  /** The kind of value, which decides the control the form shows. */
+  type: 'number';
+  /** The value used until the streamer saves another. */
+  default: number;
   /** The lowest number allowed. */
   min?: number;
   /** The highest number allowed. */
   max?: number;
   /** The step of the number control. */
   step?: number;
-  /** A resource picker kind; allowed on text fields only. */
-  picker?: string;
 }
+
+/** A text box, or a resource lookup when a picker is set. */
+interface NnzTextSettingField extends NnzSettingFieldBase {
+  /** The kind of value, which decides the control the form shows. */
+  type: 'text';
+  /** The value used until the streamer saves another. */
+  default: string;
+  /** A resource picker kind; allowed on text fields only. */
+  picker?: NnzSettingPicker;
+}
+
+/** A color control. */
+interface NnzColorSettingField extends NnzSettingFieldBase {
+  /** The kind of value, which decides the control the form shows. */
+  type: 'color';
+  /** The value used until the streamer saves another. */
+  default: string;
+}
+
+/** A JSON text control. */
+interface NnzJsonSettingField extends NnzSettingFieldBase {
+  /** The kind of value, which decides the control the form shows. */
+  type: 'json';
+  /** The value used until the streamer saves another. */
+  default: string;
+}
+
+/** A single choice; the default is the value of one option. */
+interface NnzSelectSettingField extends NnzSettingFieldBase {
+  /** The kind of value, which decides the control the form shows. */
+  type: 'select';
+  /** The value used until the streamer saves another. */
+  default: string;
+  /** The choices. At least one is required. */
+  options: readonly NnzSettingOption[];
+}
+
+/** A multiple choice; the default lists option values. */
+interface NnzMultiselectSettingField extends NnzSettingFieldBase {
+  /** The kind of value, which decides the control the form shows. */
+  type: 'multiselect';
+  /** The value used until the streamer saves another. */
+  default: readonly string[];
+  /** The choices. At least one is required. */
+  options: readonly NnzSettingOption[];
+}
+
+/** A list of text items. */
+interface NnzListSettingField extends NnzSettingFieldBase {
+  /** The kind of value, which decides the control the form shows. */
+  type: 'list';
+  /** The value used until the streamer saves another. */
+  default: readonly string[];
+}
+
+/** A nested object of plain JSON values. */
+interface NnzGroupSettingField extends NnzSettingFieldBase {
+  /** The kind of value, which decides the control the form shows. */
+  type: 'group';
+  /** The value used until the streamer saves another. */
+  default: Record<string, unknown>;
+}
+
+/** One field of the settings form. Every field needs a key, a type and a default of that type. */
+type NnzSettingField =
+  | NnzBoolSettingField
+  | NnzNumberSettingField
+  | NnzTextSettingField
+  | NnzColorSettingField
+  | NnzJsonSettingField
+  | NnzSelectSettingField
+  | NnzMultiselectSettingField
+  | NnzListSettingField
+  | NnzGroupSettingField;
 
 /** What nnz.defineSettings takes: the settings form of this widget or script. */
 interface NnzSettingsDeclaration {

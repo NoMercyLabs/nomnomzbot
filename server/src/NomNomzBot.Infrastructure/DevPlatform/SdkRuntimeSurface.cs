@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Text;
+using NomNomzBot.Application.Abstractions.Pipeline;
 
 namespace NomNomzBot.Infrastructure.DevPlatform;
 
@@ -539,36 +540,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("  label?: string;");
         sb.AppendLine("}");
         sb.AppendLine();
-        sb.AppendLine(
-            "/** One field of the settings form. Every field needs a key, a type and a default. */"
-        );
-        sb.AppendLine("interface NnzSettingField {");
-        sb.AppendLine("  /** The name the script reads: settings.<key>. */");
-        sb.AppendLine("  key: string;");
-        sb.AppendLine("  /** The kind of value, which decides the control the form shows. */");
-        sb.AppendLine(
-            "  type: 'bool' | 'number' | 'text' | 'color' | 'select' | 'multiselect' | 'json' | 'list' | 'group';"
-        );
-        sb.AppendLine("  /** The value used until the streamer saves another. */");
-        sb.AppendLine("  default: unknown;");
-        sb.AppendLine("  /** The name the form shows. */");
-        sb.AppendLine("  label?: string;");
-        sb.AppendLine("  /** A short hint under the control. */");
-        sb.AppendLine("  help?: string;");
-        sb.AppendLine("  /** The section of the form this field sits in. */");
-        sb.AppendLine("  group?: string;");
-        sb.AppendLine("  /** Required for select and multiselect. */");
-        sb.AppendLine("  options?: readonly NnzSettingOption[];");
-        sb.AppendLine("  /** The lowest number allowed. */");
-        sb.AppendLine("  min?: number;");
-        sb.AppendLine("  /** The highest number allowed. */");
-        sb.AppendLine("  max?: number;");
-        sb.AppendLine("  /** The step of the number control. */");
-        sb.AppendLine("  step?: number;");
-        sb.AppendLine("  /** A resource picker kind; allowed on text fields only. */");
-        sb.AppendLine("  picker?: string;");
-        sb.AppendLine("}");
-        sb.AppendLine();
+        AppendSettingFieldTypes(sb);
         sb.AppendLine(
             "/** What nnz.defineSettings takes: the settings form of this widget or script. */"
         );
@@ -595,6 +567,127 @@ internal static class SdkRuntimeSurface
         sb.AppendLine(
             "type NnzDeclaredSettings<D extends NnzSettingsDeclaration> = { [F in D['fields'][number] as F['key']]: NnzSettingValue<F> };"
         );
+        sb.AppendLine();
+    }
+
+    // One interface per field type the settings parser accepts (CustomWidgetSettingsDeclaration), so a default of the
+    // wrong type, a min on a text field or an unknown picker name is a compile error in the editor.
+    private static void AppendSettingFieldTypes(StringBuilder sb)
+    {
+        sb.AppendLine("/** The keys every settings field shares. */");
+        sb.AppendLine("interface NnzSettingFieldBase {");
+        sb.AppendLine("  /** The name the script reads: settings.<key>. */");
+        sb.AppendLine("  key: string;");
+        sb.AppendLine("  /** The name the form shows. */");
+        sb.AppendLine("  label?: string;");
+        sb.AppendLine("  /** A short hint under the control. */");
+        sb.AppendLine("  help?: string;");
+        sb.AppendLine("  /** The section of the form this field sits in. */");
+        sb.AppendLine("  group?: string;");
+        sb.AppendLine("}");
+        sb.AppendLine();
+
+        string[] pickers = Enum.GetValues<PipelineActionFieldKind>()
+            .Where(k => k.IsResourcePicker())
+            .Select(k => $"'{k.ToWireName()}'")
+            .ToArray();
+        sb.AppendLine("/** A resource picker kind: the lookup list a text field shows. */");
+        sb.AppendLine($"type NnzSettingPicker = {string.Join(" | ", pickers)};");
+        sb.AppendLine();
+
+        string[] choices =
+        [
+            "  /** The choices. At least one is required. */",
+            "  options: readonly NnzSettingOption[];",
+        ];
+        AppendSettingFieldMember(sb, "Bool", "bool", "A true/false switch.", "boolean");
+        AppendSettingFieldMember(
+            sb,
+            "Number",
+            "number",
+            "A number control.",
+            "number",
+            [
+                "  /** The lowest number allowed. */",
+                "  min?: number;",
+                "  /** The highest number allowed. */",
+                "  max?: number;",
+                "  /** The step of the number control. */",
+                "  step?: number;",
+            ]
+        );
+        AppendSettingFieldMember(
+            sb,
+            "Text",
+            "text",
+            "A text box, or a resource lookup when a picker is set.",
+            "string",
+            [
+                "  /** A resource picker kind; allowed on text fields only. */",
+                "  picker?: NnzSettingPicker;",
+            ]
+        );
+        AppendSettingFieldMember(sb, "Color", "color", "A color control.", "string");
+        AppendSettingFieldMember(sb, "Json", "json", "A JSON text control.", "string");
+        AppendSettingFieldMember(
+            sb,
+            "Select",
+            "select",
+            "A single choice; the default is the value of one option.",
+            "string",
+            choices
+        );
+        AppendSettingFieldMember(
+            sb,
+            "Multiselect",
+            "multiselect",
+            "A multiple choice; the default lists option values.",
+            "readonly string[]",
+            choices
+        );
+        AppendSettingFieldMember(sb, "List", "list", "A list of text items.", "readonly string[]");
+        AppendSettingFieldMember(
+            sb,
+            "Group",
+            "group",
+            "A nested object of plain JSON values.",
+            "Record<string, unknown>"
+        );
+
+        sb.AppendLine(
+            "/** One field of the settings form. Every field needs a key, a type and a default of that type. */"
+        );
+        sb.AppendLine("type NnzSettingField =");
+        sb.AppendLine("  | NnzBoolSettingField");
+        sb.AppendLine("  | NnzNumberSettingField");
+        sb.AppendLine("  | NnzTextSettingField");
+        sb.AppendLine("  | NnzColorSettingField");
+        sb.AppendLine("  | NnzJsonSettingField");
+        sb.AppendLine("  | NnzSelectSettingField");
+        sb.AppendLine("  | NnzMultiselectSettingField");
+        sb.AppendLine("  | NnzListSettingField");
+        sb.AppendLine("  | NnzGroupSettingField;");
+        sb.AppendLine();
+    }
+
+    private static void AppendSettingFieldMember(
+        StringBuilder sb,
+        string name,
+        string type,
+        string summary,
+        string defaultType,
+        string[]? extra = null
+    )
+    {
+        sb.AppendLine($"/** {summary} */");
+        sb.AppendLine($"interface Nnz{name}SettingField extends NnzSettingFieldBase {{");
+        sb.AppendLine("  /** The kind of value, which decides the control the form shows. */");
+        sb.AppendLine($"  type: '{type}';");
+        sb.AppendLine("  /** The value used until the streamer saves another. */");
+        sb.AppendLine($"  default: {defaultType};");
+        foreach (string line in extra ?? [])
+            sb.AppendLine(line);
+        sb.AppendLine("}");
         sb.AppendLine();
     }
 
