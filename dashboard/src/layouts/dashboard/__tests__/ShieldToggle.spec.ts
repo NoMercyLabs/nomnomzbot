@@ -64,7 +64,7 @@ describe('the Shield Mode toggle', () => {
   });
 
   // Shield mode locks down the whole live chat: it must read as a danger control, never as a plain toggle.
-  it('wears the danger colour: red words and edge when off, a red fill when on', () => {
+  it('wears the danger color: red words and edge when off, a red fill when on', () => {
     const classes: string = mount(ShieldToggle, { global: { plugins: [i18n] } })
       .get('[data-slot="shield-toggle"]')
       .classes()
