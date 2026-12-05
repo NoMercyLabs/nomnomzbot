@@ -288,6 +288,103 @@ function bump(): void {
     expect(await markers(page, 'App.vue')).toEqual([]);
   });
 
+  test('typing nnz. inside a vue script setup lists the SDK members', async ({ page }) => {
+    await openWorkspace(page, {
+      language: 'vue',
+      entry: 'App.vue',
+      source: `<script setup lang="ts">
+nnz
+</script>
+
+<template>
+  <p>x</p>
+</template>`,
+      sdkTypes: SCRIPT_SDK,
+    });
+
+    await settle(page, 'App.vue');
+    await page.locator('[data-editor-host] .view-line', { hasText: 'nnz' }).first().click();
+    await page.keyboard.press('End');
+    await page.keyboard.type('.');
+    await page.keyboard.press('Control+Space');
+
+    const rows = page.locator('.suggest-widget .monaco-list-row');
+
+    await expect(rows.first()).toBeVisible({ timeout: LANGUAGE_SERVICE_TIMEOUT });
+
+    const labels = await rows.allInnerTexts();
+
+    expect(labels.some((label) => label.includes('lastError'))).toBe(true);
+    expect(labels.some((label) => label.includes('defineSettings'))).toBe(true);
+  });
+
+  test('a misspelled prop on a sibling component is flagged on its template line', async ({ page }) => {
+    await openWorkspace(page, {
+      language: 'vue',
+      entry: 'index.vue',
+      source: `<script setup lang="ts">
+import Banner from './components/Banner.vue';
+</script>
+
+<template>
+  <Banner :whoo="'x'" />
+</template>`,
+      sdkTypes: '',
+      extraFiles: {
+        'components/Banner.vue': `<script setup lang="ts">
+const props = defineProps<{ who: string }>();
+</script>
+
+<template>
+  <p>{{ props.who }}</p>
+</template>`,
+      },
+    });
+
+    await settle(page, 'index.vue');
+
+    await expect
+      .poll(async () => (await markers(page, 'index.vue')).map((marker) => marker.line), {
+        timeout: LANGUAGE_SERVICE_TIMEOUT,
+      })
+      .toContain(6);
+  });
+
+  test('go to definition on an imported component opens the sibling vue file', async ({ page }) => {
+    await openWorkspace(page, {
+      language: 'vue',
+      entry: 'index.vue',
+      source: `<script setup lang="ts">
+import Banner from './components/Banner.vue';
+</script>
+
+<template>
+  <Banner who="x" />
+</template>`,
+      sdkTypes: '',
+      extraFiles: {
+        'components/Banner.vue': `<script setup lang="ts">
+const props = defineProps<{ who: string }>();
+</script>
+
+<template>
+  <p>{{ props.who }}</p>
+</template>`,
+      },
+    });
+
+    await settle(page, 'index.vue');
+
+    await page.locator('[data-editor-host] .view-line', { hasText: '<Banner' }).first()
+      .getByText('Banner').first().click();
+
+    await page.keyboard.press('F12');
+
+    const banner = page.locator('[data-editor-file]', { hasText: 'Banner.vue' });
+
+    await expect(banner).toHaveAttribute('aria-current', 'page', { timeout: LANGUAGE_SERVICE_TIMEOUT });
+  });
+
   test('a vue widget importing sibling components has no module errors', async ({ page }) => {
     await openWorkspace(page, {
       language: 'vue',

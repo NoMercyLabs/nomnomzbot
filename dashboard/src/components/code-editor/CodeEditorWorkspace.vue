@@ -168,6 +168,26 @@ async function revealAt(path: string, line: number, column = 1): Promise<void> {
   editor.value?.focus();
 }
 
+// Go to definition into another workspace file switches the tab; Monaco's standalone editor cannot open a model alone.
+const openerSubscription = monaco.editor.registerEditorOpener({
+  openCodeEditor: (source, resource, selectionOrPosition) => {
+    const path = models.pathOf(resource);
+
+    if (path === undefined || source !== editor.value)
+      return false;
+
+    const target = monaco.Range.isIRange(selectionOrPosition)
+      ? { line: selectionOrPosition.startLineNumber, column: selectionOrPosition.startColumn }
+      : { line: selectionOrPosition?.lineNumber ?? 1, column: selectionOrPosition?.column ?? 1 };
+
+    void revealAt(path, target.line, target.column);
+
+    return true;
+  },
+});
+
+onScopeDispose(() => openerSubscription.dispose());
+
 function reveal(problem: Problem): Promise<void> {
   return revealAt(problem.path, problem.line, problem.column);
 }
