@@ -26,6 +26,7 @@ async function openWindow(
   page: Page,
   history?: { canDelete: boolean; versions?: number },
   sdkTypes?: string,
+  withTestRun = false,
 ): Promise<void> {
   await page.goto(PAGE_URL);
   await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
@@ -35,6 +36,7 @@ async function openWindow(
     files: { 'index.js': SOURCE, 'src/lib.js': LIB },
     entry: 'index.js',
     sdkTypes,
+    withTestRun,
     ...(history
       ? { history }
       : {}),
@@ -66,6 +68,35 @@ async function savedFiles(page: Page): Promise<Record<string, string>> {
 function filePaths(page: Page): Promise<string[]> {
   return page.locator('[data-editor-file]').evaluateAll((rows) => rows.map((row) => row.getAttribute('title') ?? ''));
 }
+
+test.describe('Code editor window on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  // Seen live 2026-12-05: on a phone the side panels kept their desktop widths, the editor shrank to
+  // nothing and its settings row lay over the version list.
+  test('stacks the files, the editor and the run panel, each the full width, none over another', async ({ page }) => {
+    await openWindow(page, { canDelete: true }, undefined, true);
+
+    const viewport = page.viewportSize()!;
+    const sidebar = (await page.locator('[data-editor-sidebar]').boundingBox())!;
+    const host = (await page.locator('[data-editor-host]').boundingBox())!;
+    const options = (await page.locator('[data-editor-view-options]').boundingBox())!;
+    const aside = (await page.locator('[data-editor-aside]').boundingBox())!;
+
+    expect(host.width).toBeGreaterThan(viewport.width * 0.75);
+    expect(host.height).toBeGreaterThan(200);
+    expect(sidebar.x + sidebar.width).toBeLessThanOrEqual(viewport.width);
+    expect(aside.x + aside.width).toBeLessThanOrEqual(viewport.width);
+
+    // The settings row sits under the editor, never on top of the sidebar.
+    const optionsBelowSidebar = options.y >= sidebar.y + sidebar.height;
+    const optionsAboveSidebar = sidebar.y >= options.y + options.height;
+
+    expect(optionsBelowSidebar || optionsAboveSidebar).toBe(true);
+
+    await expect(page.locator('[data-split-handle]').first()).toBeHidden();
+  });
+});
 
 test.describe('Code editor window history', () => {
   test('lists the saved versions with the live one marked and without actions, and loads more', async ({ page }) => {

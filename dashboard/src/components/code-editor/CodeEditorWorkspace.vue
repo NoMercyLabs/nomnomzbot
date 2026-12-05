@@ -235,10 +235,12 @@ defineExpose({ snapshot: models.snapshot, reveal: revealAt });
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-2 bg-background p-2 text-foreground" data-code-editor-workspace>
-    <div class="flex min-h-0 flex-1 gap-2">
+    <!-- Side by side from md up, with widths the viewer drags; on a phone the files, the editor and the
+         run panel stack and scroll, each the full width (seen live 2026-12-05: the editor shrank to nothing). -->
+    <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto md:flex-row md:overflow-visible">
       <div
-        class="flex shrink-0 flex-col gap-2 rounded-xl border bg-card p-2"
-        :style="{ width: `${sidebar.width.value}px` }"
+        class="flex shrink-0 flex-col gap-2 rounded-xl border bg-card p-2 max-md:h-96 md:w-(--sidebar-width)"
+        :style="{ '--sidebar-width': `${sidebar.width.value}px` }"
         data-editor-sidebar
       >
         <EditorFileList
@@ -263,8 +265,8 @@ defineExpose({ snapshot: models.snapshot, reveal: revealAt });
           <slot name="sidebar" />
         </div>
       </div>
-      <SplitHandle :splitter="sidebar" :label="$t('codeEditor.labels.resizeSidebar')" />
-      <main class="flex min-w-0 flex-1 flex-col gap-2">
+      <SplitHandle class="max-md:hidden" :splitter="sidebar" :label="$t('codeEditor.labels.resizeSidebar')" />
+      <main class="flex min-w-0 flex-1 flex-col gap-2 max-md:h-[80dvh] max-md:flex-none">
         <p
           v-if="sdkTypesUnavailable"
           role="status"
@@ -301,8 +303,12 @@ defineExpose({ snapshot: models.snapshot, reveal: revealAt });
       </main>
       <!-- The right column the window fills (the test run). -->
       <template v-if="$slots.aside">
-        <SplitHandle :splitter="asideSplit" :label="$t('codeEditor.labels.resizePanel')" />
-        <div class="flex shrink-0 flex-col" :style="{ width: `${asideSplit.width.value}px` }" data-editor-aside>
+        <SplitHandle class="max-md:hidden" :splitter="asideSplit" :label="$t('codeEditor.labels.resizePanel')" />
+        <div
+          class="flex shrink-0 flex-col md:w-(--aside-width)"
+          :style="{ '--aside-width': `${asideSplit.width.value}px` }"
+          data-editor-aside
+        >
           <slot name="aside" />
         </div>
       </template>
