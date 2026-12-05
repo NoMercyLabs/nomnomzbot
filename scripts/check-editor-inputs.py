@@ -22,9 +22,12 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-EDITOR = ROOT / 'server' / 'src' / 'NomNomzBot.Api' / 'Assets' / 'editor'
-ALLOWED = {'testRunVars'}
-INPUT = re.compile(r"<textarea\b[^>]*>|createElement\(\s*['\"]textarea['\"]\s*\)|contenteditable", re.I)
+# The dashboard code editor (the old server page under Assets/editor retired on 2026-12-05).
+EDITOR = ROOT / 'dashboard' / 'src' / 'components' / 'code-editor'
+ALLOWED = {'test-run-variables'}
+# `<Textarea` is the shadcn-vue component; `\b` also matches the plain element.
+# A `[contenteditable...]` CSS selector names the attribute without making an input, so it does not count.
+INPUT = re.compile(r"<textarea\b[^>]*>?|createElement\(\s*['\"]textarea['\"]\s*\)|(?<!\[)contenteditable", re.I)
 ELEMENT_ID = re.compile(r'\bid="([^"]+)"')
 
 
@@ -44,8 +47,13 @@ def main():
     parser.add_argument('--dir', default=str(EDITOR))
     folder = pathlib.Path(parser.parse_args().dir)
     problems = []
-    for path in sorted(folder.glob('*.html')) + sorted(folder.glob('*.js')):
-        problems.extend(problems_in(path))
+    sources = [path for path in sorted(folder.rglob('*')) if path.suffix in {'.vue', '.ts', '.js', '.html'}]
+    if not sources:
+        print(f'check-editor-inputs: no editor sources under {folder}; the guard would check nothing')
+        return 1
+    for path in sources:
+        if '__tests__' not in path.parts:
+            problems.extend(problems_in(path))
     for problem in problems:
         print(problem)
     print(f'check-editor-inputs: {len(problems)} problem(s)')
