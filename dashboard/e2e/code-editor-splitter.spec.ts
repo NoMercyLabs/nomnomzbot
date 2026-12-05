@@ -174,13 +174,14 @@ test.describe('the view options', () => {
     expect(await editorOption(page, 'minimap')).toBe(true);
     expect(await editorOption(page, 'wordWrap')).toBe('off');
 
-    await page.locator('[data-view-minimap]').click();
-    await page.locator('[data-view-wrap]').click();
+    await page.locator('[data-editor-settings-open]').click();
+    await page.locator('[data-editor-settings] [data-setting="minimap"]').click();
+    await page.locator('[data-editor-settings] [data-setting="wrap"]').click();
 
     expect(await editorOption(page, 'minimap')).toBe(false);
     expect(await editorOption(page, 'wordWrap')).toBe('on');
-    await expect(page.locator('[data-view-minimap]')).toHaveText('Minimap: off');
-    await expect(page.locator('[data-view-wrap]')).toHaveText('Wrap: on');
+    await expect(page.locator('[data-editor-settings] [data-setting="minimap"]')).toHaveAttribute('aria-checked', 'false');
+    await expect(page.locator('[data-editor-settings] [data-setting="wrap"]')).toHaveAttribute('aria-checked', 'true');
 
     await openScript(page);
 

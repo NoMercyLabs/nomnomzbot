@@ -1292,6 +1292,37 @@
         "viewer": "Kijker"
       }
     },
+    "settings": {
+      "description": "Kies hoe de code-editor eruitziet en werkt. Elke keuze geldt direct en wordt bewaard voor de volgende keer.",
+      "groups": {
+        "appearance": "Uiterlijk",
+        "indentation": "Inspringen",
+        "display": "Weergave"
+      },
+      "theme": "Thema",
+      "fontSize": "Lettergrootte",
+      "tabSize": "Tabbreedte",
+      "indent": "Inspringen met",
+      "whitespace": "Witruimte tonen",
+      "wrap": "Regelterugloop",
+      "minimap": "Minimap",
+      "lineNumbers": "Regelnummers",
+      "stickyScroll": "Plakkend scrollen",
+      "bracketColors": "Haakjeskleuren",
+      "ligatures": "Lettertype-ligaturen",
+      "reset": "Standaardwaarden herstellen",
+      "done": "Klaar",
+      "values": {
+        "match": "Zoals het dashboard",
+        "light": "Licht",
+        "dark": "Donker",
+        "spaces": "Spaties",
+        "tabs": "Tabs",
+        "none": "Geen",
+        "boundary": "Grens",
+        "all": "Alles"
+      }
+    },
     "labels": {
       "htmlLang": "nl",
       "pageTitle": "NomNomzBot - Code-editor",
@@ -1344,10 +1375,7 @@
       "noProblems": "Geen problemen",
       "theme": "Thema",
       "format": "Opmaken",
-      "wrapOn": "Regelterugloop: aan",
-      "wrapOff": "Regelterugloop: uit",
-      "minimapOn": "Minimap: aan",
-      "minimapOff": "Minimap: uit",
+      "editorSettings": "Editorinstellingen",
       "resizeSidebar": "Bestandspaneel van grootte veranderen",
       "resizePanel": "Zijpaneel van grootte veranderen",
       "commandPalette": "Opdrachtenpalet",
@@ -1385,8 +1413,6 @@
       "themeMonokai": "Monokai",
       "formatDocument": "Document opmaken",
       "togglePreview": "Voorbeeld aan/uit",
-      "toggleWordWrap": "Regelterugloop aan/uit",
-      "toggleMinimap": "Minimap aan/uit",
       "viewLabel": "Weergave: {name}",
       "historyEmpty": "Nog geen opgeslagen versies.",
       "versionLabel": "v{version} - {status}",

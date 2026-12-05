@@ -10,8 +10,9 @@
 // -----------------------------------------------------------------------------
 
 import * as monaco from 'monaco-editor/editor/editor.api.js';
-import { onScopeDispose } from 'vue';
+import { onScopeDispose, watch, type Ref } from 'vue';
 import { merge } from '@/lib/array';
+import type { EditorThemeMode } from './useEditorViewOptions';
 import { loadSyntaxHighlighting } from './monaco/syntax-highlighting';
 import { SYNTAX_KINDS } from './monaco/syntax-scopes';
 
@@ -75,24 +76,47 @@ function isLight(): boolean {
 
 type ColorReader = ReturnType<typeof createColorReader>;
 
-function tokenReader(): (token: string) => string {
-  const style = getComputedStyle(document.documentElement);
+type TokenReader = (token: string) => string;
 
-  return (token) => style.getPropertyValue(token).trim();
+const ALL_TOKENS: readonly string[] = merge(
+  Object.values(TOKEN_COLORS),
+  Object.values(TINTS).map((tint) => tint.token),
+  SYNTAX_KINDS.map((kind) => kind.token),
+);
+
+// The editor's tokens of one mode. The other mode's tokens are read with its class on <html> for this one
+// synchronous read, so nothing paints in between; the observer drops the two class changes it would see.
+function readTokens(light: boolean, observer: MutationObserver): TokenReader {
+  const root = document.documentElement;
+  const flip = isLight() !== light;
+
+  if (flip) {
+    root.classList.toggle('light', light);
+  }
+
+  const style = getComputedStyle(root);
+  const values = new Map(ALL_TOKENS.map((token) => [token, style.getPropertyValue(token).trim()]));
+
+  if (flip) {
+    root.classList.toggle('light', !light);
+    observer.takeRecords();
+  }
+
+  return (token) => values.get(token) ?? '';
 }
 
 // Each syntax kind's first scope is the token name the Shiki tokenizer gives it (syntax-highlighting.ts).
-function buildRules(readColor: ColorReader): monaco.editor.ITokenThemeRule[] {
-  const tokenValue = tokenReader();
-
+function buildRules(
+  readColor: ColorReader,
+  tokenValue: TokenReader,
+): monaco.editor.ITokenThemeRule[] {
   return SYNTAX_KINDS.map((kind) => ({
     token: kind.scopes[0],
     foreground: readColor(tokenValue(kind.token)),
   }));
 }
 
-function buildColors(readColor: ColorReader): Record<string, string> {
-  const tokenValue = tokenReader();
+function buildColors(readColor: ColorReader, tokenValue: TokenReader): Record<string, string> {
   const plain = Object.entries(TOKEN_COLORS)
     .map(([key, token]) => [key, readColor(tokenValue(token))] as const);
   const tints = Object.entries(TINTS)
@@ -105,17 +129,26 @@ function buildColors(readColor: ColorReader): Record<string, string> {
  * Paints Monaco and its code with the dashboard's tokens, and paints it again when the theme or the accent
  * changes. Call it before the models are made: it registers the languages they need.
  */
-export function useMonacoTheme(): void {
+export function useMonacoTheme(mode: Readonly<Ref<EditorThemeMode>>): void {
   const readColor = createColorReader();
 
+  function lightWanted(): boolean {
+    return mode.value === 'match'
+      ? isLight()
+      : mode.value === 'light';
+  }
+
   function apply(): void {
+    const light = lightWanted();
+    const tokenValue = readTokens(light, observer);
+
     monaco.editor.defineTheme(THEME_NAME, {
-      base: isLight()
+      base: light
         ? 'vs'
         : 'vs-dark',
       inherit: true,
-      rules: buildRules(readColor),
-      colors: buildColors(readColor),
+      rules: buildRules(readColor, tokenValue),
+      colors: buildColors(readColor, tokenValue),
     });
 
     monaco.editor.setTheme(THEME_NAME);
@@ -123,6 +156,8 @@ export function useMonacoTheme(): void {
 
   // The theme is the `light` class on <html>; the accent is set as inline custom properties on it.
   const observer = new MutationObserver(apply);
+
+  watch(mode, apply);
   let active = true;
 
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });

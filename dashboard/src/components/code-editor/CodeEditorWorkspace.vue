@@ -16,19 +16,19 @@ import * as monaco from 'monaco-editor/editor/editor.api.js';
 import { computed, inject, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
 import AlertIcon from '~icons/nnz/alert-triangle';
 import type { BuildError, EditorFiles } from '@/composables/useEditorBridge';
-import { Button } from '@/components/ui/button';
 import { merge } from '@/lib/array';
 import type { JsonValue } from '@/lib/json';
 import EventTabBar from './fire/EventTabBar.vue';
 import type { EventTabs } from './fire/useEventTabs';
 import EditorFileList from './EditorFileList.vue';
 import EditorProblems from './EditorProblems.vue';
+import EditorSettingsDialog from './EditorSettingsDialog.vue';
 import EditorSdkReference from './EditorSdkReference.vue';
 import EditorTabs from './EditorTabs.vue';
 import SplitHandle from './SplitHandle.vue';
 import { contextOf } from './editor-languages';
 import { TEST_RUN_MARKER_OWNER, useCompileMarkers } from './useCompileMarkers';
-import { useEditorViewOptions } from './useEditorViewOptions';
+import { useEditorSettings, useEditorViewOptions } from './useEditorViewOptions';
 import { useMonacoEditor } from './useMonacoEditor';
 import { useMonacoTheme } from './useMonacoTheme';
 import { useSplitter } from './useSplitter';
@@ -65,7 +65,9 @@ onScopeDispose(() => {
   void languageServices.then((services) => services.dispose());
 });
 
-useMonacoTheme();
+const settings = useEditorSettings();
+
+useMonacoTheme(settings.theme);
 
 // Every keystroke in any file, and every added, renamed or deleted file: the preview rebuilds from them.
 const models = useWorkspaceModels(monaco, props.files, () =>
@@ -94,7 +96,8 @@ const active = ref<string>(models.modelOf(props.entry)
 const host = useTemplateRef<HTMLElement>('host');
 const editor = useMonacoEditor(host, () => modelAt(active.value), () =>
   emit('save'));
-const viewOptions = useEditorViewOptions(editor);
+
+useEditorViewOptions(editor, settings);
 
 // The widths the viewer drags the side panels to; the next open of the editor keeps them.
 const sidebar = useSplitter({
@@ -283,26 +286,7 @@ defineExpose({ snapshot: models.snapshot, reveal: revealAt });
           />
           <div ref="host" class="min-h-0 flex-1 overflow-hidden rounded-md" data-editor-host />
           <div class="flex justify-end gap-1" data-editor-view-options>
-            <Button
-              variant="ghost"
-              size="xs"
-              data-view-wrap
-              :aria-pressed="viewOptions.wrap.value"
-              :title="$t('codeEditor.labels.toggleWordWrap')"
-              @click="viewOptions.wrap.value = !viewOptions.wrap.value"
-            >
-              {{ viewOptions.wrap.value ? $t('codeEditor.labels.wrapOn') : $t('codeEditor.labels.wrapOff') }}
-            </Button>
-            <Button
-              variant="ghost"
-              size="xs"
-              data-view-minimap
-              :aria-pressed="viewOptions.minimap.value"
-              :title="$t('codeEditor.labels.toggleMinimap')"
-              @click="viewOptions.minimap.value = !viewOptions.minimap.value"
-            >
-              {{ viewOptions.minimap.value ? $t('codeEditor.labels.minimapOn') : $t('codeEditor.labels.minimapOff') }}
-            </Button>
+            <EditorSettingsDialog />
           </div>
         </div>
         <div class="flex max-h-48 shrink-0 gap-2">

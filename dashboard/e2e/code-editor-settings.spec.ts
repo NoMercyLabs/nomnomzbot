@@ -1,0 +1,107 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+// The Editor settings dialog of the code editor window: a choice changes the live editor at once, is kept for the
+// next open, and Reset puts the defaults back.
+import { expect, test, type Page } from '@playwright/test';
+
+const PAGE_URL = '/e2e/fixtures/code-editor-window.html';
+
+test.use({ headless: true });
+test.describe.configure({ timeout: 60_000 });
+
+async function openWindow(page: Page): Promise<void> {
+  await page.goto(PAGE_URL);
+  await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
+
+  await page.evaluate((payload) => window.prepareWindow(payload), {
+    title: 'Chat greeter',
+    files: { 'index.js': 'const a = 1;\n' },
+    entry: 'index.js',
+  });
+
+  await page.locator('#opener').click();
+  await expect(page.locator('[data-editor-host] .view-line').first()).toBeVisible();
+}
+
+async function openSettings(page: Page): Promise<void> {
+  await page.locator('[data-editor-settings-open]').click();
+  await expect(page.locator('[data-editor-settings]')).toBeVisible();
+}
+
+async function pick(page: Page, setting: string, label: string): Promise<void> {
+  await page.locator(`[data-editor-settings] [data-setting="${setting}"]`).click();
+  await page.getByRole('option', { name: label, exact: true }).click();
+}
+
+async function closeSettings(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.locator('[data-editor-settings]')).toBeHidden();
+}
+
+function fontSizeOfLine(page: Page): Promise<string> {
+  return page.locator('[data-editor-host] .view-lines').first().evaluate((lines) => getComputedStyle(lines).fontSize);
+}
+
+// The relative luminance (0 black, 1 white) of the editor's painted background.
+function backgroundLuminance(page: Page): Promise<number> {
+  return page.locator('[data-editor-host] .monaco-editor').first().evaluate((element) => {
+    const [red = 0, green = 0, blue = 0] = getComputedStyle(element).backgroundColor.match(/[\d.]+/g)?.map(Number) ?? [];
+
+    return (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
+  });
+}
+
+test.describe('the editor settings', () => {
+  test('the theme and the font size change the live editor, are kept, and reset restores the defaults', async ({ page }) => {
+    await openWindow(page);
+
+    expect(await backgroundLuminance(page)).toBeLessThan(0.3);
+    expect(await fontSizeOfLine(page)).toBe('14px');
+
+    await openSettings(page);
+    await pick(page, 'theme', 'Light');
+    await pick(page, 'fontSize', '18');
+
+    expect(await backgroundLuminance(page)).toBeGreaterThan(0.8);
+    expect(await fontSizeOfLine(page)).toBe('18px');
+
+    await closeSettings(page);
+    await openWindow(page);
+
+    expect(await backgroundLuminance(page)).toBeGreaterThan(0.8);
+    expect(await fontSizeOfLine(page)).toBe('18px');
+
+    await openSettings(page);
+    await page.locator('[data-setting-reset]').click();
+
+    expect(await fontSizeOfLine(page)).toBe('14px');
+    expect(await backgroundLuminance(page)).toBeLessThan(0.3);
+  });
+
+  test('the switches and the pickers reach the editor', async ({ page }) => {
+    await openWindow(page);
+    await openSettings(page);
+
+    await page.locator('[data-editor-settings] [data-setting="lineNumbers"]').click();
+    await expect(page.locator('[data-editor-host] .line-numbers')).toHaveCount(0);
+
+    await page.locator('[data-editor-settings] [data-setting="minimap"]').click();
+    await expect(page.locator('[data-editor-host] .minimap')).toBeHidden();
+
+    await pick(page, 'whitespace', 'All');
+    await closeSettings(page);
+
+    expect(await page.evaluate(() => window.monaco.editor.getEditors()[0]?.getOption(
+      window.monaco.editor.EditorOption.renderWhitespace,
+    ))).toBe('all');
+  });
+});

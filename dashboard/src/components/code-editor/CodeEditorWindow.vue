@@ -175,6 +175,9 @@ function inFormField(target: EventTarget | null): boolean {
 useEventListener(window, 'keydown', (event) => {
   if (event.key !== 'Escape' || event.defaultPrevented || confirming.value) return;
 
+  // A layer that is open (the settings dialog, a picker's list) takes the Esc; it is not the editor's.
+  if (document.querySelector('[data-dismissable-layer]')) return;
+
   if (inFormField(event.target)) return;
 
   event.preventDefault();

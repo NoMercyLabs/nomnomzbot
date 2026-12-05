@@ -1292,6 +1292,37 @@
         "viewer": "Viewer"
       }
     },
+    "settings": {
+      "description": "Choose how the code editor looks and behaves. Each choice applies at once and is kept for the next time.",
+      "groups": {
+        "appearance": "Appearance",
+        "indentation": "Indentation",
+        "display": "Display"
+      },
+      "theme": "Theme",
+      "fontSize": "Font size",
+      "tabSize": "Tab size",
+      "indent": "Indent with",
+      "whitespace": "Show whitespace",
+      "wrap": "Word wrap",
+      "minimap": "Minimap",
+      "lineNumbers": "Line numbers",
+      "stickyScroll": "Sticky scroll",
+      "bracketColors": "Bracket pair colors",
+      "ligatures": "Font ligatures",
+      "reset": "Reset to defaults",
+      "done": "Done",
+      "values": {
+        "match": "Match the dashboard",
+        "light": "Light",
+        "dark": "Dark",
+        "spaces": "Spaces",
+        "tabs": "Tabs",
+        "none": "None",
+        "boundary": "Boundary",
+        "all": "All"
+      }
+    },
     "labels": {
       "htmlLang": "en",
       "pageTitle": "NomNomzBot - Code editor",
@@ -1344,10 +1375,7 @@
       "noProblems": "No problems",
       "theme": "Theme",
       "format": "Format",
-      "wrapOn": "Wrap: on",
-      "wrapOff": "Wrap: off",
-      "minimapOn": "Minimap: on",
-      "minimapOff": "Minimap: off",
+      "editorSettings": "Editor settings",
       "resizeSidebar": "Resize the file panel",
       "resizePanel": "Resize the side panel",
       "commandPalette": "Command palette",
@@ -1385,8 +1413,6 @@
       "themeMonokai": "Monokai",
       "formatDocument": "Format document",
       "togglePreview": "Toggle preview",
-      "toggleWordWrap": "Toggle word wrap",
-      "toggleMinimap": "Toggle minimap",
       "viewLabel": "View: {name}",
       "historyEmpty": "No saved versions yet.",
       "versionLabel": "v{version} - {status}",
