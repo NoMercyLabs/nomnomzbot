@@ -159,7 +159,7 @@ test.describe('Code editor window file actions', () => {
     await page.locator('[data-editor-file-name]').fill('lib//util.js');
     await page.locator('[data-editor-file-name]').press('Enter');
 
-    expect(await filePaths(page)).toEqual(['index.js', 'lib/util.js', 'src/lib.js']);
+    expect(await filePaths(page)).toEqual(['lib/util.js', 'src/lib.js', 'index.js']);
     await expect(page.locator('[data-editor-file][title="lib/util.js"]')).toHaveAttribute('aria-current', 'page');
 
     expect(await savedFiles(page)).toEqual({
@@ -180,7 +180,7 @@ test.describe('Code editor window file actions', () => {
       .toHaveText('src/lib.js already exists.');
 
     await expect(page.locator('[data-editor-file-name]')).toHaveAttribute('aria-invalid', 'true');
-    expect(await filePaths(page)).toEqual(['index.js', 'src/lib.js']);
+    expect(await filePaths(page)).toEqual(['src/lib.js', 'index.js']);
   });
 
   test('Esc in the name field drops it and keeps the editor open', async ({ page }) => {
@@ -192,7 +192,7 @@ test.describe('Code editor window file actions', () => {
 
     await expect(page.locator('[data-editor-file-name]')).toHaveCount(0);
     await expect(page.locator('[data-code-editor-window]')).toBeVisible();
-    expect(await filePaths(page)).toEqual(['index.js', 'src/lib.js']);
+    expect(await filePaths(page)).toEqual(['src/lib.js', 'index.js']);
   });
 
   test('a rename moves the file with its text, and Save sends only the new path', async ({ page }) => {
@@ -203,7 +203,7 @@ test.describe('Code editor window file actions', () => {
     await page.locator('[data-editor-file-name]').fill('src/numbers.js');
     await page.locator('[data-editor-file-name]').press('Enter');
 
-    expect(await filePaths(page)).toEqual(['index.js', 'src/numbers.js']);
+    expect(await filePaths(page)).toEqual(['src/numbers.js', 'index.js']);
     expect(await savedFiles(page)).toEqual({ 'index.js': SOURCE, 'src/numbers.js': LIB });
   });
 
@@ -214,7 +214,7 @@ test.describe('Code editor window file actions', () => {
     await fileRow(page, 'src/lib.js').locator('[data-editor-file-delete]').click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
 
-    expect(await filePaths(page)).toEqual(['index.js', 'src/lib.js']);
+    expect(await filePaths(page)).toEqual(['src/lib.js', 'index.js']);
 
     await fileRow(page, 'src/lib.js').hover();
     await fileRow(page, 'src/lib.js').locator('[data-editor-file-delete]').click();
@@ -222,6 +222,32 @@ test.describe('Code editor window file actions', () => {
 
     expect(await filePaths(page)).toEqual(['index.js']);
     expect(await savedFiles(page)).toEqual({ 'index.js': SOURCE });
+  });
+
+  // Stoney, 2026-12-05: "Make sure you use a file tree and not full relative paths for each file".
+  test('the files show as a tree: a folder row holds its files by name, and closing it hides them', async ({ page }) => {
+    await openWindow(page);
+
+    const folder = page.locator('[data-editor-folder][title="src"]');
+    const nested = page.locator('[data-editor-file][title="src/lib.js"]');
+
+    await expect(folder).toHaveText('src');
+    await expect(folder).toHaveAttribute('aria-expanded', 'true');
+    await expect(nested).toHaveText('lib.js');
+
+    const indent = async (row: Locator): Promise<number> =>
+      row.evaluate((element) => parseFloat(getComputedStyle(element).paddingLeft));
+
+    expect(await indent(nested)).toBeGreaterThan(await indent(folder));
+
+    await folder.click();
+
+    await expect(folder).toHaveAttribute('aria-expanded', 'false');
+    await expect(nested).toHaveCount(0);
+
+    await folder.click();
+
+    await expect(nested).toBeVisible();
   });
 
   test('the entry file has no rename or delete', async ({ page }) => {

@@ -9,19 +9,25 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The project's files, one row each; the open file is marked. New file and Rename type the path in place
-// (server editor.js nameEntry): Enter keeps it, Esc or leaving the field drops it, a taken path is refused there.
-// The entry file cannot be renamed or deleted: the bot starts the project from it.
-import { ref, type ComponentPublicInstance } from 'vue';
+// The project's files as a tree, the way an IDE shows them: folders open and close, a row shows only its name,
+// indented by depth (file-tree.ts); the open file is marked and its folders open. New file and Rename type the full
+// path in place (server editor.js nameEntry): Enter keeps it, Esc or leaving the field drops it, a taken path is
+// refused there. The entry file cannot be renamed or deleted: the bot starts the project from it.
+import { computed, ref, watch, type ComponentPublicInstance } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AddIcon from '~icons/nnz/add';
+import ChevronDownIcon from '~icons/nnz/chevron-down';
+import ChevronRightIcon from '~icons/nnz/chevron-right';
 import EditIcon from '~icons/nnz/edit';
 import FileIcon from '~icons/nnz/file-lines';
+import FolderIcon from '~icons/nnz/folder';
+import FolderOpenIcon from '~icons/nnz/folder-open';
 import TrashIcon from '~icons/nnz/trash';
 
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import IconAction from '@/components/layout/IconAction.vue';
 import { Input } from '@/components/ui/input';
+import { fileTreeRows, foldersOf } from './file-tree';
 
 const props = defineProps<{
   paths: readonly string[];
@@ -44,6 +50,36 @@ const naming = ref<Naming | null>(null);
 const typed = ref<string>('');
 const refusal = ref<string>('');
 const deleting = ref<string | null>(null);
+// The folders the viewer closed; every other folder is open.
+const closed = ref<ReadonlySet<string>>(new Set<string>());
+const rows = computed(() =>
+  fileTreeRows(props.paths, closed.value));
+
+function toggleFolder(path: string): void {
+  const next = new Set<string>(closed.value);
+
+  if (!next.delete(path)) {
+    next.add(path);
+  }
+
+  closed.value = next;
+}
+
+// The open file always shows: opening it (from a problem, a definition jump, a new file) opens its folders.
+watch(() => props.active, (path) => {
+  const next = new Set<string>(closed.value);
+
+  for (const folder of foldersOf(path)) {
+    next.delete(folder);
+  }
+
+  closed.value = next;
+}, { immediate: true });
+
+// Each level indents by one step of the spacing scale, past the row's own padding.
+function indent(depth: number) {
+  return { paddingLeft: `calc(var(--s2) + ${depth} * var(--s3))` } as const satisfies { paddingLeft: string };
+}
 
 function startNaming(next: Naming): void {
   naming.value = next;
@@ -137,54 +173,80 @@ function confirmDelete(): void {
       </IconAction>
     </div>
     <ul class="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
-      <li v-for="path in paths" :key="path" class="group relative">
-        <Input
-          v-if="naming?.kind === 'rename' && naming.path === path"
-          :ref="focusField"
-          v-model="typed"
-          class="h-8 text-sm"
-          :aria-label="$t('codeEditor.labels.renameFilePath', { path })"
-          :aria-invalid="refusal !== '' || undefined"
-          data-editor-file-name
-          @keydown="onNameKey"
-          @blur="stopNaming"
-        />
-        <template v-else>
+      <template v-for="row in rows" :key="`${row.kind}:${row.path}`">
+        <li v-if="row.kind === 'folder'">
           <button
             type="button"
-            data-editor-file
-            :title="path"
-            :aria-current="path === active ? 'page' : undefined"
-            class="flex min-h-9 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
-            @click="emit('select', path)"
+            data-editor-folder
+            :title="row.path"
+            :aria-expanded="row.open"
+            :style="indent(row.depth)"
+            class="flex min-h-9 w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-sm text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            @click="toggleFolder(row.path)"
           >
-            <FileIcon class="size-4 shrink-0" aria-hidden="true" />
-            <span class="truncate">{{ path }}</span>
+            <ChevronDownIcon v-if="row.open" class="size-4 shrink-0" aria-hidden="true" />
+            <ChevronRightIcon v-else class="size-4 shrink-0" aria-hidden="true" />
+            <FolderOpenIcon v-if="row.open" class="size-4 shrink-0" aria-hidden="true" />
+            <FolderIcon v-else class="size-4 shrink-0" aria-hidden="true" />
+            <span class="truncate">{{ row.name }}</span>
           </button>
-          <span
-            v-if="path !== entry"
-            class="absolute inset-y-0 right-0 hidden items-center bg-muted group-focus-within:flex group-hover:flex"
+        </li>
+        <li v-else class="group relative">
+          <Input
+            v-if="naming?.kind === 'rename' && naming.path === row.path"
+            :ref="focusField"
+            v-model="typed"
+            class="h-8 text-sm"
+            :aria-label="$t('codeEditor.labels.renameFilePath', { path: row.path })"
+            :aria-invalid="refusal !== '' || undefined"
+            data-editor-file-name
+            @keydown="onNameKey"
+            @blur="stopNaming"
+          />
+          <template v-else>
+            <button
+              type="button"
+              data-editor-file
+              :title="row.path"
+              :aria-current="row.path === active ? 'page' : undefined"
+              :style="indent(row.depth)"
+              class="flex min-h-9 w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-sm text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
+              @click="emit('select', row.path)"
+            >
+              <!-- The chevron's place, so a file's icon lines up under its sibling folders' icons. -->
+              <span class="size-4 shrink-0" aria-hidden="true" />
+              <FileIcon class="size-4 shrink-0" aria-hidden="true" />
+              <span class="truncate">{{ row.name }}</span>
+            </button>
+            <span
+              v-if="row.path !== entry"
+              class="absolute inset-y-0 right-0 hidden items-center bg-muted group-focus-within:flex group-hover:flex"
+            >
+              <IconAction
+                :label="`${$t('codeEditor.labels.rename')} ${row.path}`"
+                data-editor-file-rename
+                @click="startNaming({ kind: 'rename', path: row.path })"
+              >
+                <EditIcon class="size-5" aria-hidden="true" />
+              </IconAction>
+              <IconAction
+                :label="`${$t('codeEditor.labels.delete')} ${row.path}`"
+                data-editor-file-delete
+                @click="deleting = row.path"
+              >
+                <TrashIcon class="size-5" aria-hidden="true" />
+              </IconAction>
+            </span>
+          </template>
+          <p
+            v-if="refusal && naming?.kind === 'rename' && naming.path === row.path"
+            role="alert"
+            class="px-2 pt-1 text-xs text-destructive"
           >
-            <IconAction
-              :label="`${$t('codeEditor.labels.rename')} ${path}`"
-              data-editor-file-rename
-              @click="startNaming({ kind: 'rename', path })"
-            >
-              <EditIcon class="size-5" aria-hidden="true" />
-            </IconAction>
-            <IconAction
-              :label="`${$t('codeEditor.labels.delete')} ${path}`"
-              data-editor-file-delete
-              @click="deleting = path"
-            >
-              <TrashIcon class="size-5" aria-hidden="true" />
-            </IconAction>
-          </span>
-        </template>
-        <p v-if="refusal && naming?.kind === 'rename' && naming.path === path" role="alert" class="px-2 pt-1 text-xs text-destructive">
-          {{ refusal }}
-        </p>
-      </li>
+            {{ refusal }}
+          </p>
+        </li>
+      </template>
       <li v-if="naming?.kind === 'new'">
         <Input
           :ref="focusField"
