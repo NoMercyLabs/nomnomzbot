@@ -1857,7 +1857,19 @@ describe('CommandsView code script reaction', () => {
     expect(writes('PUT')[0]!.body).toEqual({ tier: 'code', codeScriptId: 's1' });
   });
 
+  it('offers no Create a script to a person who may edit commands but not author scripts', async () => {
+    scripts = [];
+
+    await open('/app/commands?command=hello');
+    buttonByText('Code script', editor()!).click();
+    await settle();
+
+    expect(editor()!.querySelector('[data-code-script-empty]')!.textContent).toContain('no code scripts yet');
+    expect(editor()!.querySelector('[data-code-script-create]')).toBeNull();
+  });
+
   it('makes the first script in place when the list is empty, and picks it, without leaving the command', async () => {
+    held = ['commands:read', 'commands:write', 'code:script:author'];
     scripts = [];
 
     await open('/app/commands?command=hello');

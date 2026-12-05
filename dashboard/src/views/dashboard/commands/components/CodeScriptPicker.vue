@@ -18,6 +18,7 @@ import { useCodeScripts, type CodeScriptSummary } from '@/api/codeScripts';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import OptionSelect from '@/components/layout/OptionSelect.vue';
 import { Field, FieldLabel } from '@/components/ui/field';
+import { useCan } from '@/composables/useCan';
 import { errorText } from '@/lib/errors';
 import NewScriptDialog from '@/views/dashboard/scripts/components/NewScriptDialog.vue';
 
@@ -26,6 +27,7 @@ type Choice = { value: string; label: string };
 const scriptId = defineModel<string>({ default: '' });
 
 const { t } = useI18n();
+const { can } = useCan();
 const scripts = useCodeScripts();
 
 const choices = computed<Choice[]>(() =>
@@ -60,6 +62,7 @@ function pick(id: string | null): void {
     <p v-else-if="empty" data-code-script-empty class="text-sm text-muted-foreground">
       {{ $t('dashboard.commands.editor.scriptNone') }}
       <button
+        v-if="can('code:script:author')"
         type="button"
         data-code-script-create
         class="underline underline-offset-2 hover:text-foreground"
