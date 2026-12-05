@@ -342,11 +342,14 @@ public static class ContentSignals
         AudienceProduct.IsMatch(rawText)
         && StorefrontDomains(rawText).Any(domain => !IsAllowedStorefront(domain, policy));
 
-    /// <summary>Every domain in the text, written normally or spaced out, lower-cased.</summary>
+    /// <summary>
+    /// Every domain in the text, written normally or spaced out, lower-cased. A written domain counts only
+    /// when <see cref="LinkDetector"/> finds a real top-level domain, so a dotted name in code is no store.
+    /// </summary>
     private static IEnumerable<string> StorefrontDomains(string rawText)
     {
-        foreach (Match match in DomainLike.Matches(rawText))
-            yield return match.Value.ToLowerInvariant();
+        foreach (DetectedLink link in LinkDetector.Find(rawText))
+            yield return link.Host;
         foreach (Match match in SpacedDomain.Matches(rawText))
             yield return $"{match.Groups[1].Value}.{match.Groups[2].Value}".ToLowerInvariant();
     }

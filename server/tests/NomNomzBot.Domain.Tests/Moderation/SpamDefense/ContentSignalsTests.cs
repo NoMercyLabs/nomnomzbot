@@ -106,6 +106,24 @@ public class ContentSignalsTests
         result.Signals.Should().NotContain(ContentSignal.SellingAudience);
     }
 
+    // 2026-12-05: QTkittE pasted a script into a chat; the bot deleted it as a viewer seller. A dotted
+    // name in code (bot.args.join, nnz.api.tts.speak) ends in no real top-level domain, so it is no store.
+    [Theory]
+    [InlineData(
+        "put this in a script:  const text = nnz.template.render(bot.args.join(' '));  "
+            + "nnz.api.tts.speak(text, undefined, undefined, undefined, 'viewer');"
+    )]
+    [InlineData("the viewers list is in chat.viewers.length")]
+    public void CodeThatNamesViewers_WithDottedNamesButNoRealDomain_IsNotAnAudienceForSale(
+        string message
+    )
+    {
+        ContentEvaluation result = Evaluate(message);
+
+        result.Signals.Should().NotContain(ContentSignal.SellingAudience);
+        result.Confidence.Should().NotBe(SpamConfidence.High);
+    }
+
     [Fact]
     public void AStorefrontAlone_WithoutAnAudienceForSale_DoesNotCarryTheSignal()
     {
