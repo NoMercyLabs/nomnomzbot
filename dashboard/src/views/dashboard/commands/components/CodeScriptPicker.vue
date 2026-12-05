@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The code script a command runs: one picker of the channel's scripts, the chosen script's description under it,
 // and one link to the script page (to open the chosen script, or to make the first one when the channel has none).
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useCodeScripts, type CodeScriptSummary } from '@/api/codeScripts';
@@ -19,6 +19,7 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import OptionSelect from '@/components/layout/OptionSelect.vue';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { errorText } from '@/lib/errors';
+import NewScriptDialog from '@/views/dashboard/scripts/components/NewScriptDialog.vue';
 
 type Choice = { value: string; label: string };
 
@@ -37,6 +38,15 @@ const choices = computed<Choice[]>(() =>
 const chosen = computed<CodeScriptSummary | undefined>(() =>
   (scripts.data.value ?? []).find((script): boolean => script.id === scriptId.value));
 const empty = computed<boolean>(() => scripts.isSuccess.value && choices.value.length === 0);
+
+// The first script is made in place: the command being written stays open and the new script is picked.
+const creating = ref(false);
+
+function pick(id: string | null): void {
+  if (id !== null) {
+    scriptId.value = id;
+  }
+}
 </script>
 
 <template>
@@ -49,9 +59,14 @@ const empty = computed<boolean>(() => scripts.isSuccess.value && choices.value.l
     </InlineNotice>
     <p v-else-if="empty" data-code-script-empty class="text-sm text-muted-foreground">
       {{ $t('dashboard.commands.editor.scriptNone') }}
-      <RouterLink :to="{ name: 'dashboard-scripts' }" class="underline underline-offset-2 hover:text-foreground">
+      <button
+        type="button"
+        data-code-script-create
+        class="underline underline-offset-2 hover:text-foreground"
+        @click="creating = true"
+      >
         {{ $t('dashboard.commands.editor.scriptCreate') }}
-      </RouterLink>
+      </button>
     </p>
     <template v-else>
       <OptionSelect
@@ -71,5 +86,6 @@ const empty = computed<boolean>(() => scripts.isSuccess.value && choices.value.l
         {{ $t('dashboard.commands.editor.scriptOpen') }}
       </RouterLink>
     </template>
+    <NewScriptDialog v-model:open="creating" @created="pick" />
   </Field>
 </template>

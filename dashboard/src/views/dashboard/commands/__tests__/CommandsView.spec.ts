@@ -199,6 +199,21 @@ function write(method: string, path: string, options?: Options): Answer {
     return { data: { data: pipeline }, response: { status: 200, ok: true } };
   }
 
+  if (method === 'POST' && path.endsWith('/code-scripts')) {
+    const script = {
+      id: 's-new',
+      name: String(options?.body?.name),
+      description: null,
+      isEnabled: true,
+      currentVersion: 1,
+      currentValidationStatus: 'valid',
+    };
+
+    scripts.push(script);
+
+    return { data: { data: { id: script.id } }, response: { status: 200, ok: true } };
+  }
+
   if (method === 'POST') {
     const name = String(options?.body?.name);
 
@@ -1842,7 +1857,7 @@ describe('CommandsView code script reaction', () => {
     expect(writes('PUT')[0]!.body).toEqual({ tier: 'code', codeScriptId: 's1' });
   });
 
-  it('says the channel has no scripts and links to the script page when the list is empty', async () => {
+  it('makes the first script in place when the list is empty, and picks it, without leaving the command', async () => {
     scripts = [];
 
     await open('/app/commands?command=hello');
@@ -1853,7 +1868,22 @@ describe('CommandsView code script reaction', () => {
 
     expect(empty.textContent).toContain('no code scripts yet');
     expect(editor()!.querySelector('[data-code-script-select]')).toBeNull();
-    expect(empty.querySelector('a')!.getAttribute('href')).toBe('/app/scripts');
+
+    buttonByText('Create a script', editor()!).click();
+    await settle();
+    const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
+
+    await type(dialog.querySelector<HTMLInputElement>('input')!, 'Greeter');
+    dialog.querySelector<HTMLButtonElement>('[data-form-action]')!.click();
+    await settle();
+
+    const created = writes('POST').filter((call) => call.path.endsWith('/code-scripts'));
+
+    expect(created).toHaveLength(1);
+    expect(created[0]!.body).toMatchObject({ name: 'Greeter' });
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    expect(router.currentRoute.value.fullPath).toBe('/app/commands?command=hello');
+    expect(editor()!.querySelector('[data-code-script-select]')!.textContent).toContain('Greeter');
   });
 
   it('opens an existing code command with its script selected and a link to that script', async () => {

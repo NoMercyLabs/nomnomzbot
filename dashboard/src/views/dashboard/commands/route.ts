@@ -22,6 +22,8 @@ export const dashboardCommandsRoute = {
     loadPage(
       () => import('./CommandsView.vue'),
       (locale) => import(`./i18n/${locale}.json`),
+      // The code script picker makes a new script in place, with the script page's own dialog.
+      (locale) => import(`../scripts/i18n/${locale}.json`),
       schemaWords,
     ),
 } as const satisfies RouteRecordRaw;
