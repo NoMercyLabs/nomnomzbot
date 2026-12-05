@@ -124,7 +124,7 @@ defineExpose({ schedule: preview.schedule, fire });
       <iframe
         v-show="note === null"
         ref="frame"
-        class="size-full border-0 bg-transparent"
+        class="size-full border-0 bg-transparent scheme-normal"
         sandbox="allow-scripts"
         :title="$t('codeEditor.labels.widgetPreview')"
         :src="PREVIEW_FRAME_SRC"

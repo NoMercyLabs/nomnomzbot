@@ -55,8 +55,12 @@ export function usePreviewMessages(
     }
   });
 
+  // A message is JSON. The copy drops every Vue proxy inside it: a browser refuses to clone a proxy (DataCloneError),
+  // and a fired sample comes from reactive state.
   function post(message: object): void {
-    frame.value?.contentWindow?.postMessage(message, '*');
+    const plain: JsonValue = JSON.parse(JSON.stringify(message));
+
+    frame.value?.contentWindow?.postMessage(plain, '*');
   }
 
   return { post } as const;
