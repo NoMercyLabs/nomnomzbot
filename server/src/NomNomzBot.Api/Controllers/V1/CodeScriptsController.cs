@@ -223,6 +223,25 @@ public class CodeScriptsController(
         return ResultResponse(Result.Success(triggers));
     }
 
+    /// <summary>
+    /// Save the values of the script's generated settings form. Each key must be a field the published version
+    /// declares and each value must fit its field; a value that does not is a 400 and nothing is stored. Returns the
+    /// script with its fields and the saved values.
+    /// </summary>
+    [HttpPut("{id:guid}/settings")]
+    [ProducesResponseType<StatusResponseDto<CodeScriptDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SaveSettings(
+        Guid id,
+        [FromBody] SaveCodeScriptSettingsRequest request,
+        CancellationToken ct
+    )
+    {
+        Result gate = await FeatureGateAsync(ct);
+        return gate.IsFailure
+            ? ResultResponse(gate)
+            : ResultResponse(await scripts.SaveSettingsAsync(id, request.Values, ct));
+    }
+
     /// <summary>Enable or disable a code script.</summary>
     [HttpPatch("{id:guid}/enabled")]
     public async Task<IActionResult> SetEnabled(

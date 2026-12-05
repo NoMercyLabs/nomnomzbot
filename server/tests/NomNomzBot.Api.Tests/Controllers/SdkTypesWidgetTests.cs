@@ -74,7 +74,8 @@ public sealed class SdkTypesWidgetTests
             new SdkTypeEmitter(new EventCatalog()),
             Substitute.For<ICodeScriptTriggerResolver>(),
             widgets,
-            currentTenant
+            currentTenant,
+            Substitute.For<ICodeScriptService>()
         );
     }
 

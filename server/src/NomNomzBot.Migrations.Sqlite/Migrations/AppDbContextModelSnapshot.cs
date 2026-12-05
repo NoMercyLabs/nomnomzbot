@@ -2925,6 +2925,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<int?>("PlatformSourceVersion")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("SettingsJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
@@ -2992,6 +2995,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SettingsSchemaJson")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("SourceCode")

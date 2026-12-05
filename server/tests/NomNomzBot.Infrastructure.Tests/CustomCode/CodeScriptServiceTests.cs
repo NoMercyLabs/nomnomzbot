@@ -48,7 +48,8 @@ public sealed class CodeScriptServiceTests
             bus,
             new FakeTimeProvider(Now),
             new WidgetDependencyAllowlist(),
-            new ScriptBudget()
+            new ScriptBudget(),
+            ScriptBundlers.Stripper()
         );
         return (sut, db, bus);
     }

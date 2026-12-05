@@ -3616,29 +3616,41 @@ interface NnzEventMeta {
 
 /** One option of a select or multiselect field. */
 interface NnzSettingOption {
+  /** The value saved when this option is chosen. */
   value: string;
+  /** The text the streamer sees. Defaults to the value. */
   label?: string;
 }
 
 /** One field of the settings form. Every field needs a key, a type and a default. */
 interface NnzSettingField {
+  /** The name the script reads: settings.<key>. */
   key: string;
+  /** The kind of value, which decides the control the form shows. */
   type: 'bool' | 'number' | 'text' | 'color' | 'select' | 'multiselect' | 'json' | 'list' | 'group';
+  /** The value used until the streamer saves another. */
   default: unknown;
+  /** The name the form shows. */
   label?: string;
+  /** A short hint under the control. */
   help?: string;
+  /** The section of the form this field sits in. */
   group?: string;
   /** Required for select and multiselect. */
   options?: readonly NnzSettingOption[];
+  /** The lowest number allowed. */
   min?: number;
+  /** The highest number allowed. */
   max?: number;
+  /** The step of the number control. */
   step?: number;
   /** A resource picker kind; allowed on text fields only. */
   picker?: string;
 }
 
-/** What nnz.defineSettings takes: the settings form of this widget. */
+/** What nnz.defineSettings takes: the settings form of this widget or script. */
 interface NnzSettingsDeclaration {
+  /** The fields of the form, in the order shown. */
   fields: readonly NnzSettingField[];
 }
 

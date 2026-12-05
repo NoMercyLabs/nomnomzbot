@@ -43,14 +43,17 @@ public class SdkController : BaseController
     private readonly ICodeScriptTriggerResolver _triggers;
     private readonly IWidgetService _widgets;
     private readonly ICurrentTenantService _currentTenant;
+    private readonly ICodeScriptService _scripts;
 
     public SdkController(
         ISdkTypeEmitter emitter,
         ICodeScriptTriggerResolver triggers,
         IWidgetService widgets,
-        ICurrentTenantService currentTenant
+        ICurrentTenantService currentTenant,
+        ICodeScriptService scripts
     )
     {
+        _scripts = scripts;
         _emitter = emitter;
         _triggers = triggers;
         _widgets = widgets;
@@ -157,14 +160,27 @@ public class SdkController : BaseController
         if (!triggers.IsSuccess)
             return NotFoundResponse(triggers.ErrorMessage, triggers.ErrorCode);
 
-        if (triggers.Value.Count > 0)
-        {
-            Result<string> typed = _emitter.EmitTypeScript(SdkContext.Script, triggers.Value);
-            if (typed.IsSuccess)
-                return Content(typed.Value, "text/plain");
-        }
+        WidgetSettingsSchema? settings = await GetScriptSettingsSchemaAsync(
+            scriptId,
+            cancellationToken
+        );
+        Result<string> typed = _emitter.EmitScriptTypeScript(triggers.Value, settings);
+        if (typed.IsSuccess)
+            return Content(typed.Value, "text/plain");
 
-        return Content(_emitter.EmitTypeScript(SdkContext.Script), "text/plain");
+        return Content(_emitter.EmitScriptTypeScript([], settings).Value, "text/plain");
+    }
+
+    // The fields the script's published version declares; a script that declares none gets the open record.
+    private async Task<WidgetSettingsSchema?> GetScriptSettingsSchemaAsync(
+        Guid scriptId,
+        CancellationToken cancellationToken
+    )
+    {
+        Result<CodeScriptDetailDto> detail = await _scripts.GetAsync(scriptId, cancellationToken);
+        return detail is { IsSuccess: true, Value.SettingsFields.Count: > 0 }
+            ? new("script", detail.Value.Name, detail.Value.SettingsFields, [])
+            : null;
     }
 
     /// <summary>

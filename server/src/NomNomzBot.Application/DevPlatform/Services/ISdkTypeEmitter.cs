@@ -44,6 +44,16 @@ public interface ISdkTypeEmitter
     Result<string> EmitTypeScript(SdkContext context, IReadOnlyList<string> triggerKeys);
 
     /// <summary>
+    /// The script <c>nnz.d.ts</c> for one script: the trigger narrowing of <see cref="EmitTypeScript(SdkContext, IReadOnlyList{string})"/>
+    /// (an empty list gives the plain surface) and, when <paramref name="settings"/> is given, <c>nnz.settings</c> typed
+    /// as <c>NnzScriptSettings</c>, one member per field of the script's published settings schema.
+    /// </summary>
+    Result<string> EmitScriptTypeScript(
+        IReadOnlyList<string> triggerKeys,
+        WidgetSettingsSchema? settings
+    );
+
+    /// <summary>
     /// The widget <c>nnz.d.ts</c> for one widget: <c>settings</c>, <c>onSettings</c> and <c>WIDGET_SETTINGS</c> are
     /// typed as <c>NnzWidgetSettings</c>, one member per field of <paramref name="settings"/>.
     /// </summary>

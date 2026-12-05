@@ -295,7 +295,8 @@ public class ExpandedBlastRadiusTests
             Substitute.For<IEventBus>(),
             Clock,
             Substitute.For<IWidgetDependencyAllowlist>(),
-            Substitute.For<IScriptExecutionMeter>()
+            Substitute.For<IScriptExecutionMeter>(),
+            ScriptBundlers.Stripper()
         );
     }
 

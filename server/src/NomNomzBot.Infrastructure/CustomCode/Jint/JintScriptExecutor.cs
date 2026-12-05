@@ -129,7 +129,14 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
                     return __call(key, JSON.stringify(rest.map(String)));
                 }
             };
+            // The settings the streamer chose in the generated form, over the declared defaults. Frozen: a script reads
+            // them and never changes them (a change would only last one run and would hide a real settings mistake).
+            var settings = Object.freeze(JSON.parse(__settingsJson));
             nnz = {
+                settings: settings,
+                // The call that declares the settings form. The bot reads the object literal when it saves the script; at
+                // run time it only hands back the same frozen settings, so declaring and reading stay one statement.
+                defineSettings: function (declaration) { return settings; },
                 get lastError() { var r = __call('last.error', '[]'); return r ? JSON.parse(r) : null; },
                 units: {
                     convert: function (value, from, to) {
@@ -570,6 +577,7 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
                 )
             );
             engine.SetValue("__argsJson", JsonConvert.SerializeObject(request.Inputs.Args));
+            engine.SetValue("__settingsJson", request.Inputs.SettingsJson);
             // Genuinely blocks the calling thread for up to MaxSleepMs — Jint has no event loop to resume a
             // suspended script on, so this is the honest cost of nnz.time.sleep, not a Task.Delay a caller can
             // await around it. Clamped so one call can never claim the whole per-execution wall-clock budget on

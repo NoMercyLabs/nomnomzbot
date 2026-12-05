@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Domain.CustomCode.ValueObjects;
 
 namespace NomNomzBot.Application.Contracts.CustomCode;
@@ -44,8 +45,13 @@ public sealed record CodeScriptDetailDto(
     Guid? CurrentVersionId,
     CodeScriptVersionDto? CurrentVersion,
     DateTime CreatedAt,
-    DateTime UpdatedAt
+    DateTime UpdatedAt,
+    IReadOnlyList<WidgetSettingsField> SettingsFields,
+    IReadOnlyDictionary<string, object?> SettingsValues
 );
+
+/// <summary>The values PUT of a script's generated settings form: <c>key → value</c>, checked against the published schema.</summary>
+public sealed record SaveCodeScriptSettingsRequest(IReadOnlyDictionary<string, object?> Values);
 
 public sealed record CodeScriptVersionDto(
     Guid Id,

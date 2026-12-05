@@ -29,6 +29,12 @@ public class CodeScript : SoftDeletableEntity, ITenantScoped
     /// <summary>The active version (hot-swap pointer); null until a valid version is published.</summary>
     public Guid? CurrentVersionId { get; set; }
     public bool IsEnabled { get; set; }
+
+    /// <summary>
+    /// Raw JSON object of the values the streamer chose in the generated settings form (<c>key → value</c>). Null until
+    /// one is saved; a run reads these over the declared defaults as <c>nnz.settings</c>.
+    /// </summary>
+    public string? SettingsJson { get; set; }
     public Guid? AuthorUserId { get; set; }
     public string? LastRuntimeError { get; set; }
     public DateTime? LastRanAt { get; set; }

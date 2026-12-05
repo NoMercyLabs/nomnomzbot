@@ -53,6 +53,7 @@ public sealed partial class SdkScriptSurfaceDriftTests
         engine.SetValue("__stop", (Action)(() => { }));
         engine.SetValue("__call", (Func<string, string, string?>)((_, _) => null));
         engine.SetValue("__argsJson", "[]");
+        engine.SetValue("__settingsJson", "{}");
         return engine;
     }
 

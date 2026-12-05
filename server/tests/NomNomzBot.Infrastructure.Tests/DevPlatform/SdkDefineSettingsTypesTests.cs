@@ -42,7 +42,9 @@ public sealed class SdkDefineSettingsTypesTests
         string dts = Dts();
 
         dts.Should()
-            .Contain("interface NnzSettingsDeclaration {\n  fields: readonly NnzSettingField[];");
+            .Contain(
+                "interface NnzSettingsDeclaration {\n  /** The fields of the form, in the order shown. */\n  fields: readonly NnzSettingField[];"
+            );
         dts.Should().Contain("F extends { type: 'bool' } ? boolean");
         dts.Should().Contain("F extends { type: 'number' } ? number");
         dts.Should().Contain("{ [F in D['fields'][number] as F['key']]: NnzSettingValue<F> }");

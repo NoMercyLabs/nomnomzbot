@@ -127,7 +127,8 @@ public sealed class ScriptTestRunServiceTests
                     new RecordingEventBus(),
                     TimeProvider.System,
                     new WidgetDependencyAllowlist(),
-                    new ScriptBudget()
+                    new ScriptBudget(),
+                    ScriptBundlers.Stripper()
                 )
             ),
             db,

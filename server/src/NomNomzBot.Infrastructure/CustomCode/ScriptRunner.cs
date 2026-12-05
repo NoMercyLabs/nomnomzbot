@@ -105,7 +105,8 @@ public sealed class ScriptRunner(
                 invocation.TriggeredByUserId,
                 invocation.TriggeredByDisplayName,
                 invocation.Args,
-                invocation.Variables
+                invocation.Variables,
+                CodeScriptSettings.Effective(version.SettingsSchemaJson, script.SettingsJson)
             ),
             _budget
         );

@@ -55,7 +55,7 @@ public static partial class CustomWidgetSettingsDeclaration
     /// </summary>
     public static async Task<Result<IReadOnlyList<WidgetSettingsField>>?> FromProjectAsync(
         IReadOnlyDictionary<string, string> files,
-        IWidgetBuildService build,
+        ITypeScriptStripper build,
         CancellationToken cancellationToken = default
     )
     {

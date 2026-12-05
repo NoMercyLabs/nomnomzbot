@@ -123,7 +123,8 @@ public sealed class LuckyFeatherBundleTests
             Substitute.For<IEventBus>(),
             TimeProvider.System,
             allowlist,
-            new ScriptBudget()
+            new ScriptBudget(),
+            ScriptBundlers.Stripper()
         );
 
         // A stateful IWidgetService stand-in: CreateAsync records the widget so ListAsync/GetAsync can serve

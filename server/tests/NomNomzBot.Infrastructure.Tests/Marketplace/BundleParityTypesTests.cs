@@ -228,7 +228,8 @@ public sealed class BundleParityTypesTests
             bus,
             TimeProvider.System,
             allowlist,
-            new ScriptBudget()
+            new ScriptBudget(),
+            ScriptBundlers.Stripper()
         );
 
         BundleExportService export = new(

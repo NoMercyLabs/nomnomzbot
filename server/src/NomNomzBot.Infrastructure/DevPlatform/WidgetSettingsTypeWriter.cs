@@ -28,11 +28,18 @@ internal static partial class WidgetSettingsTypeWriter
     [GeneratedRegex("^[A-Za-z_$][A-Za-z0-9_$]*$")]
     private static partial Regex Identifier();
 
-    public static string Write(WidgetSettingsSchema schema)
+    /// <summary>The name a code script's settings type has: the same writer, the script's own name.</summary>
+    public const string ScriptInterfaceName = "NnzScriptSettings";
+
+    public static string Write(
+        WidgetSettingsSchema schema,
+        string interfaceName = InterfaceName,
+        string subject = "widget"
+    )
     {
         StringBuilder sb = new();
-        sb.AppendLine("/** The settings of this widget, from its settings schema. */");
-        sb.AppendLine($"interface {InterfaceName} {{");
+        sb.AppendLine($"/** The settings of this {subject}, from its settings schema. */");
+        sb.AppendLine($"interface {interfaceName} {{");
         foreach (WidgetSettingsField field in schema.Fields)
         {
             string? doc = Doc(field);

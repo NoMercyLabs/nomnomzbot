@@ -226,6 +226,11 @@ public sealed class SdkTypeEmitterTests
             .Contain(
                 """
                 declare const nnz: {
+                  /** The settings the streamer chose in this script's generated form, over the defaults it declares. Read only. */
+                  readonly settings: Readonly<Record<string, unknown>>;
+                  /** Declares this script's settings form from its own code. The bot reads the object literal when it saves the script
+                   *  and never runs it, so write plain values only (no variables or calls). Returns the settings, typed from the fields. */
+                  defineSettings<const D extends NnzSettingsDeclaration>(declaration: D): Readonly<NnzDeclaredSettings<D>>;
                   /** The error of this script's last failed host call. null when it did not fail. Needs no grant. */
                   readonly lastError: NnzApiError | null;
                   /** Unit conversion. */

@@ -169,7 +169,8 @@ public sealed class ScriptErrorPositionTests
             new RecordingEventBus(),
             new FakeTimeProvider(new DateTimeOffset(2026, 9, 1, 12, 0, 0, TimeSpan.Zero)),
             new WidgetDependencyAllowlist(),
-            new ScriptBudget()
+            new ScriptBudget(),
+            ScriptBundlers.Stripper()
         );
         Result<CodeScriptDetailDto> created = await sut.CreateProjectAsync(
             "pos",

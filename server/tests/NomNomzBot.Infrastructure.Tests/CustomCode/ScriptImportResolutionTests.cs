@@ -48,7 +48,8 @@ public sealed class ScriptImportResolutionTests
             new RecordingEventBus(),
             new FakeTimeProvider(Now),
             new WidgetDependencyAllowlist(),
-            new ScriptBudget()
+            new ScriptBudget(),
+            ScriptBundlers.Stripper()
         );
     }
 

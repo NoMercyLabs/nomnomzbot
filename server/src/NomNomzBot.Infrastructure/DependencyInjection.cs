@@ -512,6 +512,11 @@ public static class DependencyInjection
         // The out-of-process CLI runner behind the widget build service (esbuild). Not an I<X>Service, so it is
         // registered explicitly; IWidgetBuildService -> EsbuildWidgetBuildService is convention-bound.
         services.AddScoped<Widgets.Bundling.IProcessRunner, Widgets.Bundling.ProcessRunner>();
+        // The narrow type-stripping seam the settings reader needs (a code script and a widget read their
+        // nnz.defineSettings call through it). It is the same scoped esbuild service, not a second instance.
+        services.AddScoped<Application.Widgets.Services.ITypeScriptStripper>(sp =>
+            sp.GetRequiredService<Application.Widgets.Services.IWidgetBuildService>()
+        );
         // The script build boundary: TypeScript + relative imports -> one plain-JavaScript program for Jint. Shares the
         // esbuild binary and process runner with the widget build. Not an I<X>Service, so register explicitly.
         services.AddScoped<IScriptBundler, CustomCode.EsbuildScriptBundler>();

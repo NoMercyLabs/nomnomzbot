@@ -110,6 +110,17 @@ public interface ICodeScriptService
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>
+    /// Save the values the streamer chose in the script's generated settings form. Every key must be declared by the
+    /// published version, and every value must fit its field (type, range, option); otherwise VALIDATION_FAILED and
+    /// nothing is stored. The saved values replace the earlier ones whole.
+    /// </summary>
+    Task<Result<CodeScriptDetailDto>> SaveSettingsAsync(
+        Guid codeScriptId,
+        IReadOnlyDictionary<string, object?> values,
+        CancellationToken cancellationToken = default
+    );
+
     Task<Result> SetEnabledAsync(
         Guid codeScriptId,
         bool isEnabled,

@@ -23935,6 +23935,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/code-scripts/{id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the values of the script's generated settings form. Each key must be a field the published version
+         *     declares and each value must fit its field; a value that does not is a 400 and nothing is stored. Returns the
+         *     script with its fields and the saved values.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveCodeScriptSettingsRequest"];
+                    "text/json": components["schemas"]["SaveCodeScriptSettingsRequest"];
+                    "application/*+json": components["schemas"]["SaveCodeScriptSettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfCodeScriptDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/code-scripts/{id}/enabled": {
         parameters: {
             query?: never;
@@ -95091,6 +95194,10 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            settingsFields: components["schemas"]["WidgetSettingsField"][];
+            settingsValues: {
+                [key: string]: unknown;
+            };
         };
         CodeScriptSummary: {
             /**
@@ -101744,6 +101851,12 @@ export interface components {
         };
         /** @enum {unknown} */
         RunFailureKind: "Limit" | "Timeout" | "HostCallError" | "ScriptError" | "Permission" | "PlatformApiError" | "Canceled" | null;
+        /** @description The values PUT of a script's generated settings form: `key → value`, checked against the published schema. */
+        SaveCodeScriptSettingsRequest: {
+            values: {
+                [key: string]: unknown;
+            };
+        };
         SaveCredentialRequest: {
             clientId: string;
             clientSecret: string;

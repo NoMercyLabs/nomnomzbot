@@ -84,28 +84,67 @@ public sealed class SdkTypeEmitter : ISdkTypeEmitter
         if (triggerKeys.Count == 0)
             return Result.Failure<string>("No trigger given.", "UNKNOWN_TRIGGER");
 
-        HashSet<string> union = new(StringComparer.Ordinal);
-        foreach (string triggerKey in triggerKeys)
-        {
-            IReadOnlyList<string>? keys = TriggerVariableKeys(triggerKey);
-            if (keys is null)
-                return Result.Failure<string>(
-                    $"Unknown trigger '{triggerKey}'.",
-                    "UNKNOWN_TRIGGER"
-                );
-            union.UnionWith(keys);
-        }
+        Result<IReadOnlyList<string>> union = UnionKeys(triggerKeys);
+        if (union.IsFailure)
+            return Result.Failure<string>(union.ErrorMessage, union.ErrorCode);
 
         return Result.Success(
             new TypeScriptDefinitionWriter(
                 context,
-                [.. union.OrderBy(key => key, StringComparer.Ordinal)],
+                union.Value,
                 _actions,
                 _logger,
                 _widgetEvents,
                 helpers: _helpers
             ).Build(VisibleFor(context))
         );
+    }
+
+    public Result<string> EmitScriptTypeScript(
+        IReadOnlyList<string> triggerKeys,
+        WidgetSettingsSchema? settings
+    )
+    {
+        IReadOnlyList<string>? keys = null;
+        if (triggerKeys.Count > 0)
+        {
+            Result<IReadOnlyList<string>> union = UnionKeys(triggerKeys);
+            if (union.IsFailure)
+                return Result.Failure<string>(union.ErrorMessage, union.ErrorCode);
+            keys = union.Value;
+        }
+
+        return Result.Success(
+            new TypeScriptDefinitionWriter(
+                SdkContext.Script,
+                keys,
+                _actions,
+                _logger,
+                _widgetEvents,
+                settings,
+                _helpers
+            ).Build(VisibleFor(SdkContext.Script))
+        );
+    }
+
+    // The sorted union of the variable keys every named trigger sets; one unknown trigger fails the whole list.
+    private Result<IReadOnlyList<string>> UnionKeys(IReadOnlyList<string> triggerKeys)
+    {
+        HashSet<string> union = new(StringComparer.Ordinal);
+        foreach (string triggerKey in triggerKeys)
+        {
+            IReadOnlyList<string>? keys = TriggerVariableKeys(triggerKey);
+            if (keys is null)
+                return Result.Failure<IReadOnlyList<string>>(
+                    $"Unknown trigger '{triggerKey}'.",
+                    "UNKNOWN_TRIGGER"
+                );
+            union.UnionWith(keys);
+        }
+
+        return Result.Success<IReadOnlyList<string>>([
+            .. union.OrderBy(key => key, StringComparer.Ordinal),
+        ]);
     }
 
     // The keys a trigger always sets: the live chat-command set, or the union over the samples that run the

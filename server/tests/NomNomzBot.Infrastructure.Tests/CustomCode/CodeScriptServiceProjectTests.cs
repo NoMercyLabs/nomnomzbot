@@ -50,7 +50,8 @@ public sealed class CodeScriptServiceProjectTests
             new RecordingEventBus(),
             new FakeTimeProvider(Now),
             new WidgetDependencyAllowlist(),
-            new ScriptBudget()
+            new ScriptBudget(),
+            ScriptBundlers.Stripper()
         );
     }
 

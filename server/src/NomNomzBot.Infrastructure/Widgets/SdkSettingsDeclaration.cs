@@ -43,7 +43,7 @@ internal static class SdkSettingsDeclaration
     /// <summary>The declaration in the first file (path order) that calls <c>defineSettings</c>; null when none does.</summary>
     public static async Task<Declared?> ReadAsync(
         IReadOnlyDictionary<string, string> files,
-        IWidgetBuildService build,
+        ITypeScriptStripper build,
         CancellationToken cancellationToken
     )
     {
@@ -72,7 +72,7 @@ internal static class SdkSettingsDeclaration
     private static async Task<Declared?> ReadFileAsync(
         string path,
         ProjectScriptSource.Script script,
-        IWidgetBuildService build,
+        ITypeScriptStripper build,
         CancellationToken cancellationToken
     )
     {

@@ -11,8 +11,10 @@
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Infrastructure.CustomCode;
 using NomNomzBot.Infrastructure.Widgets.Bundling;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 
@@ -23,6 +25,16 @@ namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 internal static class ScriptBundlers
 {
     public static EsbuildScriptBundler Real() => With(new ProcessRunner());
+
+    /// <summary>The real esbuild type stripper a script's settings declaration is read through (no Vue compile runs).</summary>
+    public static EsbuildWidgetBuildService Stripper() =>
+        new(
+            new ProcessRunner(),
+            Substitute.For<IVueSfcCompiler>(),
+            new WidgetDependencyAllowlist(),
+            new ConfigurationBuilder().AddEnvironmentVariables().Build(),
+            NullLogger<EsbuildWidgetBuildService>.Instance
+        );
 
     public static EsbuildScriptBundler With(IProcessRunner runner) =>
         new(

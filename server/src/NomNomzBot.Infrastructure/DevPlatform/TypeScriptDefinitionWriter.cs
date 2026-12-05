@@ -54,7 +54,7 @@ internal sealed class TypeScriptDefinitionWriter
     )
     {
         _helpers = helpers ?? TemplateHelperRegistryAggregate.LegacyOnly;
-        _widgetSettings = context == SdkContext.Widget ? widgetSettings : null;
+        _widgetSettings = widgetSettings;
         _widgetEvents = context == SdkContext.Widget ? widgetEvents : null;
         _logger = logger;
         _context = context;
@@ -157,8 +157,17 @@ internal sealed class TypeScriptDefinitionWriter
         string settingsType = "Record<string, unknown>";
         if (_widgetSettings is not null)
         {
-            sb.AppendLine(WidgetSettingsTypeWriter.Write(_widgetSettings));
-            settingsType = WidgetSettingsTypeWriter.InterfaceName;
+            bool isScript = _context == SdkContext.Script;
+            settingsType = isScript
+                ? WidgetSettingsTypeWriter.ScriptInterfaceName
+                : WidgetSettingsTypeWriter.InterfaceName;
+            sb.AppendLine(
+                WidgetSettingsTypeWriter.Write(
+                    _widgetSettings,
+                    settingsType,
+                    isScript ? "script" : "widget"
+                )
+            );
         }
         else if (_context == SdkContext.Widget)
         {
@@ -168,7 +177,7 @@ internal sealed class TypeScriptDefinitionWriter
         }
         sb.AppendLine(
             _context == SdkContext.Script
-                ? SdkRuntimeSurface.ScriptGlobals(_triggerKeys)
+                ? SdkRuntimeSurface.ScriptGlobals(_triggerKeys, settingsType)
                 : SdkRuntimeSurface.WidgetGlobals(customPayloadName, settingsType)
         );
 

@@ -43,6 +43,13 @@ public class CodeScriptVersion : SoftDeletableEntity, ITenantScoped
     /// </summary>
     public string? ManifestJson { get; set; }
 
+    /// <summary>
+    /// Raw JSON of the settings form this version declares (<c>nnz.defineSettings</c> in its code or a
+    /// <c>settings.json</c>): a list of fields in the widget settings contract. Null when the version declares none.
+    /// Set once, when the version is built, so a published version always carries the form it was written with.
+    /// </summary>
+    public string? SettingsSchemaJson { get; set; }
+
     public string? CompiledJs { get; set; }
     public string? CompiledHash { get; set; }
 

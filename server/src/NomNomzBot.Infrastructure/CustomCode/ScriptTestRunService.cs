@@ -122,7 +122,13 @@ public sealed class ScriptTestRunService(
             Guid.NewGuid().ToString("N")[..12],
             compiled.CompiledJs,
             compiled.CompiledHash,
-            new(triggeringUserId, sample?.UserDisplayName ?? "Test Run", request.Args, seeded),
+            new(
+                triggeringUserId,
+                sample?.UserDisplayName ?? "Test Run",
+                request.Args,
+                seeded,
+                CodeScriptSettings.Effective(compiled.SettingsSchemaJson, script.SettingsJson)
+            ),
             ScriptResourceBudget.Baseline,
             sink.AddConsoleLine,
             sink.AddBotSend
@@ -221,7 +227,8 @@ public sealed class ScriptTestRunService(
             new CompiledScriptProject(
                 version.CompiledJs,
                 version.CompiledHash ?? string.Empty,
-                JsonConvert.DeserializeObject<List<string>>(version.DeclaredCapabilitiesJson) ?? []
+                JsonConvert.DeserializeObject<List<string>>(version.DeclaredCapabilitiesJson) ?? [],
+                version.SettingsSchemaJson
             )
         );
     }

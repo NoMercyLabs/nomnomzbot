@@ -49,7 +49,8 @@ public sealed class CodeScriptServiceDeleteGuardTests
             new RecordingEventBus(),
             TimeProvider.System,
             new WidgetDependencyAllowlist(),
-            new ScriptBudget()
+            new ScriptBudget(),
+            ScriptBundlers.Stripper()
         );
         return (sut, db, script.Id);
     }

@@ -37,8 +37,19 @@ public sealed class SdkTypesTriggerTests
             new SdkTypeEmitter(new EventCatalog(), new OneSampleCatalog()),
             new FakeResolver(),
             Substitute.For<IWidgetService>(),
-            Substitute.For<ICurrentTenantService>()
+            Substitute.For<ICurrentTenantService>(),
+            ScriptsWithoutSettings()
         );
+
+    // Scripts here declare no settings form, so the detail read has no fields to type.
+    private static ICodeScriptService ScriptsWithoutSettings()
+    {
+        ICodeScriptService scripts = Substitute.For<ICodeScriptService>();
+        scripts
+            .GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<CodeScriptDetailDto>("Script not found.", "NOT_FOUND"));
+        return scripts;
+    }
 
     [Fact]
     public async Task A_known_trigger_returns_the_union_of_its_keys()

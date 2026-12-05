@@ -139,6 +139,25 @@ public sealed partial class SdkWidgetSettingsTypesTests
     }
 
     [Fact]
+    public void A_script_with_a_schema_gets_typed_settings_members()
+    {
+        string dts = new SdkTypeEmitter(new EventCatalog())
+            .EmitScriptTypeScript([], Schema())
+            .Value.ReplaceLineEndings("\n");
+
+        Match match = Regex.Match(
+            dts,
+            @"interface NnzScriptSettings \{\n(.*?)\n\}",
+            RegexOptions.Singleline
+        );
+
+        match.Success.Should().BeTrue("a script schema must emit interface NnzScriptSettings");
+        match.Groups[1].Value.Should().Contain("  durationMs: number;");
+        match.Groups[1].Value.Should().Contain("  layout: 'row' | 'column';");
+        dts.Should().NotContain("interface NnzWidgetSettings {");
+    }
+
+    [Fact]
     public void A_member_carries_its_label_and_help_as_jsdoc()
     {
         string body = SettingsInterface(Dts(Schema()));

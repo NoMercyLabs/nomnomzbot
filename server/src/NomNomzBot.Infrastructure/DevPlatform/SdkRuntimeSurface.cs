@@ -235,14 +235,31 @@ internal static class SdkRuntimeSurface
     /// SDK, in the order the bootstrap defines them. There is no event bus in the sandbox — a script is invoked by
     /// the <c>run_code</c> pipeline action with args + variables — so no <c>on/once/off</c> is declared.
     /// </summary>
-    public static string ScriptGlobals(IReadOnlyList<string>? triggerKeys = null)
+    public static string ScriptGlobals(
+        IReadOnlyList<string>? triggerKeys = null,
+        string settingsType = "Record<string, unknown>"
+    )
     {
         StringBuilder sb = new();
         AppendBotFacade(sb, triggerKeys);
         sb.AppendLine();
         AppendBatteryInterfaces(sb);
         AppendApiInterfaces(sb);
+        AppendSettingsDeclarationTypes(sb);
         sb.AppendLine("declare const nnz: {");
+        sb.AppendLine(
+            "  /** The settings the streamer chose in this script's generated form, over the defaults it declares. Read only. */"
+        );
+        sb.AppendLine($"  readonly settings: Readonly<{settingsType}>;");
+        sb.AppendLine(
+            "  /** Declares this script's settings form from its own code. The bot reads the object literal when it saves the script"
+        );
+        sb.AppendLine(
+            "   *  and never runs it, so write plain values only (no variables or calls). Returns the settings, typed from the fields. */"
+        );
+        sb.AppendLine(
+            "  defineSettings<const D extends NnzSettingsDeclaration>(declaration: D): Readonly<NnzDeclaredSettings<D>>;"
+        );
         sb.AppendLine(
             "  /** The error of this script's last failed host call. null when it did not fail. Needs no grant. */"
         );
@@ -516,7 +533,9 @@ internal static class SdkRuntimeSurface
     {
         sb.AppendLine("/** One option of a select or multiselect field. */");
         sb.AppendLine("interface NnzSettingOption {");
+        sb.AppendLine("  /** The value saved when this option is chosen. */");
         sb.AppendLine("  value: string;");
+        sb.AppendLine("  /** The text the streamer sees. Defaults to the value. */");
         sb.AppendLine("  label?: string;");
         sb.AppendLine("}");
         sb.AppendLine();
@@ -524,25 +543,37 @@ internal static class SdkRuntimeSurface
             "/** One field of the settings form. Every field needs a key, a type and a default. */"
         );
         sb.AppendLine("interface NnzSettingField {");
+        sb.AppendLine("  /** The name the script reads: settings.<key>. */");
         sb.AppendLine("  key: string;");
+        sb.AppendLine("  /** The kind of value, which decides the control the form shows. */");
         sb.AppendLine(
             "  type: 'bool' | 'number' | 'text' | 'color' | 'select' | 'multiselect' | 'json' | 'list' | 'group';"
         );
+        sb.AppendLine("  /** The value used until the streamer saves another. */");
         sb.AppendLine("  default: unknown;");
+        sb.AppendLine("  /** The name the form shows. */");
         sb.AppendLine("  label?: string;");
+        sb.AppendLine("  /** A short hint under the control. */");
         sb.AppendLine("  help?: string;");
+        sb.AppendLine("  /** The section of the form this field sits in. */");
         sb.AppendLine("  group?: string;");
         sb.AppendLine("  /** Required for select and multiselect. */");
         sb.AppendLine("  options?: readonly NnzSettingOption[];");
+        sb.AppendLine("  /** The lowest number allowed. */");
         sb.AppendLine("  min?: number;");
+        sb.AppendLine("  /** The highest number allowed. */");
         sb.AppendLine("  max?: number;");
+        sb.AppendLine("  /** The step of the number control. */");
         sb.AppendLine("  step?: number;");
         sb.AppendLine("  /** A resource picker kind; allowed on text fields only. */");
         sb.AppendLine("  picker?: string;");
         sb.AppendLine("}");
         sb.AppendLine();
-        sb.AppendLine("/** What nnz.defineSettings takes: the settings form of this widget. */");
+        sb.AppendLine(
+            "/** What nnz.defineSettings takes: the settings form of this widget or script. */"
+        );
         sb.AppendLine("interface NnzSettingsDeclaration {");
+        sb.AppendLine("  /** The fields of the form, in the order shown. */");
         sb.AppendLine("  fields: readonly NnzSettingField[];");
         sb.AppendLine("}");
         sb.AppendLine();

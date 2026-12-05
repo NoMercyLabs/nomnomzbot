@@ -15,8 +15,10 @@ namespace NomNomzBot.Application.Contracts.CustomCode;
 /// <param name="CompiledJs">The runnable bundle.</param>
 /// <param name="CompiledHash">The hash of the bundle.</param>
 /// <param name="DeclaredCapabilities">The capabilities the compile found the script declares.</param>
+/// <param name="SettingsSchemaJson">The settings form the project declares, as the version stores it; null when none.</param>
 public sealed record CompiledScriptProject(
     string CompiledJs,
     string CompiledHash,
-    IReadOnlyList<string> DeclaredCapabilities
+    IReadOnlyList<string> DeclaredCapabilities,
+    string? SettingsSchemaJson = null
 );

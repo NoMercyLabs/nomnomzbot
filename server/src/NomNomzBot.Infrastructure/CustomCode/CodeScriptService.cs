@@ -18,11 +18,13 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.DevPlatform.Dtos;
 using NomNomzBot.Application.DevPlatform.Projects;
+using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.CustomCode.Entities;
 using NomNomzBot.Domain.CustomCode.Events;
 using NomNomzBot.Domain.CustomCode.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Widgets;
 
 namespace NomNomzBot.Infrastructure.CustomCode;
 
@@ -39,7 +41,8 @@ public sealed class CodeScriptService(
     IEventBus eventBus,
     TimeProvider clock,
     IWidgetDependencyAllowlist dependencyAllowlist,
-    IScriptExecutionMeter meter
+    IScriptExecutionMeter meter,
+    ITypeScriptStripper stripper
 ) : ICodeScriptService
 {
     public async Task<Result<PagedList<CodeScriptSummaryDto>>> ListAsync(
@@ -477,7 +480,8 @@ public sealed class CodeScriptService(
             new CompiledScriptProject(
                 version.CompiledJs ?? string.Empty,
                 version.CompiledHash ?? string.Empty,
-                Deserialize<List<string>>(version.DeclaredCapabilitiesJson) ?? []
+                Deserialize<List<string>>(version.DeclaredCapabilitiesJson) ?? [],
+                version.SettingsSchemaJson
             )
         );
     }
@@ -645,6 +649,7 @@ public sealed class CodeScriptService(
             version.DeclaredCapabilitiesJson = JsonConvert.SerializeObject(
                 compiled.Value.DeclaredCapabilities
             );
+            await RecordSettingsDeclarationAsync(version, files, ct);
         }
         else
         {
@@ -662,6 +667,45 @@ public sealed class CodeScriptService(
             );
         }
         return version;
+    }
+
+    // The settings form the project declares (nnz.defineSettings or settings.json, the same reader widgets use) is
+    // stored on the version. A declaration the reader cannot read rejects the version, with the file and line.
+    private async Task RecordSettingsDeclarationAsync(
+        CodeScriptVersion version,
+        IReadOnlyDictionary<string, string> files,
+        CancellationToken ct
+    )
+    {
+        Result<IReadOnlyList<WidgetSettingsField>>? declared =
+            await CustomWidgetSettingsDeclaration.FromProjectAsync(files, stripper, ct);
+        if (declared is null)
+            return;
+
+        if (declared.IsSuccess)
+        {
+            version.SettingsSchemaJson = CodeScriptSettings.SerializeSchema(declared.Value);
+            return;
+        }
+
+        version.ValidationStatus = "rejected";
+        version.CompiledJs = null;
+        version.CompiledHash = null;
+        List<ProjectBuildError> errors =
+            (declared.ErrorData as ProjectBuildFailure)?.Errors.ToList() ?? [];
+        List<ScriptValidationError> rejections =
+        [
+            .. errors.Select(e => new ScriptValidationError(
+                "settings",
+                e.File is null ? e.Message : $"{e.File}:{e.Line}: {e.Message}",
+                e.Line,
+                e.Column,
+                e.File
+            )),
+        ];
+        if (rejections.Count == 0)
+            rejections.Add(new("settings", declared.ErrorMessage!, null, null));
+        version.ValidationErrorsJson = JsonConvert.SerializeObject(rejections);
     }
 
     // One rejection per problem esbuild named, each at its own line and column; a failure with no position (the
@@ -724,8 +768,39 @@ public sealed class CodeScriptService(
             script.CurrentVersionId,
             current is null ? null : ToVersionDto(current),
             script.CreatedAt,
-            script.UpdatedAt
+            script.UpdatedAt,
+            CodeScriptSettings.ReadSchema(current?.SettingsSchemaJson),
+            CodeScriptSettings.ReadValues(script.SettingsJson)
         );
+    }
+
+    public async Task<Result<CodeScriptDetailDto>> SaveSettingsAsync(
+        Guid codeScriptId,
+        IReadOnlyDictionary<string, object?> values,
+        CancellationToken cancellationToken = default
+    )
+    {
+        CodeScript? script = await LoadAsync(codeScriptId, cancellationToken);
+        if (script is null)
+            return Result.Failure<CodeScriptDetailDto>("Script not found.", "NOT_FOUND");
+
+        CodeScriptVersion? current = script.CurrentVersionId is { } id
+            ? await db.CodeScriptVersions.FirstOrDefaultAsync(v => v.Id == id, cancellationToken)
+            : null;
+        Result<string> checkedValues = CodeScriptSettings.Validate(
+            CodeScriptSettings.ReadSchema(current?.SettingsSchemaJson),
+            values
+        );
+        if (checkedValues.IsFailure)
+            return Result.Failure<CodeScriptDetailDto>(
+                checkedValues.ErrorMessage,
+                checkedValues.ErrorCode
+            );
+
+        script.SettingsJson = checkedValues.Value;
+        script.UpdatedAt = clock.GetUtcNow().UtcDateTime;
+        await db.SaveChangesAsync(cancellationToken);
+        return Result.Success(await ToDetailAsync(script, cancellationToken));
     }
 
     // Project a stored version's file set + manifest to the editor's wire shape. A legacy version without a stored

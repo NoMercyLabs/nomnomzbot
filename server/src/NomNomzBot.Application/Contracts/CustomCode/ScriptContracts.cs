@@ -62,7 +62,8 @@ public sealed record ScriptInputs(
     string TriggeredByUserId,
     string TriggeredByDisplayName,
     IReadOnlyList<string> Args,
-    IReadOnlyDictionary<string, string> Variables
+    IReadOnlyDictionary<string, string> Variables,
+    string SettingsJson = "{}"
 );
 
 /// <summary>Built by the runner, passed to the executor — copied/owned values only (custom-code.md §4).</summary>

@@ -6713,7 +6713,65 @@ interface NnzApi {
   schedule: NnzApiScheduleNamespace;
 }
 
+/** One option of a select or multiselect field. */
+interface NnzSettingOption {
+  /** The value saved when this option is chosen. */
+  value: string;
+  /** The text the streamer sees. Defaults to the value. */
+  label?: string;
+}
+
+/** One field of the settings form. Every field needs a key, a type and a default. */
+interface NnzSettingField {
+  /** The name the script reads: settings.<key>. */
+  key: string;
+  /** The kind of value, which decides the control the form shows. */
+  type: 'bool' | 'number' | 'text' | 'color' | 'select' | 'multiselect' | 'json' | 'list' | 'group';
+  /** The value used until the streamer saves another. */
+  default: unknown;
+  /** The name the form shows. */
+  label?: string;
+  /** A short hint under the control. */
+  help?: string;
+  /** The section of the form this field sits in. */
+  group?: string;
+  /** Required for select and multiselect. */
+  options?: readonly NnzSettingOption[];
+  /** The lowest number allowed. */
+  min?: number;
+  /** The highest number allowed. */
+  max?: number;
+  /** The step of the number control. */
+  step?: number;
+  /** A resource picker kind; allowed on text fields only. */
+  picker?: string;
+}
+
+/** What nnz.defineSettings takes: the settings form of this widget or script. */
+interface NnzSettingsDeclaration {
+  /** The fields of the form, in the order shown. */
+  fields: readonly NnzSettingField[];
+}
+
+/** The value type one declared field holds. */
+type NnzSettingValue<F extends NnzSettingField> =
+  F extends { type: 'bool' } ? boolean
+  : F extends { type: 'number' } ? number
+  : F extends { type: 'text' | 'color' } ? string
+  : F extends { type: 'select'; options: readonly { value: infer V }[] } ? V
+  : F extends { type: 'multiselect'; options: readonly { value: infer V }[] } ? V[]
+  : F extends { type: 'list' } ? string[]
+  : unknown;
+
+/** The settings of a widget, typed from the form it declares. */
+type NnzDeclaredSettings<D extends NnzSettingsDeclaration> = { [F in D['fields'][number] as F['key']]: NnzSettingValue<F> };
+
 declare const nnz: {
+  /** The settings the streamer chose in this script's generated form, over the defaults it declares. Read only. */
+  readonly settings: Readonly<Record<string, unknown>>;
+  /** Declares this script's settings form from its own code. The bot reads the object literal when it saves the script
+   *  and never runs it, so write plain values only (no variables or calls). Returns the settings, typed from the fields. */
+  defineSettings<const D extends NnzSettingsDeclaration>(declaration: D): Readonly<NnzDeclaredSettings<D>>;
   /** The error of this script's last failed host call. null when it did not fail. Needs no grant. */
   readonly lastError: NnzApiError | null;
   /** Unit conversion. */
