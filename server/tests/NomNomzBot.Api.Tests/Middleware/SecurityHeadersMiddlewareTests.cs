@@ -69,23 +69,20 @@ public class SecurityHeadersMiddlewareTests
     }
 
     [Fact]
-    public async Task InvokeAsync_DashboardPath_AllowsTheCodeEditorCdnStylesheet()
+    public async Task InvokeAsync_DashboardPath_TrustsNoScriptOrStyleCdn()
     {
-        // Monaco resolves `vs/editor/editor.main` only once its own AMD css plugin has fetched
-        // editor.main.css from the CDN. Trusting that CDN for scripts alone is NOT enough: with it absent
-        // from style-src the browser refuses the stylesheet, the module graph never completes, the
-        // `monaco` global never appears, and the editor silently degrades to a plain textarea.
+        // The dashboard code editor bundles Monaco, TypeScript, esbuild and the Vue compiler from npm;
+        // nothing loads from a CDN since the old editor page retired (2026-12-05), so none is trusted.
         SecurityHeadersMiddleware middleware = CreateMiddleware(NoOpNext, isDevelopment: false);
         DefaultHttpContext context = CreateContext("/");
 
         await middleware.InvokeAsync(context);
 
-        string policy = context.Response.Headers["Content-Security-Policy"].ToString();
-        string styleSrc = policy
-            .Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Single(directive => directive.StartsWith("style-src ", StringComparison.Ordinal));
-
-        styleSrc.Should().Contain("https://cdn.jsdelivr.net");
+        string scriptSrc = DirectiveOf(context, "script-src");
+        string styleSrc = DirectiveOf(context, "style-src");
+        scriptSrc.Should().NotContain("https://esm.sh");
+        scriptSrc.Should().NotContain("https://cdn.jsdelivr.net");
+        styleSrc.Should().NotContain("https://cdn.jsdelivr.net");
     }
 
     [Fact]

@@ -37,23 +37,14 @@ namespace NomNomzBot.Api.Middleware;
 /// </summary>
 public sealed class SecurityHeadersMiddleware
 {
-    // Compose/Wasm dashboard shell CSP. 'unsafe-inline' on style-src covers Compose's inlined style attributes;
-    // there is no inline <script> in the shell itself (the CDN imports are dynamic ES module imports, which
-    // script-src's host list already covers — no 'unsafe-inline' needed for those).
-    // 'unsafe-eval' is a leftover of the era when the code editor lived inside the shell and routed its CDN
-    // imports through `new Function('u','return import(u)')`. The editor is now its own page under /editor with
-    // its own policy below, and no `new Function` remains in the client — but the Kotlin/Wasm runtime's own
-    // need for it has not been re-verified, so removing it is its own change, not a side effect of the editor
-    // move. The overlay/widget host keeps its strict per-widget nonce policy untouched.
+    // Vue dashboard shell CSP. 'unsafe-inline' on style-src covers inline style attributes; there is no inline
+    // <script> in the shell. No CDN is trusted: the code editor bundles Monaco, TypeScript, esbuild-wasm and the
+    // Vue compiler from npm. 'unsafe-eval' and 'wasm-unsafe-eval' stay for the editor's in-browser toolchain
+    // (esbuild-wasm, the Vue SFC compiler). The overlay/widget host keeps its strict per-widget nonce policy.
     private const string DashboardContentSecurityPolicy =
         "default-src 'self'; "
-        + "script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' https://esm.sh https://cdn.jsdelivr.net; "
-        // The CDN belongs on style-src as well as script-src: Monaco's AMD css plugin loads
-        // editor.main.css as a real <link>, and `vs/editor/editor.main` does not resolve until that
-        // stylesheet has loaded. Omitting the host here does not merely leave the editor unstyled — the
-        // module graph never completes, the `monaco` global never appears, and the editor silently falls
-        // back to a plain textarea.
-        + "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+        + "script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; "
+        + "style-src 'self' 'unsafe-inline'; "
         + "img-src 'self' https: data: blob:; "
         + "media-src 'self' https: blob: data:; "
         + "font-src 'self' https: data:; "
