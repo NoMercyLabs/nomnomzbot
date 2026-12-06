@@ -246,6 +246,12 @@ async function click(el: HTMLElement): Promise<void> {
   await settle();
 }
 
+// The reaction choice words load on their own, so under load the buttons are unlabeled for a moment.
+async function pressMode(label: string): Promise<void> {
+  await vi.waitFor(() => expect(buttonByText(label)).toBeDefined());
+  await click(buttonByText(label));
+}
+
 describe('Event responses page', () => {
   it('lists every event type of the channel', async () => {
     await open();
@@ -289,7 +295,7 @@ describe('Event responses page', () => {
     expect(editor()!.querySelector('textarea')).not.toBeNull();
     expect(editor()!.querySelector('[data-reply-pipeline]')).toBeNull();
 
-    await click(buttonByText('Actions'));
+    await pressMode('Actions');
 
     expect(editor()!.querySelector('textarea')).toBeNull();
     expect(editor()!.querySelector('[data-reply-pipeline]')).not.toBeNull();
@@ -300,7 +306,7 @@ describe('Event responses page', () => {
     await click(rowOf('channel.follow'));
     expect(switchOf('Read it aloud')).toBeDefined();
 
-    await click(buttonByText('Actions'));
+    await pressMode('Actions');
 
     expect(switchOf('Read it aloud')).toBeUndefined();
   });
@@ -312,7 +318,7 @@ describe('Event responses page', () => {
     await click(rowOf('channel.follow'));
     expect(editor()!.querySelector('textarea')).toBeNull();
 
-    await click(buttonByText('Text'));
+    await pressMode('Text');
     expect(messageBox().value).toBe('Welcome {user}!');
 
     await click(buttonByText('Save changes'));
@@ -328,7 +334,7 @@ describe('Event responses page', () => {
 
     await open();
     await click(rowOf('channel.follow'));
-    await click(buttonByText('Actions'));
+    await pressMode('Actions');
     await click(buttonByText('Save changes'));
 
     expect(writes('PUT')[0]!.body).toEqual({
@@ -356,7 +362,7 @@ describe('Event responses page', () => {
 
     await open();
     await click(rowOf('channel.follow'));
-    await click(buttonByText('Actions'));
+    await pressMode('Actions');
 
     await openTargetPicker(editor()!);
     await chooseTarget('!hello');

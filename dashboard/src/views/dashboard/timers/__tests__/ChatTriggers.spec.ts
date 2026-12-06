@@ -204,6 +204,12 @@ async function click(el: HTMLElement): Promise<void> {
   await settle();
 }
 
+// The reaction choice words load on their own, so under load the buttons are unlabeled for a moment.
+async function pressMode(label: string): Promise<void> {
+  await vi.waitFor(() => expect(buttonByText(label)).toBeDefined());
+  await click(buttonByText(label));
+}
+
 describe('Chat triggers tab', () => {
   it('lists the triggers of the channel', async () => {
     await open();
@@ -232,7 +238,7 @@ describe('Chat triggers tab', () => {
     expect(document.body.querySelector('#trigger-response')).not.toBeNull();
     expect(document.body.querySelector('[data-reply-pipeline]')).toBeNull();
 
-    await click(buttonByText('Actions'));
+    await pressMode('Actions');
 
     expect(document.body.querySelector('#trigger-response')).toBeNull();
     expect(document.body.querySelector('[data-reply-pipeline]')).not.toBeNull();
@@ -245,7 +251,7 @@ describe('Chat triggers tab', () => {
     await click(rowOf('words a'));
     expect(document.body.querySelector('#trigger-response')).toBeNull();
 
-    await click(buttonByText('Text'));
+    await pressMode('Text');
 
     expect((document.body.querySelector('#trigger-response') as HTMLTextAreaElement).value).toBe(
       'Fallback text',
@@ -300,7 +306,7 @@ describe('Chat triggers tab', () => {
     await open();
     await click(buttonByText('New trigger'));
     await type(field('Words to watch for'), 'play it');
-    await click(buttonByText('Actions'));
+    await pressMode('Actions');
     await openTargetPicker();
 
     await vi.waitFor(() => {
@@ -333,7 +339,7 @@ describe('Chat triggers tab', () => {
     await open();
     await click(buttonByText('New trigger'));
     await type(field('Words to watch for'), 'play it');
-    await click(buttonByText('Actions'));
+    await pressMode('Actions');
     await click(buttonByText('Create trigger'));
 
     expect(document.body.textContent).toContain(en.dashboard.timers.triggers.dialog.targetRequired);

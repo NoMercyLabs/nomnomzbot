@@ -103,8 +103,14 @@ async function open(): Promise<VueWrapper> {
   return wrapper;
 }
 
-const modeButton = (page: VueWrapper, label: string): DOMWrapper<Element> =>
-  page.findAll('[data-reply-mode] button').find((b) => b.text().trim() === label)!;
+const modeButton = (page: VueWrapper, label: string): DOMWrapper<Element> | undefined =>
+  page.findAll('[data-reply-mode] button').find((b) => b.text().trim() === label);
+
+// The reaction choice words load on their own, so under load the buttons are unlabeled for a moment.
+async function pressMode(page: VueWrapper, label: string): Promise<void> {
+  await vi.waitFor(() => expect(modeButton(page, label)).toBeDefined());
+  await modeButton(page, label)!.trigger('click');
+}
 
 const area = (page: VueWrapper): HTMLTextAreaElement =>
   page.get('[data-field="shoutoutTemplate"]').element as HTMLTextAreaElement;
@@ -173,7 +179,7 @@ describe('ShoutoutsView', () => {
     Element.prototype.scrollIntoView = (): void => undefined;
     const page = await open();
 
-    await modeButton(page, 'Actions').trigger('click');
+    await pressMode(page, 'Actions');
     await openTargetPicker(page.element);
     await chooseTarget('!hello');
     await page.get('[data-action="save"]').trigger('click');
@@ -203,7 +209,7 @@ describe('ShoutoutsView', () => {
     store.target = { kind: 0, id: 'c1' };
     const page = await open();
 
-    await modeButton(page, 'Text').trigger('click');
+    await pressMode(page, 'Text');
     await page.get('[data-action="save"]').trigger('click');
     await flushPromises();
 
