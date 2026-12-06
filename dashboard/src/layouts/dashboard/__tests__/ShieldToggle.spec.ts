@@ -63,16 +63,21 @@ describe('the Shield Mode toggle', () => {
     expect(classes).not.toContain('h-8');
   });
 
-  // Shield mode locks down the whole live chat: it must read as a danger control, never as a plain toggle.
-  it('wears the danger color: red words and edge when off, a red fill when on', () => {
+  // Stoney 2026-12-06: "make the panic button green for off and red for on".
+  it('is green when off and red when on', () => {
     const classes: string = mount(ShieldToggle, { global: { plugins: [i18n] } })
       .get('[data-slot="shield-toggle"]')
       .classes()
       .join(' ');
 
-    expect(classes).toContain('text-(--kit-danger)');
-    expect(classes).toContain('border-(--kit-danger)');
-    expect(classes).toContain('aria-pressed:bg-(--kit-danger)');
+    expect(classes.split(' ')).toEqual(expect.arrayContaining([
+      'text-success',
+      'border-success',
+      'aria-pressed:border-(--kit-danger)',
+      'aria-pressed:bg-(--kit-danger)',
+    ]));
+
+    expect(classes.split(' ')).not.toContain('text-(--kit-danger)');
     expect(classes).not.toContain('text-(--kit-action-text)');
   });
 

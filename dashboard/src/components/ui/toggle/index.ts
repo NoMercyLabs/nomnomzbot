@@ -10,8 +10,8 @@ export const toggleVariants = cva(
       variant: {
         default: 'bg-transparent',
         outline: 'rounded-[12px] bg-(--kit-surface) font-semibold text-(--kit-action-text) hover:bg-(--kit-surface-hover) hover:text-white aria-pressed:bg-(--kit-surface-pressed) aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-(--kit-focus-soft)',
-        // A switch with a channel-wide effect (Shield mode): red words and edge when off, a red fill when on.
-        danger: 'rounded-[12px] border border-(--kit-danger) bg-(--kit-surface) font-semibold text-(--kit-danger) hover:bg-(--kit-danger)/15 hover:text-(--kit-danger) aria-pressed:bg-(--kit-danger) aria-pressed:text-(--kit-lilac) aria-pressed:hover:bg-(--kit-danger) aria-pressed:hover:text-(--kit-lilac) focus-visible:ring-2 focus-visible:ring-(--kit-danger)/40',
+        // A switch with a channel-wide effect (Shield mode): green words and edge when off, a red fill when on.
+        danger: 'rounded-[12px] border border-success bg-(--kit-surface) font-semibold text-success hover:bg-success/15 hover:text-success aria-pressed:border-(--kit-danger) aria-pressed:bg-(--kit-danger) aria-pressed:text-(--kit-lilac) aria-pressed:hover:bg-(--kit-danger) aria-pressed:hover:text-(--kit-lilac) focus-visible:ring-2 focus-visible:ring-success/40 aria-pressed:focus-visible:ring-(--kit-danger)/40',
       },
       size: {
         default: 'h-9 min-w-9 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',
