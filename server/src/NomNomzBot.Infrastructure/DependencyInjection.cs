@@ -409,6 +409,8 @@ public static class DependencyInjection
         // per HTTP request / chat dispatch would otherwise reset the queue on every call. Singleton, keyed
         // per-tenant internally (Music.ISongRequestQueueStore); every FairQueue<T> mutation is lock-protected.
         services.AddSingleton<ISongRequestQueueStore, SongRequestQueueStore>();
+        // Singleton: it remembers since when each waiting song's requester is away, across chatter polls.
+        services.AddSingleton<AbsentRequesterSweep>();
         // The engine factory is a singleton: each engine command opens its own scope for the scoped providers
         // and the YouTube dispatcher (EngineLease), so no DbContext outlives a command.
         services.AddSingleton<IPlaybackEngineFactory, PlaybackEngineFactory>();

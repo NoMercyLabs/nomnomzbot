@@ -103,6 +103,7 @@ const config: MusicConfig = {
   maxSongSeconds: 600,
   allowExplicit: true,
   perStreamLimit: 0,
+  removeAfterAwayMinutes: 15,
 };
 
 const settle = (): Promise<void> => new Promise((done) => setTimeout(done, 0));

@@ -17,6 +17,8 @@ export const requestLimits = { min: 1, max: 50 } as const;
 export const songSecondsLimits = { min: 10, max: 3600 } as const;
 // 0 turns the per-stream cap off (the bot stores no cap); 1 to 100 turns it on.
 export const perStreamLimits = { min: 0, max: 100 } as const;
+// 0 keeps the songs of a requester who left chat.
+export const awayMinutesLimits = { min: 0, max: 240 } as const;
 
 // The banger playlist travels as one select value so the provider that owns it is never guessed.
 const playlistSeparator = '|';
@@ -51,6 +53,7 @@ export type RuleDraft = {
   allowExplicit: boolean;
   maxSongSeconds: number;
   perStreamLimit: number;
+  removeAfterAwayMinutes: number;
   bangerAutoCreate: boolean;
   bangerPlaylist: string;
   bangerTarget: string;
@@ -71,6 +74,7 @@ export function draftOf(config: MusicConfig) {
     allowExplicit: config.allowExplicit,
     maxSongSeconds: Number(config.maxSongSeconds),
     perStreamLimit: Number(config.perStreamLimit ?? 0),
+    removeAfterAwayMinutes: Number(config.removeAfterAwayMinutes),
     bangerAutoCreate: config.bangerAutoCreate,
     bangerPlaylist: config.bangerPlaylistId
       ? playlistValue(config.bangerPlaylistProvider ?? '', config.bangerPlaylistId)
@@ -111,6 +115,7 @@ export function draftValid(draft: RuleDraft): boolean {
     inRange(draft.maxQueueSize, queueLimits.min, queueLimits.max) &&
     inRange(draft.maxSongSeconds, songSecondsLimits.min, songSecondsLimits.max) &&
     inRange(draft.perStreamLimit, perStreamLimits.min, perStreamLimits.max) &&
+    inRange(draft.removeAfterAwayMinutes, awayMinutesLimits.min, awayMinutesLimits.max) &&
     caps.every(roleCapValid)
   );
 }
@@ -186,6 +191,10 @@ export function changeOf(config: MusicConfig, draft: RuleDraft): MusicConfigChan
 
   if (draft.perStreamLimit !== saved.perStreamLimit) {
     result.perStreamLimit = draft.perStreamLimit;
+  }
+
+  if (draft.removeAfterAwayMinutes !== saved.removeAfterAwayMinutes) {
+    result.removeAfterAwayMinutes = draft.removeAfterAwayMinutes;
   }
 
   if (draft.bangerAutoCreate !== saved.bangerAutoCreate) {

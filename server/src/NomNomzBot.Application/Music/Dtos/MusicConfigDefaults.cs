@@ -32,4 +32,5 @@ public static class MusicConfigDefaults
     public const string BangerTarget = BangerTargets.Default;
     public const bool EaseVolumeUp = true;
     public const bool EaseVolumeDown = false;
+    public const int RemoveAfterAwayMinutes = 15;
 }

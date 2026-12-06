@@ -162,6 +162,7 @@ export function rulesOf(defaults: MusicConfig) {
     maxSongSeconds: defaults.maxSongSeconds,
     allowExplicit: defaults.allowExplicit,
     perStreamLimit: defaults.perStreamLimit,
+    removeAfterAwayMinutes: defaults.removeAfterAwayMinutes,
     youTubeMusicCategoryOnly: defaults.youTubeMusicCategoryOnly,
     allowYouTube: defaults.allowYouTube,
     allowSpotify: defaults.allowSpotify,

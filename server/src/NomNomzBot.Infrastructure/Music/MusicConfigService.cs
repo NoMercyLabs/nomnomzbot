@@ -116,6 +116,8 @@ public class MusicConfigService : IMusicConfigService
             current.EaseVolumeUp = request.EaseVolumeUp.Value;
         if (request.EaseVolumeDown.HasValue)
             current.EaseVolumeDown = request.EaseVolumeDown.Value;
+        if (request.RemoveAfterAwayMinutes.HasValue)
+            current.RemoveAfterAwayMinutes = request.RemoveAfterAwayMinutes.Value;
 
         string json = JsonSerializer.Serialize(current);
 
@@ -201,7 +203,8 @@ public class MusicConfigService : IMusicConfigService
             d.YouTubeMusicCategoryOnly,
             d.BangerTarget,
             d.EaseVolumeUp,
-            d.EaseVolumeDown
+            d.EaseVolumeDown,
+            d.RemoveAfterAwayMinutes
         );
 
     private static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
@@ -229,6 +232,8 @@ public class MusicConfigService : IMusicConfigService
         public string BangerTarget { get; set; } = MusicConfigDefaults.BangerTarget;
         public bool EaseVolumeUp { get; set; } = MusicConfigDefaults.EaseVolumeUp;
         public bool EaseVolumeDown { get; set; } = MusicConfigDefaults.EaseVolumeDown;
+        public int RemoveAfterAwayMinutes { get; set; } =
+            MusicConfigDefaults.RemoveAfterAwayMinutes;
         public Dictionary<string, int> MaxRequestsPerRole { get; set; } = new();
     }
 }

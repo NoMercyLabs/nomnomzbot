@@ -18,6 +18,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Music;
 
 namespace NomNomzBot.Infrastructure.Analytics;
 
@@ -43,14 +44,17 @@ public sealed class ChatterPresencePollService : BackgroundService
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ChatterPresencePollService> _logger;
+    private readonly AbsentRequesterSweep _absentRequesters;
     private readonly HashSet<Guid> _missingScopeLogged = [];
 
     public ChatterPresencePollService(
         IServiceScopeFactory scopeFactory,
         TimeProvider timeProvider,
-        ILogger<ChatterPresencePollService> logger
+        ILogger<ChatterPresencePollService> logger,
+        AbsentRequesterSweep absentRequesters
     )
     {
+        _absentRequesters = absentRequesters;
         _scopeFactory = scopeFactory;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -143,6 +147,10 @@ public sealed class ChatterPresencePollService : BackgroundService
 
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         await StampAsync(db, resolver, broadcasterId, chatters, now, ct);
+
+        // A read that broke off halfway misses viewers who are present, so it never counts anyone as away.
+        if (cursor is null)
+            await _absentRequesters.RunAsync(broadcasterId, chatters, now, ct);
         return true;
     }
 

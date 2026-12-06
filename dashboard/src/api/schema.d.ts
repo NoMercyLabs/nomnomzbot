@@ -80998,6 +80998,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/test-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The library entries, ordered by event type. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Page size, 1 to 1000. */
+                    take?: number;
+                    /** @description Page number, starting at 1. */
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfIReadOnlyListOfTestEventEntry"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/timers/{id}/platform-default": {
         parameters: {
             query?: never;
@@ -98764,6 +98861,11 @@ export interface components {
             easeVolumeUp: boolean;
             /** @default false */
             easeVolumeDown: boolean;
+            /**
+             * Format: int32
+             * @default 15
+             */
+            removeAfterAwayMinutes: number | string;
         };
         MusicDevice: {
             id: string;
@@ -105305,6 +105407,19 @@ export interface components {
             code?: null | string;
             args?: null | unknown[];
         };
+        StatusResponseOfIReadOnlyListOfTestEventEntry: {
+            status?: string;
+            data?: null | components["schemas"]["TestEventEntry"][];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
         StatusResponseOfIReadOnlyListOfTestTrigger: {
             status?: string;
             data?: null | components["schemas"]["TestTrigger"][];
@@ -108825,6 +108940,28 @@ export interface components {
         TestCustomDataSourceRequest: {
             samplePayload: string;
         };
+        /** @description One event type in the test-event library (`GET test-events`). */
+        TestEventEntry: {
+            /** @description The catalog wire name, for example `stream.raid`. */
+            eventType: string;
+            /** @description One of `chat`, `community`, `money`, `moderation`, `stream`, `custom`, `other`. */
+            category: string;
+            /** @description The platform that delivers the event: `twitch`, `discord`, `youtube`, `kick` or `bot` (raised by the bot itself). */
+            platform: string;
+            /** @description The translation key of the event's name. */
+            labelKey: string;
+            /** @description The named samples. The first is always `default`. */
+            variants: components["schemas"]["TestEventVariant"][];
+        };
+        /** @description One named sample of an event: the official sample with named field changes. */
+        TestEventVariant: {
+            /** @description Stable within the event type. */
+            id: string;
+            /** @description The translation key of the variant's name. */
+            labelKey: string;
+            /** @description The domain event as the JSON a script receives. */
+            payloadJson: string;
+        };
         /**
          * @description The uniform result of a script or pipeline test-run (custom-code.md / commands-pipelines.md). The logic ran for
          *     real; every outward/mutating effect was CAPTURED (see IReadOnlyList&lt;CapturedEffectDto&gt; TestRunResultDto.CapturedEffects) rather than committed, while
@@ -110003,6 +110140,12 @@ export interface components {
              *     cap off (null leaves the current value alone); a value of 1 to 100 turns it on.
              */
             perStreamLimit?: null | number | string;
+            /**
+             * Format: int32
+             * @description How many minutes a requester may be away from Twitch chat before their waiting songs leave the queue.
+             *     0 keeps the songs.
+             */
+            removeAfterAwayMinutes?: null | number | string;
             /**
              * @description When true, a YouTube upload must sit in the Music category or come from a "- Topic" artist channel.
              *     When false, any on-demand video is admitted (fan uploads). A music.youtube.com link always counts.

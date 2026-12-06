@@ -21,6 +21,7 @@ import { useCan } from '@/composables/useCan';
 import RuleRow from './RuleRow.vue';
 import RuleSection from './RuleSection.vue';
 import {
+  awayMinutesLimits,
   perStreamLimits,
   queueLimits,
   requestLimits,
@@ -57,6 +58,21 @@ const { can } = useCan();
               name="song-seconds"
               :min="songSecondsLimits.min"
               :max="songSecondsLimits.max"
+              class="w-20"
+            />
+          </RuleRow>
+          <RuleRow
+            :title="$t('dashboard.music.rules.awayMinutes')"
+            :description="$t('dashboard.music.rules.awayMinutesHelp')"
+          >
+            <Input
+              v-model.number="draft.removeAfterAwayMinutes"
+              name="away-minutes"
+              type="number"
+              :min="awayMinutesLimits.min"
+              :max="awayMinutesLimits.max"
+              step="1"
+              :aria-invalid="!valid || undefined"
               class="w-20"
             />
           </RuleRow>

@@ -19,9 +19,12 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Analytics;
+using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 
@@ -49,6 +52,9 @@ public sealed class ChatterPresencePollServiceTests
         AuthDbContext db = AuthTestBuilder.NewContext();
         ServiceCollection services = new();
         services.AddSingleton<IApplicationDbContext>(db);
+        services.AddSingleton<IMusicConfigService>(
+            new MusicConfigService(db, Substitute.For<IEventBus>())
+        );
         IServiceScopeFactory scopeFactory = services
             .BuildServiceProvider()
             .GetRequiredService<IServiceScopeFactory>();
@@ -60,7 +66,12 @@ public sealed class ChatterPresencePollServiceTests
         ChatterPresencePollService sut = new(
             scopeFactory,
             new FakeTimeProvider(new DateTimeOffset(Now)),
-            NullLogger<ChatterPresencePollService>.Instance
+            NullLogger<ChatterPresencePollService>.Instance,
+            new(
+                scopeFactory,
+                new SongRequestQueueStore(),
+                NullLogger<AbsentRequesterSweep>.Instance
+            )
         );
         return new(sut, db, new(db, userService), Substitute.For<ITwitchChatAssetsApi>());
     }

@@ -33,7 +33,8 @@ public sealed record MusicConfigDto(
     bool YouTubeMusicCategoryOnly = MusicConfigDefaults.YouTubeMusicCategoryOnly,
     string BangerTarget = MusicConfigDefaults.BangerTarget,
     bool EaseVolumeUp = MusicConfigDefaults.EaseVolumeUp,
-    bool EaseVolumeDown = MusicConfigDefaults.EaseVolumeDown
+    bool EaseVolumeDown = MusicConfigDefaults.EaseVolumeDown,
+    int RemoveAfterAwayMinutes = MusicConfigDefaults.RemoveAfterAwayMinutes
 );
 
 /// <summary>Request to update music configuration.</summary>
@@ -66,6 +67,13 @@ public sealed record UpdateMusicConfigDto
     /// </summary>
     [Range(0, 100)]
     public int? PerStreamLimit { get; init; }
+
+    /// <summary>
+    /// How many minutes a requester may be away from Twitch chat before their waiting songs leave the queue.
+    /// 0 keeps the songs.
+    /// </summary>
+    [Range(0, 240)]
+    public int? RemoveAfterAwayMinutes { get; init; }
 
     /// <summary>
     /// When true, a YouTube upload must sit in the Music category or come from a "- Topic" artist channel.

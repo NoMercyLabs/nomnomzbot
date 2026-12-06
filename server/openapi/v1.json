@@ -128678,6 +128678,15 @@
           "easeVolumeDown": {
             "type": "boolean",
             "default": false
+          },
+          "removeAfterAwayMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 15
           }
         },
         "description": "Music configuration for a channel."
@@ -161910,6 +161919,18 @@
               "string"
             ],
             "description": "The most songs one viewer may request in one stream, counting songs that already played. 0 turns the\ncap off (null leaves the current value alone); a value of 1 to 100 turns it on.",
+            "format": "int32"
+          },
+          "removeAfterAwayMinutes": {
+            "maximum": 240,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How many minutes a requester may be away from Twitch chat before their waiting songs leave the queue.\n0 keeps the songs.",
             "format": "int32"
           },
           "youTubeMusicCategoryOnly": {

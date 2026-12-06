@@ -75,6 +75,7 @@ const baseConfig = () =>
     allowExplicit: true,
     maxSongSeconds: 360,
     perStreamLimit: null,
+    removeAfterAwayMinutes: 15,
   }) as const satisfies Record<string, unknown>;
 
 const blockedRow = (id: string, title: string) =>
@@ -600,6 +601,20 @@ describe('RulesPanel', () => {
     await settle();
 
     expect(puts()[0]!.body).toEqual({ perStreamLimit: 0 });
+  });
+
+  it('saves zero minutes away to keep the songs of a requester who left', async () => {
+    await open();
+
+    expect(numberInput('away-minutes').value).toBe('15');
+    await typeInto('away-minutes', '241');
+    expect(buttonIn('Save').disabled).toBe(true);
+
+    await typeInto('away-minutes', '0');
+    buttonIn('Save').click();
+    await settle();
+
+    expect(puts()[0]!.body).toEqual({ removeAfterAwayMinutes: 0 });
   });
 
   it('does not save a song length below ten seconds or a per-stream cap above one hundred', async () => {
