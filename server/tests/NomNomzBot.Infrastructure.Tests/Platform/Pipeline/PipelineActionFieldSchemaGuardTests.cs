@@ -182,7 +182,7 @@ internal static class PipelineActionParameterSurfaceScanner
     private static readonly Regex ParamKeyAccess = new(
         string.Join(
             "|",
-            @"\.(?:GetString|GetInt|GetBool|GetDouble)\s*\(\s*""(?<key>[A-Za-z0-9_]+)""",
+            @"\.(?:GetString|GetStringList|GetInt|GetBool|GetDouble)\s*\(\s*""(?<key>[A-Za-z0-9_]+)""",
             @"\bGetBool\s*\(\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
             @"\bGetDouble\s*\(\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
             @"\bParam\s*\(\s*ctx\s*,\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
@@ -215,6 +215,11 @@ internal static class PipelineActionParameterSurfaceScanner
         (new Regex(@"\bPermitCommandSupport\.ResolveTargetAsync\s*\("), "target_variable"),
         (new Regex(@"\bWhitelistCommandSupport\.ResolveTargetAsync\s*\("), "target_variable"),
         (new Regex(@"\bTtsVoiceTargetSupport\.ResolveTargetUserId\s*\("), "target_variable"),
+        // send_random_message picks a line, then hands it to SendMessageAction.SendTemplateAsync, which
+        // reads the delivery fields (sender, reply_target, reply_html) from the same action definition.
+        (new Regex(@"\.SendTemplateAsync\s*\("), "sender"),
+        (new Regex(@"\.SendTemplateAsync\s*\("), "reply_target"),
+        (new Regex(@"\.SendTemplateAsync\s*\("), "reply_html"),
     ];
 
     /// <summary>
@@ -229,7 +234,7 @@ internal static class PipelineActionParameterSurfaceScanner
     /// </summary>
     private static readonly Regex[] SafeActionMemberAccess =
     [
-        new(@"\baction\.(?:GetString|GetInt|GetBool|GetDouble)\s*\("),
+        new(@"\baction\.(?:GetString|GetStringList|GetInt|GetBool|GetDouble)\s*\("),
         new(@"\baction\.Parameters\s*\??\s*\.\s*TryGetValue\s*\("),
         new(@"\baction\.Parameters\s*is\s+(?:not\s+)?null\b"),
     ];

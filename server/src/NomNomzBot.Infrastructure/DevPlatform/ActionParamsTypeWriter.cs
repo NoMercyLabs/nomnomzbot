@@ -65,6 +65,7 @@ internal static partial class ActionParamsTypeWriter
                 field.Options.Select(option => $"'{Escape(option)}'")
             ),
             PipelineActionFieldKind.KeyValueMap => "Record<string, string>",
+            PipelineActionFieldKind.TextList => "string[]",
             _ => "string",
         };
 

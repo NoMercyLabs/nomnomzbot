@@ -534,7 +534,11 @@ public sealed class PipelineEngineTemplateResolutionTests
         // Receiver NAMES vary (`templates`, `_resolver`, `_templateResolver`), so matching those would be
         // another hand-maintained list. Ground it in the TYPE instead: self-resolution requires the
         // ITemplateResolver dependency AND a ResolveAsync call in the body.
-        private static readonly Regex ResolveCall = new(@"\.\s*ResolveAsync\s*\(");
+        // SendTemplateAsync is SendMessageAction's render-and-send: it resolves the template it is given, so
+        // send_random_message (which picks one line and hands it over) self-resolves through it.
+        private static readonly Regex ResolveCall = new(
+            @"\.\s*(?:ResolveAsync|SendTemplateAsync)\s*\("
+        );
 
         // Reflection, not text: `SetViewerDataAction` takes ITemplateResolver via a PRIMARY CONSTRUCTOR,
         // which lives in the class DECLARATION rather than the body a source scan extracts. The type

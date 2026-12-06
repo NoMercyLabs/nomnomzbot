@@ -1836,6 +1836,12 @@ interface NnzActionParams {
     reply_target?: 'chat' | 'overlay' | 'both' | 'none';
     reply_html?: boolean;
   };
+  'send_random_message': {
+    messages: string[];
+    sender?: 'bot' | 'broadcaster';
+    reply_target?: 'chat' | 'overlay' | 'both' | 'none';
+    reply_html?: boolean;
+  };
   'send_reply': {
     message: string;
   };

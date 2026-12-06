@@ -41,6 +41,7 @@ public sealed class PipelineOptionProviderGuardTests
         PipelineActionFieldKind.Enum,
         PipelineActionFieldKind.ResourceId,
         PipelineActionFieldKind.KeyValueMap,
+        PipelineActionFieldKind.TextList,
     ];
 
     private static IEnumerable<Type> DiscoverProviderTypes(Assembly assembly) =>

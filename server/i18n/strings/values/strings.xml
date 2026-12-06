@@ -5384,6 +5384,7 @@
     <string name="pipeline_send_message_message_help">The chat message to send. Supports template variables (e.g. {user.name}).</string>
     <string name="pipeline_send_message_sender_help">Who this message is posted as. Bot (default) uses whichever identity the channel is already configured with. Broadcaster always sends as the streamer, even when a separate bot account is connected. Use it for content only the streamer can post, like a subscriber-only emote the bot account is not subscribed to.</string>
     <string name="pipeline_send_message_reply_target_help">Where the message goes: chat (default), the chat overlay, both, or nowhere. Sending as the broadcaster always goes to chat.</string>
+    <string name="pipeline_send_random_message_messages_help">The lines to pick from. Each run sends one line at random, and never the same line twice in a row. Every line supports template variables (e.g. {user.name}). Add at least two lines for a real choice.</string>
     <string name="pipeline_send_message_reply_html_help">Show the overlay line as sanitized HTML. The platform chat always gets plain text.</string>
     <string name="pipeline_send_reply_message_help">The reply text, threaded under the triggering message. Supports template variables (e.g. {user.name}).</string>
     <string name="pipeline_send_whisper_recipient_help">Who gets the whisper: a Twitch login, an @mention or a Twitch user id. Supports template variables. Use {user.name} to whisper the person who triggered this.</string>
@@ -5950,6 +5951,7 @@
     <string name="pipeline_schedule_pipeline_description">Schedule a saved pipeline to run once after a delay</string>
     <string name="pipeline_send_discord_notification_description">Post a notification to a configured Discord channel</string>
     <string name="pipeline_send_message_description">Send a message to chat</string>
+    <string name="pipeline_send_random_message_description">Send one random line from a list to chat</string>
     <string name="pipeline_send_reply_description">Reply to the triggering chat message</string>
     <string name="pipeline_send_whisper_description">Send a private whisper to a user</string>
     <string name="pipeline_send_webhook_description">Send an outbound webhook request</string>

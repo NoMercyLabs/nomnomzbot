@@ -33,6 +33,26 @@ public sealed class ActionDefinition
         return elem.ValueKind == JsonValueKind.String ? elem.GetString() : elem.ToString();
     }
 
+    /// <summary>
+    /// Gets a JSON array of strings by key, in order. Blank entries and entries that are not strings are
+    /// dropped; an absent key or a value that is not an array gives an empty list.
+    /// </summary>
+    public IReadOnlyList<string> GetStringList(string key)
+    {
+        if (Parameters is null || !Parameters.TryGetValue(key, out JsonElement elem))
+            return [];
+        if (elem.ValueKind != JsonValueKind.Array)
+            return [];
+        return
+        [
+            .. elem.EnumerateArray()
+                .Where(item => item.ValueKind == JsonValueKind.String)
+                .Select(item => item.GetString())
+                .OfType<string>()
+                .Where(line => !string.IsNullOrWhiteSpace(line)),
+        ];
+    }
+
     /// <summary>Gets an int parameter value by key.</summary>
     public int GetInt(string key, int defaultValue = 0)
     {

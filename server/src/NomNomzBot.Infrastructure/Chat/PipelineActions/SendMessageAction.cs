@@ -40,24 +40,30 @@ public sealed class SendMessageAction : ICommandAction
                 Templated: true,
                 Description: new("pipeline.send_message.message.help")
             ),
-            new(
-                "sender",
-                PipelineActionFieldKind.Enum,
-                Options: [SenderBot, SenderBroadcaster],
-                Description: new("pipeline.send_message.sender.help")
-            ),
-            new(
-                "reply_target",
-                PipelineActionFieldKind.Enum,
-                Options: [.. Enum.GetValues<ReplyTarget>().Select(ReplyTargetName)],
-                Description: new("pipeline.send_message.reply_target.help")
-            ),
-            new(
-                "reply_html",
-                PipelineActionFieldKind.Boolean,
-                Description: new("pipeline.send_message.reply_html.help")
-            ),
+            .. DeliveryFields,
         ];
+
+    /// <summary>The fields that say who sends the line and where it goes; <c>send_random_message</c> reuses them.</summary>
+    internal static IReadOnlyList<PipelineActionFieldDescriptor> DeliveryFields { get; } =
+    [
+        new(
+            "sender",
+            PipelineActionFieldKind.Enum,
+            Options: [SenderBot, SenderBroadcaster],
+            Description: new("pipeline.send_message.sender.help")
+        ),
+        new(
+            "reply_target",
+            PipelineActionFieldKind.Enum,
+            Options: [.. Enum.GetValues<ReplyTarget>().Select(ReplyTargetName)],
+            Description: new("pipeline.send_message.reply_target.help")
+        ),
+        new(
+            "reply_html",
+            PipelineActionFieldKind.Boolean,
+            Description: new("pipeline.send_message.reply_html.help")
+        ),
+    ];
 
     private const string SenderBot = "bot";
     private const string SenderBroadcaster = "broadcaster";
@@ -82,6 +88,20 @@ public sealed class SendMessageAction : ICommandAction
         if (string.IsNullOrEmpty(template))
             return ActionResult.Failure("send_message requires a 'message' parameter");
 
+        return await SendTemplateAsync(ctx, action, template);
+    }
+
+    /// <summary>
+    /// Renders <paramref name="template"/> and sends it the way <paramref name="action"/> asks (its
+    /// <c>sender</c>, <c>reply_target</c> and <c>reply_html</c> fields). Shared with <c>send_random_message</c>,
+    /// which picks the template first.
+    /// </summary>
+    internal async Task<ActionResult> SendTemplateAsync(
+        PipelineExecutionContext ctx,
+        ActionDefinition action,
+        string template
+    )
+    {
         // "broadcaster" is for content only the streamer's own account can post as themselves — e.g. a
         // subscriber-only emote a separate bot account isn't subscribed to and so can't render. That voice
         // only exists in the platform chat, so it never takes the reply target.

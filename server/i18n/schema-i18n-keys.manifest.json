@@ -1038,6 +1038,8 @@
     "pipeline.send_message.reply_html.help",
     "pipeline.send_message.reply_target.help",
     "pipeline.send_message.sender.help",
+    "pipeline.send_random_message.description",
+    "pipeline.send_random_message.messages.help",
     "pipeline.send_reply.description",
     "pipeline.send_reply.message.help",
     "pipeline.send_webhook.description",

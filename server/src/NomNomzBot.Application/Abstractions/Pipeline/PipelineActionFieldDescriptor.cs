@@ -157,6 +157,9 @@ public enum PipelineActionFieldKind
 
     /// <summary>One broadcaster language Twitch offers, picked by name; the saved value is its code ("nl", "asl", "other").</summary>
     StreamLanguage,
+
+    /// <summary>An ordered list of text lines the operator adds, edits and removes one by one; the saved value is a JSON array of strings (read with <c>ActionDefinition.GetStringList</c>).</summary>
+    TextList,
 }
 
 /// <summary>
@@ -275,6 +278,7 @@ public static class PipelineActionFieldKindExtensions
             PipelineActionFieldKind.TtsSpeaker => "tts_speaker",
             PipelineActionFieldKind.StreamCategory => "stream_category",
             PipelineActionFieldKind.StreamLanguage => "stream_language",
+            PipelineActionFieldKind.TextList => "text_list",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null),
         };
 
@@ -304,5 +308,6 @@ public static class PipelineActionFieldKindExtensions
                 or PipelineActionFieldKind.Enum
                 or PipelineActionFieldKind.ResourceId
                 or PipelineActionFieldKind.KeyValueMap
+                or PipelineActionFieldKind.TextList
             );
 }
