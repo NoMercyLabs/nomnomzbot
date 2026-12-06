@@ -15,6 +15,10 @@
 #
 #   scripts/dashboard-commit.ps1 -Paths dashboard/src/api/home.ts,dashboard/src/views/dashboard/home -MessageFile msg.txt
 #   -DryRun runs the gate and skips the commit.
+#   -Full runs every check over the whole dashboard. Without it the gate is quick (Stoney 2026-12-06: "You need
+#   to start making smaller gates. This is taking way too long for a small change."): the whole type-check,
+#   because one file can break another, then the linters, spelling and only the unit tests related to the
+#   committed files. CI's dashboard job runs everything on the push, as the backend's quick gate already does.
 #
 # The gate worktree is kept between runs and owns its own node_modules (npm ci, again when the lock
 # file changes). Remove it only with scripts/remove-worktree.ps1.
@@ -22,7 +26,8 @@
 param(
     [Parameter(Mandatory = $true)][string[]]$Paths,
     [string]$MessageFile,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$Full
 )
 
 # Native tools write warnings to stderr; 'Stop' would turn those into errors. Exit codes decide.
@@ -102,30 +107,44 @@ if (-not (Test-Path $stamp) -or (Get-Content $stamp) -ne $lockHash) {
 # memory and dumped core). A value the caller set stays.
 if (-not $env:NODE_OPTIONS) { $env:NODE_OPTIONS = '--max-old-space-size=6144' }
 
+# The committed dashboard files, relative to dashboard/: what the quick gate lints, spells and tests around.
+$sliceFiles = @($Paths | Where-Object { $_ -match '^dashboard/' -and (Test-Path "$wt/$_") } | ForEach-Object { $_ -replace '^dashboard/', '' })
+$sliceCode = @($sliceFiles | Where-Object { $_ -match '\.(ts|vue|mjs|js)$' })
+$lintTargets = if ($Full) { @('.') } else { $sliceCode }
+$spellTargets = if ($Full) { @() } else { $sliceFiles }
+"== gate: $(if ($Full) { 'full' } else { "quick, $($sliceFiles.Count) files" }) =="
+
 Push-Location "$wt/dashboard"
 try {
     $failed = $null
     '== type-check =='
     npx vue-tsc --build
     if ($LASTEXITCODE -ne 0) { $failed = 'TYPE CHECK' }
-    if (-not $failed) {
+    if (-not $failed -and $lintTargets.Count -gt 0) {
         '== lint =='
-        npx oxlint .
+        npx oxlint @lintTargets
         if ($LASTEXITCODE -ne 0) { $failed = 'OXLINT' }
     }
-    if (-not $failed) {
-        npx eslint .
+    if (-not $failed -and $lintTargets.Count -gt 0) {
+        npx eslint @lintTargets
         if ($LASTEXITCODE -ne 0) { $failed = 'ESLINT' }
     }
-    if (-not $failed) {
+    if (-not $failed -and ($Full -or $spellTargets.Count -gt 0)) {
         # American English only (Stoney 2026-10-13); cspell.config.yaml lists the British words.
-        npx cspell lint --no-progress --report flagged
+        npx cspell lint --no-progress --report flagged @spellTargets
         if ($LASTEXITCODE -ne 0) { $failed = 'SPELLING' }
     }
     if (-not $failed) {
         '== tests =='
         # 8 workers, not one per core: 31 forks on this 32-thread box ran out of memory (2026-11-14, 9 workers died).
-        $tests = npx vitest run --testTimeout 30000 --maxWorkers 8 2>&1
+        # Quick: only the tests that import a committed file (vitest related); a slice with no code runs none.
+        $tests = if ($Full) {
+            npx vitest run --testTimeout 30000 --maxWorkers 8 2>&1
+        } elseif ($sliceCode.Count -gt 0) {
+            npx vitest related --run --passWithNoTests --testTimeout 30000 --maxWorkers 8 @sliceCode 2>&1
+        } else {
+            'no code files: no unit tests to run'
+        }
         if ($LASTEXITCODE -ne 0) { $failed = 'TESTS' }
         # The tail alone cuts off which tests failed; their FAIL lines are printed first.
         $tests | Select-String -Pattern '^\s*FAIL\s' | Sort-Object -Unique
