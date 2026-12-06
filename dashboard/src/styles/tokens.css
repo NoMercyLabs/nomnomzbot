@@ -20,6 +20,8 @@
 /* The Figma kit's faces: Plus Jakarta Sans on buttons, Geist on badges and tooltips. Bundled, like Inter. */
 @import '@fontsource-variable/plus-jakarta-sans';
 @import '@fontsource-variable/geist';
+/* The code font (--font-code): WebStorm's own face, with the ligatures the editor's switch turns on. */
+@import '@fontsource-variable/jetbrains-mono';
 
 /* Jakarta's ascent is tall and its descent short, so its text rode low and every button icon sat above the words
    (owner 2026-10-15: "center your icons"). The same files with balanced metrics put the optical middle of the words
@@ -153,6 +155,7 @@
   --text-2xl: 24px;
   --lh-2xl: 32px;
   --font: 'Inter Variable', 'Noto Sans', 'Noto Color Emoji', ui-sans-serif, system-ui, sans-serif;
+  --font-code: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Density (compact is the default and the desktop look). shell.js sets html[data-density] from localStorage mock.density.
      --hit and --hit-icon are the invisible minimum hit areas: frame.css grows a ::before, never the visible control. */

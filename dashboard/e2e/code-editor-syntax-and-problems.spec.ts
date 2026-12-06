@@ -66,8 +66,14 @@ type Sample = {
 };
 
 // True once the keyword is painted apart from the plain name.
-async function keywordPainted(page: Page, sample: Sample): Promise<boolean> {
-  return await tokenColor(page, sample.keyword) !== await tokenColor(page, sample.plain);
+// Keywords paint first; strings follow once the language grammar has loaded, so wait for both.
+async function tokensPainted(page: Page, sample: Sample): Promise<boolean> {
+  const plain = await tokenColor(page, sample.plain);
+
+  const keyword = await tokenColor(page, sample.keyword);
+  const string = await tokenColor(page, sample.string);
+
+  return keyword !== plain && string !== plain;
 }
 
 const SAMPLES = [
@@ -105,7 +111,7 @@ test.describe('Code editor workspace syntax colors', () => {
 
         // The grammars load lazily.
         await expect
-          .poll(() => keywordPainted(page, sample), { timeout: LANGUAGE_SERVICE_TIMEOUT })
+          .poll(() => tokensPainted(page, sample), { timeout: LANGUAGE_SERVICE_TIMEOUT })
           .toBe(true);
 
         const keyword = await tokenColor(page, sample.keyword);

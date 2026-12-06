@@ -21,8 +21,6 @@ const EDITOR_OPTIONS = {
     renderCharacters: false,
     maxColumn: 80,
   },
-  // The stack of Tailwind's font-mono, which the problems list uses too; the dashboard has no mono token.
-  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
   fontSize: 14,
   lineHeight: 20,
   scrollBeyondLastLine: false,
@@ -50,6 +48,12 @@ const EDITOR_OPTIONS = {
 
 type EditorHost = Readonly<ShallowRef<HTMLElement | null>>;
 
+// The dashboard's code font token (tokens.css --font-code), the one font-mono uses too. Monaco takes the names
+// themselves: its canvases cannot read a var().
+function codeFont(): string {
+  return getComputedStyle(document.documentElement).getPropertyValue('--font-code').trim() || 'monospace';
+}
+
 /** The Monaco editor in `host`, showing `model()`; Ctrl+S runs `onSave`. */
 export function useMonacoEditor(
   host: EditorHost,
@@ -58,10 +62,23 @@ export function useMonacoEditor(
 ): ShallowRef<monaco.editor.IStandaloneCodeEditor | undefined> {
   const editor = shallowRef<monaco.editor.IStandaloneCodeEditor>();
 
-  onMounted(() => {
-    if (!host.value) return;
+  let unmounted = false;
 
-    editor.value = monaco.editor.create(host.value, { ...EDITOR_OPTIONS, model: model() ?? null });
+  onMounted(async () => {
+    const fontFamily = codeFont();
+
+    // Monaco measures the glyph widths once and never again when a web font arrives later, so the face must be
+    // in first; otherwise the cursor drifts off the letters (Consolas is narrower than JetBrains Mono).
+    await document.fonts.load(`${EDITOR_OPTIONS.fontSize}px ${fontFamily}`);
+
+    if (unmounted || !host.value) return;
+
+    editor.value = monaco.editor.create(host.value, {
+      ...EDITOR_OPTIONS,
+      fontFamily,
+      model: model() ?? null,
+    });
+
     editor.value.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, onSave);
   });
 
@@ -70,7 +87,10 @@ export function useMonacoEditor(
     editor.value?.focus();
   });
 
-  onBeforeUnmount(() => editor.value?.dispose());
+  onBeforeUnmount(() => {
+    unmounted = true;
+    editor.value?.dispose();
+  });
 
   return editor;
 }

@@ -89,6 +89,7 @@
 
   --font-sans: var(--font);
   --font-heading: var(--font);
+  --font-mono: var(--font-code);
 
   --text-xs--line-height: var(--lh-xs);
   --text-sm--line-height: var(--lh-sm);

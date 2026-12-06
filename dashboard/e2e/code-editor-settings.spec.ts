@@ -61,6 +61,31 @@ function backgroundLuminance(page: Page): Promise<number> {
 }
 
 test.describe('the editor settings', () => {
+  // The code shows in the bundled JetBrains Mono on every machine, not in whatever monospace face the system has,
+  // and the face has really loaded (a family name in CSS alone proves nothing).
+  test('the code uses the bundled monospace font', async ({ page }) => {
+    await openWindow(page);
+
+    const line = page.locator('[data-editor-host] .view-line').first();
+
+    await expect(line).toHaveCSS('font-family', /JetBrains Mono Variable/);
+    await expect.poll(() => page.evaluate(() => document.fonts.check('14px "JetBrains Mono Variable"'))).toBe(true);
+  });
+
+  // Monaco measured the glyphs in the loaded face, not in a fallback: the cursor at the end of a line sits on the
+  // line's last letter, not beside it.
+  test('the cursor at the end of a line sits right after the last letter', async ({ page }) => {
+    await openWindow(page);
+
+    await page.locator('[data-editor-host] .view-line').first().click();
+    await page.keyboard.press('End');
+    const lastLetter = await page.locator('[data-editor-host] .view-line').first().locator('span span').last()
+      .evaluate((span) => span.getBoundingClientRect().right);
+    const cursor = (await page.locator('[data-editor-host] .cursor').first().boundingBox())!;
+
+    expect(Math.abs(cursor.x - lastLetter)).toBeLessThan(2);
+  });
+
   test('the theme and the font size change the live editor, are kept, and reset restores the defaults', async ({ page }) => {
     await openWindow(page);
 
