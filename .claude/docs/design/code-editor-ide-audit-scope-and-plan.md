@@ -150,3 +150,74 @@ Editor lane (dashboard):
     except `preview-frame.html`, `preview-frame.js` and `preview-sdk.js`, which the dashboard editor uses.
 
 Coverage: 6 of 6 asks have a slice. Outstanding before any is built: none blocked on Stoney.
+
+## Part E — one test-event library for every test surface (2026-12-06)
+
+Owner, verbatim (2026-12-06): "I don't like the test and run pannel, its too laborous and prone to user
+error. This also is the case for all other places with tests. We need to standardize all test events with
+realistic fake data using the official shapes, all properly browsable and filterable and orderable uniformly
+across all places they are used. And I want you to explain how configuration exposure works and results into
+options on the list screens"
+
+### Current state (grounded): 7 test surfaces, 5 different inputs
+
+| Surface | File | What the user does today |
+|---|---|---|
+| Editor Run & test panel | `components/code-editor/EditorTestRunForm.vue` | Picks a trigger, then types variables as `key=value` per line and arguments as free text. |
+| Script page test card | `views/dashboard/scripts/components/ScriptTestCard.vue` | Picks one event from a dropdown, filtered by a guess at what the code reads. |
+| Widget fire bar / event tabs | `components/code-editor/fire/useEventTabs.ts`, `EventTabBar.vue` | Edits the raw JSON of one sample per event type, then fires it. |
+| Event response Test button | `views/dashboard/event-responses/components/EventResponseTestButton.vue` | One press; always the same single sample. |
+| Pipeline Workbench test run | `views/dashboard/pipelines/components/TestRunInput.vue` | Types names with values the steps read as `{name}`. |
+| Custom event feed test | `views/dashboard/settings/custom-event-feeds/components/TestFeedDialog.vue` | Sends the feed's own sample payload. |
+| Widget test event (API) | `Api/Controllers/V1/WidgetTestEventController.cs` (`GET test-event/samples`) | One sample per event type. |
+
+The shapes are already official: `EventSamplePayloads.cs` holds real EventSub wire payloads (77 keys), run
+through the real translators into the domain event a script receives (`TranslatedEventSamples.cs`); events
+with no wire format are reflection-built from the Domain type (`ReflectionSampleGenerator.cs`). What is
+missing is variety (one sample per type), a shared browser, and a form instead of typed text.
+
+### Design
+
+- **One library, server-owned.** Per event type, a set of named samples ("Tier 3 gift of 50", "Prime sub,
+  month 1", "Raid of 1 viewer", "Cheer with emotes"), each built by changing fields of the official sample
+  (never a hand-written shape), so every sample passes the same schema the SDK `.d.ts` declares. A test pins
+  that every sample of a type deserializes into that type's domain event.
+- **Viewer fields read realistic.** Names, colors, badges and avatars come from a fixed fake-viewer set; the
+  "no fake community data" rule covers what the dashboard shows as the channel's community, not test input,
+  and a sample is always marked as a test.
+- **One browser component.** `TestEventPicker`: search box, filter by platform and category (chat,
+  community, money, moderation, stream, custom), order by name / category / last used, a preview of the
+  sample's fields as a readable card (not JSON), and an Edit fields form generated from the event's schema
+  (typed controls, the same field renderer the settings form uses). Raw JSON stays one click away for the
+  fire bar only.
+- **Runs as one shape.** Every surface sends `{ eventType, sampleId, overrides }`; the server builds the
+  event. The `key=value` and free-text inputs go; a command's arguments become a typed field of the chat
+  command sample, and "run as" becomes the sample's viewer role.
+- **Last real event.** Where the bot has seen a real event of the type, it is offered first (S-EDITOR-LAST-REAL-EVENT).
+
+### Slices (order)
+
+1. **S-TEST-LIB** (server) — sample sets per event type, the `samples` endpoint returns them with category,
+   platform and label; the run endpoints accept `{ eventType, sampleId, overrides }`. Parity test: every
+   catalog event has ≥ 1 sample; every sample validates against its schema.
+2. **S-TEST-PICKER** (dashboard) — `TestEventPicker` with search, filter, order, preview card, generated
+   field form; list sorting through the shared list sort (S-LIST-SORT).
+3. **S-TEST-EDITOR** — the editor Run & test panel uses the picker; the variables and arguments boxes go.
+4. **S-TEST-SURFACES** — script test card, event response Test (picks a sample, not one fixed), Workbench
+   test run, widget fire bar, custom feed test: all on the picker. N of 7 surfaces is the done count.
+
+### Settings on the list screens (the explanation, grounded)
+
+A script or widget declares its settings in code (`nnz.defineSettings({ fields })`). On save the server reads
+the call without running the code (`SdkSettingsDeclaration.cs`, esbuild strip + Acornima parse) and parses
+the fields (`CustomWidgetSettingsDeclaration.Parse`); a script stores them with its compiled version
+(`CodeScriptVersion.SettingsSchemaJson`) and the chosen values on the script (`CodeScript.SettingsJson`).
+The detail page renders the form from the fields (`SettingsForm.vue`, on `ScriptDetail.vue` and the overlay
+page). A run gets defaults with saved values on top as `nnz.settings` (`CodeScriptSettings.cs:104`).
+
+Gap: no list screen shows them. When a command, reward, timer or event response picks a script as its
+reaction, the picker shows only the script's name; every use shares the one set of values. Decision
+(Arc, 2026-12-06, on the owner's "results into options on the list screens"): **S-SETTINGS-PER-USE** — the
+reaction picker shows the chosen script's declared fields under it, prefilled with the script's values; a
+change is stored on that binding as an override, and a run merges declared default → script value → binding
+override. Both migration sets; the binding DTO carries `settingsOverrides`.
