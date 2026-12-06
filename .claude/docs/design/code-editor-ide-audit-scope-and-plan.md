@@ -238,3 +238,26 @@ reaction, the picker shows only the script's name; every use shares the one set 
 reaction picker shows the chosen script's declared fields under it, prefilled with the script's values; a
 change is stored on that binding as an override, and a run merges declared default → script value → binding
 override. Both migration sets; the binding DTO carries `settingsOverrides`.
+
+## Part F — run panel on the left, SDK reference overhaul, command palette (2026-12-06)
+
+Owner, verbatim (2026-12-06):
+- "lets put the run and test to the left side. and i want this to be easier and less prone to error"
+- "the sdk reference bar needs an overhaul its is not matching the quality bar on many fronts"
+- "i also want a command palette that is aware of the page its opened on and filled with relative actions and
+  search items for the normal view. it should both act like a normal quick go anywhere and a proper
+  vscode/webstorm command palette"
+
+Slices (order):
+1. **S-TEST-EDITOR-LEFT** — the Run & test tool window moves to the left tool stripe, and its form is the
+   S-TEST-PICKER choice (one event, one variant, generated fields) instead of the key=value and arguments
+   boxes. Done when a test run needs no typed key or JSON. Depends on S-TEST-PICKER.
+2. **S-SDK-REF** — the SDK reference tool window gets an audit against the quality bar first (Sleak, the
+   shadcn catalogue, WebStorm's documentation popup and structure view as benchmarks), each finding a row,
+   then the overhaul. The audit file is the record.
+3. **S-PALETTE** — one command palette (Ctrl+K in the dashboard, Ctrl+Shift+P / Ctrl+K in the editor) on the
+   shadcn `Command` parts in `components/ui/command/`. Two sources: go-anywhere (pages, commands, scripts,
+   viewers, as spec N2 in `user-flow-behavioral-spec-2026-10-03.md`) and the actions the open page registers
+   (a page registers its actions the way a part registers a shortcut in `useShortcut.ts`), so the list is
+   aware of the page. In the editor, the editor's own commands (Monaco actions, tool windows, files) lead.
+   Each row shows its shortcut; a role-locked action shows greyed with its reason.
