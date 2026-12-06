@@ -2326,6 +2326,12 @@
         "help": "Namens wie dit bericht wordt geplaatst. Bot (standaard) gebruikt de identiteit die voor dit kanaal is ingesteld. Broadcaster stuurt altijd als de streamer zelf, ook als er een apart botaccount is gekoppeld. Gebruik dit voor content die alleen de streamer kan plaatsen, zoals een alleen-abonnee-emote waarop het botaccount niet is geabonneerd."
       }
     },
+    "send_random_message": {
+      "description": "Stuur één willekeurige regel uit een lijst naar de chat",
+      "messages": {
+        "help": "De regels om uit te kiezen. Elke keer gaat er één willekeurige regel de chat in, nooit twee keer dezelfde achter elkaar. Elke regel ondersteunt sjabloonvariabelen (bijv. {'{'}user.name{'}'}). Voeg minstens twee regels toe voor echte keuze."
+      }
+    },
     "send_reply": {
       "description": "Reageer op het chatbericht dat dit heeft geactiveerd",
       "message": {

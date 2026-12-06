@@ -110,8 +110,9 @@ if (-not $env:NODE_OPTIONS) { $env:NODE_OPTIONS = '--max-old-space-size=6144' }
 # The committed dashboard files, relative to dashboard/: what the quick gate lints, spells and tests around.
 $sliceFiles = @($Paths | Where-Object { $_ -match '^dashboard/' -and (Test-Path "$wt/$_") } | ForEach-Object { $_ -replace '^dashboard/', '' })
 $sliceCode = @($sliceFiles | Where-Object { $_ -match '\.(ts|vue|mjs|js)$' })
-$lintTargets = if ($Full) { @('.') } else { $sliceCode }
-$spellTargets = if ($Full) { @() } else { $sliceFiles }
+# @() keeps a one-file list a list: PowerShell unwraps it to a string, and splatting a string passes its letters.
+$lintTargets = @(if ($Full) { '.' } else { $sliceCode })
+$spellTargets = @(if ($Full) { } else { $sliceFiles })
 "== gate: $(if ($Full) { 'full' } else { "quick, $($sliceFiles.Count) files" }) =="
 
 Push-Location "$wt/dashboard"
@@ -140,10 +141,17 @@ try {
         # Quick: only the tests that import a committed file (vitest related); a slice with no code runs none.
         $tests = if ($Full) {
             npx vitest run --testTimeout 30000 --maxWorkers 8 2>&1
-        } elseif ($sliceCode.Count -gt 0) {
-            npx vitest related --run --passWithNoTests --testTimeout 30000 --maxWorkers 8 @sliceCode 2>&1
         } else {
-            'no code files: no unit tests to run'
+            # The project-wide guard specs always run: they import none of the slice's files, yet catch what a
+            # slice forgets elsewhere (2026-12-06: a stale src/i18n/schema after a server string passed quick).
+            $guards = @('src/__tests__', 'src/i18n/__tests__')
+            $global:LASTEXITCODE = 0
+            if ($sliceCode.Count -gt 0) {
+                npx vitest related --run --passWithNoTests --testTimeout 30000 --maxWorkers 8 @sliceCode 2>&1
+            }
+            if ($LASTEXITCODE -eq 0) {
+                npx vitest run --testTimeout 30000 --maxWorkers 8 @guards 2>&1
+            }
         }
         if ($LASTEXITCODE -ne 0) { $failed = 'TESTS' }
         # The tail alone cuts off which tests failed; their FAIL lines are printed first.

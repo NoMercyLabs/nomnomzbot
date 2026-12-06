@@ -2326,6 +2326,12 @@
         "help": "Who this message is posted as. Bot (default) uses whichever identity the channel is already configured with. Broadcaster always sends as the streamer, even when a separate bot account is connected. Use it for content only the streamer can post, like a subscriber-only emote the bot account is not subscribed to."
       }
     },
+    "send_random_message": {
+      "description": "Send one random line from a list to chat",
+      "messages": {
+        "help": "The lines to pick from. Each run sends one line at random, and never the same line twice in a row. Every line supports template variables (e.g. {'{'}user.name{'}'}). Add at least two lines for a real choice."
+      }
+    },
     "send_reply": {
       "description": "Reply to the triggering chat message",
       "message": {
