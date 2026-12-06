@@ -27,6 +27,8 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Services;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Identity.Dtos;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Application.Rewards.Dtos;
 using NomNomzBot.Application.Rewards.Services;
@@ -83,7 +85,8 @@ public sealed partial class ScriptHostBridge(
     IMentionTargetResolver mentionTargets,
     IStreamStatsService streamStats,
     long? maxEgressBytes = null,
-    ITemplateResolver? templates = null
+    ITemplateResolver? templates = null,
+    IUserService? users = null
 ) : IScriptHostBridge, IScriptWriteValidator
 {
     private const int MaxResponseBytes = 256 * 1024;
@@ -1219,7 +1222,50 @@ public sealed partial class ScriptHostBridge(
             ?? db.Users.AsNoTracking()
                 .FirstOrDefaultAsync(u => u.Username == login, ct)
                 .GetAwaiter()
-                .GetResult();
+                .GetResult()
+            ?? SaveTwitchAccount(login, ct);
+    }
+
+    // A login the bot has never seen in chat is still a Twitch account: ask Twitch, then save it through the
+    // same get-or-create path the dashboard's lookup uses, so the person is known from now on. Counts toward
+    // the run's Twitch lookups. Owner 2026-12-06: "!hug @twitch" answered "Not a Twitch user".
+    private User? SaveTwitchAccount(string login, CancellationToken ct)
+    {
+        if (
+            users is null
+            || !TwitchLoginPattern().IsMatch(login)
+            || _userLookups >= MaxUserLookupsPerRun
+        )
+            return null;
+        _userLookups++;
+
+        Result<IReadOnlyList<TwitchUser>> found = twitchUsers
+            .GetUsersByLoginsAsync([login], ct)
+            .GetAwaiter()
+            .GetResult();
+        TwitchUser? account = found.IsSuccess
+            ? found.Value.FirstOrDefault(u =>
+                string.Equals(u.Login, login, StringComparison.OrdinalIgnoreCase)
+            )
+            : null;
+        if (account is null)
+            return null;
+
+        string? imageUrl = string.IsNullOrWhiteSpace(account.ProfileImageUrl)
+            ? null
+            : account.ProfileImageUrl;
+        Result<UserDto> saved = users
+            .UpsertTwitchProfileAsync(account.Id, account.Login, account.DisplayName, imageUrl, ct)
+            .GetAwaiter()
+            .GetResult();
+        if (saved.IsFailure)
+            return null;
+
+        return db
+            .Users.AsNoTracking()
+            .FirstOrDefaultAsync(u => u.TwitchUserId == account.Id, ct)
+            .GetAwaiter()
+            .GetResult();
     }
 
     // The platform (Twitch) user id the TTS voice table keys on. A numeric id the bot has not persisted yet

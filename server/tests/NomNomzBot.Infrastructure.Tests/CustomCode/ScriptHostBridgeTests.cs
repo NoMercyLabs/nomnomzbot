@@ -25,6 +25,8 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Services;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Identity.Dtos;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Application.Rewards.Dtos;
 using NomNomzBot.Application.Rewards.Services;
@@ -70,7 +72,8 @@ public sealed class ScriptHostBridgeTests
         ScriptReplyTarget? replyTo = null,
         long? egressCap = null,
         ITwitchUsersApi? twitchUsers = null,
-        IStreamStatsService? streamStats = null
+        IStreamStatsService? streamStats = null,
+        IUserService? users = null
     ) =>
         BuildFor(
             Channel,
@@ -91,7 +94,8 @@ public sealed class ScriptHostBridgeTests
             replyTo,
             egressCap,
             twitchUsers,
-            streamStats
+            streamStats,
+            users
         );
 
     // Same wiring, but bound to an arbitrary tenant — the tenant-isolation tests need a channel-B bridge.
@@ -114,7 +118,8 @@ public sealed class ScriptHostBridgeTests
         ScriptReplyTarget? replyTo = null,
         long? egressCap = null,
         ITwitchUsersApi? twitchUsers = null,
-        IStreamStatsService? streamStats = null
+        IStreamStatsService? streamStats = null,
+        IUserService? users = null
     )
     {
         IApplicationDbContext bridgeDb = db ?? AuthTestBuilder.NewContext();
@@ -140,7 +145,8 @@ public sealed class ScriptHostBridgeTests
             twitchUsers ?? Substitute.For<ITwitchUsersApi>(),
             new MentionTargetResolver(bridgeDb),
             streamStats ?? Substitute.For<IStreamStatsService>(),
-            egressCap
+            egressCap,
+            users: users
         );
     }
 
@@ -1825,6 +1831,92 @@ public sealed class ScriptHostBridgeTests
                 Arg.Is<IReadOnlyList<string>>(l => l.Count == 1 && l[0] == "neverchatted"),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    // Owner 2026-12-06, live: "!hug @twitch" answered "Not a Twitch user" for a real account the bot had never
+    // seen in chat. user.get now asks Twitch for an unknown login and saves the account, as the dashboard does.
+    [Fact]
+    public async Task User_get_finds_a_twitch_account_the_bot_never_saw_and_saves_it()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        ITwitchUsersApi twitch = Substitute.For<ITwitchUsersApi>();
+        twitch
+            .GetUsersByLoginsAsync(
+                Arg.Is<IReadOnlyList<string>>(l => l.Count == 1 && l[0] == "twitch"),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Success<IReadOnlyList<TwitchUser>>([HelixUser("12826", "twitch", "Twitch")])
+            );
+        IUserService users = Substitute.For<IUserService>();
+        users
+            .UpsertTwitchProfileAsync(
+                "12826",
+                "twitch",
+                "Twitch",
+                null,
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(async _ =>
+            {
+                Guid id = Guid.NewGuid();
+                db.Users.Add(
+                    new()
+                    {
+                        Id = id,
+                        Username = "twitch",
+                        UsernameNormalized = "TWITCH",
+                        DisplayName = "Twitch",
+                        TwitchUserId = "12826",
+                    }
+                );
+                await db.SaveChangesAsync();
+                return Result.Success(
+                    new UserDto(
+                        id.ToString(),
+                        "twitch",
+                        "Twitch",
+                        null,
+                        null,
+                        DateTime.UtcNow,
+                        DateTime.UtcNow
+                    )
+                );
+            });
+
+        string? json = Build(db: db, twitchUsers: twitch, users: users)
+            .Resolve("user.get")("user.get", ["@twitch"], CancellationToken.None);
+
+        JObject profile = JObject.Parse(json!);
+        profile["username"]!.Value<string>().Should().Be("twitch");
+        profile["displayName"]!.Value<string>().Should().Be("Twitch");
+        await users
+            .Received(1)
+            .UpsertTwitchProfileAsync(
+                "12826",
+                "twitch",
+                "Twitch",
+                null,
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public void User_get_stays_null_when_twitch_has_no_such_login_either()
+    {
+        ITwitchUsersApi twitch = Substitute.For<ITwitchUsersApi>();
+        twitch
+            .GetUsersByLoginsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<TwitchUser>>([]));
+        IUserService users = Substitute.For<IUserService>();
+
+        Build(twitchUsers: twitch, users: users)
+            .Resolve("user.get")("user.get", ["@nosuchlogin"], CancellationToken.None)
+            .Should()
+            .BeNull();
+        users
+            .DidNotReceiveWithAnyArgs()
+            .UpsertTwitchProfileAsync(default!, default!, default!, default);
     }
 
     [Fact]

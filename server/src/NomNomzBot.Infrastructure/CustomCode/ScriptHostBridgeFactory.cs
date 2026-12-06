@@ -20,6 +20,7 @@ using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Dashboard.Services;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Application.Tts.Services;
@@ -52,7 +53,8 @@ public sealed class ScriptHostBridgeFactory(
     ITwitchUsersApi twitchUsers,
     IMentionTargetResolver mentionTargets,
     IStreamStatsService streamStats,
-    ITemplateResolver? templates = null
+    ITemplateResolver? templates = null,
+    IUserService? users = null
 ) : IScriptHostBridgeFactory
 {
     public IScriptHostBridge Create(
@@ -82,6 +84,7 @@ public sealed class ScriptHostBridgeFactory(
             twitchUsers,
             mentionTargets,
             streamStats,
-            templates: templates
+            templates: templates,
+            users: users
         );
 }
