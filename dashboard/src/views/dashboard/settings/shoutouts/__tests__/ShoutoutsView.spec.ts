@@ -203,7 +203,7 @@ describe('ShoutoutsView', () => {
     store.target = { kind: 0, id: 'c1' };
     const page = await open();
 
-    await modeButton(page, 'Simple reply').trigger('click');
+    await modeButton(page, 'Text').trigger('click');
     await page.get('[data-action="save"]').trigger('click');
     await flushPromises();
 

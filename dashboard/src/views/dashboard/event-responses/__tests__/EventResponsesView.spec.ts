@@ -312,7 +312,7 @@ describe('Event responses page', () => {
     await click(rowOf('channel.follow'));
     expect(editor()!.querySelector('textarea')).toBeNull();
 
-    await click(buttonByText('Simple reply'));
+    await click(buttonByText('Text'));
     expect(messageBox().value).toBe('Welcome {user}!');
 
     await click(buttonByText('Save changes'));

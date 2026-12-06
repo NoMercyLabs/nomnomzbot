@@ -16,6 +16,9 @@
 // Every responder gets the same options: no editor passes its own list of kinds.
 // An editor with more than one kind of simple reply (text, random) passes them as simpleOptions; they sit in
 // the same one switch as Actions.
+// An editor that passes none gets Text, Random reply, Code and Actions. Random reply and Code are stored as one
+// action target (send_random_message with its lines, run_code with its script), so they read and write the
+// target model; the command editor keeps its own fields and passes its own options.
 import { useElementSize } from '@vueuse/core';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -38,6 +41,17 @@ import { ensureWords, schemaWords } from '@/i18n';
 import type { PickedTarget, TargetKind } from '@/lib/bindingTarget';
 import { errorText } from '@/lib/errors';
 import { newId } from '@/lib/id';
+import {
+  codeScriptTarget,
+  flavorOf,
+  randomReplyTarget,
+  repliesOf,
+  scriptIdOf,
+  type ReactionFlavor,
+} from '@/lib/reactionTarget';
+import CodeScriptPicker from '@/views/dashboard/commands/components/CodeScriptPicker.vue';
+import RandomReplyDialog from '@/views/dashboard/commands/components/RandomReplyDialog.vue';
+import { commandWords, scriptWords } from '@/views/dashboard/commands/words';
 import { newAction, newBlock, type AddableBlock } from '@/views/dashboard/pipelines/components/newSteps';
 import StepPalette from '@/views/dashboard/pipelines/components/StepPalette.vue';
 import { pipelineWords } from '@/views/dashboard/pipelines/components/stepWords';
@@ -80,6 +94,8 @@ const wordsReady = ref(false);
 void Promise.all([
   ensureWords(pipelineWords),
   ensureWords(schemaWords),
+  ensureWords(commandWords),
+  ensureWords(scriptWords),
 ]).then(() => {
   wordsReady.value = true;
 });
@@ -94,37 +110,99 @@ watch(simpleHeight, (height: number): void => {
   reservedHeight.value = Math.max(reservedHeight.value, height);
 });
 
-const simple = computed<readonly Option[]>(() =>
-  props.simpleOptions.length > 0
-    ? props.simpleOptions
-    : [{ value: 'simple', label: t('common.replyMode.simple') }],
-);
+// A field without its own list offers the four options itself; the labels are the words of the commands page.
+const ownList = computed<boolean>(() => props.simpleOptions.length > 0);
+const flavor = computed<ReactionFlavor>(() =>
+  ownList.value
+    ? flavorOf(mode.value, null)
+    : flavorOf(mode.value, target.value));
+const simple = computed<readonly Option[]>(() => {
+  if (ownList.value)
+    return props.simpleOptions;
+
+  // The words arrive with ensureWords, which does not notify a computed; the flag does.
+  return wordsReady.value
+    ? [
+        { value: 'simple', label: t('dashboard.commands.editor.typeText') },
+        { value: 'random', label: t('dashboard.commands.editor.typeRandomReply') },
+        { value: 'code', label: t('dashboard.commands.editor.typeCode') },
+      ]
+    : [];
+});
 const options = computed<Option[]>(() => [
   ...simple.value,
   { value: FULL, label: t('common.replyMode.full') },
 ]);
 
+// Picking Random reply or Code binds an action target; picking the one already shown keeps its settings.
+function pickFlavor(value: string): void {
+  const held = flavorOf('full', target.value);
+
+  if (value === 'random' && held !== 'random') {
+    target.value = randomReplyTarget([]);
+  }
+
+  if (value === 'code' && held !== 'code') {
+    target.value = codeScriptTarget('');
+  }
+
+  // Leaving Random reply or Code for Actions starts the palette; a pipeline pick is kept.
+  if (value === FULL && (held === 'random' || held === 'code')) {
+    target.value = null;
+  }
+}
+
 const choice = computed<string>({
   get: () => {
-    if (mode.value === 'full')
-      return FULL;
+    if (ownList.value)
+      return mode.value === 'full'
+        ? FULL
+        : simpleKind.value;
 
-    return props.simpleOptions.length > 0
-      ? simpleKind.value
-      : 'simple';
+    return flavor.value === 'full'
+      ? FULL
+      : flavor.value;
   },
   set: (value: string): void => {
-    if (value === FULL) {
-      mode.value = 'full';
+    if (ownList.value) {
+      mode.value = value === FULL
+        ? 'full'
+        : 'simple';
+
+      if (value !== FULL) {
+        simpleKind.value = value;
+      }
 
       return;
     }
 
-    mode.value = 'simple';
+    pickFlavor(value);
 
-    if (props.simpleOptions.length > 0) {
-      simpleKind.value = value;
-    }
+    mode.value = value === 'simple'
+      ? 'simple'
+      : 'full';
+  },
+});
+
+// Random reply: the lines live in the target; the list dialog edits a copy and puts it back on Use.
+const repliesOpen = ref(false);
+const replies = computed<string[]>({
+  get: () => {
+    const lines = repliesOf(target.value);
+
+    return lines.length > 0
+      ? lines
+      : [''];
+  },
+  set: (lines: string[]): void => {
+    target.value = randomReplyTarget(lines.filter((line): boolean => line.trim() !== ''));
+  },
+});
+const replyCount = computed<number>(() => repliesOf(target.value).length);
+const scriptId = computed<string>({
+  get: () => scriptIdOf(target.value),
+  set: (id: string): void => {
+    target.value = codeScriptTarget(id);
   },
 });
 
@@ -177,6 +255,43 @@ function startWithBlock(kind: AddableBlock): Promise<void> {
       :style="{ minHeight: `${reservedHeight}px` }"
     >
       <slot />
+    </div>
+
+    <Field
+      v-else-if="flavor === 'random'"
+      data-reply-random
+      class="content-start"
+      :style="{ minHeight: `${reservedHeight}px` }"
+    >
+      <FieldLabel>{{ $t('dashboard.commands.editor.randomPanel') }}</FieldLabel>
+      <div class="flex items-center gap-3">
+        <span class="text-sm text-muted-foreground">{{
+          $t('dashboard.commands.editor.replyCount', replyCount)
+        }}</span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          :disabled="disabled"
+          @click="repliesOpen = true"
+        >
+          {{ $t('dashboard.commands.editor.editReplies') }}
+        </Button>
+      </div>
+      <RandomReplyDialog
+        v-model:open="repliesOpen"
+        v-model="replies"
+        :sets="[]"
+      />
+    </Field>
+
+    <div
+      v-else-if="flavor === 'code'"
+      data-reply-code
+      class="grid content-start"
+      :style="{ minHeight: `${reservedHeight}px` }"
+    >
+      <CodeScriptPicker v-model="scriptId" />
     </div>
 
     <Field

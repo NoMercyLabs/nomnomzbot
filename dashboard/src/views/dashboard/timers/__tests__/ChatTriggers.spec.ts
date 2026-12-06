@@ -245,7 +245,7 @@ describe('Chat triggers tab', () => {
     await click(rowOf('words a'));
     expect(document.body.querySelector('#trigger-response')).toBeNull();
 
-    await click(buttonByText('Simple reply'));
+    await click(buttonByText('Text'));
 
     expect((document.body.querySelector('#trigger-response') as HTMLTextAreaElement).value).toBe(
       'Fallback text',

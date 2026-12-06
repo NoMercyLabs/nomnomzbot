@@ -428,7 +428,8 @@ describe('ChannelPointsView', () => {
     expect((document.body.querySelector('[data-field="title"]') as HTMLInputElement).disabled).toBe(true);
     const segments = [...document.body.querySelectorAll<HTMLButtonElement>('[data-reply-mode] [data-segment]')];
 
-    expect(segments.length).toBe(2);
+    // Text, Random reply, Code script and Actions: every one locked.
+    expect(segments.length).toBe(4);
     expect(segments.every((segment) => segment.disabled)).toBe(true);
     const reason = en.dashboard.channelPoints.rewards.dialog.unmanageable;
 
