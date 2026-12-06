@@ -9,10 +9,15 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// One tab per file over the code; the tab of the open file is selected.
+// One tab per opened file over the code; the tab of the file in view is selected. A tab closes with its cross,
+// a middle click, or Delete on the focused tab, as in WebStorm.
+import Cross from '~icons/nnz/cross';
+
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-defineProps<{ paths: readonly string[] }>();
+defineProps<{ paths: readonly string[]; closable: boolean }>();
+
+const emit = defineEmits<{ close: [path: string] }>();
 
 const active = defineModel<string>({ required: true });
 
@@ -26,15 +31,37 @@ function fileName(path: string): string {
     <!-- Concentric: the card is radius-xl with p-2, so the list is radius-md, and a tab sits p-0.5 inside it. -->
     <!-- data-scroll-strip: the list shrinks to the panel and scrolls (styles/frame.css), never draws over the side panel. -->
     <TabsList class="max-w-full justify-start overflow-x-auto rounded-md p-0.5 scrollbar-none" data-scroll-strip>
-      <TabsTrigger
+      <div
         v-for="path in paths"
         :key="path"
-        :value="path"
-        :title="path"
-        class="flex-none rounded-[calc(var(--radius-md)-var(--s0_5))]"
+        class="relative flex flex-none items-center"
+        :data-editor-tab="path"
+        @auxclick.middle.prevent="closable && emit('close', path)"
       >
-        {{ fileName(path) }}
-      </TabsTrigger>
+        <!-- The browser hands every click inside a button to the button, so the cross lies over the tab's right
+             padding as its sibling. The keyboard closes a focused tab with Delete. -->
+        <TabsTrigger
+          :value="path"
+          :title="path"
+          class="flex-none rounded-[calc(var(--radius-md)-var(--s0_5))]"
+          :aria-keyshortcuts="closable ? 'Delete' : undefined"
+          @keydown.delete.prevent="closable && emit('close', path)"
+        >
+          {{ fileName(path) }}
+          <!-- The room the cross lies over. -->
+          <span v-if="closable" class="w-5 flex-none" aria-hidden="true" />
+        </TabsTrigger>
+        <span
+          v-if="closable"
+          class="absolute right-1.5 grid size-5 cursor-pointer place-content-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+          :title="$t('codeEditor.labels.closeTab', { name: fileName(path) })"
+          aria-hidden="true"
+          data-editor-tab-close
+          @click="emit('close', path)"
+        >
+          <Cross class="size-4" />
+        </span>
+      </div>
     </TabsList>
   </Tabs>
 </template>

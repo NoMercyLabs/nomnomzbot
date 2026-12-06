@@ -1475,6 +1475,7 @@
       "consoleTitle": "Console",
       "consoleClear": "Wissen",
       "consoleEmpty": "Nog niets gelogd.",
+      "closeTab": "{name} sluiten",
       "consoleLevelLog": "log",
       "consoleLevelInfo": "info",
       "consoleLevelWarn": "waarschuwing",

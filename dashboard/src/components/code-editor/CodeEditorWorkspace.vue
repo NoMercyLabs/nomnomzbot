@@ -60,6 +60,7 @@ import { TEST_RUN_MARKER_OWNER, useCompileMarkers } from './useCompileMarkers';
 import { useEditorSettings, useEditorViewOptions } from './useEditorViewOptions';
 import { useMonacoEditor } from './useMonacoEditor';
 import { useMonacoTheme } from './useMonacoTheme';
+import { useOpenTabs } from './useOpenTabs';
 import { useSplitter } from './useSplitter';
 import { type PhoneView, type ToolEntry, type ToolId, type ToolSide, useToolWindows } from './useToolWindows';
 import { useWorkspaceModels } from './useWorkspaceModels';
@@ -110,14 +111,15 @@ const models = useWorkspaceModels(monaco, props.files, () => {
   revision.value++;
   emit('edit');
 });
-const tabPaths = computed<readonly string[]>(() =>
+// Every file of the workspace, opened or not: Problems checks them all.
+const allPaths = computed<readonly string[]>(() =>
   merge(models.paths.value, props.eventTabs?.paths.value ?? []));
 
 function modelAt(path: string): monaco.editor.ITextModel | undefined {
   return models.modelOf(path) ?? props.eventTabs?.modelOf(path);
 }
 
-const problems = useWorkspaceProblems({ paths: () => tabPaths.value, modelOf: modelAt });
+const problems = useWorkspaceProblems({ paths: () => allPaths.value, modelOf: modelAt });
 const showBuildErrors = useCompileMarkers(models, props.entry);
 
 const showRunErrors = useCompileMarkers(models, props.entry, TEST_RUN_MARKER_OWNER);
@@ -131,6 +133,7 @@ watch(() => props.runErrors, (errors) =>
 const active = ref<string>(models.modelOf(props.entry)
   ? props.entry
   : models.paths.value[0] ?? '');
+const tabs = useOpenTabs(active, () => allPaths.value);
 const host = useTemplateRef<HTMLElement>('host');
 const editor = useMonacoEditor(host, () => modelAt(active.value), () =>
   emit('save'));
@@ -462,6 +465,10 @@ function createFile(path: string): string | null {
 function renameFile(from: string, to: string): string | null {
   const renamed = models.rename(from, to);
 
+  if (renamed !== null) {
+    tabs.rename(from, renamed);
+  }
+
   if (renamed !== null && active.value === from) {
     active.value = renamed;
   }
@@ -523,7 +530,12 @@ defineExpose({
             <AlertIcon class="size-4 shrink-0 text-warning" aria-hidden="true" />
             {{ $t('codeEditor.labels.sdkTypesNotice') }}
           </p>
-          <EditorTabs v-model="active" :paths="tabPaths" />
+          <EditorTabs
+            v-model="active"
+            :paths="tabs.paths.value"
+            :closable="tabs.canClose.value"
+            @close="tabs.close"
+          />
           <EventTabBar
             v-if="eventType !== null"
             :type="eventType"
