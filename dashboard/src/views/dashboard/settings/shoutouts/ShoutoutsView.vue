@@ -32,6 +32,7 @@ import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { providePendingSaves } from '@/composables/usePendingSaves';
 import { sameTarget, targetFromWire, targetToWire, type PickedTarget } from '@/lib/bindingTarget';
 import { errorText } from '@/lib/errors';
 import { emptyReaction } from '@/lib/reactionTarget';
@@ -104,14 +105,25 @@ const chosen = computed<PickedTarget | null>(() =>
     ? picked.value
     : null);
 const targetChanged = computed<boolean>(() => !sameTarget(chosen.value, storedTarget.value));
-const dirty = computed<boolean>(() => text.value.trim() !== stored.value || targetChanged.value);
+// The steps of a picked pipeline save with this Save.
+const parts = providePendingSaves();
+const ownDirty = computed<boolean>(() => text.value.trim() !== stored.value || targetChanged.value);
+const dirty = computed<boolean>(() => ownDirty.value || parts.dirty.value);
 
 // The target is sent only when it changed: a request without one leaves the saved target as it is.
-function submit(message: string): void {
+async function submit(message: string): Promise<void> {
   const empty = emptyReaction(mode.value, picked.value);
 
   if (empty !== null) {
     toast.error(t(empty));
+
+    return;
+  }
+
+  if (!(await parts.saveAll())) return;
+
+  if (!ownDirty.value && message === stored.value) {
+    toast.success(t('dashboard.settings.shoutouts.saved'));
 
     return;
   }
@@ -128,7 +140,7 @@ function submit(message: string): void {
 
 function useDefault(): void {
   text.value = '';
-  submit('');
+  void submit('');
 }
 </script>
 

@@ -10,12 +10,13 @@
 -->
 <script setup lang="ts">
 // The steps of one saved pipeline as a list in place, for a form that picked it (the shared target picker): the
-// workbench's own step card, details and palette, with the steps on top and the settings of the open step under
-// them. A pipeline is shared, so a change to it is a visible act: Save and Discard show only while the draft
-// differs, and a role without pipelines:write sees the steps locked.
+// workbench's own step card, details and palette. The settings of the open step sit in a side panel, beside the
+// steps where the form has room and as a drawer where it has not, as in the pipeline editor. The form's own
+// Save and Discard carry the steps; only a picker outside any form shows a pair of its own. A role without
+// pipelines:write sees the steps locked.
 import Add from '~icons/nnz/add';
 import { toast } from 'vue-sonner';
-import { computed, ref } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useChannelAccess } from '@/api/access';
@@ -25,8 +26,11 @@ import {
   useSavePipeline,
   type PipelineStep,
 } from '@/api/pipelines';
+import SidePanel from '@/components/layout/SidePanel.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useFits } from '@/composables/useLayout';
+import { joinPendingSaves } from '@/composables/usePendingSaves';
 import { ensureWords, schemaWords } from '@/i18n';
 import { merge } from '@/lib/array';
 import { errorText } from '@/lib/errors';
@@ -94,6 +98,20 @@ const selected = computed(() =>
     ? undefined
     : findStepNode(tree.value, openId.value));
 const selectedKey = computed(() => selected.value?.key ?? null);
+
+// The panel is open while a step is; closing it lets the step go.
+const inspecting = computed<boolean>({
+  get: () => selected.value !== undefined,
+  set: (open) => {
+    if (!open) {
+      openId.value = null;
+    }
+  },
+});
+
+// Beside the steps only where the form has room for the steps next to the panel (the panel is w-120).
+const host = useTemplateRef<HTMLElement>('host');
+const { fits: beside } = useFits(host, 'besideRail');
 
 function pick(key: string): void {
   const id = findNode(tree.value, key)?.step.id ?? null;
@@ -201,107 +219,133 @@ function discard(): void {
   openId.value = null;
 }
 
-async function save(): Promise<void> {
+async function save(): Promise<boolean> {
   // A field hands its typed value over when it is left, so a press on Save leaves it first.
   if (document.activeElement instanceof HTMLElement) {
     document.activeElement.blur();
   }
 
-  if (!draft.dirty.value || !canWrite.value) return;
+  if (!draft.dirty.value || !canWrite.value)
+    return true;
 
   try {
-    await saving.mutateAsync({ id: props.pipelineId, graph: { steps: draft.steps.value } });
+    await draft.keepOnFailure((steps) =>
+      saving.mutateAsync({ id: props.pipelineId, graph: { steps } }));
 
-    toast.success(t(`${page}.saved`));
+    return true;
   } catch (error: unknown) {
     toast.error(error instanceof Error
       ? errorText(error, t)
       : t(`${page}.saveFailed`));
+
+    return false;
   }
 }
+
+async function saveAlone(): Promise<void> {
+  if (await save()) {
+    toast.success(t(`${page}.saved`));
+  }
+}
+
+const inForm = joinPendingSaves({
+  dirty: () => canWrite.value && draft.dirty.value,
+  save,
+  discard,
+});
 </script>
 
 <template>
   <section
     v-if="wordsReady && access.can('pipelines:read') && pipeline.data.value"
+    ref="host"
     data-pipeline-steps
-    class="mt-2 flex min-w-0 flex-col gap-3"
+    class="mt-2 flex min-w-0 gap-4"
   >
-    <ol
-      v-if="tree.length > 0"
-      v-lane-drag="{ parentId: null, branch: null, enabled: canWrite, onMove: moveTo }"
-      class="flex flex-col gap-2"
-    >
-      <StepCard
-        v-for="node in tree"
-        :key="node.key"
-        :node="node"
-        :selected-key="selectedKey"
-        :descriptors="descriptors"
-        :read-only="!canWrite"
-        :marks="null"
-        @select="pick"
-        @add-to="addTo"
-        @move="moveTo"
-        @nudge="nudge"
-      />
-    </ol>
-    <p v-else class="text-sm text-muted-foreground">
-      {{ $t(`${page}.empty`) }}
-    </p>
-    <Button
-      v-if="canWrite"
-      data-steps-add
-      type="button"
-      variant="outline"
-      size="sm"
-      class="w-fit"
-      @click="adding = !adding"
-    >
-      <Add aria-hidden="true" />
-      {{ $t(`${page}.palette.addEnd`) }}
-    </Button>
-    <StepPalette
-      v-if="canWrite && adding"
-      class="h-80"
-      :actions="catalog.data.value?.actions ?? []"
-      :read-only="!canWrite"
-      :target="target?.label ?? null"
-      @action="addAction"
-      @block="addBlock"
-      @release="target = null"
-    />
-    <StepInspector
-      v-if="selected"
-      :step="selected.step"
-      :number="selected.number"
-      :descriptor="descriptors.get(selected.step.action.type)"
-      :read-only="!canWrite"
-      :earlier="earlier"
-      :variables="variables"
-      @duplicate="duplicate"
-      @remove="remove"
-      @patch="patch"
-    />
-    <!-- Save is the one primary action; Discard is outline. -->
-    <div v-if="canWrite && draft.dirty.value" class="flex flex-wrap justify-end gap-2">
-      <Button data-steps-discard
-              type="button"
-              variant="outline"
-              size="sm"
-              @click="discard"
+    <div class="flex min-w-0 flex-1 flex-col gap-3">
+      <ol
+        v-if="tree.length > 0"
+        v-lane-drag="{ parentId: null, branch: null, enabled: canWrite, onMove: moveTo }"
+        class="flex flex-col gap-2"
       >
-        {{ $t(`${page}.draft.discard`) }}
-      </Button>
+        <StepCard
+          v-for="node in tree"
+          :key="node.key"
+          :node="node"
+          :selected-key="selectedKey"
+          :descriptors="descriptors"
+          :read-only="!canWrite"
+          :marks="null"
+          @select="pick"
+          @add-to="addTo"
+          @move="moveTo"
+          @nudge="nudge"
+        />
+      </ol>
+      <p v-else class="text-sm text-muted-foreground">
+        {{ $t(`${page}.empty`) }}
+      </p>
       <Button
-        data-steps-save
+        v-if="canWrite"
+        data-steps-add
         type="button"
+        variant="outline"
         size="sm"
-        :disabled="saving.isPending.value"
-        @click="save"
+        class="w-fit"
+        @click="adding = !adding"
       >
-        {{ $t(`${page}.save`) }}
+        <Add aria-hidden="true" />
+        {{ $t(`${page}.palette.addEnd`) }}
       </Button>
+      <StepPalette
+        v-if="canWrite && adding"
+        class="h-80"
+        :actions="catalog.data.value?.actions ?? []"
+        :read-only="!canWrite"
+        :target="target?.label ?? null"
+        @action="addAction"
+        @block="addBlock"
+        @release="target = null"
+      />
+      <!-- Only a picker outside any form saves on its own; Save is its one primary action, Discard is outline. -->
+      <div v-if="!inForm && canWrite && draft.dirty.value" class="flex flex-wrap justify-end gap-2">
+        <Button data-steps-discard
+                type="button"
+                variant="outline"
+                size="sm"
+                @click="discard"
+        >
+          {{ $t(`${page}.draft.discard`) }}
+        </Button>
+        <Button
+          data-steps-save
+          type="button"
+          size="sm"
+          :disabled="saving.isPending.value"
+          @click="saveAlone"
+        >
+          {{ $t(`${page}.save`) }}
+        </Button>
+      </div>
     </div>
+    <SidePanel
+      v-model:open="inspecting"
+      data-steps-inspector
+      :beside="beside"
+      :label="$t(`${page}.inspector.label`)"
+    >
+      <StepInspector
+        v-if="selected"
+        :step="selected.step"
+        :number="selected.number"
+        :descriptor="descriptors.get(selected.step.action.type)"
+        :read-only="!canWrite"
+        :earlier="earlier"
+        :variables="variables"
+        @duplicate="duplicate"
+        @remove="remove"
+        @patch="patch"
+      />
+    </SidePanel>
   </section>
 </template>

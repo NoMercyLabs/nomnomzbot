@@ -35,6 +35,7 @@ import { Field, FieldError, FieldInfo, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { providePendingSaves } from '@/composables/usePendingSaves';
 
 import {
   EXEMPT_RUNGS,
@@ -54,7 +55,9 @@ const tester = useTestChatFilter(channelId);
 
 const draft = reactive<ChatFilterDraft>(toDraft(props.filter));
 const opened = JSON.stringify(draft);
-const dirty = computed<boolean>(() => JSON.stringify(draft) !== opened);
+// The steps of a picked pipeline save with this Save.
+const parts = providePendingSaves();
+const dirty = computed<boolean>(() => JSON.stringify(draft) !== opened || parts.dirty.value);
 const tried = ref(false);
 const sample = ref('');
 const verdict = ref<ChatFilterTest | null>(null);
@@ -72,10 +75,10 @@ const typeChoices = computed<Choice[]>(() => choose('types', CHAT_FILTER_TYPES))
 const actionChoices = computed<Choice[]>(() => choose('actions', CHAT_FILTER_ACTIONS));
 const roleChoices = computed<Choice[]>(() => choose('roles', EXEMPT_RUNGS));
 
-function submit(): void {
+async function submit(): Promise<void> {
   tried.value = true;
 
-  if (found.value.length > 0) return;
+  if (found.value.length > 0 || !(await parts.saveAll())) return;
 
   save.mutate({ existing: props.filter, request: toRequest(draft, props.filter) }, {
     onSuccess: () => {

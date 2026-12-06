@@ -15,6 +15,7 @@ import { defineComponent, h } from 'vue';
 
 import FormDialog from '@/components/layout/FormDialog.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
+import { joinPendingSaves } from '@/composables/usePendingSaves';
 import { i18n } from '@/i18n';
 
 let mounted: VueWrapper | null = null;
@@ -197,6 +198,54 @@ describe('the form dialog', () => {
     expect(field('name').matches(':disabled')).toBe(true);
     expect(submits).toHaveLength(0);
     expect(wrapper.findComponent(FormDialog).emitted('submit')).toBeUndefined();
+  });
+
+  it('saves a changed part of the form first, and submits only when that worked', async () => {
+    const saved: string[] = [];
+    let works = false;
+
+    // A part of the form that keeps its own thing (the steps of a picked pipeline), as the step list joins.
+    const Part = defineComponent({
+      setup() {
+        joinPendingSaves({
+          dirty: () => true,
+          save: async () => {
+            saved.push('steps');
+
+            return works;
+          },
+          discard: () => undefined,
+        });
+
+        return () => h('input', { 'data-testid': 'name', name: 'name' });
+      },
+    });
+
+    mounted = mount(FormDialog, {
+      props: {
+        open: true,
+        title: 'New command',
+        action: 'Create command',
+      },
+      slots: { default: () => [h(Part)] },
+      attachTo: document.body,
+      global: { plugins: [i18n] },
+    });
+
+    await flushPromises();
+
+    primary().click();
+    await flushPromises();
+
+    expect(saved).toEqual(['steps']);
+    expect(mounted.emitted('submit')).toBeUndefined();
+
+    works = true;
+    primary().click();
+    await flushPromises();
+
+    expect(saved).toEqual(['steps', 'steps']);
+    expect(mounted.emitted('submit')).toHaveLength(1);
   });
 
   it('shows no error area when there is no error', async () => {

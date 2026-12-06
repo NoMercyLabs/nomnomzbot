@@ -12,7 +12,7 @@
 // The steps the person is changing on the workbench, apart from the saved pipeline until Save. Every edit
 // replaces the list, so each one is a single undo step. A fresh load or a save starts a clean history.
 import { useRefHistory } from '@vueuse/core';
-import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
+import { computed, nextTick, ref, watch, type ComputedRef, type Ref } from 'vue';
 
 import type { Pipeline, PipelineStep } from '@/api/pipelines';
 import { newId } from '@/lib/id';
@@ -42,6 +42,8 @@ export type StepDraft = {
   undo: () => void;
   redo: () => void;
   replace: (restored: PipelineStep[]) => void;
+  // Runs a save of the steps; when it fails, the edits come back over the rolled-back saved steps.
+  keepOnFailure: <Result>(write: (steps: PipelineStep[]) => Promise<Result>) => Promise<Result>;
   remove: (id: string) => void;
   duplicate: (id: string) => void;
   patch: (id: string, patch: StepPatch) => void;
@@ -87,6 +89,22 @@ export function useStepDraft(saved: Ref<SavedSteps | undefined>) {
     // Puts a restored draft in as one edit, so one Undo returns to the steps before it.
     replace: (restored: PipelineStep[]) => {
       steps.value = restored;
+    },
+    // An optimistic save rolls the saved steps back on failure, and new saved steps replace the draft; the edits
+    // are put back once that has happened, so a failed save never throws away what a person built.
+    keepOnFailure: async <Result>(
+      write: (edited: PipelineStep[]) => Promise<Result>,
+    ): Promise<Result> => {
+      const edited = steps.value;
+
+      try {
+        return await write(edited);
+      } catch (error: unknown) {
+        await nextTick();
+        steps.value = edited;
+
+        throw error;
+      }
     },
     remove: (id: string) => {
       steps.value = removeStep(steps.value, id);

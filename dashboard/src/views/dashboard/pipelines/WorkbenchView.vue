@@ -471,15 +471,18 @@ async function save(): Promise<void> {
   if (!dirty.value || !canWrite.value) return;
 
   try {
-    await saving.mutateAsync({
-      id: id.value,
-      ...(draft.dirty.value
-        ? { graph: { steps: draft.steps.value } }
-        : {}),
-      ...(inputDirty.value
-        ? { inputs: inputDraft.value }
-        : {}),
-    });
+    const stepsDirty = draft.dirty.value;
+
+    await draft.keepOnFailure((steps) =>
+      saving.mutateAsync({
+        id: id.value,
+        ...(stepsDirty
+          ? { graph: { steps } }
+          : {}),
+        ...(inputDirty.value
+          ? { inputs: inputDraft.value }
+          : {}),
+      }));
 
     toast.success(t(`${page}.saved`));
   } catch (error: unknown) {

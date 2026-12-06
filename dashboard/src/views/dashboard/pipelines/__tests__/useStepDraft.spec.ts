@@ -57,6 +57,26 @@ describe('the step draft', () => {
     expect(draft.canUndo.value).toBe(true);
   });
 
+  it('keeps the edits when a save fails and the saved steps roll back', async () => {
+    const saved = shallowRef<Pipeline | undefined>(pipeline);
+    const draft = useStepDraft(saved);
+
+    draft.remove('b');
+
+    // An optimistic save puts the edit in the cache, then the failure rolls the cache back to the old steps.
+    const failing = draft.keepOnFailure(async (steps) => {
+      saved.value = { ...pipeline, graph: { steps } };
+      await nextTick();
+      saved.value = pipeline;
+
+      throw new Error('Bad graph');
+    });
+
+    await expect(failing).rejects.toThrow('Bad graph');
+    expect(stepIds(draft.steps.value)).toEqual(['a']);
+    expect(draft.dirty.value).toBe(true);
+  });
+
   it('takes the saved steps when the bot sends other steps', async () => {
     const saved = shallowRef<Pipeline | undefined>(pipeline);
     const draft = useStepDraft(saved);

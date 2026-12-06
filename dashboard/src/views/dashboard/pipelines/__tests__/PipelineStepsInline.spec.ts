@@ -15,10 +15,11 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ref } from 'vue';
+import { defineComponent, h, ref } from 'vue';
 
 import type { PipelineStep } from '@/api/pipelines';
 import TargetPicker from '@/components/layout/TargetPicker.vue';
+import { providePendingSaves } from '@/composables/usePendingSaves';
 import { i18n } from '@/i18n';
 
 type Options = {
@@ -32,6 +33,7 @@ const wire = vi.hoisted(() => ({
   held: { keys: [] } as Held,
   puts: [] as Options[],
   pipeline: {} as Record<string, unknown>,
+  failPut: false,
 }));
 
 vi.mock('@/composables/useCurrentChannel', () => ({
@@ -102,6 +104,9 @@ vi.mock('@/api/client', () => ({
     GET: vi.fn<(path: string) => Promise<unknown>>(async (path) =>
       read(path)),
     PUT: vi.fn<(path: string, options: Options) => Promise<unknown>>(async (_path, options) => {
+      if (wire.failPut)
+        return { error: { title: 'Bad graph' }, response: { ok: false, status: 400 } };
+
       wire.puts.push(options);
       wire.pipeline = { ...wire.pipeline, graph: options.body?.graph };
 
@@ -130,6 +135,7 @@ let mounted: VueWrapper | null = null;
 beforeEach(() => {
   wire.held.keys = ['pipelines:read', 'pipelines:write'];
   wire.puts.length = 0;
+  wire.failPut = false;
 
   wire.pipeline = {
     id: 'p1',
@@ -312,6 +318,13 @@ describe('the target picker with a picked pipeline', () => {
     expect(control('[data-steps-save]')).toBeNull();
   });
 
+  it('opens the settings of a picked step in the side panel', async () => {
+    await mountPicker();
+    await pick('a');
+
+    expect(control('[data-slot="side-panel"] [data-step-field="message"]')).not.toBeNull();
+  });
+
   it('locks the steps without the write permission', async () => {
     wire.held.keys = ['pipelines:read'];
 
@@ -324,5 +337,92 @@ describe('the target picker with a picked pipeline', () => {
     expect(control('[data-step-remove]')).toBeNull();
     expect(control('[data-steps-save]')).toBeNull();
     expect(control('[data-steps-discard]')).toBeNull();
+  });
+});
+
+// A form that holds the picker: its own Save and Discard carry the steps too, so the steps show no second pair.
+type Form = ReturnType<typeof providePendingSaves>;
+
+let form: Form | null = null;
+
+const FormHost = defineComponent({
+  setup() {
+    form = providePendingSaves();
+
+    return () => h(TargetPicker, { target: { kind: 'pipeline', id: 'p1' } });
+  },
+});
+
+async function mountForm(): Promise<Form> {
+  mounted = mount(FormHost, {
+    attachTo: document.body,
+    global: {
+      plugins: [
+        i18n,
+        createPinia(),
+        [VueQueryPlugin, { queryClient: queryClient() }],
+      ],
+    },
+  });
+
+  await vi.waitFor(() => {
+    expect(document.querySelectorAll('[data-step]').length).toBe(2);
+  }, { timeout: 5000 });
+
+  return form!;
+}
+
+describe('the picked pipeline inside a form', () => {
+  it('shows no Save or Discard of its own, and the form sees the change', async () => {
+    const host = await mountForm();
+
+    expect(host.dirty.value).toBe(false);
+
+    await nudgeDown('a');
+
+    expect(host.dirty.value).toBe(true);
+    expect(control('[data-steps-save]')).toBeNull();
+    expect(control('[data-steps-discard]')).toBeNull();
+  });
+
+  it('saves the steps once with the form, then reads clean', async () => {
+    const host = await mountForm();
+
+    await nudgeDown('a');
+
+    expect(await host.saveAll()).toBe(true);
+    expect(wire.puts.length).toBe(1);
+    expect(wire.puts[0]!.params!.path!.id).toBe('p1');
+    // The bot reads the order of a step from its order number, so the saved list is read the same way.
+    const sent = wire.puts[0]!.body!.graph!.steps;
+    const steps = sent.slice().sort((one, other) => one.order - other.order);
+
+    expect(steps.map((step) => step.id)).toEqual(['b', 'a']);
+
+    await flushPromises();
+
+    expect(host.dirty.value).toBe(false);
+  });
+
+  it('stops the form save when the steps fail to save', async () => {
+    wire.failPut = true;
+    const host = await mountForm();
+
+    await nudgeDown('a');
+
+    expect(await host.saveAll()).toBe(false);
+    expect(host.dirty.value).toBe(true);
+  });
+
+  it('puts the steps back on the form discard, with no request', async () => {
+    const host = await mountForm();
+
+    await nudgeDown('a');
+    host.discardAll();
+    await flushPromises();
+
+    expect(shown()).toEqual(['a', 'b']);
+    expect(host.dirty.value).toBe(false);
+    expect(wire.puts.length).toBe(0);
   });
 });

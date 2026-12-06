@@ -25,6 +25,7 @@ import { nextTick, ref } from 'vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import { useReadOnly } from '@/components/layout/readOnly';
+import { providePendingSaves } from '@/composables/usePendingSaves';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -72,8 +73,14 @@ function setOpen(open: boolean): void {
   emit('update:open', open);
 }
 
-function submit(): void {
+// A part of the form that keeps its own thing (the steps of a picked pipeline) saves first; when it fails, its
+// own message shows and the owner's submit does not run.
+const parts = providePendingSaves();
+
+async function submit(): Promise<void> {
   if (props.pending || props.disabled || locked.value) return;
+
+  if (!(await parts.saveAll())) return;
 
   emit('submit');
 }
@@ -84,7 +91,7 @@ function submitFromField(event: KeyboardEvent): void {
   if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
 
   event.preventDefault();
-  submit();
+  void submit();
 }
 
 function keepOpenWhilePending(event: Event): void {

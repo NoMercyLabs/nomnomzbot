@@ -50,6 +50,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { providePendingSaves } from '@/composables/usePendingSaves';
 import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
 import { errorText } from '@/lib/errors';
 
@@ -102,7 +103,11 @@ watch(
 );
 
 const change = computed<CommandChange>(() => changeOf(draft.value, props.row));
-const dirtyCount = computed<number>(() => Object.keys(change.value).length);
+// The steps of a picked pipeline save with this Save and count as one change.
+const parts = providePendingSaves();
+const ownCount = computed<number>(() => Object.keys(change.value).length);
+const dirtyCount = computed<number>(() =>
+  ownCount.value + Number(parts.dirty.value));
 
 // One short line of the cooldowns that are set, so the folded group still tells what is on.
 const limitsSummary = computed<string>(() => {
@@ -188,6 +193,8 @@ async function save(): Promise<void> {
 
   failure.value = null;
 
+  if (!(await parts.saveAll()) || ownCount.value === 0) return;
+
   try {
     await update.mutateAsync({ commandName: props.row.name, change: change.value });
     baseline.value = { ...draft.value, replies: [...draft.value.replies] };
@@ -198,6 +205,7 @@ async function save(): Promise<void> {
 
 function discard(): void {
   failure.value = null;
+  parts.discardAll();
   draft.value = draftOf(props.row);
   baseline.value = draftOf(props.row);
 }

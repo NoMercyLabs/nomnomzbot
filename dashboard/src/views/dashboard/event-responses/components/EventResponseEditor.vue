@@ -37,6 +37,7 @@ import { emptyReaction } from '@/lib/reactionTarget';
 
 import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
 import ReplyModeField from '@/components/layout/ReplyModeField.vue';
+import { providePendingSaves } from '@/composables/usePendingSaves';
 
 import DefaultLineList from './DefaultLineList.vue';
 import { changeOf, draftOf, sameDraft, type EventDraft } from './eventResponseDraft';
@@ -84,11 +85,15 @@ watch(
   { immediate: true },
 );
 
-const dirtyCount = computed<number>(() =>
+// The steps of a picked pipeline save with this Save and count as one change.
+const parts = providePendingSaves();
+const ownCount = computed<number>(() =>
   draft.value === null || response.data.value === undefined
     ? 0
     : Object.keys(changeOf(draft.value, response.data.value)).length,
 );
+const dirtyCount = computed<number>(() =>
+  ownCount.value + Number(parts.dirty.value));
 const unsaved = computed<string>(() =>
   dirtyCount.value === 0
     ? ''
@@ -155,22 +160,23 @@ watch([() => draft.value?.mode, () => draft.value?.target], (): void => {
   failure.value = null;
 });
 
-function save(): Promise<void> {
-  if (draft.value === null || response.data.value === undefined || dirtyCount.value === 0)
-    return Promise.resolve();
+async function save(): Promise<void> {
+  if (draft.value === null || response.data.value === undefined || dirtyCount.value === 0) return;
 
   const empty = emptyReaction(draft.value.mode, draft.value.target);
 
   if (empty !== null) {
     failure.value = t(empty);
 
-    return Promise.resolve();
+    return;
   }
+
+  if (!(await parts.saveAll()) || ownCount.value === 0) return;
 
   const change = changeOf(draft.value, response.data.value);
   const saved = { ...draft.value };
 
-  return run(async () => {
+  await run(async () => {
     await update.mutateAsync({ eventType: props.row.eventType, change });
     baseline.value = saved;
   });
@@ -179,6 +185,7 @@ function save(): Promise<void> {
 function discard(): void {
   failure.value = null;
   picked.value = false;
+  parts.discardAll();
 
   if (response.data.value === undefined) return;
 

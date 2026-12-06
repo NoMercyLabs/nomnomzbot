@@ -20,6 +20,7 @@ import { useBackLayer } from '@/composables/useBackCloses';
 import { provideDrawerClose } from '@/composables/useDrawerClose';
 import { useFrameRail } from '@/composables/useFrameRail';
 import { useScreenFrom } from '@/composables/useLayout';
+import { insideKeyOwner } from '@/composables/useShortcut';
 
 // Data hooks and attributes from the page land on the panel itself, beside the content or in the drawer.
 defineOptions({ inheritAttrs: false });
@@ -33,10 +34,13 @@ const props = withDefaults(defineProps<{
   side?: 'left' | 'right';
   pinned?: boolean;
   seeThrough?: boolean;
+  // A panel inside a form measures the form, not the screen: the owner says whether it fits beside.
+  beside?: boolean;
 }>(), {
   side: 'right',
   pinned: false,
   seeThrough: false,
+  beside: undefined,
 });
 
 const open = defineModel<boolean>('open', { required: true });
@@ -45,7 +49,7 @@ const fitsBesideRail = useScreenFrom('besideRail');
 const folds = computed(() =>
   props.seeThrough && !wide.value && fitsBesideRail.value);
 const roomy = computed(() =>
-  wide.value || folds.value);
+  props.beside ?? (wide.value || folds.value));
 
 useFrameRail(computed(() =>
   folds.value && open.value));
@@ -63,9 +67,12 @@ useBackLayer(computed(() =>
   open.value = false;
 });
 
-// Beside the content the panel has no dialog, so Escape closes it here; the drawer closes itself.
+// Beside the content the panel has no dialog, so Escape closes it here; the drawer closes itself. An Escape in a
+// code editor belongs to the editor (Vim leaves insert mode with it).
 onKeyStroke('Escape', (event: KeyboardEvent) => {
-  if (roomy.value && open.value && !props.pinned && !event.defaultPrevented) {
+  const closes = roomy.value && open.value && !props.pinned;
+
+  if (closes && !event.defaultPrevented && !insideKeyOwner(event.target)) {
     open.value = false;
   }
 });

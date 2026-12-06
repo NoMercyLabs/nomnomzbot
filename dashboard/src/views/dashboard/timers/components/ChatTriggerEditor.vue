@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { providePendingSaves } from '@/composables/usePendingSaves';
 import { errorText } from '@/lib/errors';
 import { emptyReaction } from '@/lib/reactionTarget';
 
@@ -49,8 +50,12 @@ const draft = ref<ChatTriggerDraft>(draftOf(props.row));
 const failure = ref<string | null>(null);
 const confirmOpen = ref(false);
 
-const dirtyCount = computed<number>(() =>
+// The steps of a picked pipeline save with this Save and count as one change.
+const parts = providePendingSaves();
+const ownCount = computed<number>(() =>
   Object.keys(changeOf(draft.value, props.row)).length);
+const dirtyCount = computed<number>(() =>
+  ownCount.value + Number(parts.dirty.value));
 const unsaved = computed<string>(() =>
   dirtyCount.value === 0
     ? ''
@@ -79,6 +84,8 @@ async function save(): Promise<void> {
 
   failure.value = null;
 
+  if (!(await parts.saveAll()) || ownCount.value === 0) return;
+
   try {
     await update.mutateAsync({ triggerId: props.row.id, change: changeOf(draft.value, props.row) });
   } catch (error) {
@@ -92,6 +99,7 @@ function toggle(): void {
 
 function discard(): void {
   failure.value = null;
+  parts.discardAll();
   draft.value = draftOf(props.row);
 }
 

@@ -88,8 +88,49 @@ function read(path: string, options?: Options): Answer {
   if (path.endsWith('/commands'))
     return ok([{ id: 'c1', name: 'hello' }]);
 
+  if (path.endsWith('/pipelines/actions'))
+    return ok({ actions: [sendMessage], conditions: [] });
+
+  if (path.endsWith('/pipelines/{id}'))
+    return ok(welcomeFlow);
+
+  if (path.endsWith('/pipelines'))
+    return ok([{ id: 'p1', name: 'Welcome flow' }]);
+
   return ok([]);
 }
+
+const sendMessage = {
+  type: 'send_message',
+  category: { key: 'pipeline.category.chat' },
+  description: { key: 'pipeline.send_message.description' },
+  fields: [],
+};
+
+function stepOf(id: string, order: number) {
+  return {
+    id,
+    parent_step_id: null,
+    branch: null,
+    block_kind: null,
+    block_config: null,
+    order,
+    action: { type: 'send_message', message: `line ${id}` },
+    condition: null,
+    continue_on_error: false,
+    stop_on_match: false,
+  };
+}
+
+const welcomeFlow = {
+  id: 'p1',
+  name: 'Welcome flow',
+  description: null,
+  isEnabled: true,
+  triggerCount: 1,
+  inputs: [],
+  graph: { steps: [stepOf('a', 0), stepOf('b', 1)] },
+};
 
 function write(method: string, path: string, options?: Options): Answer {
   const eventType = options?.params?.path?.eventType;
@@ -104,6 +145,9 @@ function write(method: string, path: string, options?: Options): Answer {
 
   if (method === 'PUT' && refusePut)
     return { error: { message: refusePut }, response: { status: 400, ok: false } };
+
+  if (method === 'PUT' && path.endsWith('/pipelines/{id}'))
+    return ok({ ...welcomeFlow, ...options?.body });
 
   if (method === 'PUT') {
     rows = rows.map((row) =>
@@ -309,6 +353,45 @@ describe('Event responses page', () => {
     await pressMode('Actions');
 
     expect(switchOf('Read it aloud')).toBeUndefined();
+  });
+
+  // Owner 2026-12-06: "why are there 2 save buttons?" The steps of the picked pipeline save with Save changes.
+  it('saves changed pipeline steps with Save changes, and shows no second Save', async () => {
+    held = [...held, 'pipelines:read', 'pipelines:write'];
+    rows = [response('channel.follow', { responseType: 'pipeline', pipelineId: 'p1' })];
+
+    await open();
+    await click(rowOf('channel.follow'));
+
+    await vi.waitFor(() => {
+      expect(editor()!.querySelectorAll('[data-step]').length).toBe(2);
+    }, { timeout: 5000 });
+
+    editor()!.querySelector('[data-step-id="a"] [data-step-handle]')!.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowDown',
+        altKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+
+    await flushPromises();
+
+    expect(editor()!.querySelector('[data-steps-save]')).toBeNull();
+
+    const save = buttonByText('Save changes');
+
+    expect(save.disabled).toBe(false);
+
+    await click(save);
+
+    await vi.waitFor(() => {
+      expect(writes('PUT').filter((call) => call.path.endsWith('/pipelines/{id}'))).toHaveLength(1);
+    }, { timeout: 5000 });
+
+    // Only the steps changed, so the event response itself is not written.
+    expect(writes('PUT').filter((call) => call.eventType !== undefined)).toHaveLength(0);
   });
 
   it('opens a pipeline response in Full mode and saves Simple as a chat message with the pipeline cleared', async () => {

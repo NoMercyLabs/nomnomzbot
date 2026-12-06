@@ -29,6 +29,7 @@ import TemplateField from '@/components/layout/TemplateField.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { providePendingSaves } from '@/composables/usePendingSaves';
 import { errorText } from '@/lib/errors';
 import { emptyReaction } from '@/lib/reactionTarget';
 
@@ -84,11 +85,15 @@ watch(
   { immediate: true },
 );
 
-const dirtyCount = computed<number>(() =>
+// The steps of a picked pipeline save with this Save and count as one change.
+const parts = providePendingSaves();
+const ownCount = computed<number>(() =>
   draft.value === null || timer.data.value === undefined
     ? 0
     : Object.keys(changeOf(draft.value, timer.data.value)).length,
 );
+const dirtyCount = computed<number>(() =>
+  ownCount.value + Number(parts.dirty.value));
 const unsaved = computed<string>(() =>
   dirtyCount.value === 0
     ? ''
@@ -135,6 +140,8 @@ async function save(): Promise<void> {
 
   failure.value = null;
 
+  if (!(await parts.saveAll()) || ownCount.value === 0) return;
+
   try {
     await update.mutateAsync({
       timerId: props.row.id,
@@ -178,6 +185,7 @@ async function duplicate(): Promise<void> {
 
 function discard(): void {
   failure.value = null;
+  parts.discardAll();
 
   if (timer.data.value === undefined) return;
 
