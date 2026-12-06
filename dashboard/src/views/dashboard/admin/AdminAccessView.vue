@@ -283,7 +283,6 @@ async function submit(): Promise<void> {
           v-for="row in visible"
           :key="row.id"
           data-principal-row
-          wrap
           :title="row.name"
         >
           <template #title>

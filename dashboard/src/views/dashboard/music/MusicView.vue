@@ -396,7 +396,6 @@ const span = layout.span;
               :title="item.trackName"
               :detail="item.artist"
               truncate
-              wrap
               data-queue-item
             >
               <template v-if="item.requestedBy || item.waitsForMusicPlayer" #meta>

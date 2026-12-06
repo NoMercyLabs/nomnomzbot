@@ -320,15 +320,18 @@ const removeOf = (name: string): HTMLElement =>
   rowOf(name).querySelector('[data-member-remove]') as HTMLElement;
 
 describe('Permissions', () => {
+  // Every row wraps at the same panel width, never by name length, so the rows never form a staircase: the name
+  // part has a fixed basis and cuts a long name with an ellipsis (the real layout: e2e/summary-row-fit.spec.ts).
   it('keeps every team row in one layout: name, role select and remove on one line, a long name cut with an ellipsis, never a staircase', async () => {
     await open();
 
     const row = rowOf('modmary');
     const trailing = row.querySelector('[data-slot="summary-row-trailing"]');
-    const title = q('[data-member="modmary"]').querySelector('[data-slot="summary-row-title"]');
+    const body = q('[data-member="modmary"]');
+    const title = body.querySelector('[data-slot="summary-row-title"]');
 
-    expect(row.className).not.toContain('flex-wrap');
-    expect(trailing?.className).not.toContain('ml-auto');
+    expect(body.getAttribute('data-slot')).toBe('summary-row-body');
+    expect(body.className).toContain('flex-[1_1_14rem]');
     expect(title?.className).toContain('truncate');
     expect(trailing?.querySelector('[data-member-role]')).not.toBeNull();
     expect(trailing?.querySelector('[data-member-remove]')).not.toBeNull();

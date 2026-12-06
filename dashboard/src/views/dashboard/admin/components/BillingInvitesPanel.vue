@@ -217,7 +217,7 @@ async function confirmRevoke(): Promise<void> {
     </template>
     <RowGroup>
       <div v-for="invite in rows" :key="invite.id" :data-invite-row="invite.id">
-        <SummaryRow wrap :title="invite.code">
+        <SummaryRow :title="invite.code">
           <template #title>
             <code class="font-mono" :class="{ 'text-muted-foreground line-through': isEnded(invite) }">{{ invite.code }}</code>
           </template>

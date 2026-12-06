@@ -166,7 +166,6 @@ function apply(): void {
            :data-action="row.actionKey"
       >
         <SummaryRow
-          wrap
           :title="nameOf(row)"
           :detail="row.description && row.description !== nameOf(row) ? row.description : undefined"
         >

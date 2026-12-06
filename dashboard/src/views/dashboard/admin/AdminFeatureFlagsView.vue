@@ -283,7 +283,6 @@ const whenOf = (entry: FeatureFlagOverride): string =>
           v-for="flag in flags.data.value"
           :key="flag.key"
           :data-flag="flag.key"
-          wrap
           :title="flag.key"
           :detail="flag.description ?? undefined"
           :meta="$t('dashboard.admin.featureFlags.rollout', { percent: Number(flag.rolloutPercentage) })"
@@ -457,7 +456,6 @@ const whenOf = (entry: FeatureFlagOverride): string =>
           v-for="entry in overrides.data.value"
           :key="`${entry.flagKey}:${entry.broadcasterId}`"
           data-override
-          wrap
           :title="entry.flagKey"
           :detail="entry.reason ?? undefined"
           :meta="whenOf(entry)"

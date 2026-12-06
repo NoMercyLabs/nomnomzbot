@@ -143,7 +143,7 @@ function apply(): void {
   >
     <RowGroup>
       <div v-for="row in replies.data.value ?? []" :key="rowKey(row)" :data-builtin="rowKey(row)">
-        <SummaryRow wrap :title="rowKey(row)">
+        <SummaryRow :title="rowKey(row)">
           <template #title>
             <code class="text-xs">{{ rowKey(row) }}</code>
           </template>

@@ -84,7 +84,6 @@ const needsSignIn = computed(() =>
           v-for="topic in topics"
           :key="topic.subscriptionId"
           data-topic-row
-          wrap
           :title="humanize(topic.eventType)"
         >
           <template #meta>

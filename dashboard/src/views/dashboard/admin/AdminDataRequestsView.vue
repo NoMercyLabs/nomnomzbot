@@ -223,7 +223,6 @@ async function submit(): Promise<void> {
           v-for="row in requests.data.value ?? []"
           :key="row.id"
           data-request-row
-          wrap
           :title="$t(`dashboard.admin.dataRequests.type.${row.requestType}`)"
         >
           <template #title>

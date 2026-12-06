@@ -25,7 +25,7 @@ defineEmits<{ confirm: []; overturn: [] }>();
 
 <template>
   <div data-review-row>
-    <SummaryRow wrap truncate :title="item.subjectDisplayName">
+    <SummaryRow truncate :title="item.subjectDisplayName">
       <template #title>
         <span class="flex min-w-0 items-baseline gap-1.5">
           <UserName :user-id="item.subjectPlatformUserId" :name="item.subjectDisplayName" />

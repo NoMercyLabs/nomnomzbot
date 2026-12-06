@@ -25,7 +25,7 @@ defineEmits<{ lift: [] }>();
 
 <template>
   <div data-block-row>
-    <SummaryRow wrap truncate :title="block.targetDisplayName ?? block.targetTwitchUserId">
+    <SummaryRow truncate :title="block.targetDisplayName ?? block.targetTwitchUserId">
       <template #title>
         <UserName
           :user-id="block.targetTwitchUserId"

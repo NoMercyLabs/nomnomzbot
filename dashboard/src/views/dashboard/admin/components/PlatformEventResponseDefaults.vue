@@ -134,7 +134,7 @@ function apply(): void {
   >
     <RowGroup>
       <div v-for="row in events.data.value ?? []" :key="row.eventType" :data-event="row.eventType">
-        <SummaryRow wrap :title="row.eventType">
+        <SummaryRow :title="row.eventType">
           <template #title>
             <code class="text-xs">{{ row.eventType }}</code>
           </template>

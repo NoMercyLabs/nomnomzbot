@@ -1,0 +1,53 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+// Test-only page for e2e/summary-row-fit.spec.ts: the Home "Poll or prediction" row (two buttons) and a row with one
+// small button, each in a panel of the width the URL names (`?width=430`).
+import '@/styles/main.css';
+import { createApp, h } from 'vue';
+import PanelCard from '@/components/layout/PanelCard.vue';
+import RowGroup from '@/components/layout/RowGroup.vue';
+import SummaryRow from '@/components/layout/SummaryRow.vue';
+import { Button } from '@/components/ui/button';
+import { i18n } from '@/i18n';
+
+const width = Number(new URLSearchParams(location.search).get('width') ?? 430);
+
+const button = (label: string, mark: string) =>
+  h(Button, {
+    variant: 'outline',
+    size: 'sm',
+    [mark]: '',
+  }, () => label);
+
+const pollRow = () =>
+  h('div', { 'data-row': 'poll' }, [
+    h(SummaryRow, { title: 'Poll or prediction', detail: 'No poll or prediction running' }, {
+      trailing: () => [button('Start a poll', 'data-start-poll'), button('Start a prediction', 'data-start-prediction')],
+    }),
+  ]);
+
+const timersRow = () =>
+  h('div', { 'data-row': 'timers' }, [
+    h(SummaryRow, { title: 'Timers', detail: 'No timers are on.' }, {
+      trailing: () => button('Open', 'data-open-timers'),
+    }),
+  ]);
+
+createApp({
+  render: () =>
+    h('div', { 'data-panel': '', style: `width: ${width}px; padding: 16px` }, [
+      h(PanelCard, { title: 'Quick actions' }, () =>
+        h(RowGroup, null, () => [pollRow(), timersRow()])),
+    ]),
+})
+  .use(i18n)
+  .mount('#app');

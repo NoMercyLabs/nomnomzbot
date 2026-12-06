@@ -44,7 +44,7 @@ defineProps<{
 
 <template>
   <div data-slot="connection-row" :data-state="state">
-    <SummaryRow wrap :title="name" :detail="detail">
+    <SummaryRow :title="name" :detail="detail">
       <template #leading>
         <!-- ProviderMark draws the brand logo or a designer icon. A row with no provider keeps an empty box,
              so every name in a list starts at the same edge. -->

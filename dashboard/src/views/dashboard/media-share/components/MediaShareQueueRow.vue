@@ -83,7 +83,6 @@ const meta = computed<string>(() => {
 
 <template>
   <SummaryRow
-    wrap
     :title="row.title ?? row.sourceUrl"
     :detail="$t('dashboard.mediaShare.queue.by', { name: row.requesterDisplayName })"
     :meta="meta"
