@@ -202,6 +202,32 @@ public sealed class CatalogServiceTests
         (await sut.GetItemAsync(Channel, item)).Value.PipelineId.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(null, 3, 2)] // an item that had no limit starts a full stock, then sells one
+    [InlineData(5, 8, 6)] // one sold before the raise stays sold
+    [InlineData(5, 5, 3)] // saving the same limit never refills the stock
+    public async Task Update_of_the_stock_limit_keeps_what_was_sold_and_the_item_for_sale(
+        int? before,
+        int after,
+        int expectedRemaining
+    )
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (CatalogService sut, _, _) = New(database);
+        Guid item = await CreateAsync(sut, cost: 10, stock: before);
+        (await sut.PurchaseAsync(Channel, Buy(item))).IsSuccess.Should().BeTrue();
+
+        await sut.UpdateItemAsync(
+            Channel,
+            item,
+            new(null, null, null, null, null, null, null, null, null, after, null, null)
+        );
+        Result<CatalogPurchaseDto> purchase = await sut.PurchaseAsync(Channel, Buy(item));
+
+        purchase.IsSuccess.Should().BeTrue(purchase.ErrorMessage);
+        (await sut.GetItemAsync(Channel, item)).Value.StockRemaining.Should().Be(expectedRemaining);
+    }
+
     [Fact]
     public async Task Purchase_debits_records_and_decrements_stock()
     {

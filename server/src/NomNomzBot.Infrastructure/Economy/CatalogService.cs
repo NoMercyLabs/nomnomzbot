@@ -227,8 +227,13 @@ public sealed class CatalogService(
             item.CooldownSeconds = cooldown;
         if (request.CooldownPerUser is { } perUser)
             item.CooldownPerUser = perUser;
-        if (request.StockLimit is { } stock)
+        if (request.StockLimit is { } stock && stock != item.StockLimit)
+        {
+            // What was sold stays sold; an item that had no limit before starts with a full stock.
+            int sold = item.StockLimit - item.StockRemaining ?? 0;
+            item.StockRemaining = Math.Max(0, stock - sold);
             item.StockLimit = stock;
+        }
         if (request.MaxPerViewerPerStream is { } maxPer)
             item.MaxPerViewerPerStream = maxPer;
         if (request.SortOrder is { } sort)
