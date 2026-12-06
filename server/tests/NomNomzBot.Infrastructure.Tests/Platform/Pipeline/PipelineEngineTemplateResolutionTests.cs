@@ -224,7 +224,7 @@ public sealed class PipelineEngineTemplateResolutionTests
                 new NomNomzBot.Infrastructure.Chat.PipelineActions.SendMessageAction(
                     chat,
                     resolver,
-                    NomNomzBot.Infrastructure.Tests.Chat.TestReplyDispatcher.OverProvider(chat)
+                    Chat.TestReplyDispatcher.OverProvider(chat)
                 ),
             ],
             resolver
