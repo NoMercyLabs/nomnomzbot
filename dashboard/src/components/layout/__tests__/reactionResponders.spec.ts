@@ -379,6 +379,17 @@ const responders: Responder[] = [
     sent: () => lastWrite('PATCH').body.target as Record<string, unknown>,
   },
   {
+    name: 'RewardEditDialog (new reward)',
+    saved: false,
+    open: async () => {
+      mountWith(RewardEditDialog, { open: true, reward: null });
+      await settle();
+      await type(document.body.querySelector<HTMLInputElement>('#reward-title')!, 'Hydrate');
+    },
+    save: () => clickSave(dialogSubmit),
+    sent: () => lastWrite('POST').body.target as Record<string, unknown>,
+  },
+  {
     name: 'ShoutoutsView',
     saved: true,
     open: async (target) => {
@@ -466,6 +477,15 @@ describe.each(responders)('$name reaction options', (responder) => {
 
     expect(world.writes).toEqual([]);
     expect(shown()).toContain('Choose the script this runs.');
+  });
+
+  it('drops the refusal once the person picks another reaction', async () => {
+    await responder.open(null);
+    await press('Random reply');
+    await responder.save();
+    await press('Actions');
+
+    expect(document.body.textContent).not.toContain('Add at least one reply line to the random reply.');
   });
 });
 

@@ -9,9 +9,9 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The pending-rewards queue, laid out like Twitch's own reward queue: on the left a filter (All, then every
-// reward with its pending count), on the right the unfulfilled requests of that filter. Complete marks a
-// request done; reject refunds the viewer's points, so it asks first.
+// The pending-rewards queue: a row of filter chips (All, then each reward with requests waiting), and below
+// it the unfulfilled requests of that filter at the full width of the card. Complete marks a request done;
+// reject refunds the viewer's points, so it asks first.
 import { useLocalStorage } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -20,7 +20,6 @@ import Check from '~icons/nnz/check';
 import CheckDouble from '~icons/nnz/check-double';
 import Cross from '~icons/nnz/cross';
 import Gem from '~icons/nnz/gem';
-import Inbox from '~icons/nnz/inbox';
 
 import { useChannelAccess } from '@/api/access';
 import {
@@ -36,6 +35,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Toggle } from '@/components/ui/toggle';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
@@ -93,8 +93,27 @@ const filters = computed<Filter[]>(() => {
     reward: null,
   };
 
-  return [everything, ...(rewards.data.value ?? []).map(perReward)];
+  // A reward with nothing waiting has nothing to filter; the chosen one stays, so it can say it is empty.
+  const waiting = (rewards.data.value ?? [])
+    .map(perReward)
+    .filter((entry) =>
+      entry.count > 0 || entry.id === chosen.value);
+
+  return [everything, ...waiting];
 });
+
+function rewardOf(row: Redemption): Reward | undefined {
+  return (rewards.data.value ?? []).find((reward) =>
+    reward.title === row.rewardTitle);
+}
+
+function colorOf(row: Redemption): { backgroundColor: string } | undefined {
+  const color = rewardOf(row)?.backgroundColor;
+
+  return color
+    ? { backgroundColor: color }
+    : undefined;
+}
 
 // A remembered reward that no longer exists falls back to All.
 const filter = computed<string>(() =>
@@ -200,47 +219,35 @@ function rejectOpen(open: boolean): void {
       </span>
     </template>
 
-    <div
-      class="grid h-full min-h-0 grid-cols-[minmax(10rem,14rem)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-2"
-    >
+    <div class="flex h-full min-h-0 flex-col gap-3">
       <nav
-        class="flex min-h-0 flex-col gap-0.5 overflow-y-auto"
+        class="flex flex-none flex-wrap gap-1.5"
         :aria-label="$t('dashboard.channelPoints.redemptions.filterLabel')"
       >
-        <button
+        <Toggle
           v-for="entry in filters"
           :key="entry.id"
-          type="button"
+          variant="outline"
+          size="sm"
+          :model-value="filter === entry.id"
           :data-redemption-filter="entry.id"
-          :aria-pressed="filter === entry.id"
-          class="flex min-h-11 items-center gap-2 rounded-xl px-2 py-1 text-left text-sm outline-none
-            hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50
-            aria-pressed:bg-accent aria-pressed:font-medium"
-          @click="pick(entry.id)"
+          class="max-w-full gap-2 font-medium"
+          @update:model-value="pick(entry.id)"
         >
           <span
-            class="grid size-9 flex-none place-content-center overflow-hidden rounded-md bg-muted text-muted-foreground"
-            :style="entry.reward?.backgroundColor
+            v-if="entry.reward !== null"
+            class="size-2.5 flex-none rounded-full bg-muted-foreground"
+            :style="entry.reward.backgroundColor
               ? { backgroundColor: entry.reward.backgroundColor }
               : undefined"
-          >
-            <Inbox v-if="entry.reward === null" class="size-5" aria-hidden="true" />
-            <img
-              v-else-if="entry.reward.imageUrl"
-              :src="entry.reward.imageUrl"
-              alt=""
-              class="size-full object-cover"
-            >
-            <Gem v-else class="size-5" aria-hidden="true" />
-          </span>
-          <span class="min-w-0 flex-1 truncate">{{ entry.title }}</span>
-          <span data-redemption-count class="flex-none text-sm text-muted-foreground tabular-nums">
-            {{ entry.count }}
-          </span>
-        </button>
+            aria-hidden="true"
+          />
+          <span class="min-w-0 truncate">{{ entry.title }}</span>
+          <span data-redemption-count class="text-muted-foreground tabular-nums">{{ entry.count }}</span>
+        </Toggle>
       </nav>
 
-      <div class="flex min-h-0 min-w-0 flex-col">
+      <div class="flex min-h-0 min-w-0 flex-1 flex-col">
         <p
           v-if="visible.length === 0"
           class="flex min-h-0 flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground"
@@ -267,7 +274,7 @@ function rejectOpen(open: boolean): void {
             v-for="row in visible"
             :key="row.redemptionId"
             :data-redemption-item="row.redemptionId"
-            class="flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 hover:bg-accent/50"
+            class="flex min-h-14 shrink-0 items-center gap-3 rounded-lg px-3 py-2 hover:bg-accent/50"
           >
             <Checkbox
               v-if="canDecide"
@@ -276,23 +283,37 @@ function rejectOpen(open: boolean): void {
               :aria-label="$t('dashboard.channelPoints.redemptions.selectRow', { title: row.rewardTitle, name: row.userDisplayName })"
               @update:model-value="toggle(row.redemptionId, $event)"
             />
+            <span
+              class="grid size-8 flex-none place-content-center overflow-hidden rounded-md bg-muted text-muted-foreground"
+              :style="colorOf(row)"
+              aria-hidden="true"
+            >
+              <img
+                v-if="rewardOf(row)?.imageUrl"
+                :src="rewardOf(row)?.imageUrl ?? undefined"
+                alt=""
+                class="size-full object-cover"
+              >
+              <Gem v-else class="size-4" />
+            </span>
             <div class="min-w-0 flex-1">
               <div class="flex items-baseline gap-2">
                 <span class="min-w-0 truncate text-sm font-medium">{{ row.rewardTitle }}</span>
-                <span class="flex-none text-sm text-muted-foreground">
-                  {{ when(row) }}
+                <span data-redemption-cost class="ml-auto flex-none text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+                  {{ $t('dashboard.channelPoints.redemptions.cost', { count: Number(row.cost) }) }}
                 </span>
               </div>
-              <div class="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <div class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
                 <UserName
+                  class="min-w-0 truncate"
                   :user-id="row.userId"
                   :name="row.userDisplayName"
                   :color="row.userColor"
                 />
                 <span aria-hidden="true">{{ $t('dashboard.channelPoints.redemptions.separator') }}</span>
-                <span>{{ $t('dashboard.channelPoints.redemptions.cost', { count: Number(row.cost) }) }}</span>
+                <span data-redemption-when class="flex-none whitespace-nowrap">{{ when(row) }}</span>
               </div>
-              <p v-if="row.userInput" class="mt-1 text-sm wrap-break-word">
+              <p v-if="row.userInput" class="mt-1 line-clamp-3 text-sm wrap-break-word" :title="row.userInput">
                 {{ row.userInput }}
               </p>
             </div>

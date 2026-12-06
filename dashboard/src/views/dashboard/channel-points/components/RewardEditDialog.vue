@@ -9,10 +9,11 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// Every field the reward update endpoint takes. The main view holds the few settings people change;
-// the limits fold away in one group. A redeem answers with a simple chat reply or runs a full pipeline,
-// never both: the save sends the chosen one and clears the other (RewardService.UpdateAsync:
-// a reply of "" clears the reply, a pipeline id of Guid.Empty clears the pipeline).
+// The one reward form: it makes a new reward (no reward given) or changes one, with every field either way.
+// The main view holds the few settings people change; the limits fold away in one group when editing.
+// A redeem answers with a simple chat reply or runs a full pipeline, never both: the save sends the chosen
+// one and clears the other (RewardService.UpdateAsync: a reply of "" clears the reply, a pipeline id of
+// Guid.Empty clears the pipeline).
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -21,6 +22,7 @@ import {
   useCreateReward,
   useDeleteReward,
   useUpdateReward,
+  type NewReward,
   type Reward,
   type RewardChange,
 } from '@/api/rewards';
@@ -52,6 +54,8 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { boundTarget, targetToWire, type PickedTarget } from '@/lib/bindingTarget';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 import { emptyReaction } from '@/lib/reactionTarget';
+
+import { PROMPT_MAX, RESPONSE_MAX, TITLE_MAX } from './rewardLimits';
 import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
 
 type TextKey = 'title' | 'prompt' | 'response' | 'backgroundColor';
@@ -64,8 +68,13 @@ type NumberKey =
 type LimitKey = Exclude<NumberKey, 'cost'>;
 type FlagKey = 'isEnabled' | 'isPaused' | 'isUserInputRequired' | 'autoAccept';
 
-const props = defineProps<{ reward: Reward }>();
+// No reward means a new one.
+const props = defineProps<{ reward: Reward | null }>();
 const open = defineModel<boolean>('open', { required: true });
+
+const editing = computed<boolean>(() => props.reward !== null);
+// A reward another app made on Twitch can be read here but not changed; a new reward is always ours.
+const manageable = computed<boolean>(() => props.reward?.isManageable ?? true);
 
 const { t, te } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -113,10 +122,6 @@ const delivery = ref<ReplyDelivery>({ ...plainDelivery });
 // What the reward runs now (a pipeline, a command or an action) and what the form picked.
 const bound = ref<PickedTarget | null>(null);
 const target = ref<PickedTarget | null>(null);
-// Twitch's limits: a reward title holds 45 characters, its description 200, a chat message 500.
-const TITLE_MAX = 45;
-const PROMPT_MAX = 200;
-const RESPONSE_MAX = 500;
 // The limits start shut each time the dialog opens, to keep the form short.
 const limitsOpen = ref(false);
 const error = ref<string | undefined>(undefined);
@@ -127,7 +132,46 @@ function numberText(value: number | string | null | undefined): string {
     : String(value);
 }
 
-function load(reward: Reward): void {
+// Twitch makes a new reward switched on, with no limits, so the blank form says the same.
+function loadNew(): void {
+  text.value = {
+    title: '',
+    prompt: '',
+    response: '',
+    backgroundColor: '',
+  };
+
+  numbers.value = {
+    cost: '100',
+    maxPerStream: '',
+    maxPerUserPerStream: '',
+    globalCooldownSeconds: '',
+    timerDurationSeconds: '',
+  };
+
+  flags.value = {
+    isEnabled: true,
+    isPaused: false,
+    isUserInputRequired: false,
+    autoAccept: false,
+  };
+
+  delivery.value = { ...plainDelivery };
+  bound.value = null;
+  target.value = null;
+  mode.value = 'simple';
+  // A new reward shows its limits at once: they are part of setting one up.
+  limitsOpen.value = true;
+  error.value = undefined;
+}
+
+function load(reward: Reward | null): void {
+  if (reward === null) {
+    loadNew();
+
+    return;
+  }
+
   text.value = {
     title: reward.title,
     prompt: reward.prompt ?? '',
@@ -238,25 +282,89 @@ function changeOf() {
   } as const satisfies RewardChange;
 }
 
-async function submit(): Promise<void> {
-  if (text.value.title.trim() === '') {
-    error.value = t('dashboard.channelPoints.rewards.dialog.titleRequired');
+// A refusal speaks about the reaction it saw; another pick makes it stale.
+watch([mode, target], (): void => {
+  error.value = undefined;
+});
+
+// The create request takes the same fields as a change, except the switches (Twitch starts a reward on).
+function newRewardOf() {
+  const prompt = text.value.prompt.trim();
+
+  return {
+    title: text.value.title.trim(),
+    cost: numberOf('cost') ?? 0,
+    prompt: prompt === ''
+      ? null
+      : prompt,
+    backgroundColor: text.value.backgroundColor || undefined,
+    isUserInputRequired: flags.value.isUserInputRequired,
+    autoAccept: flags.value.autoAccept,
+    speaksViaTts: false,
+    maxPerStream: numberOf('maxPerStream'),
+    maxPerUserPerStream: numberOf('maxPerUserPerStream'),
+    globalCooldownSeconds: numberOf('globalCooldownSeconds'),
+    timerDurationSeconds: numberOf('timerDurationSeconds'),
+    ...(mode.value === 'simple'
+      ? { response: text.value.response, replyDelivery: deliveryToSave(delivery.value) }
+      : { target: targetToWire(target.value) }),
+  } as const satisfies NewReward;
+}
+
+// Only the switches that differ from how Twitch made the reward; none means no second request.
+function switchesAfterCreate(): RewardChange | null {
+  const change: RewardChange = {
+    ...(flags.value.isEnabled
+      ? {}
+      : { isEnabled: false }),
+    ...(flags.value.isPaused
+      ? { isPaused: true }
+      : {}),
+  };
+
+  return Object.keys(change).length === 0
+    ? null
+    : change;
+}
+
+async function save(): Promise<void> {
+  if (props.reward !== null) {
+    await update.mutateAsync({ rewardId: props.reward.id, change: changeOf() });
 
     return;
   }
+
+  const id = await create.mutateAsync(newRewardOf());
+  const switches = switchesAfterCreate();
+
+  if (id !== null && switches !== null) {
+    await update.mutateAsync({ rewardId: id, change: switches });
+  }
+}
+
+function problem(): string | undefined {
+  if (text.value.title.trim() === '')
+    return t('dashboard.channelPoints.rewards.dialog.titleRequired');
+
+  const cost = numberOf('cost');
+
+  if (!editing.value && (cost === undefined || !Number.isInteger(cost) || cost < 1))
+    return t('dashboard.channelPoints.rewards.create.costRequired');
 
   const empty = emptyReaction(mode.value, target.value);
 
-  if (empty !== null) {
-    error.value = t(empty);
+  return empty === null
+    ? undefined
+    : t(empty);
+}
 
-    return;
-  }
+async function submit(): Promise<void> {
+  error.value = problem();
 
-  error.value = undefined;
+  if (error.value !== undefined) return;
 
   try {
-    await update.mutateAsync({ rewardId: props.reward.id, change: changeOf() });
+    await save();
   } catch (failure) {
     error.value = [errorText(failure, t), ...fieldErrorLines(failure)].join(' ');
 
@@ -271,6 +379,8 @@ const confirmOpen = ref(false);
 const consequences = ref<string[]>([]);
 
 async function askDelete(): Promise<void> {
+  if (props.reward === null) return;
+
   error.value = undefined;
 
   try {
@@ -291,6 +401,8 @@ async function askDelete(): Promise<void> {
 }
 
 async function confirmDelete(): Promise<void> {
+  if (props.reward === null) return;
+
   try {
     await remove.mutateAsync(props.reward.id);
   } catch (failure) {
@@ -309,6 +421,8 @@ async function confirmDelete(): Promise<void> {
 async function duplicate(): Promise<void> {
   const tail = ` ${t('dashboard.channelPoints.rewards.duplicate.tail')}`;
   const { reward } = props;
+
+  if (reward === null) return;
 
   error.value = undefined;
 
@@ -346,16 +460,22 @@ async function duplicate(): Promise<void> {
 <template>
   <FormDialog
     v-model:open="open"
-    :title="$t('dashboard.channelPoints.rewards.dialog.title', { title: reward.title })"
-    :description="$t('dashboard.channelPoints.rewards.dialog.description')"
-    :action="$t('dashboard.channelPoints.rewards.dialog.save')"
-    :pending="update.isPending.value"
+    :title="reward === null
+      ? $t('dashboard.channelPoints.rewards.create.title')
+      : $t('dashboard.channelPoints.rewards.dialog.title', { title: reward.title })"
+    :description="reward === null
+      ? $t('dashboard.channelPoints.rewards.create.description')
+      : $t('dashboard.channelPoints.rewards.dialog.description')"
+    :action="reward === null
+      ? $t('dashboard.channelPoints.rewards.create.action')
+      : $t('dashboard.channelPoints.rewards.dialog.save')"
+    :pending="update.isPending.value || create.isPending.value"
     :error="error"
     class="sm:max-w-3xl"
     data-reward-dialog
     @submit="submit"
   >
-    <template v-if="can('reward:manage')" #footer-start>
+    <template v-if="editing && can('reward:manage')" #footer-start>
       <Button
         type="button"
         variant="outline"
@@ -386,7 +506,7 @@ async function duplicate(): Promise<void> {
           <Switch
             v-model="flags.isEnabled"
             data-reward-dialog-enabled
-            :disabled="!reward.isManageable"
+            :disabled="!manageable"
           />
         </label>
         <label class="flex items-center gap-2 text-sm font-medium">
@@ -395,14 +515,14 @@ async function duplicate(): Promise<void> {
             v-model="flags.isPaused"
             data-reward-dialog-paused
             data-field="isPaused"
-            :disabled="!reward.isManageable"
+            :disabled="!manageable"
           />
         </label>
       </div>
     </template>
 
     <p
-      v-if="!reward.isManageable"
+      v-if="!manageable"
       data-reward-unmanageable
       class="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground"
     >
@@ -422,7 +542,7 @@ async function duplicate(): Promise<void> {
           v-model="text.title"
           data-field="title"
           autocomplete="off"
-          :disabled="!reward.isManageable"
+          :disabled="!manageable"
         />
       </Field>
 
@@ -438,7 +558,7 @@ async function duplicate(): Promise<void> {
           min="0"
           inputmode="numeric"
           data-field="cost"
-          :disabled="!reward.isManageable"
+          :disabled="!manageable"
         />
       </Field>
 
@@ -455,7 +575,7 @@ async function duplicate(): Promise<void> {
           class="min-h-0"
           v-model="text.prompt"
           data-field="prompt"
-          :disabled="!reward.isManageable"
+          :disabled="!manageable"
         />
       </Field>
 
@@ -470,7 +590,7 @@ async function duplicate(): Promise<void> {
           data-field="backgroundColor"
           placeholder="#9146FF"
           :label="$t('dashboard.channelPoints.rewards.dialog.fields.backgroundColor')"
-          :disabled="!reward.isManageable"
+          :disabled="!manageable"
         />
       </Field>
 
@@ -484,7 +604,7 @@ async function duplicate(): Promise<void> {
             id="reward-isUserInputRequired"
             v-model="flags.isUserInputRequired"
             data-field="isUserInputRequired"
-            :disabled="!reward.isManageable"
+            :disabled="!manageable"
           />
         </div>
       </Field>
@@ -500,7 +620,7 @@ async function duplicate(): Promise<void> {
             id="reward-autoAccept"
             v-model="flags.autoAccept"
             data-field="autoAccept"
-            :disabled="!reward.isManageable"
+            :disabled="!manageable"
           />
         </div>
       </Field>
@@ -509,8 +629,8 @@ async function duplicate(): Promise<void> {
         <ReplyModeField
           v-model:mode="mode"
           v-model:target="target"
-          :new-pipeline-name="reward.title"
-          :disabled="!reward.isManageable"
+          :new-pipeline-name="text.title"
+          :disabled="!manageable"
         >
           <TemplateField
             id="reward-response"
@@ -522,10 +642,10 @@ async function duplicate(): Promise<void> {
             :maxlength="RESPONSE_MAX"
             :label="$t('dashboard.channelPoints.rewards.dialog.fields.response')"
             :help="$t('dashboard.channelPoints.rewards.dialog.hints.response')"
-            :disabled="!reward.isManageable"
+            :disabled="!manageable"
           />
           <!-- Where the typed reply goes belongs to the simple reply; a pipeline sends through its own step. -->
-          <ReplyDeliveryField v-model="delivery" :disabled="!reward.isManageable" />
+          <ReplyDeliveryField v-model="delivery" :disabled="!manageable" />
         </ReplyModeField>
       </div>
     </div>
@@ -557,7 +677,7 @@ async function duplicate(): Promise<void> {
               min="0"
               inputmode="numeric"
               :data-field="key"
-              :disabled="!reward.isManageable"
+              :disabled="!manageable"
             />
           </Field>
         </div>
@@ -566,6 +686,7 @@ async function duplicate(): Promise<void> {
   </FormDialog>
 
   <ConfirmDialog
+    v-if="reward !== null"
     v-model:open="confirmOpen"
     :title="$t('dashboard.channelPoints.rewards.delete.title', { title: reward.title })"
     :description="$t('dashboard.channelPoints.rewards.delete.description')"

@@ -6,6 +6,13 @@
       "unavailable": "Kanaalpunten hebben Twitch Affiliate of Partner nodig. Deze beloningen staan hier opgeslagen en gaan live op Twitch zodra het kanaal affiliate is.",
       "rewards": {
         "title": "Beloningen",
+        "new": "Nieuwe beloning",
+        "create": {
+          "title": "Nieuwe beloning",
+          "description": "Twitch maakt de beloning zodra je hem aanmaakt. Je kunt elke instelling later wijzigen.",
+          "action": "Beloning aanmaken",
+          "costRequired": "Geef de beloning een prijs van minstens 1 punt."
+        },
         "count": "{count} beloningen",
         "empty": "Dit kanaal heeft nog geen beloningen.",
         "error": "De beloningen konden niet laden.",

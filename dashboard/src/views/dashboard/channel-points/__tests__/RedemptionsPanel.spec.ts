@@ -172,7 +172,8 @@ async function press(view: VueWrapper, selector: string): Promise<void> {
 }
 
 describe('RedemptionsPanel', () => {
-  it('lists All with the pending total, then every reward with its own pending count, even at zero', async () => {
+  // Stoney 2026-12-06 called the column "a layout mess": a filter per reward, most at zero, took half its width.
+  it('lists All with the pending total, then only the rewards that have requests waiting', async () => {
     const view = await open();
     const filters = view.findAll('[data-redemption-filter]');
     const summary = filters.map((filter) => [
@@ -183,27 +184,45 @@ describe('RedemptionsPanel', () => {
     expect(summary).toEqual([
       ['all', '2'],
       ['r1', '2'],
-      ['r2', '0'],
     ]);
 
     expect(filters[1]!.text()).toContain('Hydrate');
-    expect(filters[2]!.text()).toContain('Text to speech');
   });
 
   it('shows only the unfulfilled requests, with the viewer text, and narrows by the chosen reward', async () => {
+    queue = [...freshQueue(), redemption('d5', 'r2', 'unfulfilled')];
     const view = await open();
 
-    expect(rowIds(view)).toEqual(['d1', 'd4']);
+    expect(rowIds(view)).toEqual(['d1', 'd4', 'd5']);
     expect(view.text()).toContain('drink a whole glass');
 
     await press(view, '[data-redemption-filter="r2"]');
 
-    expect(rowIds(view)).toEqual([]);
-    expect(view.text()).toContain(en.dashboard.channelPoints.redemptions.emptyFilter);
+    expect(rowIds(view)).toEqual(['d5']);
 
     await press(view, '[data-redemption-filter="r1"]');
 
     expect(rowIds(view)).toEqual(['d1', 'd4']);
+  });
+
+  it('keeps the chosen reward in the filter after its last request is done, and says it is empty', async () => {
+    queue = [...freshQueue(), redemption('d5', 'r2', 'unfulfilled')];
+    const view = await open();
+
+    await press(view, '[data-redemption-filter="r2"]');
+    await press(view, '[data-redemption-item="d5"] [data-redemption-complete]');
+
+    expect(view.get('[data-redemption-filter="r2"] [data-redemption-count]').text()).toBe('0');
+    expect(view.text()).toContain(en.dashboard.channelPoints.redemptions.emptyFilter);
+  });
+
+  // The cost and the time are one word each; a narrow column must cut the title, never break those.
+  it('keeps the cost and the time of a request on one line', async () => {
+    const view = await open();
+    const row = view.get('[data-redemption-item="d1"]');
+
+    expect(row.get('[data-redemption-cost]').classes()).toContain('whitespace-nowrap');
+    expect(row.get('[data-redemption-when]').classes()).toContain('whitespace-nowrap');
   });
 
   it('completes one request: posts fulfill and the row leaves the pending list at once', async () => {
@@ -264,6 +283,7 @@ describe('RedemptionsPanel', () => {
   });
 
   it('remembers the chosen reward filter when the panel is opened again', async () => {
+    queue = [...freshQueue(), redemption('d5', 'r2', 'unfulfilled')];
     const first = await open();
 
     await press(first, '[data-redemption-filter="r2"]');
@@ -281,11 +301,11 @@ describe('RedemptionsPanel', () => {
     ];
 
     const view = await open();
-    const text = (id: string): string =>
-      view.get(`[data-redemption-item="${id}"]`).text();
+    const cost = (id: string): string =>
+      view.get(`[data-redemption-item="${id}"] [data-redemption-cost]`).text();
 
-    expect(text('d1')).toMatch(/Viewer d1\s*·\s*1 point$/);
-    expect(text('d4')).toMatch(/500 points$/);
+    expect(cost('d1')).toBe('1 point');
+    expect(cost('d4')).toBe('500 points');
   });
 
   it('acts through icon-only buttons and keeps select-all out of the header', async () => {

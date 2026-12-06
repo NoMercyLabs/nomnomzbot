@@ -6,6 +6,13 @@
       "unavailable": "Channel points need Twitch Affiliate or Partner. These rewards are saved here and go live on Twitch when the channel is affiliate.",
       "rewards": {
         "title": "Rewards",
+        "new": "New reward",
+        "create": {
+          "title": "New reward",
+          "description": "Twitch makes the reward when you create it. You can change every setting later.",
+          "action": "Create reward",
+          "costRequired": "Give the reward a cost of at least 1 point."
+        },
         "count": "{count} rewards",
         "empty": "This channel has no rewards yet.",
         "error": "The rewards could not load.",

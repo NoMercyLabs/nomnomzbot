@@ -28,6 +28,7 @@ type Call = {
   method: string;
   path: string;
   body: unknown;
+  ids?: Record<string, unknown>;
 };
 
 const calls: Call[] = [];
@@ -111,6 +112,7 @@ function write(method: string, path: string, options?: Options): unknown {
     method,
     path,
     body: options?.body,
+    ids: options?.params?.path,
   });
 
   if (method === 'PATCH') {
@@ -363,6 +365,132 @@ describe('ChannelPointsView', () => {
       expect(switchedOff?.path).toContain('/rewards/{rewardId}');
       expect(switchedOff?.body).toEqual({ isEnabled: false });
       expect(document.body.querySelector('[data-reward-dialog]')).toBeNull();
+    });
+  });
+
+  // Stoney 2026-12-06: "I'm unable to create rewards, which is kind of a problem since we need to be able to
+  // control them."
+  describe('a new reward', () => {
+    const typeInto = async (selector: string, value: string): Promise<void> => {
+      const input = document.body.querySelector<HTMLInputElement>(selector)!;
+
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await flushPromises();
+    };
+
+    async function openCreate(): Promise<void> {
+      await open();
+      const button = [...document.body.querySelectorAll<HTMLButtonElement>('button')]
+        .find((candidate) => candidate.textContent?.trim() === 'New reward');
+
+      expect(button).toBeDefined();
+      button!.click();
+      await flushPromises();
+    }
+
+    const submit = async (): Promise<void> => {
+      document.body.querySelector<HTMLButtonElement>('[data-form-action]')!.click();
+      await flushPromises();
+    };
+
+    const created = () => calls.filter((call) => call.method === 'POST' && call.path.endsWith('/rewards'));
+
+    it('creates a reward on Twitch with its name, cost and description, then closes', async () => {
+      await openCreate();
+      await typeInto('#reward-title', 'Stretch');
+      await typeInto('#reward-cost', '300');
+      await typeInto('#reward-prompt', 'Stand up and stretch');
+      await submit();
+
+      expect(created()).toHaveLength(1);
+
+      expect(created()[0]!.body).toMatchObject({
+        title: 'Stretch',
+        cost: 300,
+        prompt: 'Stand up and stretch',
+      });
+
+      expect(document.body.querySelector('[data-reward-dialog]')).toBeNull();
+    });
+
+    // Stoney 2026-12-06: a new reward needs the per-viewer and per-stream limits and the viewer input choice.
+    it('sends every setting of the form: limits, cooldown, timer, viewer input, auto accept and color', async () => {
+      await openCreate();
+      await typeInto('#reward-title', 'Hydrate');
+      await typeInto('#reward-cost', '500');
+      await typeInto('#reward-maxPerStream', '10');
+      await typeInto('#reward-maxPerUserPerStream', '2');
+      await typeInto('#reward-globalCooldownSeconds', '60');
+      await typeInto('#reward-timerDurationSeconds', '120');
+      document.body.querySelector<HTMLButtonElement>('[data-field="isUserInputRequired"]')!.click();
+      document.body.querySelector<HTMLButtonElement>('[data-field="autoAccept"]')!.click();
+      await flushPromises();
+      await submit();
+
+      expect(created()).toHaveLength(1);
+
+      expect(created()[0]!.body).toMatchObject({
+        title: 'Hydrate',
+        cost: 500,
+        maxPerStream: 10,
+        maxPerUserPerStream: 2,
+        globalCooldownSeconds: 60,
+        timerDurationSeconds: 120,
+        isUserInputRequired: true,
+        autoAccept: true,
+      });
+
+      expect(calls.filter((call) => call.method === 'PATCH')).toEqual([]);
+    });
+
+    it('shows the limits open, and has no Delete or Duplicate for a reward that does not exist yet', async () => {
+      await openCreate();
+
+      expect(document.body.querySelector('#reward-maxPerUserPerStream')).not.toBeNull();
+      expect(document.body.querySelector('[data-reward-delete]')).toBeNull();
+      expect(document.body.querySelector('[data-reward-duplicate]')).toBeNull();
+    });
+
+    // Twitch makes every new reward switched on; a reward made switched off or paused is changed right after.
+    it('switches the new reward off and pauses it after Twitch made it, when the form says so', async () => {
+      await openCreate();
+      await typeInto('#reward-title', 'Later');
+      await typeInto('#reward-cost', '50');
+      document.body.querySelector<HTMLButtonElement>('[data-reward-dialog-enabled]')!.click();
+      document.body.querySelector<HTMLButtonElement>('[data-reward-dialog-paused]')!.click();
+      await flushPromises();
+      await submit();
+
+      const patch = calls.find((call) => call.method === 'PATCH');
+
+      expect(created()).toHaveLength(1);
+      expect(patch?.ids).toMatchObject({ rewardId: 'r2' });
+      expect(patch?.body).toEqual({ isEnabled: false, isPaused: true });
+    });
+
+    it('refuses a reward with no name or a cost under 1 and says why', async () => {
+      await openCreate();
+      await typeInto('#reward-cost', '0');
+      await submit();
+
+      expect(document.body.querySelector('[data-form-error]')?.textContent).toContain('Give the reward a name.');
+
+      await typeInto('#reward-title', 'Stretch');
+      document.body.querySelector<HTMLButtonElement>('[data-form-action]')!.click();
+      await flushPromises();
+
+      expect(document.body.querySelector('[data-form-error]')?.textContent).toContain('at least 1 point');
+      expect(calls.filter((call) => call.method === 'POST')).toEqual([]);
+    });
+
+    it('keeps New reward in place but off for someone who may not manage rewards', async () => {
+      held = ['reward:read'];
+      await open();
+      const button = [...document.body.querySelectorAll<HTMLButtonElement>('button')]
+        .find((candidate) => candidate.textContent?.trim() === 'New reward');
+
+      expect(button?.disabled).toBe(true);
     });
   });
 
