@@ -195,11 +195,28 @@ missing is variety (one sample per type), a shared browser, and a form instead o
   command sample, and "run as" becomes the sample's viewer role.
 - **Last real event.** Where the bot has seen a real event of the type, it is offered first (S-EDITOR-LAST-REAL-EVENT).
 
+### Three sample systems today (grounded, 2026-12-06)
+
+- **A. Trigger samples** — `Platform/Eventing/TriggerSampleCatalog.cs` collects every `ITriggerSampleSource`
+  (chat command, reward redeemed, timer, custom data, inbound webhook, …); each gives flat `Variables`. Served
+  by `GET code-scripts/test-triggers` (`CodeScriptsController.cs:203`) to the editor Run & test panel and the
+  Workbench.
+- **B. Domain-event samples** — `DevPlatform/TranslatedEventSamples.cs` runs the real EventSub fixtures
+  (`EventSamplePayloads.ByWireName`) through the real translators; `ReflectionSampleGenerator.cs` fills the
+  events with no wire format. This is what a script receives and what the SDK `.d.ts` declares.
+- **C. Widget samples** — `Api/Hubs/Broadcasters/WidgetTestSamples.cs` (640 lines): one instance per widget
+  event of the type the live handler sends, hand-valued. Served by `GET test-event/samples` to the fire bar.
+
 ### Slices (order)
 
-1. **S-TEST-LIB** (server) — sample sets per event type, the `samples` endpoint returns them with category,
-   platform and label; the run endpoints accept `{ eventType, sampleId, overrides }`. Parity test: every
-   catalog event has ≥ 1 sample; every sample validates against its schema.
+1. **S-TEST-LIB** (server) — one `TestEventLibrary` keyed by event type: each entry has its category,
+   platform, label and N named variants. A variant is the B sample with named field changes (amount, tier,
+   count, message, viewer), so the shape is always the official one. A, B and C become projections of a
+   variant: the domain event (B) as is, the trigger variables (A) by the handler's own variable mapping, the
+   widget payload (C) by the live broadcaster's own mapping, so a test fire and a live event go through the
+   same code. One endpoint `GET test-events` returns the entries; the run endpoints accept
+   `{ eventType, variantId, overrides }`. Tests: every catalog event has ≥ 1 variant; every variant
+   deserializes into its domain type; A and C of a variant equal what the live path makes from that event.
 2. **S-TEST-PICKER** (dashboard) — `TestEventPicker` with search, filter, order, preview card, generated
    field form; list sorting through the shared list sort (S-LIST-SORT).
 3. **S-TEST-EDITOR** — the editor Run & test panel uses the picker; the variables and arguments boxes go.
