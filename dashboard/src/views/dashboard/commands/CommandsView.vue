@@ -148,10 +148,13 @@ const creating = ref(false);
       />
     </template>
     <template #bar>
-      <!-- The sort sits over the list it orders. The built-in list is always A to Z, so it has no sort control.
+      <!-- The sort sits over the list it orders. The built-in list is always A to Z, so there the sort is hidden
+           but keeps its room, and the tabs never move (owner 2026-12-06: "useless layout shift").
            On a phone the sort joins the search in the list's own control row. -->
       <ListSort
-        v-if="listed && tablet"
+        v-if="tablet"
+        :class="{ invisible: !listed }"
+        :inert="!listed"
         v-model="sortKey"
         :direction="sortDirection"
         :label="$t('dashboard.commands.list.sort')"

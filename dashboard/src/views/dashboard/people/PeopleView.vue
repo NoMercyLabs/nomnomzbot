@@ -448,9 +448,12 @@ useEventListener(document, 'keydown', closeOnEscape);
 <template>
   <PageHeader :title="$t('dashboard.people.title')" :crumb="$t('dashboard.people.crumb')">
     <template #bar>
-      <!-- Like Commands: the sort leads the bar over the list; on a phone it stays in the list's own head. -->
+      <!-- Like Commands: the sort leads the bar over the list; where it sorts nothing it is hidden but keeps its
+           room, so the tabs never move. On a phone it stays in the list's own head. -->
       <SegmentedControl
-        v-if="sortShown && tablet"
+        v-if="tablet"
+        :class="{ invisible: !sortShown }"
+        :inert="!sortShown"
         v-model="sort"
         :label="$t('dashboard.people.sort.label')"
         :options="sortOptions"

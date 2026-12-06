@@ -470,10 +470,15 @@ describe('CommandsView list', () => {
     mounted = null;
     document.body.innerHTML = '';
 
-    // The built-in list is always A to Z, so a sort control there would do nothing.
+    // The built-in list is always A to Z, so a sort control there would do nothing: it is hidden and out of
+    // reach, but it keeps its room, so the tabs do not move when the tab changes.
     await open('/app/commands?view=builtin');
 
-    expect(document.body.querySelector('[data-slot="page-bar"] [data-segmented]')).toBeNull();
+    const hidden = document.body.querySelector<HTMLElement>('[data-slot="page-bar"] [data-list-sort]');
+
+    expect(hidden).not.toBeNull();
+    expect(hidden!.classList.contains('invisible')).toBe(true);
+    expect(hidden!.hasAttribute('inert')).toBe(true);
   });
 
   it('lists the system commands A to Z, whatever order the bot sends them in', async () => {
