@@ -365,11 +365,7 @@ public sealed class QuoteServiceTests
         QuoteService reader = NewService(readDb, bus);
 
         // Term matches the body of #1 only.
-        Result<PagedList<QuoteDto>> byText = await reader.ListAsync(
-            channel,
-            new("lag"),
-            new(1, 25)
-        );
+        Result<PagedList<QuoteDto>> byText = await reader.ListAsync(channel, new("lag"), new());
         byText.IsSuccess.Should().BeTrue();
         byText.Value.Items.Should().ContainSingle().Which.Number.Should().Be(1);
 
@@ -377,7 +373,7 @@ public sealed class QuoteServiceTests
         Result<PagedList<QuoteDto>> byName = await reader.ListAsync(
             channel,
             new("OtherUser"),
-            new(1, 25)
+            new()
         );
         byName.IsSuccess.Should().BeTrue();
         byName.Value.Items.Should().ContainSingle().Which.Number.Should().Be(2);
@@ -452,7 +448,7 @@ public sealed class QuoteServiceTests
         a.Value.Text.Should().Be("a-one");
         b.Value.Text.Should().Be("b-one");
 
-        Result<PagedList<QuoteDto>> listA = await reader.ListAsync(channelA, new(null), new(1, 25));
+        Result<PagedList<QuoteDto>> listA = await reader.ListAsync(channelA, new(null), new());
         listA.Value.Items.Should().ContainSingle().Which.Text.Should().Be("a-one");
     }
 
@@ -604,7 +600,7 @@ public sealed class QuoteServiceTests
         Result<PagedList<QuoteDto>> byUser = await readerService.ListByUserAsync(
             channel,
             stoneyId,
-            new(1, 25)
+            new()
         );
 
         byUser.IsSuccess.Should().BeTrue(byUser.ErrorMessage);
@@ -638,7 +634,7 @@ public sealed class QuoteServiceTests
 
         await using QuoteTestDbContext reader = database.NewContext();
         Result<PagedList<QuoteDto>> byUser = await NewService(reader, new RecordingEventBus())
-            .ListByUserAsync(channel, aliceId, new(1, 25));
+            .ListByUserAsync(channel, aliceId, new());
 
         byUser.IsSuccess.Should().BeTrue(byUser.ErrorMessage);
         byUser.Value.TotalCount.Should().Be(2);

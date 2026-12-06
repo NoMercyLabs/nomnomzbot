@@ -120,10 +120,7 @@ public sealed class CurrencyAccountServiceTests
         Result<CurrencyAccountDto> created = await sut.GetOrCreateAccountAsync(Channel, Viewer);
         created.IsSuccess.Should().BeTrue(created.ErrorMessage);
 
-        Result<PagedList<CurrencyAccountDto>> listed = await sut.ListAccountsAsync(
-            Channel,
-            new(1, 25, null, null)
-        );
+        Result<PagedList<CurrencyAccountDto>> listed = await sut.ListAccountsAsync(Channel, new());
 
         listed.IsSuccess.Should().BeTrue(listed.ErrorMessage);
         CurrencyAccountDto row = listed.Value.Items.Should().ContainSingle().Subject;
@@ -216,7 +213,7 @@ public sealed class CurrencyAccountServiceTests
 
         Result<PagedList<CurrencyAccountDto>> listed = await sut.ListAccountsAsync(
             Channel,
-            new(1, 25, null, null),
+            new(),
             search
         );
 

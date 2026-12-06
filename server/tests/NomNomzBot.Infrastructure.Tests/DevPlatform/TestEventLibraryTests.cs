@@ -218,7 +218,7 @@ public sealed class TestEventLibraryTests
                 when value.TryGetValue(out string? text)
                     && text.Contains('T', StringComparison.Ordinal)
                     && DateTimeOffset.TryParse(text, out DateTimeOffset instant):
-                return JsonValue.Create(instant.UtcDateTime.ToString("O"))!;
+                return JsonValue.Create(instant.UtcDateTime.ToString("O"));
             default:
                 return node;
         }
