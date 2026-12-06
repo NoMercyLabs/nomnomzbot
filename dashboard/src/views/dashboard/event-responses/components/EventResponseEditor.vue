@@ -150,6 +150,11 @@ function toggle(isEnabled: boolean): Promise<void> {
   return run(() => update.mutateAsync({ eventType: props.row.eventType, change: { isEnabled } }));
 }
 
+// A refusal speaks about the reaction it saw; another pick makes it stale.
+watch([() => draft.value?.mode, () => draft.value?.target], (): void => {
+  failure.value = null;
+});
+
 function save(): Promise<void> {
   if (draft.value === null || response.data.value === undefined || dirtyCount.value === 0)
     return Promise.resolve();

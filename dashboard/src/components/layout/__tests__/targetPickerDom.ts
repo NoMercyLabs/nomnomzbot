@@ -13,7 +13,7 @@
 import { flushPromises } from '@vue/test-utils';
 
 export async function openTargetPicker(root: ParentNode = document.body): Promise<void> {
-  // Actions mode with nothing bound shows the palette; the picker sits behind the "existing" link.
+  // Actions mode shows the picker first; from the step palette, the "existing" link brings it back.
   if (root.querySelector('[data-target-picker]') === null) {
     root.querySelector<HTMLElement>('[data-reply-existing]')?.click();
 

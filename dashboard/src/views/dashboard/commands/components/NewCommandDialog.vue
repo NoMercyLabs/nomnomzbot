@@ -160,6 +160,11 @@ function bodyOf(clean: string) {
   } as const satisfies NewCommand;
 }
 
+// A refusal speaks about the reaction it saw; another pick makes it stale.
+watch(kind, (): void => {
+  error.value = undefined;
+});
+
 // A reaction with nothing in it would save a command that fails every time chat runs it.
 function missingReaction(): string | undefined {
   if (kind.value === 'random' && replyLines.value.length === 0)

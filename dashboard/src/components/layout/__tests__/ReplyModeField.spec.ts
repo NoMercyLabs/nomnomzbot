@@ -122,8 +122,36 @@ describe('the shared reaction switch', () => {
     expect(labels).not.toContain('Pipeline');
   });
 
+  // Owner 2026-12-06: "we definitely need the pipeline selector. It has been there since the beginning".
+  it('shows the pipeline selector first under Actions, with the palette closed', async () => {
+    mountField();
+    await settle();
+
+    expect(document.body.querySelector('[data-target-picker]')).not.toBeNull();
+    expect(document.body.querySelector('[data-step-palette]')).toBeNull();
+    expect(document.body.querySelector('[data-reply-build]')).not.toBeNull();
+  });
+
+  it('opens the whole action catalog from the quiet link, and goes back to the selector', async () => {
+    mountField();
+    await settle();
+    document.body.querySelector<HTMLElement>('[data-reply-build]')!.click();
+    await paletteShown();
+
+    expect(paletteRow('play_sound')?.textContent?.trim()).toBe('Play sound');
+    expect(document.body.querySelector('[data-target-picker]')).toBeNull();
+
+    document.body.querySelector<HTMLElement>('[data-reply-existing]')!.click();
+    await settle();
+
+    expect(document.body.querySelector('[data-target-picker]')).not.toBeNull();
+    expect(document.body.querySelector('[data-step-palette]')).toBeNull();
+  });
+
   it('shows the whole action catalog at once, with no picker to open', async () => {
     mountField();
+    await settle();
+    document.body.querySelector<HTMLElement>('[data-reply-build]')!.click();
     await paletteShown();
 
     expect(paletteRow('play_sound')?.textContent?.trim()).toBe('Play sound');
@@ -135,6 +163,8 @@ describe('the shared reaction switch', () => {
   it('creates a pipeline with the first picked action and binds it', async () => {
     const wrapper = mountField();
 
+    await settle();
+    document.body.querySelector<HTMLElement>('[data-reply-build]')!.click();
     await paletteShown();
 
     paletteRow('play_sound')!.click();
@@ -151,12 +181,5 @@ describe('the shared reaction switch', () => {
     const bound = events.at(-1)![0] as PickedTarget | null;
 
     expect(bound).toEqual({ kind: 'pipeline', id: 'p-new' });
-  });
-
-  it('keeps the existing pipeline or command choice as a quiet link', async () => {
-    mountField();
-    await settle();
-
-    expect(document.body.querySelector('[data-reply-existing]')).not.toBeNull();
   });
 });

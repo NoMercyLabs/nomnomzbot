@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The editor of one chat trigger. The Enabled switch saves at once; every other field is a draft that
 // Save sends as the changed fields only. A refused save keeps the draft and shows the bot's reason.
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useUpdateChatTrigger, type ChatTrigger } from '@/api/chatTriggers';
@@ -60,6 +60,11 @@ const unsaved = computed<string>(() =>
 function setCooldown(value: string | number): void {
   draft.value.cooldownSeconds = Number(value);
 }
+
+// A refusal speaks about the reaction it saw; another pick makes it stale.
+watch([() => draft.value.mode, () => draft.value.target], (): void => {
+  failure.value = null;
+});
 
 async function save(): Promise<void> {
   if (dirtyCount.value === 0) return;

@@ -60,6 +60,11 @@ watch(open, (isOpen: boolean): void => {
   error.value = undefined;
 });
 
+// A refusal speaks about the reaction it saw; another pick makes it stale.
+watch([mode, target], (): void => {
+  error.value = undefined;
+});
+
 async function submit(): Promise<void> {
   const simple = mode.value === 'simple';
   const lines = simple

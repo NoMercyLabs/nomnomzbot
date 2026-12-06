@@ -1463,6 +1463,10 @@ describe('CommandsView trigger options', () => {
 
     expect(writes('POST')).toHaveLength(0);
     expect(document.body.querySelector('[data-form-error]')?.textContent).toContain('Add at least one reply');
+
+    await pickReaction('Actions', dialog);
+
+    expect(document.body.querySelector('[data-form-error]')).toBeNull();
   });
 
   it('refuses an Actions command with no actions and says why', async () => {

@@ -206,10 +206,12 @@ const scriptId = computed<string>({
   },
 });
 
-// The first action (or block) a person picks makes the pipeline: it is created, given that step and bound.
+// The pipeline selector leads Actions (owner 2026-12-06: "we definitely need the pipeline selector. It has been
+// there since the beginning"). The step palette is the quiet second way: the first action (or block) a person
+// picks there makes the pipeline: it is created, given that step and bound.
 const starting = ref(false);
-const existing = ref(false);
-const showPalette = computed<boolean>(() => target.value === null && !existing.value);
+const building = ref(false);
+const showPalette = computed<boolean>(() => target.value === null && building.value);
 
 async function start(make: (mint: () => string) => PipelineStep[]): Promise<void> {
   starting.value = true;
@@ -323,18 +325,30 @@ function startWithBlock(kind: AddableBlock): Promise<void> {
         :disabled="disabled"
         :label="$t('common.replyMode.pipeline')"
       />
-      <!-- Actions are the main path; the existing pipeline or command is the quiet way around it. -->
+      <!-- The selector is the main path; building the steps here is the quiet way around it. -->
       <Button
-        v-if="target === null"
+        v-if="target === null && !building"
+        data-reply-build
+        type="button"
+        variant="ghost"
+        size="sm"
+        class="w-fit"
+        :disabled="disabled"
+        @click="building = true"
+      >
+        {{ $t('common.replyMode.addActions') }}
+      </Button>
+      <Button
+        v-else-if="target === null"
         data-reply-existing
         type="button"
         variant="ghost"
         size="sm"
         class="w-fit"
         :disabled="disabled"
-        @click="existing = !existing"
+        @click="building = false"
       >
-        {{ existing ? $t('common.replyMode.addActions') : $t('common.replyMode.existing') }}
+        {{ $t('common.replyMode.existing') }}
       </Button>
     </Field>
   </div>

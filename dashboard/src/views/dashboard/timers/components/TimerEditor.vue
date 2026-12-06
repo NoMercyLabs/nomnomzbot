@@ -115,6 +115,11 @@ function setNumber(key: 'intervalMinutes' | 'minChatActivity', value: string | n
   }
 }
 
+// A refusal speaks about the reaction it saw; another pick makes it stale.
+watch([() => draft.value?.mode, () => draft.value?.target], (): void => {
+  failure.value = null;
+});
+
 async function save(): Promise<void> {
   if (draft.value === null || timer.data.value === undefined || dirtyCount.value === 0) return;
 
