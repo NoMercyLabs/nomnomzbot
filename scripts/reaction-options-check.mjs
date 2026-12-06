@@ -14,11 +14,12 @@
 //
 //   node scripts/reaction-options-check.mjs
 //
-// A reaction selector is one use of the shared ReplyModeField, plus the New command dialog, which keeps its own list.
-// Every selector must offer Text, Random reply, Code and Actions:
+// A reaction selector is one use of the shared ReplyModeField. Every selector must offer Text, Random reply, Code
+// and Actions:
 //   - a ReplyModeField that passes no simple-options gets all four from the field itself;
-//   - one that passes simple-options (the command editor) must list text, random and code itself;
-//   - the New command dialog must list template, random and code, and Actions (value "actions").
+//   - one that passes simple-options (the command editor, the New command dialog) must list text, random and code
+//     itself; the field adds Actions.
+// A reaction choice outside the field is not counted, so the field must stay the only way to pick one.
 // The script prints the count of selectors with every option and exits 1 when one is missing.
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -29,7 +30,6 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'dashboard', 'src');
 
 const FIELD_TAG = /<ReplyModeField\b[^>]*>/g;
-const NEW_COMMAND = join(src, 'views', 'dashboard', 'commands', 'components', 'NewCommandDialog.vue');
 
 function vueFiles(folder) {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -62,13 +62,6 @@ for (const file of vueFiles(src)) {
     });
   }
 }
-
-const dialog = readFileSync(NEW_COMMAND, 'utf8');
-
-selectors.push({
-  file: NEW_COMMAND,
-  complete: hasAll(dialog, ['value="template"', 'value="random"', 'value="code"', 'value="actions"']),
-});
 
 const complete = selectors.filter((selector) => selector.complete);
 

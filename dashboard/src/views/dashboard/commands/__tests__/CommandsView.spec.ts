@@ -360,6 +360,14 @@ const buttonByText = (label: string, root: ParentNode = document.body): HTMLButt
   [...root.querySelectorAll<HTMLButtonElement>('button')].find(
     (b) => b.textContent?.trim() === label || b.getAttribute('aria-label') === label,
   ) as HTMLButtonElement;
+
+// The reaction choice words load on their own, so under load the buttons are unlabeled for a moment.
+async function pickReaction(label: string, root: ParentNode): Promise<void> {
+  await vi.waitFor(() => expect(buttonByText(label, root)).toBeDefined());
+  buttonByText(label, root).click();
+  await settle();
+}
+
 const field = (label: string): HTMLInputElement =>
   document.body.querySelector<HTMLInputElement>(`[aria-label="${label}"]`) as HTMLInputElement;
 const reply = (): HTMLTextAreaElement => editor()!.querySelector('textarea') as HTMLTextAreaElement;
@@ -1412,34 +1420,7 @@ describe('CommandsView trigger options', () => {
     const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
 
     await type(document.body.querySelector<HTMLInputElement>('[data-new-name]')!, 'dice');
-    // jsdom lacks these three; the select calls them when it opens.
-    Element.prototype.hasPointerCapture = (): boolean => false;
-    Element.prototype.releasePointerCapture = (): void => undefined;
-    Element.prototype.scrollIntoView = (): void => undefined;
-
-    dialog.querySelector<HTMLElement>('[role="combobox"]')!.dispatchEvent(
-      new PointerEvent('pointerdown', {
-        bubbles: true,
-        button: 0,
-        pointerType: 'mouse',
-      }),
-    );
-
-    await settle();
-    const option = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find((el) =>
-      el.textContent?.includes('random reply'),
-    )!;
-
-    option.dispatchEvent(
-      new PointerEvent('pointerup', {
-        bubbles: true,
-        button: 0,
-        pointerType: 'mouse',
-      }),
-    );
-
-    option.click();
-    await settle();
+    await pickReaction('Random reply', dialog);
     await type(dialog.querySelector<HTMLTextAreaElement>('textarea')!, 'One');
     document.body.querySelector<HTMLButtonElement>('[data-form-action]')!.click();
     await settle();
@@ -1449,6 +1430,54 @@ describe('CommandsView trigger options', () => {
       tier: 'template',
       templateResponses: ['One'],
     });
+  });
+
+  it('offers the four reactions every responder offers: Text, Random reply, Code script and Actions', async () => {
+    await open();
+    buttonByText('New command').click();
+    await settle();
+    const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
+
+    await vi.waitFor(() => expect(buttonByText('Text', dialog)).toBeDefined());
+
+    // The first switch is the reaction; the reply delivery switch sits below it in the Text panel.
+    const reactionSwitch = dialog.querySelector<HTMLElement>('[data-reply-mode] [data-segmented]')!;
+    const segments = [...reactionSwitch.querySelectorAll<HTMLElement>('[data-segment]')].map(
+      (segment) => segment.textContent?.trim(),
+    );
+
+    expect(segments).toEqual(['Text', 'Random reply', 'Code script', 'Actions']);
+  });
+
+  it('refuses a random-reply command with no reply line and says why', async () => {
+    await open();
+    buttonByText('New command').click();
+    await settle();
+    const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
+
+    await type(document.body.querySelector<HTMLInputElement>('[data-new-name]')!, 'dice');
+    await pickReaction('Random reply', dialog);
+    await type(dialog.querySelector<HTMLTextAreaElement>('textarea')!, '   ');
+    document.body.querySelector<HTMLButtonElement>('[data-form-action]')!.click();
+    await settle();
+
+    expect(writes('POST')).toHaveLength(0);
+    expect(document.body.querySelector('[data-form-error]')?.textContent).toContain('Add at least one reply');
+  });
+
+  it('refuses an Actions command with no actions and says why', async () => {
+    await open();
+    buttonByText('New command').click();
+    await settle();
+    const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
+
+    await type(document.body.querySelector<HTMLInputElement>('[data-new-name]')!, 'raid');
+    await pickReaction('Actions', dialog);
+    document.body.querySelector<HTMLButtonElement>('[data-form-action]')!.click();
+    await settle();
+
+    expect(writes('POST')).toHaveLength(0);
+    expect(document.body.querySelector('[data-form-error]')?.textContent).toContain('Add an action');
   });
 
   it('creates a command with the chosen prefix and match options', async () => {
@@ -1957,16 +1986,7 @@ describe('CommandsView code script reaction', () => {
 
     await type(document.body.querySelector<HTMLInputElement>('[data-new-name]')!, 'feather');
     stubPointerApis();
-    dialog.querySelector<HTMLElement>('[role="combobox"]')!.dispatchEvent(pointer('pointerdown'));
-    await settle();
-
-    const kind = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find((el) =>
-      el.textContent?.includes('Runs a code script'),
-    )!;
-
-    kind.dispatchEvent(pointer('pointerup'));
-    kind.click();
-    await settle();
+    await pickReaction('Code script', dialog);
 
     await chooseScript(dialog, 'Dice');
     document.body.querySelector<HTMLButtonElement>('[data-form-action]')!.click();
@@ -1991,17 +2011,7 @@ describe('CommandsView code script reaction', () => {
     const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
 
     await type(document.body.querySelector<HTMLInputElement>('[data-new-name]')!, 'feather');
-    stubPointerApis();
-    dialog.querySelector<HTMLElement>('[role="combobox"]')!.dispatchEvent(pointer('pointerdown'));
-    await settle();
-
-    const kind = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find((el) =>
-      el.textContent?.includes('Runs a code script'),
-    )!;
-
-    kind.dispatchEvent(pointer('pointerup'));
-    kind.click();
-    await settle();
+    await pickReaction('Code script', dialog);
     document.body.querySelector<HTMLButtonElement>('[data-form-action]')!.click();
     await settle();
 

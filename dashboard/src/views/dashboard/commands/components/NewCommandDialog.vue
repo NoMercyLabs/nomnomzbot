@@ -9,30 +9,25 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// A new command: a name and what it does (a reply, a random reply, a pipeline or a code script).
+// A new command: a name and what it does. The reaction is the same switch as in the command editor and every
+// other responder: Text, Random reply, Code script, or Actions (a pipeline, built from the step palette).
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useCreateCommand, type NewCommand } from '@/api/commands';
 import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
+import ReplyModeField from '@/components/layout/ReplyModeField.vue';
 import {
   deliveryToSave,
   plainDelivery,
   type ReplyDelivery,
+  type ReplyMode,
 } from '@/components/layout/replyMode';
-import TargetPicker from '@/components/layout/TargetPicker.vue';
 import type { PickedTarget } from '@/lib/bindingTarget';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 
@@ -41,7 +36,7 @@ import RandomReplyList from './RandomReplyList.vue';
 import TriggerFields from './TriggerFields.vue';
 import CodeScriptPicker from './CodeScriptPicker.vue';
 
-type Kind = 'template' | 'random' | 'pipeline' | 'code';
+type Kind = 'text' | 'random' | 'code' | 'pipeline';
 
 const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ created: [name: string] }>();
@@ -51,10 +46,11 @@ const { channelId } = useCurrentChannel();
 const create = useCreateCommand(channelId);
 
 const name = ref('');
-const kind = ref<Kind>('template');
+const mode = ref<ReplyMode>('simple');
+const replyType = ref('text');
 const reply = ref('');
 const replies = ref<string[]>(['']);
-const pipelineTarget = ref<PickedTarget | null>(null);
+const pipelineId = ref('');
 const codeScriptId = ref('');
 const delivery = ref<ReplyDelivery>({ ...plainDelivery });
 const prefixMode = ref<PrefixMode>('Default');
@@ -67,10 +63,11 @@ watch(open, (isOpen: boolean): void => {
   if (!isOpen) return;
 
   name.value = '';
-  kind.value = 'template';
+  mode.value = 'simple';
+  replyType.value = 'text';
   reply.value = '';
   replies.value = [''];
-  pipelineTarget.value = null;
+  pipelineId.value = '';
   codeScriptId.value = '';
   delivery.value = { ...plainDelivery };
   prefixMode.value = 'Default';
@@ -80,8 +77,36 @@ watch(open, (isOpen: boolean): void => {
   error.value = undefined;
 });
 
+const replyTypes = computed(
+  () =>
+    [
+      { value: 'text', label: t('dashboard.commands.editor.typeText') },
+      { value: 'random', label: t('dashboard.commands.editor.typeRandomReply') },
+      { value: 'code', label: t('dashboard.commands.editor.typeCode') },
+    ] as const satisfies { value: string; label: string }[],
+);
+const simpleKinds = ['text', 'random', 'code'] as const satisfies Kind[];
+const kind = computed<Kind>(() =>
+  mode.value === 'full'
+    ? 'pipeline'
+    : (simpleKinds.find((item): boolean => item === replyType.value) ?? 'text'));
+const replyLines = computed<string[]>(() => replies.value.filter((line): boolean => line.trim() !== ''));
+
+// A command saves a pipeline id only, so the shared reaction field binds through it, as in the command editor.
+const reaction = computed<PickedTarget | null>({
+  get: () =>
+    pipelineId.value === ''
+      ? null
+      : { kind: 'pipeline' as const, id: pipelineId.value },
+  set: (picked: PickedTarget | null): void => {
+    pipelineId.value = picked?.kind === 'pipeline'
+      ? picked.id
+      : '';
+  },
+});
+
 // Where the reply goes belongs to a text reply; a pipeline or a script sends through its own step.
-const textReply = computed<boolean>(() => kind.value === 'template' || kind.value === 'random');
+const textReply = computed<boolean>(() => kind.value === 'text' || kind.value === 'random');
 
 const triggerOk = computed<boolean>(
   () =>
@@ -113,10 +138,10 @@ function triggerOf() {
 
 function replyOf(): Partial<NewCommand> {
   if (kind.value === 'random')
-    return { tier: 'template', templateResponses: replies.value };
+    return { tier: 'template', templateResponses: replyLines.value };
 
   if (kind.value === 'pipeline')
-    return { tier: 'pipeline', pipelineId: pipelineTarget.value?.id ?? '' };
+    return { tier: 'pipeline', pipelineId: pipelineId.value };
 
   if (kind.value === 'code')
     return { tier: 'code', codeScriptId: codeScriptId.value };
@@ -135,6 +160,20 @@ function bodyOf(clean: string) {
   } as const satisfies NewCommand;
 }
 
+// A reaction with nothing in it would save a command that fails every time chat runs it.
+function missingReaction(): string | undefined {
+  if (kind.value === 'random' && replyLines.value.length === 0)
+    return t('dashboard.commands.dialog.repliesRequired');
+
+  if (kind.value === 'code' && codeScriptId.value === '')
+    return t('dashboard.commands.dialog.scriptRequired');
+
+  if (kind.value === 'pipeline' && pipelineId.value === '')
+    return t('dashboard.commands.dialog.actionsRequired');
+
+  return undefined;
+}
+
 async function submit(): Promise<void> {
   const clean = cleaned(name.value);
 
@@ -150,8 +189,10 @@ async function submit(): Promise<void> {
     return;
   }
 
-  if (kind.value === 'code' && codeScriptId.value === '') {
-    error.value = t('dashboard.commands.dialog.scriptRequired');
+  const missing = missingReaction();
+
+  if (missing) {
+    error.value = missing;
 
     return;
   }
@@ -191,46 +232,24 @@ async function submit(): Promise<void> {
         :placeholder="$t('dashboard.commands.dialog.namePlaceholder')"
       />
     </Field>
-    <Field>
-      <FieldLabel>{{ $t('dashboard.commands.dialog.type') }}</FieldLabel>
-      <Select v-model="kind">
-        <SelectTrigger :aria-label="$t('dashboard.commands.dialog.type')" class="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="template">{{
-            $t('dashboard.commands.dialog.typeTemplate')
-          }}</SelectItem>
-          <SelectItem value="random">{{
-            $t('dashboard.commands.dialog.typeRandom')
-          }}</SelectItem>
-          <SelectItem value="pipeline">{{
-            $t('dashboard.commands.dialog.typePipeline')
-          }}</SelectItem>
-          <SelectItem value="code">{{
-            $t('dashboard.commands.dialog.typeCode')
-          }}</SelectItem>
-        </SelectContent>
-      </Select>
-    </Field>
-    <TemplateField
-      v-if="kind === 'template'"
-      v-model="reply"
-      context="command"
-      :maxlength="500"
-      :label="$t('dashboard.commands.editor.reply')"
-    />
-    <RandomReplyList v-else-if="kind === 'random'" v-model="replies" />
-    <CodeScriptPicker v-else-if="kind === 'code'" v-model="codeScriptId" />
-    <Field v-else>
-      <FieldLabel>{{ $t('dashboard.commands.editor.pipeline') }}</FieldLabel>
-      <TargetPicker
-        v-model:target="pipelineTarget"
-        :kinds="['pipeline']"
-        :label="$t('dashboard.commands.editor.pipeline')"
+    <ReplyModeField
+      v-model:mode="mode"
+      v-model:target="reaction"
+      v-model:simple-kind="replyType"
+      :simple-options="replyTypes"
+      :new-pipeline-name="`!${cleaned(name)}`"
+    >
+      <CodeScriptPicker v-if="kind === 'code'" v-model="codeScriptId" />
+      <RandomReplyList v-else-if="kind === 'random'" v-model="replies" />
+      <TemplateField
+        v-else
+        v-model="reply"
+        context="command"
+        :maxlength="500"
+        :label="$t('dashboard.commands.editor.reply')"
       />
-    </Field>
-    <ReplyDeliveryField v-if="textReply" v-model="delivery" />
+      <ReplyDeliveryField v-if="textReply" v-model="delivery" />
+    </ReplyModeField>
     <TriggerFields
       v-model:prefix-mode="prefixMode"
       v-model:custom-prefix="customPrefix"
