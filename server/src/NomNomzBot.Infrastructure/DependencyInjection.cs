@@ -1530,6 +1530,10 @@ public static class DependencyInjection
             Application.DevPlatform.Services.IEventCatalog,
             DevPlatform.EventCatalog
         >();
+        services.AddSingleton<
+            Application.DevPlatform.Services.ITestEventLibrary,
+            DevPlatform.TestEventLibrary
+        >();
         services.AddScoped<
             Application.DevPlatform.Services.ISdkTypeEmitter,
             DevPlatform.SdkTypeEmitter

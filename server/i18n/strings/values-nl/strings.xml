@@ -6700,4 +6700,18 @@
     <string name="form_dialog_discard_message">Je hebt wijzigingen die niet zijn opgeslagen. Als je dit nu sluit, gaan ze verloren.</string>
     <string name="form_dialog_keep_editing">Verder bewerken</string>
     <string name="form_dialog_discard">Weggooien</string>
+    <string name="test_event_variant_default">Standaardvoorbeeld</string>
+    <string name="test_event_variant_tier_2">Tier 2</string>
+    <string name="test_event_variant_tier_3">Tier 3</string>
+    <string name="test_event_variant_gift_5">Cadeau van 5</string>
+    <string name="test_event_variant_gift_50_tier_3">Tier 3-cadeau van 50</string>
+    <string name="test_event_variant_bits_100">100 bits</string>
+    <string name="test_event_variant_bits_10000">10.000 bits</string>
+    <string name="test_event_variant_viewers_1">1 kijker</string>
+    <string name="test_event_variant_viewers_500">500 kijkers</string>
+    <string name="test_event_variant_months_1">Eerste maand</string>
+    <string name="test_event_variant_months_36">36 maanden, 12 op rij</string>
+    <string name="test_event_variant_anonymous">Anoniem</string>
+    <string name="test_event_variant_emotes">Bericht met emotes</string>
+    <string name="test_event_variant_other_viewer">Andere kijker</string>
 </resources>
