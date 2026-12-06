@@ -261,3 +261,35 @@ Slices (order):
    (a page registers its actions the way a part registers a shortcut in `useShortcut.ts`), so the list is
    aware of the page. In the editor, the editor's own commands (Monaco actions, tool windows, files) lead.
    Each row shows its shortcut; a role-locked action shows greyed with its reason.
+
+## Part H — the SDK typings are real TypeScript files, not C# strings (2026-12-06)
+
+Stoney, 2026-12-06, verbatim, on `SdkRuntimeSurface.cs`: "wtf is this madness? ... can you not make a proper
+asset file that just has an injection where it needs custom data? what is this nonsense?! how is this typesafe
+or testable", then, on a search showing 810 `.AppendLine` results: "dear god...".
+
+Count 2026-12-06: 799 `Append` calls write TypeScript in 6 files of `Infrastructure/DevPlatform`:
+SdkRuntimeSurface.cs (about 717), TypeScriptDefinitionWriter.cs 32, StreamMetricTypeScript.cs 24,
+ActionParamsTypeWriter.cs 11, TemplateHelperTypeScript.cs 9, WidgetSettingsTypeWriter.cs 5.
+
+5. **S-SDK-ASSETS** — the fixed SDK surface (script runtime, widget runtime, web globals) moves into `.d.ts`
+   files shipped as embedded resources. What comes from data (events, settings, action params, template
+   helpers, stream metrics) stays generated, as named types the fixed files refer to, so a fixed file is
+   never spliced. A test runs the TypeScript compiler over every emitted context, so a broken type fails CI.
+   Done when the 6 files hold no hand-written TypeScript and the emitted text of every context is unchanged
+   or only reformatted, proven by the fixture tests.
+
+## Part G — settings move to defineSettings, links become asset pickers (2026-12-06)
+
+Stoney, 2026-12-06, verbatim, with a screenshot of the BSOD widget's "Sounds and images" group (15 link
+boxes holding `/api/v1/assets/file/...`): "these settings are still defined by the old system, can you
+convert all my scripts to use the new config system, and also make the urls not a url but a proper asset
+picker?"
+
+Found 2026-12-06: the `asset` picker kind exists (`AssetOptionProvider.cs`), but its value is the asset id,
+not a file link, it cannot limit the list to sounds or images, and a widget reads plain link strings.
+
+4. **S-SETTINGS-ASSET** — an asset field the form shows as a picker with a preview, limited to images or
+   sounds, and the widget still receives a working file link. Then every widget and script of the owner's
+   channel moves from `settings.json` to `defineSettings`, with each link field as an asset field and its
+   saved value kept.
