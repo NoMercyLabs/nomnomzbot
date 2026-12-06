@@ -47,6 +47,13 @@ const textClass = computed<string>(() =>
   props.truncate
     ? 'min-w-24'
     : '');
+// The width the body keeps before the buttons drop under it. A row that cuts its text with an ellipsis does not
+// squeeze it, so its buttons stay beside the text far longer (owner 2026-12-06, the Overlays list: every button
+// had dropped under its overlay's name).
+const basisClass = computed<string>(() =>
+  props.truncate
+    ? 'flex-[1_1_8rem]'
+    : 'flex-[1_1_14rem]');
 const titleClass = computed<string>(() =>
   props.truncate
     ? 'truncate'
@@ -70,8 +77,8 @@ const bodyClass = computed<string>(() => {
       :is="pick ? 'button' : 'div'"
       :type="pick ? 'button' : undefined"
       data-slot="summary-row-body"
-      class="flex min-h-11 min-w-0 flex-[1_1_14rem] items-center gap-3 rounded-lg px-3 py-2 text-left [&>[data-variant=ghost]:first-child]:-ml-2.5 [&>[data-variant=ghost]:last-child]:-mr-2.5 [&>[data-variant=ghost][data-size^=icon]:first-child]:-ml-2 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
-      :class="bodyClass"
+      class="flex min-h-11 min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-left [&>[data-variant=ghost]:first-child]:-ml-2.5 [&>[data-variant=ghost]:last-child]:-mr-2.5 [&>[data-variant=ghost][data-size^=icon]:first-child]:-ml-2 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
+      :class="[basisClass, bodyClass]"
       v-bind="$attrs"
     >
       <slot name="leading" />

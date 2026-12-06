@@ -42,11 +42,25 @@ const timersRow = () =>
     }),
   ]);
 
+// The Overlays list row: a picked row that cuts its name, with one Configure button (owner 2026-12-06 screenshot:
+// every overlay's button had dropped under its name).
+const overlayRow = () =>
+  h('div', { 'data-row': 'overlay' }, [
+    h(SummaryRow, {
+      title: 'Emote Wall',
+      detail: 'A browser source is open',
+      pick: true,
+      truncate: true,
+    }, {
+      trailing: () => button('Configure', 'data-configure'),
+    }),
+  ]);
+
 createApp({
   render: () =>
     h('div', { 'data-panel': '', style: `width: ${width}px; padding: 16px` }, [
       h(PanelCard, { title: 'Quick actions' }, () =>
-        h(RowGroup, null, () => [pollRow(), timersRow()])),
+        h(RowGroup, null, () => [pollRow(), timersRow(), overlayRow()])),
     ]),
 })
   .use(i18n)

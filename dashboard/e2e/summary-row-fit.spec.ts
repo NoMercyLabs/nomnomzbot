@@ -67,6 +67,17 @@ test('a row with one small button keeps it beside the text', async ({ page }) =>
   expect(button.y).toBeLessThan(text.y + text.height);
 });
 
+// The Overlays list panel is about 350px wide; a row that cuts its name keeps its one button beside it.
+test('a row that cuts its text keeps its button beside the text in a narrow list panel', async ({ page }) => {
+  await open(page, 350);
+  const row = page.locator('[data-row="overlay"]');
+  const text = (await row.locator('[data-slot="summary-row-text"]').boundingBox())!;
+  const button = (await row.locator('[data-configure]').boundingBox())!;
+
+  expect(button.x).toBeGreaterThan(text.x + text.width);
+  expect(button.y).toBeLessThan(text.y + text.height);
+});
+
 test('a wide panel keeps both poll buttons beside the text', async ({ page }) => {
   await open(page, 900);
   const row = page.locator('[data-row="poll"]');
