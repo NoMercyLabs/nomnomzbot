@@ -72,13 +72,9 @@ const summary = computed(() => {
 </script>
 
 <template>
-  <section class="flex min-h-0 flex-col gap-1" :aria-label="$t('codeEditor.labels.problems')">
-    <header class="flex items-baseline gap-2 px-2 pt-1">
-      <h2 class="text-xs font-medium text-muted-foreground">
-        {{ $t('codeEditor.labels.problems') }}
-      </h2>
-      <span class="text-xs text-muted-foreground" data-problem-summary>{{ summary }}</span>
-    </header>
+  <!-- A plain block: the tool window around it is the region, named by its title. -->
+  <div class="flex min-h-0 flex-col gap-1">
+    <p v-if="problems.length > 0" class="px-2 text-xs text-muted-foreground" data-problem-summary>{{ summary }}</p>
     <p v-if="problems.length === 0" class="px-2 pb-1 text-sm text-muted-foreground">
       {{ $t('codeEditor.labels.noProblemsDetected') }}
     </p>
@@ -104,5 +100,5 @@ const summary = computed(() => {
         </button>
       </li>
     </ul>
-  </section>
+  </div>
 </template>

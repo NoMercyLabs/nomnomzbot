@@ -13,10 +13,12 @@
 // CodeEditor.vue so it can replace the frame in one line; the props it does not use yet are later steps.
 // Close, Esc and the back button ask first when edits are unsaved (server editor.js requestClose).
 import { useEventListener } from '@vueuse/core';
-import { onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import RefreshIcon from '~icons/nnz/arrow-refresh-horizontal';
+import ClearIcon from '~icons/nnz/eraser';
 import { Button } from '@/components/ui/button';
 import { useBackLayer } from '@/composables/useBackCloses';
 import type {
@@ -112,10 +114,18 @@ function hasEdits(): boolean {
 }
 
 const output = useEditorConsole();
+const consoleErrors = computed<number>(() =>
+  output.rows.value.filter((row) => row.level === 'error').length);
 // A test run sends the files as edited, unsaved edits included; it never saves them.
 const testRun = props.testRun
   ? useTestRun(props.testRun, codeFiles, output)
   : undefined;
+
+// A run writes to the console, so the Console tool window comes up under the code, as Run does in WebStorm.
+function runTest(): void {
+  workspace.value?.showConsole();
+  testRun?.start();
+}
 
 // Only a compile the host accepted makes the sent files the saved ones; a failed compile leaves them unsaved.
 async function saveFiles(): Promise<void> {
@@ -230,7 +240,9 @@ defineExpose({ log: output.add, fire });
     tabindex="-1"
     data-code-editor-window
   >
-    <header class="flex items-center gap-3 px-4 pt-2">
+    <!-- The window's own bar is a pill like the editor's icon bars and status bar (owner 2026-12-06: "Make sure
+         the frame around follows the same style"). -->
+    <header class="mx-2 mt-2 flex items-center gap-3 rounded-full border bg-card py-1.5 pr-1.5 pl-4">
       <h2 class="truncate text-sm font-semibold">{{ props.title }}</h2>
       <span class="flex-1" />
       <span
@@ -255,9 +267,11 @@ defineExpose({ log: output.add, fire });
       :language="props.language"
       :sdk-types="props.sdkTypes"
       :sdk-types-unavailable="props.sdkTypesUnavailable"
+      :console-errors="consoleErrors"
       :build-errors="feedback?.errors"
       :run-errors="testRun?.errors.value"
       :event-tabs="isWidget ? eventTabs : undefined"
+      :aside-kind="isWidget ? 'preview' : 'run'"
       @save="saveFiles"
       @edit="preview?.schedule()"
       @fire-event="fire"
@@ -272,11 +286,19 @@ defineExpose({ log: output.add, fire });
         />
       </template>
       <template v-if="testRun || isWidget" #output>
-        <EditorConsole
-          class="min-w-0 flex-1 rounded-xl border bg-card p-2"
-          :rows="output.rows.value"
-          @clear="output.clear"
-        />
+        <EditorConsole :rows="output.rows.value" />
+      </template>
+      <template v-if="isWidget" #aside-actions>
+        <Button variant="ghost" size="xs" data-preview-refresh @click="preview?.rebuildNow()">
+          <RefreshIcon aria-hidden="true" />
+          {{ $t('codeEditor.labels.refresh') }}
+        </Button>
+      </template>
+      <template v-if="testRun || isWidget" #output-actions>
+        <Button variant="ghost" size="xs" data-console-clear @click="output.clear">
+          <ClearIcon aria-hidden="true" />
+          {{ $t('codeEditor.labels.consoleClear') }}
+        </Button>
       </template>
       <template v-if="isWidget" #aside>
         <WidgetPreviewPane
@@ -298,14 +320,7 @@ defineExpose({ log: output.add, fire });
         />
       </template>
       <template v-else-if="testRun" #aside>
-        <aside
-          class="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto rounded-xl border bg-card p-3"
-          :aria-label="$t('codeEditor.labels.runAndTest')"
-          data-test-run-panel
-        >
-          <h2 class="text-xs font-medium text-muted-foreground">
-            {{ $t('codeEditor.labels.runAndTest') }}
-          </h2>
+        <div class="flex flex-col gap-3 p-1" data-test-run-panel>
           <EditorTestRunForm
             v-model:trigger="testRun.input.trigger"
             v-model:role="testRun.input.role"
@@ -313,10 +328,10 @@ defineExpose({ log: output.add, fire });
             v-model:args="testRun.input.args"
             :triggers="props.testTriggers"
             :running="testRun.state.value.kind === 'running'"
-            @run="testRun.start"
+            @run="runTest"
           />
           <EditorTestRunResult :state="testRun.state.value" />
-        </aside>
+        </div>
       </template>
     </CodeEditorWorkspace>
     <ConfirmDialog

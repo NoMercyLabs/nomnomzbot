@@ -18,8 +18,9 @@ export type SplitterOptions = {
   initial: number;
   min: number;
   max: number;
-  // The side of the editor the panel sits on: a left panel grows to the right, a right panel to the left.
-  side: 'left' | 'right';
+  // The side of the editor the panel sits on: a left panel grows to the right, a right panel to the left, a bottom
+  // panel upward (its size is then a height).
+  side: 'left' | 'right' | 'bottom';
 };
 
 // The arrow keys move the handle this many pixels; Shift moves it by the larger step.
@@ -40,8 +41,24 @@ export function useSplitter(options: SplitterOptions) {
   const direction = options.side === 'left'
     ? 1
     : -1;
-  let startX = 0;
+  const vertical = options.side === 'bottom';
+  const orientation = vertical
+    ? 'horizontal'
+    : 'vertical';
+  const grow = vertical
+    ? 'ArrowUp'
+    : 'ArrowRight';
+  const shrink = vertical
+    ? 'ArrowDown'
+    : 'ArrowLeft';
+  let startAt = 0;
   let startWidth = 0;
+
+  function pointerAt(event: PointerEvent): number {
+    return vertical
+      ? event.clientY
+      : event.clientX;
+  }
 
   function set(next: number): void {
     width.value = clamp(Math.round(next), options.min, options.max);
@@ -52,7 +69,7 @@ export function useSplitter(options: SplitterOptions) {
 
     event.preventDefault();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    startX = event.clientX;
+    startAt = pointerAt(event);
     startWidth = clamp(width.value, options.min, options.max);
     dragging.value = true;
   }
@@ -60,7 +77,7 @@ export function useSplitter(options: SplitterOptions) {
   function move(event: PointerEvent): void {
     if (!dragging.value) return;
 
-    set(startWidth + (event.clientX - startX) * direction);
+    set(startWidth + (pointerAt(event) - startAt) * direction);
   }
 
   function end(): void {
@@ -72,9 +89,9 @@ export function useSplitter(options: SplitterOptions) {
       ? KEY_STEP_LARGE
       : KEY_STEP;
 
-    if (event.key === 'ArrowLeft') {
+    if (event.key === shrink) {
       set(width.value - step * direction);
-    } else if (event.key === 'ArrowRight') {
+    } else if (event.key === grow) {
       set(width.value + step * direction);
     } else {
       return;
@@ -86,6 +103,7 @@ export function useSplitter(options: SplitterOptions) {
   return {
     width,
     dragging,
+    orientation,
     min: options.min,
     max: options.max,
     start,

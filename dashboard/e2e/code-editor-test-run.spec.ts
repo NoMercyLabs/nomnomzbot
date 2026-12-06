@@ -127,6 +127,17 @@ async function openScript(page: Page, theme = 'dark'): Promise<void> {
   await expect(page.locator('[data-editor-host] .view-line').first()).toBeVisible();
 }
 
+// Problems and Console share the bottom tool window place; a run brings Console up, the stripe icon either.
+async function openTool(page: Page, id: 'problems' | 'console'): Promise<void> {
+  const icon = page.locator(`[data-tool-stripe] [data-tool="${id}"]`);
+
+  if (await icon.getAttribute('aria-pressed') !== 'true') {
+    await icon.click();
+  }
+
+  await expect(page.locator(`[data-tool-window="${id}"]`)).toBeVisible();
+}
+
 async function runTest(page: Page, next: EditorOutcome<TestRunResult>): Promise<void> {
   const before = await page.evaluate(() => window.testRuns.length);
 
@@ -200,6 +211,7 @@ test.describe('Code editor window test run fields', () => {
 test.describe('Code editor window console', () => {
   test('every console level is one row with its level, a time and the source line', async ({ page }) => {
     await openScript(page);
+    await openTool(page, 'console');
 
     await page.evaluate((entries) => {
       for (const entry of entries) {
@@ -396,6 +408,9 @@ test.describe('Code editor window test run markers', () => {
     }]);
 
     await expect(page.locator('[data-editor-host] .squiggly-error')).toHaveCount(1);
+    // The run brought Console up; the error waits in Problems, its count on the stripe icon.
+    await expect(page.locator('[data-tool-stripe] [data-tool="problems"] [data-tool-badge]')).toHaveText('1');
+    await openTool(page, 'problems');
     await expect(page.locator('[data-editor-problem]', { hasText: 'boom' })).toContainText('index.js:3:7');
     await expect(page.locator('[data-test-run-stats]')).toHaveText('Ran 3ms, 0 host call(s)');
   });
@@ -434,6 +449,7 @@ test.describe('Code editor window test run markers', () => {
       message: 'x',
     }]);
 
+    await openTool(page, 'problems');
     await expect(page.locator('[data-editor-problem]')).toHaveCount(1);
   });
 });

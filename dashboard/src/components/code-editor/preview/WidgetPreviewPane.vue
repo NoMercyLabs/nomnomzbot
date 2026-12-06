@@ -14,9 +14,7 @@
 // only, never allow-same-origin, so the widget runs in an opaque origin with no access to the dashboard.
 import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import RefreshIcon from '~icons/nnz/arrow-refresh-horizontal';
 import ErrorIcon from '~icons/nnz/alert-circle';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { EditorFiles, EditorWidget } from '@/composables/useEditorBridge';
 import type { JsonObject, JsonValue } from '@/lib/json';
@@ -101,25 +99,20 @@ function fireSample(type: string): void {
   preview.fire(type, props.eventTabs.sampleToFire(type));
 }
 
-defineExpose({ schedule: preview.schedule, fire });
+// The Preview tool window's header holds Refresh; it rebuilds through rebuildNow.
+defineExpose({
+  schedule: preview.schedule,
+  fire,
+  rebuildNow: preview.rebuildNow,
+});
 </script>
 
 <template>
-  <aside
+  <div
     ref="pane"
-    class="flex min-h-0 w-full flex-1 flex-col gap-2 rounded-xl border bg-card p-2 text-foreground"
-    :aria-label="$t('codeEditor.labels.livePreview')"
+    class="flex size-full min-h-0 flex-col gap-2 text-foreground"
     data-widget-preview
   >
-    <header class="flex items-center gap-2 px-2 pt-1">
-      <h2 class="flex-1 text-xs font-medium text-muted-foreground">
-        {{ $t('codeEditor.labels.livePreview') }}
-      </h2>
-      <Button variant="outline" size="xs" data-preview-refresh @click="preview.rebuildNow">
-        <RefreshIcon aria-hidden="true" />
-        {{ $t('codeEditor.labels.refresh') }}
-      </Button>
-    </header>
     <div class="relative min-h-0 flex-1 overflow-hidden rounded-md bg-background" data-preview-body>
       <iframe
         v-show="note === null"
@@ -157,5 +150,5 @@ defineExpose({ schedule: preview.schedule, fire });
       @edit="(type) => emit('edit', type)"
     />
     <PreviewLog :rows="logRows" />
-  </aside>
+  </div>
 </template>

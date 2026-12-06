@@ -9,29 +9,59 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The code editor workspace: files on the left, tabs over the code, problems under it. The window around it
-// (CodeEditorWindow) owns Save & Compile; Ctrl+S here asks it to save.
-// The layout is the server editor's (approved 2026-10-17); the look is the dashboard's.
+// The code editor workspace, laid out as tool windows the way WebStorm and Rider are (Stoney, 2026-12-06): an icon
+// stripe on each edge opens one tool window per side, flush against the editor, and a status bar runs underneath.
+// Below md the editor fills the screen and a bottom icon bar shows one tool window at a time instead. The window
+// around it (CodeEditorWindow) owns Save & Compile; Ctrl+S here asks it to save.
+import { useEventListener } from '@vueuse/core';
 import * as monaco from 'monaco-editor/editor/editor.api.js';
-import { computed, inject, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
+import {
+  type ComponentPublicInstance,
+  computed,
+  inject,
+  nextTick,
+  onScopeDispose,
+  ref,
+  useSlots,
+  useTemplateRef,
+  watch,
+} from 'vue';
+import { useI18n } from 'vue-i18n';
+import ErrorIcon from '~icons/nnz/alert-circle';
 import AlertIcon from '~icons/nnz/alert-triangle';
+import SdkIcon from '~icons/nnz/book-open';
+import HistoryIcon from '~icons/nnz/clock-backward';
+import CodeIcon from '~icons/nnz/code';
+import PreviewIcon from '~icons/nnz/eye';
+import RunIcon from '~icons/nnz/flask';
+import ProjectIcon from '~icons/nnz/folder-tree';
+import AddIcon from '~icons/nnz/add';
+import SearchToolIcon from '~icons/nnz/search-magnifying-glass';
+import ConsoleIcon from '~icons/nnz/terminal';
+import IconAction from '@/components/layout/IconAction.vue';
+import { Button } from '@/components/ui/button';
+import { useNarrowScreen } from '@/composables/useLayout';
 import type { BuildError, EditorFiles } from '@/composables/useEditorBridge';
-import { merge } from '@/lib/array';
+import { keysOf, merge, oneOf } from '@/lib/array';
 import type { JsonValue } from '@/lib/json';
 import EventTabBar from './fire/EventTabBar.vue';
 import type { EventTabs } from './fire/useEventTabs';
 import EditorFileList from './EditorFileList.vue';
 import EditorProblems from './EditorProblems.vue';
+import EditorSearch from './EditorSearch.vue';
 import EditorSettingsDialog from './EditorSettingsDialog.vue';
 import EditorSdkReference from './EditorSdkReference.vue';
 import EditorTabs from './EditorTabs.vue';
 import SplitHandle from './SplitHandle.vue';
+import ToolStripe from './ToolStripe.vue';
+import ToolWindow from './ToolWindow.vue';
 import { contextOf } from './editor-languages';
 import { TEST_RUN_MARKER_OWNER, useCompileMarkers } from './useCompileMarkers';
 import { useEditorSettings, useEditorViewOptions } from './useEditorViewOptions';
 import { useMonacoEditor } from './useMonacoEditor';
 import { useMonacoTheme } from './useMonacoTheme';
 import { useSplitter } from './useSplitter';
+import { type PhoneView, type ToolEntry, type ToolId, type ToolSide, useToolWindows } from './useToolWindows';
 import { useWorkspaceModels } from './useWorkspaceModels';
 import { useWorkspaceProblems, type Problem } from './useWorkspaceProblems';
 import { defaultLanguageSetup, languageSetupKey, sdkDeclarations } from './workspace-language';
@@ -48,6 +78,10 @@ const props = defineProps<{
   runErrors?: readonly BuildError[];
   // The JSON tabs of edited event samples (a widget only); they sit among the file tabs.
   eventTabs?: EventTabs;
+  // What the right tool window holds, when the window fills the aside slot: a script's test run or a widget's preview.
+  asideKind?: 'run' | 'preview';
+  // The console's error rows, shown as a count on the Console icon, so an error in a closed Console is still seen.
+  consoleErrors?: number;
 }>();
 
 const emit = defineEmits<{
@@ -69,9 +103,13 @@ const settings = useEditorSettings();
 
 useMonacoTheme(settings.theme);
 
-// Every keystroke in any file, and every added, renamed or deleted file: the preview rebuilds from them.
-const models = useWorkspaceModels(monaco, props.files, () =>
-  emit('edit'));
+// Every keystroke in any file, and every added, renamed or deleted file: the preview rebuilds from them, and the
+// Search tool window searches again.
+const revision = ref<number>(0);
+const models = useWorkspaceModels(monaco, props.files, () => {
+  revision.value++;
+  emit('edit');
+});
 const tabPaths = computed<readonly string[]>(() =>
   merge(models.paths.value, props.eventTabs?.paths.value ?? []));
 
@@ -114,6 +152,215 @@ const asideSplit = useSplitter({
   max: 720,
   side: 'right',
 });
+const bottomSplit = useSplitter({
+  key: 'nnz.editor.bottomHeight',
+  initial: 200,
+  min: 96,
+  max: 640,
+  side: 'bottom',
+});
+
+const { t } = useI18n();
+const slots = useSlots();
+const narrow = useNarrowScreen();
+const windows = useToolWindows();
+
+const errorCount = computed<number>(() =>
+  problems.value.filter((problem) => problem.severity === 'error').length);
+const warningCount = computed<number>(() =>
+  problems.value.filter((problem) => problem.severity === 'warning').length);
+
+const ASIDE = {
+  run: {
+    label: 'codeEditor.labels.runAndTest',
+    tooltip: 'codeEditor.labels.runAndTestTooltip',
+    icon: RunIcon,
+  },
+  preview: {
+    label: 'codeEditor.labels.widgetPreview',
+    tooltip: 'codeEditor.labels.previewTooltip',
+    icon: PreviewIcon,
+  },
+} as const;
+
+function toolEntry(id: ToolId, label: string, tooltip: string, icon: ToolEntry['icon'], badge?: number) {
+  return {
+    id,
+    label: t(label),
+    tooltip: t(tooltip),
+    icon,
+    badge,
+  } as const satisfies ToolEntry;
+}
+
+// The tool windows this file offers: History only with a saved project, the SDK only with its types, the Console
+// and the right window only when the window around fills them.
+const leftTools = computed<ToolEntry[]>(() => [
+  toolEntry('project', 'codeEditor.labels.explorer', 'codeEditor.labels.explorerTooltip', ProjectIcon),
+  toolEntry('search', 'codeEditor.labels.search', 'codeEditor.labels.searchTooltip', SearchToolIcon),
+  ...(props.sdkTypesUnavailable
+    ? []
+    : [toolEntry('sdk', 'codeEditor.labels.sdk', 'codeEditor.labels.sdkTooltip', SdkIcon)]),
+  ...(slots.sidebar
+    ? [toolEntry('history', 'codeEditor.labels.history', 'codeEditor.labels.historyTooltip', HistoryIcon)]
+    : []),
+]);
+const bottomTools = computed<ToolEntry[]>(() => [
+  toolEntry('problems', 'codeEditor.labels.problems', 'codeEditor.labels.problemsTooltip', ErrorIcon, errorCount.value),
+  ...(slots.output
+    ? [toolEntry('console', 'codeEditor.labels.consoleTitle', 'codeEditor.labels.consoleTooltip', ConsoleIcon, props.consoleErrors)]
+    : []),
+]);
+const rightTools = computed<ToolEntry[]>(() => {
+  if (!slots.aside)
+    return [];
+
+  const aside = ASIDE[props.asideKind ?? 'run'];
+
+  return [toolEntry('aside', aside.label, aside.tooltip, aside.icon)];
+});
+const allTools = computed<readonly ToolEntry[]>(() =>
+  merge(leftTools.value, bottomTools.value, rightTools.value));
+
+function toolOf(id: ToolId | null): ToolEntry | undefined {
+  return allTools.value.find((tool) => tool.id === id);
+}
+
+// The tool windows on screen with the grid area each takes: one per side on a wide screen, on a phone the one the
+// bottom bar picked, over the editor.
+const shown = computed<{ tool: ToolEntry; area: ToolSide | 'main' }[]>(() => {
+  if (narrow.value) {
+    const picked = toolOf(windows.phone.value === 'editor'
+      ? null
+      : windows.phone.value);
+
+    return picked
+      ? [{ tool: picked, area: 'main' }]
+      : [];
+  }
+
+  return (['left', 'right', 'bottom'] as const).flatMap((side) => {
+    const tool = toolOf(windows[side].value);
+
+    return tool
+      ? [{ tool, area: side }]
+      : [];
+  });
+});
+
+const leftOpen = computed<boolean>(() => shown.value.some((window) => window.area === 'left'));
+const rightOpen = computed<boolean>(() => shown.value.some((window) => window.area === 'right'));
+const bottomOpen = computed<boolean>(() => shown.value.some((window) => window.area === 'bottom'));
+
+// The grid's tracks follow the open windows: a closed side takes no room.
+const gridStyle = computed(() => {
+  if (narrow.value) {
+    return {
+      gridTemplateAreas: '"main" "bar"',
+      gridTemplateColumns: 'minmax(0, 1fr)',
+      gridTemplateRows: 'minmax(0, 1fr) auto',
+    };
+  }
+
+  return {
+    gridTemplateAreas: '"left lh main rh right" "bh bh bh bh bh" "bottom bottom bottom bottom bottom"',
+    gridTemplateColumns: `${leftOpen.value
+      ? `${sidebar.width.value}px`
+      : '0px'} auto minmax(0, 1fr) auto ${rightOpen.value
+      ? `${asideSplit.width.value}px`
+      : '0px'}`,
+    gridTemplateRows: `minmax(0, 1fr) auto ${bottomOpen.value
+      ? `${bottomSplit.width.value}px`
+      : '0px'}`,
+  };
+});
+
+const phoneViews = computed<{
+  id: PhoneView;
+  label: string;
+  icon: ToolEntry['icon'];
+  badge?: number;
+}[]>(() => [
+  {
+    id: 'editor',
+    label: t('codeEditor.labels.editorView'),
+    icon: CodeIcon,
+  },
+  ...allTools.value.map((tool) => ({
+    id: tool.id,
+    label: tool.label,
+    icon: tool.icon,
+    badge: tool.badge,
+  })),
+]);
+
+// The shortcuts the stripe's tooltips name. None is a key the code editor binds itself (Ctrl+Shift+K deletes a
+// line), so each works with the cursor in the code too. They listen on the window, so they work wherever focus is.
+const SHORTCUTS = {
+  E: 'project',
+  F: 'search',
+  U: 'sdk',
+  H: 'history',
+  M: 'problems',
+  Y: 'console',
+  D: 'aside',
+} as const satisfies Record<string, ToolId>;
+
+function onShortcut(event: KeyboardEvent): void {
+  if (!(event.ctrlKey || event.metaKey) || !event.shiftKey) return;
+
+  const key = oneOf(keysOf(SHORTCUTS), event.key.toUpperCase());
+
+  if (key === undefined || toolOf(SHORTCUTS[key]) === undefined) return;
+
+  event.preventDefault();
+  windows.toggle(SHORTCUTS[key]);
+}
+
+useEventListener(window, 'keydown', onShortcut);
+
+// The cursor's line and column, for the status bar.
+const cursor = ref<{ line: number; column: number }>({ line: 1, column: 1 });
+
+watch(editor, (instance) => {
+  instance?.onDidChangeCursorPosition((change) => {
+    cursor.value = { line: change.position.lineNumber, column: change.position.column };
+  });
+});
+
+// The file list sits in a v-for of tool windows, so a function ref keeps the one instance.
+const fileList = ref<InstanceType<typeof EditorFileList> | null>(null);
+
+function keepFileList(instance: Element | ComponentPublicInstance | null): void {
+  fileList.value = instance as InstanceType<typeof EditorFileList> | null;
+}
+
+function hide(id: ToolId): void {
+  if (narrow.value) {
+    windows.show('editor');
+
+    return;
+  }
+
+  windows.toggle(id);
+}
+
+// On a phone a picked file, match or problem takes the screen back to the code.
+function toEditorOnPhone(): void {
+  if (narrow.value) {
+    windows.show('editor');
+  }
+}
+
+function openFile(path: string): void {
+  active.value = path;
+  toEditorOnPhone();
+}
+
+function goTo(path: string, line: number, column: number): void {
+  toEditorOnPhone();
+  void revealAt(path, line, column);
+}
 
 // The event tab in view, null on a code file (server editor.js syncEventBar).
 const eventType = computed<string | null>(() =>
@@ -191,8 +438,8 @@ const openerSubscription = monaco.editor.registerEditorOpener({
 
 onScopeDispose(() => openerSubscription.dispose());
 
-function reveal(problem: Problem): Promise<void> {
-  return revealAt(problem.path, problem.line, problem.column);
+function reveal(problem: Problem): void {
+  goTo(problem.path, problem.line, problem.column);
 }
 
 // A click in the SDK reference puts the call at the cursor, in place of the selection.
@@ -230,53 +477,52 @@ function deleteFile(path: string): void {
   }
 }
 
-defineExpose({ snapshot: models.snapshot, reveal: revealAt });
+// A test run opens the Console under the code; on a phone the run panel stays in view with its result.
+function showConsole(): void {
+  if (!narrow.value) {
+    windows.open('console');
+  }
+}
+
+defineExpose({
+  snapshot: models.snapshot,
+  reveal: revealAt,
+  showConsole,
+});
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col gap-2 bg-background p-2 text-foreground" data-code-editor-workspace>
-    <!-- Side by side from md up, with widths the viewer drags; on a phone the files, the editor and the
-         run panel stack and scroll, each the full width (seen live 2026-12-05: the editor shrank to nothing). -->
-    <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto md:flex-row md:overflow-visible">
-      <div
-        class="flex shrink-0 flex-col gap-2 rounded-xl border bg-card p-2 max-md:h-96 md:w-(--sidebar-width)"
-        :style="{ '--sidebar-width': `${sidebar.width.value}px` }"
-        data-editor-sidebar
-      >
-        <EditorFileList
-          class="min-h-0 flex-1"
-          :paths="models.paths.value"
-          :active="active"
-          :entry="props.entry"
-          :create="createFile"
-          :rename="renameFile"
-          @select="active = $event"
-          @delete="deleteFile"
-        />
-        <!-- Files, SDK reference and history share the height evenly and each scrolls on its own: a long
-             history must never squeeze the file list to one row (seen live 2026-12-05). -->
-        <EditorSdkReference
-          v-if="!sdkTypesUnavailable"
-          class="min-h-0 flex-1 border-t pt-2"
-          :sdk-types="sdkTypes"
-          @insert="insertText"
-        />
-        <div v-if="$slots.sidebar" class="min-h-0 flex-1 overflow-y-auto border-t pt-2" data-editor-sidebar-extra>
-          <slot name="sidebar" />
-        </div>
-      </div>
-      <SplitHandle class="max-md:hidden" :splitter="sidebar" :label="$t('codeEditor.labels.resizeSidebar')" />
-      <main class="flex min-w-0 flex-1 flex-col gap-2 max-md:h-[80dvh] max-md:flex-none">
-        <p
-          v-if="sdkTypesUnavailable"
-          role="status"
-          data-sdk-types-notice
-          class="flex items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm"
+  <div
+    class="flex h-full min-h-0 gap-2 bg-background p-2 text-foreground"
+    data-code-editor-workspace
+  >
+    <ToolStripe
+      v-if="!narrow"
+      side="left"
+      :windows="windows"
+      :top="leftTools"
+      :bottom="bottomTools"
+    />
+    <div class="flex min-w-0 flex-1 flex-col gap-2">
+      <!-- The bot's card look, the one people liked: the editor and each tool window are bordered cards on the
+           page background, the resize handles are the gaps between them, and the icon bars and the status bar
+           are pills beside them (owner 2026-12-06: one big slab was an overcorrection). The card padding also
+           keeps Monaco's canvases out of the round corner: a clipped canvas paints the cut-off corner white. -->
+      <div class="grid min-h-0 flex-1" :style="gridStyle">
+        <main
+          class="flex min-h-0 min-w-0 flex-col gap-2 rounded-xl border bg-card p-2"
+          style="grid-area: main"
+          data-editor-main
         >
-          <AlertIcon class="size-4 shrink-0 text-warning" aria-hidden="true" />
-          {{ $t('codeEditor.labels.sdkTypesNotice') }}
-        </p>
-        <div class="flex min-h-0 flex-1 flex-col gap-2 rounded-xl border bg-card p-2">
+          <p
+            v-if="sdkTypesUnavailable"
+            role="status"
+            data-sdk-types-notice
+            class="flex items-center gap-2 rounded-md border px-3 py-2 text-sm"
+          >
+            <AlertIcon class="size-4 shrink-0 text-warning" aria-hidden="true" />
+            {{ $t('codeEditor.labels.sdkTypesNotice') }}
+          </p>
           <EditorTabs v-model="active" :paths="tabPaths" />
           <EventTabBar
             v-if="eventType !== null"
@@ -290,28 +536,135 @@ defineExpose({ snapshot: models.snapshot, reveal: revealAt });
           <div class="flex justify-end gap-1" data-editor-view-options>
             <EditorSettingsDialog />
           </div>
-        </div>
-        <div class="flex max-h-48 shrink-0 gap-2">
+        </main>
+        <SplitHandle
+          v-if="leftOpen"
+          style="grid-area: lh"
+          :splitter="sidebar"
+          :label="$t('codeEditor.labels.resizeSidebar')"
+        />
+        <SplitHandle
+          v-if="rightOpen"
+          style="grid-area: rh"
+          :splitter="asideSplit"
+          :label="$t('codeEditor.labels.resizePanel')"
+        />
+        <SplitHandle
+          v-if="bottomOpen"
+          style="grid-area: bh"
+          :splitter="bottomSplit"
+          :label="$t('codeEditor.labels.resizeBottom')"
+        />
+        <!-- Each open tool window once, in the grid area of its side; on a phone over the editor. -->
+        <ToolWindow
+          v-for="pane in shown"
+          :key="pane.tool.id"
+          :title="pane.tool.label"
+          :style="{ gridArea: pane.area }"
+          :class="pane.area === 'main' && 'z-10'"
+          :data-tool-window="pane.tool.id"
+          :data-editor-sidebar="pane.area === 'left' || undefined"
+          :data-editor-aside="pane.tool.id === 'aside' || undefined"
+          @hide="hide(pane.tool.id)"
+        >
+          <template #actions>
+            <IconAction
+              v-if="pane.tool.id === 'project'"
+              :label="$t('codeEditor.labels.newFile')"
+              data-editor-new-file
+              @click="fileList?.startNew()"
+            >
+              <AddIcon class="size-5" aria-hidden="true" />
+            </IconAction>
+            <slot v-if="pane.tool.id === 'console'" name="output-actions" />
+            <slot v-if="pane.tool.id === 'aside'" name="aside-actions" />
+          </template>
+          <EditorFileList
+            v-if="pane.tool.id === 'project'"
+            :ref="keepFileList"
+            :paths="models.paths.value"
+            :active="active"
+            :entry="props.entry"
+            :create="createFile"
+            :rename="renameFile"
+            @select="openFile"
+            @delete="deleteFile"
+          />
+          <EditorSearch
+            v-else-if="pane.tool.id === 'search'"
+            :paths="models.paths.value"
+            :model-of="models.modelOf"
+            :revision="revision"
+            @reveal="goTo"
+          />
+          <EditorSdkReference
+            v-else-if="pane.tool.id === 'sdk'"
+            :sdk-types="sdkTypes"
+            @insert="insertText"
+          />
+          <slot v-else-if="pane.tool.id === 'history'" name="sidebar" />
           <EditorProblems
-            class="min-w-0 flex-1 rounded-xl border bg-card p-2"
+            v-else-if="pane.tool.id === 'problems'"
             :problems="problems"
             @reveal="reveal"
           />
-          <!-- Beside the problems: the run output the window adds (the console). -->
-          <slot name="output" />
-        </div>
-      </main>
-      <!-- The right column the window fills (the test run). -->
-      <template v-if="$slots.aside">
-        <SplitHandle class="max-md:hidden" :splitter="asideSplit" :label="$t('codeEditor.labels.resizePanel')" />
-        <div
-          class="flex shrink-0 flex-col md:w-(--aside-width)"
-          :style="{ '--aside-width': `${asideSplit.width.value}px` }"
-          data-editor-aside
+          <slot v-else-if="pane.tool.id === 'console'" name="output" />
+          <slot v-else-if="pane.tool.id === 'aside'" name="aside" />
+        </ToolWindow>
+        <!-- On a phone: the editor and every tool window, one at a time, from a bar at the bottom. -->
+        <nav
+          v-if="narrow"
+          class="mt-2 flex items-stretch justify-around rounded-full border bg-card p-1"
+          style="grid-area: bar"
+          :aria-label="$t('codeEditor.labels.toolWindows')"
+          data-tool-bar
         >
-          <slot name="aside" />
-        </div>
-      </template>
+          <Button
+            v-for="view in phoneViews"
+            :key="view.id"
+            :variant="windows.phone.value === view.id ? 'secondary' : 'ghost'"
+            class="relative size-11! min-w-0 flex-1 px-0!"
+            :aria-label="view.label"
+            :title="view.label"
+            :aria-pressed="windows.phone.value === view.id"
+            :data-tool="view.id"
+            @click="windows.show(view.id)"
+          >
+            <!-- Icons only: eight names never fit a phone's width; the open view names itself in its header. -->
+            <component :is="view.icon" class="size-5" aria-hidden="true" />
+            <span
+              v-if="view.badge"
+              class="absolute top-1 right-1 min-w-4 rounded-full bg-destructive px-1 text-[10px]/4 font-medium text-destructive-foreground"
+            >{{ view.badge }}</span>
+          </Button>
+        </nav>
+      </div>
+      <!-- The status bar, as in WebStorm, as a pill: the problem count opens Problems; the cursor place. The editor
+           settings stay in the code card, where people found them. -->
+      <footer
+        class="flex h-8 shrink-0 items-center gap-3 rounded-full border bg-card px-3 text-xs text-muted-foreground"
+        data-editor-status
+      >
+        <button
+          type="button"
+          class="flex items-center gap-1.5 rounded-sm px-1 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          data-status-problems
+          @click="windows.open('problems')"
+        >
+          <ErrorIcon class="size-3.5" :class="errorCount > 0 && 'text-destructive'" aria-hidden="true" />
+          {{ errorCount }}
+          <AlertIcon class="size-3.5" :class="warningCount > 0 && 'text-warning'" aria-hidden="true" />
+          {{ warningCount }}
+        </button>
+        <span class="flex-1" />
+        <span data-status-cursor>{{ $t('codeEditor.labels.cursorPosition', cursor) }}</span>
+      </footer>
     </div>
+    <ToolStripe
+      v-if="!narrow && rightTools.length > 0"
+      side="right"
+      :windows="windows"
+      :top="rightTools"
+    />
   </div>
 </template>

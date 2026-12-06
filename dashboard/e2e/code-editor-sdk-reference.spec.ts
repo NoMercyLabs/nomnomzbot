@@ -33,6 +33,9 @@ async function openWorkspace(page: Page): Promise<void> {
   });
 
   await expect(page.locator('[data-editor-host] .view-line').first()).toBeVisible();
+  // The SDK reference is a tool window of its own, opened from the left stripe.
+  await page.locator('[data-tool-stripe] [data-tool="sdk"]').click();
+  await expect(page.locator('[data-sdk-list]')).toBeVisible();
 }
 
 const rootNames = (page: Page): Promise<string[]> =>

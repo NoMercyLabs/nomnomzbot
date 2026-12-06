@@ -15,7 +15,6 @@
 // refused there. The entry file cannot be renamed or deleted: the bot starts the project from it.
 import { computed, ref, watch, type ComponentPublicInstance } from 'vue';
 import { useI18n } from 'vue-i18n';
-import AddIcon from '~icons/nnz/add';
 import ChevronDownIcon from '~icons/nnz/chevron-down';
 import ChevronRightIcon from '~icons/nnz/chevron-right';
 import EditIcon from '~icons/nnz/edit';
@@ -147,6 +146,9 @@ function onNameKey(event: KeyboardEvent): void {
   }
 }
 
+// The Project tool window's header holds the New file button; it opens the name field here.
+defineExpose({ startNew: () => startNaming({ kind: 'new' }) });
+
 function confirmDelete(): void {
   const path = deleting.value;
 
@@ -160,18 +162,6 @@ function confirmDelete(): void {
 
 <template>
   <nav class="flex min-h-0 flex-col gap-2" :aria-label="$t('codeEditor.labels.explorer')">
-    <div class="flex items-center gap-1 pl-2">
-      <h2 class="flex-1 pt-1 text-xs font-medium text-muted-foreground">
-        {{ $t('codeEditor.labels.explorer') }}
-      </h2>
-      <IconAction
-        :label="$t('codeEditor.labels.newFile')"
-        data-editor-new-file
-        @click="startNaming({ kind: 'new' })"
-      >
-        <AddIcon class="size-5" aria-hidden="true" />
-      </IconAction>
-    </div>
     <ul class="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
       <template v-for="row in rows" :key="`${row.kind}:${row.path}`">
         <li v-if="row.kind === 'folder'">

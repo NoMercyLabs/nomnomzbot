@@ -9,23 +9,20 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The console beside the problems: one row per console call, with its time, level, text and source line
-// (server preview.js addConsoleRow). The level shows as an icon and a word, never as color alone.
+// The Console tool window's body: one row per console call, with its time, level, text and source line (server
+// preview.js addConsoleRow). The level shows as an icon and a word, never as color alone. Its Clear button sits in
+// the tool window header.
 import { nextTick, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ErrorIcon from '~icons/nnz/alert-circle';
 import WarningIcon from '~icons/nnz/alert-triangle';
 import DebugIcon from '~icons/nnz/bug';
 import LogIcon from '~icons/nnz/chevron-right';
-import ClearIcon from '~icons/nnz/eraser';
 import InfoIcon from '~icons/nnz/info-circle';
-import { Button } from '@/components/ui/button';
 import { formatTime } from '@/lib/time';
 import type { ConsoleLevel, ConsoleRow } from './useEditorConsole';
 
 const props = defineProps<{ rows: readonly ConsoleRow[] }>();
-
-const emit = defineEmits<{ clear: [] }>();
 
 const { locale } = useI18n();
 
@@ -76,16 +73,7 @@ watch(() => props.rows, async () => {
 </script>
 
 <template>
-  <section class="flex min-h-0 flex-col gap-1" :aria-label="$t('codeEditor.labels.consoleTitle')" data-editor-console>
-    <header class="flex items-center gap-2 px-2 pt-1">
-      <h2 class="flex-1 text-xs font-medium text-muted-foreground">
-        {{ $t('codeEditor.labels.consoleTitle') }}
-      </h2>
-      <Button variant="outline" size="xs" data-console-clear @click="emit('clear')">
-        <ClearIcon aria-hidden="true" />
-        {{ $t('codeEditor.labels.consoleClear') }}
-      </Button>
-    </header>
+  <div class="flex min-h-0 flex-col gap-1" data-editor-console>
     <p v-if="rows.length === 0" class="px-2 pb-1 text-sm text-muted-foreground" data-console-empty>
       {{ $t('codeEditor.labels.consoleEmpty') }}
     </p>
@@ -113,5 +101,5 @@ watch(() => props.rows, async () => {
         <span class="shrink-0 text-muted-foreground" data-console-source>{{ row.where }}</span>
       </li>
     </ol>
-  </section>
+  </div>
 </template>

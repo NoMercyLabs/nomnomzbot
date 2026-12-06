@@ -9,22 +9,35 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The drag handle between a side panel and the editor. It fills the gap between them; the line shows on hover,
-// on focus and while the drag runs.
+// The drag handle on the divider between a tool window and the editor. It lies over the one-pixel divider, so it
+// takes no room; the accent line shows on hover, on focus and while the drag runs.
+import { computed } from 'vue';
+
 import type { useSplitter } from './useSplitter';
 
-defineProps<{
+const props = defineProps<{
   splitter: ReturnType<typeof useSplitter>;
   label: string;
 }>();
+
+const across = computed<boolean>(() => props.splitter.orientation === 'horizontal');
+const shapeClass = computed<string>(() =>
+  across.value
+    ? 'h-2 w-full cursor-row-resize flex-col'
+    : 'w-2 cursor-col-resize');
+const lineClass = computed<string>(() =>
+  across.value
+    ? 'h-px w-full'
+    : 'w-px');
 </script>
 
 <template>
   <div
     role="separator"
-    aria-orientation="vertical"
+    :aria-orientation="splitter.orientation"
     tabindex="0"
-    class="group -mx-2 flex w-2 shrink-0 cursor-col-resize touch-none justify-center outline-none"
+    class="group relative z-10 flex shrink-0 touch-none justify-center outline-none"
+    :class="shapeClass"
     :aria-label="label"
     :aria-valuenow="splitter.width.value"
     :aria-valuemin="splitter.min"
@@ -37,8 +50,8 @@ defineProps<{
     @keydown="splitter.key"
   >
     <span
-      class="w-px rounded-full bg-transparent group-hover:bg-border group-focus-visible:bg-border"
-      :class="{ 'bg-border': splitter.dragging.value }"
+      class="rounded-full bg-transparent group-hover:bg-ring group-focus-visible:bg-ring"
+      :class="[lineClass, { 'bg-ring': splitter.dragging.value }]"
     />
   </div>
 </template>

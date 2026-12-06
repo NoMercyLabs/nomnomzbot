@@ -63,10 +63,7 @@ defineExpose({ refresh: () => run(props.runner.refresh) });
 </script>
 
 <template>
-  <section class="flex min-h-0 flex-col gap-2" :aria-label="$t('codeEditor.labels.history')" data-editor-history>
-    <h2 class="px-2 pt-1 text-xs font-medium text-muted-foreground">
-      {{ $t('codeEditor.labels.history') }}
-    </h2>
+  <div class="flex min-h-0 flex-col gap-2" data-editor-history>
     <ul class="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
       <li v-if="page.versions.length === 0" class="px-2 text-sm text-muted-foreground">
         {{ $t('codeEditor.labels.historyEmpty') }}
@@ -126,5 +123,5 @@ defineExpose({ refresh: () => run(props.runner.refresh) });
       @update:open="(open: boolean) => { if (!open) deleting = null; }"
       @confirm="confirmDelete"
     />
-  </section>
+  </div>
 </template>

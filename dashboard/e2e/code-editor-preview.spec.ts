@@ -279,8 +279,17 @@ test.describe('Code editor widget preview speech', () => {
     await expect(frame(page).locator('#ready')).toHaveText('ready', BUILD_TIMEOUT);
   }
 
+  // The Console is a tool window of its own, closed until asked for; its icon counts the errors while it is closed.
+  const consoleIcon = (page: Page) => page.locator('[data-tool-stripe] [data-tool="console"]');
+
+  async function openConsole(page: Page): Promise<void> {
+    await consoleIcon(page).click();
+    await expect(page.locator('[data-tool-window="console"]')).toBeVisible();
+  }
+
   test('a successful host reply hands the clip to the widget, which alone plays it', async ({ page }) => {
     await openSpeaker(page, 'success');
+    await openConsole(page);
 
     await expect(consoleTexts(page)).toContainText(['result success=true code=null', `audio src=${CLIP_URL}`, 'audio play'], BUILD_TIMEOUT);
     await expect(consoleTexts(page).filter({ hasText: 'audio play' })).toHaveCount(1);
@@ -297,6 +306,9 @@ test.describe('Code editor widget preview speech', () => {
   test('a failed host reply is a console error naming the code', async ({ page }) => {
     await openSpeaker(page, 'error');
 
+    await expect(consoleIcon(page).locator('[data-tool-badge]')).toHaveText('1', BUILD_TIMEOUT);
+    await openConsole(page);
+
     const errorRow = page.locator('[data-console-row][data-level="error"]');
 
     await expect(errorRow).toContainText('TTS_NOT_CONFIGURED', BUILD_TIMEOUT);
@@ -307,6 +319,7 @@ test.describe('Code editor widget preview speech', () => {
 
   test('no host reply times out with a console error', async ({ page }) => {
     await openSpeaker(page, 'silent');
+    await openConsole(page);
 
     const errorRow = page.locator('[data-console-row][data-level="error"]');
 

@@ -27,10 +27,7 @@ const filtering = computed<boolean>(() => filter.value.trim() !== '');
 </script>
 
 <template>
-  <section class="flex min-h-0 flex-col gap-2" :aria-label="$t('codeEditor.labels.sdk')" data-sdk-reference>
-    <h2 class="text-xs font-medium text-muted-foreground">
-      {{ $t('codeEditor.labels.sdk') }}
-    </h2>
+  <div class="flex min-h-0 flex-col gap-2" data-sdk-reference>
     <Input
       v-model="filter"
       type="search"
@@ -50,5 +47,5 @@ const filtering = computed<boolean>(() => filter.value.trim() !== '');
         @insert="emit('insert', insertTextFor($event))"
       />
     </div>
-  </section>
+  </div>
 </template>

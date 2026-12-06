@@ -5,6 +5,10 @@
       "OVERLAY_NOT_ON_STREAM": "{game} is niet gestart: de OBS-bron staat niet in de uitzending. Toon de scène, of voer de overgang van de studiomodus uit."
     }
   },
+  "listSort": {
+    "toAscending": "Oplopend sorteren",
+    "toDescending": "Aflopend sorteren"
+  },
   "dashboard": {
     "settings": {
       "crumb": "Inrichting"
@@ -171,7 +175,6 @@
     },
     "replyMode": {
       "label": "Reactie",
-      "simple": "Eenvoudig antwoord",
       "full": "Acties",
       "pipeline": "Acties",
       "existing": "Een bestaande pipeline of opdracht gebruiken",
@@ -1350,7 +1353,7 @@
       "historyTooltip": "Geschiedenis (Ctrl+Shift+H)",
       "bundle": "Bundel",
       "sdk": "SDK-overzicht",
-      "sdkTooltip": "SDK-overzicht (Ctrl+Shift+K)",
+      "sdkTooltip": "SDK-overzicht (Ctrl+Shift+U)",
       "sdkFilter": "Aanroepen filteren",
       "sdkHint": "Klik op een aanroep om hem in je code te zetten.",
       "sdkEmpty": "De SDK-lijst is niet beschikbaar. Open dit bestand opnieuw.",
@@ -1378,6 +1381,14 @@
       "editorSettings": "Editorinstellingen",
       "resizeSidebar": "Bestandspaneel van grootte veranderen",
       "resizePanel": "Zijpaneel van grootte veranderen",
+      "resizeBottom": "Onderpaneel van grootte veranderen",
+      "toolWindows": "Gereedschapsvensters",
+      "hideToolWindow": "{name} verbergen",
+      "editorView": "Code",
+      "consoleTooltip": "Console (Ctrl+Shift+Y)",
+      "previewTooltip": "Widgetvoorbeeld (Ctrl+Shift+D)",
+      "matchCase": "Hoofdletters gelijk",
+      "matchCaseShort": "Aa",
       "commandPalette": "Opdrachtenpalet",
       "loadingEditor": "Editor laden…",
       "editorStartFailed": "De editor kon niet starten: {message}",

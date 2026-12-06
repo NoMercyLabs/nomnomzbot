@@ -11,11 +11,9 @@
 
 // The editor window's saved versions and its file actions, as a page uses them: the fixture hands the window a
 // fake history runner (e2e/fixtures/code-editor-window.ts), and Save shows what files the window would send.
-import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const PAGE_URL = '/e2e/fixtures/code-editor-window.html';
-const SCRIPT_SDK = readFileSync(new URL('./fixtures/sdk/script-command.d.ts.txt', import.meta.url), 'utf8');
 const SOURCE = 'const a = 1;\n';
 const LIB = 'export const lib = 1;\n';
 
@@ -25,8 +23,6 @@ test.describe.configure({ timeout: 60_000 });
 async function openWindow(
   page: Page,
   history?: { canDelete: boolean; versions?: number },
-  sdkTypes?: string,
-  withTestRun = false,
 ): Promise<void> {
   await page.goto(PAGE_URL);
   await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
@@ -35,8 +31,6 @@ async function openWindow(
     title: 'Chat greeter',
     files: { 'index.js': SOURCE, 'src/lib.js': LIB },
     entry: 'index.js',
-    sdkTypes,
-    withTestRun,
     ...(history
       ? { history }
       : {}),
@@ -44,6 +38,12 @@ async function openWindow(
 
   await page.locator('#opener').click();
   await expect(page.locator('[data-editor-host] .view-line').first()).toBeVisible();
+}
+
+// History is a tool window of its own; its icon on the left stripe opens it in place of Project.
+async function openHistory(page: Page): Promise<void> {
+  await page.locator('[data-tool-stripe] [data-tool="history"]').click();
+  await expect(page.locator('[data-editor-history]')).toBeVisible();
 }
 
 function versionRows(page: Page): Locator {
@@ -69,38 +69,10 @@ function filePaths(page: Page): Promise<string[]> {
   return page.locator('[data-editor-file]').evaluateAll((rows) => rows.map((row) => row.getAttribute('title') ?? ''));
 }
 
-test.describe('Code editor window on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-
-  // Seen live 2026-12-05: on a phone the side panels kept their desktop widths, the editor shrank to
-  // nothing and its settings row lay over the version list.
-  test('stacks the files, the editor and the run panel, each the full width, none over another', async ({ page }) => {
-    await openWindow(page, { canDelete: true }, undefined, true);
-
-    const viewport = page.viewportSize()!;
-    const sidebar = (await page.locator('[data-editor-sidebar]').boundingBox())!;
-    const host = (await page.locator('[data-editor-host]').boundingBox())!;
-    const options = (await page.locator('[data-editor-view-options]').boundingBox())!;
-    const aside = (await page.locator('[data-editor-aside]').boundingBox())!;
-
-    expect(host.width).toBeGreaterThan(viewport.width * 0.75);
-    expect(host.height).toBeGreaterThan(200);
-    expect(sidebar.x + sidebar.width).toBeLessThanOrEqual(viewport.width);
-    expect(aside.x + aside.width).toBeLessThanOrEqual(viewport.width);
-
-    // The settings row sits under the editor, never on top of the sidebar.
-    const optionsBelowSidebar = options.y >= sidebar.y + sidebar.height;
-    const optionsAboveSidebar = sidebar.y >= options.y + options.height;
-
-    expect(optionsBelowSidebar || optionsAboveSidebar).toBe(true);
-
-    await expect(page.locator('[data-split-handle]').first()).toBeHidden();
-  });
-});
-
 test.describe('Code editor window history', () => {
   test('lists the saved versions with the live one marked and without actions, and loads more', async ({ page }) => {
     await openWindow(page, { canDelete: true });
+    await openHistory(page);
 
     await expect(versionRows(page)).toHaveText([/^v3 - Valid\s*\(current\)$/, /^v2 - Valid/]);
     await expect(versionRow(page, 'v3').locator('[data-version-publish], [data-version-delete]')).toHaveCount(0);
@@ -112,29 +84,9 @@ test.describe('Code editor window history', () => {
     await expect(page.locator('[data-history-more]')).toHaveCount(0);
   });
 
-  // Seen live 2026-12-05: the history and the SDK reference squeezed the file list to one cut-off row.
-  test('on a short window the history never squeezes the file list', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 600 });
-    await openWindow(page, { canDelete: true, versions: 14 }, SCRIPT_SDK);
-
-    while (await page.locator('[data-history-more]').count() > 0) {
-      await page.locator('[data-history-more]').click();
-    }
-
-    await expect(versionRows(page)).toHaveCount(14);
-
-    const clipped = await page.locator('[data-editor-file]').evaluateAll((rows) => rows.filter((row) => {
-      const list = row.closest('nav');
-      const box = row.getBoundingClientRect();
-
-      return !list || box.height === 0 || box.bottom > list.getBoundingClientRect().bottom + 1;
-    }).length);
-
-    expect(clipped).toBe(0);
-  });
-
   test('publishing an older version makes it the live one', async ({ page }) => {
     await openWindow(page, { canDelete: true });
+    await openHistory(page);
 
     await versionRow(page, 'v2').locator('[data-version-publish]').click();
 
@@ -145,6 +97,7 @@ test.describe('Code editor window history', () => {
 
   test('delete asks first, and only the confirm deletes the version', async ({ page }) => {
     await openWindow(page, { canDelete: true });
+    await openHistory(page);
 
     await versionRow(page, 'v2').locator('[data-version-delete]').click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
@@ -161,6 +114,7 @@ test.describe('Code editor window history', () => {
 
   test('a widget, whose versions the bot cannot delete, shows no Delete', async ({ page }) => {
     await openWindow(page, { canDelete: false });
+    await openHistory(page);
 
     await expect(versionRow(page, 'v2').locator('[data-version-publish]')).toBeVisible();
     await expect(page.locator('[data-version-delete]')).toHaveCount(0);
@@ -168,6 +122,7 @@ test.describe('Code editor window history', () => {
 
   test('a save puts the new version on top as the live one', async ({ page }) => {
     await openWindow(page, { canDelete: true });
+    await openHistory(page);
 
     await savedFiles(page);
 
@@ -178,6 +133,7 @@ test.describe('Code editor window history', () => {
   test('without a history runner the window shows no history', async ({ page }) => {
     await openWindow(page);
 
+    await expect(page.locator('[data-tool-stripe] [data-tool="history"]')).toHaveCount(0);
     await expect(page.locator('[data-editor-history]')).toHaveCount(0);
   });
 });

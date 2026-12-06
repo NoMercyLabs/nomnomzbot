@@ -5,6 +5,10 @@
       "OVERLAY_NOT_ON_STREAM": "{game} did not start: its OBS source is not on stream. Show its scene, or run the Studio Mode transition."
     }
   },
+  "listSort": {
+    "toAscending": "Sort ascending",
+    "toDescending": "Sort descending"
+  },
   "dashboard": {
     "settings": {
       "crumb": "Setup"
@@ -171,7 +175,6 @@
     },
     "replyMode": {
       "label": "Reaction",
-      "simple": "Simple reply",
       "full": "Actions",
       "pipeline": "Actions",
       "existing": "Use an existing pipeline or command",
@@ -1350,7 +1353,7 @@
       "historyTooltip": "History (Ctrl+Shift+H)",
       "bundle": "Bundle",
       "sdk": "SDK reference",
-      "sdkTooltip": "SDK reference (Ctrl+Shift+K)",
+      "sdkTooltip": "SDK reference (Ctrl+Shift+U)",
       "sdkFilter": "Filter calls",
       "sdkHint": "Click a call to put it in your code.",
       "sdkEmpty": "The SDK list is not available. Reopen this file to try again.",
@@ -1378,6 +1381,14 @@
       "editorSettings": "Editor settings",
       "resizeSidebar": "Resize the file panel",
       "resizePanel": "Resize the side panel",
+      "resizeBottom": "Resize the bottom panel",
+      "toolWindows": "Tool windows",
+      "hideToolWindow": "Hide {name}",
+      "editorView": "Code",
+      "consoleTooltip": "Console (Ctrl+Shift+Y)",
+      "previewTooltip": "Widget preview (Ctrl+Shift+D)",
+      "matchCase": "Match case",
+      "matchCaseShort": "Aa",
       "commandPalette": "Command palette",
       "loadingEditor": "Loading editor…",
       "editorStartFailed": "The editor could not start: {message}",

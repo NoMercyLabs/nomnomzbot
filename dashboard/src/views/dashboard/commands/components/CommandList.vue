@@ -28,25 +28,27 @@ import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import ListPanel from '@/components/layout/ListPanel.vue';
 import EmptyState from '@/components/layout/EmptyState.vue';
 import SearchField from '@/components/layout/SearchField.vue';
-import SegmentedControl from '@/components/layout/SegmentedControl.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useCan } from '@/composables/useCan';
 import { useScreenFrom } from '@/composables/useLayout';
+import type { ListSort as ListSortOf } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 
 export type CommandSort = 'uses' | 'name';
 
 // From the tablet width the sort sits in the page control bar and the search in the panel header, so the list
 // panel lines up with the detail panel. On a phone the panel has no header: the sort and the search share one row.
-defineProps<{
+const props = defineProps<{
   selected: string | null;
+  sort: ListSortOf<CommandSort>;
   sortOptions: readonly { value: CommandSort; label: string }[];
 }>();
 
-const sort = defineModel<CommandSort>('sort', { required: true });
+const { key: sortKey, direction: sortDirection, flip: flipSort, sorted } = props.sort;
 const emit = defineEmits<{
   pick: [name: string];
   create: [];
@@ -103,14 +105,15 @@ async function moveCopies(): Promise<void> {
   }
 }
 
-const rows = computed<CommandListItem[]>(() =>
-  all.value
-    .filter((row): boolean => matches(row, needle.value))
-    .sort((left: CommandListItem, right: CommandListItem): number =>
-      sort.value === 'name'
-        ? left.name.localeCompare(right.name)
-        : Number(right.useCount) - Number(left.useCount),
-    ));
+function sortValue(row: CommandListItem, key: CommandSort): number | string {
+  return key === 'name'
+    ? row.name
+    : Number(row.useCount);
+}
+
+const matching = computed<CommandListItem[]>(() =>
+  all.value.filter((row): boolean => matches(row, needle.value)));
+const rows = computed<CommandListItem[]>(() => sorted(matching.value, sortValue));
 
 function toggle(commandName: string, isEnabled: boolean): void {
   toggleCommand.mutate({ commandName, isEnabled });
@@ -145,7 +148,13 @@ function detailOf(row: CommandListItem): string {
         class="min-w-0 flex-1"
         :placeholder="$t('dashboard.commands.list.search')"
       />
-      <SegmentedControl v-model="sort" :label="$t('dashboard.commands.list.sort')" :options="sortOptions" />
+      <ListSort
+        v-model="sortKey"
+        :direction="sortDirection"
+        :label="$t('dashboard.commands.list.sort')"
+        :options="sortOptions"
+        @flip="flipSort"
+      />
     </div>
     <ListPanel
       v-model="search"

@@ -9,7 +9,7 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-import { useEventListener, useLocalStorage } from '@vueuse/core';
+import { useEventListener } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -26,10 +26,11 @@ import ListDetail from '@/components/layout/ListDetail.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
-import SegmentedControl from '@/components/layout/SegmentedControl.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useScreenFrom } from '@/composables/useLayout';
+import { useListSort } from '@/composables/useListSort';
 import { useQueryPane } from '@/composables/useQueryPane';
 import { isTyping } from '@/composables/useShortcut';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
@@ -65,7 +66,13 @@ const specs = (): readonly TabSpec<CommandView>[] => [
 const { tabs, view } = useTabbedPage(VIEWS, specs);
 const listed = computed<boolean>(() => view.value !== 'builtin');
 
-const sort = useLocalStorage<CommandSort>('nnz.commands.sort', 'uses');
+// The stored value is the same key the page always used, so a choice made before the direction button stays.
+const COMMAND_SORT_KEYS = ['uses', 'name'] as const satisfies readonly CommandSort[];
+const sort = useListSort('commands', COMMAND_SORT_KEYS, {
+  key: 'uses',
+  direction: 'desc',
+});
+const { key: sortKey, direction: sortDirection, flip: flipSort } = sort;
 const sortOptions = computed(
   () =>
     [
@@ -143,11 +150,13 @@ const creating = ref(false);
     <template #bar>
       <!-- The sort sits over the list it orders. The built-in list is always A to Z, so it has no sort control.
            On a phone the sort joins the search in the list's own control row. -->
-      <SegmentedControl
+      <ListSort
         v-if="listed && tablet"
-        v-model="sort"
+        v-model="sortKey"
+        :direction="sortDirection"
         :label="$t('dashboard.commands.list.sort')"
         :options="sortOptions"
+        @flip="flipSort"
       />
       <PageTabs :tabs="tabs" />
     </template>
@@ -158,7 +167,7 @@ const creating = ref(false);
       <CommandList
         v-else
         :selected="selected"
-        v-model:sort="sort"
+        :sort="sort"
         :sort-options="sortOptions"
         @pick="select"
         @create="creating = true"
