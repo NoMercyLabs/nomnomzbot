@@ -54,9 +54,11 @@ const apply = args.includes('--yes');
 // The origin may only be this dev machine; the port picks which local server the hostname shows.
 const origin = option('--origin', DEV_ORIGIN);
 // Stoney 2026-10-28: "Never pick the tools default port for a static origin, pick something between 5080 and 5090".
-const originPort = Number(/^http:\/\/192\.168\.2\.201:(\d+)$/.exec(origin)?.[1]);
+// The dev machines: Stoney's PC (.201) and the devbox Docker host nnz-devbox (.37), where the dashboard dev server
+// runs since the devbox (measured 2026-12-06: dev.nomnomz.bot gave 502 while it still pointed at .201).
+const originPort = Number(/^http:\/\/192\.168\.2\.(?:201|37):(\d+)$/.exec(origin)?.[1]);
 if (!(originPort >= 5080 && originPort <= 5090)) {
-	console.error(`refused: --origin must be http://192.168.2.201:<5080-5090>, got ${origin}`);
+	console.error(`refused: --origin must be http://192.168.2.201:<5080-5090> or http://192.168.2.37:<5080-5090>, got ${origin}`);
 	process.exit(2);
 }
 
