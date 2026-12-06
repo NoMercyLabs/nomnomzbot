@@ -52,7 +52,6 @@ const rangeOptions = computed(() =>
   <PageHeader
     v-if="can('analytics:read')"
     :title="$t('dashboard.analytics.title')"
-    :crumb="$t('dashboard.analytics.crumb')"
   >
     <template #actions>
       <!-- Below the tablet width the range sits in the frame's sticky action footer, so the header stays one row. -->

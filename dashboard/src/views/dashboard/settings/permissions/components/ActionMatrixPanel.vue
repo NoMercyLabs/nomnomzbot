@@ -25,6 +25,7 @@ import {
   type ActionPermission,
   type RungName,
 } from '@/api/permissions';
+import DetailClose from '@/components/layout/DetailClose.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
@@ -121,6 +122,9 @@ const changeLevel = (actionKey: string, rung: RungName): Promise<void> =>
     :error-text="$t('dashboard.settings.permissions.matrix.loadFailed')"
     @retry="matrix.refetch()"
   >
+    <template #actions>
+      <DetailClose />
+    </template>
     <p v-if="byPlane.length === 0" class="p-4 text-center text-sm text-muted-foreground">
       {{ $t('dashboard.settings.permissions.areas.noMatch') }}
     </p>

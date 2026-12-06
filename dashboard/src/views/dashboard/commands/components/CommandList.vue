@@ -136,7 +136,7 @@ function kindOf(row: CommandListItem): string {
 function detailOf(row: CommandListItem): string {
   const uses = Number(row.useCount);
 
-  return `${kindOf(row)} · ${t('dashboard.commands.list.uses', { count: uses }, uses)}`;
+  return `${kindOf(row)} · ${t('dashboard.commands.list.uses', { count: uses })}`;
 }
 </script>
 
@@ -160,6 +160,7 @@ function detailOf(row: CommandListItem): string {
       v-model="search"
       :title="$t('dashboard.commands.list.title')"
       :placeholder="$t('dashboard.commands.list.search')"
+      :count="$t('dashboard.commands.list.count', { count: rows.length })"
       :headless="!tablet"
       :state="panel"
       :error-text="$t('dashboard.commands.list.error')"

@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 
 import { useToggleTimer, type Timer as TimerRow } from '@/api/liveOps';
 import { useCreateTimer, useTimer, useUpdateTimer, type Timer } from '@/api/timers';
+import DetailClose from '@/components/layout/DetailClose.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -97,7 +98,7 @@ const dirtyCount = computed<number>(() =>
 const unsaved = computed<string>(() =>
   dirtyCount.value === 0
     ? ''
-    : t('dashboard.timers.editor.unsaved', { count: dirtyCount.value }, dirtyCount.value),
+    : t('dashboard.timers.editor.unsaved', { count: dirtyCount.value }),
 );
 
 const problem = computed(() =>
@@ -216,6 +217,7 @@ function remove(): void {
         :model-value="row.isEnabled"
         @update:model-value="toggle.mutate(row.id)"
       />
+      <DetailClose />
     </template>
     <div v-if="draft" class="grid gap-5">
       <Field>

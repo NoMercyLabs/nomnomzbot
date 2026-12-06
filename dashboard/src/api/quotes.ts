@@ -17,6 +17,7 @@ import {
 } from '@tanstack/vue-query';
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
+import type { ListSortState } from '@/composables/useListSort';
 import type { KeyParts } from '@/lib/array';
 
 import { channelQuery, failed } from './channelQuery';
@@ -46,13 +47,22 @@ const version = '1';
 
 export const quotesKey = (channelId: string | null): KeyParts => ['channels', channelId, 'quotes'];
 
-async function readQuotes(search: string, limit: number): Promise<QuotePage> {
+// The keys the server orders quotes by: the number (created) or who said it (name).
+export type QuoteSort = 'created' | 'name';
+
+async function readQuotes(
+  search: string,
+  limit: number,
+  sort: ListSortState<QuoteSort>,
+): Promise<QuotePage> {
   const { data, error, response } = await client.GET('/api/v{version}/quotes', {
     params: {
       path: { version },
       query: {
         Page: 1,
         PageSize: limit,
+        Sort: sort.key,
+        Order: sort.direction,
         Search: search === ''
           ? undefined
           : search,
@@ -72,16 +82,23 @@ async function readQuotes(search: string, limit: number): Promise<QuotePage> {
   };
 }
 
-// The channel's quotes, newest first, the first `limit` that match the search text.
+// The channel's quotes in the given order, the first `limit` that match the search text.
 export function useQuotes(
   channelId: MaybeRefOrGetter<string | null>,
   search: MaybeRefOrGetter<string>,
   limit: MaybeRefOrGetter<number>,
+  sort: MaybeRefOrGetter<ListSortState<QuoteSort>>,
 ): UseQueryReturnType<QuotePage, Error> {
   return channelQuery(
     channelId,
-    (id) => [...quotesKey(id), toValue(search), toValue(limit)],
-    () => readQuotes(toValue(search), toValue(limit)),
+    (id) => [
+      ...quotesKey(id),
+      toValue(search),
+      toValue(limit),
+      toValue(sort).key,
+      toValue(sort).direction,
+    ],
+    () => readQuotes(toValue(search), toValue(limit), toValue(sort)),
   );
 }
 

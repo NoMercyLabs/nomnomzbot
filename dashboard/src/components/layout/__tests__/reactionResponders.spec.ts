@@ -29,7 +29,8 @@ import TimerEditor from '@/views/dashboard/timers/components/TimerEditor.vue';
 import TimersEn from '@/views/dashboard/timers/i18n/en.json';
 import ShoutoutsEn from '@/views/dashboard/settings/shoutouts/i18n/en.json';
 import ShoutoutsView from '@/views/dashboard/settings/shoutouts/ShoutoutsView.vue';
-import RewardEditDialog from '@/views/dashboard/channel-points/components/RewardEditDialog.vue';
+import RewardCreateDialog from '@/views/dashboard/channel-points/components/RewardCreateDialog.vue';
+import RewardEditor from '@/views/dashboard/channel-points/components/RewardEditor.vue';
 import EventResponseEditor from '@/views/dashboard/event-responses/components/EventResponseEditor.vue';
 
 type Write = {
@@ -350,11 +351,11 @@ const responders: Responder[] = [
     sent: () => lastWrite('PUT').body.target as Record<string, unknown>,
   },
   {
-    name: 'RewardEditDialog',
+    name: 'RewardEditor',
     saved: true,
     open: async (target) => {
-      mountWith(RewardEditDialog, {
-        open: true,
+      mountWith(RewardEditor, {
+        switchable: true,
         reward: {
           id: 'r1',
           title: 'Hydrate',
@@ -375,14 +376,14 @@ const responders: Responder[] = [
 
       await settle();
     },
-    save: () => clickSave(dialogSubmit),
+    save: () => clickSave('[data-editor-save]'),
     sent: () => lastWrite('PATCH').body.target as Record<string, unknown>,
   },
   {
-    name: 'RewardEditDialog (new reward)',
+    name: 'RewardCreateDialog',
     saved: false,
     open: async () => {
-      mountWith(RewardEditDialog, { open: true, reward: null });
+      mountWith(RewardCreateDialog, { open: true });
       await settle();
       await type(document.body.querySelector<HTMLInputElement>('#reward-title')!, 'Hydrate');
     },

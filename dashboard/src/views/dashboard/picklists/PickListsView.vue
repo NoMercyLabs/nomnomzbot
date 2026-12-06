@@ -10,38 +10,36 @@
 -->
 
 <script setup lang="ts">
-// The channel's named pick lists, the lists behind {list.pick.<name>} in a reply: search, add, edit (rename
-// included) and delete. A delete first counts the pipeline steps that use the list and shows the count.
+// The channel's named pick lists, the lists behind {list.pick.<name>} in a reply. Like every list: search on the
+// left, the picked list open beside it to edit (rename included) or delete.
 import { refDebounced } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import {
-  fetchPickListBlastRadius,
-  useDeletePickList,
-  usePickLists,
-  type PickList,
-} from '@/api/pickLists';
-import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import { useDeletePickList, usePickLists, type PickList, type PickListSort } from '@/api/pickLists';
+import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
-import PageBody from '@/components/layout/PageBody.vue';
-import PageHeader from '@/components/layout/PageHeader.vue';
+import ListDetail from '@/components/layout/ListDetail.vue';
 import ListPanel from '@/components/layout/ListPanel.vue';
-import { Button } from '@/components/ui/button';
+import ListSort from '@/components/layout/ListSort.vue';
+import PageCreateButton from '@/components/layout/PageCreateButton.vue';
+import PageHeader from '@/components/layout/PageHeader.vue';
+import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useScreenFrom } from '@/composables/useLayout';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
+import { useQueryPane } from '@/composables/useQueryPane';
 import { errorText } from '@/lib/errors';
-import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
-
-import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 
 import PickListDialog from './PickListDialog.vue';
+import PickListEditor from './PickListEditor.vue';
 import PickListRow from './PickListRow.vue';
 
 const pageSize = 50;
 
-const { t, te } = useI18n();
+const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 
@@ -49,51 +47,46 @@ const search = ref('');
 const typed = refDebounced(search, 300);
 const limit = ref(pageSize);
 
-const lists = usePickLists(channelId, typed, limit);
+const tablet = useScreenFrom('tablet');
+// The list comes in pages, so the server sorts it.
+const sort = useListSortControl<PickListSort>('picklists', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'updated',
+    label: t('listSort.keys.updated'),
+    newestFirst: true,
+  },
+  {
+    value: 'created',
+    label: t('listSort.keys.created'),
+    newestFirst: true,
+  },
+]);
+
+const lists = usePickLists(channelId, typed, limit, () => ({
+  key: sort.key.value,
+  direction: sort.direction.value,
+}));
 const remove = useDeletePickList(channelId);
 
 const rows = computed(() => lists.data.value?.lists ?? []);
+const total = computed<number>(() => lists.data.value?.total ?? 0);
 const hasMore = computed(() => lists.data.value?.hasMore === true);
 const listState = usePanelState(lists, (page) =>
   page.lists.length === 0);
 
-const dialogOpen = ref(false);
-const editing = ref<PickList | null>(null);
-
-function openDialog(item: PickList | null): void {
-  editing.value = item;
-  dialogOpen.value = true;
-}
-
-const confirmOpen = ref(false);
-const deleting = ref<PickList | null>(null);
-const consequences = ref<string[]>([]);
+const creating = ref(false);
 const actionError = ref<string | undefined>(undefined);
 
-async function askDelete(item: PickList): Promise<void> {
+const pane = useQueryPane('list');
+const open = computed<PickList | undefined>(() =>
+  rows.value.find((item) => item.id === pane.id.value));
+
+function removeList(item: PickList): void {
   actionError.value = undefined;
 
-  try {
-    const lines = blastLines(await fetchPickListBlastRadius(item.id), t, te);
-
-    consequences.value = lines.length > 0
-      ? lines
-      : [t('dashboard.picklists.delete.nothing')];
-
-    deleting.value = item;
-    confirmOpen.value = true;
-  } catch (failure) {
-    actionError.value = errorText(failure, t);
-  }
-}
-
-function confirmDelete(): void {
-  if (!deleting.value) return;
-
-  remove.mutate(deleting.value.id, {
-    onSettled: (): void => {
-      confirmOpen.value = false;
-    },
+  remove.mutate(item.id, {
+    onSuccess: (): void => pane.close(),
     onError: (failure: Error): void => {
       actionError.value = errorText(failure, t);
     },
@@ -112,51 +105,57 @@ function loadMore(): void {
         v-if="can('picklists:write')"
         data-picklist-new
         :label="t('dashboard.picklists.new')"
-        @create="openDialog(null)"
+        @create="creating = true"
       />
     </template>
+    <template v-if="tablet" #bar>
+      <ListSort v-bind="sort.control.value" />
+    </template>
   </PageHeader>
-  <PageBody>
-    <InlineNotice v-if="actionError" tone="error" compact>{{ actionError }}</InlineNotice>
-    <ListPanel
-      v-model="search"
-      tier="lead"
-      data-picklist-search
-      :title="t('dashboard.picklists.listTitle')"
-      :placeholder="t('dashboard.picklists.search')"
-      :state="listState"
-      :empty-text="typed === '' ? t('dashboard.picklists.empty') : t('dashboard.picklists.noMatch')"
-      :error-text="t('dashboard.picklists.error')"
-      @retry="lists.refetch()"
-    >
-      <PickListRow
-        v-for="item in rows"
-        :key="item.id"
-        :list="item"
-        data-picklist-row
-        @edit="openDialog(item)"
-        @remove="askDelete(item)"
-      />
-      <div v-if="hasMore" class="pt-3">
-        <Button type="button"
-                variant="outline"
-                size="sm"
-                data-picklist-more
-                @click="loadMore"
-        >
-          {{ t("dashboard.picklists.more") }}
-        </Button>
-      </div>
-    </ListPanel>
-  </PageBody>
-  <PickListDialog v-model:open="dialogOpen" :list="editing" />
-  <ConfirmDialog
-    v-model:open="confirmOpen"
-    :title="t('dashboard.picklists.delete.title', { name: deleting?.name ?? '' })"
-    :description="t('dashboard.picklists.delete.description')"
-    :consequences="consequences"
-    :action="t('dashboard.picklists.delete.action')"
-    :pending="remove.isPending.value"
-    @confirm="confirmDelete"
-  />
+  <ListDetail :show-detail="open !== undefined">
+    <template #list>
+      <InlineNotice v-if="actionError" class="mb-3" tone="error" compact>{{ actionError }}</InlineNotice>
+      <ListPanel
+        v-model="search"
+        data-picklist-search
+        :title="t('dashboard.picklists.listTitle')"
+        :placeholder="t('dashboard.picklists.search')"
+        :count="t('dashboard.picklists.count', { count: total })"
+        :state="listState"
+        :empty-text="typed === '' ? t('dashboard.picklists.empty') : t('dashboard.picklists.noMatch')"
+        :empty-kind="typed === '' ? 'none' : 'noMatch'"
+        :error-text="t('dashboard.picklists.error')"
+        :can-create="can('picklists:write')"
+        @create="creating = true"
+        @retry="lists.refetch()"
+      >
+        <template v-if="!tablet" #actions>
+          <ListSort v-bind="sort.control.value" />
+        </template>
+        <PickListRow
+          v-for="item in rows"
+          :key="item.id"
+          :list="item"
+          :selected="item.id === pane.id.value"
+          data-picklist-row
+          @click="pane.open(item.id)"
+        />
+        <template v-if="hasMore" #footer>
+          <ShowMoreFooter data-picklist-more :remaining="total - rows.length" @more="loadMore" />
+        </template>
+      </ListPanel>
+    </template>
+    <template #detail>
+      <DetailEditorPane
+        :open="open !== undefined"
+        :idle-title="t('dashboard.picklists.pickTitle')"
+        :idle-text="t('dashboard.picklists.pick')"
+        :back-label="t('common.back')"
+        @back="pane.close()"
+      >
+        <PickListEditor v-if="open" :key="open.id" :list="open" @remove="removeList" />
+      </DetailEditorPane>
+    </template>
+  </ListDetail>
+  <PickListDialog v-model:open="creating" />
 </template>

@@ -10,9 +10,12 @@
 // -----------------------------------------------------------------------------
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { effectScope, nextTick, type EffectScope } from 'vue';
+import { mount } from '@vue/test-utils';
+import { defineComponent, effectScope, nextTick, type EffectScope } from 'vue';
 
-import { useListSort } from '../useListSort';
+import { i18n } from '@/i18n';
+
+import { useListSort, useListSortControl } from '../useListSort';
 
 type Row = { name: string; uses: number };
 
@@ -147,5 +150,54 @@ describe('useListSort', () => {
 
     expect(names(sort.sorted(mixed, read))).toEqual(['adam', 'Émile', 'zed']);
     expect(names(mixed)).toEqual(['zed', 'Émile', 'adam']);
+  });
+});
+
+// Stoney 2026-12-06: "i asked for 1 uniform ui". The same keys sat in a different order on each page ("Most used,
+// A to Z" on Commands, "A to Z, Most used, Last run" on Voice triggers). The default leads; the rest follow one order.
+describe('useListSortControl', () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('puts the default key first and the other keys in the one shared order', () => {
+    let order: string[] = [];
+    let chosen = '';
+
+    mount(defineComponent({
+      setup() {
+        const sort = useListSortControl('order-demo', () => [
+          {
+            value: 'uses',
+            label: 'Most used',
+            newestFirst: true,
+          },
+          {
+            value: 'lastRun',
+            label: 'Last run',
+            newestFirst: true,
+          },
+          {
+            value: 'created',
+            label: 'Newest',
+            newestFirst: true,
+          },
+          { value: 'name', label: 'A to Z' },
+          {
+            value: 'updated',
+            label: 'Last edited',
+            newestFirst: true,
+          },
+        ]);
+
+        order = sort.control.value.options.map((option) => option.value);
+        chosen = sort.control.value.modelValue;
+
+        return () => null;
+      },
+    }), { global: { plugins: [i18n] } });
+
+    expect(order).toEqual(['uses', 'name', 'updated', 'lastRun', 'created']);
+    expect(chosen).toBe('uses');
   });
 });

@@ -2,11 +2,10 @@
   "dashboard": {
     "scripts": {
       "title": "Scripts",
-      "crumb": "Build",
       "backToPipeline": "Back to the pipeline",
       "planNotice": "Code scripts need the Base plan.",
       "search": "Search scripts",
-      "count": "{count} scripts",
+      "count": "{count} script | {count} scripts",
       "noMatch": "No script matches \"{query}\".",
       "tabs": {
         "all": "All",
@@ -33,11 +32,9 @@
       },
       "detail": {
         "title": "Script",
+        "idleTitle": "No script open",
         "pick": "Pick a script to see it here.",
         "notFound": "This script does not exist (any more).",
-        "on": "On",
-        "off": "Off",
-        "switchLabel": "Switch this script on or off",
         "runFailed": "Last run failed",
         "runWorked": "Last run worked, {when}",
         "noDescription": "This script has no description.",

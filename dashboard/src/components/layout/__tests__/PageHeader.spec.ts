@@ -116,6 +116,47 @@ describe('PageHeader back link', () => {
   });
 });
 
+// Stoney 2026-12-06: "i asked for 1 uniform ui". Each page typed its own crumb: Economy said "Community" while the
+// sidebar puts it under Loyalty, and Quotes and Pick lists said nothing. A sidebar page shows its sidebar group.
+describe('PageHeader crumb', () => {
+  async function openOn(routeName: string, crumb?: string) {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{
+        path: '/page',
+        name: routeName,
+        component: { template: '<div />' },
+      }],
+    });
+
+    await router.push('/page');
+
+    return mount(PageHeader, {
+      props: { title: 'Page', crumb },
+      global: { plugins: [router], mocks: { $t: (key: string): string => key } },
+    });
+  }
+
+  const crumbOf = (header: Awaited<ReturnType<typeof openOn>>): string | undefined =>
+    header.find('[data-slot="page-crumb"]').exists()
+      ? header.get('[data-slot="page-crumb"]').text()
+      : undefined;
+
+  it('names the sidebar group of a sidebar page, even over a crumb the page passes', async () => {
+    expect(crumbOf(await openOn('dashboard-quotes'))).toBe('Loyalty');
+    expect(crumbOf(await openOn('dashboard-economy', 'Community'))).toBe('Loyalty');
+    expect(crumbOf(await openOn('dashboard-pick-lists'))).toBe('Build');
+  });
+
+  it('names nothing for a page that is a sidebar group of its own', async () => {
+    expect(crumbOf(await openOn('dashboard-people', 'Community'))).toBeUndefined();
+  });
+
+  it('keeps the crumb a page off the sidebar names', async () => {
+    expect(crumbOf(await openOn('dashboard-pipeline-workbench', 'Pipelines'))).toBe('Pipelines');
+  });
+});
+
 describe('PageHeader control bar', () => {
   const wrapper = mount(PageHeader, {
     props: { title: 'Commands' },

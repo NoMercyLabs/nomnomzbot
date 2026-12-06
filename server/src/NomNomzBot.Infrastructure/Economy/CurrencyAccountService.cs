@@ -82,15 +82,48 @@ public sealed class CurrencyAccountService(
     public async Task<Result<PagedList<CurrencyAccountDto>>> ListAccountsAsync(
         Guid broadcasterId,
         PaginationParams pagination,
+        string? search = null,
         CancellationToken ct = default
     )
     {
         IQueryable<CurrencyAccount> query = db.CurrencyAccounts.Where(a =>
             a.BroadcasterId == broadcasterId
         );
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            // Contains, not LIKE: a "_" in a Twitch name must match itself.
+            string needle = search.Trim().ToLowerInvariant();
+            query = query.Where(a =>
+                db.Users.Any(u =>
+                    u.Id == a.ViewerUserId && u.DisplayName.ToLower().Contains(needle)
+                )
+            );
+        }
+        IOrderedQueryable<CurrencyAccount>? ordered = pagination.SortBy?.ToLowerInvariant() switch
+        {
+            null or "" or "balance" => query.OrderBy(
+                a => a.Balance,
+                pagination.IsDescending(natural: true)
+            ),
+            "name" => query.OrderBy(
+                a =>
+                    db.Users.Where(u => u.Id == a.ViewerUserId)
+                        .Select(u => u.DisplayName.ToLower())
+                        .FirstOrDefault(),
+                pagination.IsDescending(natural: false)
+            ),
+            _ => null,
+        };
+        if (ordered is null)
+            return Errors.UnknownSort<PagedList<CurrencyAccountDto>>(
+                pagination.SortBy,
+                "balance",
+                "name"
+            );
+
         int total = await query.CountAsync(ct);
-        List<CurrencyAccount> rows = await query
-            .OrderByDescending(a => a.Balance)
+        List<CurrencyAccount> rows = await ordered
+            .ThenBy(a => a.Id)
             .Skip((pagination.Page - 1) * pagination.PageSize)
             .Take(pagination.PageSize)
             .ToListAsync(ct);

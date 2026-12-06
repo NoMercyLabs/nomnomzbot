@@ -356,13 +356,29 @@ async function writeCodePool(pool: NewCodePool): Promise<void> {
 
   if (pool.codes.length === 0) return;
 
+  await writePoolCodes({ poolId, codes: pool.codes });
+}
+
+export type PoolCodes = { poolId: string; codes: string[] };
+
+async function writePoolCodes({ poolId, codes }: PoolCodes): Promise<void> {
   const added = await client.POST('/api/v{version}/giveaways/code-pools/{poolId}/codes', {
     params: { path: { version, poolId } },
-    body: { codes: pool.codes.map((code) => ({ code })) },
+    body: { codes: codes.map((code) => ({ code })) },
   });
 
   if (added.error !== undefined)
     throw failed('add codes to code pool', added.response.status, added.error);
+}
+
+// Adds codes to a pool that exists; its counts are read again after.
+export function useAddPoolCodes(channelId: MaybeRefOrGetter<string | null>) {
+  const queries = useQueryClient();
+
+  return useMutation<void, Error, PoolCodes>({
+    mutationFn: writePoolCodes,
+    onSuccess: () => queries.invalidateQueries({ queryKey: giveawaysKey(toValue(channelId)) }),
+  });
 }
 
 // Makes a code pool with its codes; the pools are read again after, even when only the codes failed.

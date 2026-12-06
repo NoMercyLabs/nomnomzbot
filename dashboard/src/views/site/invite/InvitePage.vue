@@ -62,9 +62,7 @@ const gift = computed<string>(() => {
   if (found.forever)
     return t('site.invite.gift.forever', { tier });
 
-  const months = Number(found.months);
-
-  return t('site.invite.gift.months', { tier, count: months }, months);
+  return t('site.invite.gift.months', { tier, count: Number(found.months) });
 });
 
 const title = computed<string>(() => {

@@ -297,10 +297,39 @@ async function pressMode(label: string): Promise<void> {
 }
 
 describe('Event responses page', () => {
+  // A to Z by the event's name in words: "Incoming raid" before "New follower".
   it('lists every event type of the channel', async () => {
     await open();
 
+    expect(rowTypes()).toEqual(['channel.raid', 'channel.follow']);
+  });
+
+  // Owner 2026-12-06: every list page sorts the same way ("dude.... CONSISTENCY!!!!!!").
+  it('sorts by name or by last edit, and flips the order', async () => {
+    rows = [
+      response('channel.follow', { updatedAt: '2026-10-03T10:00:00Z' }),
+      response('channel.raid'),
+    ];
+
+    await open();
+
+    const sort = document.body.querySelector<HTMLElement>('[data-list-sort]')!;
+
+    const choose = async (label: string): Promise<void> => {
+      [...sort.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent?.trim() === label)!.click();
+      await flushPromises();
+    };
+
+    sort.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
+    await flushPromises();
     expect(rowTypes()).toEqual(['channel.follow', 'channel.raid']);
+
+    await choose('Last edited');
+    expect(rowTypes()).toEqual(['channel.follow', 'channel.raid']);
+
+    sort.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
+    await flushPromises();
+    expect(rowTypes()).toEqual(['channel.raid', 'channel.follow']);
   });
 
   it('opens an event in the editor with its saved message', async () => {
@@ -321,6 +350,27 @@ describe('Event responses page', () => {
     ]);
 
     expect(rowOf('channel.follow').textContent).toContain('Off');
+  });
+
+  it('turns an event off from its row, without opening it', async () => {
+    await open();
+    await click(document.body.querySelector<HTMLElement>('[role="switch"][aria-label="New follower"]')!);
+
+    expect(writes('PUT').map((call) => [call.eventType, call.body])).toEqual([
+      ['channel.follow', { isEnabled: false }],
+    ]);
+
+    expect(rowOf('channel.follow').textContent).toContain('Off');
+    expect(editor()).toBeNull();
+  });
+
+  it('says why when the bot refuses the switch of a row', async () => {
+    refusePut = 'The event is locked.';
+    await open();
+    await click(document.body.querySelector<HTMLElement>('[role="switch"][aria-label="New follower"]')!);
+
+    expect(document.body.querySelector('[data-action-error]')?.textContent).toContain('The event is locked.');
+    expect(rowOf('channel.follow').textContent).not.toContain('Off');
   });
 
   it('saves only the changed message', async () => {

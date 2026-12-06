@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { activeGameKey, gameConfigsKey } from '@/api/games';
 import { i18n } from '@/i18n';
@@ -136,12 +137,20 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-async function open(): Promise<void> {
+const miniGames = '/?view=configs';
+
+async function open(address = '/'): Promise<void> {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/', component: GamesView }],
+  });
+
+  await router.push(address);
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
   mounted = mount(GamesView, {
     attachTo: document.body,
-    global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient }]] },
   });
 
   await flushPromises();
@@ -172,37 +181,52 @@ describe('GamesView gating', () => {
     expect(document.body.textContent).not.toContain(en.dashboard.games.history.title);
     expect(document.querySelector('[data-start-game]')).toBeNull();
     expect(document.querySelector('[data-cancel-game]')).toBeNull();
-    expect(document.querySelector('[data-edit-game]')).toBeNull();
+    expect(document.querySelector('[data-game-row]')).toBeNull();
   });
 
-  it('shows the read-only panels without start, cancel or edit when only the read keys are held', async () => {
+  it('opens on the mini-games for a person who may read only those', async () => {
+    access.held = ['economy:games:read'];
+
+    await open();
+
+    expect(document.querySelector('[data-game-row]')).not.toBeNull();
+    expect(document.querySelector('[role="tab"]')).toBeNull();
+  });
+
+  it('shows the chat games without start or cancel when only the read keys are held', async () => {
     access.held = ['games:session:read', 'economy:games:read'];
     state.active = runningSession;
 
     await open();
 
     expect(document.body.textContent).toContain(en.dashboard.games.catalog.title);
-    expect(document.body.textContent).toContain(en.dashboard.games.configs.title);
+    expect(document.querySelectorAll('[role="tab"]')).toHaveLength(2);
     expect(document.querySelector('[data-start-game]')).toBeNull();
     expect(document.querySelector('[data-cancel-game]')).toBeNull();
-    expect(document.querySelector('[data-edit-game]')).toBeNull();
+  });
 
-    const row = button('[data-game-config="coinflip"]');
+  it('shows a mini-game as on or off, with its fields locked, when only the read keys are held', async () => {
+    access.held = ['games:session:read', 'economy:games:read'];
+
+    await open(`${miniGames}&game=g1`);
+
+    const row = button('[data-game-name="coinflip"]').parentElement!;
     const shown = row.querySelector('[data-slot="enabled-state"]');
 
     expect(row.querySelector('[role="switch"]')).toBeNull();
     expect(shown?.getAttribute('data-state')).toBe('off');
     expect(shown?.textContent?.trim()).toBe('Off');
+    expect(button('[data-game-field="minBet"]').matches(':disabled')).toBe(true);
+    expect(document.querySelector('[data-editor-save]')).toBeNull();
   });
 
-  it('shows start, cancel and edit when their keys are held', async () => {
+  it('shows start and cancel when their keys are held', async () => {
     state.active = runningSession;
 
     await open();
 
     expect(document.querySelector('[data-start-game="trivia"]')).not.toBeNull();
     expect(document.querySelector('[data-cancel-game]')).not.toBeNull();
-    expect(document.querySelector('[data-edit-game="coinflip"]')).not.toBeNull();
   });
 });
 
@@ -253,9 +277,12 @@ describe('GamesView', () => {
   });
 
   it('turns a mini-game on by sending the whole setup with the new flag', async () => {
-    await open();
+    await open(miniGames);
 
-    button('[data-game-config="coinflip"] [role="switch"]').click();
+    button('[data-game-name="coinflip"]').parentElement!
+      .querySelector<HTMLElement>('[role="switch"]')!
+      .click();
+
     await flushPromises();
 
     const call = state.calls[0];
@@ -273,9 +300,9 @@ describe('GamesView', () => {
   });
 
   it('saves the edited limits as numbers and sends null for an emptied field', async () => {
-    await open();
+    await open(miniGames);
 
-    button('[data-edit-game="coinflip"]').click();
+    button('[data-game-name="coinflip"]').click();
     await flushPromises();
 
     const field = (name: string): HTMLInputElement =>
@@ -294,7 +321,7 @@ describe('GamesView', () => {
     field('winChancePercent').dispatchEvent(new Event('input'));
     await flushPromises();
 
-    button('[data-save-game-config]').click();
+    button('[data-editor-save]').click();
     await flushPromises();
 
     const call = state.calls[0];
@@ -318,9 +345,9 @@ describe('GamesView', () => {
   });
 
   it('edits the cooldown and the permission, and shows the floor the server enforces', async () => {
-    await open();
+    await open(miniGames);
 
-    button('[data-edit-game="coinflip"]').click();
+    button('[data-game-name="coinflip"]').click();
     await flushPromises();
 
     const cooldown = document.querySelector(
@@ -363,7 +390,7 @@ describe('GamesView', () => {
 
     await flushPromises();
 
-    button('[data-save-game-config]').click();
+    button('[data-editor-save]').click();
     await flushPromises();
 
     expect(state.calls[0]?.body).toMatchObject({

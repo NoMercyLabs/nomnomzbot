@@ -2,11 +2,13 @@
   "dashboard": {
     "voiceTriggers": {
       "title": "Spraaktriggers",
-      "crumb": "Bouwen",
       "new": "Nieuwe spraaktrigger",
       "back": "Terug naar de lijst",
       "list": {
         "title": "Spraaktriggers",
+        "search": "Zoek spraaktriggers",
+        "count": "{count} spraaktrigger | {count} spraaktriggers",
+        "noMatch": "Geen spraaktrigger past bij je zoekopdracht.",
         "error": "De spraaktriggers konden niet laden.",
         "empty": "Nog geen spraaktriggers.",
         "makeFirst": "Maak de eerste spraaktrigger",
@@ -14,9 +16,7 @@
         "pickTitle": "Geen spraaktrigger open",
         "heard": "{count} keer gehoord | {count} keer gehoord",
         "copyListener": "Kopieer luisterlink",
-        "off": "Uit",
-        "edit": "Bewerk {name}",
-        "delete": "Verwijder {name}"
+        "toggle": "Zet {word} aan of uit"
       },
       "editor": {
         "enabled": "Aan",

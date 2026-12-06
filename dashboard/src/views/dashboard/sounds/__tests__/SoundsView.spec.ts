@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
 import common from '@/i18n/locales/en.json';
@@ -179,9 +180,22 @@ async function settle(): Promise<void> {
 async function open(): Promise<void> {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      {
+        path: '/app/sounds',
+        name: 'dashboard-sounds',
+        component: { template: '<div />' },
+      },
+    ],
+  });
+
+  await router.push('/app/sounds');
+
   mounted = mount(SoundsView, {
     attachTo: document.body,
-    global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient }]] },
   });
 
   await settle();
@@ -210,6 +224,15 @@ function submitDialog(): void {
   document
     .querySelector('form')
     ?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+}
+
+async function openClip(): Promise<void> {
+  document.querySelector<HTMLElement>('[data-sound-row]')?.click();
+  await settle();
+}
+
+function saveClip(): void {
+  document.querySelector<HTMLElement>('[data-editor-save]')?.click();
 }
 
 const rows = (): string[] =>
@@ -266,12 +289,11 @@ describe('SoundsView', () => {
     clips = [clip('boom', 'Boom')];
     await open();
 
-    document.querySelector<HTMLElement>('[data-row-edit]')?.click();
-    await settle();
+    await openClip();
     await fill('[data-sound-display-name]', 'Big boom');
     await fill('[data-sound-cooldown]', '0:30');
     await fill('[data-sound-trigger]', ' boom ');
-    submitDialog();
+    saveClip();
     await settle();
 
     expect(calls).toContain('PUT /api/v{version}/sound-clips/{id} boom');
@@ -311,10 +333,9 @@ describe('SoundsView', () => {
     clips = [clip('boom', 'Boom')];
     await open();
 
-    document.querySelector<HTMLElement>('[data-row-edit]')?.click();
-    await settle();
+    await openClip();
     await fill('[data-sound-trigger]', 'two words');
-    submitDialog();
+    saveClip();
     await settle();
 
     expect(calls.filter((call) => call.startsWith('PUT'))).toEqual([]);
@@ -329,7 +350,8 @@ describe('SoundsView', () => {
     blastCount = 2;
     await open();
 
-    document.querySelector<HTMLElement>('[data-row-delete]')?.click();
+    await openClip();
+    document.querySelector<HTMLElement>('[data-editor-delete]')?.click();
     await settle();
 
     expect(calls).toContain('GET /api/v{version}/sound-clips/{id}/blast-radius');
@@ -352,16 +374,21 @@ describe('SoundsView', () => {
     expect(add?.getAttribute('data-variant')).toBe('default');
   });
 
-  it('orders a row Edit, Delete, then the switch last', async () => {
-    clips = [clip('boom', 'Boom')];
+  it('has a sort, a search and rows with only a switch, like Commands', async () => {
+    clips = [clip('boom', 'Boom'), clip('airhorn', 'Airhorn')];
     await open();
 
-    // The row's data hook sits on the body; the switch and the buttons are in its trailing sibling.
     const row = document.querySelector('[data-sound-row]')!.parentElement!;
-    const toggle = row.querySelector('[data-sound-enabled]')!;
-    const remove = row.querySelector('[data-row-delete]')!;
+    const roles = [...row.querySelectorAll('button')].map((button) => button.getAttribute('role'));
 
-    expect(remove.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector('[data-list-sort]')).not.toBeNull();
+    expect(roles).toEqual([null, 'switch']);
+    expect(rows()[0]).toContain('Airhorn');
+
+    await fill('[data-slot="panel-card"] header input', 'boo');
+
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain('Boom');
   });
 
   it('hides add, edit and delete from a person who may only read', async () => {
@@ -371,7 +398,10 @@ describe('SoundsView', () => {
 
     expect(rows()).toHaveLength(1);
     expect(document.querySelector('[data-sound-new]')).toBeNull();
-    expect(document.querySelector('[data-row-edit]')).toBeNull();
-    expect(document.querySelector('[data-row-delete]')).toBeNull();
+
+    await openClip();
+
+    expect(document.querySelector('[data-sound-editor]')).not.toBeNull();
+    expect(document.querySelector('[data-editor-save], [data-editor-delete]')).toBeNull();
   });
 });

@@ -13,19 +13,29 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useEventResponses, type EventResponse } from '@/api/eventResponses';
+import { useEventResponses, useUpdateEventResponse, type EventResponse } from '@/api/eventResponses';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import ListPanel from '@/components/layout/ListPanel.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
+import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { recordSortValue, type ListSortWithControl, type RecordSortKey } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
+import { errorText } from '@/lib/errors';
 
 import { iconOf } from './eventResponseDraft';
 import EventResponseTestButton from './EventResponseTestButton.vue';
 import { useEventName } from './useEventName';
 
-defineProps<{ selected: string | null }>();
+const props = defineProps<{
+  selected: string | null;
+  sort: ListSortWithControl<RecordSortKey>;
+  // On a phone the page has no bar, so the sort sits in this list's head.
+  sortInHead: boolean;
+}>();
 const emit = defineEmits<{ pick: [eventType: string] }>();
 
 const { t } = useI18n();
@@ -33,6 +43,7 @@ const { can } = useCan();
 const eventName = useEventName();
 const { channelId } = useCurrentChannel();
 const responses = useEventResponses(channelId);
+const update = useUpdateEventResponse(channelId);
 
 const search = ref('');
 
@@ -42,9 +53,12 @@ const state = usePanelState(responses, (data: EventResponse[]): boolean =>
 const rows = computed<EventResponse[]>(() => {
   const needle = search.value.trim().toLowerCase();
 
-  return (responses.data.value ?? []).filter((row): boolean =>
-    eventName(row.eventType).toLowerCase().includes(needle),
-  );
+  const found = (responses.data.value ?? []).filter((row): boolean =>
+    eventName(row.eventType).toLowerCase().includes(needle));
+
+  // An event is named in words, so A to Z follows the words a person reads, not the key.
+  return props.sort.sorted(found, (row, key) =>
+    recordSortValue({ name: eventName(row.eventType), updatedAt: row.updatedAt }, key));
 });
 
 function detailOf(row: EventResponse): string {
@@ -52,19 +66,30 @@ function detailOf(row: EventResponse): string {
     ? t('dashboard.eventResponses.list.default')
     : t('dashboard.eventResponses.list.own');
 }
+
+function toggle(row: EventResponse): void {
+  update.mutate({ eventType: row.eventType, change: { isEnabled: !row.isEnabled } });
+}
 </script>
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col gap-3">
+    <InlineNotice v-if="update.error.value" tone="error" compact data-action-error>
+      {{ errorText(update.error.value, t) }}
+    </InlineNotice>
     <ListPanel
       v-model="search"
       :title="$t('dashboard.eventResponses.list.title')"
       :placeholder="$t('dashboard.eventResponses.list.search')"
+      :count="$t('dashboard.eventResponses.list.count', { count: rows.length })"
       :state="state"
       :empty-text="$t('dashboard.eventResponses.list.empty')"
       :error-text="$t('dashboard.eventResponses.list.error')"
       @retry="responses.refetch()"
     >
+      <template v-if="sortInHead" #actions>
+        <ListSort v-bind="sort.control.value" />
+      </template>
       <p v-if="rows.length === 0" class="p-4 text-center text-sm text-muted-foreground">
         {{ $t('dashboard.eventResponses.list.noMatch') }}
       </p>
@@ -86,8 +111,13 @@ function detailOf(row: EventResponse): string {
         <template v-if="!row.isEnabled" #end>
           <StatusBadge tone="off" :label="$t('dashboard.eventResponses.list.off')" />
         </template>
-        <template #trailing>
-          <EventResponseTestButton v-if="can('eventresponses:write')" :event-type="row.eventType" />
+        <template v-if="can('eventresponses:write')" #trailing>
+          <EventResponseTestButton compact :event-type="row.eventType" />
+          <Switch
+            :model-value="row.isEnabled"
+            :aria-label="eventName(row.eventType)"
+            @update:model-value="toggle(row)"
+          />
         </template>
       </SummaryRow>
     </ListPanel>

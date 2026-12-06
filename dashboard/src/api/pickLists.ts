@@ -17,6 +17,7 @@ import {
 } from '@tanstack/vue-query';
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
+import type { ListSortState } from '@/composables/useListSort';
 import type { KeyParts } from '@/lib/array';
 
 import { channelQuery, failed } from './channelQuery';
@@ -50,13 +51,22 @@ export const pickListsKey = (channelId: string | null): KeyParts => [
   'picklists',
 ];
 
-async function readPickLists(search: string, limit: number): Promise<PickListPage> {
+// The keys the server orders pick lists by.
+export type PickListSort = 'name' | 'updated' | 'created';
+
+async function readPickLists(
+  search: string,
+  limit: number,
+  sort: ListSortState<PickListSort>,
+): Promise<PickListPage> {
   const { data, error, response } = await client.GET('/api/v{version}/picklists', {
     params: {
       path: { version },
       query: {
         Page: 1,
         PageSize: limit,
+        Sort: sort.key,
+        Order: sort.direction,
         Search: search === ''
           ? undefined
           : search,
@@ -76,16 +86,23 @@ async function readPickLists(search: string, limit: number): Promise<PickListPag
   };
 }
 
-// The channel's pick lists, the first `limit` that match the search text.
+// The channel's pick lists in the given order, the first `limit` that match the search text.
 export function usePickLists(
   channelId: MaybeRefOrGetter<string | null>,
   search: MaybeRefOrGetter<string>,
   limit: MaybeRefOrGetter<number>,
+  sort: MaybeRefOrGetter<ListSortState<PickListSort>>,
 ): UseQueryReturnType<PickListPage, Error> {
   return channelQuery(
     channelId,
-    (id) => [...pickListsKey(id), toValue(search), toValue(limit)],
-    () => readPickLists(toValue(search), toValue(limit)),
+    (id) => [
+      ...pickListsKey(id),
+      toValue(search),
+      toValue(limit),
+      toValue(sort).key,
+      toValue(sort).direction,
+    ],
+    () => readPickLists(toValue(search), toValue(limit), toValue(sort)),
   );
 }
 

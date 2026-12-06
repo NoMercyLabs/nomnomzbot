@@ -5,9 +5,26 @@
       "OVERLAY_NOT_ON_STREAM": "{game} did not start: its OBS source is not on stream. Show its scene, or run the Studio Mode transition."
     }
   },
+  "resourceEditor": {
+    "unsaved": "{count} unsaved change | {count} unsaved changes",
+    "save": "Save changes",
+    "discard": "Discard",
+    "delete": "Delete",
+    "enabled": "Enabled",
+    "enabledHelp": "When this is off, it stays in the list and does nothing."
+  },
   "listSort": {
+    "label": "Sort by",
     "toAscending": "Sort ascending",
-    "toDescending": "Sort descending"
+    "toDescending": "Sort descending",
+    "keys": {
+      "name": "A to Z",
+      "updated": "Last edited",
+      "created": "Newest",
+      "lastRun": "Last run",
+      "lastSeen": "Last seen",
+      "uses": "Most used"
+    }
   },
   "dashboard": {
     "settings": {
@@ -54,6 +71,7 @@
     "resetField": "Reset to default",
     "copied": "Copied",
     "showMore": "Show more ({count} left)",
+    "makeFirst": "Make the first one",
     "fieldInfo": "More about this field",
     "readOnly": "You can view this, but your role cannot change it.",
     "missingSources": {

@@ -13,18 +13,9 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { h } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { fieldErrors, fieldLabels, unlinkedLabels } from '@/__tests__/fieldLinks';
-import {
-  BackHost,
-  expectStepAdded,
-  position,
-  pressBack,
-  settle as settleHistory,
-  startHistory,
-  steps,
-} from '@/__tests__/backHistory';
 import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
 
@@ -157,13 +148,21 @@ const settle = async (): Promise<void> => {
   await flushPromises();
 };
 
-async function open(): Promise<void> {
+async function open(path = '/app/admin/feature-flags'): Promise<void> {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/app/admin/feature-flags', component: { template: '<div />' } }],
+  });
+
+  await router.push(path);
+
   mounted = mount(AdminFeatureFlagsView, {
     attachTo: document.body,
     global: {
       plugins: [
         i18n,
         pinia,
+        router,
         [
           VueQueryPlugin,
           { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
@@ -194,60 +193,49 @@ async function click(selector: string): Promise<void> {
 }
 
 describe('AdminFeatureFlagsView', () => {
-  it('lists every flag with its state and every override with its channel, plus the saas restriction', async () => {
+  it('lists every flag with its state, share and override count, plus the saas restriction', async () => {
     await open();
 
-    expect(document.body.querySelectorAll('[data-flag]')).toHaveLength(2);
-    expect(one('[data-flag="beta-widgets"]').textContent).toContain('25%');
-    expect(one('[data-flag="beta-widgets"]').textContent).toContain('New widget runtime');
-    expect(document.body.querySelectorAll('[data-override]')).toHaveLength(1);
-    expect(one('[data-override]').textContent).toContain('kitte');
-    expect(one('[data-override]').textContent).toContain('beta tester');
+    const beta = one('[data-flag-name="beta-widgets"]').textContent;
+
+    expect(document.body.querySelectorAll('[data-flag-row]')).toHaveLength(2);
+    expect(beta).toContain('25%');
+    expect(beta).toContain('1 override');
+    expect(beta).toContain('New widget runtime');
+    expect(beta).toContain('Off');
+    expect(one('[data-flag-name="dark-launch"]').textContent).not.toContain('override');
     expect(one('[data-restricted]').textContent).toContain('earn money with NomNomzBot');
   });
 
-  it('lists flags and overrides as SummaryRows inside RowGroups, the key as title and the action trailing', async () => {
-    await open();
+  it('opens the flag named in the address, with only the overrides of that flag', async () => {
+    await open('/app/admin/feature-flags?flag=beta-widgets');
 
-    const flag = one('[data-flag="beta-widgets"]');
-    const override = one('[data-override]');
+    expect(field('key').value).toBe('beta-widgets');
+    expect(field('key').disabled).toBe(true);
+    expect(document.body.querySelectorAll('[data-override]')).toHaveLength(1);
+    expect(one('[data-override]').textContent).toContain('kitte');
+    expect(one('[data-override]').textContent).toContain('beta tester');
 
-    for (const body of [flag, override]) {
-      expect(body.dataset.slot).toBe('summary-row-body');
-      expect(body.closest('.rounded-xl')).not.toBeNull();
-    }
+    await click('[data-flag-name="dark-launch"]');
 
-    expect(flag.querySelector('[data-slot="summary-row-title"]')!.textContent).toBe('beta-widgets');
-    expect(flag.parentElement!.querySelector('[data-slot="summary-row-trailing"] [data-edit]')!.getAttribute('aria-label')).toBeTruthy();
-    expect(override.parentElement!.querySelector('[data-slot="summary-row-trailing"] [data-row-delete]')).not.toBeNull();
-    expect(document.body.querySelector('ul.divide-y')).toBeNull();
+    expect(field('key').value).toBe('dark-launch');
+    expect(document.body.querySelectorAll('[data-override]')).toHaveLength(0);
   });
 
-  it('keeps the two intro lines inside the flags panel, not loose in the page body', async () => {
-    await open();
-
-    const body = one('[data-page-body]');
-    const panel = one('[data-slot="panel-card"]');
-
-    expect(Array.from(body.children).some((child) => child.tagName === 'P')).toBe(false);
-    expect(panel.textContent).toContain('earn money with NomNomzBot');
-    expect(panel.contains(one('[data-restricted]'))).toBe(true);
-  });
-
-  it('shows the flags without new, edit or override actions when the admin lacks featureflag:write', async () => {
+  it('shows a flag without new, save or override actions when the admin lacks featureflag:write', async () => {
     keys.held = false;
-    await open();
+    await open('/app/admin/feature-flags?flag=beta-widgets');
 
     expect(document.body.querySelectorAll('[data-override]')).toHaveLength(1);
     expect(document.body.querySelector('[data-new]')).toBeNull();
-    expect(document.body.querySelector('[data-edit]')).toBeNull();
-    expect(document.body.querySelector('[data-override] ~ [data-slot="summary-row-trailing"] [data-row-delete]')).toBeNull();
+    expect(document.body.querySelector('[data-editor-save]')).toBeNull();
+    expect(document.body.querySelector('[data-row-delete]')).toBeNull();
     expect(document.body.querySelector('[data-override-save]')).toBeNull();
   });
 
   it('shows the counted blast radius before it saves, then sends every field of the definition', async () => {
     await open();
-    await click('[data-flag="beta-widgets"] ~ [data-slot="summary-row-trailing"] [data-edit]');
+    await click('[data-flag-name="beta-widgets"]');
 
     expect(field('description').value).toBe('New widget runtime');
     expect(field('rolloutPercentage').value).toBe('25');
@@ -256,17 +244,15 @@ describe('AdminFeatureFlagsView', () => {
 
     await type('[data-field="rolloutPercentage"]', '50');
     await type('[data-field="requiresConsent"]', 'tracking');
-    one('[data-field="isEnabledGlobally"]').click();
-    await settle();
-
-    await click('[data-review]');
+    await click('[data-field="isEnabledGlobally"] [role="switch"]');
+    await click('[data-editor-save]');
 
     expect(puts).toHaveLength(0);
     expect(reads.some((path) => path.endsWith('/{flagKey}/blast-radius'))).toBe(true);
-    expect(one('[data-blast]').textContent).toContain('12');
-    expect(one('[data-blast]').textContent).toContain('geennoob');
+    expect(one('[role="alertdialog"]').textContent).toContain('12 active channels');
+    expect(one('[role="alertdialog"]').textContent).toContain('geennoob');
 
-    await click('[data-confirm]');
+    await click('[data-confirm-action]');
 
     expect(puts).toHaveLength(1);
 
@@ -281,62 +267,37 @@ describe('AdminFeatureFlagsView', () => {
     });
   });
 
-  // Owner 2026-11-19: Save sticks to the bottom of the scroll area and is primary only while a change waits.
-  it('keeps the flag Save in a sticky footer and primary only while the definition changed', async () => {
-    await open();
-    await click('[data-flag="beta-widgets"] ~ [data-slot="summary-row-trailing"] [data-edit]');
+  it('never counts or saves a changed flag whose rollout is out of range', async () => {
+    await open('/app/admin/feature-flags?flag=beta-widgets');
+    await type('[data-field="rolloutPercentage"]', '150');
+    await click('[data-editor-save]');
 
-    const footer = one('[data-review]').closest('footer');
-
-    expect(footer?.classList.contains('sticky')).toBe(true);
-    expect(footer?.classList.contains('bottom-0')).toBe(true);
-    expect(one('[data-review]').dataset.variant).toBe('outline');
-
-    await type('[data-field="rolloutPercentage"]', '50');
-
-    expect(one('[data-review]').dataset.variant).toBe('default');
-
-    await type('[data-field="rolloutPercentage"]', '25');
-
-    expect(one('[data-review]').dataset.variant).toBe('outline');
-  });
-
-  it('keeps the override Save in a sticky footer and primary only once an override is typed', async () => {
-    await open();
-    await click('[data-flag="dark-launch"] ~ [data-slot="summary-row-trailing"] [data-edit]');
-
-    const footer = one('[data-override-save]').closest('footer');
-
-    expect(footer?.classList.contains('sticky')).toBe(true);
-    expect(footer?.classList.contains('bottom-0')).toBe(true);
-    expect(one('[data-override-save]').dataset.variant).toBe('outline');
-
-    await type('[data-field="overrideChannel"]', '01J0000000000000000000000B');
-
-    expect(one('[data-override-save]').dataset.variant).toBe('default');
+    expect(reads.some((path) => path.endsWith('/blast-radius'))).toBe(false);
+    expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(puts).toHaveLength(0);
   });
 
   it('refuses a rollout outside 0 to 100 and a flag with no key', async () => {
     await open();
     await click('[data-new]');
 
-    expect(one<HTMLButtonElement>('[data-review]').disabled).toBe(true);
+    expect(one<HTMLButtonElement>('[data-form-action]').disabled).toBe(true);
 
     await type('[data-field="key"]', 'fresh-flag');
-    expect(one<HTMLButtonElement>('[data-review]').disabled).toBe(false);
+    expect(one<HTMLButtonElement>('[data-form-action]').disabled).toBe(false);
 
     await type('[data-field="rolloutPercentage"]', '150');
-    expect(one<HTMLButtonElement>('[data-review]').disabled).toBe(true);
-    expect(one('[data-editor]').textContent).toContain('0 to 100');
+    expect(one<HTMLButtonElement>('[data-form-action]').disabled).toBe(true);
+    expect(one('[data-dialog="feature-flag"]').textContent).toContain('0 to 100');
   });
 
-  it('links every label of the flag editor to its control and shows a bad rollout in a FieldError', async () => {
+  it('links every label of a new flag to its control and shows a bad rollout in a FieldError', async () => {
     await open();
     await click('[data-new]');
 
-    const editor = one('[data-editor]');
+    const editor = one('[data-dialog="feature-flag"]');
 
-    expect(fieldLabels(editor).length).toBeGreaterThanOrEqual(7);
+    expect(fieldLabels(editor).length).toBeGreaterThanOrEqual(6);
     expect(unlinkedLabels(editor)).toEqual([]);
     expect(fieldErrors(editor)).toEqual([]);
 
@@ -350,7 +311,7 @@ describe('AdminFeatureFlagsView', () => {
     await open();
     await click('[data-new]');
     await type('[data-field="key"]', 'fresh-flag');
-    await click('[data-review]');
+    await click('[data-form-action]');
 
     expect(puts).toHaveLength(1);
 
@@ -360,16 +321,15 @@ describe('AdminFeatureFlagsView', () => {
       rolloutPercentage: 100,
     });
 
-    expect(document.body.querySelector('[data-blast]')).toBeNull();
+    expect(reads.some((path) => path.endsWith('/blast-radius'))).toBe(false);
   });
 
   it('sets a per-channel override for the chosen flag with its reason and expiry', async () => {
     await open();
-    await click('[data-flag="dark-launch"] ~ [data-slot="summary-row-trailing"] [data-edit]');
+    await click('[data-flag-name="dark-launch"]');
     await type('[data-field="overrideChannel"]', '01J0000000000000000000000B');
     await type('[data-field="overrideReason"]', 'kill switch');
-    one('[data-field="overrideEnabled"]').click();
-    await settle();
+    await click('[data-field="overrideEnabled"] [role="switch"]');
     await click('[data-override-save]');
 
     expect(puts).toHaveLength(1);
@@ -382,7 +342,7 @@ describe('AdminFeatureFlagsView', () => {
   });
 
   it('removes an override and reads the list again', async () => {
-    await open();
+    await open('/app/admin/feature-flags?flag=beta-widgets');
 
     const before = reads.filter((path) => path.endsWith('/overrides')).length;
 
@@ -402,80 +362,7 @@ describe('AdminFeatureFlagsView', () => {
     await open();
 
     expect(document.body.textContent).toContain('You may not see the feature flags.');
-    expect(document.body.querySelectorAll('[data-flag]')).toHaveLength(0);
-  });
-
-  // Stoney 2026-11-03: "i want EVERYTHING to have a history state, and a close is a history pop". The editor card
-  // and the review under it open over the list in place, so each takes a step.
-  describe('in the history', () => {
-    async function openInHistory() {
-      const router = await startHistory();
-
-      mounted = mount(BackHost, {
-        attachTo: document.body,
-        global: {
-          plugins: [
-            router,
-            i18n,
-            pinia,
-            [
-              VueQueryPlugin,
-              { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
-            ],
-          ],
-        },
-        slots: {
-          default: () =>
-            h(AdminFeatureFlagsView),
-        },
-      });
-
-      await router.isReady();
-      await settle();
-
-      return { router, start: position() };
-    }
-
-    it('takes a step for the editor and Back closes it on the same route', async () => {
-      const { router, start } = await openInHistory();
-
-      await click('[data-flag="beta-widgets"] ~ [data-slot="summary-row-trailing"] [data-edit]');
-      await settleHistory();
-      expect(document.body.querySelector('[data-editor]')).not.toBeNull();
-      expectStepAdded(router, start);
-
-      await pressBack();
-      expect(document.body.querySelector('[data-editor]')).toBeNull();
-      expect(position()).toBe(start);
-      expect(router.currentRoute.value.fullPath).toBe('/chat');
-    });
-
-    it('closes the review first on Back, then the editor, and the review back button pops its step', async () => {
-      const { router, start } = await openInHistory();
-
-      await click('[data-flag="beta-widgets"] ~ [data-slot="summary-row-trailing"] [data-edit]');
-      await click('[data-review]');
-      await settleHistory();
-      expect(document.body.querySelector('[data-confirm-panel]')).not.toBeNull();
-      expect(steps()).toBe(2);
-
-      await pressBack();
-      expect(document.body.querySelector('[data-confirm-panel]')).toBeNull();
-      expect(document.body.querySelector('[data-editor]')).not.toBeNull();
-      expectStepAdded(router, start);
-
-      await click('[data-review]');
-      await settleHistory();
-      expect(steps()).toBe(2);
-
-      const back = [...document.body.querySelectorAll<HTMLElement>('[data-editor] button')]
-        .find((button) => button.textContent?.trim() === en.dashboard.admin.featureFlags.back);
-
-      back?.click();
-      await settleHistory();
-      expect(document.body.querySelector('[data-confirm-panel]')).toBeNull();
-      expectStepAdded(router, start);
-    });
+    expect(document.body.querySelectorAll('[data-flag-row]')).toHaveLength(0);
   });
 
   it('is a registered admin route with copy in both locales', () => {

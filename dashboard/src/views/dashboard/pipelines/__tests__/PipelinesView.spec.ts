@@ -29,6 +29,7 @@ const rows = [
     hasPlatformDefault: true,
     triggerCount: 0,
     lastTriggeredAt: null,
+    updatedAt: '2026-01-02T10:00:00Z',
   },
   {
     id: 'p1',
@@ -37,7 +38,8 @@ const rows = [
     isEnabled: true,
     hasPlatformDefault: false,
     triggerCount: 4,
-    lastTriggeredAt: null,
+    lastTriggeredAt: '2026-10-12T20:00:00Z',
+    updatedAt: '2026-01-01T10:00:00Z',
   },
 ] as unknown as PipelineListItem[];
 
@@ -72,6 +74,8 @@ let mounted: VueWrapper | null = null;
 let router: Router;
 
 beforeEach(() => {
+  // The list sort is kept in localStorage; each test starts with a new visitor's order.
+  localStorage.clear();
   i18n.global.mergeLocaleMessage('en', en);
   held.value = ['pipelines:read', 'pipelines:write'];
   create.mutateAsync.mockReset();
@@ -128,6 +132,38 @@ describe('the pipelines list', () => {
     expect(document.body.querySelector('[data-pipeline-id="p1"]')?.textContent).toContain(
       'Roasts a viewer',
     );
+  });
+
+  // Owner 2026-12-06: every list page sorts the same way ("where is my sorter?").
+  it('sorts A to Z first, then by last edit, last run or most used, and flips the order', async () => {
+    await open();
+
+    const sort = document.body.querySelector<HTMLElement>('[data-list-sort]')!;
+    // Four keys show as segments, like every other list's sort.
+    const segments = [...sort.querySelectorAll<HTMLButtonElement>('[data-segmented] button')];
+    const labels = segments.map((segment) => segment.textContent?.trim());
+    const KEYS = ['name', 'updated', 'lastRun', 'uses'];
+
+    const choose = async (key: string): Promise<void> => {
+      segments[KEYS.indexOf(key)]!.click();
+      await flushPromises();
+    };
+
+    expect(labels).toEqual(['A to Z', 'Last edited', 'Last run', 'Most used']);
+    expect(listed()).toEqual(['p1', 'p2']);
+
+    sort.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
+    await flushPromises();
+    expect(listed()).toEqual(['p2', 'p1']);
+
+    await choose('updated');
+    expect(listed()).toEqual(['p2', 'p1']);
+
+    await choose('lastRun');
+    expect(listed()).toEqual(['p1', 'p2']);
+
+    await choose('uses');
+    expect(listed()).toEqual(['p1', 'p2']);
   });
 
   // Mobile ledger Z-01: rows were plain text; the page scrolled inside the panel.

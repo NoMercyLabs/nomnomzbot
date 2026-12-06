@@ -42,6 +42,9 @@ const person = {
   tenantCount: 2,
 };
 
+// The people one search answers; a test may set a longer list.
+let found: (typeof person)[] = [person];
+
 const view = {
   ...person,
   identities: [],
@@ -86,7 +89,7 @@ vi.mock('@/api/client', () => ({
       let data: unknown = { data: [], total: 0 };
 
       if (path.endsWith('/support/people')) {
-        data = { data: [person], total: 1 };
+        data = { data: found, total: found.length };
       }
 
       if (path.endsWith('/support/people/{subjectUserId}')) {
@@ -149,6 +152,8 @@ let pinia: Pinia;
 beforeEach(() => {
   calls.length = 0;
   refused = false;
+  found = [person];
+  localStorage.clear();
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
@@ -240,7 +245,61 @@ describe('AdminSupportView', () => {
     expect(text()).toContain('Stoney_Eagle');
   });
 
-  it('lists each person as a pickable SummaryRow inside a RowGroup, the name as its title', async () => {
+  // Stoney 2026-12-06: "i asked for 1 uniform ui". The desk sorts like every other list.
+  it('sorts the found people A to Z, by last seen or by most channels, and flips the order', async () => {
+    found = [
+      {
+        ...person,
+        userId: 'u1',
+        displayName: 'Bravo',
+        lastSeenAt: '2026-10-03T10:00:00Z',
+        tenantCount: 1,
+      },
+      {
+        ...person,
+        userId: 'u2',
+        displayName: 'Alpha',
+        lastSeenAt: '2026-10-01T10:00:00Z',
+        tenantCount: 3,
+      },
+      {
+        ...person,
+        userId: 'u3',
+        displayName: 'Charlie',
+        lastSeenAt: '2026-10-02T10:00:00Z',
+        tenantCount: 2,
+      },
+    ];
+
+    await open();
+    await type('[data-justification]', 'Ticket 41');
+    await type('input[type="search"]', 'a');
+
+    const names = (): string[] =>
+      [...document.body.querySelectorAll<HTMLElement>('[data-person-row]')]
+        .map((row) => ['Alpha', 'Bravo', 'Charlie'].find((name) => row.textContent?.includes(name)) ?? '');
+    const segments = [...document.body.querySelectorAll<HTMLButtonElement>('[data-list-sort] [data-segmented] button')];
+
+    const choose = async (label: string): Promise<void> => {
+      segments.find((segment) => segment.textContent?.trim() === label)!.click();
+      await settle();
+    };
+
+    expect(segments.map((segment) => segment.textContent?.trim())).toEqual(['A to Z', 'Last seen', 'Most channels']);
+    expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']);
+
+    await choose('Last seen');
+    expect(names()).toEqual(['Bravo', 'Charlie', 'Alpha']);
+
+    await choose('Most channels');
+    expect(names()).toEqual(['Alpha', 'Charlie', 'Bravo']);
+
+    document.body.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
+    await settle();
+    expect(names()).toEqual(['Bravo', 'Charlie', 'Alpha']);
+  });
+
+  it('lists each person as a pickable SummaryRow straight in the list panel, the name as its title', async () => {
     await open();
     await type('[data-justification]', 'Ticket 41');
     await type('input[type="search"]', 'stoney');
@@ -250,7 +309,7 @@ describe('AdminSupportView', () => {
     expect(row.tagName).toBe('BUTTON');
     expect(row.dataset.slot).toBe('summary-row-body');
     expect(row.querySelector('[data-slot="summary-row-title"]')!.textContent).toContain('Stoney_Eagle');
-    expect(row.closest('.rounded-xl')).not.toBeNull();
+    expect(row.closest('.bg-muted')).toBeNull();
     expect(document.body.querySelector('ul.divide-y')).toBeNull();
   });
 

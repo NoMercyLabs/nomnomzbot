@@ -2,16 +2,20 @@
   "dashboard": {
     "sounds": {
       "title": "Sounds",
-      "listTitle": "Sound clips",
+      "search": "Search sound clips",
+      "count": "{count} sound clip | {count} sound clips",
+      "noMatch": "No sound clip matches your search.",
+      "pickTitle": "No sound clip open",
+      "pick": "Pick a sound clip to edit it.",
+      "sortLength": "Length",
+      "sortVolume": "Volume",
       "empty": "No sound clips yet.",
       "error": "The sound clips could not be loaded.",
       "new": "New sound clip",
-      "more": "Show more sound clips",
       "trigger": "chat word {word}",
       "volume": "volume {volume}",
       "seconds": "{seconds} s",
       "enabled": "Play {name}",
-      "edit": "Edit {name}",
       "delete": {
         "title": "Delete {name}?",
         "description": "This removes the clip and its audio file for good.",
@@ -20,8 +24,7 @@
       },
       "dialog": {
         "newTitle": "New sound clip",
-        "newDescription": "Upload an audio file. Set the chat word, cooldown and who may play it with Edit.",
-        "editTitle": "Edit {name}",
+        "newDescription": "Upload an audio file. Then pick the clip in the list to set the chat word, the cooldown and who may play it.",
         "editDescription": "The audio file and the short name stay as uploaded.",
         "file": "Audio file",
         "fileHelp": "An audio file of at most 10 MB.",

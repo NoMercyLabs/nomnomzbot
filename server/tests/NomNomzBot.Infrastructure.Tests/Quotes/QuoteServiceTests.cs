@@ -383,6 +383,51 @@ public sealed class QuoteServiceTests
         byName.Value.Items.Should().ContainSingle().Which.Number.Should().Be(2);
     }
 
+    [Theory]
+    [InlineData(null, null, new[] { 4, 3, 2, 1 })]
+    [InlineData("created", "asc", new[] { 1, 2, 3, 4 })]
+    [InlineData("created", "desc", new[] { 4, 3, 2, 1 })]
+    [InlineData("name", null, new[] { 2, 1, 4, 3 })]
+    [InlineData("name", "desc", new[] { 4, 1, 2, 3 })]
+    public async Task ListAsync_orders_by_the_requested_key_and_direction(
+        string? sort,
+        string? order,
+        int[] expectedNumbers
+    )
+    {
+        using QuoteSqliteTestDatabase database = QuoteSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        await using QuoteTestDbContext db = database.NewContext();
+        QuoteService service = NewService(db, new RecordingEventBus());
+        await service.AddAsync(channel, new("one", "Bravo", null, null, null));
+        await service.AddAsync(channel, new("two", "alice", null, null, null));
+        await service.AddAsync(channel, new("three", null, null, null, null));
+        await service.AddAsync(channel, new("four", "Charlie", null, null, null));
+
+        Result<PagedList<QuoteDto>> listed = await service.ListAsync(
+            channel,
+            new(null),
+            new(1, 25, sort, order)
+        );
+
+        listed.IsSuccess.Should().BeTrue(listed.ErrorMessage);
+        listed.Value.Items.Select(q => q.Number).Should().Equal(expectedNumbers);
+    }
+
+    [Fact]
+    public async Task ListAsync_rejects_an_unknown_sort_key_and_names_the_allowed_keys()
+    {
+        using QuoteSqliteTestDatabase database = QuoteSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        await using QuoteTestDbContext db = database.NewContext();
+
+        Result<PagedList<QuoteDto>> listed = await NewService(db, new RecordingEventBus())
+            .ListAsync(channel, new(null), new(1, 25, "bogus"));
+
+        listed.ErrorCode.Should().Be("VALIDATION_FAILED");
+        listed.ErrorMessage.Should().Contain("created").And.Contain("name");
+    }
+
     [Fact]
     public async Task Quotes_AreScopedPerChannel()
     {

@@ -2,7 +2,6 @@
   "dashboard": {
     "timers": {
       "title": "Triggers en timers",
-      "crumb": "Bouwen",
       "new": "Nieuwe timer",
       "back": "Terug naar de lijst",
       "tabs": {
@@ -13,6 +12,9 @@
         "new": "Nieuwe trigger",
         "list": {
           "title": "Chattriggers",
+          "search": "Zoek chattriggers",
+          "count": "{count} chattrigger | {count} chattriggers",
+          "noMatch": "Geen trigger past bij je zoekopdracht.",
           "error": "De chattriggers konden niet laden.",
           "empty": "Nog geen chattriggers.",
           "makeFirst": "Maak de eerste trigger",
@@ -61,13 +63,14 @@
       },
       "list": {
         "title": "Timers",
-        "search": "Timers zoeken",
+        "search": "Zoek timers",
+        "count": "{count} timer | {count} timers",
         "empty": "Nog geen timers.",
         "makeFirst": "Maak de eerste timer",
         "error": "De timers konden niet laden.",
         "noMatch": "Geen timer past bij je zoekopdracht.",
         "off": "Uit",
-        "every": "Elke {minutes} minuut | Elke {minutes} minuten",
+        "every": "Elke {count} minuut | Elke {count} minuten",
         "once": "Eenmalig",
         "messages": "{count} bericht | {count} berichten",
         "pick": "Kies een timer om hem te bewerken.",

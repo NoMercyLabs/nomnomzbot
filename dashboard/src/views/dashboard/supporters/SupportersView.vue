@@ -91,11 +91,7 @@ function subscriptionDetail(row: SubscriptionRow): string {
   const tier = row.tier ?? '1';
 
   if (row.kind === 'gift')
-    return t(
-      'dashboard.supporters.subs.gifted',
-      { count: row.giftCount ?? 1, tier },
-      row.giftCount ?? 1,
-    );
+    return t('dashboard.supporters.subs.gifted', { count: row.giftCount ?? 1, tier });
 
   return row.months !== null && row.months > 1
     ? t('dashboard.supporters.subs.subscribedMonths', { tier, months: row.months })
@@ -241,7 +237,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
             v-for="row in shownCheers.visible.value"
             :key="row.id"
             :title="row.person.name ?? ''"
-            :detail="t('dashboard.supporters.cheers.bits', { count: row.bits }, row.bits)"
+            :detail="t('dashboard.supporters.cheers.bits', { count: row.bits })"
             :meta="when(row.timestamp)"
           >
             <template #leading>
@@ -283,7 +279,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
             v-for="entry in cheerers"
             :key="`bits-${entry.key}`"
             :title="entry.person.name ?? ''"
-            :detail="t('dashboard.supporters.cheers.bits', { count: entry.total }, entry.total)"
+            :detail="t('dashboard.supporters.cheers.bits', { count: entry.total })"
           >
             <template #title>
               <UserName
@@ -303,7 +299,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
             v-for="entry in gifters"
             :key="`gift-${entry.key}`"
             :title="entry.person.name ?? ''"
-            :detail="t('dashboard.supporters.top.subs', { count: entry.total }, entry.total)"
+            :detail="t('dashboard.supporters.top.subs', { count: entry.total })"
           >
             <template #title>
               <UserName

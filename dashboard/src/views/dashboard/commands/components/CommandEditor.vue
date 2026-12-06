@@ -30,11 +30,11 @@ import {
 } from '@/api/commands';
 import type { PickedTarget } from '@/lib/bindingTarget';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import DetailClose from '@/components/layout/DetailClose.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
-import DetailClose from './DetailClose.vue';
 import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
 import ReplyModeField from '@/components/layout/ReplyModeField.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
@@ -70,11 +70,7 @@ import { presetChanges } from './presetDiff';
 import TriggerFields from './TriggerFields.vue';
 
 const props = defineProps<{ row: CommandListItem }>();
-const emit = defineEmits<{
-  remove: [name: string];
-  duplicated: [name: string];
-  close: [];
-}>();
+const emit = defineEmits<{ remove: [name: string]; duplicated: [name: string] }>();
 
 const { t, te } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -130,7 +126,7 @@ const limitsSummary = computed<string>(() => {
 const unsaved = computed<string>(() =>
   dirtyCount.value === 0
     ? ''
-    : t('dashboard.commands.editor.unsaved', { count: dirtyCount.value }, dirtyCount.value),
+    : t('dashboard.commands.editor.unsaved', { count: dirtyCount.value }),
 );
 const valid = computed(() => triggerValid(draft.value));
 const random = computed<boolean>(() => draft.value.kind === 'random');
@@ -331,7 +327,7 @@ function remove(): void {
         :model-value="row.isEnabled"
         @update:model-value="toggle.mutate({ commandName: row.name, isEnabled: $event })"
       />
-      <DetailClose @click="emit('close')" />
+      <DetailClose />
     </template>
     <!-- One column that may shrink to 0: a plain grid column grows to its widest child, which pushed the role
          select and the pipeline button past the right edge of a phone. -->
@@ -375,7 +371,7 @@ function remove(): void {
             <FieldLabel>{{ $t("dashboard.commands.editor.randomPanel") }}</FieldLabel>
             <div class="flex items-center gap-3">
               <span class="text-sm text-muted-foreground">{{
-                $t("dashboard.commands.editor.replyCount", replyCount)
+                $t("dashboard.commands.editor.replyCount", { count: replyCount })
               }}</span>
               <Button type="button" variant="outline" size="sm" @click="repliesOpen = true">
                 {{ $t("dashboard.commands.editor.editReplies") }}

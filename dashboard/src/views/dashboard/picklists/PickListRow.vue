@@ -10,46 +10,36 @@
 -->
 
 <script setup lang="ts">
-// One pick list as a row: its name, how many entries it holds and the helper that draws from it, then Edit and
-// Delete, each behind its own permission.
+// One pick list as a pickable row: its name, how many entries it holds and the helper that draws from it. Like
+// every list, the row opens its list beside the list; edit and delete live in that editor.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { PickList } from '@/api/pickLists';
-import RowEditDelete from '@/components/layout/RowEditDelete.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
-import { useCan } from '@/composables/useCan';
 
-const props = defineProps<{ list: PickList }>();
+const props = defineProps<{ list: PickList; selected?: boolean }>();
 
-defineEmits<{ edit: []; remove: [] }>();
+defineEmits<{ click: [] }>();
 
 const { t } = useI18n();
-const { can } = useCan();
 
 const detail = computed<string>(() =>
   [
-    t('dashboard.picklists.entries', props.list.items.length),
+    t('dashboard.picklists.entries', { count: props.list.items.length }),
     `{list.pick.${props.list.name}}`,
     props.list.description,
   ]
     .filter(Boolean)
     .join(' · '));
-
-const showActions = computed<boolean>(() => can('picklists:write') || can('picklists:delete'));
 </script>
 
 <template>
-  <SummaryRow :title="list.name" :detail="detail">
-    <template v-if="showActions" #trailing>
-      <RowEditDelete
-        :edit-label="t('dashboard.picklists.edit', { name: list.name })"
-        :delete-label="t('dashboard.picklists.delete.title', { name: list.name })"
-        :editable="can('picklists:write')"
-        :deletable="can('picklists:delete')"
-        @edit="$emit('edit')"
-        @delete="$emit('remove')"
-      />
-    </template>
-  </SummaryRow>
+  <SummaryRow pick
+              clamp
+              :selected="selected"
+              :title="list.name"
+              :detail="detail"
+              @click="$emit('click')"
+  />
 </template>

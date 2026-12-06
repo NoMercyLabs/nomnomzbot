@@ -102,7 +102,7 @@ function share(votes: number | string): number {
 }
 
 function tally(votes: number | string): string {
-  const count: string = t('dashboard.home.quick.pollVotes', Number(votes));
+  const count: string = t('dashboard.home.quick.pollVotes', { count: Number(votes) });
 
   return t('dashboard.home.quick.pollTally', { votes: count, percent: share(votes) });
 }

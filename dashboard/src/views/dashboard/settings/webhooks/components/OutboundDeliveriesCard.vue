@@ -10,8 +10,7 @@
 -->
 <script setup lang="ts">
 // The delivery log of one outbound webhook, newest first: the event, the attempt, the answer code, how long
-// it took and the error. A person who may write can send a delivery again. It roots in PanelCard, so the
-// side panel that holds it shows the close button.
+// it took and the error. A person who may write can send a delivery again.
 import ArrowRefresh from '~icons/nnz/arrow-refresh-horizontal';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -34,7 +33,7 @@ import { useWordsFor } from '@/composables/useWordsFor';
 import { lookup } from '@/lib/array';
 import { errorText } from '@/lib/errors';
 
-const props = defineProps<{ endpoint: OutboundWebhook | null }>();
+const props = defineProps<{ endpoint: OutboundWebhook }>();
 
 const { t } = useI18n();
 const { can } = useCan();
@@ -48,8 +47,7 @@ const deliveryTone = {
   failed: 'bad',
   deadletter: 'bad',
 } as const satisfies Record<string, StatusTone>;
-const deliveries = useOutboundDeliveries(channelId, () =>
-  props.endpoint?.id ?? null);
+const deliveries = useOutboundDeliveries(channelId, () => props.endpoint.id);
 const retry = useRetryOutboundDelivery(channelId);
 const state = usePanelState(deliveries, (rows) =>
   rows.length === 0);
@@ -57,8 +55,6 @@ const rows = computed(() => deliveries.data.value ?? []);
 const failure = ref<string | undefined>(undefined);
 
 async function again(deliveryId: number | string): Promise<void> {
-  if (props.endpoint === null) return;
-
   failure.value = undefined;
 
   try {
@@ -72,11 +68,9 @@ async function again(deliveryId: number | string): Promise<void> {
 
 <template>
   <PanelCard
-    v-if="endpoint"
-    flush
+    bare
     data-panel="webhook-deliveries"
     :title="$t('dashboard.settings.webhooks.deliveries.title')"
-    :description="endpoint.name"
     :state="state"
     :empty-text="$t('dashboard.settings.webhooks.deliveries.empty')"
     :error-text="$t('dashboard.settings.webhooks.deliveries.loadFailed')"

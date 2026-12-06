@@ -9,9 +9,11 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import { h } from 'vue';
 
+import DetailClose from '@/components/layout/DetailClose.vue';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 
 const props = {
@@ -22,6 +24,22 @@ const props = {
 };
 const editor = '<div data-editor>Editor</div>';
 const mocks = { $t: (key: string): string => key };
+
+const mountOpen = () =>
+  mount(DetailEditorPane, {
+    props: {
+      ...props,
+      open: true,
+    },
+    slots: { default: () => h(DetailClose) },
+    global: { mocks },
+  });
+
+function pressEscape(from: EventTarget = document.body): void {
+  from.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+}
+
+enableAutoUnmount(afterEach);
 
 describe('the detail editor pane', () => {
   it('shows the idle title and text, and no editor or Back link, when nothing is open', () => {
@@ -79,5 +97,46 @@ describe('the detail editor pane', () => {
     await back.trigger('click');
 
     expect(wrapper.emitted('back')).toHaveLength(1);
+  });
+
+  it('gives the editor a cross that closes the pane', async () => {
+    const wrapper = mountOpen();
+
+    await wrapper.get('[data-detail-close]').trigger('click');
+
+    expect(wrapper.emitted('back')).toHaveLength(1);
+  });
+
+  it('closes on Escape, but only while a row is open', async () => {
+    const wrapper = mountOpen();
+
+    pressEscape();
+    expect(wrapper.emitted('back')).toHaveLength(1);
+
+    await wrapper.setProps({ open: false });
+    pressEscape();
+    expect(wrapper.emitted('back')).toHaveLength(1);
+  });
+
+  it.each([
+    ['a field', '<input>', 'input'],
+    ['an open menu', '<div role="menu" data-state="open"></div>', null],
+    ['an open dialog', '<div data-dismissable-layer data-state="open"></div>', null],
+    // The focus is outside the code editor, yet the Escape is for that window: closing the page loses the code.
+    ['an open code editor', '<div data-own-keys></div>', null],
+  ])('leaves the pane open when the Escape is for %s', (_name, html, from) => {
+    const wrapper = mountOpen();
+    const other = document.createElement('div');
+
+    other.innerHTML = html;
+    document.body.append(other);
+
+    pressEscape(from === null
+      ? document.body
+      : other.querySelector(from)!);
+
+    other.remove();
+
+    expect(wrapper.emitted('back')).toBeUndefined();
   });
 });

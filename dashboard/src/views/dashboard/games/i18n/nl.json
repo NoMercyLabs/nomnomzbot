@@ -2,11 +2,12 @@
   "dashboard": {
     "games": {
       "title": "Spellen",
+      "play": "Chatspellen",
       "active": {
         "title": "Nu bezig",
         "empty": "Er loopt geen spel. Start er hieronder een.",
         "error": "Het lopende spel kon niet worden geladen.",
-        "players": "{count} speler | {count} spelers",
+        "players": "{shown} speler | {shown} spelers",
         "cancel": "Spel annuleren",
         "cancelTitle": "Dit spel annuleren?",
         "cancelBody": "Het spel stopt nu.",
@@ -40,12 +41,14 @@
         "title": "Minispellen",
         "empty": "Er zijn geen minispellen ingesteld.",
         "error": "De minispellen konden niet worden geladen.",
+        "search": "Zoek minispellen",
+        "count": "{count} minispel | {count} minispellen",
+        "noMatch": "Geen minispel past bij je zoekopdracht.",
+        "pickTitle": "Geen minispel open",
+        "pick": "Kies een minispel om het te bewerken.",
         "age": "18+",
-        "edit": "{name} bewerken",
-        "editTitle": "Instellingen van {name}",
+        "toggle": "Zet {name} aan of uit",
         "editHint": "Laat een veld leeg voor geen limiet.",
-        "cancel": "Annuleren",
-        "save": "Opslaan",
         "fields": {
           "minBet": "Minimale inzet",
           "maxBet": "Maximale inzet",
@@ -64,12 +67,10 @@
           "Moderator": "Moderators en hoger"
         },
         "category": {
-          "line": "Categorie: {category}",
           "gambling": "Gokken",
           "minigame": "Minispel"
         },
-        "floorStays": "Gokspellen houden een wachttijd van minstens {seconds} seconden, wat je ook instelt.",
-        "saveFailed": "De instellingen konden niet worden opgeslagen."
+        "floorStays": "Gokspellen houden een wachttijd van minstens {seconds} seconden, wat je ook instelt."
       },
       "retry": "Opnieuw proberen"
     }

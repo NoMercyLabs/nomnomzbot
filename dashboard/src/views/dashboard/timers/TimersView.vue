@@ -13,15 +13,19 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useChatTriggers } from '@/api/chatTriggers';
 import { useTimers, type Timer } from '@/api/liveOps';
 import { useDeleteTimer } from '@/api/timers';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 import ListDetail from '@/components/layout/ListDetail.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useScreenFrom } from '@/composables/useLayout';
+import { useRecordSort } from '@/composables/useListSort';
 import { useQueryPane } from '@/composables/useQueryPane';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
 
@@ -35,6 +39,11 @@ const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const timers = useTimers(channelId);
 const remove = useDeleteTimer(channelId);
+// The tab counts, like every list page's tabs. The triggers are read only by someone who may read them.
+const triggers = useChatTriggers(() =>
+  can('chattriggers:read')
+    ? channelId.value
+    : null);
 
 // The open timer lives in the address (?timer=), so a refresh or a link keeps it.
 const pane = useQueryPane('timer');
@@ -60,6 +69,7 @@ const specs = (): readonly TabSpec<TimersTab>[] => [
   {
     value: 'timers',
     label: t('dashboard.timers.tabs.timers'),
+    count: timers.data.value?.length,
     read: 'timers:read',
     action: {
       label: t('dashboard.timers.new'),
@@ -72,6 +82,7 @@ const specs = (): readonly TabSpec<TimersTab>[] => [
   {
     value: 'triggers',
     label: t('dashboard.timers.tabs.triggers'),
+    count: triggers.data.value?.length,
     read: 'chattriggers:read',
     action: {
       label: t('dashboard.timers.triggers.new'),
@@ -85,6 +96,15 @@ const specs = (): readonly TabSpec<TimersTab>[] => [
 
 const { tabs, view, current, action, canAct } = useTabbedPage(VIEWS, specs);
 
+// Each tab lists its own things, so each keeps its own sort; the bar shows the one of the open tab.
+const tablet = useScreenFrom('tablet');
+const timerSort = useRecordSort('timers', ['name', 'lastRun', 'created']);
+const triggerSort = useRecordSort('chat-triggers', ['name', 'updated', 'created']);
+const openSort = computed(() =>
+  view.value === 'triggers'
+    ? triggerSort
+    : timerSort);
+
 // The New button stays in the header for a person who cannot create, locked with the reason.
 const createLabel = computed<string>(() => current.value?.action?.label ?? '');
 
@@ -94,7 +114,7 @@ function create(): void {
 </script>
 
 <template>
-  <PageHeader :title="$t('dashboard.timers.title')" :crumb="$t('dashboard.timers.crumb')">
+  <PageHeader :title="$t('dashboard.timers.title')">
     <template #actions>
       <PageCreateButton
         :label="createLabel"
@@ -103,13 +123,26 @@ function create(): void {
       />
     </template>
     <template #bar>
+      <!-- Like Commands: the sort leads the bar over the list; on a phone it sits in the list's own head. -->
+      <ListSort v-if="tablet" v-bind="openSort.control.value" />
       <PageTabs :tabs="tabs" />
     </template>
   </PageHeader>
-  <ChatTriggersPanel v-if="view === 'triggers'" v-model:creating="creatingTrigger" />
+  <ChatTriggersPanel
+    v-if="view === 'triggers'"
+    v-model:creating="creatingTrigger"
+    :sort="triggerSort"
+    :sort-in-head="!tablet"
+  />
   <ListDetail v-else :show-detail="row !== undefined">
     <template #list>
-      <TimerList :selected="selected" @pick="pane.open" @create="creating = true" />
+      <TimerList
+        :selected="selected"
+        :sort="timerSort"
+        :sort-in-head="!tablet"
+        @pick="pane.open"
+        @create="creating = true"
+      />
     </template>
     <template v-if="can('timers:write')" #detail>
       <DetailEditorPane

@@ -23,6 +23,7 @@ import {
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
+import type { SortDirection } from '@/composables/useTableSort';
 import { numberOrNull } from '@/lib/number';
 
 import { memberKey, type CommunityRow } from './community';
@@ -47,6 +48,9 @@ export type CommunityPage = {
 
 export type CommunitySort = 'last_seen' | 'name';
 
+// The direction the bot uses when none is sent: the newest seen first, and A to Z.
+const NATURAL = { last_seen: 'desc', name: 'asc' } as const satisfies Record<CommunitySort, SortDirection>;
+
 type PageParam = { page: number; cursor: string | null };
 
 const version = '1';
@@ -65,7 +69,8 @@ export const communityListKey = (
   role: string,
   search: string,
   sort: CommunitySort = 'last_seen',
-): KeyParts => [...communityListsKey(channelId), role, search, sort];
+  direction: SortDirection = NATURAL[sort],
+): KeyParts => [...communityListsKey(channelId), role, search, sort, direction];
 
 export const viewerProfilesKey = (channelId: string | null): KeyParts => [
   'community',
@@ -90,6 +95,7 @@ async function readPage(
   role: string,
   search: string,
   sort: CommunitySort,
+  direction: SortDirection,
   { page, cursor }: PageParam,
 ): Promise<CommunityPage> {
   const text = search.trim();
@@ -110,6 +116,9 @@ async function readPage(
           ...(sort === 'name'
             ? { Sort: sort }
             : {}),
+          ...(direction === NATURAL[sort]
+            ? {}
+            : { Order: direction }),
           ...(cursor === null
             ? {}
             : { cursor }),
@@ -150,7 +159,7 @@ export function communityListOptions(
   return {
     queryKey: communityListKey(channelId, role, search, sort),
     queryFn: ({ pageParam }: { pageParam: PageParam }): Promise<CommunityPage> =>
-      readPage(channelId, role, search, sort, pageParam),
+      readPage(channelId, role, search, sort, NATURAL[sort], pageParam),
     initialPageParam: firstPage,
     getNextPageParam: nextCommunityPage,
     pages: 1,
@@ -163,10 +172,17 @@ export function useCommunityList(
   role: MaybeRefOrGetter<string>,
   search: MaybeRefOrGetter<string>,
   sort: MaybeRefOrGetter<CommunitySort> = 'last_seen',
+  direction: MaybeRefOrGetter<SortDirection> = () => NATURAL[toValue(sort)],
 ): UseInfiniteQueryReturnType<InfiniteData<CommunityPage, PageParam>, Error> {
   return useInfiniteQuery({
     queryKey: computed(() =>
-      communityListKey(toValue(channelId), toValue(role), toValue(search), toValue(sort)),
+      communityListKey(
+        toValue(channelId),
+        toValue(role),
+        toValue(search),
+        toValue(sort),
+        toValue(direction),
+      ),
     ),
     queryFn: ({ pageParam }: { pageParam: PageParam }): Promise<CommunityPage> =>
       readPage(
@@ -174,6 +190,7 @@ export function useCommunityList(
         toValue(role),
         toValue(search),
         toValue(sort),
+        toValue(direction),
         pageParam,
       ),
     initialPageParam: firstPage,

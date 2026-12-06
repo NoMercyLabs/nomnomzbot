@@ -23,6 +23,7 @@ import {
   type EventResponseDetail,
 } from '@/api/eventResponses';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import DetailClose from '@/components/layout/DetailClose.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -97,7 +98,7 @@ const dirtyCount = computed<number>(() =>
 const unsaved = computed<string>(() =>
   dirtyCount.value === 0
     ? ''
-    : t('dashboard.eventResponses.editor.unsaved', { count: dirtyCount.value }, dirtyCount.value),
+    : t('dashboard.eventResponses.editor.unsaved', { count: dirtyCount.value }),
 );
 const toneLines = computed<string[]>(() => response.data.value?.toneLines ?? []);
 // The bot posts one of the default lines until the channel has its own text; a picked line becomes that text.
@@ -111,7 +112,7 @@ const linesHelp = computed<string>(() => {
     return t('dashboard.eventResponses.editor.pickHelp');
 
   return picked.value
-    ? t('dashboard.eventResponses.editor.replaces', { count: toneLines.value.length }, toneLines.value.length)
+    ? t('dashboard.eventResponses.editor.replaces', { count: toneLines.value.length })
     : t('dashboard.eventResponses.editor.ownHelp');
 });
 const variables = computed<string>(() => {
@@ -226,6 +227,7 @@ async function useDefault(): Promise<void> {
         :model-value="row.isEnabled"
         @update:model-value="toggle"
       />
+      <DetailClose />
     </template>
     <div v-if="draft" class="grid gap-5">
       <ReplyModeField

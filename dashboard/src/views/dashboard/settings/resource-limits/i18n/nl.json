@@ -10,7 +10,7 @@
           "error": "De limieten konden niet worden geladen.",
           "baseline": "Veiligheidslimiet voor elk kanaal: {value}",
           "noCap": "Geen maximum",
-          "charactersPerMessage": "{n} teken per bericht | {n} tekens per bericht",
+          "charactersPerMessage": "{shown} teken per bericht | {shown} tekens per bericht",
           "names": {
             "sound_clip_storage_bytes": "Opslag voor geluidsclips",
             "channel_asset_storage_bytes": "Opslag voor kanaalbestanden",

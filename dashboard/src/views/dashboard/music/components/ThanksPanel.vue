@@ -71,7 +71,7 @@ function songs(count: number | string): number {
           </span>
         </span>
         <span class="flex-none text-xs text-muted-foreground">
-          {{ $t('dashboard.music.thanks.songs', { count: songs(item.count) }, songs(item.count)) }}
+          {{ $t('dashboard.music.thanks.songs', { count: songs(item.count) }) }}
         </span>
       </li>
     </ul>

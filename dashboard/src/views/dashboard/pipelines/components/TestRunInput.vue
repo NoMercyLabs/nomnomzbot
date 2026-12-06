@@ -129,7 +129,7 @@ function setValue(definition: PipelineInput, event: Event): void {
           size="sm"
           @click="open = true"
   >
-    {{ $t('dashboard.pipelines.workbench.run.input', { count }, count) }}
+    {{ $t('dashboard.pipelines.workbench.run.input', { count }) }}
     <ChevronDown aria-hidden="true" />
   </Button>
   <FormDialog

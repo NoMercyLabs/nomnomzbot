@@ -13,18 +13,22 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import type { AccountSort } from '@/api/economy';
+import ListSort from '@/components/layout/ListSort.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
+import { useScreenFrom } from '@/composables/useLayout';
+import { useListSortControl } from '@/composables/useListSort';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
 
-import BalancesPanel from './components/BalancesPanel.vue';
-import CatalogPanel from './components/CatalogPanel.vue';
+import BalanceList from './components/BalanceList.vue';
+import CatalogList from './components/CatalogList.vue';
 import CurrencyPanel from './components/CurrencyPanel.vue';
 import EarningRules from './components/EarningRules.vue';
-import LeaderboardsPanel from './components/LeaderboardsPanel.vue';
-import SavingsJars from './components/SavingsJars.vue';
+import JarList from './components/JarList.vue';
+import LeaderboardList from './components/LeaderboardList.vue';
 
 const { t } = useI18n();
 
@@ -100,10 +104,54 @@ const specs = (): readonly TabSpec<EconomyView>[] => [
 ];
 
 const { tabs, view, action, canAct } = useTabbedPage(VIEWS, specs);
+
+const tablet = useScreenFrom('tablet');
+const balanceSort = useListSortControl<AccountSort>('balances', () => [
+  {
+    value: 'balance',
+    label: t('dashboard.economy.balances.sortBalance'),
+    newestFirst: true,
+  },
+  { value: 'name', label: t('listSort.keys.name') },
+]);
+const ruleSort = useListSortControl<'name' | 'amount'>('earning-rules', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'amount',
+    label: t('dashboard.economy.rules.sortAmount'),
+    newestFirst: true,
+  },
+]);
+const jarSort = useListSortControl<'name' | 'created' | 'balance'>('jars', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'created',
+    label: t('listSort.keys.created'),
+    newestFirst: true,
+  },
+  {
+    value: 'balance',
+    label: t('dashboard.economy.balances.sortBalance'),
+    newestFirst: true,
+  },
+]);
+const catalogSort = useListSortControl<'order' | 'name' | 'cost'>('store', () => [
+  { value: 'order', label: t('dashboard.economy.catalog.sortOrder') },
+  { value: 'name', label: t('listSort.keys.name') },
+  { value: 'cost', label: t('dashboard.economy.catalog.dialog.cost') },
+]);
+const leaderboardSort = useListSortControl<'name' | 'places'>('leaderboards', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'places',
+    label: t('dashboard.economy.leaderboards.sortPlaces'),
+    newestFirst: true,
+  },
+]);
 </script>
 
 <template>
-  <PageHeader :title="$t('dashboard.economy.title')" :crumb="$t('dashboard.economy.crumb')">
+  <PageHeader :title="$t('dashboard.economy.title')">
     <template #actions>
       <PageCreateButton
         v-if="canAct && action"
@@ -113,15 +161,43 @@ const { tabs, view, action, canAct } = useTabbedPage(VIEWS, specs);
       />
     </template>
     <template #bar>
+      <!-- Each tab lists its own things, so each keeps its own sort. -->
+      <template v-if="tablet">
+        <ListSort v-if="view === 'balances'" v-bind="balanceSort.control.value" />
+        <ListSort v-else-if="view === 'rules'" v-bind="ruleSort.control.value" />
+        <ListSort v-else-if="view === 'jars'" v-bind="jarSort.control.value" />
+        <ListSort v-else-if="view === 'catalog'" v-bind="catalogSort.control.value" />
+        <ListSort v-else-if="view === 'leaderboards'" v-bind="leaderboardSort.control.value" />
+      </template>
       <PageTabs :tabs="tabs" />
     </template>
   </PageHeader>
-  <PageBody>
-    <CurrencyPanel v-if="view === 'currency'" />
-    <BalancesPanel v-else-if="view === 'balances'" />
-    <EarningRules v-else-if="view === 'rules'" v-model:adding="addingRule" />
-    <SavingsJars v-else-if="view === 'jars'" v-model:adding="addingJar" />
-    <CatalogPanel v-else-if="view === 'catalog'" v-model:adding="addingItem" />
-    <LeaderboardsPanel v-else-if="view === 'leaderboards'" v-model:adding="addingBoard" />
+  <PageBody v-if="view === 'currency'">
+    <CurrencyPanel />
   </PageBody>
+  <BalanceList v-else-if="view === 'balances'" :sort="balanceSort" :sort-in-head="!tablet" />
+  <EarningRules
+    v-else-if="view === 'rules'"
+    v-model:adding="addingRule"
+    :sort="ruleSort"
+    :sort-in-head="!tablet"
+  />
+  <JarList
+    v-else-if="view === 'jars'"
+    v-model:adding="addingJar"
+    :sort="jarSort"
+    :sort-in-head="!tablet"
+  />
+  <CatalogList
+    v-else-if="view === 'catalog'"
+    v-model:adding="addingItem"
+    :sort="catalogSort"
+    :sort-in-head="!tablet"
+  />
+  <LeaderboardList
+    v-else-if="view === 'leaderboards'"
+    v-model:adding="addingBoard"
+    :sort="leaderboardSort"
+    :sort-in-head="!tablet"
+  />
 </template>

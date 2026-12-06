@@ -5,9 +5,26 @@
       "OVERLAY_NOT_ON_STREAM": "{game} is niet gestart: de OBS-bron staat niet in de uitzending. Toon de scène, of voer de overgang van de studiomodus uit."
     }
   },
+  "resourceEditor": {
+    "unsaved": "{count} niet-opgeslagen wijziging | {count} niet-opgeslagen wijzigingen",
+    "save": "Wijzigingen opslaan",
+    "discard": "Weggooien",
+    "delete": "Verwijderen",
+    "enabled": "Ingeschakeld",
+    "enabledHelp": "Als dit uit staat, blijft het in de lijst en doet het niets."
+  },
   "listSort": {
+    "label": "Sorteren op",
     "toAscending": "Oplopend sorteren",
-    "toDescending": "Aflopend sorteren"
+    "toDescending": "Aflopend sorteren",
+    "keys": {
+      "name": "A tot Z",
+      "updated": "Laatst bewerkt",
+      "created": "Nieuwste",
+      "lastRun": "Laatst gedraaid",
+      "lastSeen": "Laatst gezien",
+      "uses": "Meest gebruikt"
+    }
   },
   "dashboard": {
     "settings": {
@@ -54,6 +71,7 @@
     "resetField": "Standaardwaarde herstellen",
     "copied": "Gekopieerd",
     "showMore": "Meer tonen ({count} over)",
+    "makeFirst": "Maak de eerste",
     "fieldInfo": "Meer over dit veld",
     "readOnly": "Je kunt dit bekijken, maar je rol kan het niet wijzigen.",
     "missingSources": {

@@ -10,13 +10,13 @@
 -->
 
 <script setup lang="ts">
-// A new quote, or an edit of a saved one: the line, who said it, the game and when. The number is given by
-// the server and never changes. A new quote also records the signed-in user as its author.
+// A new quote: the line, who said it, the game and when. The number is given by the server and never changes.
+// The signed-in user is recorded as its author. A saved quote is edited beside the list, in QuoteEditor.
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useCurrentUser } from '@/api/auth';
-import { useSaveQuote, type Quote } from '@/api/quotes';
+import { useSaveQuote } from '@/api/quotes';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -27,14 +27,13 @@ import { errorText, fieldErrorLines } from '@/lib/errors';
 import { draftFromForm, formFromQuote, formProblem, maxQuoteLength, type QuoteForm } from './quoteForm';
 
 const open = defineModel<boolean>('open', { required: true });
-const props = defineProps<{ quote: Quote | null }>();
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const save = useSaveQuote(channelId);
 const user = useCurrentUser();
 
-const form = ref<QuoteForm>(formFromQuote(props.quote));
+const form = ref<QuoteForm>(formFromQuote(null));
 const error = ref<string | undefined>(undefined);
 
 const authorId = computed(() => user.data.value?.id ?? null);
@@ -42,7 +41,7 @@ const authorId = computed(() => user.data.value?.id ?? null);
 watch(open, (isOpen: boolean): void => {
   if (!isOpen) return;
 
-  form.value = formFromQuote(props.quote);
+  form.value = formFromQuote(null);
   error.value = undefined;
 });
 
@@ -58,7 +57,7 @@ async function submit(): Promise<void> {
 
   try {
     await save.mutateAsync({
-      existing: props.quote,
+      existing: null,
       draft: draftFromForm(form.value, authorId.value),
     });
   } catch (failure) {
@@ -74,13 +73,9 @@ async function submit(): Promise<void> {
 <template>
   <FormDialog
     v-model:open="open"
-    :title="
-      quote
-        ? $t('dashboard.quotes.dialog.editTitle', { number: quote.number })
-        : $t('dashboard.quotes.dialog.newTitle')
-    "
+    :title="$t('dashboard.quotes.dialog.newTitle')"
     :description="$t('dashboard.quotes.dialog.description')"
-    :action="quote ? $t('dashboard.quotes.dialog.save') : $t('dashboard.quotes.dialog.create')"
+    :action="$t('dashboard.quotes.dialog.create')"
     :pending="save.isPending.value"
     :error="error"
     @submit="submit"

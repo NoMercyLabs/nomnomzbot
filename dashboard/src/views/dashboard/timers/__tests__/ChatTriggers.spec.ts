@@ -211,10 +211,74 @@ async function pressMode(label: string): Promise<void> {
 }
 
 describe('Chat triggers tab', () => {
+  // Owner 2026-12-06: every list page has the same search and sort ("dude.... CONSISTENCY!!!!!!").
+  it('searches the triggers and sorts them by name, last edit or newest', async () => {
+    rows = [
+      trigger('a', { updatedAt: '2026-10-05T10:00:00Z' }),
+      trigger('b', { createdAt: '2026-10-04T10:00:00Z' }),
+    ];
+
+    await open();
+
+    const sort = document.body.querySelector<HTMLElement>('[data-list-sort]')!;
+
+    const choose = async (label: string): Promise<void> => {
+      [...sort.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent?.trim() === label)!.click();
+      await flushPromises();
+    };
+
+    await choose('Newest');
+    expect(patterns()).toEqual(['words b', 'words a']);
+
+    await choose('Last edited');
+    expect(patterns()).toEqual(['words a', 'words b']);
+
+    const search = document.body.querySelector<HTMLInputElement>('input[type="search"]')!;
+
+    search.value = 'words b';
+    search.dispatchEvent(new Event('input'));
+    await flushPromises();
+    expect(patterns()).toEqual(['words b']);
+  });
+
   it('lists the triggers of the channel', async () => {
     await open();
 
     expect(patterns()).toEqual(['words a', 'words b']);
+  });
+
+  it('turns a trigger on from its row, without opening it', async () => {
+    await open();
+    await click(field('words b'));
+
+    expect(calls).toEqual([
+      {
+        method: 'PATCH',
+        id: 'b',
+        body: { isEnabled: true },
+      },
+    ]);
+
+    expect(rowOf('words b').textContent).not.toContain('Off');
+    expect(document.body.querySelector('[data-trigger-editor]')).toBeNull();
+  });
+
+  it('says why when the bot refuses the switch of a row', async () => {
+    refusePatch = 'The trigger is locked.';
+    await open();
+    await click(field('words b'));
+
+    expect(document.body.querySelector('[data-action-error]')?.textContent).toContain('The trigger is locked.');
+    expect(rowOf('words b').textContent).toContain('Off');
+  });
+
+  it('goes back to the list from the Back link of an open trigger', async () => {
+    await open();
+    await click(rowOf('words a'));
+    await click(buttonByText(en.dashboard.timers.back));
+
+    expect(document.body.querySelector('[data-trigger-editor]')).toBeNull();
+    expect(router.currentRoute.value.query.trigger).toBeUndefined();
   });
 
   it('sends only the changed fields in a PATCH and shows the saved value', async () => {

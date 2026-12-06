@@ -49,7 +49,7 @@ function detailOf(entry: ShoutoutSuggestion): string {
   if (refused.value.has(entry.twitchUserId))
     return t('dashboard.home.shoutouts.failed');
 
-  const streams = t('dashboard.home.shoutouts.streams', Number(entry.streamsLast30Days));
+  const streams = t('dashboard.home.shoutouts.streams', { count: Number(entry.streamsLast30Days) });
 
   return !entry.lastCategory
     ? streams

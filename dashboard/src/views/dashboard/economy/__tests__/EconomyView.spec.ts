@@ -381,10 +381,13 @@ describe('Economy page gating', () => {
     await open('rules');
 
     expect(buttonByText(en.dashboard.economy.rules.new)).toBeUndefined();
-    expect(present('[data-rule-row] [data-row-edit]')).toBe(false);
-    expect(present('[data-rule-row] [data-row-delete]')).toBe(false);
-    expect(present('[data-rule-row] [role="switch"]')).toBe(false);
-    expect(present('[data-rule-row] [data-slot="enabled-state"]')).toBe(true);
+    expect(present('[role="switch"]')).toBe(false);
+    expect(present('[data-slot="enabled-state"]')).toBe(true);
+
+    await click(rowOf('rule', 'ChatMessage'));
+
+    expect(document.body.querySelector('[data-rule-rate]')!.matches(':disabled')).toBe(true);
+    expect(present('[data-editor-save], [data-editor-delete]')).toBe(false);
   });
 
   it('shows the jar, catalog and currency state as a badge instead of a switch without write', async () => {
@@ -401,14 +404,14 @@ describe('Economy page gating', () => {
 
     await open('jars');
 
-    expect(present('[data-jar-row] [role="switch"]')).toBe(false);
-    expect(present('[data-jar-row] [data-slot="enabled-state"]')).toBe(true);
+    expect(present('[role="switch"]')).toBe(false);
+    expect(present('[data-jar-row] + * [data-slot="enabled-state"]')).toBe(true);
 
     await open('catalog');
 
-    const itemState = document.body.querySelector('[data-catalog-row] [data-slot="enabled-state"]');
+    const itemState = document.body.querySelector('[data-catalog-row] + * [data-slot="enabled-state"]');
 
-    expect(present('[data-catalog-row] [role="switch"]')).toBe(false);
+    expect(present('[data-catalog-row] + * [role="switch"]')).toBe(false);
     expect(itemState?.getAttribute('data-state')).toBe('on');
 
     await open('currency');
@@ -442,7 +445,7 @@ describe('Economy page gating', () => {
 
     await open('catalog');
 
-    expect(present('[data-catalog-row] [role="switch"]')).toBe(true);
+    expect(present('[data-catalog-row] + * [role="switch"]')).toBe(true);
     expect(present('[data-slot="enabled-state"]')).toBe(false);
 
     await open('currency');
@@ -456,8 +459,11 @@ describe('Economy page gating', () => {
     await open('jars');
 
     expect(buttonByText(en.dashboard.economy.jars.new)).toBeUndefined();
-    expect(present('[data-jar-invite]')).toBe(false);
-    expect(present('[data-jar-row] [data-row-delete]')).toBe(false);
+
+    await click(rowOf('jar', 'New camera'));
+
+    expect(present('[data-jar-editor]')).toBe(true);
+    expect(present('[data-jar-invite], [data-editor-delete], [data-editor-save]')).toBe(false);
   });
 
   it('hides catalog and leaderboard edit and delete without their keys', async () => {
@@ -474,9 +480,10 @@ describe('Economy page gating', () => {
 
     await open('catalog');
 
-    expect(present('[data-catalog-row]')).toBe(true);
-    expect(present('[data-catalog-row] [data-row-edit]')).toBe(false);
-    expect(present('[data-catalog-row] [data-row-delete]')).toBe(false);
+    await click(rowOf('catalog', 'Hat'));
+
+    expect(present('[data-catalog-editor]')).toBe(true);
+    expect(present('[data-editor-delete], [data-editor-save]')).toBe(false);
     expect(buttonByText(en.dashboard.economy.catalog.new)).toBeUndefined();
   });
 
@@ -489,12 +496,12 @@ describe('Economy page gating', () => {
     expect(buttonByText('Save currency')).toBeUndefined();
   });
 
-  it('shows the create buttons and row actions when the keys are held', async () => {
+  it('shows the create button, and no edit or delete on the rule rows, like Commands', async () => {
     await open('rules');
 
     expect(buttonByText(en.dashboard.economy.rules.new)).toBeDefined();
-    expect(present('[data-rule-row] [data-row-edit]')).toBe(true);
-    expect(present('[data-rule-row] [data-row-delete]')).toBe(true);
+    expect(present('[data-list-sort]')).toBe(true);
+    expect(present('[data-row-edit], [data-row-delete]')).toBe(false);
   });
 });
 
@@ -559,7 +566,7 @@ describe('Economy page', () => {
 
   it('turns a rule on by sending the whole rule with the flag flipped', async () => {
     await open('rules');
-    await click(rowOf('rule', 'Follow').querySelector('button[role="switch"]') as HTMLElement);
+    await click(rowOf('rule', 'Follow').parentElement!.querySelector('button[role="switch"]') as HTMLElement);
 
     expect(writes('PUT')[0]!.body).toMatchObject({
       source: 'Follow',
@@ -570,11 +577,11 @@ describe('Economy page', () => {
     expect(rowOf('rule', 'Follow').textContent).not.toContain('Off');
   });
 
-  it('changes the rate of a rule from its edit dialog', async () => {
+  it('changes the rate of a rule in the editor beside the list', async () => {
     await open('rules');
-    await click(rowOf('rule', 'ChatMessage').querySelector('[data-row-edit]') as HTMLElement);
-    await type(field('Amount earned'), '8');
-    await click(buttonByText('Save rule'));
+    await click(rowOf('rule', 'ChatMessage'));
+    await type(document.body.querySelector('[data-rule-rate]') as HTMLInputElement, '8');
+    await click(document.body.querySelector('[data-editor-save]') as HTMLElement);
 
     expect(writes('PUT')[0]!.body).toMatchObject({
       source: 'ChatMessage',
@@ -586,7 +593,8 @@ describe('Economy page', () => {
 
   it('deletes a rule only after the confirm', async () => {
     await open('rules');
-    await click(rowOf('rule', 'ChatMessage').querySelector('[data-row-delete]') as HTMLElement);
+    await click(rowOf('rule', 'ChatMessage'));
+    await click(document.body.querySelector('[data-editor-delete]') as HTMLElement);
 
     expect(writes('DELETE')).toHaveLength(0);
 
@@ -647,7 +655,8 @@ describe('Economy page', () => {
 
   it('invites a channel into a jar with its caps', async () => {
     await open('jars');
-    await click(rowOf('jar', 'New camera').querySelector('[data-jar-invite]') as HTMLElement);
+    await click(rowOf('jar', 'New camera'));
+    await click(document.body.querySelector('[data-jar-invite]') as HTMLElement);
     await type(field('Channel ID'), 'chan-2');
     await type(field('Put-in cap per stream'), '25');
     await type(field('Take-out cap'), '10');
@@ -705,7 +714,7 @@ describe('Economy page', () => {
     ];
 
     await open('catalog');
-    await click(document.body.querySelector<HTMLElement>('[data-catalog-row] [data-row-edit]')!);
+    await click(rowOf('catalog', 'Hat'));
 
     expect(document.body.querySelector('[data-target-picker]')!.textContent).toContain('!hello');
   });
@@ -745,16 +754,51 @@ describe('Economy page', () => {
 
   it('closes a jar from its switch', async () => {
     await open('jars');
-    await click(rowOf('jar', 'New camera').querySelector('button[role="switch"]') as HTMLElement);
+    await click(rowOf('jar', 'New camera').parentElement!.querySelector('button[role="switch"]') as HTMLElement);
 
     expect(writes('PATCH')[0]!.path_?.jarId).toBe('j1');
     expect(writes('PATCH')[0]!.body).toEqual({ isOpen: false });
     expect(jars[0]!.isOpen).toBe(false);
   });
 
+  it('changes a jar in the editor and counts nothing unsaved after the save', async () => {
+    await open('jars');
+    await click(rowOf('jar', 'New camera'));
+    await type(field('Jar name'), 'New lens');
+    await type(field('Goal'), '900');
+
+    expect(document.body.querySelector('[data-unsaved]')!.textContent).toBe('2 unsaved changes');
+
+    await click(document.body.querySelector('[data-editor-save]') as HTMLElement);
+
+    expect(writes('PATCH')[0]!.body).toMatchObject({ name: 'New lens', goalAmount: 900 });
+    expect(names('jar')).toEqual(['New lens']);
+    expect(document.body.querySelector('[data-unsaved]')!.textContent).toBe('');
+  });
+
+  it('hides a leaderboard from its switch and keeps the rest of it', async () => {
+    const board = {
+      id: 'b1',
+      metric: 'earned',
+      scope: 'channel',
+      period: 'weekly',
+      topN: 7,
+      isPublic: true,
+      jarId: null,
+    };
+
+    boards = [board];
+
+    await open('leaderboards');
+    await click(rowOf('leaderboard', 'b1').parentElement!.querySelector('button[role="switch"]') as HTMLElement);
+
+    expect(writes('PUT')[0]!.body).toEqual({ ...board, isPublic: false });
+  });
+
   it('deletes a jar only after the confirm', async () => {
     await open('jars');
-    await click(rowOf('jar', 'New camera').querySelector('[data-row-delete]') as HTMLElement);
+    await click(rowOf('jar', 'New camera'));
+    await click(document.body.querySelector('[data-editor-delete]') as HTMLElement);
 
     expect(writes('DELETE')).toHaveLength(0);
 
@@ -776,16 +820,6 @@ describe('Economy list actions', () => {
       expect(create?.getAttribute('data-variant')).toBe('default');
     },
   );
-
-  it('keeps the earning rule row order Edit, Delete, then the switch', async () => {
-    await open('rules');
-
-    const row = document.body.querySelector('[data-rule-row]')!;
-    const remove = row.querySelector('[data-row-delete]')!;
-    const toggle = row.querySelector('button[role="switch"]')!;
-
-    expect(remove.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
 });
 
 describe('Economy balances tab', () => {
@@ -804,13 +838,13 @@ describe('Economy balances tab', () => {
     expect(rowOf('account', 'Alice').textContent).toContain('120');
 
     expect(
-      rowOf('account', 'Bob').querySelector('button[role="switch"]')?.getAttribute('aria-checked'),
+      rowOf('account', 'Bob').parentElement!.querySelector('button[role="switch"]')?.getAttribute('aria-checked'),
     ).toBe('true');
   });
 
   it('freezes a wallet from its switch', async () => {
     await open('balances');
-    await click(rowOf('account', 'Alice').querySelector('button[role="switch"]') as HTMLElement);
+    await click(rowOf('account', 'Alice').parentElement!.querySelector('button[role="switch"]') as HTMLElement);
 
     expect(writes('POST')[0]!.path).toContain('/economy/accounts/{viewerUserId}/freeze');
     expect(writes('POST')[0]!.path_?.viewerUserId).toBe('u1');
@@ -820,7 +854,7 @@ describe('Economy balances tab', () => {
 
   it('adjusts a balance with an amount and a reason', async () => {
     await open('balances');
-    await click(rowOf('account', 'Alice').querySelector('[data-account-adjust]') as HTMLElement);
+    await click(rowOf('account', 'Alice'));
     await type(field(en.dashboard.economy.balances.dialog.amount), '-20');
     await type(field(en.dashboard.economy.balances.dialog.reason), 'Chat bug refund');
     await click(buttonByText(en.dashboard.economy.balances.dialog.save));
@@ -833,7 +867,7 @@ describe('Economy balances tab', () => {
 
   it('refuses an adjustment with no reason or a zero amount', async () => {
     await open('balances');
-    await click(rowOf('account', 'Alice').querySelector('[data-account-adjust]') as HTMLElement);
+    await click(rowOf('account', 'Alice'));
     await type(field(en.dashboard.economy.balances.dialog.amount), '0');
     await click(buttonByText(en.dashboard.economy.balances.dialog.save));
 
@@ -865,18 +899,23 @@ describe('Economy balances tab', () => {
     await open('balances');
 
     expect(names('account')).toEqual(['Alice', 'Bob']);
-    expect(present('[data-account-adjust]')).toBe(false);
-    expect(present('[data-account-row] [role="switch"]')).toBe(false);
+
+    await click(rowOf('account', 'Alice'));
+
+    expect(present('[data-account-editor]')).toBe(true);
+    expect(present('[data-account-adjust], [data-editor-save], [role="switch"]')).toBe(false);
   });
 });
 
-describe('Economy rows with a switch', () => {
+// Stoney 2026-12-06: "i asked for 1 uniform ui" and "consistency!! don't make me ask again". Commands is the model.
+describe('Economy tabs laid out like Commands', () => {
   it.each([
     ['balances', 'account', 'Alice'],
     ['catalog', 'catalog', 'Hat'],
     ['rules', 'rule', 'Chat'],
     ['jars', 'jar', 'New camera'],
-  ])('puts the %s switch after the name and every other control', async (tab, kind, name) => {
+    ['leaderboards', 'leaderboard', 'Balance'],
+  ])('gives %s a sort, a search, rows with only a switch, and an editor beside them', async (tab, kind, name) => {
     catalog = [{
       id: 'i1',
       name: 'Hat',
@@ -884,14 +923,28 @@ describe('Economy rows with a switch', () => {
       isEnabled: true,
     }];
 
+    boards = [{
+      id: 'b1',
+      metric: 'balance',
+      scope: 'channel',
+      period: 'alltime',
+      topN: 10,
+      isPublic: true,
+    }];
+
     await open(tab);
 
     const row = document.body.querySelector<HTMLElement>(`[data-${kind}-row]`) as HTMLElement;
-    const controls = [...row.querySelectorAll<HTMLElement>('button')];
-    const toggle = row.querySelector<HTMLElement>('button[role="switch"]') as HTMLElement;
+    const controls = [...row.parentElement!.querySelectorAll<HTMLElement>('button')];
 
     expect(row.textContent).toContain(name);
-    expect(controls.at(-1)).toBe(toggle);
-    expect(row.firstElementChild).not.toBe(toggle);
+    expect(controls.map((control) => control.getAttribute('role'))).toEqual([null, 'switch']);
+    expect(present('[data-list-sort]')).toBe(true);
+    expect(present('[data-slot="panel-card"] header input')).toBe(true);
+    expect(present(`[data-${kind}-editor]`)).toBe(false);
+
+    await click(row);
+
+    expect(present(`[data-${kind}-editor] [data-editor-save]`)).toBe(true);
   });
 });

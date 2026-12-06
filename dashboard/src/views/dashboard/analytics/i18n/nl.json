@@ -2,7 +2,6 @@
   "dashboard": {
     "analytics": {
       "title": "Statistieken",
-      "crumb": "Live",
       "error": "Dit kon niet laden.",
       "range": {
         "label": "Periode",

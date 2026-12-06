@@ -27,9 +27,9 @@ import {
   type BuiltinCommand,
   type BuiltinReply,
 } from '@/api/commands';
+import DetailClose from '@/components/layout/DetailClose.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
-import DetailClose from './DetailClose.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
@@ -54,7 +54,6 @@ import RotateLeft from '~icons/nnz/rotate-left';
 import { rungNames } from '@/api/permissions';
 
 const props = defineProps<{ builtin: BuiltinCommand }>();
-const emit = defineEmits<{ close: [] }>();
 
 type Draft = {
   cooldown: number;
@@ -295,7 +294,7 @@ const pending = computed<boolean>(
 );
 const unsaved = computed<string>(() =>
   dirtyCount.value > 0
-    ? t('dashboard.commands.builtin.unsaved', dirtyCount.value)
+    ? t('dashboard.commands.builtin.unsaved', { count: dirtyCount.value })
     : '',
 );
 </script>
@@ -308,7 +307,7 @@ const unsaved = computed<string>(() =>
     :description="$t('dashboard.commands.list.kindBuiltin')"
   >
     <template #actions>
-      <DetailClose @click="emit('close')" />
+      <DetailClose />
     </template>
     <div class="grid gap-5">
       <!-- A system command is always on, so it has no on/off row. -->

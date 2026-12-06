@@ -15,6 +15,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useUpdateChatTrigger, type ChatTrigger } from '@/api/chatTriggers';
+import DetailClose from '@/components/layout/DetailClose.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -59,7 +60,7 @@ const dirtyCount = computed<number>(() =>
 const unsaved = computed<string>(() =>
   dirtyCount.value === 0
     ? ''
-    : t('dashboard.timers.editor.unsaved', { count: dirtyCount.value }, dirtyCount.value),
+    : t('dashboard.timers.editor.unsaved', { count: dirtyCount.value }),
 );
 
 function setCooldown(value: string | number): void {
@@ -110,7 +111,12 @@ function remove(): void {
 </script>
 
 <template>
-  <PanelCard data-trigger-editor tier="lead" pad :title="row.pattern">
+  <PanelCard data-trigger-editor
+             tier="lead"
+             pad
+             cut-title
+             :title="row.pattern"
+  >
     <template #actions>
       <LabeledSwitch
         :label="$t('dashboard.timers.triggers.editor.enabled')"
@@ -118,6 +124,7 @@ function remove(): void {
         :model-value="row.isEnabled"
         @update:model-value="toggle"
       />
+      <DetailClose />
     </template>
     <div class="grid gap-5">
       <!-- What to watch for: the words and how they match are one decision, so they share a row. -->

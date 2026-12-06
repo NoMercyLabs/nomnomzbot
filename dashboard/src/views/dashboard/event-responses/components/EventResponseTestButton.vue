@@ -13,8 +13,10 @@
 // through the response and opens a dialog with what it presented. Only people who can edit responses see it.
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import Play from '~icons/nnz/play';
 
 import { useTestEventResponse } from '@/api/eventResponses';
+import IconAction from '@/components/layout/IconAction.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,7 +36,8 @@ import { errorText } from '@/lib/errors';
 import EventResponseTestResult from './EventResponseTestResult.vue';
 import { useEventName } from './useEventName';
 
-const props = defineProps<{ eventType: string }>();
+// compact: an icon, for a list row where the words do not fit beside the switch.
+const props = defineProps<{ eventType: string; compact?: boolean }>();
 
 const { t } = useI18n();
 const { can } = useCan();
@@ -52,7 +55,17 @@ function run(): void {
 
 <template>
   <template v-if="can('eventresponses:write')">
+    <IconAction
+      v-if="compact"
+      data-event-test
+      :label="$t('dashboard.eventResponses.test.button')"
+      :disabled="test.isPending.value"
+      @click="run"
+    >
+      <Play class="size-5" aria-hidden="true" />
+    </IconAction>
     <Button
+      v-else
       data-event-test
       type="button"
       variant="outline"

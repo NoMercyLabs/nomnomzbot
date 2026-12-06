@@ -26,7 +26,8 @@ describe('catalog route words', () => {
     expect(t('dashboard.admin.pager.previous')).toBe('Previous');
     expect(t('dashboard.admin.pager.next')).toBe('Next');
     expect(t('dashboard.admin.crumb')).toBe('Admin');
-  });
+  // The first import compiles the whole catalog page cold: about 30 s on a loaded box.
+  }, 90_000);
 
   // The Setup shell example on the pages tab draws the real StepsFrame, which names its steps nav.
   it('loads the setup words the Setup shell example prints', async () => {

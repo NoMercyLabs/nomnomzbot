@@ -204,7 +204,7 @@ const moreQuotes = computed<number>(
           <span class="wrap-anywhere">{{ quote.text }}</span>
         </li>
         <li v-if="moreQuotes > 0" class="text-muted-foreground">
-          {{ $t("profile.data.moreQuotes", { count: moreQuotes }, moreQuotes) }}
+          {{ $t("profile.data.moreQuotes", { count: moreQuotes }) }}
         </li>
       </ul>
     </section>

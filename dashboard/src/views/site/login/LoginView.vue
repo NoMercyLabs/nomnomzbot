@@ -89,7 +89,7 @@ watch(
 
 const problemLine = computed<string>(() => {
   if (providers.error.value instanceof RateLimitedError)
-    return t('site.login.rateLimited', { seconds: waitSeconds.value }, waitSeconds.value);
+    return t('site.login.rateLimited', { count: waitSeconds.value });
 
   return t(providers.isError.value
     ? 'site.login.unreachable'
@@ -104,11 +104,10 @@ const switchedOff = computed<string[]>(() =>
   (providers.data.value ?? []).filter((p) => !p.enabled).map((p) => p.displayName),
 );
 const switchedOffLine = computed<string>(() =>
-  t(
-    'site.login.switchedOff',
-    { providers: new Intl.ListFormat(locale.value).format(switchedOff.value) },
-    switchedOff.value.length,
-  ),
+  t('site.login.switchedOff', {
+    providers: new Intl.ListFormat(locale.value).format(switchedOff.value),
+    count: switchedOff.value.length,
+  }),
 );
 // A code is a second way to sign in, not a second provider: one link for all of them, and the
 // provider question comes only when more than one offers a code.

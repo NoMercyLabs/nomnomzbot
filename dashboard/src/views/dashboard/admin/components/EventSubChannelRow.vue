@@ -63,7 +63,7 @@ const needsSignIn = computed(() =>
           {{ needsSignIn ? $t('dashboard.admin.eventsubHealth.signInAgain') : humanize(firstBroken.status) }}
         </template>
         <template v-else-if="topics.length > 0">
-          {{ $t('dashboard.admin.eventsubHealth.subscriptions', { count: topics.length }, topics.length) }}
+          {{ $t('dashboard.admin.eventsubHealth.subscriptions', { count: topics.length }) }}
         </template>
       </span>
       <CollapsibleTrigger

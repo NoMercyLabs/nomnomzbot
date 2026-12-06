@@ -12,11 +12,17 @@
 // The detail column of a list/detail page. It owns the phone Back link, the idle panel (nothing picked), the
 // missing panel (the picked row is gone) and the column's size. The domain editor stays on its page, in the
 // default slot; ListDetail owns whether the column shows at all.
+// Closing is the same on every page: the Back link, the cross in the editor's head (DetailClose) and Escape.
+import { useEventListener } from '@vueuse/core';
+import { provide } from 'vue';
+
 import BackLink from '@/components/layout/BackLink.vue';
+import { closeDetailKey } from '@/components/layout/detailPane';
 import EmptyState from '@/components/layout/EmptyState.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import { isTyping } from '@/composables/useShortcut';
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     // A row is picked.
     open: boolean;
@@ -33,7 +39,30 @@ withDefaults(
   },
 );
 
-defineEmits<{ back: [] }>();
+const emit = defineEmits<{ back: [] }>();
+
+provide(closeDetailKey, () =>
+  emit('back'));
+
+// What is open over the page takes the Escape first: a dialog, a menu, a list, or the code editor window.
+const OVER_THE_PAGE = [
+  '[data-dismissable-layer]:not([data-state="closed"])',
+  '[role="menu"][data-state="open"]',
+  '[role="listbox"][data-state="open"]',
+  '[data-own-keys]',
+].join(',');
+
+useEventListener(document, 'keydown', (event) => {
+  if (
+    event.key !== 'Escape' ||
+    event.defaultPrevented ||
+    !props.open ||
+    isTyping(event.target) ||
+    document.querySelector(OVER_THE_PAGE) !== null
+  ) return;
+
+  emit('back');
+});
 </script>
 
 <template>

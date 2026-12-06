@@ -2,13 +2,13 @@
   "dashboard": {
     "pipelines": {
       "title": "Pipelines",
-      "crumb": "Bouwen",
       "new": "Nieuwe pipeline",
       "back": "Terug naar de lijst",
       "noWrite": "Jouw rol kan pipelines niet wijzigen.",
       "list": {
-        "search": "Pipelines zoeken",
-        "title": "Alle pipelines",
+        "search": "Zoek pipelines",
+        "count": "{count} pipeline | {count} pipelines",
+        "title": "Pipelines",
         "error": "De pipelines zijn niet geladen.",
         "empty": "Dit kanaal heeft nog geen pipelines.",
         "makeFirst": "Maak de eerste pipeline",
@@ -228,7 +228,7 @@
           },
           "clear": "Testrun wissen",
           "again": "Opnieuw draaien",
-          "summary": "Testrun {number}: geen stappen gedraaid. | Testrun {number}: 1 stap gedraaid. | Testrun {number}: {ran} stappen gedraaid.",
+          "summary": "Testrun {number}: geen stappen gedraaid. | Testrun {number}: 1 stap gedraaid. | Testrun {number}: {count} stappen gedraaid.",
           "input": "Invoer | Invoer (1) | Invoer ({count})",
           "inputDialog": {
             "title": "Invoer voor testrun",

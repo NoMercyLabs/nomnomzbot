@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
 import { lookup } from '@/lib/array';
@@ -107,14 +108,27 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-async function open(keys: string[]): Promise<VueWrapper> {
+async function open(keys: string[], at = '?giveaway=g1'): Promise<VueWrapper> {
   held.keys = keys;
 
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      {
+        path: '/app/giveaways',
+        name: 'dashboard-giveaways',
+        component: { template: '<div />' },
+      },
+    ],
+  });
+
+  await router.push(`/app/giveaways${at}`);
+
   mounted = mount(GiveawaysView, {
     attachTo: document.body,
-    global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient }]] },
   });
 
   await flushPromises();
@@ -141,8 +155,9 @@ describe('GiveawaysView shows only what the person may use', () => {
     expect(view.find('[data-entry-row]').exists()).toBe(true);
     expect(document.body.querySelector('[data-giveaway-new]')).toBeNull();
     expect(view.find('[data-giveaway-action]').exists()).toBe(false);
-    expect(view.find('[data-row-edit]').exists()).toBe(false);
-    expect(view.find('[data-row-delete]').exists()).toBe(false);
+    expect(view.find('[data-giveaway-editor]').exists()).toBe(true);
+    expect(view.find('[data-editor-save]').exists()).toBe(false);
+    expect(view.find('[data-editor-delete]').exists()).toBe(false);
     expect(view.find('[data-winner-redraw]').exists()).toBe(false);
     expect(view.find('[data-pool-row]').exists()).toBe(false);
   });
@@ -153,13 +168,13 @@ describe('GiveawaysView shows only what the person may use', () => {
     // The create button is the page create button, which may teleport to the frame footer, so ask the document.
     expect(document.body.querySelector('[data-giveaway-new]')).not.toBeNull();
     expect(view.find('[data-giveaway-action]').exists()).toBe(true);
-    expect(view.find('[data-row-edit]').exists()).toBe(true);
-    expect(view.find('[data-row-delete]').exists()).toBe(true);
+    expect(view.find('[data-editor-save]').exists()).toBe(true);
+    expect(view.find('[data-editor-delete]').exists()).toBe(true);
     expect(view.find('[data-winner-redraw]').exists()).toBe(true);
   });
 
   it('shows the code pools only with giveaways:codes:write', async () => {
-    const view = await open(['giveaways:read', 'giveaways:codes:write']);
+    const view = await open(['giveaways:read', 'giveaways:codes:write'], '?view=pools');
 
     expect(view.find('[data-pool-row]').exists()).toBe(true);
     expect(held.reads).toContain('/api/v{version}/giveaways/code-pools');

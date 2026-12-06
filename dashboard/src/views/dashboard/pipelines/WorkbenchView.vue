@@ -694,7 +694,7 @@ const leaveOpen = computed<boolean>({
     <PanelCard
       v-if="access.can('pipelines:read')"
       class="min-w-0 flex-1"
-      :title="$t('dashboard.pipelines.workbench.steps', { count: stepCount }, stepCount)"
+      :title="$t('dashboard.pipelines.workbench.steps', { count: stepCount })"
       :state="state"
       :error-text="$t('dashboard.pipelines.workbench.error')"
       @retry="pipeline.refetch()"
@@ -704,7 +704,7 @@ const leaveOpen = computed<boolean>({
         <span v-if="summary" data-run-summary class="flex flex-wrap items-center justify-end gap-2">
           <StatusBadge
             :tone="summary.failed > 0 ? 'bad' : 'ok'"
-            :label="$t(`${page}.run.summary`, { number: runCount, ran: summary.ran }, summary.ran)"
+            :label="$t(`${page}.run.summary`, { number: runCount, count: summary.ran })"
             class="text-xs"
           />
           <Button

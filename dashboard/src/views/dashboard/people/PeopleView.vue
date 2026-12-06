@@ -15,7 +15,7 @@
 // Typing asks the bot for every known user in any channel and shows name and avatar only. Enter or a
 // click opens the person in the same profile view the dialog shows.
 // A button looks a name up live on Twitch for someone the bot has never seen.
-import { refDebounced, useEventListener, useLocalStorage } from '@vueuse/core';
+import { refDebounced } from '@vueuse/core';
 import { computed, ref, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -42,8 +42,9 @@ import ProfileView from '@/components/layout/profile/ProfileView.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import ListPanel from '@/components/layout/ListPanel.vue';
-import SegmentedControl from '@/components/layout/SegmentedControl.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import { useScreenFrom } from '@/composables/useLayout';
+import { useListSortControl } from '@/composables/useListSort';
 import VirtualList from '@/components/layout/VirtualList.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
@@ -51,6 +52,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQueryPane } from '@/composables/useQueryPane';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
+import { merge } from '@/lib/array';
 
 import Cross from '~icons/nnz/cross';
 
@@ -81,18 +83,25 @@ const { can } = useCan();
 const { channelId } = useCurrentChannel();
 
 // The bot hands rows over last seen first; A to Z asks the bot for name order.
-const sort = useLocalStorage<PeopleSort>('nnz.people.sort', 'recent');
+const sort = useListSortControl<PeopleSort>('people', () => [
+  {
+    value: 'recent',
+    label: t('listSort.keys.lastSeen'),
+    newestFirst: true,
+  },
+  { value: 'alphabetical', label: t('listSort.keys.name') },
+]);
 const serverSort = computed<CommunitySort>(() =>
-  sort.value === 'alphabetical'
+  sort.key.value === 'alphabetical'
     ? 'name'
     : 'last_seen',
 );
 
-const everyone = useCommunityList(channelId, 'all', '', serverSort);
-const moderators = useCommunityList(channelId, 'moderator', '', serverSort);
+const everyone = useCommunityList(channelId, 'all', '', serverSort, sort.direction);
+const moderators = useCommunityList(channelId, 'moderator', '', serverSort, sort.direction);
 const vips = useCommunityList(channelId, 'vip', '');
 const subscribers = useCommunityList(channelId, 'subscriber', '');
-const regulars = useCommunityList(channelId, 'regular', '', serverSort);
+const regulars = useCommunityList(channelId, 'regular', '', serverSort, sort.direction);
 // YouTube members are YouTube channels, not people the bot knows, so they get their own panel and no profile.
 const youTubeMembers = useYouTubeMembers(channelId);
 const youTubeTotal = computed<number | undefined>(() => {
@@ -197,51 +206,41 @@ const tabRows = computed<CommunityRow[] | undefined>(() => {
     : rows;
 });
 
-const sortOptions = computed(
-  () =>
-    [
-      { value: 'recent', label: t('dashboard.people.sort.recent') },
-      { value: 'alphabetical', label: t('dashboard.people.sort.alphabetical') },
-    ] as const satisfies readonly { value: PeopleSort; label: string }[],
-);
-
 // The sort orders the tab list; the YouTube members panel and a typed search have their own order.
 const tablet = useScreenFrom('tablet');
 const sortShown = computed<boolean>(() => view.value !== 'youtube' && !searching.value);
 
-// A to Z on a list the bot cannot order sorts the loaded rows by name, so it loads every page first.
-const sortsHere = computed<boolean>(
-  () => sort.value === 'alphabetical' && CLIENT_SORTED.some((tab) => tab === view.value),
-);
+const sortsHere = computed<boolean>(() => CLIENT_SORTED.some((tab) => tab === view.value));
 
-// Never-seen people sort after everyone the bot has seen.
-function seenAt(row: CommunityRow): number {
-  return row.lastSeen
-    ? new Date(row.lastSeen).getTime()
-    : Number.NEGATIVE_INFINITY;
+function bySeen(a: CommunityRow, b: CommunityRow): number {
+  return Date.parse(a.lastSeen ?? '') - Date.parse(b.lastSeen ?? '');
 }
 
-const recentHere = computed<boolean>(
-  () => sort.value === 'recent' && CLIENT_SORTED.some((tab) => tab === view.value),
-);
+function byName(a: CommunityRow, b: CommunityRow): number {
+  return a.displayName.localeCompare(b.displayName, undefined, { sensitivity: 'base' });
+}
 
-const visible = computed<CommunityRow[] | undefined>(() => {
-  if (!tabRows.value)
+const visible = computed<readonly CommunityRow[] | undefined>(() => {
+  if (!tabRows.value || !sortsHere.value)
     return tabRows.value;
 
-  if (recentHere.value)
-    return [...tabRows.value].sort((a, b) => seenAt(b) - seenAt(a));
+  const sign = sort.direction.value === 'asc'
+    ? 1
+    : -1;
 
-  if (!sortsHere.value)
-    return tabRows.value;
+  if (sort.key.value === 'alphabetical')
+    return [...tabRows.value].sort((a, b) => sign * byName(a, b));
 
-  return [...tabRows.value].sort((a, b) =>
-    a.displayName.localeCompare(b.displayName, undefined, { sensitivity: 'base' }),
-  );
+  // Never-seen people come after everyone the bot has seen, in both directions.
+  const seen = tabRows.value.filter((row) => row.lastSeen);
+  const never = tabRows.value.filter((row) => !row.lastSeen);
+
+  return merge(seen.sort((a, b) => sign * bySeen(a, b)), never);
 });
 
+// Any order but the last seen first needs every page of a list the bot cannot order.
 watchEffect(() => {
-  if (sortsHere.value) {
+  if (sortsHere.value && (sort.key.value === 'alphabetical' || sort.direction.value === 'asc')) {
     loadMore();
   }
 });
@@ -259,7 +258,7 @@ const tabState = usePanelState(
     isPending: computed<boolean>(() => activeQuery.value.isPending.value),
     isError: computed<boolean>(() => activeQuery.value.isError.value),
   },
-  (rows: CommunityRow[]) => rows.length === 0,
+  (rows: readonly CommunityRow[]) => rows.length === 0,
 );
 const searchState = usePanelState(
   {
@@ -315,7 +314,7 @@ const count = computed<string | undefined>(() => {
     ? (hits.value?.length ?? 0)
     : listTotal.value;
 
-  return t('dashboard.people.count', { count: total }, total);
+  return t('dashboard.people.count', { count: total });
 });
 
 // The person in ?u= can sit in any loaded list (a moderator is also in All), so look in every loaded one.
@@ -414,49 +413,18 @@ async function lookUp(): Promise<void> {
   }
 }
 
-function isTyping(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement && target.matches('input, textarea, select, [contenteditable]')
-  );
-}
-
-// An open menu or list takes the first Escape itself (it closes in the same keypress), so the profile stays.
-function isMenuOpen(): boolean {
-  return (
-    document.querySelector(
-      '[role="menu"][data-state="open"], [role="listbox"][data-state="open"]',
-    ) !== null
-  );
-}
-
-// Escape closes the open profile, as the Back link and browser Back do. A key meant for the search box stays there.
-function closeOnEscape(event: KeyboardEvent): void {
-  if (
-    event.key !== 'Escape' ||
-    event.defaultPrevented ||
-    isTyping(event.target) ||
-    isMenuOpen() ||
-    asked.value === ''
-  ) return;
-
-  pane.close();
-}
-
-useEventListener(document, 'keydown', closeOnEscape);
 </script>
 
 <template>
-  <PageHeader :title="$t('dashboard.people.title')" :crumb="$t('dashboard.people.crumb')">
+  <PageHeader :title="$t('dashboard.people.title')">
     <template #bar>
       <!-- Like Commands: the sort leads the bar over the list; where it sorts nothing it is hidden but keeps its
            room, so the tabs never move. On a phone it stays in the list's own head. -->
-      <SegmentedControl
+      <ListSort
         v-if="tablet"
+        v-bind="sort.control.value"
         :class="{ invisible: !sortShown }"
         :inert="!sortShown"
-        v-model="sort"
-        :label="$t('dashboard.people.sort.label')"
-        :options="sortOptions"
       />
       <PageTabs :tabs="tabs" />
     </template>
@@ -471,7 +439,8 @@ useEventListener(document, 'keydown', closeOnEscape);
         class="min-h-80 flex-1"
         :title="$t('dashboard.people.list.title')"
         :placeholder="$t('dashboard.people.search')"
-        :description="count === undefined ? hint : `${count} · ${hint}`"
+        :count="count"
+        :description="hint"
         :state="listState"
         :empty-text="emptyText"
         :empty-kind="emptyKind"
@@ -480,12 +449,7 @@ useEventListener(document, 'keydown', closeOnEscape);
         @enter="openFirstHit"
       >
         <template #actions>
-          <SegmentedControl
-            v-if="sortShown && !tablet"
-            v-model="sort"
-            :label="$t('dashboard.people.sort.label')"
-            :options="sortOptions"
-          />
+          <ListSort v-if="sortShown && !tablet" v-bind="sort.control.value" />
         </template>
         <div v-if="searching" class="grid gap-0.5">
           <SearchResultRow
@@ -540,7 +504,7 @@ useEventListener(document, 'keydown', closeOnEscape);
         v-else
         :open="asked !== ''"
         :missing="selectedId === null"
-        :idle-title="$t('dashboard.people.detail.title')"
+        :idle-title="$t('dashboard.people.detail.idleTitle')"
         :idle-text="$t('dashboard.people.detail.pick')"
         :missing-text="$t('dashboard.people.detail.notFound', { login: asked })"
         :back-label="$t('dashboard.people.back')"

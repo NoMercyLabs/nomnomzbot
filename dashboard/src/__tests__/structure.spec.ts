@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { rungNames } from '../api/permissions';
@@ -494,10 +494,11 @@ describe('folder layout', () => {
   // Stoney 2026-10-16: "the obs page is also overflowing without a contained scroll pannel". The frame's <main>
   // is overflow-hidden, so every routed page owns its scroll region: a PageBody, a BoardGrid, a ListDetail, a
   // virtual list, a scroll area or its own overflow-y-auto, in the page file or in a part beside it in the same folder (a
-  // panel under components/ scrolling inside itself is not a page scroll region).
+  // panel under components/ scrolling inside itself is not a page scroll region). A ResourceList is a ListDetail, and
+  // a page with tabs keeps one per tab in components/<Name>List.vue.
   it('gives every routed dashboard page a contained scroll region', () => {
-    const scrolls = /PageBody|data-page-body|BoardGrid|ListDetail|ScrollArea|VirtualList|overflow-y-auto|overflow-auto/;
-    const sideBySideVue = /from '\.\/([A-Za-z]+\.vue)'/g;
+    const scrolls = /PageBody|data-page-body|BoardGrid|ListDetail|ResourceList|ScrollArea|VirtualList|overflow-y-auto|overflow-auto/;
+    const sideBySideVue = /from '\.\/([A-Za-z]+\.vue|components\/[A-Za-z]+List\.vue)'/g;
 
     function withParts(path: string, seen: Set<string>): string {
       if (seen.has(path))
@@ -529,6 +530,121 @@ describe('folder layout', () => {
 
     expect(pages.length).toBeGreaterThan(15);
     expect(loose).toEqual([]);
+  });
+});
+
+// A page's own text plus every .vue part it imports from its own folder or its components folder.
+const ownPart = /from '\.\/((?:components\/)?[A-Za-z]+\.vue)'/g;
+
+function pageWithParts(path: string, seen: Set<string> = new Set<string>()): string {
+  if (seen.has(path))
+    return '';
+
+  seen.add(path);
+
+  const text: string = readFileSync(path, 'utf8');
+  const parts = [...text.matchAll(ownPart)].map((match) => pageWithParts(join(path, '..', match[1] ?? ''), seen));
+
+  return merge([text], parts).join('\n');
+}
+
+// Pages that hold a list panel but are not list pages. The design catalog shows list panels as demos (its list
+// recipe demo carries the sort); the channel console is one channel's page, its tabs are that channel's parts.
+const NOT_LIST_PAGES = new Set<string>(['CatalogView.vue', 'AdminChannelConsoleView.vue']);
+
+const listPages = (): string[] =>
+  allPaths(join(src, 'views', 'dashboard'))
+    .filter((path) => path.endsWith('View.vue') && !path.includes('components'))
+    .filter((path) => !NOT_LIST_PAGES.has(basename(path)))
+    .filter((path) => /<(PageHeader|SettingsPageFrame)\b/.test(readFileSync(path, 'utf8')))
+    .filter((path) => /<(ListPanel|ListDetail|ResourceList)\b/.test(pageWithParts(path)));
+
+// Stoney 2026-12-06, after list pages each placed (or lacked) a sort their own way: "dude.... CONSISTENCY!!!!!!".
+// Every list page is laid out like Commands (owner 2026-10-17): the sort leads the bar over the list, the
+// tabs follow it, and the list panel's head holds the search.
+describe('list pages', () => {
+  it('lead the bar with a sort on every list page', () => {
+    const barOf = (path: string): string =>
+      /<template\b[^>]*#bar\b[^>]*>([\s\S]*?)<\/template>/.exec(readFileSync(path, 'utf8'))?.[1] ?? '';
+
+    // A page with tabs wraps one sort per tab in a template of its own.
+    const sortLeads = /^\s*(<!--[\s\S]*?-->\s*)?(<template\b[^>]*>\s*)?<ListSort\b/;
+    const pages = listPages();
+    const unsorted = pages
+      .filter((path) => !sortLeads.test(barOf(path)))
+      .map((path) => relative(src, path).replace(/\\/g, '/'));
+
+    expect(pages.length).toBeGreaterThan(10);
+    expect(unsorted).toEqual([]);
+  });
+
+  // Stoney 2026-12-06: "i asked for 1 uniform ui". Side by side, the empty pane read "No command open" on one page and
+  // "Script" on the next, and two searches read "Search the quotes".
+  it('say "No ... open" in the empty pane and "Search ..." in the search on every list page', () => {
+    // Page texts load lazily with their page, so the English is read from every en.json in the tree.
+    const english = allPaths(src)
+      .filter((path) => basename(path) === 'en.json')
+      .map((path): unknown => JSON.parse(readFileSync(path, 'utf8')));
+    const say = (key: string): string =>
+      english
+        .map((tree) => key.split('.').reduce<unknown>((node, part) =>
+          (node as Record<string, unknown> | undefined)?.[part], tree))
+        .find((text): text is string => typeof text === 'string') ?? key;
+    const keysOf = (path: string, attribute: string): string[] =>
+      [...pageWithParts(path).matchAll(new RegExp(`:${attribute}="\\$?t\\('([\\w.]+)'\\)"`, 'g'))].map((match) => match[1] ?? '');
+
+    const pages = listPages();
+    const idle = pages.flatMap((path) => keysOf(path, 'idle-title')).filter((key) => !/^No .+ open$/.test(say(key)));
+    const search = pages.flatMap((path) => keysOf(path, 'placeholder')).filter((key) => /^Search the\b/.test(say(key)));
+
+    expect(pages.flatMap((path) => keysOf(path, 'idle-title')).length).toBeGreaterThan(5);
+    expect(idle.map((key) => `${key}: ${say(key)}`)).toEqual([]);
+    expect(search.map((key) => `${key}: ${say(key)}`)).toEqual([]);
+  });
+
+  // The same review: Scripts said "22 scripts · ..." over its list, Commands and seven other lists said nothing.
+  it('lead every list panel with its row count', () => {
+    const uncounted = listPages().flatMap((path) =>
+      [...pageWithParts(path).matchAll(/<ListPanel\b[^>]*>/g)]
+        .filter((tag) => !/\s:count=/.test(tag[0]))
+        .map(() => relative(src, path).replace(/\\/g, '/')));
+
+    expect(uncounted).toEqual([]);
+  });
+
+  // The same review: Balances drew its rows in a gray card inside the list card; every other list lists its rows
+  // straight in the panel.
+  it('list rows straight in the list panel, never in a second card inside it', () => {
+    const panels = allPaths(join(src, 'views', 'dashboard'))
+      .filter((path) => path.endsWith('.vue') && !path.includes('catalog'))
+      .flatMap((path) =>
+        [...readFileSync(path, 'utf8').matchAll(/<ListPanel\b[\s\S]*?<\/ListPanel>/g)]
+          .filter((block) => /<RowGroup\b/.test(block[0]))
+          .map(() => relative(src, path).replace(/\\/g, '/')));
+
+    expect(panels).toEqual([]);
+  });
+
+  // Stoney 2026-12-06: "consistency!! don't make me ask again". Ten lists had a pencil per row that opened a dialog,
+  // while Commands opens the picked row beside its list. A row may still carry a delete of its own.
+  it('open a row in the editor beside the list, never through an edit button in the row', () => {
+    const pencils = allPaths(join(src, 'views', 'dashboard'))
+      .filter((path) => path.endsWith('.vue') && !path.includes('catalog'))
+      .flatMap((path) =>
+        [...readFileSync(path, 'utf8').matchAll(/<RowEditDelete\b[^>]*>/g)]
+          .filter((tag) => !/:editable="false"/.test(tag[0]))
+          .map(() => relative(src, path).replace(/\\/g, '/')));
+
+    expect(pencils).toEqual([]);
+  });
+
+  it('name the filter of failing rows Failed on every list page', () => {
+    const problemTabs = allPaths(join(src, 'views', 'dashboard'))
+      .filter((path) => path.endsWith('en.json'))
+      .filter((path) => /"tabs":\s*\{[^}]*"Has a problem"/.test(readFileSync(path, 'utf8')))
+      .map((path) => relative(src, path).replace(/\\/g, '/'));
+
+    expect(problemTabs).toEqual([]);
   });
 });
 
@@ -681,6 +797,30 @@ describe('language of formatted numbers', () => {
     };
 
     const offenders = timeSourceFiles().filter(formatsInBrowserLocale);
+
+    expect(offenders).toEqual([]);
+  });
+});
+
+// Stoney 2026-12-06: "you don't need to define it twice" and "use the object argument". vue-i18n picks the
+// plural form from a numeric named count (core-base getPluralIndex), so t(key, { count }) is the whole call.
+// A formatted number goes in beside it: t(key, { count, shown: n(count) }) with {shown} in the message.
+const countTwice = /(?<![\w.])\$?t\(\s*(?:`[^`]*`|[^,(){}]+),\s*\{[^{}]*\}\s*,\s*[^\s)]/;
+
+describe('plural counts', () => {
+  it('spots a count passed after the object', () => {
+    expect(countTwice.test('t(\'a.count\', { count: rows.length }, rows.length)')).toBe(true);
+    expect(countTwice.test('t(\'a.count\', { count: n(total) }, total)')).toBe(true);
+    expect(countTwice.test('$t(`${page}.summary`, { number, ran }, ran)')).toBe(true);
+    expect(countTwice.test('t(\'a.count\', { count: rows.length })')).toBe(false);
+    expect(countTwice.test('t(\'a.count\', { count, shown: n(count) })')).toBe(false);
+  });
+
+  it('passes the count once, as the plural number', () => {
+    const offenders = allPaths(src)
+      .filter((path) => /\.(vue|ts)$/.test(path) && !path.includes('__tests__'))
+      .filter((path) => countTwice.test(readFileSync(path, 'utf8')))
+      .map((path) => relative(src, path));
 
     expect(offenders).toEqual([]);
   });

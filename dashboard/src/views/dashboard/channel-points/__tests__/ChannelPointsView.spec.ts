@@ -141,19 +141,20 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 
 let mounted: VueWrapper | null = null;
 
-async function open(): Promise<VueWrapper> {
+async function open(address = '/'): Promise<VueWrapper> {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/', component: ChannelPointsView }],
   });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-  await router.push('/');
+  await router.push(address);
 
   const framed = defineComponent(() => () => h(TooltipProvider, () =>
     h(ChannelPointsView)));
 
   mounted = mount(framed, {
+    attachTo: document.body,
     global: {
       plugins: [i18n, router, [VueQueryPlugin, { queryClient }]],
     },
@@ -197,8 +198,8 @@ describe('ChannelPointsView', () => {
       };
     });
 
-    it('says why at the top and turns the pending panel off', async () => {
-      const view = await open();
+    it('says why at the top and has no Pending tab, also from a link to it', async () => {
+      const view = await open('/?view=redemptions');
       const notice = view.get('[data-channel-points-unavailable]').text();
 
       expect(notice).toBe(en.dashboard.channelPoints.unavailable);
@@ -208,7 +209,7 @@ describe('ChannelPointsView', () => {
 
     it('shows a reward with no Twitch id as Not on Twitch, not Paused, with its switch off', async () => {
       const view = await open();
-      const row = view.get('[data-reward-item]').element.parentElement!;
+      const row = view.get('[data-reward-row]').element.parentElement!;
 
       expect(row.textContent).toContain('Not on Twitch');
       expect(row.textContent).not.toContain('Paused');
@@ -216,16 +217,26 @@ describe('ChannelPointsView', () => {
     });
   });
 
-  it('shows no notice and keeps the pending panel for an affiliate channel', async () => {
+  it('opens on the rewards, with the waiting redeems counted on their own tab', async () => {
     const view = await open();
+    const tabs = view.findAll('[role="tab"]');
 
     expect(view.find('[data-channel-points-unavailable]').exists()).toBe(false);
+    expect(view.findAll('[data-reward-row]')).toHaveLength(1);
+    expect(tabs).toHaveLength(2);
+    expect(tabs[1]!.text()).toContain('Pending rewards');
+    expect(tabs[1]!.text()).toContain('1');
+
+    await tabs[1]!.trigger('mousedown', { button: 0 });
+    await flushPromises();
+
     expect(view.findAll('[data-redemption-item]')).toHaveLength(1);
+    expect(view.find('[data-reward-row]').exists()).toBe(false);
   });
 
   it('shows each reward with its cost, state and the pipeline it runs', async () => {
     const view = await open();
-    const row = view.get('[data-reward-item]').element.parentElement!;
+    const row = view.get('[data-reward-row]').element.parentElement!;
 
     expect(row.textContent).toContain('Hydrate');
     expect(row.textContent).toContain('Drink water');
@@ -246,17 +257,10 @@ describe('ChannelPointsView', () => {
     expect(view.get('[data-reward-enabled]').attributes('aria-checked')).toBe('false');
   });
 
-  it('keeps one Edit button per row and no inline cost field', async () => {
+  it('saves every field of the reward from the editor beside the list', async () => {
     const view = await open();
 
-    expect(view.findAll('[data-reward-edit]')).toHaveLength(1);
-    expect(view.find('[data-reward-cost]').exists()).toBe(false);
-  });
-
-  it('saves every field of the reward from the edit dialog', async () => {
-    const view = await open();
-
-    await view.get('[data-reward-edit]').trigger('click');
+    await view.get('[data-reward-row]').trigger('click');
     await flushPromises();
 
     const field = (name: string): HTMLInputElement =>
@@ -278,13 +282,12 @@ describe('ChannelPointsView', () => {
     await type('maxPerUserPerStream', '2');
     await type('globalCooldownSeconds', '60');
     await type('timerDurationSeconds', '30');
-    (document.body.querySelector('[data-reward-dialog-enabled]') as HTMLButtonElement).click();
     field('isPaused').click();
     field('isUserInputRequired').click();
     field('autoAccept').click();
     await flushPromises();
 
-    (document.body.querySelector('[data-form-action]') as HTMLButtonElement).click();
+    (document.body.querySelector('[data-editor-save]') as HTMLButtonElement).click();
     await flushPromises();
 
     const patch = calls.find((call) => call.method === 'PATCH');
@@ -294,7 +297,6 @@ describe('ChannelPointsView', () => {
       prompt: 'Drink up',
       response: '',
       cost: 750,
-      isEnabled: false,
       isPaused: true,
       isUserInputRequired: true,
       autoAccept: true,
@@ -307,6 +309,27 @@ describe('ChannelPointsView', () => {
     });
   });
 
+  // The bot leaves out what is not sent, so an emptied limit used to stay on.
+  it('turns a limit off when its field is emptied', async () => {
+    reward = {
+      ...baseReward,
+      maxPerStream: 5,
+      globalCooldownSeconds: 60,
+    };
+
+    const view = await open('/?reward=r1');
+
+    await view.get('[data-limits-trigger]').trigger('click');
+    await view.get('#reward-maxPerStream').setValue('');
+    await view.get('[data-editor-save]').trigger('click');
+    await flushPromises();
+
+    const patch = calls.find((call) => call.method === 'PATCH');
+
+    expect(patch?.body).toMatchObject({ maxPerStream: 0, globalCooldownSeconds: 60 });
+    expect(view.get('[data-editor-save]').attributes('disabled')).toBeDefined();
+  });
+
   // Stoney 2026-10-23: every user buildable gets the same tooling - create, duplicate, delete.
   describe('the tools about the reward itself', () => {
     const press = async (selector: string): Promise<void> => {
@@ -317,9 +340,9 @@ describe('ChannelPointsView', () => {
     it('deletes only after the counted list is shown and the owner confirms', async () => {
       const view = await open();
 
-      await view.get('[data-reward-edit]').trigger('click');
+      await view.get('[data-reward-row]').trigger('click');
       await flushPromises();
-      await press('[data-reward-delete]');
+      await press('[data-editor-delete]');
 
       expect(document.body.textContent).toContain('3 redemptions: DukaSoft, Bamo');
       expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
@@ -335,7 +358,7 @@ describe('ChannelPointsView', () => {
         '/api/v{version}/channels/{channelId}/rewards/{rewardId}',
       ]);
 
-      expect(document.body.querySelector('[data-reward-dialog]')).toBeNull();
+      expect(document.body.querySelector('[data-reward-editor]')).toBeNull();
     });
 
     it('duplicates the reward with its settings, a copy name, and switched off', async () => {
@@ -347,7 +370,7 @@ describe('ChannelPointsView', () => {
 
       const view = await open();
 
-      await view.get('[data-reward-edit]').trigger('click');
+      await view.get('[data-reward-row]').trigger('click');
       await flushPromises();
       await press('[data-reward-duplicate]');
 
@@ -362,9 +385,8 @@ describe('ChannelPointsView', () => {
         pipelineId: 'p1',
       });
 
-      expect(switchedOff?.path).toContain('/rewards/{rewardId}');
+      expect(switchedOff?.ids).toMatchObject({ rewardId: 'r2' });
       expect(switchedOff?.body).toEqual({ isEnabled: false });
-      expect(document.body.querySelector('[data-reward-dialog]')).toBeNull();
     });
   });
 
@@ -448,7 +470,7 @@ describe('ChannelPointsView', () => {
       await openCreate();
 
       expect(document.body.querySelector('#reward-maxPerUserPerStream')).not.toBeNull();
-      expect(document.body.querySelector('[data-reward-delete]')).toBeNull();
+      expect(document.body.querySelector('[data-editor-delete]')).toBeNull();
       expect(document.body.querySelector('[data-reward-duplicate]')).toBeNull();
     });
 
@@ -457,8 +479,8 @@ describe('ChannelPointsView', () => {
       await openCreate();
       await typeInto('#reward-title', 'Later');
       await typeInto('#reward-cost', '50');
-      document.body.querySelector<HTMLButtonElement>('[data-reward-dialog-enabled]')!.click();
-      document.body.querySelector<HTMLButtonElement>('[data-reward-dialog-paused]')!.click();
+      document.body.querySelector<HTMLButtonElement>('[data-form-header] [role="switch"]')!.click();
+      document.body.querySelector<HTMLButtonElement>('[data-field="isPaused"]')!.click();
       await flushPromises();
       await submit();
 
@@ -500,7 +522,7 @@ describe('ChannelPointsView', () => {
 
     const view = await open();
 
-    await view.get('[data-reward-edit]').trigger('click');
+    await view.get('[data-reward-row]').trigger('click');
     await flushPromises();
 
     const toggle = document.body.querySelector('[data-field="autoAccept"]') as HTMLButtonElement;
@@ -512,7 +534,7 @@ describe('ChannelPointsView', () => {
 
     toggle.click();
     await flushPromises();
-    (document.body.querySelector('[data-form-action]') as HTMLButtonElement).click();
+    (document.body.querySelector('[data-editor-save]') as HTMLButtonElement).click();
     await flushPromises();
 
     const patch = calls.find((call) => call.method === 'PATCH');
@@ -524,7 +546,7 @@ describe('ChannelPointsView', () => {
   it('saves the color picked with the color picker', async () => {
     const view = await open();
 
-    await view.get('[data-reward-edit]').trigger('click');
+    await view.get('[data-reward-row]').trigger('click');
     await flushPromises();
 
     const swatch = document.body.querySelector('[data-color-swatch]') as HTMLInputElement;
@@ -537,7 +559,7 @@ describe('ChannelPointsView', () => {
 
     expect(text.value).toBe('#AA00FF');
 
-    (document.body.querySelector('[data-form-action]') as HTMLButtonElement).click();
+    (document.body.querySelector('[data-editor-save]') as HTMLButtonElement).click();
     await flushPromises();
 
     const patch = calls.find((call) => call.method === 'PATCH');
@@ -545,15 +567,16 @@ describe('ChannelPointsView', () => {
     expect(patch?.body).toMatchObject({ backgroundColor: '#AA00FF' });
   });
 
-  it('disables the dialog fields of a reward the bot cannot manage', async () => {
+  it('locks the fields of a reward the bot cannot manage', async () => {
     reward = { ...reward, isManageable: false };
 
     const view = await open();
 
-    await view.get('[data-reward-edit]').trigger('click');
+    await view.get('[data-reward-row]').trigger('click');
     await flushPromises();
 
-    expect((document.body.querySelector('[data-field="title"]') as HTMLInputElement).disabled).toBe(true);
+    expect(document.body.querySelector('[data-field="title"]')?.matches(':disabled')).toBe(true);
+    expect(document.body.querySelector('[data-editor-save]')).toBeNull();
     const segments = [...document.body.querySelectorAll<HTMLButtonElement>('[data-reply-mode] [data-segment]')];
 
     // Text, Random reply, Code script and Actions: every one locked.
@@ -564,15 +587,15 @@ describe('ChannelPointsView', () => {
     expect(document.body.textContent).toContain(reason);
   });
 
-  describe('edit dialog layout', () => {
+  describe('the open reward', () => {
     const pick = (selector: string): HTMLElement =>
       document.body.querySelector(selector) as HTMLElement;
     const has = (selector: string): boolean => document.body.querySelector(selector) !== null;
 
-    async function openDialog(): Promise<void> {
+    async function openReward(): Promise<void> {
       const view = await open();
 
-      await view.get('[data-reward-edit]').trigger('click');
+      await view.get('[data-reward-row]').trigger('click');
       await flushPromises();
     }
 
@@ -582,7 +605,7 @@ describe('ChannelPointsView', () => {
     }
 
     async function save(): Promise<Call | undefined> {
-      pick('[data-form-action]').click();
+      pick('[data-editor-save]').click();
       await flushPromises();
 
       return calls.find((call) => call.method === 'PATCH');
@@ -593,7 +616,7 @@ describe('ChannelPointsView', () => {
       Element.prototype.releasePointerCapture = (): void => undefined;
       Element.prototype.scrollIntoView = (): void => undefined;
 
-      await openDialog();
+      await openReward();
       await chooseMode('full');
       await openTargetPicker(pick('[data-reply-pipeline]'));
       await chooseTarget('!hello');
@@ -606,7 +629,7 @@ describe('ChannelPointsView', () => {
     });
 
     it('counts each text field against its Twitch limit and stops typing at the limit', async () => {
-      await openDialog();
+      await openReward();
 
       const title = pick('#reward-title') as HTMLInputElement;
       const titleCount = (): string =>
@@ -625,7 +648,8 @@ describe('ChannelPointsView', () => {
     });
 
     it('leaves the color out of the save when the field is empty, because Twitch refuses an empty color', async () => {
-      await openDialog();
+      reward = { ...reward, backgroundColor: '#9146FF' };
+      await openReward();
 
       const color = pick('#reward-backgroundColor') as HTMLInputElement;
 
@@ -639,33 +663,33 @@ describe('ChannelPointsView', () => {
       expect(body.backgroundColor).toBeUndefined();
     });
 
-    it('toggles enabled with the switch in the header', async () => {
-      await openDialog();
+    it('turns the reward off at once with the switch in the head, like the switch of its row', async () => {
+      await openReward();
 
-      const toggle = pick('[data-form-header] [data-reward-dialog-enabled]');
+      const toggle = pick('[data-reward-editor] [data-labeled-switch] [role="switch"]');
 
       expect(toggle.getAttribute('aria-checked')).toBe('true');
-      expect(has('[data-field="isEnabled"]')).toBe(false);
 
       toggle.click();
       await flushPromises();
 
+      expect(calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([
+        { isEnabled: false },
+      ]);
+
       expect(toggle.getAttribute('aria-checked')).toBe('false');
-
-      const patch = await save();
-
-      expect(patch?.body).toMatchObject({ isEnabled: false });
+      expect(pick('[data-reward-enabled]').getAttribute('aria-checked')).toBe('false');
     });
 
     it('shows the pipeline picker for a bound reward and hides the chat reply', async () => {
-      await openDialog();
+      await openReward();
 
       expect(has('[data-reply-pipeline]')).toBe(true);
       expect(has('[data-field="response"]')).toBe(false);
     });
 
     it('simple reply mode hides the pipeline, sends the reply and clears the pipeline', async () => {
-      await openDialog();
+      await openReward();
       await chooseMode('simple');
 
       expect(has('[data-reply-pipeline]')).toBe(false);
@@ -687,7 +711,7 @@ describe('ChannelPointsView', () => {
     // Stoney 2026-10-28: every reply surface picks where its reply goes, rewards included.
     it('shows Twitch chat for a reward that has no reply delivery', async () => {
       reward = { ...reward, pipelineId: null };
-      await openDialog();
+      await openReward();
 
       const chosen = pick('[data-reply-delivery] [data-state="on"]');
 
@@ -696,7 +720,7 @@ describe('ChannelPointsView', () => {
 
     it('saves the exact reply delivery when the reward answers on the chat overlay as HTML', async () => {
       reward = { ...reward, pipelineId: null };
-      await openDialog();
+      await openReward();
 
       const overlay = [...document.body.querySelectorAll<HTMLElement>('[data-reply-delivery] button')]
         .find((button) => button.textContent?.trim() === 'Chat overlay');
@@ -718,7 +742,7 @@ describe('ChannelPointsView', () => {
         replyDelivery: { target: 'both', html: false },
       };
 
-      await openDialog();
+      await openReward();
 
       const chat = [...document.body.querySelectorAll<HTMLElement>('[data-reply-delivery] button')]
         .find((button) => button.textContent?.trim() === 'Twitch chat');
@@ -738,7 +762,7 @@ describe('ChannelPointsView', () => {
         response: 'old reply',
       };
 
-      await openDialog();
+      await openReward();
 
       expect((pick('[data-field="response"]') as HTMLTextAreaElement).value).toBe('old reply');
 
@@ -755,7 +779,7 @@ describe('ChannelPointsView', () => {
         globalCooldownSeconds: 60,
       };
 
-      await openDialog();
+      await openReward();
 
       expect(has('[data-field="maxPerStream"]')).toBe(false);
       expect(pick('[data-limits-trigger]').textContent).toContain('5');
@@ -765,12 +789,10 @@ describe('ChannelPointsView', () => {
       await flushPromises();
 
       expect(has('[data-field="maxPerStream"]')).toBe(true);
-      expect(has('[data-form-header] [data-field="isPaused"]')).toBe(true);
-      expect(document.body.querySelectorAll('[data-field="isPaused"]')).toHaveLength(1);
     });
 
     it('shows a chevron on the limits trigger that rotates when opened', async () => {
-      await openDialog();
+      await openReward();
 
       const trigger = pick('[data-limits-trigger]');
       const chevron = trigger.querySelector('[data-limits-chevron]') as Element;
@@ -788,16 +810,12 @@ describe('ChannelPointsView', () => {
       expect(trigger.getAttribute('aria-expanded')).toBe('true');
     });
 
-    it('labels the Enabled and Paused switches in the header and saves Paused', async () => {
-      await openDialog();
+    it('saves Paused with the other fields', async () => {
+      await openReward();
 
-      const header = pick('[data-form-header]');
+      const paused = pick('[data-field="isPaused"]');
 
-      expect(header.textContent).toContain('Enabled');
-      expect(header.textContent).toContain('Paused');
-
-      const paused = pick('[data-form-header] [data-reward-dialog-paused]');
-
+      expect(pick('label[for="reward-isPaused"]').textContent).toContain('Paused');
       expect(paused.getAttribute('aria-checked')).toBe('false');
 
       paused.click();
@@ -808,17 +826,17 @@ describe('ChannelPointsView', () => {
     });
 
     it('labels the prompt field Description, apart from the reply setting', async () => {
-      await openDialog();
+      await openReward();
 
       const label = pick('label[for="reward-prompt"]');
 
-      expect(label.textContent).toBe('Description');
+      expect(label.textContent?.trim()).toBe('Description');
       expect(has('[data-reply-mode] [data-field="prompt"]')).toBe(false);
     });
 
     it('paints the swatch with the current color value', async () => {
       reward = { ...reward, backgroundColor: '#9146FF' };
-      await openDialog();
+      await openReward();
 
       const chip = pick('[data-color-chip]');
 
@@ -826,7 +844,7 @@ describe('ChannelPointsView', () => {
     });
 
     it('draws the color swatch and hex field as one input group', async () => {
-      await openDialog();
+      await openReward();
 
       const group = pick('[data-color-picker]');
 
@@ -837,7 +855,7 @@ describe('ChannelPointsView', () => {
   });
 
   it('lists only the waiting redemption and completes it', async () => {
-    const view = await open();
+    const view = await open('/?view=redemptions');
     const rows = view.findAll('[data-redemption-item]');
 
     expect(rows).toHaveLength(1);
@@ -851,22 +869,26 @@ describe('ChannelPointsView', () => {
     expect(post?.path).toContain('/redemptions/{redemptionId}/fulfill');
   });
 
-  it('hides the redemption and reward actions from a role that only reads', async () => {
+  it('hides the redemption actions from a role that only reads', async () => {
     held = ['reward:read'];
 
-    const view = await open();
+    const view = await open('/?view=redemptions');
 
+    expect(view.find('[data-redemption-item]').exists()).toBe(true);
     expect(view.find('[data-redemption-complete]').exists()).toBe(false);
     expect(view.find('[data-redemption-reject]').exists()).toBe(false);
-    expect(view.find('[data-reward-edit]').exists()).toBe(false);
-    expect(view.find('[data-reward-enabled]').exists()).toBe(false);
-    expect(view.find('[data-reward-item]').exists()).toBe(true);
   });
 
-  it('shows the reward edit button and enabled switch with reward:manage', async () => {
-    const view = await open();
+  it('lets a role that only reads open a reward, with its fields locked and nothing to save', async () => {
+    held = ['reward:read'];
 
-    expect(view.find('[data-reward-edit]').exists()).toBe(true);
-    expect(view.find('[data-reward-enabled]').exists()).toBe(true);
+    const view = await open('/?reward=r1');
+
+    expect(view.find('[data-reward-enabled]').exists()).toBe(false);
+    expect(view.get('#reward-title').element.matches(':disabled')).toBe(true);
+    expect(view.find('#reward-maxPerStream').exists()).toBe(true);
+    expect(view.find('[data-editor-save]').exists()).toBe(false);
+    expect(view.find('[data-editor-delete]').exists()).toBe(false);
+    expect(view.find('[data-reward-duplicate]').exists()).toBe(false);
   });
 });

@@ -15,6 +15,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useUpdateVoiceTrigger, type VoiceTrigger } from '@/api/voiceTriggers';
+import DetailClose from '@/components/layout/DetailClose.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import KeyValueList from '@/components/layout/KeyValueList.vue';
@@ -46,7 +47,7 @@ const dirtyCount = computed<number>(() =>
 const unsaved = computed<string>(() =>
   dirtyCount.value === 0
     ? ''
-    : t('dashboard.voiceTriggers.editor.unsaved', { count: dirtyCount.value }, dirtyCount.value),
+    : t('dashboard.voiceTriggers.editor.unsaved', { count: dirtyCount.value }),
 );
 
 // The live numbers: they move on their own as the word is heard.
@@ -101,6 +102,7 @@ function remove(): void {
         :model-value="row.isEnabled"
         @update:model-value="toggle"
       />
+      <DetailClose />
     </template>
     <div class="grid gap-5">
       <div class="flex items-center gap-4">

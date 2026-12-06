@@ -2,7 +2,6 @@
   "dashboard": {
     "obs": {
       "title": "OBS",
-      "crumb": "Stream",
       "unavailable": "OBS did not answer. Check the connection.",
       "overall": {
         "ok": "Everything is loaded",
@@ -189,7 +188,7 @@
       "hotkeys": {
         "title": "Hotkeys",
         "description": "Press an OBS hotkey from here, as if you pressed it in OBS.",
-        "search": "Search the hotkeys",
+        "search": "Search hotkeys",
         "noMatch": "No hotkey matches your search.",
         "other": "Other ({count})",
         "otherNote": "OBS does not say which source these act on, so they cannot be told apart here. Scene items OBS does not place are counted but not listed.",

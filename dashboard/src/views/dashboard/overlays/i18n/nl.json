@@ -2,9 +2,8 @@
   "dashboard": {
     "overlays": {
       "title": "Overlays",
-      "crumb": "Bouwen",
       "search": "Zoek overlays",
-      "count": "{count} overlays",
+      "count": "{count} overlay | {count} overlays",
       "noMatch": "Geen overlay past bij \"{query}\".",
       "back": "Terug naar de lijst",
       "new": "Nieuwe overlay",
@@ -82,13 +81,13 @@
         "all": "Alles",
         "on": "Aan",
         "off": "Uit",
-        "problem": "Heeft een probleem"
+        "failed": "Mislukt"
       },
       "hints": {
         "all": "Alle overlays van je kanaal.",
         "on": "Overlays die aan staan.",
         "off": "Overlays die uit staan.",
-        "problem": "Overlays waarvan de laatste run mislukte."
+        "failed": "Overlays waarvan de laatste run mislukte."
       },
       "list": {
         "title": "Overlays",
@@ -158,11 +157,11 @@
       },
       "detail": {
         "title": "Overlay",
+        "idleTitle": "Geen overlay open",
         "pick": "Kies een overlay om hem te zien.",
         "notFound": "Geen overlay heeft het id \"{id}\".",
         "builtIn": "Ingebouwd",
         "edited": "Aangepast",
-        "switchLabel": "Overlay aan",
         "on": "Aan",
         "off": "Uit",
         "copy": "Kopieer browserbron-adres",

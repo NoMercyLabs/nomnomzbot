@@ -2,7 +2,6 @@
   "dashboard": {
     "mediaShare": {
       "title": "Media share",
-      "crumb": "Community",
       "player": {
         "title": "On stream",
         "description": "What the media share overlay plays now.",

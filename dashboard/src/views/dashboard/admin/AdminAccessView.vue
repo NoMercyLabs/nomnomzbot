@@ -181,7 +181,7 @@ const consequence = computed<string | undefined>(() => {
 
   const count = target.value?.activeAssignments.length ?? 0;
 
-  return t('dashboard.admin.access.deactivate.consequence', { name: name.value, count }, count);
+  return t('dashboard.admin.access.deactivate.consequence', { name: name.value, count });
 });
 
 const ownAccount = computed<boolean>(
@@ -416,11 +416,7 @@ async function submit(): Promise<void> {
                   class="w-28 shrink-0 text-right text-xs text-muted-foreground"
                 >
                   {{
-                    $t(
-                      "dashboard.admin.access.roles.permissions",
-                      { count: role.permissionKeys.length },
-                      role.permissionKeys.length,
-                    )
+                    $t("dashboard.admin.access.roles.permissions", { count: role.permissionKeys.length })
                   }}
                 </span>
               </template>

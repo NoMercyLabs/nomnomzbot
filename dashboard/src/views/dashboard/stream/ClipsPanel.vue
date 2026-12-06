@@ -71,7 +71,7 @@ const detail = (clip: ChannelClip): string =>
     v-if="can('live-ops:clips:write')"
     data-clips
     :title="t(`${page}.title`)"
-    :description="state === 'ready' ? t(`${page}.left`, { count: left }, left) : t(`${page}.description`)"
+    :description="state === 'ready' ? t(`${page}.left`, { count: left }) : t(`${page}.description`)"
     :state="state"
     :empty-text="t(`${page}.empty`)"
     :error-text="t(`${page}.error`)"

@@ -23,10 +23,13 @@ import ListDetail from '@/components/layout/ListDetail.vue';
 import ListPanel from '@/components/layout/ListPanel.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useFilteredResourceList } from '@/composables/useFilteredResourceList';
+import { useScreenFrom } from '@/composables/useLayout';
+import { recordSortValue, useRecordSort } from '@/composables/useListSort';
 import { errorText } from '@/lib/errors';
 import { dashboardReturn } from '@/router/returnTarget';
 
@@ -53,7 +56,11 @@ const router = useRouter();
 const scripts = useCodeScripts();
 const planGate = useScriptPlanGate();
 
-const loaded = computed(() => scripts.data.value);
+const tablet = useScreenFrom('tablet');
+const sort = useRecordSort('scripts', ['updated', 'name', 'lastRun']);
+
+const loaded = computed(() =>
+  scripts.data.value && sort.sorted(scripts.data.value, recordSortValue));
 
 const {
   view,
@@ -131,7 +138,6 @@ function opened(id: string | null): void {
 <template>
   <PageHeader
     :title="$t('dashboard.scripts.title')"
-    :crumb="$t('dashboard.scripts.crumb')"
     :back="backTo"
     :back-label="$t('dashboard.scripts.backToPipeline')"
   >
@@ -151,6 +157,8 @@ function opened(id: string | null): void {
       />
     </template>
     <template #bar>
+      <!-- Like Commands: the sort leads the bar over the list; on a phone it sits in the list's own head. -->
+      <ListSort v-if="tablet" v-bind="sort.control.value" />
       <PageTabs :tabs="tabs" />
     </template>
   </PageHeader>
@@ -169,13 +177,17 @@ function opened(id: string | null): void {
         class="min-h-80 flex-1"
         :title="$t('dashboard.scripts.list.title')"
         :placeholder="$t('dashboard.scripts.search')"
-        :description="count === undefined ? hint : `${count} · ${hint}`"
+        :count="count"
+        :description="hint"
         :state="panelState"
         :empty-text="emptyText"
         :empty-kind="empty.kind"
         :error-text="listError"
         @retry="scripts.refetch()"
       >
+        <template v-if="!tablet" #actions>
+          <ListSort v-bind="sort.control.value" />
+        </template>
         <ScriptRow
           v-for="script in visible"
           :key="script.id"
@@ -188,7 +200,7 @@ function opened(id: string | null): void {
     <template #detail>
       <DetailEditorPane
         :open="asked !== ''"
-        :idle-title="$t('dashboard.scripts.detail.title')"
+        :idle-title="$t('dashboard.scripts.detail.idleTitle')"
         :idle-text="$t('dashboard.scripts.detail.pick')"
         :back-label="$t('dashboard.scripts.detail.back')"
         @back="pane.close"

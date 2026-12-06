@@ -2,11 +2,19 @@
   "dashboard": {
     "settings": {
       "customEventFeeds": {
-        "title": "Eigen eventfeeds",
-        "description": "Haal data van buiten binnen: een hartslagsensor, een REST-ticker, een companion-app. Elke feed maakt een eigen event dat pipelines start, variabelen vult en overlays voedt.",
+        "title": "Feeds",
         "new": "Nieuwe feed",
-        "empty": "Nog geen feeds. Maak er een om data van buiten binnen te halen.",
-        "loadFailed": "De feeds konden niet worden geladen.",
+        "search": "Zoek feeds",
+        "count": "{count} feed | {count} feeds",
+        "empty": "Nog geen feeds. Een feed haalt data van buiten binnen, zoals een hartslagsensor of een companion-app, en start er pipelines mee.",
+        "error": "De feeds konden niet worden geladen.",
+        "noMatch": "Geen feed past bij je zoekopdracht.",
+        "pickTitle": "Geen feed open",
+        "pick": "Kies een feed om hem te bewerken.",
+        "sortReceived": "Laatste data",
+        "toggle": "{name} aan- of uitzetten",
+        "failed": "Velden mislukt",
+        "nameRequired": "Vul de naam en de eventnaam in.",
         "enabled": "Aan",
         "enabledHelp": "Een feed die uit staat neemt niets binnen.",
         "lastReceived": "Laatste data {when}",
@@ -61,13 +69,8 @@
           "description": "Kies hoe de data binnenkomt en welke velden je eruit wilt.",
           "action": "Feed maken"
         },
-        "edit": {
-          "title": "Feed bewerken",
-          "action": "Feed opslaan",
-          "open": "{name} bewerken"
-        },
         "test": {
-          "open": "{name} testen",
+          "open": "Testen",
           "title": "{name} testen",
           "description": "Stuur een voorbeeld om het eigen event te zien werken, zonder op de bron te wachten.",
           "action": "Testevent sturen",
@@ -78,7 +81,6 @@
           "sent": "Verstuurd. custom.{name} ging af met je voorbeeld."
         },
         "delete": {
-          "open": "{name} verwijderen",
           "title": "{name} verwijderen?",
           "description": "De feed stopt en de data komt niet meer binnen.",
           "action": "Feed verwijderen",

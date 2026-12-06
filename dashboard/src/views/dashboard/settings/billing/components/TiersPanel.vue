@@ -101,11 +101,10 @@ function limitText(tier: BillingTier, key: PlanLimitKey): string {
     return t('dashboard.settings.billing.tiers.noLimit');
 
   if (cell.kind === 'characters')
-    return t(
-      'dashboard.settings.billing.tiers.characters',
-      { n: formatAmount(cell.count, 'count', locale.value) },
-      cell.count,
-    );
+    return t('dashboard.settings.billing.tiers.characters', {
+      count: cell.count,
+      shown: formatAmount(cell.count, 'count', locale.value),
+    });
 
   return cell.text;
 }

@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
+import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { i18n } from '@/i18n';
 
@@ -137,12 +138,25 @@ async function settle(): Promise<void> {
   await flushPromises();
 }
 
+let router: Router;
+
 async function open(): Promise<QueryClient> {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{
+      path: '/app/quotes',
+      name: 'dashboard-quotes',
+      component: { template: '<div />' },
+    }],
+  });
+
+  await router.push('/app/quotes');
+
   mounted = mount(QuotesView, {
     attachTo: document.body,
-    global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient }]] },
   });
 
   await settle();
@@ -217,19 +231,24 @@ describe('QuotesView', () => {
     });
   });
 
-  it('edits a quote by its number and sends the date it was said', async () => {
+  // Stoney 2026-12-06: "i asked for 1 uniform ui". Like Commands, a row opens its record beside the list.
+  it('opens a quote beside the list, edits it by its number and sends the date it was said', async () => {
     quotes = [quote(7, 'Old line', 'Kitte')];
     await open();
 
-    document.querySelector<HTMLElement>('[data-row-edit]')?.click();
+    expect(document.body.textContent).toContain('No quote open');
+
+    document.querySelector<HTMLElement>('[data-quote-row]')?.click();
     await settle();
 
-    expect(document.querySelector<HTMLTextAreaElement>('[data-quote-text]')?.value).toBe(
+    expect(router.currentRoute.value.query.quote).toBe('q7');
+
+    expect(document.querySelector<HTMLTextAreaElement>('[data-quote-editor] [data-quote-text]')?.value).toBe(
       'Old line',
     );
 
-    await fill('[data-quote-text]', 'New line');
-    submitDialog();
+    await fill('[data-quote-editor] [data-quote-text]', 'New line');
+    document.querySelector<HTMLElement>('[data-editor-save]')?.click();
     await settle();
 
     expect(calls).toEqual(['PUT /api/v{version}/quotes/{number}']);
@@ -257,11 +276,13 @@ describe('QuotesView', () => {
     expect(document.body.textContent).toContain(en.dashboard.quotes.dialog.problem.textRequired);
   });
 
-  it('deletes a quote after the confirm and the row goes away', async () => {
+  it('deletes the open quote after the confirm and the row goes away', async () => {
     quotes = [quote(3, 'Gone soon', 'Kitte')];
     await open();
 
-    document.querySelector<HTMLElement>('[data-row-delete]')?.click();
+    document.querySelector<HTMLElement>('[data-quote-row]')?.click();
+    await settle();
+    document.querySelector<HTMLElement>('[data-editor-delete]')?.click();
     await settle();
 
     expect(calls).toEqual([]);
@@ -283,14 +304,18 @@ describe('QuotesView', () => {
     expect(button.querySelector('span')?.className).toContain('max-md:sr-only');
   });
 
-  it('shows a random quote from the server', async () => {
+  it('opens a random quote from the server beside the list', async () => {
     quotes = [quote(5, 'Pick me', 'Kitte')];
     await open();
 
     document.querySelector<HTMLElement>('[data-quote-random]')?.click();
     await settle();
 
-    expect(document.querySelector('[data-random-quote]')?.textContent).toContain('Pick me');
+    expect(router.currentRoute.value.query.quote).toBe('q5');
+
+    expect(document.querySelector<HTMLTextAreaElement>('[data-quote-editor] [data-quote-text]')?.value).toBe(
+      'Pick me',
+    );
   });
 
   it('leads each row with its number as a muted tabular column beside the text block', async () => {
@@ -320,35 +345,15 @@ describe('QuotesView', () => {
     expect(detail?.textContent).toContain('Elden Ring');
   });
 
-  it('keeps edit and delete in the trailing slot as icon buttons with 20px icons', async () => {
+  it('keeps the rows free of edit and delete buttons: the open quote carries them', async () => {
     quotes = [quote(2, 'Never again', 'Kitte')];
     await open();
 
     const body = document.querySelector('[data-quote-row]');
-    const trailing = body?.parentElement?.querySelector('[data-slot="summary-row-trailing"]');
-    const buttons = Array.from(trailing?.querySelectorAll('button') ?? []);
 
-    expect(buttons.map((button) => button.getAttribute('data-size'))).toEqual(['icon', 'icon']);
-    expect(buttons.map((button) => button.hasAttribute('data-row-edit'))).toEqual([true, false]);
-    expect(buttons.map((button) => button.hasAttribute('data-row-delete'))).toEqual([false, true]);
-
-    const icons = buttons.map((button) => button.querySelector('svg')?.classList.contains('size-5'));
-
-    expect(icons).toEqual([true, true]);
-  });
-
-  it('shows the random quote in the same row layout, without row actions', async () => {
-    quotes = [quote(5, 'Pick me', 'Kitte')];
-    await open();
-
-    document.querySelector<HTMLElement>('[data-quote-random]')?.click();
-    await settle();
-
-    const body = document.querySelector('[data-random-quote]');
-
-    expect(body?.getAttribute('data-slot')).toBe('summary-row-body');
-    expect(body?.firstElementChild?.textContent).toBe('#5');
+    expect(body?.tagName).toBe('BUTTON');
     expect(body?.parentElement?.querySelector('[data-slot="summary-row-trailing"]')).toBeNull();
+    expect(document.querySelector('[data-row-edit], [data-row-delete]')).toBeNull();
   });
 
   it('draws Add quote as the page create button, the one primary action', async () => {
@@ -360,14 +365,18 @@ describe('QuotesView', () => {
     expect(add?.getAttribute('data-variant')).toBe('default');
   });
 
-  it('shows a reader the quotes but no add, edit or delete button', async () => {
+  it('shows a reader the quotes but no add, save or delete button', async () => {
     held.keys = new Set(['quotes:read']);
+    quotes = [quote(2, 'Never again', 'Kitte')];
     await open();
 
     expect(document.querySelectorAll('[data-quote-row]').length).toBeGreaterThan(0);
     expect(document.querySelector('[data-quote-random]')).not.toBeNull();
 
-    const writeControls = ['[data-quote-new]', '[data-row-edit]', '[data-row-delete]'];
+    document.querySelector<HTMLElement>('[data-quote-row]')?.click();
+    await settle();
+
+    const writeControls = ['[data-quote-new]', '[data-editor-save]', '[data-editor-delete]'];
     const shown = writeControls.filter((selector) => document.querySelector(selector) !== null);
 
     expect(shown).toEqual([]);

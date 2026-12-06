@@ -142,7 +142,7 @@ function apply(): void {
           {{
             $t(
               "dashboard.admin.platformDefaults.voice.following",
-              Number(current.data.value.channelsFollowing),
+              { n: Number(current.data.value.channelsFollowing) },
             )
           }}
         </p>
@@ -150,7 +150,7 @@ function apply(): void {
           {{
             $t(
               "dashboard.admin.platformDefaults.voice.overrides",
-              Number(current.data.value.channelsWithOwnVoice),
+              { n: Number(current.data.value.channelsWithOwnVoice) },
             )
           }}
         </p>

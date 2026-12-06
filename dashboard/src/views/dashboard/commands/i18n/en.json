@@ -2,7 +2,6 @@
   "dashboard": {
     "commands": {
       "title": "Commands",
-      "crumb": "Build",
       "new": "New command",
       "back": "Back to the list",
       "tabs": {
@@ -12,6 +11,7 @@
       "list": {
         "title": "Commands",
         "search": "Search commands",
+        "count": "{count} command | {count} commands",
         "sort": "Sort by",
         "sortUses": "Most used",
         "sortName": "A to Z",

@@ -2,13 +2,13 @@
   "dashboard": {
     "pipelines": {
       "title": "Pipelines",
-      "crumb": "Build",
       "new": "New pipeline",
       "back": "Back to the list",
       "noWrite": "Your role cannot change pipelines.",
       "list": {
         "search": "Search pipelines",
-        "title": "All pipelines",
+        "count": "{count} pipeline | {count} pipelines",
+        "title": "Pipelines",
         "error": "The pipelines did not load.",
         "empty": "This channel has no pipelines yet.",
         "makeFirst": "Make the first pipeline",
@@ -228,7 +228,7 @@
           },
           "clear": "Clear test run",
           "again": "Run again",
-          "summary": "Test run {number}: no steps ran. | Test run {number}: 1 step ran. | Test run {number}: {ran} steps ran.",
+          "summary": "Test run {number}: no steps ran. | Test run {number}: 1 step ran. | Test run {number}: {count} steps ran.",
           "input": "Input | Input (1) | Input ({count})",
           "inputDialog": {
             "title": "Test run inputs",

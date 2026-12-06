@@ -23,6 +23,7 @@ import ListDetail from '@/components/layout/ListDetail.vue';
 import ListPanel from '@/components/layout/ListPanel.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import PanelBeside from '@/components/layout/PanelBeside.vue';
 import SidePanel from '@/components/layout/SidePanel.vue';
@@ -30,6 +31,8 @@ import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useFilteredResourceList } from '@/composables/useFilteredResourceList';
+import { useScreenFrom } from '@/composables/useLayout';
+import { recordSortValue, useRecordSort } from '@/composables/useListSort';
 
 import AudioMixPanel from './components/AudioMixPanel.vue';
 import NewOverlayDialog from './components/NewOverlayDialog.vue';
@@ -41,7 +44,7 @@ const FILTERS = {
   all: () => true,
   on: (widget: Widget) => widget.isEnabled,
   off: (widget: Widget) => !widget.isEnabled,
-  problem: (widget: Widget) => Boolean(widget.lastRuntimeError),
+  failed: (widget: Widget) => Boolean(widget.lastRuntimeError),
 } as const satisfies Record<string, (widget: Widget) => boolean>;
 
 const { t } = useI18n();
@@ -49,6 +52,8 @@ const { channelId } = useCurrentChannel();
 const { can } = useCan();
 
 const widgets = useWidgets(channelId);
+const tablet = useScreenFrom('tablet');
+const sort = useRecordSort('overlays', ['updated', 'name', 'lastRun']);
 const audioOpen = ref(false);
 const creating = ref(false);
 
@@ -68,7 +73,7 @@ const {
 } = useFilteredResourceList({
   query: widgets,
   // Every overlay is listed, the required ones too: this page is where their settings are edited.
-  items: () => widgets.data.value,
+  items: () => widgets.data.value && sort.sorted(widgets.data.value, recordSortValue),
   filters: FILTERS,
   tabLabel: (tab) => t(`dashboard.overlays.tabs.${tab}`),
   searchText: (widget) => [widget.name],
@@ -105,7 +110,7 @@ function open(id: string | null): void {
 </script>
 
 <template>
-  <PageHeader :title="$t('dashboard.overlays.title')" :crumb="$t('dashboard.overlays.crumb')">
+  <PageHeader :title="$t('dashboard.overlays.title')">
     <template #actions>
       <Button v-if="can('sounds:read')" variant="outline" size="sm" @click="audioOpen = true">
         <VolumeTwo aria-hidden="true" />
@@ -118,6 +123,8 @@ function open(id: string | null): void {
       />
     </template>
     <template #bar>
+      <!-- Like Commands: the sort leads the bar over the list; on a phone it sits in the list's own head. -->
+      <ListSort v-if="tablet && can('widget:read')" v-bind="sort.control.value" />
       <PageTabs v-if="can('widget:read')" :tabs="tabs" />
     </template>
   </PageHeader>
@@ -130,13 +137,17 @@ function open(id: string | null): void {
           class="min-h-80 flex-1"
           :title="$t('dashboard.overlays.list.title')"
           :placeholder="$t('dashboard.overlays.search')"
-          :description="count === undefined ? hint : `${count} · ${hint}`"
+          :count="count"
+          :description="hint"
           :state="panelState"
           :empty-text="emptyText"
           :empty-kind="empty.kind"
           :error-text="$t('dashboard.overlays.list.error')"
           @retry="widgets.refetch()"
         >
+          <template v-if="!tablet" #actions>
+            <ListSort v-bind="sort.control.value" />
+          </template>
           <OverlayRow
             v-for="widget in visible"
             :key="widget.id"
@@ -150,7 +161,7 @@ function open(id: string | null): void {
         <DetailEditorPane
           :open="asked !== ''"
           :missing="!selected || !can('widget:read')"
-          :idle-title="$t('dashboard.overlays.detail.title')"
+          :idle-title="$t('dashboard.overlays.detail.idleTitle')"
           :idle-text="$t('dashboard.overlays.detail.pick')"
           :missing-text="$t('dashboard.overlays.detail.notFound', { id: asked })"
           :back-label="$t('dashboard.overlays.back')"

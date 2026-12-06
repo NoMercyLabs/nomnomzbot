@@ -19,7 +19,6 @@ import { i18n } from '@/i18n';
 
 import en from '../i18n/en.json';
 import KeysPanel from '../KeysPanel.vue';
-import LexiconPanel from '../LexiconPanel.vue';
 import RulesPanel from '../RulesPanel.vue';
 import SpeakingPanel from '../SpeakingPanel.vue';
 import TtsRewardsPanel from '../TtsRewardsPanel.vue';
@@ -32,12 +31,6 @@ type Sent = {
 
 const sent: Sent[] = [];
 let configRefused = false;
-let lexicon: {
-  id: string;
-  phrase: string;
-  replacement: string;
-  matchKind: string;
-}[] = [];
 
 const config = {
   isEnabled: true,
@@ -143,9 +136,6 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/tts/config/defaults'))
         return reply(defaults);
 
-      if (path.endsWith('/tts/lexicon'))
-        return reply(lexicon);
-
       if (path.endsWith('/rewards'))
         return reply(rewards);
 
@@ -184,15 +174,6 @@ beforeEach(() => {
   options.providers = ['edge', 'azure'];
   defaults.azureRegion = 'westeurope';
 
-  lexicon = [
-    {
-      id: 'e1',
-      phrase: 'gg',
-      replacement: 'good game',
-      matchKind: 'word',
-    },
-  ];
-
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
@@ -210,7 +191,6 @@ async function open(): Promise<void> {
       h(RulesPanel),
       h(SpeakingPanel),
       h(TtsRewardsPanel),
-      h(LexiconPanel),
       h(KeysPanel),
     ],
   });
@@ -529,90 +509,6 @@ describe('TTS rules panels', () => {
     const post = sent.find((call) => call.path.endsWith('/tts/config/reset'));
 
     expect(post?.method).toBe('POST');
-  });
-
-  // The column labels are drawn once, in one header row; a rule row holds only values.
-  it('names the columns once in a header row and keeps the labels out of the rule rows', async () => {
-    await open();
-
-    const headers = document.body.querySelectorAll('[data-view="tts-lexicon"] [data-lexicon-header]');
-    const row = document.body.querySelector('[data-lexicon-row]') as HTMLElement;
-
-    expect(headers).toHaveLength(1);
-    expect(headers[0]!.textContent).toContain('Phrase');
-    expect(headers[0]!.textContent).toContain('Say instead');
-    expect(headers[0]!.textContent).toContain('Match');
-    expect(row.textContent).not.toContain('Phrase');
-    expect(row.textContent).not.toContain('Say instead');
-    expect(row.textContent).not.toContain('Match');
-  });
-
-  // The header and every rule row are four cells wide on one shared grid, so the columns line up.
-  it('lays the header and the rule rows out on one four-column grid', async () => {
-    await open();
-
-    const header = document.body.querySelector('[data-lexicon-header]') as HTMLElement;
-    const row = document.body.querySelector('[data-lexicon-row]') as HTMLElement;
-    const columns = (element: HTMLElement): string | undefined =>
-      element.className.split(/\s+/).find((token) => token.startsWith('md:grid-cols-'));
-
-    expect(columns(header)).toBeDefined();
-    expect(columns(row)).toBe(columns(header));
-    expect(header.children).toHaveLength(4);
-    expect(row.children).toHaveLength(4);
-    expect(row.classList.contains('p-2')).toBe(true);
-    expect(header.classList.contains('p-2')).toBe(true);
-  });
-
-  it('shows a lexicon rule as separate values so phrase and replacement never run together', async () => {
-    await open();
-
-    const row = document.body.querySelector('[data-lexicon-row]') as HTMLElement;
-    const phrase = row.querySelector('[data-lexicon-phrase]') as HTMLElement;
-    const replacement = row.querySelector('[data-lexicon-replacement]') as HTMLElement;
-    const kind = row.querySelector('[data-lexicon-kind]') as HTMLElement;
-
-    expect(phrase.textContent?.trim()).toBe('gg');
-    expect(replacement.textContent?.trim()).toBe('good game');
-    expect(kind.textContent?.trim()).toBe('Whole word, any case');
-  });
-
-  it('deletes a lexicon rule only after the confirm', async () => {
-    await open();
-    expect(document.body.querySelectorAll('[data-lexicon-row]')).toHaveLength(1);
-
-    byLabel('Delete the rule for gg').click();
-    await flushPromises();
-    expect(sent.some((call) => call.method === 'DELETE')).toBe(false);
-
-    (document.body.querySelector('[data-confirm-action]') as HTMLElement).click();
-    await flushPromises();
-    expect(sent.some((call) => call.method === 'DELETE')).toBe(true);
-  });
-
-  it('plays a rule through the channel voice so the owner hears the replacement', async () => {
-    config.defaultVoiceId = 'en-US-AriaNeural';
-    await open();
-
-    byLabel('Hear the rule for gg').click();
-    await flushPromises();
-
-    const post = sent.find((call) => call.path.endsWith('/tts/test'));
-
-    expect(post?.method).toBe('POST');
-
-    expect(post?.body).toEqual({
-      text: 'gg',
-      voiceId: 'en-US-AriaNeural',
-    });
-
-    config.defaultVoiceId = null;
-  });
-
-  it('offers no hear control while no voice is known to speak with', async () => {
-    await open();
-
-    expect(byLabel('Hear the rule for gg')).toBeNull();
   });
 
   it('sends a key once, never shows a stored key and empties the box', async () => {

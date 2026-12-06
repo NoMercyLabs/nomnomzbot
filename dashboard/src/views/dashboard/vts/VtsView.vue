@@ -60,7 +60,7 @@ function retry(): void {
 </script>
 
 <template>
-  <PageHeader :title="$t('dashboard.vts.title')" :crumb="$t('dashboard.vts.crumb')">
+  <PageHeader :title="$t('dashboard.vts.title')">
     <template #status>
       <span
         v-if="can('vts:config:read')"

@@ -11,6 +11,7 @@
 
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -152,17 +153,25 @@ async function settle(): Promise<void> {
 
 async function open(): Promise<void> {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/app/settings/custom-event-feeds', component: { template: '<div />' } }],
+  });
+
+  await router.push('/app/settings/custom-event-feeds');
 
   mounted = mount(CustomEventFeedsView, {
     attachTo: document.body,
-    global: { plugins: [i18n, [VueQueryPlugin, { queryClient: queries }]] },
+    global: { plugins: [i18n, createPinia(), router, [VueQueryPlugin, { queryClient: queries }]] },
   });
 
   await settle();
 }
 
 const q = <T extends Element>(selector: string): T => document.body.querySelector<T>(selector) as T;
-const row = (name: string): HTMLElement => q(`[data-feed="${name}"]`);
+const row = (name: string): HTMLElement => q(`[data-feed-name="${name}"]`);
+const switchOf = (name: string): HTMLElement =>
+  row(name).parentElement!.querySelector<HTMLElement>('button[role="switch"]')!;
 
 async function click(el: HTMLElement): Promise<void> {
   el.click();
@@ -179,32 +188,68 @@ const callTo = (method: string, suffix: string): Call | undefined =>
   calls.find((call) => call.method === method && call.path.endsWith(suffix));
 
 describe('Custom event feeds', () => {
-  it('lists each feed with the event it makes, its kind, its last datum and its switch', async () => {
+  it('lists each feed with the event it makes, its kind and its switch, with a sort like Commands', async () => {
     await open();
 
+    expect(q('[data-list-sort]')).not.toBeNull();
     expect(row('heartrate').textContent).toContain('Feed heartrate');
-    expect(row('heartrate').textContent).toContain('custom.heartrate');
-
-    expect(row('heartrate').querySelector('[data-last-received]')?.textContent).not.toContain(
-      en.dashboard.settings.customEventFeeds.neverReceived,
-    );
-
-    expect(row('ticker').querySelector('[data-last-received]')?.textContent).toContain(
-      en.dashboard.settings.customEventFeeds.neverReceived,
-    );
-
-    expect(row('heartrate').querySelector('button[role="switch"]')?.getAttribute('aria-checked')).toBe('false');
-    expect(row('ticker').querySelector('button[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
+    expect(row('heartrate').textContent).toContain('custom.heartrate · Check an address');
+    expect(row('ticker').textContent).toContain('custom.ticker · Source posts to us');
+    expect(switchOf('heartrate').getAttribute('aria-checked')).toBe('false');
+    expect(switchOf('ticker').getAttribute('aria-checked')).toBe('true');
+    expect(q('[data-row-edit], [data-row-delete]')).toBeNull();
   });
 
-  it('names the fields that failed on the last data in an error notice, only on that feed', async () => {
+  it('shows in the open feed when data last came', async () => {
+    const never = en.dashboard.settings.customEventFeeds.neverReceived;
+
+    await open();
+    await click(row('heartrate'));
+
+    expect(q('[data-last-received]').textContent).not.toContain(never);
+
+    await click(row('ticker'));
+
+    expect(q('[data-last-received]').textContent).toContain(never);
+  });
+
+  it('marks a feed with failed fields in the list and names the fields in its editor', async () => {
     await open();
 
-    const failure = row('ticker').querySelector('[data-field-errors]');
+    expect(document.body.querySelectorAll('[data-feed-failed]')).toHaveLength(1);
 
-    expect(failure?.textContent).toContain('These fields failed on the last data: bpm');
-    expect(failure?.getAttribute('data-tone')).toBe('error');
-    expect(row('heartrate').querySelector('[data-field-errors]')).toBeNull();
+    await click(row('ticker'));
+
+    expect(q('[data-field-errors]').textContent).toContain('These fields failed on the last data: bpm');
+    expect(q('[data-field-errors]').getAttribute('data-tone')).toBe('error');
+
+    await click(row('heartrate'));
+
+    expect(q('[data-field-errors]')).toBeNull();
+  });
+
+  it('saves a new secret and is clean after it, also when the bot raised the interval', async () => {
+    await open();
+    await click(row('heartrate'));
+    await type(q<HTMLInputElement>('[data-field="secret"]'), 'new-secret');
+    await type(q<HTMLInputElement>('[data-field="interval"]'), '5');
+
+    feeds = feeds.map((item) =>
+      item.id === 'f1'
+        ? { ...item, pollIntervalSeconds: 60 }
+        : item);
+
+    await click(q('[data-editor-save]'));
+
+    expect(callTo('PUT', '/custom-data-sources/{id}')?.body).toMatchObject({
+      authSecret: 'new-secret',
+      pollIntervalSeconds: 5,
+      isEnabled: false,
+    });
+
+    expect(q<HTMLInputElement>('[data-field="secret"]').value).toBe('');
+    expect(q<HTMLInputElement>('[data-field="interval"]').value).toBe('60');
+    expect(q<HTMLButtonElement>('[data-editor-save]')?.disabled ?? true).toBe(true);
   });
 
   it('makes a feed with the typed names, the default poll kind and the field rows', async () => {
@@ -236,7 +281,7 @@ describe('Custom event feeds', () => {
 
   it('flips the switch with a PUT of the whole feed, enabled flipped and the secret left empty', async () => {
     await open();
-    await click(row('heartrate').querySelector<HTMLElement>('button[role="switch"]') as HTMLElement);
+    await click(switchOf('heartrate'));
 
     const sent = callTo('PUT', '/custom-data-sources/{id}');
 
@@ -257,7 +302,8 @@ describe('Custom event feeds', () => {
 
   it('counts what the feed reaches before it asks, and deletes only after the confirm', async () => {
     await open();
-    await click(row('heartrate').querySelector<HTMLElement>('[data-row-delete]') as HTMLElement);
+    await click(row('heartrate'));
+    await click(q('[data-editor-delete]'));
 
     expect(callTo('GET', '/blast-radius')).toBeDefined();
     expect(callTo('DELETE', '/custom-data-sources/{id}')).toBeUndefined();
@@ -274,7 +320,8 @@ describe('Custom event feeds', () => {
 
   it('sends the sample payload the streamer typed to the feed test', async () => {
     await open();
-    await click(row('heartrate').querySelector<HTMLElement>('[data-feed-test]') as HTMLElement);
+    await click(row('heartrate'));
+    await click(q('[data-feed-test]'));
     await type(q<HTMLTextAreaElement>('[data-field="payload"]'), '{"heart":{"bpm":88}}');
     await click(q('[data-form-action]'));
 

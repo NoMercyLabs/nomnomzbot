@@ -139,7 +139,7 @@ function confirm(): void {
     <div v-if="previewed" class="grid gap-1 text-sm" data-publish-count>
       <p class="m-0 flex flex-wrap gap-x-3">
         <span class="font-medium">{{
-          $t("dashboard.admin.content.publish.affected", { count: affected }, affected)
+          $t("dashboard.admin.content.publish.affected", { count: affected })
         }}</span>
         <span class="text-muted-foreground">{{
           $t("dashboard.admin.content.publish.skipped", { count: Number(previewed.skippedCount) })
@@ -184,11 +184,9 @@ function confirm(): void {
       />
       <p v-if="shownJob.status === 'completed'" class="m-0 text-muted-foreground">
         {{
-          $t(
-            "dashboard.admin.content.publish.updated",
-            { count: Number(shownJob.confirmedAffectedCount ?? 0) },
-            Number(shownJob.confirmedAffectedCount ?? 0),
-          )
+          $t("dashboard.admin.content.publish.updated", {
+            count: Number(shownJob.confirmedAffectedCount ?? 0),
+          })
         }}
       </p>
       <p v-if="shownJob.failureReason" class="m-0 text-destructive">{{ shownJob.failureReason }}</p>
@@ -198,7 +196,7 @@ function confirm(): void {
         class="m-0 text-destructive"
         data-publish-failed
       >
-        {{ $t(`dashboard.admin.content.publish.failed.${row.kind}`, { count: row.count }, row.count) }}
+        {{ $t(`dashboard.admin.content.publish.failed.${row.kind}`, { count: row.count }) }}
       </p>
     </div>
   </section>

@@ -15,6 +15,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
+import { createMemoryHistory, createRouter } from 'vue-router';
+
 import { chooseTarget, openTargetPicker } from '@/components/layout/__tests__/targetPickerDom';
 import { i18n } from '@/i18n';
 import { lookup } from '@/lib/array';
@@ -192,12 +194,26 @@ async function settle(): Promise<void> {
   await flushPromises();
 }
 
-async function open(): Promise<QueryClient> {
+// `at` is the address: ?giveaway=g1 opens a giveaway in the editor, ?view=pools the code pools.
+async function open(at = ''): Promise<QueryClient> {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      {
+        path: '/app/giveaways',
+        name: 'dashboard-giveaways',
+        component: { template: '<div />' },
+      },
+    ],
+  });
+
+  await router.push(`/app/giveaways${at}`);
 
   mounted = mount(GiveawaysView, {
     attachTo: document.body,
-    global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient }]] },
   });
 
   await settle();
@@ -213,10 +229,13 @@ const action = (name: string): HTMLElement | undefined =>
     (button) => button.dataset.giveawayAction === name,
   );
 
-const actionNames = (row: Element | undefined): (string | undefined)[] =>
-  Array.from(row?.querySelectorAll<HTMLElement>('[data-giveaway-action]') ?? []).map(
+const actionNames = (): (string | undefined)[] =>
+  Array.from(document.querySelectorAll<HTMLElement>('[data-giveaway-action]')).map(
     (button) => button.dataset.giveawayAction,
   );
+
+const click = (selector: string): void =>
+  document.querySelector<HTMLElement>(selector)?.click();
 
 describe('GiveawaysView', () => {
   it('lists each giveaway with its status and entries, and offers only the steps that fit its status', async () => {
@@ -229,15 +248,59 @@ describe('GiveawaysView', () => {
     expect(rows()[0]).toContain('12 entries');
     expect(rows()[1]).toContain(en.dashboard.giveaways.status.draft);
 
-    const [openRow, draftRow] = Array.from(document.querySelectorAll('[data-giveaway-row]'));
+    click('[data-giveaway-name="Summer key"]');
+    await settle();
+    expect(actionNames()).toEqual(['close', 'draw']);
 
-    expect(actionNames(openRow)).toEqual(['close', 'draw']);
-    expect(actionNames(draftRow)).toEqual(['open']);
+    click('[data-giveaway-name="Mug"]');
+    await settle();
+    expect(actionNames()).toEqual(['open']);
+  });
+
+  it('has a sort, a search and rows without buttons on both tabs, like Commands', async () => {
+    giveaways = [giveaway('g1', 'Summer key', 'open', 12), giveaway('g2', 'Mug', 'draft', 0)];
+
+    pools = [
+      {
+        id: 'p1',
+        name: 'Steam keys',
+        total: 10,
+        available: 7,
+        assigned: 3,
+      },
+    ];
+
+    for (const [at, row] of [['', 'giveaway'], ['?view=pools', 'pool']]) {
+      await open(at);
+
+      const body = document.querySelector(`[data-${row}-row]`)!.parentElement!;
+
+      expect(document.querySelector('[data-list-sort]')).not.toBeNull();
+      expect(body.querySelectorAll('button')).toHaveLength(1);
+
+      await fill('[data-slot="panel-card"] header input', 'zzz');
+      expect(document.querySelector(`[data-${row}-row]`)).toBeNull();
+      mounted?.unmount();
+    }
+  });
+
+  it('locks the rules of an open giveaway, and holds the steps back while a rule is unsaved', async () => {
+    giveaways = [giveaway('g1', 'Summer key', 'open', 12), giveaway('g2', 'Mug', 'closed', 3)];
+    await open('?giveaway=g1');
+
+    expect(document.querySelector('[data-editor-save]')).toBeNull();
+    expect(document.querySelector('[data-giveaway-title]')!.matches(':disabled')).toBe(true);
+
+    click('[data-giveaway-name="Mug"]');
+    await settle();
+    await fill('[data-giveaway-winners]', '2');
+
+    expect(action('draw')!.matches(':disabled')).toBe(true);
   });
 
   it('draws the winners: posts the draw, flips the row to drawn and lists the winner', async () => {
     giveaways = [giveaway('g1', 'Summer key', 'open', 12)];
-    await open();
+    await open('?giveaway=g1');
 
     action('draw')?.click();
     await settle();
@@ -250,7 +313,7 @@ describe('GiveawaysView', () => {
 
   it('opens a draft giveaway', async () => {
     giveaways = [giveaway('g2', 'Mug', 'draft', 0)];
-    await open();
+    await open('?giveaway=g2');
 
     action('open')?.click();
     await settle();
@@ -271,7 +334,7 @@ describe('GiveawaysView', () => {
       },
     ];
 
-    await open();
+    await open('?giveaway=g1');
 
     document.querySelector<HTMLElement>('[data-winner-redraw]')?.click();
     await settle();
@@ -279,7 +342,7 @@ describe('GiveawaysView', () => {
     expect(posts).toEqual(['/api/v{version}/giveaways/{id}/winners/{winnerId}/redraw']);
   });
 
-  it('lists the entries of the giveaway in focus and the code pools', async () => {
+  it('lists the entries of the open giveaway', async () => {
     giveaways = [giveaway('g1', 'Summer key', 'open', 2)];
 
     entries = [
@@ -295,6 +358,18 @@ describe('GiveawaysView', () => {
       },
     ];
 
+    await open('?giveaway=g1');
+
+    const entryTexts = Array.from(document.querySelectorAll('[data-entry-row]')).map(
+      (row) => row.textContent,
+    );
+
+    expect(entryTexts).toHaveLength(2);
+    expect(entryTexts[1]).toContain('Bamo');
+    expect(entryTexts[1]).toContain('3 tickets');
+  });
+
+  it('adds codes to a pool from its editor and empties the field', async () => {
     pools = [
       {
         id: 'p1',
@@ -305,21 +380,21 @@ describe('GiveawaysView', () => {
       },
     ];
 
-    await open();
+    await open('?view=pools&pool=p1');
 
-    const entryTexts = Array.from(document.querySelectorAll('[data-entry-row]')).map(
-      (row) => row.textContent,
-    );
+    expect(document.querySelector('[data-pool-row]')?.textContent).toContain('7 of 10 available');
 
-    expect(entryTexts).toHaveLength(2);
-    expect(entryTexts[1]).toContain('Bamo');
-    expect(entryTexts[1]).toContain('3');
-    expect(document.querySelector('[data-pool-row]')?.textContent).toContain('Steam keys');
-    expect(document.querySelector('[data-pool-row]')?.textContent).toContain('7');
+    await fill('[data-pool-add-codes]', 'CCCC-3333\nCCCC-3333\n');
+    click('[data-editor-save]');
+    await settle();
+
+    expect(posts).toEqual(['/api/v{version}/giveaways/code-pools/{poolId}/codes']);
+    expect(bodies).toEqual([{ codes: [{ code: 'CCCC-3333' }] }]);
+    expect(document.querySelector<HTMLTextAreaElement>('[data-pool-add-codes]')!.value).toBe('');
   });
 
   it('makes a code pool with its codes from the pools panel: the pool first, then the codes into it', async () => {
-    await open();
+    await open('?view=pools');
 
     document.querySelector<HTMLElement>('[data-pool-new]')?.click();
     await settle();
@@ -339,7 +414,7 @@ describe('GiveawaysView', () => {
   });
 
   it('keeps the pool dialog open and names the problem when the pool has no name', async () => {
-    await open();
+    await open('?view=pools');
 
     document.querySelector<HTMLElement>('[data-pool-new]')?.click();
     await settle();
@@ -465,12 +540,10 @@ describe('GiveawaysView', () => {
 
   it('edits a draft giveaway with a PUT that keeps its other settings', async () => {
     giveaways = [giveaway('g2', 'Mug', 'draft', 0)];
-    await open();
+    await open('?giveaway=g2');
 
-    document.querySelector<HTMLElement>('[data-row-edit]')?.click();
-    await settle();
     await fill('[data-giveaway-title]', 'Mug v2');
-    submitDialog();
+    click('[data-editor-save]');
     await settle();
 
     expect(posts).toEqual(['PUT /api/v{version}/giveaways/{id}']);
@@ -491,9 +564,7 @@ describe('GiveawaysView', () => {
       },
     ];
 
-    await open();
-    document.querySelector<HTMLElement>('[data-row-edit]')?.click();
-    await settle();
+    await open('?giveaway=g3');
 
     expect(document.querySelector('[data-target-picker]')!.textContent).toContain('!hello');
   });
@@ -504,14 +575,12 @@ describe('GiveawaysView', () => {
     Element.prototype.scrollIntoView = (): void => undefined;
 
     giveaways = [{ ...giveaway('g4', 'Pick prize', 'draft', 0), prizeMode: 'pipeline' }];
-    await open();
-    document.querySelector<HTMLElement>('[data-row-edit]')?.click();
-    await settle();
+    await open('?giveaway=g4');
 
     await openTargetPicker();
     await chooseTarget('!hello');
     await settle();
-    submitDialog();
+    click('[data-editor-save]');
     await settle();
 
     expect(bodies[0]).toMatchObject({ prizeMode: 'pipeline', target: { kind: 0, id: 'c1' } });
@@ -528,12 +597,12 @@ describe('GiveawaysView', () => {
 
   it('shows what a delete would remove, then deletes and drops the row', async () => {
     giveaways = [giveaway('g1', 'Summer key', 'drawn', 12)];
-    await open();
+    await open('?giveaway=g1');
 
-    document.querySelector<HTMLElement>('[data-row-delete]')?.click();
+    click('[data-editor-delete]');
     await settle();
 
-    expect(document.body.textContent).toContain('12');
+    expect(document.querySelector('[data-slot="blast-list"]')?.textContent).toContain('12');
     expect(posts).toEqual([]);
 
     const confirm = Array.from(document.querySelectorAll('button')).find(
@@ -558,13 +627,12 @@ describe('GiveawaysView', () => {
       },
     ];
 
-    await open();
+    await open('?view=pools&pool=p1');
 
-    document.querySelector<HTMLElement>('[data-pool-delete]')?.click();
+    click('[data-editor-delete]');
     await settle();
 
-    expect(document.body.textContent).toContain('Steam keys');
-    expect(document.body.textContent).toContain('2');
+    expect(document.querySelector('[data-slot="blast-list"]')?.textContent).toContain('2 giveaways');
     expect(posts).toEqual([]);
 
     const confirm = Array.from(document.querySelectorAll('button')).find(

@@ -59,7 +59,7 @@ watch(
         <TabsTrigger :value="tab.value" :disabled="tab.disabled">
           <Locked v-if="tab.disabled" data-slot="tab-lock" aria-hidden="true" />
           {{ tab.label }}
-          <span v-if="tab.count !== undefined" class="text-xs text-muted-foreground tabular-nums">{{
+          <span v-if="tab.count !== undefined" data-tab-count class="text-xs text-muted-foreground tabular-nums">{{
             tab.count
           }}</span>
         </TabsTrigger>

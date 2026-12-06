@@ -2,7 +2,6 @@
   "dashboard": {
     "eventResponses": {
       "title": "Reacties op events",
-      "crumb": "Bouwen",
       "back": "Terug naar de lijst",
       "names": {
         "stream_online": "Stream gaat live",
@@ -37,6 +36,7 @@
       "list": {
         "title": "Events",
         "search": "Zoek events",
+        "count": "{count} event | {count} events",
         "empty": "Nog geen events om op te reageren.",
         "error": "De events konden niet laden.",
         "noMatch": "Geen event past bij je zoekopdracht.",

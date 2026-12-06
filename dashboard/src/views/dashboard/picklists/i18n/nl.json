@@ -7,10 +7,17 @@
       "empty": "Nog geen keuzelijsten.",
       "noMatch": "Geen keuzelijst past bij je zoekopdracht.",
       "error": "De keuzelijsten konden niet worden geladen.",
-      "search": "Zoek in de keuzelijsten",
+      "search": "Zoek keuzelijsten",
+      "count": "{count} keuzelijst | {count} keuzelijsten",
       "new": "Nieuwe keuzelijst",
-      "more": "Meer keuzelijsten tonen",
-      "edit": "{name} bewerken",
+      "pickTitle": "Geen keuzelijst open",
+      "pick": "Kies een lijst om hem te lezen of te bewerken.",
+      "editor": {
+        "unsaved": "{count} niet-opgeslagen wijziging | {count} niet-opgeslagen wijzigingen",
+        "save": "Wijzigingen opslaan",
+        "discard": "Weggooien",
+        "delete": "Verwijderen"
+      },
       "delete": {
         "title": "{name} verwijderen?",
         "description": "Dit verwijdert de lijst en al haar items voorgoed.",
@@ -19,7 +26,6 @@
       },
       "dialog": {
         "newTitle": "Nieuwe keuzelijst",
-        "editTitle": "{name} bewerken",
         "description": "Een lijst waaruit een antwoord één willekeurig item kan kiezen.",
         "name": "Naam",
         "nameHelp": "Een antwoord gebruikt dit als helpernaam. Een lijst hernoemen breekt antwoorden die de oude naam gebruiken.",
@@ -27,7 +33,6 @@
         "items": "Items",
         "itemsHelp": "Eén item per regel. Maximaal {items} items.",
         "create": "Keuzelijst toevoegen",
-        "save": "Keuzelijst opslaan",
         "problem": {
           "nameRequired": "Typ een naam.",
           "nameTooLong": "De naam mag maximaal {name} tekens hebben.",

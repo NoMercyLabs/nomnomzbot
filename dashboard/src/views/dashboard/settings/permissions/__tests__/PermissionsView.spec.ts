@@ -331,7 +331,8 @@ describe('Permissions', () => {
     const title = body.querySelector('[data-slot="summary-row-title"]');
 
     expect(body.getAttribute('data-slot')).toBe('summary-row-body');
-    expect(body.className).toContain('flex-[1_1_14rem]');
+    // A row that cuts its name keeps the smaller basis, so its buttons stay beside the name longer (SummaryRow).
+    expect(body.className).toContain('flex-[1_1_8rem]');
     expect(title?.className).toContain('truncate');
     expect(trailing?.querySelector('[data-member-role]')).not.toBeNull();
     expect(trailing?.querySelector('[data-member-remove]')).not.toBeNull();
@@ -621,6 +622,18 @@ describe('Permissions layout', () => {
     expect(q('[data-area="chat"]').textContent).toContain('3 actions');
     expect(q('[data-area="chat"]').textContent).toContain('1 changed');
     expect(q('[data-area="obs"]').textContent).not.toContain('changed');
+    expect(q('[data-panel="action-areas"]').textContent).toContain('3 areas');
+  });
+
+  it('turns the order of the areas around with the sort button', async () => {
+    await open('actions');
+    await click(q('[data-list-sort-flip]'));
+
+    expect(texts('[data-area] [data-slot="summary-row-title"]')).toEqual(['OBS', 'Chat', 'Bot manager']);
+
+    await click(q('[data-list-sort-flip]'));
+
+    expect(texts('[data-area] [data-slot="summary-row-title"]')).toEqual(['Bot manager', 'Chat', 'OBS']);
   });
 
   it('lines each Actions group label up with the panel title', async () => {

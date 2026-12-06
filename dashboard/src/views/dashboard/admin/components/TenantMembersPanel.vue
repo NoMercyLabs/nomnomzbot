@@ -16,7 +16,6 @@ import { useI18n } from 'vue-i18n';
 
 import { useTenantMembers } from '@/api/adminTenants';
 import ListPanel from '@/components/layout/ListPanel.vue';
-import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { usePanelState } from '@/composables/usePanelState';
 
@@ -42,14 +41,12 @@ const state = usePanelState(members, (page) =>
     :error-text="t('dashboard.admin.tenants.members.error')"
     @retry="members.refetch()"
   >
-    <RowGroup>
-      <SummaryRow
-        v-for="row in rows"
-        :key="row.userId"
-        data-member-row
-        :title="row.displayName"
-        :detail="t(`dashboard.admin.tenants.members.relation.${row.relation}`, row.relation)"
-      />
-    </RowGroup>
+    <SummaryRow
+      v-for="row in rows"
+      :key="row.userId"
+      data-member-row
+      :title="row.displayName"
+      :detail="t(`dashboard.admin.tenants.members.relation.${row.relation}`, row.relation)"
+    />
   </ListPanel>
 </template>

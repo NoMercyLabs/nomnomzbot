@@ -12,8 +12,10 @@
 // The panel of a list page: a PanelCard whose head carries the list's search, in the same spot on every page
 // (owner 2026-10-26: "the search baked into the list header like pipeline and overlay"). Extra head actions
 // (a sort, a filter) go in the actions slot and sit left of the search, so the search keeps the right edge.
+import EmptyState from '@/components/layout/EmptyState.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import SearchField from '@/components/layout/SearchField.vue';
+import { Button } from '@/components/ui/button';
 import type { PanelState } from '@/composables/usePanelState';
 
 withDefaults(
@@ -21,21 +23,28 @@ withDefaults(
     title: string;
     // Absent: the panel keeps its head without a search (a page that searches elsewhere or has no search).
     placeholder?: string;
+    // The ready-made row count ("22 scripts"); it leads the description line, the same on every list, once the
+    // list is ready (a loading list has no count yet).
+    count?: string;
     description?: string;
     state?: PanelState;
     emptyText?: string;
     emptyKind?: InstanceType<typeof PanelCard>['$props']['emptyKind'];
     errorText?: string;
+    // An empty list offers the first one to a person who may make it, as on Commands.
+    canCreate?: boolean;
     // A phone list with no head: the page then puts its own search above the card.
     headless?: boolean;
   }>(),
   {
     placeholder: undefined,
+    count: undefined,
     description: undefined,
     state: 'ready',
     emptyText: undefined,
     emptyKind: 'none',
     errorText: undefined,
+    canCreate: false,
     headless: false,
   },
 );
@@ -44,6 +53,7 @@ withDefaults(
 defineEmits<{
   retry: [];
   enter: [];
+  create: [];
 }>();
 
 const search = defineModel<string>({ default: '' });
@@ -52,7 +62,7 @@ const search = defineModel<string>({ default: '' });
 <template>
   <PanelCard
     :title="title"
-    :description="description"
+    :description="[state === 'ready' ? count : undefined, description].filter(Boolean).join(' · ') || undefined"
     :state="state"
     :empty-text="emptyText"
     :empty-kind="emptyKind"
@@ -72,8 +82,21 @@ const search = defineModel<string>({ default: '' });
       />
     </template>
     <slot />
-    <template v-if="$slots.empty" #empty>
-      <slot name="empty" />
+    <template #empty>
+      <slot name="empty">
+        <EmptyState :kind="emptyKind" :description="emptyText ?? $t('common.panel.empty')">
+          <template v-if="canCreate && emptyKind === 'none'" #action>
+            <Button type="button"
+                    size="sm"
+                    variant="outline"
+                    data-make-first
+                    @click="$emit('create')"
+            >
+              {{ $t('common.makeFirst') }}
+            </Button>
+          </template>
+        </EmptyState>
+      </slot>
     </template>
     <template v-if="$slots.footer" #footer>
       <slot name="footer" />

@@ -1,0 +1,193 @@
+<!--
+  Copyright (c) NoMercy Labs.
+
+  This file is part of NomNomzBot. You may use, change and share it for free,
+  for any noncommercial purpose, under the PolyForm Noncommercial License
+  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
+<script setup lang="ts">
+// The channels that do not follow the open flag: each forces it on or off for that one channel.
+import { computed, ref, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { toast } from 'vue-sonner';
+
+import {
+  useAdminFeatureFlagOverrides,
+  useDeleteFlagOverride,
+  useSetFlagOverride,
+  type FeatureFlagOverride,
+} from '@/api/adminFeatureFlags';
+import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import PanelCard from '@/components/layout/PanelCard.vue';
+import RowEditDelete from '@/components/layout/RowEditDelete.vue';
+import RowGroup from '@/components/layout/RowGroup.vue';
+import StatusBadge from '@/components/layout/StatusBadge.vue';
+import SummaryRow from '@/components/layout/SummaryRow.vue';
+import { Button } from '@/components/ui/button';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { usePanelState } from '@/composables/usePanelState';
+import { usePlatformCan } from '@/composables/usePlatformCan';
+import { useTime } from '@/composables/useTime';
+
+const props = defineProps<{ flagKey: string }>();
+
+const { t } = useI18n();
+const { can } = usePlatformCan();
+const time = useTime();
+const base = useId();
+const overrides = useAdminFeatureFlagOverrides();
+const save = useSetFlagOverride();
+const remove = useDeleteFlagOverride();
+
+const rows = computed(() =>
+  (overrides.data.value ?? []).filter((entry) => entry.flagKey === props.flagKey));
+const state = usePanelState(overrides, () =>
+  rows.value.length === 0);
+
+const channel = ref('');
+const enabled = ref(false);
+const reason = ref('');
+const expiresAt = ref('');
+
+function say(key: string): () => void {
+  return () => {
+    toast.success(t(`dashboard.admin.featureFlags.${key}`));
+  };
+}
+
+function refuse(key: string): (error: Error) => void {
+  return (error) => {
+    toast.error(t(`dashboard.admin.featureFlags.${key}`, { reason: error.message }));
+  };
+}
+
+function empty(): void {
+  channel.value = '';
+  enabled.value = false;
+  reason.value = '';
+  expiresAt.value = '';
+}
+
+function submit(): void {
+  const body = {
+    isEnabled: enabled.value,
+    reason: reason.value.trim() || null,
+    expiresAt: expiresAt.value === ''
+      ? null
+      : new Date(expiresAt.value).toISOString(),
+  };
+
+  save.mutate(
+    {
+      flagKey: props.flagKey,
+      broadcasterId: channel.value.trim(),
+      body,
+    },
+    {
+      onSuccess: () => {
+        say('overrideSaved')();
+        empty();
+      },
+      onError: refuse('overrideSaveError'),
+    },
+  );
+}
+
+function drop(entry: FeatureFlagOverride): void {
+  remove.mutate(
+    { flagKey: entry.flagKey, broadcasterId: entry.broadcasterId },
+    { onSuccess: say('overrideRemoved'), onError: refuse('overrideRemoveError') },
+  );
+}
+
+function whenOf(entry: FeatureFlagOverride): string {
+  return entry.expiresAt
+    ? t('dashboard.admin.featureFlags.overrideExpires', { when: time.dateTime(entry.expiresAt) })
+    : t('dashboard.admin.featureFlags.overrideNoExpiry');
+}
+</script>
+
+<template>
+  <PanelCard
+    bare
+    :title="$t('dashboard.admin.featureFlags.overridesTitle')"
+    :state="state"
+    :empty-text="$t('dashboard.admin.featureFlags.overridesEmpty')"
+    :error-text="$t('dashboard.admin.featureFlags.overridesError')"
+    @retry="overrides.refetch()"
+  >
+    <RowGroup>
+      <SummaryRow
+        v-for="entry in rows"
+        :key="entry.broadcasterId"
+        data-override
+        :title="entry.channelName"
+        :detail="entry.reason ?? undefined"
+        :meta="whenOf(entry)"
+      >
+        <template #end>
+          <StatusBadge
+            :tone="entry.isEnabled ? 'ok' : 'off'"
+            :label="entry.isEnabled ? $t('dashboard.admin.featureFlags.overrideOn') : $t('dashboard.admin.featureFlags.overrideOff')"
+          />
+        </template>
+        <template v-if="can('featureflag:write')" #trailing>
+          <RowEditDelete
+            :editable="false"
+            :edit-label="$t('dashboard.admin.featureFlags.overrideDelete', { channel: entry.channelName })"
+            :delete-label="$t('dashboard.admin.featureFlags.overrideDelete', { channel: entry.channelName })"
+            @delete="drop(entry)"
+          />
+        </template>
+      </SummaryRow>
+    </RowGroup>
+  </PanelCard>
+  <form
+    v-if="can('featureflag:write')"
+    data-override-form
+    class="grid gap-4"
+    @submit.prevent="submit"
+  >
+    <Field>
+      <FieldLabel :for="`${base}-channel`">
+        {{ $t('dashboard.admin.featureFlags.overrideFields.channel') }}
+      </FieldLabel>
+      <Input :id="`${base}-channel`" v-model="channel" data-field="overrideChannel" />
+    </Field>
+    <LabeledSwitch
+      v-model="enabled"
+      data-field="overrideEnabled"
+      :label="$t('dashboard.admin.featureFlags.overrideFields.enabled')"
+    />
+    <Field>
+      <FieldLabel :for="`${base}-reason`">
+        {{ $t('dashboard.admin.featureFlags.overrideFields.reason') }}
+      </FieldLabel>
+      <Input :id="`${base}-reason`" v-model="reason" data-field="overrideReason" />
+    </Field>
+    <Field>
+      <FieldLabel :for="`${base}-expires`">
+        {{ $t('dashboard.admin.featureFlags.overrideFields.expiresAt') }}
+      </FieldLabel>
+      <Input
+        :id="`${base}-expires`"
+        v-model="expiresAt"
+        type="datetime-local"
+        data-field="overrideExpiresAt"
+      />
+    </Field>
+    <Button
+      type="submit"
+      variant="outline"
+      class="justify-self-start"
+      data-override-save
+      :disabled="channel.trim() === '' || save.isPending.value"
+    >
+      {{ $t('dashboard.admin.featureFlags.overrideSave') }}
+    </Button>
+  </form>
+</template>

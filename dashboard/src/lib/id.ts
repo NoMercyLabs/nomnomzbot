@@ -30,6 +30,21 @@ function idFromBytes(): string {
   ].join('-');
 }
 
+const guid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const ulidDigits = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+// The API names its own rows by ULID, but an id kept inside an action's settings is stored as a GUID. Both are the
+// same 128 bits; this gives the ULID, and any other text as it is.
+export function toUlid(id: string): string {
+  if (!guid.test(id))
+    return id;
+
+  const bits = BigInt(`0x${id.replaceAll('-', '')}`);
+
+  return Array.from({ length: 26 }, (_, index) =>
+    ulidDigits[Number((bits >> BigInt((25 - index) * 5)) & 31n)]).join('');
+}
+
 // crypto.randomUUID exists only on https and localhost; a dashboard on plain http still needs ids.
 export function newId(): string {
   if (typeof crypto.randomUUID === 'function') {

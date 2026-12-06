@@ -10,7 +10,7 @@
           "error": "The limits could not be loaded.",
           "baseline": "Safety limit for every channel: {value}",
           "noCap": "No cap",
-          "charactersPerMessage": "{n} character per message | {n} characters per message",
+          "charactersPerMessage": "{shown} character per message | {shown} characters per message",
           "names": {
             "sound_clip_storage_bytes": "Sound clip storage",
             "channel_asset_storage_bytes": "Channel asset storage",

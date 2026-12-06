@@ -182,7 +182,7 @@ async function save(): Promise<void> {
     <PanelCard
       data-analytics-recaps
       :title="t(`${page}.title`)"
-      :description="t(`${page}.count`, { count: recaps.data.value?.total ?? 0 }, recaps.data.value?.total ?? 0)"
+      :description="t(`${page}.count`, { count: recaps.data.value?.total ?? 0 })"
       :state="state"
       :empty-text="t(`${page}.empty`)"
       :error-text="t('dashboard.analytics.error')"

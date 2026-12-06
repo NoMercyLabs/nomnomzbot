@@ -9,8 +9,11 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import type { Giveaway, GiveawayAction } from '@/api/giveaways';
+import type { GiveawayAction } from '@/api/giveaways';
 import type { StatusTone } from '@/components/layout/StatusBadge.vue';
+
+export type GiveawaySort = 'created' | 'name' | 'entries';
+export type CodePoolSort = 'name' | 'available';
 
 // Taking entries reads live, a drawn giveaway reads ok, a draft, a closed or an archived one reads off.
 export function statusTone(status: string): StatusTone {
@@ -35,14 +38,4 @@ export function actionsFor(status: string): GiveawayAction[] {
     return ['draw'];
 
   return [];
-}
-
-// The giveaway whose winners the page shows: the one taking entries, else the one waiting for a draw,
-// else the one drawn last.
-export function focusGiveaway(items: readonly Giveaway[]): Giveaway | undefined {
-  return (
-    items.find((item) => item.status === 'open') ??
-    items.find((item) => item.status === 'closed') ??
-    items.find((item) => item.status === 'drawn')
-  );
 }

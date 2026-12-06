@@ -125,7 +125,7 @@ function confirmRemove(): void {
 </script>
 
 <template>
-  <PageHeader :title="$t('dashboard.mediaShare.title')" :crumb="$t('dashboard.mediaShare.crumb')">
+  <PageHeader :title="$t('dashboard.mediaShare.title')">
     <template #actions>
       <Button
         v-if="can('media:read')"

@@ -133,6 +133,113 @@ public sealed class CurrencyAccountServiceTests
         row.ViewerAvatarUrl.Should().Be("https://static-cdn.jtvnw.net/bamo.png");
     }
 
+    [Theory]
+    [InlineData(null, null, new[] { "Mid", "Zed", "amy" })]
+    [InlineData("balance", "asc", new[] { "amy", "Zed", "Mid" })]
+    [InlineData("name", null, new[] { "amy", "Mid", "Zed" })]
+    [InlineData("name", "desc", new[] { "Zed", "Mid", "amy" })]
+    public async Task ListAccountsAsync_orders_by_the_requested_key_and_direction(
+        string? sort,
+        string? order,
+        string[] expectedNames
+    )
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (CurrencyAccountService sut, EventStoreTestDbContext db, _) = New(database);
+        foreach ((string name, long balance) in new[] { ("Zed", 30L), ("amy", 10L), ("Mid", 50L) })
+        {
+            Guid viewerId = Guid.CreateVersion7();
+            db.Users.Add(
+                new()
+                {
+                    Id = viewerId,
+                    Username = name.ToLowerInvariant(),
+                    UsernameNormalized = name.ToLowerInvariant(),
+                    DisplayName = name,
+                }
+            );
+            db.CurrencyAccounts.Add(
+                new()
+                {
+                    BroadcasterId = Channel,
+                    ViewerUserId = viewerId,
+                    ViewerTwitchUserId = $"hash-{name}",
+                    Balance = balance,
+                }
+            );
+        }
+        await db.SaveChangesAsync();
+
+        Result<PagedList<CurrencyAccountDto>> listed = await sut.ListAccountsAsync(
+            Channel,
+            new(1, 25, sort, order)
+        );
+
+        listed.IsSuccess.Should().BeTrue(listed.ErrorMessage);
+        listed.Value.Items.Select(a => a.ViewerDisplayName).Should().Equal(expectedNames);
+    }
+
+    [Theory]
+    [InlineData(" ZE ", new[] { "Zed" })]
+    [InlineData("_", new string[0])]
+    [InlineData(" ", new[] { "Zed", "amy" })]
+    public async Task ListAccountsAsync_keeps_and_counts_only_the_viewers_whose_name_holds_the_search(
+        string search,
+        string[] expectedNames
+    )
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (CurrencyAccountService sut, EventStoreTestDbContext db, _) = New(database);
+        foreach ((string name, long balance) in new[] { ("Zed", 30L), ("amy", 10L) })
+        {
+            Guid viewerId = Guid.CreateVersion7();
+            db.Users.Add(
+                new()
+                {
+                    Id = viewerId,
+                    Username = name.ToLowerInvariant(),
+                    UsernameNormalized = name.ToLowerInvariant(),
+                    DisplayName = name,
+                }
+            );
+            db.CurrencyAccounts.Add(
+                new()
+                {
+                    BroadcasterId = Channel,
+                    ViewerUserId = viewerId,
+                    ViewerTwitchUserId = $"hash-{name}",
+                    Balance = balance,
+                }
+            );
+        }
+        await db.SaveChangesAsync();
+
+        Result<PagedList<CurrencyAccountDto>> listed = await sut.ListAccountsAsync(
+            Channel,
+            new(1, 25, null, null),
+            search
+        );
+
+        listed.IsSuccess.Should().BeTrue(listed.ErrorMessage);
+        listed.Value.Items.Select(a => a.ViewerDisplayName).Should().Equal(expectedNames);
+        listed.Value.TotalCount.Should().Be(expectedNames.Length);
+    }
+
+    [Fact]
+    public async Task ListAccountsAsync_rejects_an_unknown_sort_key_and_names_the_allowed_keys()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (CurrencyAccountService sut, _, _) = New(database);
+
+        Result<PagedList<CurrencyAccountDto>> listed = await sut.ListAccountsAsync(
+            Channel,
+            new(1, 25, "bogus")
+        );
+
+        listed.ErrorCode.Should().Be("VALIDATION_FAILED");
+        listed.ErrorMessage.Should().Contain("balance").And.Contain("name");
+    }
+
     [Fact]
     public async Task Debit_below_zero_is_rejected_as_insufficient_funds()
     {

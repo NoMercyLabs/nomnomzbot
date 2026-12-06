@@ -254,7 +254,7 @@ onMounted(async () => {
       class="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-md"
       @click="jumpToBottom"
     >
-      {{ $t('common.list.newBelow', newBelow) }}
+      {{ $t('common.list.newBelow', { count: newBelow }) }}
     </Button>
   </div>
 </template>

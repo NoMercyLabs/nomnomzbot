@@ -193,6 +193,38 @@ describe('Voice triggers tab', () => {
     expect(rowOf('word a').textContent).toContain('Heard 7 times');
   });
 
+  // Owner 2026-12-06, a shot of this list with no search and no sort: "dude.... CONSISTENCY!!!!!!".
+  it('leads the bar with the sort and searches the list by word, like every list page', async () => {
+    rows = [
+      voice('a', { lastFiredAt: '2026-10-05T10:00:00Z' }),
+      voice('b', { currentCount: 17 }),
+    ];
+
+    await open();
+
+    const sort = document.body.querySelector<HTMLElement>('[data-slot="page-bar"] [data-list-sort]')!;
+    const choose = async (label: string): Promise<void> =>
+      click([...sort.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent?.trim() === label)!);
+
+    await choose('Most used');
+    expect(words()).toEqual(['word b', 'word a']);
+
+    await choose('Last run');
+    expect(words()).toEqual(['word a', 'word b']);
+
+    await type(document.body.querySelector<HTMLInputElement>('input[type="search"]')!, 'word b');
+    expect(words()).toEqual(['word b']);
+  });
+
+  it('keeps the list head to its title and search, with the listener link in the page header', async () => {
+    await open();
+
+    const head = document.body.querySelector('[data-voice-list]')!;
+
+    expect(head.querySelector('[data-voice-listener-link]')).toBeNull();
+    expect(document.body.querySelector('header [data-voice-listener-link]')).not.toBeNull();
+  });
+
   it('sends only the changed fields in a PATCH', async () => {
     await open();
     await click(rowOf('word a'));
@@ -220,6 +252,29 @@ describe('Voice triggers tab', () => {
         body: { isEnabled: false },
       },
     ]);
+  });
+
+  it('turns a trigger off with the switch on its row, like Commands', async () => {
+    await open();
+    await click(rowOf('word a').parentElement?.querySelector('[role="switch"]') as HTMLElement);
+
+    expect(patches()).toEqual([
+      {
+        method: 'PATCH',
+        id: 'a',
+        body: { isEnabled: false },
+      },
+    ]);
+
+    expect(document.body.querySelector('[data-voice-editor]')).toBeNull();
+  });
+
+  it('says why when the bot refuses the switch of a row', async () => {
+    refusePatch = 'The trigger is locked.';
+    await open();
+    await click(rowOf('word a').parentElement?.querySelector('[role="switch"]') as HTMLElement);
+
+    expect(document.body.querySelector('[data-action-error]')?.textContent).toContain('The trigger is locked.');
   });
 
   it('keeps the draft and shows the reason when the bot refuses the save', async () => {
@@ -274,24 +329,11 @@ describe('Voice triggers tab', () => {
     expect(words()).toEqual(['word b']);
   });
 
-  it('ends every row with Edit then Delete icon buttons that open the editor and the confirm', async () => {
+  it('has no edit or delete buttons on the rows, like Commands', async () => {
     await open();
 
-    const rowEnd = rowOf('word a').parentElement!.querySelector('[data-slot="row-edit-delete"]')!;
-    const names = [...rowEnd.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
-
-    expect(names).toEqual(['Edit word a', 'Delete word a']);
-
-    rowEnd.querySelector<HTMLButtonElement>('[data-row-delete]')!.click();
-    await settle();
-
-    expect(document.body.textContent).toContain('Delete word a?');
-    expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(0);
-
-    await click(buttonByText('Delete voice trigger'));
-
-    expect(calls.filter((call) => call.method === 'DELETE').map((call) => call.id)).toEqual(['a']);
-    expect(words()).toEqual(['word b']);
+    expect(words()).toContain('word a');
+    expect(document.body.querySelector('[data-row-edit], [data-row-delete]')).toBeNull();
   });
 });
 
@@ -318,13 +360,14 @@ describe('Voice triggers phone editor', () => {
 });
 
 describe('Voice triggers permission gating', () => {
-  it('shows a reader the list only: no New voice trigger, no editor on a picked row', async () => {
+  // Like every page: New stays in place for a reader, switched off with the reason.
+  it('shows a reader the list, New switched off, and no editor on a picked row', async () => {
     held = ['voicetriggers:read'];
     await open();
     await click(rowOf('word a'));
 
     expect(words()).toEqual(['word a', 'word b']);
-    expect(buttonByText('New voice trigger')).toBeUndefined();
+    expect(buttonByText('New voice trigger').disabled).toBe(true);
     expect(document.body.querySelector('[data-voice-editor]')).toBeNull();
   });
 

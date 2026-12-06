@@ -39,8 +39,8 @@
         "canceled": "Canceled",
         "unfinished": "No result recorded"
       },
-      "votes": "{count} vote | {count} votes",
-      "points": "{count} point | {count} points",
+      "votes": "{shown} vote | {shown} votes",
+      "points": "{shown} point | {shown} points",
       "winner": "Winner",
       "empty": "No polls or predictions yet.",
       "error": "The polls and predictions could not be loaded."

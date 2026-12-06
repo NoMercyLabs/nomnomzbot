@@ -43,6 +43,12 @@ public static class Errors
         return Result.Failure(message, "VALIDATION_FAILED");
     }
 
+    public static Result<T> UnknownSort<T>(string? sort, params string[] allowed) =>
+        Result.Failure<T>(
+            $"Unknown sort '{sort}'. Use one of: {string.Join(", ", allowed)}.",
+            "VALIDATION_FAILED"
+        );
+
     public static Result ExternalServiceUnavailable(string serviceName) =>
         Result.Failure(
             $"{serviceName} is temporarily unavailable.",

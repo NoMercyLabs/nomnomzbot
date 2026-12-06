@@ -2,7 +2,6 @@
   "dashboard": {
     "channelPoints": {
       "title": "Channel points",
-      "crumb": "Engage",
       "unavailable": "Channel points need Twitch Affiliate or Partner. These rewards are saved here and go live on Twitch when the channel is affiliate.",
       "rewards": {
         "title": "Rewards",
@@ -13,18 +12,20 @@
           "action": "Create reward",
           "costRequired": "Give the reward a cost of at least 1 point."
         },
-        "count": "{count} rewards",
+        "search": "Search rewards",
+        "count": "{count} reward | {count} rewards",
+        "noMatch": "No reward matches your search.",
+        "pickTitle": "No reward open",
+        "pick": "Pick a reward to edit it.",
+        "sortCost": "Cost",
         "empty": "This channel has no rewards yet.",
         "error": "The rewards could not load.",
         "runsNothing": "Only lands in the queue",
         "paused": "Paused",
         "notOnTwitch": "Not on Twitch",
         "enabled": "Turn {title} on or off",
-        "costValue": "{count} point | {count} points",
-        "edit": "Edit {title}",
-        "editButton": "Edit",
+        "costValue": "{shown} point | {shown} points",
         "delete": {
-          "button": "Delete",
           "title": "Delete {title}?",
           "description": "The reward is removed here and on Twitch. This cannot be undone.",
           "action": "Delete reward",
@@ -35,9 +36,6 @@
           "tail": "copy"
         },
         "dialog": {
-          "title": "Edit {title}",
-          "description": "Changes go to Twitch when you save.",
-          "save": "Save",
           "titleRequired": "Give the reward a name.",
           "unmanageable": "Another app made this reward, so Twitch only lets that app change it.",
           "limits": "Limits",
@@ -46,9 +44,7 @@
           "limitViewer": "{count} per viewer",
           "limitCooldown": "{count}s cooldown",
           "limitTimer": "{count}s timer",
-          "limitPaused": "Paused",
           "enabledSwitch": "Enabled",
-          "pausedSwitch": "Paused",
           "fields": {
             "title": "Name",
             "prompt": "Description",
@@ -69,10 +65,10 @@
             "prompt": "Viewers see this under the reward on Twitch.",
             "response": "What the bot says in chat when someone redeems it. Empty clears it.",
             "cost": "How many channel points one redeem costs.",
-            "maxPerStream": "Most redeems of this reward in one stream. Empty keeps the current limit.",
-            "maxPerUserPerStream": "Most redeems per viewer in one stream. Empty keeps the current limit.",
-            "globalCooldownSeconds": "Seconds to wait between any two redeems. Empty keeps the current cooldown.",
-            "timerDurationSeconds": "Countdown for a timed reward. 0 clears it.",
+            "maxPerStream": "Most redeems of this reward in one stream. Empty means no limit.",
+            "maxPerUserPerStream": "Most redeems per viewer in one stream. Empty means no limit.",
+            "globalCooldownSeconds": "Seconds to wait between any two redeems. Empty means no cooldown.",
+            "timerDurationSeconds": "Countdown for a timed reward. Empty means no timer.",
             "backgroundColor": "A hex code, like #9146FF.",
             "isEnabled": "Viewers can redeem it only while it is on.",
             "isPaused": "A paused reward stays visible but viewers cannot redeem it.",

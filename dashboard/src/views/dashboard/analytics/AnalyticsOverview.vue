@@ -138,15 +138,11 @@ const highlights = computed<Highlight[]>(() => {
     lines.push({
       key: 'category',
       title: t('dashboard.analytics.highlights.category'),
-      detail: t(
-        'dashboard.analytics.highlights.categoryLine',
-        {
-          name: top.name,
-          length: length(top.seconds),
-          count: top.streams,
-        },
-        top.streams,
-      ),
+      detail: t('dashboard.analytics.highlights.categoryLine', {
+        name: top.name,
+        length: length(top.seconds),
+        count: top.streams,
+      }),
     });
   }
 

@@ -44,6 +44,17 @@ export interface ActionArea {
   changed: number;
 }
 
+export type ActionAreaSort = 'name' | 'actions' | 'changed';
+
+export function actionAreaSortValue(group: ActionArea, key: ActionAreaSort): number | string {
+  if (key === 'name')
+    return group.label;
+
+  return key === 'actions'
+    ? group.rows.length
+    : group.changed;
+}
+
 // An area the bot adds later, with no name here yet, shows its key part instead of a blank row.
 export function useAreaLabel(): (area: string) => string {
   const { t, te } = useI18n();

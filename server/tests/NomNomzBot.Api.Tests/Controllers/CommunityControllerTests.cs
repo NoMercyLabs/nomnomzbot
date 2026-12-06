@@ -774,6 +774,41 @@ public sealed class CommunityControllerTests
         Data(bySeenResult).Select(m => m.Id).Should().Equal("u-zed", "u-bob", "u-amy");
     }
 
+    [Theory]
+    [InlineData("name", "asc", new[] { "u-amy", "u-bob", "u-zed" })]
+    [InlineData("name", "desc", new[] { "u-zed", "u-bob", "u-amy" })]
+    [InlineData("last_seen", "desc", new[] { "u-amy", "u-zed", "u-bob" })]
+    [InlineData(null, "asc", new[] { "u-bob", "u-zed", "u-amy" })]
+    public async Task ListMembers_honors_the_sort_direction(
+        string? sort,
+        string order,
+        string[] expectedIds
+    )
+    {
+        CommunityControllerTestDbContext db = CommunityControllerTestDbContext.New();
+        DateTime now = DateTime.UtcNow;
+        AddProfile(db, "u-zed", 1, now.AddDays(-9), now.AddDays(-2), "Zed");
+        AddProfile(db, "u-amy", 1, now.AddDays(-9), now.AddHours(-1), "amy");
+        AddProfile(db, "u-bob", 1, now.AddDays(-9), now.AddDays(-5), "Bob");
+        await db.SaveChangesAsync();
+        CommunityController controller = Build(db, Substitute.For<ITwitchChannelsApi>());
+
+        IActionResult result = await controller.ListMembers(
+            Broadcaster.ToString(),
+            new()
+            {
+                Take = 25,
+                Sort = sort,
+                Order = order,
+            },
+            role: null,
+            cursor: null,
+            CancellationToken.None
+        );
+
+        Data(result).Select(m => m.Id).Should().Equal(expectedIds);
+    }
+
     [Fact]
     public async Task ListMembers_rejects_an_unknown_sort()
     {

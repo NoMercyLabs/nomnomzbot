@@ -2,16 +2,10 @@
   "dashboard": {
     "people": {
       "title": "Mensen",
-      "crumb": "Community",
       "search": "Mensen zoeken",
       "count": "{count} persoon | {count} mensen",
       "noMatch": "Niemand past bij \"{query}\".",
       "back": "Terug naar de lijst",
-      "sort": {
-        "label": "Mensen sorteren",
-        "recent": "Laatst gezien",
-        "alphabetical": "A tot Z"
-      },
       "tabs": {
         "all": "Iedereen",
         "moderator": "Moderators",
@@ -55,7 +49,7 @@
       "youtube": {
         "title": "YouTube-leden",
         "description": "Mensen die betalen voor een lidmaatschap van je YouTube-kanaal.",
-        "count": "{count} lid | {count} leden",
+        "count": "{shown} lid | {shown} leden",
         "empty": "YouTube toont geen leden voor je kanaal.",
         "error": "De YouTube-leden konden niet laden.",
         "columns": {
@@ -73,6 +67,7 @@
       },
       "detail": {
         "title": "Profiel",
+        "idleTitle": "Geen persoon open",
         "pick": "Kies een persoon om het profiel te zien.",
         "notFound": "Niemand in de geladen lijsten heeft de login \"{login}\"."
       }

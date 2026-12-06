@@ -87,9 +87,7 @@ function liveLine(data: ViewerSummary): string {
 }
 
 function place(song: ViewerQueuedSong): string {
-  const position = Number(song.position);
-
-  return t('viewer.me.queue.position', { n: position }, position);
+  return t('viewer.me.queue.position', { n: Number(song.position) });
 }
 
 function retry(): void {

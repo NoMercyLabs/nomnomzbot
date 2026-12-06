@@ -74,7 +74,7 @@ function remove(word: string): void {
 <template>
   <Collapsible v-model:open="open" class="flex min-w-0 flex-col gap-2">
     <p data-words-count class="text-sm text-muted-foreground">
-      {{ t('dashboard.stream.raids.wordCount', { count: words.length }, words.length) }}
+      {{ t('dashboard.stream.raids.wordCount', { count: words.length }) }}
     </p>
     <div
       v-if="words.length > 0"

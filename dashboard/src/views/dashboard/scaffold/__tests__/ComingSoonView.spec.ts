@@ -18,8 +18,10 @@ import ComingSoonView from '../ComingSoonView.vue';
 
 const held = vi.hoisted(() => ({ label: 'games' }));
 
-vi.mock('vue-router', () => ({
-  useRoute: () => ({ meta: { comingSoon: held.label } }),
+// Keep the real module: PageHeader injects routeLocationKey to pick its crumb.
+vi.mock(import('vue-router'), async (importOriginal) => ({
+  ...await importOriginal(),
+  useRoute: (() => ({ meta: { comingSoon: held.label } })) as never,
 }));
 
 function render() {

@@ -2,7 +2,6 @@
   "dashboard": {
     "mediaShare": {
       "title": "Media delen",
-      "crumb": "Community",
       "player": {
         "title": "Op stream",
         "description": "Wat de media-overlay nu afspeelt.",

@@ -95,6 +95,7 @@ const state = usePanelState(builtins, (data: BuiltinCommand[]): boolean =>
     v-model="search"
     :title="$t('dashboard.commands.builtin.title')"
     :placeholder="$t('dashboard.commands.list.search')"
+    :count="$t('dashboard.commands.list.count', { count: rows.length })"
     :state="state"
     :empty-text="$t('dashboard.commands.builtin.empty')"
     :error-text="$t('dashboard.commands.builtin.error')"

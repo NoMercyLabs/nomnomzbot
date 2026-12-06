@@ -2,16 +2,10 @@
   "dashboard": {
     "people": {
       "title": "People",
-      "crumb": "Community",
       "search": "Search people",
       "count": "{count} person | {count} people",
       "noMatch": "Nobody matches \"{query}\".",
       "back": "Back to the list",
-      "sort": {
-        "label": "Sort people",
-        "recent": "Last seen",
-        "alphabetical": "A to Z"
-      },
       "tabs": {
         "all": "All",
         "moderator": "Moderators",
@@ -55,7 +49,7 @@
       "youtube": {
         "title": "YouTube members",
         "description": "People who pay for a membership of your YouTube channel.",
-        "count": "{count} member | {count} members",
+        "count": "{shown} member | {shown} members",
         "empty": "YouTube lists no members for your channel.",
         "error": "The YouTube members could not load.",
         "columns": {
@@ -73,6 +67,7 @@
       },
       "detail": {
         "title": "Profile",
+        "idleTitle": "No person open",
         "pick": "Pick a person to see their profile.",
         "notFound": "Nobody in the loaded lists has the login \"{login}\"."
       }

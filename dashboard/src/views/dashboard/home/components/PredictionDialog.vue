@@ -104,8 +104,8 @@ function share(points: number | string): number {
 
 function tally(points: number | string, users: number | string): string {
   return t('dashboard.home.quick.predictionTally', {
-    points: t('dashboard.home.quick.predictionPoints', Number(points)),
-    users: t('dashboard.home.quick.predictionUsers', Number(users)),
+    points: t('dashboard.home.quick.predictionPoints', { count: Number(points) }),
+    users: t('dashboard.home.quick.predictionUsers', { count: Number(users) }),
     percent: share(points),
   });
 }

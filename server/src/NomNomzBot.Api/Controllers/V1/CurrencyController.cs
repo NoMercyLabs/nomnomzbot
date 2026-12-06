@@ -127,6 +127,7 @@ public class CurrencyController(
         Result<PagedList<CurrencyAccountDto>> result = await accounts.ListAccountsAsync(
             broadcasterId,
             pagination,
+            request.Search,
             ct
         );
         if (result.IsFailure)

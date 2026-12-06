@@ -34,10 +34,12 @@ import {
 } from '@/api/widgets';
 import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import DetailClose from '@/components/layout/DetailClose.vue';
 import DetailPane from '@/components/layout/DetailPane.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineFlow from '@/components/layout/InlineFlow.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vue';
@@ -45,7 +47,6 @@ import { useObsRepairsWidgets } from '@/composables/useObsRepairsWidgets';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useFormattedTime } from '@/composables/useTime';
@@ -293,21 +294,13 @@ async function sendTest(eventType: string): Promise<void> {
           </p>
         </div>
         <div class="ml-auto flex flex-wrap items-center gap-3">
-          <label
+          <LabeledSwitch
             v-if="can('widget:write')"
-            class="flex items-center gap-2 text-sm text-muted-foreground"
-          >
-            {{
-              $t(
-                widget.isEnabled ? "dashboard.overlays.detail.on" : "dashboard.overlays.detail.off",
-              )
-            }}
-            <Switch
-              :model-value="widget.isEnabled"
-              :aria-label="$t('dashboard.overlays.detail.switchLabel')"
-              @update:model-value="toggle(Boolean($event))"
-            />
-          </label>
+            :label="$t('resourceEditor.enabled')"
+            :help="$t('resourceEditor.enabledHelp')"
+            :model-value="widget.isEnabled"
+            @update:model-value="toggle"
+          />
           <StatusBadge
             v-else
             data-overlay-state
@@ -339,6 +332,7 @@ async function sendTest(eventType: string): Promise<void> {
               $t("dashboard.overlays.detail.noAddress")
             }}</span>
           </div>
+          <DetailClose />
         </div>
       </div>
     </template>

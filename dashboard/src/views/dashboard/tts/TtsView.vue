@@ -9,12 +9,14 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import { useTtsConfig, useTtsVoices, type TtsConfig } from '@/api/tts';
 import type { BoardPanel } from '@/components/layout/board';
+import ListSort from '@/components/layout/ListSort.vue';
+import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -23,6 +25,8 @@ import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useScreenFrom } from '@/composables/useLayout';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useProviderName } from '@/composables/useProviderName';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
@@ -30,7 +34,8 @@ import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
 import HistoryPanel from './HistoryPanel.vue';
 import BudgetPanel from './BudgetPanel.vue';
 import KeysPanel from './KeysPanel.vue';
-import LexiconPanel from './LexiconPanel.vue';
+import LexiconList from './LexiconList.vue';
+import type { LexiconSort } from './lexiconForm';
 import RulesPanel from './RulesPanel.vue';
 import SpeakingPanel from './SpeakingPanel.vue';
 import TtsBoard from './TtsBoard.vue';
@@ -45,6 +50,7 @@ const { can } = useCan();
 const config = useTtsConfig(channelId);
 // The same first page the Voices tab loads, so the voice reads by its name here too.
 const catalog = useTtsVoices(channelId, () => ({ q: '' }));
+const addingRule = ref(false);
 
 const VIEWS = ['overview', 'voices', 'rules', 'pronunciation', 'keys'] as const;
 
@@ -71,6 +77,13 @@ const specs = (): readonly TabSpec<TtsTab>[] => [
     value: 'pronunciation',
     label: t('dashboard.tts.tabs.pronunciation'),
     read: 'tts:config:read',
+    action: {
+      label: t('dashboard.tts.lexicon.add'),
+      write: 'tts:config:write',
+      run: (): void => {
+        addingRule.value = true;
+      },
+    },
   },
   {
     value: 'keys',
@@ -79,7 +92,13 @@ const specs = (): readonly TabSpec<TtsTab>[] => [
   },
 ];
 
-const { tabs, view } = useTabbedPage(VIEWS, specs);
+const { tabs, view, action, canAct } = useTabbedPage(VIEWS, specs);
+
+const tablet = useScreenFrom('tablet');
+const lexiconSort = useListSortControl<LexiconSort>('pronunciation', () => [
+  { value: 'name', label: t('dashboard.tts.lexicon.phrase') },
+  { value: 'replacement', label: t('dashboard.tts.lexicon.replacement') },
+]);
 
 const settings = computed<TtsConfig | null>(() => config.data.value ?? null);
 
@@ -160,12 +179,6 @@ const keysPanels = computed(
       { id: 'budgets', label: t('dashboard.tts.budget.title') },
     ] as const satisfies readonly BoardPanel[],
 );
-const pronunciationPanels = computed(
-  () =>
-    [
-      { id: 'lexicon', label: t('dashboard.tts.lexicon.title') },
-    ] as const satisfies readonly BoardPanel[],
-);
 </script>
 
 <template>
@@ -177,7 +190,18 @@ const pronunciationPanels = computed(
         :label="$t(settings.isEnabled ? 'dashboard.tts.on' : 'dashboard.tts.off')"
       />
     </template>
-    <template #bar><PageTabs :tabs="tabs" /></template>
+    <template #actions>
+      <PageCreateButton
+        v-if="canAct && action"
+        data-lexicon-add
+        :label="action.label"
+        @create="action.run()"
+      />
+    </template>
+    <template #bar>
+      <ListSort v-if="tablet && view === 'pronunciation'" v-bind="lexiconSort.control.value" />
+      <PageTabs :tabs="tabs" />
+    </template>
   </PageHeader>
 
   <TtsBoard
@@ -262,14 +286,12 @@ const pronunciationPanels = computed(
     <template #rewards><TtsRewardsPanel /></template>
   </TtsBoard>
 
-  <TtsBoard
+  <LexiconList
     v-else-if="view === 'pronunciation' && can('tts:config:read')"
-    :panels="pronunciationPanels"
-    :spans="{ lexicon: 12 }"
-    :rows="1"
-  >
-    <template #lexicon><LexiconPanel /></template>
-  </TtsBoard>
+    v-model:adding="addingRule"
+    :sort="lexiconSort"
+    :sort-in-head="!tablet"
+  />
 
   <TtsBoard
     v-else-if="view === 'keys' && can('tts:config:write')"

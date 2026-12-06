@@ -2,11 +2,19 @@
   "dashboard": {
     "settings": {
       "customEventFeeds": {
-        "title": "Custom event feeds",
-        "description": "Bring in data from outside: a heart-rate sensor, a REST ticker, a companion app. Each feed makes a custom event that starts pipelines, fills variables and feeds overlays.",
+        "title": "Feeds",
         "new": "New feed",
-        "empty": "No feeds yet. Make one to bring in outside data.",
-        "loadFailed": "The feeds could not be loaded.",
+        "search": "Search feeds",
+        "count": "{count} feed | {count} feeds",
+        "empty": "No feeds yet. A feed brings in data from outside, like a heart-rate sensor or a companion app, and starts pipelines with it.",
+        "error": "The feeds could not be loaded.",
+        "noMatch": "No feed matches your search.",
+        "pickTitle": "No feed open",
+        "pick": "Pick a feed to edit it.",
+        "sortReceived": "Last data",
+        "toggle": "Turn {name} on or off",
+        "failed": "Fields failed",
+        "nameRequired": "Fill in the name and the event name.",
         "enabled": "On",
         "enabledHelp": "A feed that is off takes in nothing.",
         "lastReceived": "Last data {when}",
@@ -61,13 +69,8 @@
           "description": "Choose how the data arrives and which fields you want from it.",
           "action": "Make feed"
         },
-        "edit": {
-          "title": "Edit feed",
-          "action": "Save feed",
-          "open": "Edit {name}"
-        },
         "test": {
-          "open": "Test {name}",
+          "open": "Test",
           "title": "Test {name}",
           "description": "Send a sample to see the custom event work, without waiting for the source.",
           "action": "Send test event",
@@ -78,7 +81,6 @@
           "sent": "Sent. custom.{name} fired with your sample."
         },
         "delete": {
-          "open": "Delete {name}",
           "title": "Delete {name}?",
           "description": "The feed stops and its data stops coming in.",
           "action": "Delete feed",

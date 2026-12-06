@@ -57,7 +57,7 @@
           "included": "Included",
           "notIncluded": "Not included",
           "noLimit": "No limit",
-          "characters": "{n} character | {n} characters",
+          "characters": "{shown} character | {shown} characters",
           "limits": {
             "sound_clip_storage_bytes": "Sound clip storage",
             "channel_asset_storage_bytes": "Channel asset storage",

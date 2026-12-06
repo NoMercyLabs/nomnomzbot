@@ -205,10 +205,28 @@ public sealed class QuoteService : IQuoteService
             );
         }
 
+        // By name, a quote nobody is credited for comes last in both directions.
+        IOrderedQueryable<Quote>? ordered = pagination.SortBy?.ToLowerInvariant() switch
+        {
+            null or "" or "created" => query.OrderBy(
+                q => q.Number,
+                pagination.IsDescending(natural: true)
+            ),
+            "name" => query
+                .OrderBy(q => q.QuotedDisplayName == null)
+                .ThenBy(
+                    q => q.QuotedDisplayName!.ToLower(),
+                    pagination.IsDescending(natural: false)
+                )
+                .ThenByDescending(q => q.Number),
+            _ => null,
+        };
+        if (ordered is null)
+            return Errors.UnknownSort<PagedList<QuoteDto>>(pagination.SortBy, "created", "name");
+
         int total = await query.CountAsync(ct);
 
-        List<QuoteDto> items = await query
-            .OrderByDescending(q => q.Number)
+        List<QuoteDto> items = await ordered
             .Skip((pagination.Page - 1) * pagination.PageSize)
             .Take(pagination.PageSize)
             .Select(q => new QuoteDto(

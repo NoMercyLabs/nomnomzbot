@@ -72,7 +72,7 @@ function showAll(group: string): void {
 }
 
 function countText(count: number): string {
-  return t('template.panel.count', { count }, count);
+  return t('template.panel.count', { count });
 }
 </script>
 

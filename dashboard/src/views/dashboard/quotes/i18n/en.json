@@ -7,11 +7,18 @@
       "empty": "No quotes yet.",
       "noMatch": "No quote matches your search.",
       "error": "The quotes could not be loaded.",
-      "search": "Search the quotes",
+      "search": "Search quotes",
+      "count": "{count} quote | {count} quotes",
       "new": "New quote",
       "random": "Random quote",
-      "more": "Show more quotes",
-      "edit": "Edit quote {number}",
+      "pickTitle": "No quote open",
+      "pick": "Pick a quote to read or edit it.",
+      "editor": {
+        "unsaved": "{count} unsaved change | {count} unsaved changes",
+        "save": "Save changes",
+        "discard": "Discard",
+        "delete": "Delete"
+      },
       "delete": {
         "title": "Delete quote {number}?",
         "description": "This removes the quote for good.",
@@ -20,7 +27,6 @@
       },
       "dialog": {
         "newTitle": "New quote",
-        "editTitle": "Edit quote {number}",
         "description": "The line, who said it, the game and when. The server gives the number.",
         "text": "Quote",
         "textHelp": "Up to {max} characters.",
@@ -30,7 +36,6 @@
         "saidAt": "Said at",
         "saidAtHelp": "Leave empty to use the time you save.",
         "create": "Add quote",
-        "save": "Save quote",
         "problem": {
           "textRequired": "Type the quote.",
           "textTooLong": "The quote may have at most {max} characters."

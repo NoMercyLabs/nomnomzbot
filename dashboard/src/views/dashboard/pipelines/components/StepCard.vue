@@ -175,11 +175,10 @@ function addTo(lane: StepLane, index: number): void {
             class="text-xs font-medium text-destructive"
           >
             {{
-              $t(
-                "dashboard.pipelines.workbench.notSetUp",
-                { fields: missing.join(", ") },
-                missing.length,
-              )
+              $t("dashboard.pipelines.workbench.notSetUp", {
+                fields: missing.join(", "),
+                count: missing.length,
+              })
             }}
           </span>
           <template v-if="run">
@@ -197,13 +196,7 @@ function addTo(lane: StepLane, index: number): void {
               data-run-rounds
               class="text-xs text-muted-foreground"
             >
-              {{
-                $t(
-                  "dashboard.pipelines.workbench.run.rounds",
-                  { count: run.iterations },
-                  run.iterations,
-                )
-              }}
+              {{ $t("dashboard.pipelines.workbench.run.rounds", { count: run.iterations }) }}
             </span>
           </template>
         </span>

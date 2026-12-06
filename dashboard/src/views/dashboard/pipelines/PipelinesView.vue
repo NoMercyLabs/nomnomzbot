@@ -17,6 +17,7 @@ import { useRouter } from 'vue-router';
 import { useChannelAccess } from '@/api/access';
 import { usePipelines, type PipelineListItem } from '@/api/pipelines';
 import ListPanel from '@/components/layout/ListPanel.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
@@ -26,6 +27,8 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useScreenFrom } from '@/composables/useLayout';
+import { recordSortValue, useListSortControl, type RecordSortKey } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { agoText } from '@/lib/time';
 
@@ -44,19 +47,47 @@ const search = ref('');
 const panel = usePanelState(pipelines, (data: PipelineListItem[]) =>
   data.length === 0);
 
+type PipelineSort = RecordSortKey | 'uses';
+
+const tablet = useScreenFrom('tablet');
+
+const sort = useListSortControl<PipelineSort>('pipelines', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'updated',
+    label: t('listSort.keys.updated'),
+    newestFirst: true,
+  },
+  {
+    value: 'lastRun',
+    label: t('listSort.keys.lastRun'),
+    newestFirst: true,
+  },
+  {
+    value: 'uses',
+    label: t('listSort.keys.uses'),
+    newestFirst: true,
+  },
+]);
+
+function sortValue(row: PipelineListItem, key: PipelineSort): number | string {
+  if (key === 'uses')
+    return Number(row.triggerCount);
+
+  return recordSortValue({ ...row, lastRanAt: row.lastTriggeredAt }, key);
+}
+
 const rows = computed(() => {
   const needle = search.value.trim().toLowerCase();
+  const found = (pipelines.data.value ?? []).filter((row) =>
+    `${row.name} ${row.description ?? ''}`.toLowerCase().includes(needle));
 
-  return (pipelines.data.value ?? [])
-    .filter((row) =>
-      `${row.name} ${row.description ?? ''}`.toLowerCase().includes(needle),
-    )
-    .sort((left: PipelineListItem, right: PipelineListItem) => left.name.localeCompare(right.name));
+  return sort.sorted(found, sortValue);
 });
 
 function detailOf(row: PipelineListItem): string {
   const runs = Number(row.triggerCount);
-  const ran = t('dashboard.pipelines.list.runs', { count: runs }, runs);
+  const ran = t('dashboard.pipelines.list.runs', { count: runs });
 
   if (!row.lastTriggeredAt)
     return ran;
@@ -77,7 +108,7 @@ const creating = ref(false);
 </script>
 
 <template>
-  <PageHeader :title="$t('dashboard.pipelines.title')" :crumb="$t('dashboard.pipelines.crumb')">
+  <PageHeader :title="$t('dashboard.pipelines.title')">
     <template #actions>
       <PageCreateButton
         data-pipelines-new
@@ -86,6 +117,10 @@ const creating = ref(false);
         @create="creating = true"
       />
     </template>
+    <template v-if="tablet && access.can('pipelines:read')" #bar>
+      <!-- Like Commands: the sort leads the bar over the list; on a phone it sits in the list's own head. -->
+      <ListSort v-bind="sort.control.value" />
+    </template>
   </PageHeader>
   <PageBody dense>
     <ListPanel
@@ -93,10 +128,14 @@ const creating = ref(false);
       v-model="search"
       :title="$t('dashboard.pipelines.list.title')"
       :placeholder="$t('dashboard.pipelines.list.search')"
+      :count="$t('dashboard.pipelines.list.count', { count: rows.length })"
       :state="panel"
       :error-text="$t('dashboard.pipelines.list.error')"
       @retry="pipelines.refetch()"
     >
+      <template v-if="!tablet" #actions>
+        <ListSort v-bind="sort.control.value" />
+      </template>
       <template #empty>
         <EmptyState kind="none" :description="$t('dashboard.pipelines.list.empty')">
           <template v-if="canWrite" #action>

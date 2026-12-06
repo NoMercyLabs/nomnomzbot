@@ -2,7 +2,6 @@
   "dashboard": {
     "eventResponses": {
       "title": "Event responses",
-      "crumb": "Build",
       "back": "Back to the list",
       "names": {
         "stream_online": "Stream goes live",
@@ -37,6 +36,7 @@
       "list": {
         "title": "Events",
         "search": "Search events",
+        "count": "{count} event | {count} events",
         "empty": "No events to answer yet.",
         "error": "The events could not load.",
         "noMatch": "No event matches your search.",

@@ -57,7 +57,7 @@
           "included": "Inbegrepen",
           "notIncluded": "Niet inbegrepen",
           "noLimit": "Geen limiet",
-          "characters": "{n} teken | {n} tekens",
+          "characters": "{shown} teken | {shown} tekens",
           "limits": {
             "sound_clip_storage_bytes": "Opslag voor geluidsclips",
             "channel_asset_storage_bytes": "Opslag voor kanaalbestanden",

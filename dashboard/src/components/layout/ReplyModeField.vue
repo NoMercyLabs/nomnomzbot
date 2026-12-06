@@ -268,7 +268,7 @@ function startWithBlock(kind: AddableBlock): Promise<void> {
       <FieldLabel>{{ $t('dashboard.commands.editor.randomPanel') }}</FieldLabel>
       <div class="flex items-center gap-3">
         <span class="text-sm text-muted-foreground">{{
-          $t('dashboard.commands.editor.replyCount', replyCount)
+          $t('dashboard.commands.editor.replyCount', { count: replyCount })
         }}</span>
         <Button
           type="button"
@@ -293,7 +293,8 @@ function startWithBlock(kind: AddableBlock): Promise<void> {
       class="grid content-start"
       :style="{ minHeight: `${reservedHeight}px` }"
     >
-      <CodeScriptPicker v-model="scriptId" />
+      <!-- Drawn before its words arrive, the picker would keep showing their keys. -->
+      <CodeScriptPicker v-if="wordsReady" v-model="scriptId" />
     </div>
 
     <Field

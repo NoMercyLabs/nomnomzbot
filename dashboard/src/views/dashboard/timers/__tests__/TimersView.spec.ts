@@ -215,6 +215,18 @@ const rowNames = (): (string | undefined)[] =>
 const rowOf = (name: string): HTMLElement =>
   document.body.querySelector(`[data-timer-name="${name}"]`) as HTMLElement;
 const editor = (): HTMLElement | null => document.body.querySelector('[data-timer-editor]');
+
+// A page tab by its label; the row count beside the label is read apart, from [data-tab-count].
+const tabLabel = (tab: Element): string => {
+  const copy = tab.cloneNode(true) as Element;
+
+  copy.querySelector('[data-tab-count]')?.remove();
+
+  return copy.textContent?.trim() ?? '';
+};
+
+const tab = (label: string): HTMLButtonElement | undefined =>
+  [...document.body.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((node) => tabLabel(node) === label);
 const buttonByText = (label: string): HTMLButtonElement =>
   [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(
     (b) => b.textContent?.trim() === label,
@@ -239,10 +251,37 @@ async function click(el: HTMLElement): Promise<void> {
 }
 
 describe('Triggers and timers page', () => {
-  it('lists every timer of the channel', async () => {
+  it('lists every timer of the channel, A to Z', async () => {
     await open();
 
+    expect(rowNames()).toEqual(['Discord invite', 'Follow reminder']);
+  });
+
+  // Owner 2026-12-06: every list page sorts the same way ("dude.... CONSISTENCY!!!!!!").
+  it('sorts the timers by name, last run or newest, and flips the order', async () => {
+    rows = [
+      timer('t1', { name: 'Follow reminder', lastFiredAt: '2026-10-05T10:00:00Z' }),
+      timer('t2', { name: 'Discord invite', createdAt: '2026-10-02T10:00:00Z' }),
+    ];
+
+    await open();
+
+    const sort = document.body.querySelector<HTMLElement>('[data-list-sort]')!;
+
+    const choose = async (label: string): Promise<void> => {
+      [...sort.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent?.trim() === label)!.click();
+      await flushPromises();
+    };
+
+    sort.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
+    await flushPromises();
     expect(rowNames()).toEqual(['Follow reminder', 'Discord invite']);
+
+    await choose('Last run');
+    expect(rowNames()).toEqual(['Follow reminder', 'Discord invite']);
+
+    await choose('Newest');
+    expect(rowNames()).toEqual(['Discord invite', 'Follow reminder']);
   });
 
   it('opens the timer in the editor with its saved values', async () => {
@@ -336,6 +375,18 @@ describe('Triggers and timers page', () => {
     ]);
 
     expect(rowOf('Discord invite').textContent).not.toContain('Off');
+  });
+
+  it('turns a timer on from its row, without opening it', async () => {
+    await open();
+    await click(field('Discord invite'));
+
+    expect(writes('POST').map((call) => [call.path.endsWith('/toggle'), call.id])).toEqual([
+      [true, 't2'],
+    ]);
+
+    expect(rowOf('Discord invite').textContent).not.toContain('Off');
+    expect(editor()).toBeNull();
   });
 
   it('duplicates a timer as a switched-off copy with the same lines and rhythm, and opens the copy', async () => {
@@ -541,7 +592,8 @@ describe('Triggers and timers permission gating', () => {
     expect(rowNames()).toContain('Follow reminder');
     expect(buttonByText('New timer').disabled).toBe(true);
     expect(editor()).toBeNull();
-    expect(buttonByText('Chat triggers')).toBeUndefined();
+    expect(tab('Timers')).toBeDefined();
+    expect(tab('Chat triggers')).toBeUndefined();
   });
 
   it('shows a person with timers:write and chattriggers:read the editor, New timer and both tabs', async () => {
@@ -549,15 +601,15 @@ describe('Triggers and timers permission gating', () => {
 
     expect(buttonByText('New timer')).toBeDefined();
     expect(editor()).not.toBeNull();
-    expect(buttonByText('Chat triggers')).toBeDefined();
+    expect(tab('Chat triggers')).toBeDefined();
   });
 
   it('hides the Timers tab from a person who holds only chattriggers:read', async () => {
     held = ['chattriggers:read'];
     await open('/app/triggers-timers');
 
-    expect(buttonByText('Timers')).toBeUndefined();
-    expect(buttonByText('Chat triggers')).toBeDefined();
+    expect(tab('Timers')).toBeUndefined();
+    expect(tab('Chat triggers')).toBeDefined();
   });
 
   it('hides the first-timer button in the empty list from a reader', async () => {

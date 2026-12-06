@@ -9,7 +9,15 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import type { GameCatalogEntry } from '@/api/games';
 import type { StatusTone } from '@/components/layout/StatusBadge.vue';
+
+export function gameName(
+  catalog: readonly GameCatalogEntry[] | undefined,
+  gameType: string,
+): string {
+  return catalog?.find((entry) => entry.gameKey === gameType)?.displayName ?? gameType;
+}
 
 // The server may spell the end state either way; the translation table has one key for it.
 export function statusKey(status: string): string {

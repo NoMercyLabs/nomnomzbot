@@ -9,27 +9,35 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
+// The Channel points page: the rewards, and the redeems that wait for an answer.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useRewardAvailability } from '@/api/rewards';
+import { useRedemptions, useRewardAvailability } from '@/api/rewards';
 import BoardCell from '@/components/layout/BoardCell.vue';
 import BoardGrid from '@/components/layout/BoardGrid.vue';
 import type { BoardPanel } from '@/components/layout/board';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
+import PageTabs from '@/components/layout/PageTabs.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useScreenFrom } from '@/composables/useLayout';
+import { useListSortControl } from '@/composables/useListSort';
+import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
 
 import RedemptionsPanel from './components/RedemptionsPanel.vue';
-import RewardEditDialog from './components/RewardEditDialog.vue';
-import RewardsPanel from './components/RewardsPanel.vue';
+import RewardCreateDialog from './components/RewardCreateDialog.vue';
+import RewardList from './components/RewardList.vue';
+import type { RewardSort } from './rewardForm';
 
 const { t } = useI18n();
 const { can } = useCan();
 const { channelId } = useCurrentChannel();
 const availability = useRewardAvailability(channelId);
+const redemptions = useRedemptions(channelId);
 const creating = ref(false);
 const canManage = computed<boolean>(() => can('reward:manage'));
 
@@ -37,18 +45,44 @@ const canManage = computed<boolean>(() => can('reward:manage'));
 const unavailable = computed(() =>
   availability.data.value?.channelPointsAvailable === false);
 
-const panels = computed((): BoardPanel[] => {
-  const rewards = { id: 'rewards', label: t('dashboard.channelPoints.rewards.title') };
+const waiting = computed(() =>
+  redemptions.data.value?.filter((row) => row.status === 'unfulfilled').length);
+
+const VIEWS = ['rewards', 'redemptions'] as const;
+
+type ChannelPointsTab = (typeof VIEWS)[number];
+
+const specs = () => {
+  const rewards = { value: 'rewards', label: t('dashboard.channelPoints.rewards.title') } as const;
 
   if (unavailable.value)
-    return [rewards];
+    return [rewards] as const satisfies readonly TabSpec<ChannelPointsTab>[];
 
-  return [{ id: 'redemptions', label: t('dashboard.channelPoints.redemptions.title') }, rewards];
-});
+  return [
+    rewards,
+    {
+      value: 'redemptions',
+      label: t('dashboard.channelPoints.redemptions.title'),
+      count: waiting.value,
+    },
+  ] as const satisfies readonly TabSpec<ChannelPointsTab>[];
+};
+
+const { tabs, view } = useTabbedPage(VIEWS, specs);
+
+const panels = computed((): BoardPanel[] => [
+  { id: 'redemptions', label: t('dashboard.channelPoints.redemptions.title') },
+]);
+
+const tablet = useScreenFrom('tablet');
+const sort = useListSortControl<RewardSort>('rewards', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  { value: 'cost', label: t('dashboard.channelPoints.rewards.sortCost') },
+]);
 </script>
 
 <template>
-  <PageHeader :title="$t('dashboard.channelPoints.title')" :crumb="$t('dashboard.channelPoints.crumb')">
+  <PageHeader :title="$t('dashboard.channelPoints.title')">
     <template v-if="!unavailable" #actions>
       <PageCreateButton
         :label="$t('dashboard.channelPoints.rewards.new')"
@@ -56,17 +90,24 @@ const panels = computed((): BoardPanel[] => {
         @create="creating = true"
       />
     </template>
+    <template #bar>
+      <ListSort v-if="tablet && view === 'rewards'" v-bind="sort.control.value" />
+      <PageTabs v-if="tabs.length > 1" :tabs="tabs" />
+    </template>
   </PageHeader>
-  <RewardEditDialog v-model:open="creating" :reward="null" />
+  <RewardCreateDialog v-model:open="creating" />
   <InlineNotice v-if="unavailable" tone="gated" data-channel-points-unavailable>
     {{ $t('dashboard.channelPoints.unavailable') }}
   </InlineNotice>
-  <BoardGrid :panels="panels" :rows="1">
-    <BoardCell v-if="!unavailable" panel="redemptions" :span="6">
+  <RewardList
+    v-if="view === 'rewards'"
+    :sort="sort"
+    :sort-in-head="!tablet"
+    :unavailable="unavailable"
+  />
+  <BoardGrid v-else :panels="panels" :rows="1">
+    <BoardCell panel="redemptions" :span="12">
       <RedemptionsPanel />
-    </BoardCell>
-    <BoardCell panel="rewards" :span="unavailable ? 12 : 6">
-      <RewardsPanel />
     </BoardCell>
   </BoardGrid>
 </template>

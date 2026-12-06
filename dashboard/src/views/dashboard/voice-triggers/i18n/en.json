@@ -2,11 +2,13 @@
   "dashboard": {
     "voiceTriggers": {
       "title": "Voice triggers",
-      "crumb": "Build",
       "new": "New voice trigger",
       "back": "Back to the list",
       "list": {
         "title": "Voice triggers",
+        "search": "Search voice triggers",
+        "count": "{count} voice trigger | {count} voice triggers",
+        "noMatch": "No voice trigger matches your search.",
         "error": "The voice triggers could not load.",
         "empty": "No voice triggers yet.",
         "makeFirst": "Make the first voice trigger",
@@ -14,9 +16,7 @@
         "pickTitle": "No voice trigger open",
         "heard": "Heard {count} time | Heard {count} times",
         "copyListener": "Copy listener link",
-        "off": "Off",
-        "edit": "Edit {name}",
-        "delete": "Delete {name}"
+        "toggle": "Turn {word} on or off"
       },
       "editor": {
         "enabled": "Enabled",

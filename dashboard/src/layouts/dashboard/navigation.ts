@@ -336,6 +336,25 @@ export function backEntry(label: 'back.admin' | 'back.dashboard') {
   } as const satisfies NavEntry;
 }
 
+function groupOf(route: string): NavGroup | undefined {
+  return dashboardNav.find((candidate) => candidate.entries.some((entry) => entry.route === route));
+}
+
+// The page is an entry of the streamer dashboard sidebar.
+export function onSidebar(route: string): boolean {
+  return groupOf(route) !== undefined;
+}
+
+// The sidebar group a dashboard page sits in, which its header names as the crumb. A group of one page (Home,
+// People) names nothing: the crumb would only repeat the title.
+export function crumbGroupOf(route: string): string | undefined {
+  const group = groupOf(route);
+
+  return group !== undefined && group.entries.length > 1
+    ? group.key
+    : undefined;
+}
+
 // The order a person lands in: home, then the viewer chat, then the rest of the dashboard sidebar as it stands.
 export function landingOrder(): readonly NavEntry[] {
   const entries = dashboardNav.flatMap((group) => group.entries);

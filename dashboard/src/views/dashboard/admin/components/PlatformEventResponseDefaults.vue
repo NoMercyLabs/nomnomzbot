@@ -142,12 +142,12 @@ function apply(): void {
             <span v-if="row.message" class="block wrap-break-word text-sm text-foreground">{{ row.message }}</span>
             <span class="flex flex-wrap gap-x-3">
               <span>{{
-                $t("dashboard.admin.platformDefaults.events.following", Number(row.channelsFollowing))
+                $t("dashboard.admin.platformDefaults.events.following", { n: Number(row.channelsFollowing) })
               }}</span>
               <span>{{
                 $t(
                   "dashboard.admin.platformDefaults.events.overrides",
-                  Number(row.channelsWithOwnResponse),
+                  { n: Number(row.channelsWithOwnResponse) },
                 )
               }}</span>
             </span>

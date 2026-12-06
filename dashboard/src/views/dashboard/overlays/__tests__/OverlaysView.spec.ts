@@ -94,21 +94,25 @@ const widget = (
   ...over,
 }) as const satisfies Record<string, unknown>;
 
+// The bot sends the newest edit first; the last runs are in another order, so each sort key shows its own order.
 const fixtures = (): Record<string, unknown>[] => [
   widget('w1', 'Spotify NowPlaying', {
     source: 'first_party',
     isAttached: true,
     eventSubscriptions: ['spotify.track_changed', 'channel.subscription.gift', 'follow'],
+    updatedAt: '2026-01-04T10:00:00Z',
   }),
   widget('w2', 'Feather Alert', {
     lastRuntimeError: 'TypeError: feather is undefined',
     lastRanAt: '2026-10-12T20:00:00Z',
+    updatedAt: '2026-01-03T10:00:00Z',
   }),
-  widget('w3', 'Audio', { isEnabled: false }),
+  widget('w3', 'Audio', { isEnabled: false, updatedAt: '2026-01-02T10:00:00Z' }),
   widget('w4', 'Chat Box', {
     isEnabled: false,
     overlayUrl: null,
     isCustomized: true,
+    lastRanAt: '2026-10-11T20:00:00Z',
   }),
 ];
 
@@ -272,6 +276,8 @@ let router: Router;
 const written: string[] = [];
 
 beforeEach(() => {
+  // The list sort is kept in localStorage; each test starts with a new visitor's order.
+  localStorage.clear();
   calls.length = 0;
   written.length = 0;
   listFails = false;
@@ -414,7 +420,7 @@ describe('OverlaysView', () => {
     expect(tabCount('All')).toBe('4');
     expect(tabCount('On')).toBe('2');
     expect(tabCount('Off')).toBe('2');
-    expect(tabCount('Has a problem')).toBe('1');
+    expect(tabCount('Failed')).toBe('1');
     expect(rowNames()).toEqual(['Spotify NowPlaying', 'Feather Alert', 'Audio', 'Chat Box']);
 
     await router.push('/app/overlays?view=on');
@@ -425,9 +431,32 @@ describe('OverlaysView', () => {
     await settle();
     expect(rowNames()).toEqual(['Audio', 'Chat Box']);
 
-    await router.push('/app/overlays?view=problem');
+    await router.push('/app/overlays?view=failed');
     await settle();
     expect(rowNames()).toEqual(['Feather Alert']);
+  });
+
+  // Owner 2026-12-06: every list page sorts the same way ("where is my sorter?").
+  it('sorts the list by last edit, by name and by last run, and flips the order', async () => {
+    await open();
+
+    const sort = document.body.querySelector<HTMLElement>('[data-list-sort]')!;
+    const choose = (label: string): void =>
+      [...sort.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent?.trim() === label)!.click();
+
+    expect(rowNames()).toEqual(['Spotify NowPlaying', 'Feather Alert', 'Audio', 'Chat Box']);
+
+    choose('A to Z');
+    await settle();
+    expect(rowNames()).toEqual(['Audio', 'Chat Box', 'Feather Alert', 'Spotify NowPlaying']);
+
+    sort.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
+    await settle();
+    expect(rowNames()).toEqual(['Spotify NowPlaying', 'Feather Alert', 'Chat Box', 'Audio']);
+
+    choose('Last run');
+    await settle();
+    expect(rowNames()).toEqual(['Feather Alert', 'Chat Box', 'Spotify NowPlaying', 'Audio']);
   });
 
   it('lists the required overlays too, so their settings can be edited here', async () => {

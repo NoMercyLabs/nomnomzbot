@@ -84,11 +84,7 @@ type Row = {
 };
 
 function say(text: ActivityRowText): string {
-  const count = text.params?.count;
-
-  return t(text.key, text.params ?? {}, typeof count === 'number'
-    ? count
-    : 1);
+  return t(text.key, text.params ?? {});
 }
 
 // The row title when the name is not a profile link: lead, name and suffix read as one sentence.

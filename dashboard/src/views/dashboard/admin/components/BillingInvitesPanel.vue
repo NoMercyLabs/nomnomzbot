@@ -129,9 +129,7 @@ const summary = computed<string>(() => {
   if (forever.value)
     return t('dashboard.admin.billing.invites.givesForever', { tier });
 
-  const count = monthCount.value;
-
-  return t('dashboard.admin.billing.invites.givesMonths', { tier, count }, count);
+  return t('dashboard.admin.billing.invites.givesMonths', { tier, count: monthCount.value });
 });
 
 function grantedTier(invite: InviteCode): string {
@@ -145,13 +143,13 @@ function lengthText(invite: InviteCode): string {
   if (count === null)
     return t('dashboard.admin.billing.invites.forever');
 
-  return t('dashboard.admin.billing.invites.months', { count }, count);
+  return t('dashboard.admin.billing.invites.months', { count });
 }
 
 function usesLeft(invite: InviteCode): string {
   const count = Math.max(0, Number(invite.maxRedemptions) - Number(invite.redemptionCount));
 
-  return t('dashboard.admin.billing.invites.left', { count }, count);
+  return t('dashboard.admin.billing.invites.left', { count });
 }
 
 // Revoking sets the expiry to now, so a code with a past expiry has ended and cannot be revoked again.

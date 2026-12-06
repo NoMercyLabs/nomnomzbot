@@ -134,13 +134,24 @@ const script = (
   ...over,
 }) as const satisfies Record<string, unknown>;
 
+// The bot sends the newest edit first; the last runs are in another order, so each sort key shows its own order.
 const fixtures = (): Record<string, unknown>[] => [
-  script('s1', 'Hype Train Banner'),
+  script('s1', 'Hype Train Banner', { updatedAt: '2026-01-04T10:00:00Z' }),
   script('s2', 'Raid Welcome', {
     lastRuntimeError: 'ReferenceError: raider is not defined',
+    lastRanAt: '2026-10-14T20:00:00Z',
+    updatedAt: '2026-01-03T10:00:00Z',
   }),
-  script('s3', 'Quote Keeper', { isEnabled: false, lastRanAt: null }),
-  script('s4', 'Clip Poster', { isEnabled: false, description: 'Posts new clips' }),
+  script('s3', 'Quote Keeper', {
+    isEnabled: false,
+    lastRanAt: null,
+    updatedAt: '2026-01-02T10:00:00Z',
+  }),
+  script('s4', 'Clip Poster', {
+    isEnabled: false,
+    description: 'Posts new clips',
+    lastRanAt: '2026-10-13T20:00:00Z',
+  }),
 ];
 
 vi.mock('@/api/client', () => ({
@@ -519,6 +530,30 @@ describe('ScriptsView', () => {
     await router.push('/app/scripts?view=off');
     await settle();
     expect(rowNames()).toEqual(['Quote Keeper', 'Clip Poster']);
+  });
+
+  // Owner 2026-12-06, the Scripts list with no sort: "where is my sorter?"
+  it('sorts the list by last edit, by name and by last run, and flips the order', async () => {
+    await open();
+
+    const sort = document.body.querySelector<HTMLElement>('[data-list-sort]')!;
+    const choose = (label: string): void =>
+      [...sort.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent?.trim() === label)!.click();
+
+    expect(rowNames()).toEqual(['Hype Train Banner', 'Raid Welcome', 'Quote Keeper', 'Clip Poster']);
+
+    choose('A to Z');
+    await settle();
+    expect(rowNames()).toEqual(['Clip Poster', 'Hype Train Banner', 'Quote Keeper', 'Raid Welcome']);
+
+    sort.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
+    await settle();
+    expect(rowNames()).toEqual(['Raid Welcome', 'Quote Keeper', 'Hype Train Banner', 'Clip Poster']);
+
+    // The most recent run first; a script that never ran goes last.
+    choose('Last run');
+    await settle();
+    expect(rowNames()).toEqual(['Raid Welcome', 'Clip Poster', 'Hype Train Banner', 'Quote Keeper']);
   });
 
   it('filters the list by the name or description typed in the search box', async () => {

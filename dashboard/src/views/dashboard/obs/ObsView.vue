@@ -188,7 +188,7 @@ const overallText = computed<string>(() => {
       widgets.data.value ?? [],
     );
 
-    return t(words.key, { count: words.count ?? 0 }, words.count ?? 0);
+    return t(words.key, { count: words.count ?? 0 });
   }
 
   return t(`dashboard.obs.overall.${overall.value || 'off'}`);
@@ -204,7 +204,7 @@ function retry(): void {
 </script>
 
 <template>
-  <PageHeader :title="$t('dashboard.obs.title')" :crumb="$t('dashboard.obs.crumb')">
+  <PageHeader :title="$t('dashboard.obs.title')">
     <template #status>
       <span data-obs-overall class="inline-flex items-center gap-2 text-sm text-muted-foreground">
         <span class="dot" :class="overall" aria-hidden="true" />

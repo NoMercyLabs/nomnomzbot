@@ -240,7 +240,7 @@
           "title": "Advanced filters: the third query-control recipe",
           "source": "Built from FilterBar.vue, ListPanel.vue and the Collapsible primitive. AuditFilters.vue in src/views/dashboard/admin/components is the page that uses it.",
           "step": {
-            "bar": "1. Compact filters (a tab or a segmented choice) sit in PageHeader#bar.",
+            "bar": "1. The sort (ListSort) leads PageHeader#bar on every list page, then the compact filters (a tab or a segmented choice). On a phone the sort moves into the list header.",
             "search": "2. The search sits in the header of the list panel (ListPanel).",
             "advanced": "3. Rare filters fold behind one Advanced trigger. A count badge says how many are set."
           },

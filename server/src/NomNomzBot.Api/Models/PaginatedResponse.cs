@@ -56,6 +56,8 @@ public class PageRequestDto
     }
 
     public string? Sort { get; set; }
-    public string? Order { get; set; } = "asc";
+
+    // asc or desc; absent means the sort key's own direction.
+    public string? Order { get; set; }
     public string? Search { get; set; }
 }

@@ -240,7 +240,7 @@
           "title": "Geavanceerde filters: het derde zoekrecept",
           "source": "Gebouwd uit FilterBar.vue, ListPanel.vue en het Collapsible-element. AuditFilters.vue in src/views/dashboard/admin/components is de pagina die het gebruikt.",
           "step": {
-            "bar": "1. Compacte filters (een tabblad of een gesegmenteerde keuze) staan in PageHeader#bar.",
+            "bar": "1. De sortering (ListSort) staat vooraan in PageHeader#bar op elke lijstpagina, daarna de compacte filters (een tabblad of een gesegmenteerde keuze). Op een telefoon gaat de sortering naar de kop van de lijst.",
             "search": "2. De zoekopdracht staat in de kop van het lijstpaneel (ListPanel).",
             "advanced": "3. Zeldzame filters vouwen weg achter één knop Geavanceerd. Een teller zegt hoeveel er aan staan."
           },

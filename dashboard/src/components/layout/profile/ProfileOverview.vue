@@ -97,7 +97,7 @@ const relationship = computed<KeyValueItem[]>(() => {
     {
       label: t('profile.facts.bestStreak'),
       value: props.profile?.streak
-        ? t('profile.streakDays', Number(props.profile.streak.maxStreak))
+        ? t('profile.streakDays', { n: Number(props.profile.streak.maxStreak) })
         : null,
     },
     {

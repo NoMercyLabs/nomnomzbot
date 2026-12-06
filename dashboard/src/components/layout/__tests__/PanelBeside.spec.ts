@@ -64,14 +64,14 @@ describe('the row a side panel opens into', () => {
   });
 });
 
-// The five pages that once forced a sheet at every width. A page that opens a side panel puts it in the shared row.
+// Pages that once forced a sheet at every width. A page that opens a side panel puts it in the shared row.
+// Webhooks was one of them; it now opens a webhook beside its list, like Commands, and has no side panel.
 const pages = import.meta.glob<string>(
   [
     '/src/views/dashboard/music/MusicView.vue',
     '/src/views/dashboard/media-share/MediaShareView.vue',
     '/src/views/dashboard/overlays/OverlaysView.vue',
     '/src/views/dashboard/admin/components/AdminCollectionPage.vue',
-    '/src/views/dashboard/settings/webhooks/WebhooksView.vue',
   ],
   {
     eager: true,
@@ -81,8 +81,8 @@ const pages = import.meta.glob<string>(
 );
 
 describe('the pages whose side panel was a sheet at every width', () => {
-  it('covers all five pages', () => {
-    expect(Object.keys(pages)).toHaveLength(5);
+  it('covers all four pages', () => {
+    expect(Object.keys(pages)).toHaveLength(4);
   });
 
   it.each(Object.entries(pages))('%s opens its panel in the shared row', (_path, source) => {

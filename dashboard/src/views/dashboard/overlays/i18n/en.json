@@ -2,9 +2,8 @@
   "dashboard": {
     "overlays": {
       "title": "Overlays",
-      "crumb": "Build",
       "search": "Search overlays",
-      "count": "{count} overlays",
+      "count": "{count} overlay | {count} overlays",
       "noMatch": "No overlay matches \"{query}\".",
       "back": "Back to the list",
       "new": "New overlay",
@@ -82,13 +81,13 @@
         "all": "All",
         "on": "On",
         "off": "Off",
-        "problem": "Has a problem"
+        "failed": "Failed"
       },
       "hints": {
         "all": "Every overlay of your channel.",
         "on": "Overlays that are switched on.",
         "off": "Overlays that are switched off.",
-        "problem": "Overlays whose last run failed."
+        "failed": "Overlays whose last run failed."
       },
       "list": {
         "title": "Overlays",
@@ -158,11 +157,11 @@
       },
       "detail": {
         "title": "Overlay",
+        "idleTitle": "No overlay open",
         "pick": "Pick an overlay to see it.",
         "notFound": "No overlay has the id \"{id}\".",
         "builtIn": "Built in",
         "edited": "Edited",
-        "switchLabel": "Overlay on",
         "on": "On",
         "off": "Off",
         "copy": "Copy browser source address",

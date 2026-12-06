@@ -180,6 +180,62 @@ public sealed class PickListServiceTests
         }
     }
 
+    [Theory]
+    [InlineData(null, null, new[] { "alpha", "bravo", "charlie" })]
+    [InlineData("name", "desc", new[] { "charlie", "bravo", "alpha" })]
+    [InlineData("updated", null, new[] { "bravo", "charlie", "alpha" })]
+    [InlineData("updated", "asc", new[] { "alpha", "charlie", "bravo" })]
+    [InlineData("created", null, new[] { "charlie", "alpha", "bravo" })]
+    [InlineData("created", "asc", new[] { "bravo", "alpha", "charlie" })]
+    public async Task ListAsync_orders_by_the_requested_key_and_direction(
+        string? sort,
+        string? order,
+        string[] expectedNames
+    )
+    {
+        using PickListSqliteTestDatabase database = PickListSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        DateTime start = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        await using PickListTestDbContext db = database.NewContext();
+        db.PickLists.AddRange(
+            Row(channel, "bravo", created: start, updated: start.AddDays(5)),
+            Row(channel, "alpha", created: start.AddDays(1), updated: start.AddDays(3)),
+            Row(channel, "charlie", created: start.AddDays(2), updated: start.AddDays(4))
+        );
+        await db.SaveChangesAsync();
+
+        Result<PagedList<PickListDto>> listed = await NewService(db, new RecordingEventBus())
+            .ListAsync(channel, new(null), new(1, 25, sort, order));
+
+        listed.IsSuccess.Should().BeTrue(listed.ErrorMessage);
+        listed.Value.Items.Select(p => p.Name).Should().Equal(expectedNames);
+    }
+
+    [Fact]
+    public async Task ListAsync_rejects_an_unknown_sort_key_and_names_the_allowed_keys()
+    {
+        using PickListSqliteTestDatabase database = PickListSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        await using PickListTestDbContext db = database.NewContext();
+
+        Result<PagedList<PickListDto>> listed = await NewService(db, new RecordingEventBus())
+            .ListAsync(channel, new(null), new(1, 25, "bogus"));
+
+        listed.ErrorCode.Should().Be("VALIDATION_FAILED");
+        listed.ErrorMessage.Should().Contain("name").And.Contain("updated").And.Contain("created");
+    }
+
+    private static PickList Row(Guid channel, string name, DateTime created, DateTime updated) =>
+        new()
+        {
+            Id = Guid.CreateVersion7(),
+            BroadcasterId = channel,
+            Name = name,
+            Items = ["x"],
+            CreatedAt = created,
+            UpdatedAt = updated,
+        };
+
     [Fact]
     public async Task UpdateAsync_ReplacesNameDescriptionAndItems()
     {

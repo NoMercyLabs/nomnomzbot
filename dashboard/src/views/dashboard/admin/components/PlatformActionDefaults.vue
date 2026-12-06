@@ -179,7 +179,7 @@ function apply(): void {
               <span>{{
                 $t(
                   "dashboard.admin.platformDefaults.actions.overrides",
-                  Number(row.channelOverrideCount),
+                  { n: Number(row.channelOverrideCount) },
                 )
               }}</span>
             </span>

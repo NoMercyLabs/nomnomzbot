@@ -141,7 +141,7 @@ const state = usePanelState(history, () =>
             :aria-expanded="showEmpty"
             @click="showEmpty = !showEmpty"
           >
-            {{ t("dashboard.polls.noVotes", { count: split.empty.length }, split.empty.length) }}
+            {{ t("dashboard.polls.noVotes", { count: split.empty.length }) }}
             <ChevronDown class="transition-transform" :class="showEmpty ? 'rotate-180' : ''" />
           </Button>
           <ul v-if="showEmpty" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

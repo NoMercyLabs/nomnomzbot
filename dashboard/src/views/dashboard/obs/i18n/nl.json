@@ -2,7 +2,6 @@
   "dashboard": {
     "obs": {
       "title": "OBS",
-      "crumb": "Stream",
       "unavailable": "OBS gaf geen antwoord. Controleer de verbinding.",
       "overall": {
         "ok": "Alles is geladen",
@@ -189,7 +188,7 @@
       "hotkeys": {
         "title": "Sneltoetsen",
         "description": "Druk hier op een OBS-sneltoets, alsof je hem in OBS indrukt.",
-        "search": "Zoek in de sneltoetsen",
+        "search": "Zoek sneltoetsen",
         "noMatch": "Geen sneltoets past bij je zoekopdracht.",
         "other": "Overig ({count})",
         "otherNote": "OBS zegt niet op welke bron deze werken, dus ze zijn hier niet uit elkaar te houden. Sceneonderdelen die OBS niet plaatst worden geteld maar niet getoond.",

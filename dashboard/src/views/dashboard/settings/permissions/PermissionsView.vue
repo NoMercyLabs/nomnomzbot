@@ -20,14 +20,24 @@ import { useChannelAccess } from '@/api/access';
 import { useActionMatrix, useMembers, usePersonGrants } from '@/api/permissions';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 import ListDetail from '@/components/layout/ListDetail.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useScreenFrom } from '@/composables/useLayout';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePageView } from '@/composables/usePageView';
 import { useQueryPane } from '@/composables/useQueryPane';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
-import { groupByArea, matchesSearch, useActionName, useAreaLabel } from './actionArea';
+import {
+  actionAreaSortValue,
+  groupByArea,
+  matchesSearch,
+  useActionName,
+  useAreaLabel,
+  type ActionAreaSort,
+} from './actionArea';
 import ActionAreaList from './components/ActionAreaList.vue';
 import ActionMatrixPanel from './components/ActionMatrixPanel.vue';
 import PersonGrantsPanel from './components/PersonGrantsPanel.vue';
@@ -62,13 +72,27 @@ const specs = (): readonly TabSpec<PermissionsTab>[] =>
   }));
 const { tabs, view } = useTabbedPage(VIEWS, specs);
 
+const tablet = useScreenFrom('tablet');
+const sort = useListSortControl<ActionAreaSort>('action-areas', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'actions',
+    label: t('dashboard.settings.permissions.areas.sortActions'),
+    newestFirst: true,
+  },
+  {
+    value: 'changed',
+    label: t('dashboard.settings.permissions.areas.sortChanged'),
+    newestFirst: true,
+  },
+]);
+
 const search = ref('');
+const found = computed(() =>
+  (matrix.data.value ?? []).filter((row) =>
+    matchesSearch(row, search.value, nameOf)));
 const areas = computed(() =>
-  groupByArea(
-    (matrix.data.value ?? []).filter((row) =>
-      matchesSearch(row, search.value, nameOf)),
-    labelOf,
-  ));
+  sort.sorted(groupByArea(found.value, labelOf), actionAreaSortValue));
 const area = usePageView(
   () =>
     areas.value.map((group) => group.area),
@@ -82,7 +106,10 @@ const areaOpen = computed<boolean>(() => pane.id.value !== null);
 
 <template>
   <SettingsPageFrame :body="view === 'actions' ? 'none' : undefined">
-    <template #tabs><PageTabs :tabs="tabs" /></template>
+    <template #bar>
+      <ListSort v-if="tablet && view === 'actions'" v-bind="sort.control.value" />
+      <PageTabs :tabs="tabs" />
+    </template>
 
     <ListDetail v-if="view === 'actions'" data-view="permissions" :show-detail="areaOpen">
       <template #list>
@@ -90,14 +117,16 @@ const areaOpen = computed<boolean>(() => pane.id.value !== null);
           v-model:search="search"
           :areas="areas"
           :selected="area"
+          :sort="sort"
+          :sort-in-head="!tablet"
           @pick="pane.open"
         />
       </template>
       <template v-if="area" #detail>
         <DetailEditorPane
           :open="Boolean(area)"
-          :idle-title="$t('dashboard.settings.permissions.areas.title')"
-          :idle-text="$t('dashboard.settings.permissions.areas.search')"
+          :idle-title="$t('dashboard.settings.permissions.areas.pickTitle')"
+          :idle-text="$t('dashboard.settings.permissions.areas.pick')"
           :back-label="$t('dashboard.settings.permissions.areas.back')"
           @back="pane.close"
         >

@@ -88,7 +88,7 @@ const takeaway = computed(() => {
     <PanelCard
       data-analytics-streams
       :title="t(`${page}.title`)"
-      :description="t(`${page}.count`, { count: rows.length }, rows.length)"
+      :description="t(`${page}.count`, { count: rows.length })"
       :state="state"
       :empty-text="t(`${page}.empty`)"
       :error-text="t('dashboard.analytics.error')"

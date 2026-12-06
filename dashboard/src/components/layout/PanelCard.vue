@@ -40,6 +40,9 @@ const props = withDefaults(
     headless?: boolean;
     // The body never scrolls: its content (a virtual list) owns the one scroller, so there is no scroll in a scroll.
     still?: boolean;
+    // A title a person typed (a trigger's words, a name) can be very long: it stays on one line and is cut, so the
+    // actions keep their place at the right.
+    cutTitle?: boolean;
     state?: PanelState;
     emptyText?: string;
     // Why nothing shows: a search found nothing (noMatch), a filter hides every row (filtered), the person may not see it (gated).
@@ -55,6 +58,7 @@ const props = withDefaults(
     bare: false,
     headless: false,
     still: false,
+    cutTitle: false,
     state: 'ready',
     emptyText: undefined,
     emptyKind: 'none',
@@ -163,8 +167,10 @@ watch(
     >
       <component
         :is="heading"
-        class="max-w-full flex-[1_0_auto]"
+        class="max-w-full"
+        :title="cutTitle ? title : undefined"
         :class="[
+          cutTitle ? 'min-w-0 flex-[1_1_8rem] truncate' : 'flex-[1_0_auto]',
           bare ? 'text-sm' : 'text-base',
           tier === 'quiet' ? 'font-medium text-muted-foreground' : 'font-semibold',
         ]"

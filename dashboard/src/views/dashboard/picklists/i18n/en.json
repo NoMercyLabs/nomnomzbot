@@ -7,10 +7,17 @@
       "empty": "No pick lists yet.",
       "noMatch": "No pick list matches your search.",
       "error": "The pick lists could not be loaded.",
-      "search": "Search the pick lists",
+      "search": "Search pick lists",
+      "count": "{count} pick list | {count} pick lists",
       "new": "New pick list",
-      "more": "Show more pick lists",
-      "edit": "Edit {name}",
+      "pickTitle": "No pick list open",
+      "pick": "Pick a list to read or edit it.",
+      "editor": {
+        "unsaved": "{count} unsaved change | {count} unsaved changes",
+        "save": "Save changes",
+        "discard": "Discard",
+        "delete": "Delete"
+      },
       "delete": {
         "title": "Delete {name}?",
         "description": "This removes the list and all of its entries for good.",
@@ -19,7 +26,6 @@
       },
       "dialog": {
         "newTitle": "New pick list",
-        "editTitle": "Edit {name}",
         "description": "A list a reply can draw one random entry from.",
         "name": "Name",
         "nameHelp": "A reply uses it as the helper name. Renaming a list breaks replies that use the old name.",
@@ -27,7 +33,6 @@
         "items": "Entries",
         "itemsHelp": "One entry per line. Up to {items} entries.",
         "create": "Add pick list",
-        "save": "Save pick list",
         "problem": {
           "nameRequired": "Type a name.",
           "nameTooLong": "The name may have at most {name} characters.",

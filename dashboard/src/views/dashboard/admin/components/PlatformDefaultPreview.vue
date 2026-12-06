@@ -33,7 +33,7 @@ const dangerConfirmed = defineModel<boolean>('dangerConfirmed', { default: false
 const { t } = useI18n();
 
 const channels = (count: number | string): string =>
-  t('dashboard.admin.platformDefaults.preview.channels', Number(count));
+  t('dashboard.admin.platformDefaults.preview.channels', { n: Number(count) });
 
 const names = computed<string>(() => (props.preview?.sampleChannelNames ?? []).join(', '));
 </script>

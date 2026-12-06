@@ -2,7 +2,6 @@
   "dashboard": {
     "analytics": {
       "title": "Analytics",
-      "crumb": "Live",
       "error": "This could not load.",
       "range": {
         "label": "Range",

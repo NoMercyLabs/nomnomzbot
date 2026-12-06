@@ -32,6 +32,8 @@ const props = withDefaults(
     selected?: boolean;
     // A row in a crowded panel: the text keeps a minimum width and cuts with an ellipsis instead of wrapping.
     truncate?: boolean;
+    // A list whose row opens beside it: from md up a long name or detail stops after two lines. A phone shows it all.
+    clamp?: boolean;
   }>(),
   {
     detail: undefined,
@@ -40,6 +42,7 @@ const props = withDefaults(
     chevron: false,
     selected: false,
     truncate: false,
+    clamp: false,
   },
 );
 
@@ -54,10 +57,18 @@ const basisClass = computed<string>(() =>
   props.truncate
     ? 'flex-[1_1_8rem]'
     : 'flex-[1_1_14rem]');
+const clampClass = computed<string>(() =>
+  props.clamp
+    ? 'md:line-clamp-2'
+    : '');
 const titleClass = computed<string>(() =>
   props.truncate
     ? 'truncate'
-    : 'wrap-break-word');
+    : `wrap-break-word ${clampClass.value}`);
+const detailClass = computed<string>(() =>
+  props.truncate
+    ? 'truncate'
+    : clampClass.value);
 
 const bodyClass = computed<string>(() => {
   if (props.selected)
@@ -91,7 +102,7 @@ const bodyClass = computed<string>(() => {
         ><slot name="title">{{ title }}</slot></span>
         <span v-if="detail" class="flex items-center gap-2 text-sm text-muted-foreground">
           <slot name="detail-lead" />
-          <span :class="truncate ? 'truncate' : ''">{{ detail }}</span>
+          <span :class="detailClass">{{ detail }}</span>
         </span>
         <span
           v-if="meta || $slots.meta"

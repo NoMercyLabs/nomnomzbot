@@ -77,7 +77,7 @@ const checks = computed<Check[]>(() => {
       tone: tagCount > 0
         ? 'ok'
         : 'off',
-      label: t('dashboard.stream.checklist.tagsAdded', tagCount),
+      label: t('dashboard.stream.checklist.tagsAdded', { count: tagCount }),
     });
   }
 

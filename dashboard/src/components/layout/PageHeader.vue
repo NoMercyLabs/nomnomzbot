@@ -15,15 +15,19 @@
 // The frame's controls follow the page's actions, so the page has one header row.
 // back is the page's way up: a route location, drawn once at the start of the row before the crumb and title
 // (left in LTR, right in RTL), never in actions.
-import { inject, type Component, type VNode } from 'vue';
-import type { RouteLocationRaw } from 'vue-router';
+import { computed, inject, type Component, type VNode } from 'vue';
+import { routeLocationKey, type RouteLocationRaw } from 'vue-router';
+
+import { i18n } from '@/i18n';
+import { crumbGroupOf, onSidebar } from '@/layouts/dashboard/navigation';
 
 import BackLink from './BackLink.vue';
 import BoardPanelToggles from './BoardPanelToggles.vue';
 import { frameActionsKey } from './frameActions';
 
-defineProps<{
+const props = defineProps<{
   title: string;
+  // Only a page off the sidebar names its own crumb; a sidebar page shows its sidebar group.
   crumb?: string;
   back?: RouteLocationRaw;
   backLabel?: string;
@@ -40,6 +44,21 @@ defineSlots<{
 }>();
 
 const frameActions: Component | null = inject(frameActionsKey, null);
+
+const { t } = i18n.global;
+const route = inject(routeLocationKey, null);
+// On a sidebar page the sidebar group wins over a passed crumb, so a page can never name a different group.
+const shownCrumb = computed<string | undefined>(() => {
+  const name = String(route?.name ?? '');
+  const group = crumbGroupOf(name);
+
+  if (group !== undefined)
+    return t(`frame.group.${group}`);
+
+  return onSidebar(name)
+    ? undefined
+    : props.crumb;
+});
 </script>
 
 <template>
@@ -50,11 +69,11 @@ const frameActions: Component | null = inject(frameActionsKey, null);
     >
       <BackLink v-if="back" :to="back" :label="backLabel" class="-ms-2 flex-none" />
       <span
-        v-if="crumb"
+        v-if="shownCrumb"
         data-slot="page-crumb"
         class="hidden text-muted-foreground after:ml-3 after:opacity-50 after:content-['/'] @xl:inline"
       >
-        {{ crumb }}
+        {{ shownCrumb }}
       </span>
       <h1 class="min-w-0 truncate text-xl font-semibold tracking-tight">{{ title }}</h1>
       <slot name="status" />

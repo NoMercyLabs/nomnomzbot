@@ -9,7 +9,6 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-import { useEventListener } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -32,7 +31,6 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useScreenFrom } from '@/composables/useLayout';
 import { useListSort } from '@/composables/useListSort';
 import { useQueryPane } from '@/composables/useQueryPane';
-import { isTyping } from '@/composables/useShortcut';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
 
 import BuiltinEditor from './components/BuiltinEditor.vue';
@@ -56,10 +54,15 @@ const VIEWS = ['custom', 'builtin'] as const;
 
 type CommandView = (typeof VIEWS)[number];
 const specs = (): readonly TabSpec<CommandView>[] => [
-  { value: 'custom', label: t('dashboard.commands.tabs.custom') },
+  {
+    value: 'custom',
+    label: t('dashboard.commands.tabs.custom'),
+    count: commands.data.value?.length,
+  },
   {
     value: 'builtin',
     label: t('dashboard.commands.tabs.builtin'),
+    count: builtins.data.value?.length,
     read: 'commands:write',
   },
 ];
@@ -115,29 +118,12 @@ function removeCommand(name: string): void {
   remove.mutate({ commandName: name });
 }
 
-// Escape closes the open command, as the close button and browser Back do. A key meant for a field, an
-// open menu or a dialog stays there.
-function closeOnEscape(event: KeyboardEvent): void {
-  if (
-    event.key !== 'Escape' ||
-    event.defaultPrevented ||
-    !open.value ||
-    isTyping(event.target) ||
-    document.querySelector('[data-dismissable-layer]:not([data-state="closed"])') !== null
-  ) return;
-
-  select(undefined);
-}
-
-useEventListener(document, 'keydown', closeOnEscape);
-
 const creating = ref(false);
 </script>
 
 <template>
   <PageHeader
     :title="$t('dashboard.commands.title')"
-    :crumb="$t('dashboard.commands.crumb')"
     :bar-hidden-on-phone="open"
   >
     <template #actions>
@@ -190,14 +176,12 @@ const creating = ref(false);
           :row="row"
           @remove="removeCommand"
           @duplicated="select"
-          @close="select(undefined)"
         />
         <BuiltinEditor
           v-else-if="builtin"
           :key="builtin.builtinKey"
           data-builtin-detail
           :builtin="builtin"
-          @close="select(undefined)"
         />
       </DetailEditorPane>
     </template>

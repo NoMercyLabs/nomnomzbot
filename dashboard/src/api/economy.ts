@@ -22,6 +22,7 @@ import { channelQuery, failed, refusal } from './channelQuery';
 import { client } from './client';
 import { problemError } from './errors';
 import type { components } from './schema';
+import type { ListSortState } from '@/composables/useListSort';
 import type { KeyParts } from '@/lib/array';
 
 export type CurrencyConfig = components['schemas']['CurrencyConfig'];
@@ -133,6 +134,20 @@ export function useEarningRules(
 }
 
 // The bot keeps one rule per source: saving a source that exists changes it, a new source adds a rule.
+// A rule as the server takes it back: a save replaces the whole rule, so a change starts from all its fields.
+export function ruleChange(rule: EarningRule) {
+  return {
+    source: rule.source,
+    isEnabled: rule.isEnabled,
+    rate: rule.rate,
+    unitWindowSeconds: rule.unitWindowSeconds,
+    perWindowCap: rule.perWindowCap,
+    perStreamCap: rule.perStreamCap,
+    minRoleLevel: rule.minRoleLevel,
+    bonusConfig: rule.bonusConfig,
+  } as const satisfies EarningRuleChange;
+}
+
 export function useSaveEarningRule(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<void, Error, EarningRuleChange, undefined> {
@@ -498,14 +513,20 @@ export const accountsKey = (channelId: string | null): KeyParts => [
 
 const ACCOUNTS_TAKE = 100;
 
+// The keys the server orders wallets by.
+export type AccountSort = 'balance' | 'name';
+
 export function useAccounts(
   channelId: MaybeRefOrGetter<string | null>,
   search: MaybeRefOrGetter<string>,
+  sort: MaybeRefOrGetter<ListSortState<AccountSort>>,
 ): UseQueryReturnType<readonly CurrencyAccount[], Error> {
   return useQuery({
     queryKey: computed<KeyParts>(() => [
       ...accountsKey(toValue(channelId)),
       toValue(search).trim(),
+      toValue(sort).key,
+      toValue(sort).direction,
     ]),
     enabled: computed<boolean>(() => toValue(channelId) !== null),
     queryFn: async (): Promise<readonly CurrencyAccount[]> => {
@@ -515,9 +536,14 @@ export function useAccounts(
         {
           params: {
             path: { version, channelId: toValue(channelId) as string },
-            query: { Take: ACCOUNTS_TAKE, ...(text === ''
-              ? {}
-              : { Search: text }) },
+            query: {
+              Take: ACCOUNTS_TAKE,
+              Sort: toValue(sort).key,
+              Order: toValue(sort).direction,
+              ...(text === ''
+                ? {}
+                : { Search: text }),
+            },
           },
         },
       );

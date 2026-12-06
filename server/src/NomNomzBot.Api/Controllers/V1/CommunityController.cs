@@ -538,8 +538,8 @@ public partial class CommunityController : BaseController
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        // sort: last_seen (default, newest first) or name (A to Z). It orders the lists this server holds
-        // (all, moderator, regular); the Twitch-paged roles keep Twitch's own order.
+        // sort: last_seen (default, newest first) or name (A to Z); order flips it. It orders the lists this
+        // server holds (all, moderator, regular); the Twitch-paged roles keep Twitch's own order.
         bool sortByName = string.Equals(
             request.Sort,
             SortByName,
@@ -875,8 +875,9 @@ public partial class CommunityController : BaseController
             ct
         );
 
-        // Default: the most recently seen first, the never seen last. sort=name: A to Z by display name
-        // (the nameless last). Both end in a stable id order.
+        // Default: the most recently seen first. sort=name: A to Z by display name. The never seen and the
+        // nameless come last in both directions, and both sorts end in a stable id order.
+        bool descending = PaginationParams.IsDescending(request.Order, natural: !sortByName);
         Dictionary<string, string> sortNames = sortByName
             ? await _db
                 .Users.Where(u => candidateUserIds.Contains(u.TwitchUserId!))
@@ -886,16 +887,23 @@ public partial class CommunityController : BaseController
                     ct
                 )
             : [];
-        IOrderedEnumerable<string> ordered = sortByName
-            ? candidateUserIds
-                .OrderBy(id => !sortNames.ContainsKey(id))
-                .ThenBy(id => sortNames.GetValueOrDefault(id), StringComparer.OrdinalIgnoreCase)
-            : candidateUserIds.OrderByDescending(id =>
-                NewestSeen(
-                    chatStats2.TryGetValue(id, out var stats) ? stats.LastSeen : null,
-                    viewerProfiles.GetValueOrDefault(id)
-                )
+        DateTime? SeenAt(string id) =>
+            NewestSeen(
+                chatStats2.TryGetValue(id, out var stats) ? stats.LastSeen : null,
+                viewerProfiles.GetValueOrDefault(id)
             );
+        string? NameOf(string id) => sortNames.GetValueOrDefault(id);
+
+        IOrderedEnumerable<string> known = candidateUserIds.OrderBy(id =>
+            sortByName ? NameOf(id) is null : SeenAt(id) is null
+        );
+        IOrderedEnumerable<string> ordered = (sortByName, descending) switch
+        {
+            (true, false) => known.ThenBy(NameOf, StringComparer.OrdinalIgnoreCase),
+            (true, true) => known.ThenByDescending(NameOf, StringComparer.OrdinalIgnoreCase),
+            (false, false) => known.ThenBy(SeenAt),
+            (false, true) => known.ThenByDescending(SeenAt),
+        };
         List<string> pagedIds =
         [
             .. ordered.ThenBy(id => id, StringComparer.Ordinal).Skip(skip).Take(request.Take + 1),

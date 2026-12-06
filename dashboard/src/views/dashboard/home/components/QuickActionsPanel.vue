@@ -83,7 +83,7 @@ const adMinutes = computed(() => Math.round(Number(ad.value?.duration ?? 0) / 60
 const adDetail = computed<string>(() =>
   [
     t('dashboard.home.quick.adLength', { minutes: adMinutes.value }),
-    t('dashboard.home.quick.snoozesLeft', snoozesLeft.value),
+    t('dashboard.home.quick.snoozesLeft', { count: snoozesLeft.value }),
   ].join(' · '),
 );
 
@@ -277,7 +277,7 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
         </SummaryRow>
         <SummaryRow
           v-else
-          :title="t('dashboard.home.quick.timersOn', enabledTimers.length)"
+          :title="t('dashboard.home.quick.timersOn', { count: enabledTimers.length })"
           :detail="t('dashboard.home.quick.nextTimer', { name: nextTimer.name })"
         >
           <template #leading><Timer24 class="size-5 text-muted-foreground" /></template>

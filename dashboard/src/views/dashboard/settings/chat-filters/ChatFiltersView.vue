@@ -10,11 +10,9 @@
 -->
 <script setup lang="ts">
 // The channel's chat filters: each one a regex, a list of blocked terms or a link policy, with the action the bot
-// takes on a match. A row switches a filter on or off, opens it for editing or removes it after a confirm. New
-// filter is the one primary action of the list; the editor takes over the page body until Save or Cancel.
+// takes on a match.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { toast } from 'vue-sonner';
 
 import {
   useChatFilters,
@@ -22,21 +20,22 @@ import {
   useToggleChatFilter,
   type ChatFilter,
 } from '@/api/chatFilters';
-import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
-import PanelCard from '@/components/layout/PanelCard.vue';
-import RowGroup from '@/components/layout/RowGroup.vue';
-import StatusBadge from '@/components/layout/StatusBadge.vue';
-import SummaryRow from '@/components/layout/SummaryRow.vue';
-import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
+import GatedSwitch from '@/components/layout/GatedSwitch.vue';
+import ListSort from '@/components/layout/ListSort.vue';
+import PageCreateButton from '@/components/layout/PageCreateButton.vue';
+import ResourceList from '@/components/layout/ResourceList.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useScreenFrom } from '@/composables/useLayout';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
-import { useTargetOpen } from '@/composables/useTargetOpen';
+import { errorText } from '@/lib/errors';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 
-import ChatFilterEditor from './ChatFilterEditor.vue';
+import type { ChatFilterSort } from './chatFilterDraft';
+import ChatFilterCreateDialog from './components/ChatFilterCreateDialog.vue';
+import ChatFilterEditor from './components/ChatFilterEditor.vue';
 
 const { t } = useI18n();
 const { can } = useCan();
@@ -46,15 +45,19 @@ const filters = useChatFilters(channelId);
 const toggle = useToggleChatFilter(channelId);
 const remove = useDeleteChatFilter(channelId);
 
-const canWrite = computed<boolean>(() => can('moderation:filter:write'));
-const state = usePanelState(filters, (list: ChatFilter[]) =>
+const state = usePanelState(filters, (list) =>
   list.length === 0);
+const rows = computed(() => filters.data.value ?? []);
 
-// null: the list. 'new': an empty editor. A filter: that filter in the editor.
-const editing = ref<ChatFilter | 'new' | null>(null);
-const removing = ref<ChatFilter | null>(null);
-
-const removeOpen = useTargetOpen(removing);
+const tablet = useScreenFrom('tablet');
+const sort = useListSortControl<ChatFilterSort>('chat-filters', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'matches',
+    label: t('dashboard.settings.chatFilters.sortMatches'),
+    newestFirst: true,
+  },
+]);
 
 function detailOf(filter: ChatFilter): string {
   const type = t(`dashboard.settings.chatFilters.types.${filter.filterType}`);
@@ -64,92 +67,67 @@ function detailOf(filter: ChatFilter): string {
   return `${type} · ${action} · ${hits}`;
 }
 
-function setEnabled(filter: ChatFilter, isEnabled: boolean): void {
-  toggle.mutate({ filter, isEnabled }, {
-    onError: (error: Error) =>
-      toast.error(t('dashboard.settings.chatFilters.saveError', { reason: error.message })),
-  });
+const createOpen = ref(false);
+const actionError = ref<string | undefined>(undefined);
+
+function onError(failure: Error): void {
+  actionError.value = errorText(failure, t);
 }
 
-function confirmRemove(): void {
-  const filter = removing.value;
+function flip(filter: ChatFilter): void {
+  actionError.value = undefined;
+  toggle.mutate({ filter, isEnabled: !filter.isEnabled }, { onError });
+}
 
-  if (filter === null) return;
-
-  remove.mutate(filter, {
-    onError: () => toast.error(t('dashboard.settings.chatFilters.deleteError', { name: filter.name })),
-    onSettled: () => {
-      removing.value = null;
-    },
-  });
+function removeFilter(filter: ChatFilter, close: () => void): void {
+  actionError.value = undefined;
+  close();
+  remove.mutate(filter, { onError });
 }
 </script>
 
 <template>
-  <SettingsPageFrame :crumb="$t('dashboard.settings.chatFilters.crumb')">
-    <template v-if="canWrite && editing === null" #actions>
-      <Button size="sm" data-action="new" @click="editing = 'new'">
-        {{ $t("dashboard.settings.chatFilters.new") }}
-      </Button>
+  <SettingsPageFrame body="none" :crumb="$t('dashboard.settings.chatFilters.crumb')">
+    <template v-if="can('moderation:filter:write')" #actions>
+      <PageCreateButton
+        data-new-filter
+        :label="$t('dashboard.settings.chatFilters.new')"
+        @create="createOpen = true"
+      />
     </template>
-    <ChatFilterEditor
-      v-if="canWrite && editing !== null"
-      :key="editing === 'new' ? 'new' : editing.id"
-      :filter="editing === 'new' ? null : editing"
-      @close="editing = null"
-    />
-    <template v-else>
-      <p class="text-sm text-muted-foreground">{{ $t("dashboard.settings.chatFilters.explain") }}</p>
-      <PanelCard
-        tier="lead"
-        :title="$t('dashboard.settings.chatFilters.listTitle')"
-        :state="state"
-        :empty-text="$t('dashboard.settings.chatFilters.empty')"
-        :error-text="$t('dashboard.settings.chatFilters.loadError')"
-        @retry="filters.refetch()"
-      >
-        <RowGroup>
-          <SummaryRow
-            v-for="filter in filters.data.value"
-            :key="filter.id"
-            :data-filter="filter.id"
-            :title="filter.name"
-            :detail="detailOf(filter)"
-          >
-            <template #trailing>
-              <template v-if="canWrite">
-                <Switch
-                  :model-value="filter.isEnabled"
-                  :aria-label="$t('dashboard.settings.chatFilters.fields.enabled')"
-                  :data-filter-enabled="filter.id"
-                  :disabled="toggle.isPending.value"
-                  @update:model-value="(on: boolean) => setEnabled(filter, on)"
-                />
-                <Button variant="outline" size="sm" :data-filter-edit="filter.id" @click="editing = filter">
-                  {{ $t("dashboard.settings.chatFilters.edit") }}
-                </Button>
-                <Button variant="outline" size="sm" :data-filter-remove="filter.id" @click="removing = filter">
-                  {{ $t("dashboard.settings.chatFilters.remove") }}
-                </Button>
-              </template>
-              <StatusBadge
-                v-else
-                :data-filter-state="filter.id"
-                :tone="filter.isEnabled ? 'ok' : 'off'"
-                :label="$t(filter.isEnabled ? 'common.state.on' : 'common.state.off')"
-              />
-            </template>
-          </SummaryRow>
-        </RowGroup>
-      </PanelCard>
+    <template v-if="tablet" #bar>
+      <ListSort v-bind="sort.control.value" />
     </template>
-    <ConfirmDialog
-      v-model:open="removeOpen"
-      :title="$t('dashboard.settings.chatFilters.removeTitle', { name: removing?.name ?? '' })"
-      :description="$t('dashboard.settings.chatFilters.removeDescription')"
-      :action="$t('dashboard.settings.chatFilters.removeAction')"
-      :pending="remove.isPending.value"
-      @confirm="confirmRemove"
-    />
+    <ResourceList
+      data-view="chat-filters"
+      words="dashboard.settings.chatFilters"
+      pane-key="filter"
+      :rows="rows"
+      :state="state"
+      :sort="sort"
+      :sort-in-head="!tablet"
+      :name-of="(filter) => filter.name"
+      :detail-of="detailOf"
+      :number-of="(filter) => Number(filter.matchCount)"
+      :action-error="actionError"
+      :is-off="(filter) => !filter.isEnabled && can('moderation:filter:write')"
+      :can-create="can('moderation:filter:write')"
+      @create="createOpen = true"
+      @retry="filters.refetch()"
+    >
+      <template #trailing="{ row }">
+        <GatedSwitch
+          action="moderation:filter:write"
+          :model-value="row.isEnabled"
+          :disabled="toggle.isPending.value"
+          :aria-label="$t('dashboard.settings.chatFilters.toggle', { name: row.name })"
+          @update:model-value="flip(row)"
+        />
+      </template>
+      <template #editor="{ row, close }">
+        <ChatFilterEditor :key="row.id" :filter="row" @remove="removeFilter(row, close)" />
+      </template>
+    </ResourceList>
   </SettingsPageFrame>
+  <ChatFilterCreateDialog v-if="can('moderation:filter:write')" v-model:open="createOpen" />
 </template>

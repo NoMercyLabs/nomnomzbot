@@ -1,0 +1,199 @@
+<!--
+  Copyright (c) NoMercy Labs.
+
+  This file is part of NomNomzBot. You may use, change and share it for free,
+  for any noncommercial purpose, under the PolyForm Noncommercial License
+  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
+<script setup lang="ts">
+// The chat games: the game that runs now (with a cancel that refunds), the games the bot can start, and the
+// finished games.
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+import Play from '~icons/nnz/play';
+
+import {
+  useActiveGame,
+  useCancelGame,
+  useGameCatalog,
+  useGameHistory,
+  useStartGame,
+  type GameCatalogEntry,
+  type GameSession,
+} from '@/api/games';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import DateTime from '@/components/layout/DateTime.vue';
+import PageBody from '@/components/layout/PageBody.vue';
+import PanelCard from '@/components/layout/PanelCard.vue';
+import StatusBadge from '@/components/layout/StatusBadge.vue';
+import { Button } from '@/components/ui/button';
+import { useCan } from '@/composables/useCan';
+import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { usePanelState } from '@/composables/usePanelState';
+
+import { gameName, sessionTone, statusKey } from '../gameStatus';
+
+const { t, n } = useI18n();
+const { channelId } = useCurrentChannel();
+const { can } = useCan();
+
+const catalog = useGameCatalog(channelId);
+const active = useActiveGame(channelId);
+const history = useGameHistory(channelId);
+
+const start = useStartGame(channelId);
+const cancel = useCancelGame(channelId);
+
+const catalogState = usePanelState(catalog, (rows) =>
+  rows.length === 0);
+const activeState = usePanelState(active, (session) =>
+  session === null);
+const historyState = usePanelState(history, (rows) =>
+  rows.length === 0);
+
+const confirming = ref(false);
+const runningGame = computed(() => active.data.value ?? null);
+const finished = computed(() =>
+  (history.data.value ?? []).filter((row) => row.id !== runningGame.value?.id));
+
+function catalogDetail(entry: GameCatalogEntry): string {
+  const parts = [
+    t('dashboard.games.catalog.playerRange', {
+      min: n(Number(entry.minPlayers)),
+      max: n(Number(entry.maxPlayers)),
+    }),
+    t('dashboard.games.catalog.lobby', { seconds: n(Number(entry.lobbyWindowSeconds)) }),
+  ];
+
+  if (entry.requiresEntryFee) {
+    parts.push(t('dashboard.games.catalog.entryFee'));
+  }
+
+  return parts.join(' · ');
+}
+
+function nameOf(session: GameSession): string {
+  return gameName(catalog.data.value, session.gameType);
+}
+
+function statusLabel(session: GameSession): string {
+  return t(`dashboard.games.status.${statusKey(session.status)}`, session.status);
+}
+
+function players(session: GameSession): string {
+  const count = Number(session.participantCount);
+
+  return t('dashboard.games.active.players', { count, shown: n(count) });
+}
+
+async function cancelRunning(): Promise<void> {
+  if (runningGame.value === null) return;
+
+  await cancel.mutateAsync(runningGame.value.id);
+  confirming.value = false;
+}
+</script>
+
+<template>
+  <PageBody>
+    <PanelCard
+      tier="lead"
+      :title="t('dashboard.games.active.title')"
+      :state="activeState"
+      :empty-text="t('dashboard.games.active.empty')"
+      :error-text="t('dashboard.games.active.error')"
+      @retry="active.refetch()"
+    >
+      <div v-if="runningGame" data-active-game class="flex flex-wrap items-center gap-3">
+        <span class="font-medium">{{ nameOf(runningGame) }}</span>
+        <StatusBadge :tone="sessionTone(runningGame.status)" :label="statusLabel(runningGame)" />
+        <span class="text-sm text-muted-foreground">{{ players(runningGame) }}</span>
+        <Button
+          v-if="can('games:session:cancel')"
+          data-cancel-game
+          class="ms-auto"
+          variant="outline"
+          @click="confirming = true"
+        >
+          {{ t('dashboard.games.active.cancel') }}
+        </Button>
+      </div>
+    </PanelCard>
+
+    <PanelCard
+      :title="t('dashboard.games.catalog.title')"
+      :state="catalogState"
+      :empty-text="t('dashboard.games.catalog.empty')"
+      :error-text="t('dashboard.games.catalog.error')"
+      @retry="catalog.refetch()"
+    >
+      <ul class="divide-y">
+        <li
+          v-for="entry in catalog.data.value"
+          :key="entry.gameKey"
+          class="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
+        >
+          <div class="min-w-0 flex-1">
+            <span class="block font-medium">{{ entry.displayName }}</span>
+            <span class="block text-sm text-muted-foreground">{{ catalogDetail(entry) }}</span>
+            <span class="block text-sm text-muted-foreground">
+              {{ t('dashboard.games.catalog.keywords', { words: entry.inputKeywords.join(', ') }) }}
+            </span>
+          </div>
+          <Button
+            v-if="can('games:session:start')"
+            :data-start-game="entry.gameKey"
+            variant="outline"
+            :disabled="runningGame !== null || start.isPending.value"
+            @click="start.mutate(entry.gameKey)"
+          >
+            <Play class="size-5" aria-hidden="true" />
+            {{ t('dashboard.games.catalog.start') }}
+          </Button>
+        </li>
+      </ul>
+    </PanelCard>
+
+    <PanelCard
+      tier="quiet"
+      :title="t('dashboard.games.history.title')"
+      :state="historyState"
+      :empty-text="t('dashboard.games.history.empty')"
+      :error-text="t('dashboard.games.history.error')"
+      @retry="history.refetch()"
+    >
+      <ul class="divide-y">
+        <li
+          v-for="session in finished"
+          :key="session.id"
+          class="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 first:pt-0 last:pb-0"
+        >
+          <span class="font-medium">{{ nameOf(session) }}</span>
+          <span class="text-sm text-muted-foreground">{{ players(session) }}</span>
+          <span class="text-sm text-muted-foreground tabular-nums">
+            <DateTime :value="session.startedAt" variant="dateTime" />
+          </span>
+          <StatusBadge
+            class="ms-auto"
+            :tone="sessionTone(session.status)"
+            :label="statusLabel(session)"
+          />
+        </li>
+      </ul>
+    </PanelCard>
+
+    <ConfirmDialog
+      v-model:open="confirming"
+      :title="t('dashboard.games.active.cancelTitle')"
+      :description="t('dashboard.games.active.cancelBody')"
+      :consequences="[t('dashboard.games.active.cancelRefund')]"
+      :action="t('dashboard.games.active.cancelConfirm')"
+      :pending="cancel.isPending.value"
+      @confirm="cancelRunning"
+    />
+  </PageBody>
+</template>

@@ -10,10 +10,11 @@
 // -----------------------------------------------------------------------------
 
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
 
 import OptionSelect from '@/components/layout/OptionSelect.vue';
 import TargetPicker from '@/components/layout/TargetPicker.vue';
@@ -124,24 +125,46 @@ vi.mock('@/composables/useCan', () => ({
   useCan: () => ({ can: (key: string) => key !== 'moderation:filter:write' || access.write }),
 }));
 
-vi.mock('vue-sonner', () => ({
-  toast: { success: vi.fn<() => void>(), error: vi.fn<() => void>() },
-}));
-
 let wrapper: VueWrapper | undefined;
+
+// The new-filter dialog and the confirm render outside the page, so everything is looked up in the whole document.
+const ui = new DOMWrapper(document.body);
 
 async function open(): Promise<VueWrapper> {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/app/settings/chat-filters', component: { template: '<div />' } }],
+  });
+
+  await router.push('/app/settings/chat-filters');
 
   wrapper = mount(ChatFiltersView, {
     attachTo: document.body,
-    global: { plugins: [i18n, createPinia(), [VueQueryPlugin, { queryClient: queries }]] },
+    global: { plugins: [i18n, createPinia(), router, [VueQueryPlugin, { queryClient: queries }]] },
   });
 
   await flushPromises();
 
   return wrapper;
 }
+
+type Found = Omit<DOMWrapper<Element>, 'exists'>;
+
+const rowOf = (name: string): Found => ui.get(`[data-filter-name="${name}"]`);
+
+// The switch sits beside the row's button, in their shared parent.
+const besideRow = (name: string): DOMWrapper<Element> =>
+  new DOMWrapper(rowOf(name).element.parentElement!);
+
+async function click(target: Found): Promise<void> {
+  await target.trigger('click');
+  await flushPromises();
+}
+
+const createNew = (): Promise<void> => click(ui.get('[data-new-filter]'));
+const submitNew = (): Promise<void> => click(ui.get('[data-form-action]'));
+const save = (): Promise<void> => click(ui.get('[data-editor-save]'));
 
 const pick = (page: VueWrapper, field: string, value: string): void => {
   const select = page
@@ -172,19 +195,17 @@ afterEach(() => {
 
 describe('ChatFiltersView', () => {
   it('lists each filter with its type, action and match count', async () => {
-    const page = await open();
+    await open();
 
-    expect(page.get('[data-filter="f1"]').text()).toContain('Blocked terms');
-    expect(page.get('[data-filter="f1"]').text()).toContain('Delete the message');
-    expect(page.get('[data-filter="f1"]').text()).toContain('7 matches');
-    expect(page.findAll('[data-filter]')).toHaveLength(2);
+    expect(rowOf('Filter f1').text()).toContain('Blocked terms');
+    expect(rowOf('Filter f1').text()).toContain('Delete the message');
+    expect(rowOf('Filter f1').text()).toContain('7 matches');
+    expect(ui.findAll('[data-filter-row]')).toHaveLength(2);
   });
 
   it('switches a filter on through a one-field update', async () => {
-    const page = await open();
-
-    await page.get('[data-filter-enabled="f2"]').trigger('click');
-    await flushPromises();
+    await open();
+    await click(besideRow('Filter f2').get('[role="switch"]'));
 
     expect(calls).toEqual([{
       method: 'PUT',
@@ -193,18 +214,29 @@ describe('ChatFiltersView', () => {
       filterId: 'f2',
     }]);
 
-    expect(page.get('[data-filter-enabled="f2"]').attributes('data-state')).toBe('checked');
+    expect(besideRow('Filter f2').get('[role="switch"]').attributes('data-state')).toBe('checked');
+  });
+
+  it('keeps what is typed and the new state when an open filter is switched, then saved', async () => {
+    await open();
+    await click(rowOf('Filter f2'));
+    await ui.get('[data-field="pattern"]').setValue('y+');
+    await click(ui.get('[data-filter-editor] [role="switch"]'));
+    await save();
+
+    expect(calls.map((call) => call.body)).toEqual([
+      { isEnabled: true },
+      expect.objectContaining({ pattern: 'y+', isEnabled: true }),
+    ]);
   });
 
   it('removes a filter only after the confirm and shows the shorter list', async () => {
-    const page = await open();
-
-    await page.get('[data-filter-remove="f1"]').trigger('click');
-    await flushPromises();
+    await open();
+    await click(rowOf('Filter f1'));
+    await click(ui.get('[data-editor-delete]'));
     expect(calls).toEqual([]);
 
-    document.body.querySelector<HTMLElement>('[data-confirm-action]')?.click();
-    await flushPromises();
+    await click(ui.get('[data-confirm-action]'));
 
     expect(calls).toEqual([{
       method: 'DELETE',
@@ -212,17 +244,16 @@ describe('ChatFiltersView', () => {
       filterId: 'f1',
     }]);
 
-    expect(page.findAll('[data-filter]').map((row) => row.attributes('data-filter'))).toEqual(['f2']);
+    expect(ui.findAll('[data-filter-row]').map((row) => row.attributes('data-filter-name')))
+      .toEqual(['Filter f2']);
   });
 
   it('creates a blocklist filter with the terms one per line and the moderator floor by default', async () => {
-    const page = await open();
-
-    await page.get('[data-action="new"]').trigger('click');
-    await page.get('[data-field="name"]').setValue('  No spoilers  ');
-    await page.get('[data-field="terms"]').setValue('spoiler\n\n  leak  \nspoiler');
-    await page.get('[data-action="save"]').trigger('click');
-    await flushPromises();
+    await open();
+    await createNew();
+    await ui.get('[data-field="name"]').setValue('  No spoilers  ');
+    await ui.get('[data-field="terms"]').setValue('spoiler\n\n  leak  \nspoiler');
+    await submitNew();
 
     expect(calls).toEqual([
       {
@@ -245,28 +276,27 @@ describe('ChatFiltersView', () => {
   });
 
   it('refuses a filter with no name or no terms before it reaches the bot', async () => {
-    const page = await open();
+    await open();
+    await createNew();
+    expect(ui.text()).not.toContain('Give the filter a name.');
 
-    await page.get('[data-action="new"]').trigger('click');
-    await page.get('[data-action="save"]').trigger('click');
-    await flushPromises();
+    await submitNew();
 
     expect(calls).toEqual([]);
-    expect(page.text()).toContain('Give the filter a name.');
-    expect(page.text()).toContain('Add at least one term.');
+    expect(ui.text()).toContain('Give the filter a name.');
+    expect(ui.text()).toContain('Add at least one term.');
   });
 
   it('sends a timeout length only with a timeout action and a link policy only for a link filter', async () => {
     const page = await open();
 
-    await page.get('[data-action="new"]').trigger('click');
-    await page.get('[data-field="name"]').setValue('Links');
+    await createNew();
+    await ui.get('[data-field="name"]').setValue('Links');
     pick(page, 'filterType', 'LinkPolicy');
     pick(page, 'action', 'Timeout');
     await flushPromises();
-    await page.get('[data-field="allowedDomains"]').setValue('twitch.tv');
-    await page.get('[data-action="save"]').trigger('click');
-    await flushPromises();
+    await ui.get('[data-field="allowedDomains"]').setValue('twitch.tv');
+    await submitNew();
 
     expect(calls[0]?.body).toMatchObject({
       filterType: 'LinkPolicy',
@@ -278,32 +308,23 @@ describe('ChatFiltersView', () => {
     });
   });
 
-  // Owner 2026-11-19: the editor's Save sticks to the bottom of the scroll area and is primary only while a change waits.
-  it('keeps the editor Save in a sticky bar and turns it primary only while a change waits', async () => {
-    const page = await open();
+  it('names an emptied field of an open filter and does not save it', async () => {
+    await open();
+    await click(rowOf('Filter f2'));
+    await ui.get('[data-field="pattern"]').setValue('');
+    await save();
 
-    await page.get('[data-filter-edit="f2"]').trigger('click');
-
-    const bar = page.get('[data-action="save"]').element.parentElement;
-
-    expect(bar?.classList.contains('sticky')).toBe(true);
-    expect(bar?.classList.contains('bottom-0')).toBe(true);
-    expect(page.get('[data-action="save"]').attributes('data-variant')).toBe('outline');
-
-    await page.get('[data-field="pattern"]').setValue('y+');
-
-    expect(page.get('[data-action="save"]').attributes('data-variant')).toBe('default');
+    expect(ui.get('[data-filter-editor]').text()).toContain('Enter a pattern.');
+    expect(calls).toEqual([]);
   });
 
   it('opens a filter for editing with its stored values and saves it by id', async () => {
-    const page = await open();
+    await open();
+    await click(rowOf('Filter f2'));
+    expect((ui.get('[data-field="pattern"]').element as HTMLInputElement).value).toBe('x+');
 
-    await page.get('[data-filter-edit="f2"]').trigger('click');
-    expect((page.get('[data-field="pattern"]').element as HTMLInputElement).value).toBe('x+');
-
-    await page.get('[data-field="pattern"]').setValue('y+');
-    await page.get('[data-action="save"]').trigger('click');
-    await flushPromises();
+    await ui.get('[data-field="pattern"]').setValue('y+');
+    await save();
 
     expect(calls).toEqual([
       expect.objectContaining({
@@ -316,13 +337,11 @@ describe('ChatFiltersView', () => {
   });
 
   it('tries a sample message against the filter without saving it', async () => {
-    const page = await open();
-
-    await page.get('[data-action="new"]').trigger('click');
-    await page.get('[data-field="terms"]').setValue('spoiler');
-    await page.get('[data-field="sample"]').setValue('a spoiler here');
-    await page.get('[data-action="try"]').trigger('click');
-    await flushPromises();
+    await open();
+    await createNew();
+    await ui.get('[data-field="terms"]').setValue('spoiler');
+    await ui.get('[data-field="sample"]').setValue('a spoiler here');
+    await click(ui.get('[data-action="try"]'));
 
     expect(calls).toEqual([
       {
@@ -339,20 +358,19 @@ describe('ChatFiltersView', () => {
       },
     ]);
 
-    expect(page.get('[data-verdict]').text()).toBe('This message would match.');
+    expect(ui.get('[data-verdict]').text()).toBe('This message would match.');
   });
 
   it('saves the picked also-run target beside the moderation action', async () => {
     const page = await open();
     const command: PickedTarget = { kind: 'command', id: 'cmd-1' };
 
-    await page.get('[data-action="new"]').trigger('click');
-    await page.get('[data-field="name"]').setValue('No spoilers');
-    await page.get('[data-field="terms"]').setValue('spoiler');
+    await createNew();
+    await ui.get('[data-field="name"]').setValue('No spoilers');
+    await ui.get('[data-field="terms"]').setValue('spoiler');
     page.getComponent(TargetPicker).vm.$emit('update:target', command);
     await flushPromises();
-    await page.get('[data-action="save"]').trigger('click');
-    await flushPromises();
+    await submitNew();
 
     expect(calls[0]?.body).toMatchObject({
       action: 'Delete',
@@ -364,17 +382,15 @@ describe('ChatFiltersView', () => {
     store.filters = [filter('f1', { target: { kind: 0, id: 'cmd-1' } })];
     const page = await open();
 
-    await page.get('[data-filter-edit="f1"]').trigger('click');
-    await flushPromises();
+    await click(rowOf('Filter f1'));
 
     expect(page.getComponent(TargetPicker).props('target')).toEqual({
       kind: 'command',
       id: 'cmd-1',
     });
 
-    await page.get('[data-field="terms"]').setValue('spoiler\nleak');
-    await page.get('[data-action="save"]').trigger('click');
-    await flushPromises();
+    await ui.get('[data-field="terms"]').setValue('spoiler\nleak');
+    await save();
 
     expect(calls[0]?.body).not.toHaveProperty('target');
   });
@@ -383,24 +399,26 @@ describe('ChatFiltersView', () => {
     store.filters = [filter('f1', { target: { kind: 0, id: 'cmd-1' } })];
     const page = await open();
 
-    await page.get('[data-filter-edit="f1"]').trigger('click');
+    await click(rowOf('Filter f1'));
     page.getComponent(TargetPicker).vm.$emit('update:target', null);
     await flushPromises();
-    await page.get('[data-action="save"]').trigger('click');
-    await flushPromises();
+    await save();
 
     expect(calls[0]?.body).toMatchObject({ target: { kind: 1, id: '' } });
   });
 
   it('is read-only without the write action', async () => {
     access.write = false;
-    const page = await open();
 
-    expect(page.find('[data-action="new"]').exists()).toBe(false);
-    expect(page.find('[data-filter-edit]').exists()).toBe(false);
-    expect(page.find('[data-filter-remove]').exists()).toBe(false);
-    expect(page.find('[data-filter-enabled]').exists()).toBe(false);
-    expect(page.get('[data-filter-state="f1"]').text()).toBe('On');
-    expect(page.get('[data-filter-state="f2"]').text()).toBe('Off');
+    await open();
+    await click(rowOf('Filter f1'));
+
+    expect(ui.find('[data-new-filter]').exists()).toBe(false);
+    expect(ui.find('[data-editor-save]').exists()).toBe(false);
+    expect(ui.find('[data-editor-delete]').exists()).toBe(false);
+    expect(ui.find('[data-action="try"]').exists()).toBe(false);
+    expect(besideRow('Filter f1').find('[role="switch"]').exists()).toBe(false);
+    expect(besideRow('Filter f1').text()).toContain('On');
+    expect(besideRow('Filter f2').text()).toContain('Off');
   });
 });

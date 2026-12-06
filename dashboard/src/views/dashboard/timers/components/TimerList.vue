@@ -13,23 +13,32 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useTimers, type Timer } from '@/api/liveOps';
+import { useTimers, useToggleTimer, type Timer } from '@/api/liveOps';
 import ListPanel from '@/components/layout/ListPanel.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import EmptyState from '@/components/layout/EmptyState.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { recordSortValue, type ListSortWithControl, type RecordSortKey } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 
-defineProps<{ selected: string | null }>();
+const props = defineProps<{
+  selected: string | null;
+  sort: ListSortWithControl<RecordSortKey>;
+  // On a phone the page has no bar, so the sort sits in this list's head.
+  sortInHead: boolean;
+}>();
 const emit = defineEmits<{ pick: [id: string]; create: [] }>();
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const timers = useTimers(channelId);
+const toggle = useToggleTimer(channelId);
 
 const search = ref('');
 
@@ -39,19 +48,19 @@ const panel = usePanelState(timers, (data: Timer[]): boolean =>
 const rows = computed<Timer[]>(() => {
   const needle = search.value.trim().toLowerCase();
 
-  return (timers.data.value ?? []).filter((row): boolean =>
-    row.name.toLowerCase().includes(needle),
-  );
+  const found = (timers.data.value ?? []).filter((row): boolean =>
+    row.name.toLowerCase().includes(needle));
+
+  return props.sort.sorted(found, (row, key) =>
+    recordSortValue({ ...row, lastRanAt: row.lastFiredAt }, key));
 });
 
 function detailOf(row: Timer): string {
-  const minutes = Number(row.intervalMinutes);
-  const count = Number(row.messageCount);
   const cadence = row.fireOnce
     ? t('dashboard.timers.list.once')
-    : t('dashboard.timers.list.every', { minutes }, minutes);
+    : t('dashboard.timers.list.every', { count: Number(row.intervalMinutes) });
 
-  return `${cadence} · ${t('dashboard.timers.list.messages', { count }, count)}`;
+  return `${cadence} · ${t('dashboard.timers.list.messages', { count: Number(row.messageCount) })}`;
 }
 </script>
 
@@ -61,10 +70,14 @@ function detailOf(row: Timer): string {
       v-model="search"
       :title="$t('dashboard.timers.list.title')"
       :placeholder="$t('dashboard.timers.list.search')"
+      :count="$t('dashboard.timers.list.count', { count: rows.length })"
       :state="panel"
       :error-text="$t('dashboard.timers.list.error')"
       @retry="timers.refetch()"
     >
+      <template v-if="sortInHead" #actions>
+        <ListSort v-bind="sort.control.value" />
+      </template>
       <template #empty>
         <EmptyState kind="none" :description="$t('dashboard.timers.list.empty')">
           <template v-if="can('timers:write')" #action>
@@ -92,6 +105,13 @@ function detailOf(row: Timer): string {
       >
         <template v-if="!row.isEnabled" #end>
           <StatusBadge tone="off" :label="$t('dashboard.timers.list.off')" />
+        </template>
+        <template v-if="can('timers:write')" #trailing>
+          <Switch
+            :model-value="row.isEnabled"
+            :aria-label="row.name"
+            @update:model-value="toggle.mutate(row.id)"
+          />
         </template>
       </SummaryRow>
     </ListPanel>

@@ -13,14 +13,22 @@
 // the search finds an action by its key or description in every area at once.
 import { useActionMatrix } from '@/api/permissions';
 import ListPanel from '@/components/layout/ListPanel.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import type { ListSortWithControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 
-import type { ActionArea } from '../actionArea';
+import type { ActionArea, ActionAreaSort } from '../actionArea';
 
-// areas: the areas left after the search, grouped by the page, which also opens the picked one.
-defineProps<{ areas: readonly ActionArea[]; selected: string | undefined }>();
+// areas: the areas left after the search, grouped and sorted by the page, which also opens the picked one.
+defineProps<{
+  areas: readonly ActionArea[];
+  selected: string | undefined;
+  sort: ListSortWithControl<ActionAreaSort>;
+  sortInHead: boolean;
+}>();
+
 const search = defineModel<string>('search', { default: '' });
 const emit = defineEmits<{ pick: [area: string] }>();
 
@@ -40,8 +48,12 @@ const state = usePanelState(matrix, (rows) =>
     :state="state"
     :empty-text="$t('dashboard.settings.permissions.matrix.empty')"
     :error-text="$t('dashboard.settings.permissions.matrix.loadFailed')"
+    :count="$t('dashboard.settings.permissions.areas.areaCount', { count: areas.length })"
     @retry="matrix.refetch()"
   >
+    <template v-if="sortInHead" #actions>
+      <ListSort v-bind="sort.control.value" />
+    </template>
     <p v-if="areas.length === 0" class="p-4 text-center text-sm text-muted-foreground">
       {{ $t('dashboard.settings.permissions.areas.noMatch') }}
     </p>
@@ -54,8 +66,8 @@ const state = usePanelState(matrix, (rows) =>
       :data-area="group.area"
       :selected="group.area === selected"
       :title="group.label"
-      :detail="$t('dashboard.settings.permissions.areas.count', group.rows.length)"
-      :meta="group.changed > 0 ? $t('dashboard.settings.permissions.areas.changed', group.changed) : undefined"
+      :detail="$t('dashboard.settings.permissions.areas.count', { n: group.rows.length })"
+      :meta="group.changed > 0 ? $t('dashboard.settings.permissions.areas.changed', { n: group.changed }) : undefined"
       @click="emit('pick', group.area)"
     />
   </ListPanel>

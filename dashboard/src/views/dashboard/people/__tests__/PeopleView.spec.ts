@@ -645,7 +645,8 @@ describe('PeopleView', () => {
     expect(detail.textContent).toMatch(/Gifted by\s*Kana/);
   });
 
-  it('titles the empty detail pane as a profile, not a second People list', async () => {
+  // Stoney 2026-12-06: "i asked for 1 uniform ui". Every empty detail pane says "No ... open".
+  it('titles the empty detail pane "No person open", not a second People list', async () => {
     await open();
 
     const headings: string[] = Array.from(document.body.querySelectorAll('h2')).map(
@@ -653,7 +654,7 @@ describe('PeopleView', () => {
     );
 
     expect(headings.filter((heading) => heading === 'People')).toHaveLength(1);
-    expect(headings).toContain('Profile');
+    expect(headings).toContain('No person open');
   });
 
   it('selects a person on a click and writes the login to the address', async () => {
@@ -1001,7 +1002,14 @@ describe('PeopleView', () => {
       true,
     );
 
-    expect(localStorage.getItem('nnz.people.sort')).toBe('alphabetical');
+    expect(JSON.parse(localStorage.getItem('nnz.people.sort') ?? '')).toEqual({
+      key: 'alphabetical',
+      direction: 'asc',
+    });
+
+    document.body.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
+    await settle();
+    expect(calls.some((call) => call.query.Sort === 'name' && call.query.Order === 'desc')).toBe(true);
 
     mounted!.unmount();
     mounted = null;

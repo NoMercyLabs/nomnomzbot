@@ -18,8 +18,11 @@ import type {
 import { levelOf, rungOf, rungs, type RungName } from '@/api/permissions';
 import { boundTarget, sameTarget, targetToWire, type PickedTarget } from '@/lib/bindingTarget';
 
+export type ChatFilterSort = 'name' | 'matches';
+
 // What the editor edits. A list is one entry per line while it is typed; the role is a name, never a number.
-// The target is what the filter also runs after its moderation action; null is nothing.
+// The target is what the filter also runs after its moderation action; null is nothing. On or off is not in here:
+// its switch saves at once.
 export type ChatFilterDraft = {
   name: string;
   filterType: ChatFilterType;
@@ -32,7 +35,6 @@ export type ChatFilterDraft = {
   timeoutSeconds: number;
   exemptRung: RungName;
   isCaseSensitive: boolean;
-  isEnabled: boolean;
 };
 
 // Everyone as the floor would exempt every sender, so the filter could never act.
@@ -66,13 +68,16 @@ export function toDraft(filter: ChatFilter | null) {
       ? rungOf(filter.exemptMinRoleLevel)
       : 'Moderator',
     isCaseSensitive: filter?.isCaseSensitive ?? false,
-    isEnabled: filter?.isEnabled ?? true,
   } as const satisfies ChatFilterDraft;
 }
 
 // Only the fields of the chosen type travel; a timeout length travels only with a timeout action.
 // The target travels only when it differs from what the bot holds; a cleared target travels as an empty pipeline.
-export function toRequest(draft: ChatFilterDraft, existing: ChatFilter | null = null) {
+export function toRequest(
+  draft: ChatFilterDraft,
+  isEnabled: boolean,
+  existing: ChatFilter | null = null,
+) {
   const held = boundTarget(existing?.target, null);
 
   return {
@@ -95,7 +100,7 @@ export function toRequest(draft: ChatFilterDraft, existing: ChatFilter | null = 
       ? draft.timeoutSeconds
       : null,
     exemptMinRoleLevel: levelOf(draft.exemptRung),
-    isEnabled: draft.isEnabled,
+    isEnabled,
     isCaseSensitive: draft.isCaseSensitive,
   } as const satisfies ChatFilterRequest;
 }

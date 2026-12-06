@@ -17,6 +17,7 @@ import EditorFooter from '@/components/layout/EditorFooter.vue';
 import FilterBar from '@/components/layout/FilterBar.vue';
 import type { FilterOption } from '@/components/layout/filterOption';
 import ListPanel from '@/components/layout/ListPanel.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowEditDelete from '@/components/layout/RowEditDelete.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
@@ -25,6 +26,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Switch } from '@/components/ui/switch';
+import { useRecordSort } from '@/composables/useListSort';
 import type { PanelState } from '@/composables/usePanelState';
 import { settingsNav } from '@/layouts/dashboard/settingsNavigation';
 import { merge } from '@/lib/array';
@@ -100,12 +102,22 @@ const advancedCount = computed<number>(() => merge(
     : ['created'],
 ).length);
 
-const visible = computed<DemoRow[]>(() =>
-  DEMO_ROWS.filter((row) =>
+// The sort leads the bar, as on every list page.
+const sort = useRecordSort('catalog-guide', ['name', 'created']);
+const CREATED_ORDER = { week: 1, older: 0 } as const satisfies Record<DemoRow['created'], number>;
+
+const visible = computed<DemoRow[]>(() => {
+  const found = DEMO_ROWS.filter((row) =>
     (kind.value === 'all' || row.kind === kind.value) &&
     (!onlyEnabled.value || row.enabled) &&
     (created.value === 'any' || row.created === created.value) &&
-    row.id.includes(search.value.trim().toLowerCase())));
+    row.id.includes(search.value.trim().toLowerCase()));
+
+  return sort.sorted(found, (row, key) =>
+    key === 'created'
+      ? CREATED_ORDER[row.created]
+      : row.id);
+});
 
 const listState = computed<PanelState>(() =>
   visible.value.length > 0
@@ -193,8 +205,9 @@ const deleted = ref('');
       </li>
     </ol>
     <div data-catalog-filter-demo class="grid gap-3">
-      <!-- 1. The compact filters sit in PageHeader#bar: one control, always visible. -->
+      <!-- 1. The sort leads PageHeader#bar, then the compact filters: always visible. -->
       <div data-catalog-filter-bar class="flex flex-wrap items-center gap-3 rounded-xl border border-border px-3 py-1.5">
+        <ListSort v-bind="sort.control.value" />
         <FilterBar v-model="kind" :label="t('dashboard.catalog.guide.filters.kind.label')" :options="kindOptions" />
       </div>
       <!-- 2. The search sits in the list header; 3. the advanced filters fold behind one trigger that counts them. -->

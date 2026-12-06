@@ -2,11 +2,12 @@
   "dashboard": {
     "games": {
       "title": "Games",
+      "play": "Chat games",
       "active": {
         "title": "Running now",
         "empty": "No game is running. Start one below.",
         "error": "The running game could not be loaded.",
-        "players": "{count} player | {count} players",
+        "players": "{shown} player | {shown} players",
         "cancel": "Cancel game",
         "cancelTitle": "Cancel this game?",
         "cancelBody": "The game stops now.",
@@ -40,12 +41,14 @@
         "title": "Mini-games",
         "empty": "No mini-games are set up.",
         "error": "The mini-games could not be loaded.",
+        "search": "Search mini-games",
+        "count": "{count} mini-game | {count} mini-games",
+        "noMatch": "No mini-game matches your search.",
+        "pickTitle": "No mini-game open",
+        "pick": "Pick a mini-game to edit it.",
         "age": "18+",
-        "edit": "Edit {name}",
-        "editTitle": "{name} settings",
+        "toggle": "Turn {name} on or off",
         "editHint": "Leave a field empty for no limit.",
-        "cancel": "Cancel",
-        "save": "Save",
         "fields": {
           "minBet": "Minimum bet",
           "maxBet": "Maximum bet",
@@ -64,12 +67,10 @@
           "Moderator": "Moderators and up"
         },
         "category": {
-          "line": "Category: {category}",
           "gambling": "Gambling",
           "minigame": "Mini-game"
         },
-        "floorStays": "Gambling games keep a cooldown of at least {seconds} seconds, whatever you set.",
-        "saveFailed": "The settings could not be saved."
+        "floorStays": "Gambling games keep a cooldown of at least {seconds} seconds, whatever you set."
       },
       "retry": "Try again"
     }

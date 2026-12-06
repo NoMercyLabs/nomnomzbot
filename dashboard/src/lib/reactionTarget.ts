@@ -11,6 +11,7 @@
 
 import type { ReplyMode } from '@/components/layout/replyMode';
 import type { PickedTarget } from '@/lib/bindingTarget';
+import { toUlid } from '@/lib/id';
 
 // A responder answers with a text reply, a random reply, a code script or actions. Random reply and Code are
 // stored as one action target of the responder: send_random_message with its lines, run_code with its script.
@@ -79,6 +80,6 @@ export function scriptIdOf(target: PickedTarget | null): string {
   const id = target?.params?.code_script_id;
 
   return typeof id === 'string'
-    ? id
+    ? toUlid(id)
     : '';
 }

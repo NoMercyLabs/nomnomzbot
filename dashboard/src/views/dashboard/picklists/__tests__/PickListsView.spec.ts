@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
+import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { i18n } from '@/i18n';
 import common from '@/i18n/locales/en.json';
@@ -158,14 +159,32 @@ async function settle(): Promise<void> {
   await flushPromises();
 }
 
+let router: Router;
+
 async function open(): Promise<void> {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-  mounted = mount(PickListsView, {
-    attachTo: document.body,
-    global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{
+      path: '/app/pick-lists',
+      name: 'dashboard-pick-lists',
+      component: { template: '<div />' },
+    }],
   });
 
+  await router.push('/app/pick-lists');
+
+  mounted = mount(PickListsView, {
+    attachTo: document.body,
+    global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient }]] },
+  });
+
+  await settle();
+}
+
+async function openFirst(): Promise<void> {
+  document.querySelector<HTMLElement>('[data-picklist-row]')?.click();
   await settle();
 }
 
@@ -225,18 +244,21 @@ describe('PickListsView', () => {
     expect(rows()[0]).toContain('2 entries');
   });
 
-  it('renames and edits a pick list by its id, replacing the entries', async () => {
+  // Stoney 2026-12-06: "i asked for 1 uniform ui". Like Commands, a row opens its record beside the list.
+  it('opens a pick list beside the list, renames and edits it by its id, replacing the entries', async () => {
     lists = [list('a', 'jokes', ['one'])];
     await open();
 
-    document.querySelector<HTMLElement>('[data-row-edit]')?.click();
-    await settle();
+    expect(document.body.textContent).toContain('No pick list open');
 
-    expect(document.querySelector<HTMLInputElement>('[data-picklist-name]')?.value).toBe('jokes');
+    await openFirst();
 
-    await fill('[data-picklist-name]', 'dad jokes');
-    await fill('[data-picklist-items]', 'one\ntwo\nthree');
-    submitDialog();
+    expect(router.currentRoute.value.query.list).toBe('a');
+    expect(document.querySelector<HTMLInputElement>('[data-picklist-editor] [data-picklist-name]')?.value).toBe('jokes');
+
+    await fill('[data-picklist-editor] [data-picklist-name]', 'dad jokes');
+    await fill('[data-picklist-editor] [data-picklist-items]', 'one\ntwo\nthree');
+    document.querySelector<HTMLElement>('[data-editor-save]')?.click();
     await settle();
 
     expect(calls).toContain('PUT /api/v{version}/picklists/{id} a');
@@ -268,8 +290,9 @@ describe('PickListsView', () => {
     lists = [list('a', 'jokes', ['one'])];
     blastCount = 3;
     await open();
+    await openFirst();
 
-    document.querySelector<HTMLElement>('[data-row-delete]')?.click();
+    document.querySelector<HTMLElement>('[data-editor-delete]')?.click();
     await settle();
 
     expect(calls).toContain('GET /api/v{version}/picklists/{id}/blast-radius');
@@ -286,8 +309,9 @@ describe('PickListsView', () => {
   it('says plainly that nothing uses the list when the count is zero', async () => {
     lists = [list('a', 'jokes', ['one'])];
     await open();
+    await openFirst();
 
-    document.querySelector<HTMLElement>('[data-row-delete]')?.click();
+    document.querySelector<HTMLElement>('[data-editor-delete]')?.click();
     await settle();
 
     expect(document.querySelector('[data-slot="blast-list"]')?.textContent).toContain(
@@ -304,14 +328,24 @@ describe('PickListsView', () => {
     expect(add?.getAttribute('data-variant')).toBe('default');
   });
 
-  it('hides add, edit and delete from a person who may only read', async () => {
+  it('lets a person who may only read open a list, with no add, save or delete', async () => {
     held.keys = new Set(['picklists:read']);
     lists = [list('a', 'jokes', ['one'])];
     await open();
+    await openFirst();
 
     expect(rows()).toHaveLength(1);
+    expect(document.querySelector<HTMLInputElement>('[data-picklist-editor] [data-picklist-name]')?.readOnly).toBe(true);
     expect(document.querySelector('[data-picklist-new]')).toBeNull();
-    expect(document.querySelector('[data-row-edit]')).toBeNull();
-    expect(document.querySelector('[data-row-delete]')).toBeNull();
+    expect(document.querySelector('[data-editor-save]')).toBeNull();
+    expect(document.querySelector('[data-editor-delete]')).toBeNull();
+  });
+
+  it('keeps the rows free of edit and delete buttons: the open list carries them', async () => {
+    lists = [list('a', 'jokes', ['one'])];
+    await open();
+
+    expect(document.querySelector('[data-picklist-row]')?.tagName).toBe('BUTTON');
+    expect(document.querySelector('[data-row-edit], [data-row-delete]')).toBeNull();
   });
 });

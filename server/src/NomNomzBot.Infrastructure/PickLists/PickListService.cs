@@ -75,11 +75,29 @@ public sealed partial class PickListService : IPickListService
             );
         }
 
+        IOrderedQueryable<PickList>? ordered = pagination.SortBy?.ToLowerInvariant() switch
+        {
+            null or "" or "name" => query.OrderBy(
+                p => p.Name.ToLower(),
+                pagination.IsDescending(natural: false)
+            ),
+            "updated" => query.OrderBy(p => p.UpdatedAt, pagination.IsDescending(natural: true)),
+            "created" => query.OrderBy(p => p.CreatedAt, pagination.IsDescending(natural: true)),
+            _ => null,
+        };
+        if (ordered is null)
+            return Errors.UnknownSort<PagedList<PickListDto>>(
+                pagination.SortBy,
+                "name",
+                "updated",
+                "created"
+            );
+
         int total = await query.CountAsync(ct);
 
         // Materialise the page before mapping: Items is a JSON collection, so the DTO projection runs in memory.
-        List<PickList> rows = await query
-            .OrderBy(p => p.Name)
+        List<PickList> rows = await ordered
+            .ThenBy(p => p.Id)
             .Skip((pagination.Page - 1) * pagination.PageSize)
             .Take(pagination.PageSize)
             .ToListAsync(ct);

@@ -68,6 +68,30 @@ describe('the list panel', () => {
     expect(children[1]!.className).toContain('rounded-xl');
   });
 
+  it('offers the first one in an empty list, only to a person who may make it and not after a search', async () => {
+    mounted = mount(ListPanel, {
+      props: {
+        title: 'Jars',
+        state: 'empty',
+        emptyText: 'No jars yet.',
+        canCreate: true,
+      },
+      global: { plugins: [i18n] },
+    });
+
+    expect(mounted.get('[data-slot="panel-empty"]').text()).toContain('No jars yet.');
+    expect(mounted.find('[data-slot="panel-empty"] svg').exists()).toBe(true);
+
+    await mounted.get('[data-make-first]').trigger('click');
+    expect(mounted.emitted('create')).toHaveLength(1);
+
+    await mounted.setProps({ emptyKind: 'noMatch' });
+    expect(mounted.find('[data-make-first]').exists()).toBe(false);
+
+    await mounted.setProps({ emptyKind: 'none', canCreate: false });
+    expect(mounted.find('[data-make-first]').exists()).toBe(false);
+  });
+
   it('filters the rows of the slot as the person types', async () => {
     mounted = mount(Page, { attachTo: document.body, global: { plugins: [i18n] } });
 

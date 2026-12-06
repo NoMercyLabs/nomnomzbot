@@ -16,34 +16,31 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
-  fetchSoundClipBlastRadius,
   useDeleteSoundClip,
   useSaveSoundClip,
   useSoundClips,
   type SoundClip,
 } from '@/api/soundClips';
-import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
-import InlineNotice from '@/components/layout/InlineNotice.vue';
-import PageBody from '@/components/layout/PageBody.vue';
+import GatedSwitch from '@/components/layout/GatedSwitch.vue';
+import ListSort from '@/components/layout/ListSort.vue';
+import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
-import PanelCard from '@/components/layout/PanelCard.vue';
-import { Button } from '@/components/ui/button';
+import ResourceList from '@/components/layout/ResourceList.vue';
+import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useScreenFrom } from '@/composables/useLayout';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { errorText } from '@/lib/errors';
-import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
-
-import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 
 import SoundClipAddDialog from './SoundClipAddDialog.vue';
-import SoundClipEditDialog from './SoundClipEditDialog.vue';
-import SoundClipRow from './SoundClipRow.vue';
+import SoundClipEditor from './SoundClipEditor.vue';
 import { changeFromForm, editFormFrom } from './soundClipForm';
 
 const pageSize = 50;
 
-const { t, te } = useI18n();
+const { t, n } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 
@@ -54,65 +51,57 @@ const remove = useDeleteSoundClip(channelId);
 
 const rows = computed(() => clips.data.value?.clips ?? []);
 const hasMore = computed(() => clips.data.value?.hasMore === true);
+const remaining = computed<number>(() => (clips.data.value?.total ?? 0) - rows.value.length);
 const listState = usePanelState(clips, (page) =>
   page.clips.length === 0);
 
-const addOpen = ref(false);
-const editOpen = ref(false);
-const editing = ref<SoundClip | null>(null);
+const tablet = useScreenFrom('tablet');
+const sort = useListSortControl<'name' | 'length' | 'volume'>('sounds', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  { value: 'length', label: t('dashboard.sounds.sortLength') },
+  {
+    value: 'volume',
+    label: t('dashboard.sounds.sortVolume'),
+    newestFirst: true,
+  },
+]);
 
-function openEdit(item: SoundClip): void {
-  editing.value = item;
-  editOpen.value = true;
+function numberOf(clip: SoundClip, key: string): number {
+  return key === 'volume'
+    ? Number(clip.defaultVolume)
+    : Number(clip.durationMs);
 }
 
+function detailOf(clip: SoundClip): string {
+  const seconds = n(Number(clip.durationMs) / 1000, { maximumFractionDigits: 1 });
+  const word = clip.triggerWord
+    ? t('dashboard.sounds.trigger', { word: clip.triggerWord })
+    : '';
+  const volume = t('dashboard.sounds.volume', { volume: n(Number(clip.defaultVolume)) });
+
+  return [clip.name, word, volume, t('dashboard.sounds.seconds', { seconds })]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+const addOpen = ref(false);
 const actionError = ref<string | undefined>(undefined);
 
-function toggle(item: SoundClip, enabled: boolean): void {
-  actionError.value = undefined;
-
-  save.mutate(
-    { id: item.id, change: changeFromForm(editFormFrom(item), enabled) },
-    {
-      onError: (failure: Error): void => {
-        actionError.value = errorText(failure, t);
-      },
-    },
-  );
+function onError(failure: Error): void {
+  actionError.value = errorText(failure, t);
 }
 
-const confirmOpen = ref(false);
-const deleting = ref<SoundClip | null>(null);
-const consequences = ref<string[]>([]);
+function toggle(clip: SoundClip): void {
+  const change = changeFromForm(editFormFrom(clip), !clip.isEnabled);
 
-async function askDelete(item: SoundClip): Promise<void> {
   actionError.value = undefined;
-
-  try {
-    const lines = blastLines(await fetchSoundClipBlastRadius(item.id), t, te);
-
-    consequences.value = lines.length > 0
-      ? lines
-      : [t('dashboard.sounds.delete.nothing')];
-
-    deleting.value = item;
-    confirmOpen.value = true;
-  } catch (failure) {
-    actionError.value = errorText(failure, t);
-  }
+  save.mutate({ id: clip.id, change }, { onError });
 }
 
-function confirmDelete(): void {
-  if (!deleting.value) return;
-
-  remove.mutate(deleting.value.id, {
-    onSettled: (): void => {
-      confirmOpen.value = false;
-    },
-    onError: (failure: Error): void => {
-      actionError.value = errorText(failure, t);
-    },
-  });
+function removeClip(clip: SoundClip, close: () => void): void {
+  actionError.value = undefined;
+  close();
+  remove.mutate(clip.id, { onError });
 }
 
 function loadMore(): void {
@@ -130,48 +119,42 @@ function loadMore(): void {
         @create="addOpen = true"
       />
     </template>
+    <template v-if="tablet" #bar>
+      <ListSort v-bind="sort.control.value" />
+    </template>
   </PageHeader>
-  <PageBody>
-    <InlineNotice v-if="actionError" tone="error" compact>{{ actionError }}</InlineNotice>
-    <PanelCard
-      tier="lead"
-      :title="t('dashboard.sounds.listTitle')"
-      :state="listState"
-      :empty-text="t('dashboard.sounds.empty')"
-      :error-text="t('dashboard.sounds.error')"
-      @retry="clips.refetch()"
-    >
-      <SoundClipRow
-        v-for="item in rows"
-        :key="item.id"
-        :clip="item"
-        :pending="save.isPending.value"
-        data-sound-row
-        @toggle="toggle(item, $event)"
-        @edit="openEdit(item)"
-        @remove="askDelete(item)"
+  <ResourceList
+    words="dashboard.sounds"
+    pane-key="sound"
+    :rows="rows"
+    :state="listState"
+    :sort="sort"
+    :sort-in-head="!tablet"
+    :name-of="(clip) => clip.displayName"
+    :detail-of="detailOf"
+    :number-of="numberOf"
+    :action-error="actionError"
+    :is-off="(clip) => !clip.isEnabled && can('sounds:write')"
+    :can-create="can('sounds:write')"
+    @create="addOpen = true"
+    @retry="clips.refetch()"
+  >
+    <template #trailing="{ row }">
+      <GatedSwitch
+        action="sounds:write"
+        data-sound-enabled
+        :model-value="row.isEnabled"
+        :disabled="save.isPending.value"
+        :aria-label="t('dashboard.sounds.enabled', { name: row.displayName })"
+        @update:model-value="toggle(row)"
       />
-      <div v-if="hasMore" class="pt-3">
-        <Button type="button"
-                variant="outline"
-                size="sm"
-                data-sound-more
-                @click="loadMore"
-        >
-          {{ t("dashboard.sounds.more") }}
-        </Button>
-      </div>
-    </PanelCard>
-  </PageBody>
+    </template>
+    <template v-if="hasMore" #footer>
+      <ShowMoreFooter data-sound-more :remaining="remaining" @more="loadMore" />
+    </template>
+    <template #editor="{ row, close }">
+      <SoundClipEditor :key="row.id" :clip="row" @remove="removeClip(row, close)" />
+    </template>
+  </ResourceList>
   <SoundClipAddDialog v-model:open="addOpen" />
-  <SoundClipEditDialog v-model:open="editOpen" :clip="editing" />
-  <ConfirmDialog
-    v-model:open="confirmOpen"
-    :title="t('dashboard.sounds.delete.title', { name: deleting?.displayName ?? '' })"
-    :description="t('dashboard.sounds.delete.description')"
-    :consequences="consequences"
-    :action="t('dashboard.sounds.delete.action')"
-    :pending="remove.isPending.value"
-    @confirm="confirmDelete"
-  />
 </template>

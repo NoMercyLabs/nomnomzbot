@@ -55,7 +55,7 @@ const state = usePanelState(
 );
 const description = computed(() =>
   blocked.value === null && state.value === 'ready'
-    ? `${t(`${page}.count`, { count: n(total.value) }, total.value)} · ${t(`${page}.description`)}`
+    ? `${t(`${page}.count`, { count: total.value, shown: n(total.value) })} · ${t(`${page}.description`)}`
     : t(`${page}.description`));
 
 const initials = (member: YouTubeMember): string => member.displayName.slice(0, 2).toUpperCase();

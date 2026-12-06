@@ -153,7 +153,7 @@ function apply(): void {
               {{
                 $t(
                   "dashboard.admin.platformDefaults.replies.overrides",
-                  Number(row.channelsWithOwnReply),
+                  { n: Number(row.channelsWithOwnReply) },
                 )
               }}
             </span>

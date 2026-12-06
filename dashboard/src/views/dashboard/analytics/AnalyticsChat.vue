@@ -85,7 +85,7 @@ const busyTake = computed(() => {
   if (quietDays.value === 0)
     return most;
 
-  return `${most} ${t(`${page}.busy.quiet`, { count: quietDays.value }, quietDays.value)}`;
+  return `${most} ${t(`${page}.busy.quiet`, { count: quietDays.value })}`;
 });
 
 const peakHours = computed<BarItem[]>(() =>

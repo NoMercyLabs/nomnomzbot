@@ -2,7 +2,6 @@
   "dashboard": {
     "vts": {
       "title": "VTube Studio",
-      "crumb": "Stream",
       "unavailable": "VTube Studio gaf geen antwoord. Controleer de verbinding.",
       "offline": "Dit verschijnt zodra VTube Studio gekoppeld is.",
       "tabs": {

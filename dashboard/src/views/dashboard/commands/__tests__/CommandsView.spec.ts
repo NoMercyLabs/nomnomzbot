@@ -356,6 +356,18 @@ const rowEls = (): HTMLElement[] => [
 const rowNames = (): (string | undefined)[] => rowEls().map((row) => row.dataset.commandName);
 const editor = (): HTMLElement | null =>
   document.body.querySelector<HTMLElement>('[data-command-editor]');
+
+// A page tab by its label; the row count beside the label is read apart, from [data-tab-count].
+const tabLabel = (tab: Element): string => {
+  const copy = tab.cloneNode(true) as Element;
+
+  copy.querySelector('[data-tab-count]')?.remove();
+
+  return copy.textContent?.trim() ?? '';
+};
+
+const tab = (label: string): HTMLButtonElement | undefined =>
+  [...document.body.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((node) => tabLabel(node) === label);
 const buttonByText = (label: string, root: ParentNode = document.body): HTMLButtonElement =>
   [...root.querySelectorAll<HTMLButtonElement>('button')].find(
     (b) => b.textContent?.trim() === label || b.getAttribute('aria-label') === label,
@@ -494,12 +506,13 @@ describe('CommandsView list', () => {
   it('shows only the channel\'s own commands by default, with the system commands on their own tab', async () => {
     await open();
 
-    expect(
-      document.body.querySelector('[role="tab"][data-state="active"]')?.textContent?.trim(),
-    ).toBe('Channel commands');
+    const active = document.body.querySelector('[role="tab"][data-state="active"]')!;
+
+    expect(tabLabel(active)).toBe('Channel commands');
+    expect(active.querySelector('[data-tab-count]')?.textContent?.trim()).toBe('3');
 
     expect(rowNames().sort()).toEqual(['hello', 'pipe', 'socials']);
-    expect(buttonByText('System commands')).toBeDefined();
+    expect(tab('System commands')).toBeDefined();
     expect(buttonByText('All')).toBeUndefined();
   });
 
@@ -1604,7 +1617,8 @@ describe('CommandsView permission gating', () => {
     expect(buttonByText('New command').disabled).toBe(true);
     expect(document.body.querySelector('[data-slot="page-create"]')?.getAttribute('tabindex')).toBe('0');
     expect(editor()).toBeNull();
-    expect(buttonByText('System commands')).toBeUndefined();
+    expect(tab('Channel commands')).toBeDefined();
+    expect(tab('System commands')).toBeUndefined();
   });
 
   it('shows a person with commands:write the New command button, the editor and the system tab', async () => {
@@ -1612,7 +1626,7 @@ describe('CommandsView permission gating', () => {
 
     expect(buttonByText('New command')).toBeDefined();
     expect(editor()).not.toBeNull();
-    expect(buttonByText('System commands')).toBeDefined();
+    expect(tab('System commands')).toBeDefined();
   });
 
   it('opens the channel commands for a reader who asks for the system tab by address', async () => {

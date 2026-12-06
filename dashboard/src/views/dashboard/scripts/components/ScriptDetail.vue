@@ -32,18 +32,19 @@ import {
 } from '@/api/codeScripts';
 import type { WidgetSettingsField } from '@/api/widgets';
 import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
+import DetailClose from '@/components/layout/DetailClose.vue';
 import DetailPane from '@/components/layout/DetailPane.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import KeyValueList from '@/components/layout/KeyValueList.vue';
 import type { KeyValueItem } from '@/components/layout/keyValueItem';
+import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vue';
 import { errorText } from '@/lib/errors';
 import type { JsonObject } from '@/lib/json';
 import { humanize } from '@/lib/text';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/composables/useCan';
 import { usePanelState } from '@/composables/usePanelState';
 import { useFormattedTime } from '@/composables/useTime';
@@ -242,23 +243,21 @@ function confirmDelete(): void {
       <div data-page-inset class="flex flex-wrap items-center gap-3">
         <h2 class="min-w-0 truncate text-lg font-semibold">{{ script.name }}</h2>
         <div class="ml-auto flex flex-wrap items-center gap-3">
-          <label v-if="can('code:script:author')" class="flex items-center gap-2 text-sm text-muted-foreground">
-            {{
-              $t(script.isEnabled ? 'dashboard.scripts.detail.on' : 'dashboard.scripts.detail.off')
-            }}
-            <Switch
-              :model-value="script.isEnabled"
-              :disabled="planGate.blocked.value && !script.isEnabled"
-              :aria-label="$t('dashboard.scripts.detail.switchLabel')"
-              @update:model-value="toggle(Boolean($event))"
-            />
-          </label>
+          <LabeledSwitch
+            v-if="can('code:script:author')"
+            :label="$t('resourceEditor.enabled')"
+            :help="$t('resourceEditor.enabledHelp')"
+            :model-value="script.isEnabled"
+            :disabled="planGate.blocked.value && !script.isEnabled"
+            @update:model-value="toggle"
+          />
           <!-- A disabled button gets no pointer events, so the span carries the reason. -->
           <span v-if="can('code:script:author')" class="inline-flex" :title="planGate.reason.value">
             <Button :disabled="editor.opening.value || planGate.blocked.value" @click="editor.open">
               {{ $t('dashboard.scripts.detail.edit') }}
             </Button>
           </span>
+          <DetailClose />
         </div>
       </div>
     </template>

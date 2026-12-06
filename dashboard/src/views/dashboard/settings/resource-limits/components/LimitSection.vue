@@ -46,11 +46,10 @@ function capOf(row: LimitRow): string {
 
   return row.level === 'unlimited'
     ? t('dashboard.settings.resourceLimits.limits.noCap')
-    : t(
-        'dashboard.settings.resourceLimits.limits.charactersPerMessage',
-        { n: formatAmount(row.limit, row.unit, locale.value) },
-        row.limit,
-      );
+    : t('dashboard.settings.resourceLimits.limits.charactersPerMessage', {
+        count: row.limit,
+        shown: formatAmount(row.limit, row.unit, locale.value),
+      });
 }
 
 function baselineOf(row: LimitRow): string {

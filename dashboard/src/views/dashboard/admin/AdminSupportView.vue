@@ -21,12 +21,14 @@ import { ApiError } from '@/api/errors';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 import DetailPane from '@/components/layout/DetailPane.vue';
 import ListDetail from '@/components/layout/ListDetail.vue';
-import PageHeader from '@/components/layout/PageHeader.vue';
 import ListPanel from '@/components/layout/ListPanel.vue';
-import RowGroup from '@/components/layout/RowGroup.vue';
+import ListSort from '@/components/layout/ListSort.vue';
+import PageHeader from '@/components/layout/PageHeader.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import { Input } from '@/components/ui/input';
+import { useScreenFrom } from '@/composables/useLayout';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQueryPane } from '@/composables/useQueryPane';
 
@@ -41,7 +43,38 @@ const justification = refDebounced(reason, 300);
 const typed = refDebounced(search, 300);
 
 const people = useSupportPeople(typed, justification);
-const rows = computed<SupportPerson[]>(() => people.data.value?.data ?? []);
+
+// One search answers at most one page of people, so the page sorts what it has.
+type SupportSort = 'name' | 'lastSeen' | 'channels';
+
+const tablet = useScreenFrom('tablet');
+const sort = useListSortControl<SupportSort>('admin-support', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'lastSeen',
+    label: t('listSort.keys.lastSeen'),
+    newestFirst: true,
+  },
+  {
+    value: 'channels',
+    label: t('dashboard.admin.support.list.mostChannels'),
+    newestFirst: true,
+  },
+]);
+
+function sortValue(row: SupportPerson, key: SupportSort): number | string {
+  if (key === 'channels')
+    return Number(row.tenantCount);
+
+  if (key === 'lastSeen')
+    return row.lastSeenAt
+      ? Date.parse(row.lastSeenAt)
+      : 0;
+
+  return row.displayName;
+}
+
+const rows = computed<SupportPerson[]>(() => sort.sorted(people.data.value?.data ?? [], sortValue));
 const ready = computed(() => justification.value.trim() !== '');
 
 const queryState = usePanelState(people, (page) =>
@@ -85,7 +118,11 @@ function metaOf(row: SupportPerson): string {
 </script>
 
 <template>
-  <PageHeader :title="t('dashboard.admin.support.title')" :crumb="t('dashboard.admin.crumb')" />
+  <PageHeader :title="t('dashboard.admin.support.title')" :crumb="t('dashboard.admin.crumb')">
+    <template v-if="tablet" #bar>
+      <ListSort v-bind="sort.control.value" />
+    </template>
+  </PageHeader>
   <ListDetail :show-detail="selectedId !== null">
     <template #list>
       <div class="flex min-h-0 flex-1 flex-col gap-3">
@@ -100,31 +137,33 @@ function metaOf(row: SupportPerson): string {
           tier="lead"
           :title="t('dashboard.admin.support.list.title')"
           :placeholder="t('dashboard.admin.support.search')"
+          :count="t('dashboard.admin.support.list.count', { count: rows.length })"
           :state="listState"
           :empty-text="emptyText"
           :error-text="listError"
           @retry="people.refetch()"
         >
-          <RowGroup>
-            <SummaryRow
-              v-for="row in rows"
-              :key="row.userId"
-              data-person-row
-              pick
-              truncate
-              :selected="row.userId === selectedId"
-              :title="row.displayName"
-              :detail="metaOf(row)"
-              @click="pick(row)"
-            />
-          </RowGroup>
+          <template v-if="!tablet" #actions>
+            <ListSort v-bind="sort.control.value" />
+          </template>
+          <SummaryRow
+            v-for="row in rows"
+            :key="row.userId"
+            data-person-row
+            pick
+            truncate
+            :selected="row.userId === selectedId"
+            :title="row.displayName"
+            :detail="metaOf(row)"
+            @click="pick(row)"
+          />
         </ListPanel>
       </div>
     </template>
     <template #detail>
       <DetailEditorPane
         :open="selectedId !== null && ready"
-        :idle-title="t('dashboard.admin.support.title')"
+        :idle-title="t('dashboard.admin.support.list.idleTitle')"
         :idle-text="idleText"
         :back-label="t('common.back')"
         @back="pane.close()"

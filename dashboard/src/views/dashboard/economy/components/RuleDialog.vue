@@ -9,12 +9,11 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// Add or change an earning rule. A new rule picks a source that has no rule yet; an existing rule keeps
-// its source, because the bot keeps one rule per source.
+// Add an earning rule. It picks a source that has no rule yet, because the bot keeps one rule per source.
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useSaveEarningRule, type EarningRule } from '@/api/economy';
+import { useSaveEarningRule } from '@/api/economy';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -39,10 +38,7 @@ const sources = [
   'Supporter',
 ] as const;
 
-const props = defineProps<{
-  rule: EarningRule | null;
-  usedSources: readonly string[];
-}>();
+const props = defineProps<{ usedSources: readonly string[] }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
@@ -63,14 +59,9 @@ watch(
   (isOpen: boolean): void => {
     if (!isOpen) return;
 
-    source.value = props.rule?.source ?? freeSources.value[0] ?? '';
-    rate.value = Number(props.rule?.rate ?? 1);
-
-    window.value =
-      props.rule?.unitWindowSeconds === null || props.rule?.unitWindowSeconds === undefined
-        ? ''
-        : Number(props.rule.unitWindowSeconds);
-
+    source.value = freeSources.value[0] ?? '';
+    rate.value = 1;
+    window.value = '';
     error.value = undefined;
   },
   { immediate: true },
@@ -88,15 +79,15 @@ async function submit(): Promise<void> {
   try {
     await save.mutateAsync({
       source: source.value,
-      isEnabled: props.rule?.isEnabled ?? true,
+      isEnabled: true,
       rate: rate.value,
       unitWindowSeconds: window.value === ''
         ? null
         : window.value,
-      perWindowCap: props.rule?.perWindowCap ?? null,
-      perStreamCap: props.rule?.perStreamCap ?? null,
-      minRoleLevel: props.rule?.minRoleLevel ?? null,
-      bonusConfig: props.rule?.bonusConfig ?? null,
+      perWindowCap: null,
+      perStreamCap: null,
+      minRoleLevel: null,
+      bonusConfig: null,
     });
   } catch (failure) {
     error.value = [errorText(failure, t), ...fieldErrorLines(failure)].join(' ');
@@ -111,11 +102,7 @@ async function submit(): Promise<void> {
 <template>
   <FormDialog
     v-model:open="open"
-    :title="
-      rule
-        ? $t('dashboard.economy.rules.dialog.editTitle')
-        : $t('dashboard.economy.rules.dialog.newTitle')
-    "
+    :title="$t('dashboard.economy.rules.dialog.newTitle')"
     :description="$t('dashboard.economy.rules.dialog.description')"
     :action="$t('dashboard.economy.rules.dialog.save')"
     :pending="save.isPending.value"
@@ -124,12 +111,12 @@ async function submit(): Promise<void> {
   >
     <Field>
       <FieldLabel>{{ $t('dashboard.economy.rules.dialog.source') }}</FieldLabel>
-      <Select v-model="source" :disabled="rule !== null">
+      <Select v-model="source">
         <SelectTrigger :aria-label="$t('dashboard.economy.rules.dialog.source')" class="w-full">
           <SelectValue :placeholder="$t('dashboard.economy.rules.dialog.sourceNone')" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem v-for="item in rule ? [rule.source] : freeSources" :key="item" :value="item">
+          <SelectItem v-for="item in freeSources" :key="item" :value="item">
             {{ $t(`dashboard.economy.sources.${item}`) }}
           </SelectItem>
         </SelectContent>

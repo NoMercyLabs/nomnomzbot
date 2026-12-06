@@ -20,7 +20,7 @@ public record PaginationParams(
     int Page = 1,
     int PageSize = 25,
     string? SortBy = null,
-    string? Order = "asc"
+    string? Order = null
 )
 {
     /// <summary>Hard ceiling on a single page; larger requests are clamped down to this.</summary>
@@ -28,4 +28,16 @@ public record PaginationParams(
 
     public int Page { get; init; } = Page < 1 ? 1 : Page;
     public int PageSize { get; init; } = Math.Clamp(PageSize, 1, MaxPageSize);
+
+    /// <summary>The asked direction; <paramref name="natural"/> (the key's own direction) when none is asked.</summary>
+    public bool IsDescending(bool natural) => IsDescending(Order, natural);
+
+    /// <inheritdoc cref="IsDescending(bool)"/>
+    public static bool IsDescending(string? order, bool natural) =>
+        order?.ToLowerInvariant() switch
+        {
+            "asc" => false,
+            "desc" => true,
+            _ => natural,
+        };
 }

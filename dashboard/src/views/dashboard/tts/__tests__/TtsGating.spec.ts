@@ -18,7 +18,6 @@ import { ref, type Component } from 'vue';
 import { i18n } from '@/i18n';
 
 import en from '../i18n/en.json';
-import LexiconPanel from '../LexiconPanel.vue';
 import PlaySampleButton from '../PlaySampleButton.vue';
 
 const held = vi.hoisted(() => ({ keys: [] as string[] }));
@@ -38,16 +37,7 @@ vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
     GET: async () => ({
-      data: {
-        data: [
-          {
-            id: 'e1',
-            phrase: 'gg',
-            replacement: 'good game',
-            matchKind: 'word',
-          },
-        ],
-      },
+      data: { data: null },
       response: { status: 200, ok: true },
     }),
   },
@@ -88,21 +78,6 @@ async function open(
 }
 
 describe('TTS shows only what the person may use', () => {
-  it('lists the lexicon without the add button or row actions with tts:config:read alone', async () => {
-    const view = await open(LexiconPanel, ['tts:config:read']);
-
-    expect(view.text()).toContain('good game');
-    expect(view.find('[data-lexicon-add]').exists()).toBe(false);
-    expect(view.find('[aria-label^="Edit"]').exists()).toBe(false);
-  });
-
-  it('shows the add button and row actions with tts:config:write', async () => {
-    const view = await open(LexiconPanel, ['tts:config:read', 'tts:config:write']);
-
-    expect(view.find('[data-lexicon-add]').exists()).toBe(true);
-    expect(view.findAll('button[aria-label]').length).toBeGreaterThanOrEqual(2);
-  });
-
   it('shows the voice sample button only with tts:voice:test', async () => {
     const without = await open(PlaySampleButton, [], { voiceId: 'v1' });
 

@@ -87,12 +87,12 @@ const closesAt = computed<number | null>(() => {
 
 function detail(bar: LeadBar): string {
   const parts = [
-    t('dashboard.polls.votes', { count: n(bar.votes) }, bar.votes),
+    t('dashboard.polls.votes', { count: bar.votes, shown: n(bar.votes) }),
     `${n(bar.percent)}%`,
   ];
 
   if (props.prediction !== null) {
-    parts.push(t('dashboard.polls.points', { count: n(bar.points) }, bar.points));
+    parts.push(t('dashboard.polls.points', { count: bar.points, shown: n(bar.points) }));
   }
 
   return parts.join(' · ');

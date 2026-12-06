@@ -2,7 +2,6 @@
   "dashboard": {
     "timers": {
       "title": "Triggers and timers",
-      "crumb": "Build",
       "new": "New timer",
       "back": "Back to the list",
       "tabs": {
@@ -13,6 +12,9 @@
         "new": "New trigger",
         "list": {
           "title": "Chat triggers",
+          "search": "Search chat triggers",
+          "count": "{count} chat trigger | {count} chat triggers",
+          "noMatch": "No trigger matches your search.",
           "error": "The chat triggers could not load.",
           "empty": "No chat triggers yet.",
           "makeFirst": "Make the first trigger",
@@ -62,12 +64,13 @@
       "list": {
         "title": "Timers",
         "search": "Search timers",
+        "count": "{count} timer | {count} timers",
         "empty": "No timers yet.",
         "makeFirst": "Make the first timer",
         "error": "The timers could not load.",
         "noMatch": "No timer matches your search.",
         "off": "Off",
-        "every": "Every {minutes} minute | Every {minutes} minutes",
+        "every": "Every {count} minute | Every {count} minutes",
         "once": "Once",
         "messages": "{count} message | {count} messages",
         "pick": "Pick a timer to edit it.",

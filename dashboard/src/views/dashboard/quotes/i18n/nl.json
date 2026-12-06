@@ -7,11 +7,18 @@
       "empty": "Nog geen quotes.",
       "noMatch": "Geen quote past bij je zoekopdracht.",
       "error": "De quotes konden niet worden geladen.",
-      "search": "Zoek in de quotes",
+      "search": "Zoek quotes",
+      "count": "{count} quote | {count} quotes",
       "new": "Nieuwe quote",
       "random": "Willekeurige quote",
-      "more": "Meer quotes tonen",
-      "edit": "Quote {number} bewerken",
+      "pickTitle": "Geen quote open",
+      "pick": "Kies een quote om hem te lezen of te bewerken.",
+      "editor": {
+        "unsaved": "{count} niet-opgeslagen wijziging | {count} niet-opgeslagen wijzigingen",
+        "save": "Wijzigingen opslaan",
+        "discard": "Weggooien",
+        "delete": "Verwijderen"
+      },
       "delete": {
         "title": "Quote {number} verwijderen?",
         "description": "Dit verwijdert de quote voorgoed.",
@@ -20,7 +27,6 @@
       },
       "dialog": {
         "newTitle": "Nieuwe quote",
-        "editTitle": "Quote {number} bewerken",
         "description": "De tekst, wie het zei, de game en wanneer. De server geeft het nummer.",
         "text": "Quote",
         "textHelp": "Maximaal {max} tekens.",
@@ -30,7 +36,6 @@
         "saidAt": "Gezegd op",
         "saidAtHelp": "Laat leeg om het moment van opslaan te gebruiken.",
         "create": "Quote toevoegen",
-        "save": "Quote opslaan",
         "problem": {
           "textRequired": "Typ de quote.",
           "textTooLong": "De quote mag maximaal {max} tekens hebben."

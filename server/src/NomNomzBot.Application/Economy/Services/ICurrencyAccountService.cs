@@ -34,10 +34,14 @@ public interface ICurrencyAccountService
         CancellationToken ct = default
     );
 
-    /// <summary>Paginated wallet list for the channel (balances table), highest balance first.</summary>
+    /// <summary>
+    /// Paginated wallet list for the channel (balances table), highest balance first. A search keeps the
+    /// viewers whose display name holds that text, in any letter case.
+    /// </summary>
     Task<Result<PagedList<CurrencyAccountDto>>> ListAccountsAsync(
         Guid broadcasterId,
         PaginationParams pagination,
+        string? search = null,
         CancellationToken ct = default
     );
 

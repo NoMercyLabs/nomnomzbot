@@ -35,6 +35,11 @@
           "title": "Areas",
           "search": "Search actions",
           "noMatch": "No action matches your search.",
+          "areaCount": "{count} area | {count} areas",
+          "pickTitle": "No area open",
+          "pick": "Pick an area to see its actions.",
+          "sortActions": "Actions",
+          "sortChanged": "Changed",
           "count": "{n} action | {n} actions",
           "changed": "{n} changed | {n} changed",
           "back": "All areas"

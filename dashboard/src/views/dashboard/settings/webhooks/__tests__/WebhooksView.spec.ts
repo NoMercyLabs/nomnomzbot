@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
 
 import TargetPicker from '@/components/layout/TargetPicker.vue';
 import { i18n } from '@/i18n';
@@ -268,16 +269,27 @@ async function settle(): Promise<void> {
   await flushPromises();
 }
 
-async function open(): Promise<void> {
+// The address picks the tab and the open webhook: ?view=inbound&inbound=i1.
+async function open(address = ''): Promise<void> {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/app/settings/webhooks', component: { template: '<div />' } }],
+  });
+
+  await router.push(`/app/settings/webhooks${address}`);
 
   mounted = mount(WebhooksView, {
     attachTo: document.body,
-    global: { plugins: [i18n, [VueQueryPlugin, { queryClient: queries }]] },
+    global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient: queries }]] },
   });
 
   await settle();
 }
+
+const outboundOpen = '?outbound=o1';
+const inboundTab = '?view=inbound';
+const inboundOpen = '?view=inbound&inbound=i1';
 
 const q = (selector: string): HTMLElement =>
   document.body.querySelector<HTMLElement>(selector) as HTMLElement;
@@ -295,139 +307,81 @@ async function typeInto(selector: string, value: string): Promise<void> {
   await settle();
 }
 
+const switchOf = (kind: 'outbound' | 'inbound'): HTMLElement =>
+  q(`[data-${kind}-row]`).parentElement!.querySelector<HTMLElement>('button[role="switch"]')!;
+
 const callTo = (method: string, suffix: string): Call | undefined =>
   calls.find((call) => call.method === method && call.path.endsWith(suffix));
 
 describe('Webhooks page', () => {
-  it('lists both kinds and says why an outbound webhook is switched off', async () => {
+  it('gives each kind its own tab with a sort, one New button and rows without buttons, like Commands', async () => {
     await open();
 
-    expect(q('[data-outbound="Home server"]').textContent).toContain('hooks.example.com/in');
-    expect(q('[data-switched-off]').textContent).toContain('Too many failures');
-    expect(q('[data-inbound="Ko-fi"]').textContent).toContain('4');
+    const row = q('[data-outbound-name="Home server"]');
+
+    expect(row.textContent).toContain('hooks.example.com/in · 1 event');
+    expect(row.parentElement?.querySelectorAll('button:not([role="switch"])')).toHaveLength(1);
+    expect(q('[data-list-sort]')).not.toBeNull();
+    expect(q('[data-slot="page-create"] [data-new-outbound]')).not.toBeNull();
+    expect(q('[data-inbound-name]')).toBeNull();
+
+    mounted?.unmount();
+    await open(inboundTab);
+
+    expect(q('[data-inbound-name="Ko-fi"]').textContent).toContain('Generic · 4 calls');
+    expect(q('[data-list-sort]')).not.toBeNull();
+    expect(q('[data-slot="page-create"] [data-new-inbound]')).not.toBeNull();
+    expect(q('[data-outbound-name]')).toBeNull();
   });
 
-  it('says a switched-off webhook is off with a badge, gives the reason once, and skips the never-delivered line', async () => {
+  it('marks a switched-off webhook in the list and gives the reason in its editor', async () => {
     await open();
-
-    const row = q('[data-outbound="Home server"]');
 
     expect(q('[data-switched-off-badge]').textContent).toContain('Switched off');
+    expect(q('[data-switched-off]')).toBeNull();
+
+    await click(q('[data-outbound-name="Home server"]'));
+
     expect(q('[data-switched-off]').textContent?.trim()).toBe('Too many failures');
-    expect(row.textContent).not.toContain('repeated failures');
-    expect(row.querySelector('[data-last-delivery]')).toBeNull();
-  });
-
-  it('lines the rows up with the panel header: the panel body pads 16 px', async () => {
-    await open();
-
-    for (const selector of ['[data-outbound="Home server"]', '[data-inbound="Ko-fi"]']) {
-      expect(q(selector).closest('.overflow-y-auto')?.classList.contains('p-4')).toBe(true);
-    }
-  });
-
-  it('draws the turn-back-on and copy-link buttons with a visible border', async () => {
-    await open();
-
-    expect(q('[data-outbound-reenable]').classList.contains('border-border')).toBe(true);
-    expect(q('[data-copy-link]').classList.contains('border-border')).toBe(true);
-  });
-
-  // One primary per group: the lead list's create is the page create (sticky footer on a phone); the inbound
-  // list keeps its own create as an outline button in its panel header.
-  it('draws the outbound create as the page create button and keeps the inbound create secondary', async () => {
-    await open();
-
-    const outbound = document.body.querySelector('[data-slot="page-create"] [data-new-outbound]');
-    const inbound = document.body.querySelector('[data-new-inbound]');
-
-    expect(outbound).not.toBeNull();
-    expect(outbound?.getAttribute('data-variant')).toBe('default');
-    expect(inbound?.closest('[data-slot="page-create"]')).toBeNull();
-    expect(inbound?.getAttribute('data-variant')).toBe('outline');
   });
 
   it('names every row switch after its webhook', async () => {
     await open();
+    expect(switchOf('outbound').getAttribute('aria-label')).toBe('Turn Home server on or off');
 
-    expect(
-      q('[data-outbound="Home server"] [role="switch"]').getAttribute('aria-label'),
-    ).toBe('Turn Home server on or off');
-
-    expect(q('[data-inbound="Ko-fi"] [role="switch"]').getAttribute('aria-label')).toBe(
-      'Turn Ko-fi on or off',
-    );
+    mounted?.unmount();
+    await open(inboundTab);
+    expect(switchOf('inbound').getAttribute('aria-label')).toBe('Turn Ko-fi on or off');
   });
 
-  it('keeps the icon buttons and the switch in one group, apart from the turn-back-on button', async () => {
+  it('flips an outbound webhook with its other settings as they are', async () => {
     await open();
+    await click(switchOf('outbound'));
 
-    const group = q('[data-outbound-actions]');
-    const reenable = q('[data-outbound-reenable]');
-
-    expect(group).not.toBeNull();
-    expect(group?.contains(reenable)).toBe(false);
-
-    for (const selector of [
-      '[data-outbound-deliveries]',
-      '[data-outbound-test]',
-      '[data-outbound-rotate]',
-      '[data-row-edit]',
-      '[data-row-delete]',
-      '[role="switch"]',
-    ]) {
-      expect(group?.querySelector(selector)).not.toBeNull();
-    }
+    expect(callTo('PUT', '/outbound/{endpointId}')?.body).toEqual({
+      name: 'Home server',
+      subscribedEventTypes: ['follow'],
+      bodyTemplate: null,
+      bodyIsJson: true,
+      customHeaders: null,
+      isEnabled: true,
+    });
   });
 
-  it('gives the inbound actions their own full-width line and the outbound icon spacing', async () => {
-    await open();
+  it('shows the approved hosts on their own tab, only to a person who may read them', async () => {
+    await open('?view=hosts');
+    expect(q('[data-view="egress-allowlist"]')).not.toBeNull();
 
-    const group = q('[data-inbound-actions]');
-    const outbound = q('[data-outbound-actions]');
+    mounted?.unmount();
+    held.keys = new Set(['webhooks:outbound:read']);
+    await open('?view=hosts');
 
-    expect(group).not.toBeNull();
-    expect(group?.parentElement?.classList.contains('w-full')).toBe(true);
-    expect(group?.classList.contains('gap-1')).toBe(true);
-    expect(outbound?.classList.contains('gap-1')).toBe(true);
-
-    for (const selector of [
-      '[data-copy-link]',
-      '[data-row-edit]',
-      '[data-inbound-rotate]',
-      '[data-row-delete]',
-      '[role="switch"]',
-    ]) {
-      expect(group?.querySelector(selector)).not.toBeNull();
-    }
-  });
-
-  it('names every icon button in a tooltip on keyboard focus', async () => {
-    await open();
-
-    const buttons = {
-      '[data-outbound-actions] [data-row-delete]': 'Delete Home server',
-      '[data-outbound-deliveries]': 'Deliveries of Home server',
-      '[data-inbound-rotate]': 'Make a new link for Ko-fi',
-    } as const satisfies Record<string, string>;
-
-    for (const [selector, label] of Object.entries(buttons)) {
-      q(selector).dispatchEvent(new FocusEvent('focus'));
-      await settle();
-
-      expect(
-        Array.from(document.body.querySelectorAll('[data-slot="tooltip-content"]')).some((tip) =>
-          tip.textContent?.includes(label),
-        ),
-      ).toBe(true);
-
-      q(selector).dispatchEvent(new FocusEvent('blur'));
-      await settle();
-    }
+    expect(q('[data-view="egress-allowlist"]')).toBeNull();
+    expect(q('[data-outbound-name="Home server"]')).not.toBeNull();
   });
 
   it('turns a switched-off outbound webhook back on with the re-enable call', async () => {
-    await open();
+    await open(outboundOpen);
     await click(q('[data-outbound-reenable]'));
 
     expect(callTo('POST', '/outbound/{endpointId}/reenable')?.params).toMatchObject({
@@ -436,15 +390,15 @@ describe('Webhooks page', () => {
   });
 
   it('flips an inbound webhook with a PUT that carries only the enabled flag', async () => {
-    await open();
-    await click(q('[data-inbound="Ko-fi"] button[role="switch"]'));
+    await open(inboundTab);
+    await click(switchOf('inbound'));
 
     expect(callTo('PUT', '/inbound/{endpointId}')?.body).toEqual({ isEnabled: false });
   });
 
   it('counts what an inbound webhook reaches before the confirm, and deletes only after it', async () => {
-    await open();
-    await click(q('[data-inbound-actions] [data-row-delete]'));
+    await open(inboundOpen);
+    await click(q('[data-editor-delete]'));
 
     expect(callTo('GET', '/blast-radius')).toBeDefined();
     expect(callTo('DELETE', '/inbound/{endpointId}')).toBeUndefined();
@@ -458,8 +412,8 @@ describe('Webhooks page', () => {
   });
 
   it('counts what an outbound webhook reaches before the confirm, and deletes only after it', async () => {
-    await open();
-    await click(q('[data-outbound-actions] [data-row-delete]'));
+    await open(outboundOpen);
+    await click(q('[data-editor-delete]'));
 
     expect(callTo('GET', '/outbound/{endpointId}/blast-radius')?.params).toMatchObject({
       path: { channelId: 'c1', endpointId: 'o1' },
@@ -629,8 +583,7 @@ describe('Webhooks page', () => {
   });
 
   it('shows the delivery status as a worded label, not the backend string', async () => {
-    await open();
-    await click(q('[data-outbound-deliveries]'));
+    await open(outboundOpen);
 
     expect(q('[data-delivery="77"]').textContent).toContain('Failed');
     expect(q('[data-delivery="78"]').textContent).toContain('Gave up');
@@ -703,10 +656,9 @@ describe('Webhooks page', () => {
   });
 
   it('edits the template and the flag with the PUT, and keeps stored headers when left empty', async () => {
-    await open();
-    await click(q('[data-outbound-actions] [data-row-edit]'));
+    await open(outboundOpen);
     await typeInto('[data-field="body-template"]', 'b=2');
-    await click(q('[data-form-action]'));
+    await click(q('[data-editor-save]'));
 
     expect(callTo('PUT', '/outbound/{endpointId}')?.body).toMatchObject({
       bodyTemplate: 'b=2',
@@ -723,7 +675,7 @@ describe('Webhooks inbound editor', () => {
     ).length;
 
   it('shows at most five fields at first and keeps the optional ones under Advanced', async () => {
-    await open();
+    await open(inboundTab);
     await click(q('[data-new-inbound]'));
 
     expect(fieldsShown()).toBeLessThanOrEqual(5);
@@ -738,7 +690,7 @@ describe('Webhooks inbound editor', () => {
   });
 
   it('marks the two paths required and names what is missing while Create is off', async () => {
-    await open();
+    await open(inboundTab);
     await click(q('[data-new-inbound]'));
     await typeInto('[data-field="inbound-name"]', 'Shop');
     await typeInto('[data-field="inbound-secret"]', 'shh');
@@ -761,7 +713,7 @@ describe('Webhooks inbound editor', () => {
   });
 
   it('creates a generic inbound webhook with its signature settings and secret', async () => {
-    await open();
+    await open(inboundTab);
     await click(q('[data-new-inbound]'));
     await typeInto('[data-field="inbound-name"]', 'Shop');
     await typeInto('[data-field="inbound-secret"]', 'shh');
@@ -790,10 +742,9 @@ describe('Webhooks inbound editor', () => {
   });
 
   it('keeps the stored secret, target and enabled flag when an edit changes only the name', async () => {
-    await open();
-    await click(q('[data-inbound-actions] [data-row-edit]'));
+    await open(inboundOpen);
     await typeInto('[data-field="inbound-name"]', 'Shop 2');
-    await click(q('[data-form-action]'));
+    await click(q('[data-editor-save]'));
 
     const body = callTo('PUT', '/inbound/{endpointId}')?.body;
 
@@ -808,8 +759,7 @@ describe('Webhooks inbound editor', () => {
   });
 
   it('shows the pipeline an old webhook already runs and keeps it when the edit leaves it alone', async () => {
-    await open();
-    await click(q('[data-inbound-actions] [data-row-edit]'));
+    await open(inboundOpen);
 
     expect(mounted?.getComponent(TargetPicker).props('target')).toEqual({
       kind: 'pipeline',
@@ -818,7 +768,7 @@ describe('Webhooks inbound editor', () => {
   });
 
   it('saves a picked action target with its settings when a webhook is created', async () => {
-    await open();
+    await open(inboundTab);
     await click(q('[data-new-inbound]'));
     await typeInto('[data-field="inbound-name"]', 'Shop');
     await typeInto('[data-field="inbound-secret"]', 'shh');
@@ -848,11 +798,10 @@ describe('Webhooks inbound editor', () => {
   });
 
   it('saves a picked command target when an edit swaps the pipeline for it', async () => {
-    await open();
-    await click(q('[data-inbound-actions] [data-row-edit]'));
+    await open(inboundOpen);
     mounted?.getComponent(TargetPicker).vm.$emit('update:target', { kind: 'command', id: 'cmd-1' });
     await settle();
-    await click(q('[data-form-action]'));
+    await click(q('[data-editor-save]'));
 
     expect(callTo('PUT', '/inbound/{endpointId}')?.body).toMatchObject({
       target: { kind: 0, id: 'cmd-1' },
@@ -861,8 +810,7 @@ describe('Webhooks inbound editor', () => {
 
   it('shows the saved action target when the webhook is reopened', async () => {
     held.target = { kind: 2, actionType: 'send_chat_message' };
-    await open();
-    await click(q('[data-inbound-actions] [data-row-edit]'));
+    await open(inboundOpen);
 
     expect(mounted?.getComponent(TargetPicker).props('target')).toEqual({
       kind: 'action',
@@ -872,11 +820,10 @@ describe('Webhooks inbound editor', () => {
   });
 
   it('clears the target as an empty pipeline when the picker is emptied', async () => {
-    await open();
-    await click(q('[data-inbound-actions] [data-row-edit]'));
+    await open(inboundOpen);
     mounted?.getComponent(TargetPicker).vm.$emit('update:target', null);
     await settle();
-    await click(q('[data-form-action]'));
+    await click(q('[data-editor-save]'));
 
     expect(callTo('PUT', '/inbound/{endpointId}')?.body).toMatchObject({
       target: { kind: 1, id: '' },
@@ -884,8 +831,8 @@ describe('Webhooks inbound editor', () => {
   });
 
   it('rotates the link only after a confirm that says the old link stops', async () => {
-    await open();
-    await click(q('[data-inbound-rotate]'));
+    await open(inboundOpen);
+    await click(q('[data-webhook-rotate]'));
 
     expect(callTo('POST', '/inbound/{endpointId}/rotate-token')).toBeUndefined();
     expect(document.body.textContent).toContain('old link stops');
@@ -900,7 +847,7 @@ describe('Webhooks inbound editor', () => {
 
 describe('Webhooks outbound actions', () => {
   it('sends a test delivery and shows the outcome with its code and time', async () => {
-    await open();
+    await open(outboundOpen);
     await click(q('[data-outbound-test]'));
 
     expect(callTo('POST', '/outbound/{endpointId}/test')?.params).toMatchObject({
@@ -915,8 +862,8 @@ describe('Webhooks outbound actions', () => {
   });
 
   it('rotates the signing secret after a confirm and shows the new one once', async () => {
-    await open();
-    await click(q('[data-outbound-rotate]'));
+    await open(outboundOpen);
+    await click(q('[data-webhook-rotate]'));
 
     expect(callTo('POST', '/rotate-secret')).toBeUndefined();
 
@@ -930,8 +877,7 @@ describe('Webhooks outbound actions', () => {
   });
 
   it('lists the deliveries of an endpoint and retries a failed one', async () => {
-    await open();
-    await click(q('[data-outbound-deliveries]'));
+    await open(outboundOpen);
 
     const row = q('[data-delivery="77"]');
 
@@ -957,36 +903,35 @@ describe('Webhooks outbound actions', () => {
 describe('Webhooks permissions', () => {
   it('shows the state but none of the write controls to a person who holds no webhook key', async () => {
     held.keys = new Set();
-    await open();
-
-    expect(q('[data-outbound="Home server"]')).not.toBeNull();
-    expect(q('[data-inbound="Ko-fi"]')).not.toBeNull();
 
     const writeControls = [
       '[data-new-outbound]',
+      '[data-new-inbound]',
       '[data-outbound-reenable]',
       '[data-outbound-test]',
-      '[data-outbound-rotate]',
-      '[data-new-inbound]',
-      '[data-inbound-actions] [data-row-edit]',
-      '[data-inbound-rotate]',
-      '[data-inbound-actions] [data-row-delete]',
-      'button[role="switch"]',
+      '[data-webhook-rotate]',
+      '[data-editor-save]',
+      '[data-editor-delete]',
     ];
 
-    const shown = writeControls.filter(
-      (selector) => document.body.querySelector(selector) !== null,
-    );
+    for (const [address, editor] of [
+      [outboundOpen, '[data-outbound-editor]'],
+      [inboundOpen, '[data-inbound-editor]'],
+    ] as const) {
+      await open(address);
 
-    expect(shown).toEqual([]);
+      expect(q(editor)).not.toBeNull();
+      expect(writeControls.filter((selector) => q(selector) !== null)).toEqual([]);
+      expect(q('[data-slot="summary-row"] button[role="switch"]')).toBeNull();
+      mounted?.unmount();
+    }
   });
 });
 
 describe('Webhooks deliveries permission', () => {
   it('lets a reader open the deliveries but gives them no retry', async () => {
     held.keys = new Set(['webhooks:outbound:read']);
-    await open();
-    await click(q('[data-outbound-deliveries]'));
+    await open(outboundOpen);
 
     expect(q('[data-delivery="77"]')).not.toBeNull();
     expect(document.body.querySelector('[data-delivery-retry]')).toBeNull();
