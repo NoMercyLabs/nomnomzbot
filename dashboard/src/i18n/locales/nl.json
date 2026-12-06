@@ -1302,7 +1302,8 @@
       "groups": {
         "appearance": "Uiterlijk",
         "indentation": "Inspringen",
-        "display": "Weergave"
+        "display": "Weergave",
+        "keyboard": "Toetsenbord"
       },
       "theme": "Thema",
       "fontSize": "Lettergrootte",
@@ -1315,12 +1316,19 @@
       "stickyScroll": "Plakkend scrollen",
       "bracketColors": "Haakjeskleuren",
       "ligatures": "Lettertype-ligaturen",
+      "vim": "Vim-bewegingen",
       "reset": "Standaardwaarden herstellen",
       "done": "Klaar",
       "values": {
         "match": "Zoals het dashboard",
         "light": "Licht",
         "dark": "Donker",
+        "high-contrast-dark": "Hoog contrast donker",
+        "high-contrast-light": "Hoog contrast licht",
+        "one-dark": "One Dark",
+        "github-light": "GitHub Light",
+        "dracula": "Dracula",
+        "monokai": "Monokai",
         "spaces": "Spaties",
         "tabs": "Tabs",
         "none": "Geen",

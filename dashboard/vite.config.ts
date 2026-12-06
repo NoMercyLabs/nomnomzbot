@@ -161,9 +161,18 @@ export default defineConfig({
     proxy: botProxy(api, { api: { configure: sameHostOrigin, bypass: blockWrites } }),
   },
   resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
+    alias: [
+      { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+      // monaco-vim's browser build is a UMD file that calls require(); its ES module build is the one to load.
+      // Its exports map hides that file, so the alias names it by path.
+      {
+        find: /^monaco-vim$/,
+        replacement: fileURLToPath(new URL('./node_modules/monaco-vim/dist/index.mjs', import.meta.url)),
+      },
+      // monaco-vim asks for the old deep paths ("monaco-editor/esm/vs/editor/editor.api"); monaco-editor 0.58
+      // exports them as "monaco-editor/editor/editor.api.js", the same module the editor itself loads.
+      { find: /^monaco-editor\/esm\/vs\/(.+?)(?:\.js)?$/, replacement: 'monaco-editor/$1.js' },
+    ],
   },
   // The code editor's web workers import these. Found only when a worker first loads, they made the dev
   // server re-bundle and reload the page in the middle of the first editor session; bundled up front they don't.

@@ -59,6 +59,7 @@ import { contextOf } from './editor-languages';
 import { TEST_RUN_MARKER_OWNER, useCompileMarkers } from './useCompileMarkers';
 import { useEditorSettings, useEditorViewOptions } from './useEditorViewOptions';
 import { useMonacoEditor } from './useMonacoEditor';
+import { useVimMode } from './useVimMode';
 import { useMonacoTheme } from './useMonacoTheme';
 import { useOpenTabs } from './useOpenTabs';
 import { useSplitter } from './useSplitter';
@@ -139,6 +140,10 @@ const editor = useMonacoEditor(host, () => modelAt(active.value), () =>
   emit('save'));
 
 useEditorViewOptions(editor, settings);
+
+const vimStatus = useTemplateRef<HTMLElement>('vimStatus');
+
+useVimMode(editor, settings.vim, vimStatus);
 
 // The widths the viewer drags the side panels to; the next open of the editor keeps them.
 const sidebar = useSplitter({
@@ -545,7 +550,14 @@ defineExpose({
             @close="closeEventTab"
           />
           <div ref="host" class="min-h-0 flex-1 overflow-hidden rounded-md" data-editor-host />
-          <div class="flex justify-end gap-1" data-editor-view-options>
+          <div class="flex items-center justify-end gap-1" data-editor-view-options>
+            <!-- The vim mode line (NORMAL, INSERT, a typed command); monaco-vim writes into it. -->
+            <span
+              v-show="settings.vim.value"
+              ref="vimStatus"
+              class="mr-auto truncate px-2 font-mono text-xs text-muted-foreground"
+              data-vim-status
+            />
             <EditorSettingsDialog />
           </div>
         </main>

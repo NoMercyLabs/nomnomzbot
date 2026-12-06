@@ -1302,7 +1302,8 @@
       "groups": {
         "appearance": "Appearance",
         "indentation": "Indentation",
-        "display": "Display"
+        "display": "Display",
+        "keyboard": "Keyboard"
       },
       "theme": "Theme",
       "fontSize": "Font size",
@@ -1315,12 +1316,19 @@
       "stickyScroll": "Sticky scroll",
       "bracketColors": "Bracket pair colors",
       "ligatures": "Font ligatures",
+      "vim": "Vim motions",
       "reset": "Reset to defaults",
       "done": "Done",
       "values": {
         "match": "Match the dashboard",
         "light": "Light",
         "dark": "Dark",
+        "high-contrast-dark": "High contrast dark",
+        "high-contrast-light": "High contrast light",
+        "one-dark": "One Dark",
+        "github-light": "GitHub Light",
+        "dracula": "Dracula",
+        "monokai": "Monokai",
         "spaces": "Spaces",
         "tabs": "Tabs",
         "none": "None",

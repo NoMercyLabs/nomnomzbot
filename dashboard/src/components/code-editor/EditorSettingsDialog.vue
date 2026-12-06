@@ -32,6 +32,7 @@ import {
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { EDITOR_PALETTE_NAMES } from './monaco/editor-palettes';
 import { FONT_SIZES, TAB_SIZES, useEditorSettings } from './useEditorViewOptions';
 
 const settings = useEditorSettings();
@@ -55,7 +56,7 @@ const groups = [
       {
         id: 'theme',
         model: settings.theme,
-        options: ['match', 'light', 'dark'],
+        options: ['match', 'light', 'dark', ...EDITOR_PALETTE_NAMES],
       },
       {
         id: 'fontSize',
@@ -98,6 +99,11 @@ const groups = [
       { id: 'bracketColors', model: settings.bracketColors },
       { id: 'ligatures', model: settings.ligatures },
     ],
+  },
+  {
+    id: 'keyboard',
+    choices: [],
+    toggles: [{ id: 'vim', model: settings.vim }],
   },
 ] as const satisfies readonly {
   id: string;

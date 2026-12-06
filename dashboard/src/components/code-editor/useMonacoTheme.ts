@@ -12,6 +12,7 @@
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import { onScopeDispose, watch, type Ref } from 'vue';
 import { merge } from '@/lib/array';
+import { EDITOR_PALETTES, isPaletteName, type EditorPalette } from './monaco/editor-palettes';
 import type { EditorThemeMode } from './useEditorViewOptions';
 import { loadSyntaxHighlighting } from './monaco/syntax-highlighting';
 import { SYNTAX_KINDS } from './monaco/syntax-scopes';
@@ -106,6 +107,14 @@ function readTokens(light: boolean, observer: MutationObserver): TokenReader {
 }
 
 // Each syntax kind's first scope is the token name the Shiki tokenizer gives it (syntax-highlighting.ts).
+type Paint = { light: boolean; tokenValue: TokenReader };
+
+function paletteReader(palette: EditorPalette): TokenReader {
+  const colors: Readonly<Record<string, string>> = palette.colors;
+
+  return (token) => colors[token] ?? '';
+}
+
 function buildRules(
   readColor: ColorReader,
   tokenValue: TokenReader,
@@ -138,9 +147,23 @@ export function useMonacoTheme(mode: Readonly<Ref<EditorThemeMode>>): void {
       : mode.value === 'light';
   }
 
-  function apply(): void {
+  // A named theme answers the tokens from its own palette; the others read the live dashboard tokens.
+  function paint() {
+    const theme = mode.value;
+
+    if (isPaletteName(theme)) {
+      const palette: EditorPalette = EDITOR_PALETTES[theme];
+
+      return { light: palette.light, tokenValue: paletteReader(palette) } as const satisfies Paint;
+    }
+
     const light = lightWanted();
-    const tokenValue = readTokens(light, observer);
+
+    return { light, tokenValue: readTokens(light, observer) } as const satisfies Paint;
+  }
+
+  function apply(): void {
+    const { light, tokenValue } = paint();
 
     monaco.editor.defineTheme(THEME_NAME, {
       base: light

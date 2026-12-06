@@ -60,6 +60,77 @@ function backgroundLuminance(page: Page): Promise<number> {
   });
 }
 
+test.describe('syntax themes', () => {
+  test('each named theme paints the editor with its own background and keyword color', async ({ page }) => {
+    await openWindow(page);
+
+    const themes = [
+      ['Dracula', 'rgb(40, 42, 54)', 'rgb(255, 121, 198)'],
+      ['One Dark', 'rgb(40, 44, 52)', 'rgb(198, 120, 221)'],
+      ['Monokai', 'rgb(39, 40, 34)', 'rgb(249, 38, 114)'],
+      ['GitHub Light', 'rgb(255, 255, 255)', 'rgb(207, 34, 46)'],
+      ['High contrast dark', 'rgb(0, 0, 0)', 'rgb(86, 156, 214)'],
+      ['High contrast light', 'rgb(255, 255, 255)', 'rgb(15, 74, 133)'],
+    ] as const;
+
+    for (const [name, background, keyword] of themes) {
+      await openSettings(page);
+      await pick(page, 'theme', name);
+      await closeSettings(page);
+
+      const editor = page.locator('[data-editor-host] .monaco-editor').first();
+
+      await expect(editor).toHaveCSS('background-color', background);
+
+      // "const" is a keyword: its span carries the theme's keyword color.
+      await expect(page.locator('[data-editor-host] .view-line span span').filter({ hasText: /^const$/ }).first())
+        .toHaveCSS('color', keyword);
+    }
+  });
+});
+
+test.describe('vim mode', () => {
+  test('the switch turns vim motions on with a mode line, is kept, and turns them off again', async ({ page }) => {
+    await openWindow(page);
+    await expect(page.locator('[data-vim-status]')).toBeHidden();
+
+    await openSettings(page);
+    await page.locator('[data-editor-settings] [data-setting="vim"]').click();
+    await closeSettings(page);
+
+    const status = page.locator('[data-vim-status]');
+
+    await expect(status).toBeVisible();
+    await page.locator('[data-editor-host] .view-line').first().click();
+    await expect(status).toContainText('NORMAL');
+
+    // Normal mode: "x" deletes the character under the cursor instead of typing it.
+    await page.keyboard.press('Home');
+    await page.keyboard.press('x');
+    await expect(page.locator('[data-editor-host] .view-line').first()).toHaveText('onst a = 1;');
+
+    await page.keyboard.press('i');
+    await expect(status).toContainText('INSERT');
+    await page.keyboard.type('c');
+    await page.keyboard.press('Escape');
+    await expect(status).toContainText('NORMAL');
+    await expect(page.locator('[data-editor-host] .view-line').first()).toHaveText('const a = 1;');
+
+    // Kept for the next open.
+    await openWindow(page);
+    await expect(page.locator('[data-vim-status]')).toBeVisible();
+
+    await openSettings(page);
+    await page.locator('[data-editor-settings] [data-setting="vim"]').click();
+    await closeSettings(page);
+    await expect(page.locator('[data-vim-status]')).toBeHidden();
+    await page.locator('[data-editor-host] .view-line').first().click();
+    await page.keyboard.press('Home');
+    await page.keyboard.type('x');
+    await expect(page.locator('[data-editor-host] .view-line').first()).toHaveText('xconst a = 1;');
+  });
+});
+
 test.describe('the editor settings', () => {
   // The code shows in the bundled JetBrains Mono on every machine, not in whatever monospace face the system has,
   // and the face has really loaded (a family name in CSS alone proves nothing).

@@ -12,13 +12,14 @@
 import { useStorage } from '@vueuse/core';
 import type * as monaco from 'monaco-editor/editor/editor.api.js';
 import { watch, type ShallowRef } from 'vue';
+import type { EditorPaletteName } from './monaco/editor-palettes';
 
 // The keys and the on/off text of the server editor (editor.js WRAP_STORAGE_KEY, MINIMAP_STORAGE_KEY), so a choice
 // made in the old editor holds here too.
 export const WRAP_STORAGE_KEY = 'nnz.editor.wrap';
 export const MINIMAP_STORAGE_KEY = 'nnz.editor.minimap';
 
-export type EditorThemeMode = 'match' | 'light' | 'dark';
+export type EditorThemeMode = 'match' | 'light' | 'dark' | EditorPaletteName;
 export type EditorIndent = 'spaces' | 'tabs';
 export type EditorWhitespace = 'none' | 'boundary' | 'all';
 
@@ -41,6 +42,7 @@ const DEFAULTS = {
   stickyScroll: true,
   bracketColors: true,
   ligatures: false,
+  vim: false,
 } as const satisfies Record<string, boolean | number | string>;
 
 const onOff = {
@@ -75,6 +77,7 @@ export function useEditorSettings() {
   const stickyScroll = useStorage<boolean>('nnz.editor.stickyScroll', DEFAULTS.stickyScroll);
   const bracketColors = useStorage<boolean>('nnz.editor.bracketColors', DEFAULTS.bracketColors);
   const ligatures = useStorage<boolean>('nnz.editor.ligatures', DEFAULTS.ligatures);
+  const vim = useStorage<boolean>('nnz.editor.vim', DEFAULTS.vim);
 
   function reset(): void {
     theme.value = DEFAULTS.theme;
@@ -88,6 +91,7 @@ export function useEditorSettings() {
     stickyScroll.value = DEFAULTS.stickyScroll;
     bracketColors.value = DEFAULTS.bracketColors;
     ligatures.value = DEFAULTS.ligatures;
+    vim.value = DEFAULTS.vim;
   }
 
   return {
@@ -102,6 +106,7 @@ export function useEditorSettings() {
     stickyScroll,
     bracketColors,
     ligatures,
+    vim,
     reset,
   } as const;
 }
