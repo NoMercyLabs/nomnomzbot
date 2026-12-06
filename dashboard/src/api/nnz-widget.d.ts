@@ -2490,3 +2490,9 @@ declare const NomNomz: NnzOverlaySdk;
 
 declare const WIDGET_SETTINGS: Record<string, NnzOpenSettingValue>;
 declare const WIDGET_EVENT_SUBSCRIPTIONS: string[];
+
+interface Window {
+  NomNomz: NnzOverlaySdk;
+  WIDGET_SETTINGS: Record<string, NnzOpenSettingValue>;
+  WIDGET_EVENT_SUBSCRIPTIONS: string[];
+}

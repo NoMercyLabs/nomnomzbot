@@ -553,6 +553,24 @@ NomNomz.actions.invoke('music_next');`,
     expect(await diagnosticLines(page, 'index.js')).toEqual([2, 3]);
   });
 
+  // Owner 2026-12-06, "i thought i said nothing untyped": window.NomNomz was `any`, so no mistake on it was caught.
+  test('the widget SDK read through window is typed, not any', async ({ page }) => {
+    await openWorkspace(page, {
+      language: 'vanilla-js',
+      entry: 'index.js',
+      source: `window.NomNomz.actions.invoke('music_next');
+window.NomNomz.actions.invok('music_next');
+console.log(window.WIDGET_EVENT_SUBSCRIPTIONS.length);
+console.log(window.WIDGET_EVENT_SUBSCRIPTIONS.lenght);`,
+      sdkTypes: WIDGET_SDK,
+    });
+
+    const codes = await diagnosticCodes(page, 'index.js', 2);
+
+    codes.forEach((code) => expect(PROPERTY_CODES).toContain(code));
+    expect(await diagnosticLines(page, 'index.js')).toEqual([2, 4]);
+  });
+
   test('a widget event handler flags a misspelled payload field', async ({ page }) => {
     await openWorkspace(page, {
       language: 'vanilla-js',

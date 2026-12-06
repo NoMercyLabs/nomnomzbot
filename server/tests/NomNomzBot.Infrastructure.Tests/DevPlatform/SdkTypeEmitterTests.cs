@@ -442,6 +442,19 @@ public sealed class SdkTypeEmitterTests
         ts.Should().Contain("declare const WIDGET_SETTINGS: Record<string, NnzOpenSettingValue>;");
         ts.Should().Contain("declare const WIDGET_EVENT_SUBSCRIPTIONS: string[];");
 
+        // Owner 2026-12-06, "i thought i said nothing untyped": a `declare const` is not a property of `window`,
+        // so `window.NomNomz` was `any`. The same globals are typed when read through `window`.
+        ts.Should()
+            .Contain(
+                """
+                interface Window {
+                  NomNomz: NnzOverlaySdk;
+                  WIDGET_SETTINGS: Record<string, NnzOpenSettingValue>;
+                  WIDGET_EVENT_SUBSCRIPTIONS: string[];
+                }
+                """
+            );
+
         // There is no `nnz` in a browser — no capability broker, so neither the batteries nor ANY of the api.
         ts.Should().NotContain("declare const nnz");
         ts.Should().NotContain("declare const bot");

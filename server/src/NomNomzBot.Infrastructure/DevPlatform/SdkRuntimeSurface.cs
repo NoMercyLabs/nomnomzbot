@@ -529,7 +529,14 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("declare const NomNomz: NnzOverlaySdk;");
         sb.AppendLine();
         sb.AppendLine($"declare const WIDGET_SETTINGS: {settingsType};");
-        sb.Append("declare const WIDGET_EVENT_SUBSCRIPTIONS: string[];");
+        sb.AppendLine("declare const WIDGET_EVENT_SUBSCRIPTIONS: string[];");
+        sb.AppendLine();
+        // A `declare const` is not a property of `window`, so `window.NomNomz` read as `any` without this.
+        sb.AppendLine("interface Window {");
+        sb.AppendLine("  NomNomz: NnzOverlaySdk;");
+        sb.AppendLine($"  WIDGET_SETTINGS: {settingsType};");
+        sb.AppendLine("  WIDGET_EVENT_SUBSCRIPTIONS: string[];");
+        sb.Append('}');
         return sb.ToString();
     }
 
