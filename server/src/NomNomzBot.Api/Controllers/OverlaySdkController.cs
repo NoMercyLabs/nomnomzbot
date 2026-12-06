@@ -279,9 +279,14 @@ public sealed class OverlaySdkController : ControllerBase
             applyLayout(root, s);
           }
           applyTheme(currentSettings);
+          // The object defineSettings returned stays the one object for the widget's life, like a Vue prop: a
+          // change updates it in place, so code that kept it reads the new values.
           function applySettings(s) {
             if (!s || typeof s !== "object") return;
-            currentSettings = s;
+            if (s !== currentSettings) {
+              Object.keys(currentSettings).forEach(function (key) { delete currentSettings[key]; });
+              Object.keys(s).forEach(function (key) { currentSettings[key] = s[key]; });
+            }
             applyTheme(currentSettings);
             settingsHandlers.forEach(function (fn) { run(fn, currentSettings); });
           }

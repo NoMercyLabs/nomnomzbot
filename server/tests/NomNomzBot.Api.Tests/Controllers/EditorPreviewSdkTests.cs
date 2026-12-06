@@ -113,6 +113,40 @@ public sealed class EditorPreviewSdkTests
             .Be("followers,chat");
     }
 
+    // Stoney 2026-12-06: defineSettings is both the form and the typed values, "basically how vue prop definitions
+    // work" — so the object it returns stays current when the dashboard changes a setting, like a prop does.
+    [Fact]
+    public void The_object_defineSettings_returns_holds_the_new_values_after_the_dashboard_changes_them()
+    {
+        Engine preview = Preview();
+        preview.Execute(
+            """
+            var settings = NomNomz.defineSettings({ fields: [] });
+            var seen = null;
+            NomNomz.onSettings(function (s) { seen = s; });
+            __post({ __nnzSettings: { color: "blue", size: 3 } });
+            """
+        );
+
+        Text(preview, "settings.color").Should().Be("blue");
+        Text(preview, "String(settings.size)").Should().Be("3");
+        Text(preview, "String(seen === settings)").Should().Be("true");
+    }
+
+    [Fact]
+    public void A_setting_the_dashboard_no_longer_sends_is_gone_from_the_returned_object()
+    {
+        Engine preview = Preview();
+        preview.Execute(
+            """
+            var settings = NomNomz.defineSettings({ fields: [] });
+            __post({ __nnzSettings: { size: 3 } });
+            """
+        );
+
+        Text(preview, "String('color' in settings)").Should().Be("false");
+    }
+
     [Fact]
     public void A_throwing_handler_is_shown_to_the_author_and_the_other_handlers_still_run()
     {

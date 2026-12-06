@@ -343,7 +343,12 @@ internal static class SdkRuntimeSurface
         sb.AppendLine(
             "   *  the object literal when it builds the widget and never runs it, so write plain values only (no variables or calls)."
         );
-        sb.AppendLine("   *  Returns the injected settings, typed from the declared fields. */");
+        sb.AppendLine(
+            "   *  Returns the injected settings, typed from the declared fields. It is one object for the widget's life: a"
+        );
+        sb.AppendLine(
+            "   *  change on the dashboard updates it in place, like a Vue prop, and onSettings handlers run after. */"
+        );
         sb.AppendLine(
             "  defineSettings<const D extends NnzSettingsDeclaration>(declaration: D): NnzDeclaredSettings<D>;"
         );

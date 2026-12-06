@@ -2326,7 +2326,8 @@ interface NnzOverlaySdk {
   onSettings(handler: (settings: Record<string, NnzOpenSettingValue>) => void): NnzOverlaySdk;
   /** Declares this widget's settings form from its own code, with no gallery link and no settings.json. The bot reads
    *  the object literal when it builds the widget and never runs it, so write plain values only (no variables or calls).
-   *  Returns the injected settings, typed from the declared fields. */
+   *  Returns the injected settings, typed from the declared fields. It is one object for the widget's life: a
+   *  change on the dashboard updates it in place, like a Vue prop, and onSettings handlers run after. */
   defineSettings<const D extends NnzSettingsDeclaration>(declaration: D): NnzDeclaredSettings<D>;
   /** Logs the message and reports it to the server as a widget runtime error. */
   reportError(message: string): void;
