@@ -87,6 +87,29 @@ describe('a keyboard shortcut', () => {
     expect(runs).toEqual([]);
   });
 
+  // Owner 2026-12-06: "/" in the code editor jumped to the page search. Monaco takes keys through its own element
+  // (no input, textarea or contenteditable), and the editor window owns every key typed inside it.
+  it('leaves every key typed in a code editor or the editor window to the editor', () => {
+    const { runs } = withShortcut(false);
+    const monaco = document.createElement('div');
+    const inner = document.createElement('div');
+    const window = document.createElement('div');
+    const tree = document.createElement('button');
+
+    monaco.className = 'monaco-editor';
+    monaco.append(inner);
+    window.setAttribute('data-own-keys', '');
+    window.append(tree);
+    document.body.append(monaco, window);
+
+    press('e', {}, inner);
+    press('e', {}, tree);
+    expect(runs).toEqual([]);
+
+    press('e');
+    expect(runs).toEqual(['ran']);
+  });
+
   it('needs Ctrl or Cmd when it asks for one, and never fires with the wrong modifier', () => {
     const { runs } = withShortcut(true);
 

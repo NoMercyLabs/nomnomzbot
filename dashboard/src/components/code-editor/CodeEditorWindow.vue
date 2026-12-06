@@ -233,6 +233,7 @@ defineExpose({ log: output.add, fire });
 <template>
   <div
     ref="root"
+    data-own-keys
     class="fixed inset-0 z-50 flex flex-col bg-background text-foreground outline-none"
     role="dialog"
     aria-modal="true"

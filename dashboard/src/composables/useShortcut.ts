@@ -32,9 +32,18 @@ export function useShortcutList(): Readonly<typeof active> {
   return active;
 }
 
+// A code editor takes keys through its own element (Monaco: no input, textarea or contenteditable), and a window
+// marked data-own-keys (the code editor) keeps every key typed inside it (owner 2026-12-06: "all keybinds should be
+// related to the editor and not to the main bot").
+const OWNS_KEYS = '.monaco-editor, [data-own-keys]';
+
+export function insideKeyOwner(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(OWNS_KEYS) !== null;
+}
+
 export function isTyping(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement &&
-    (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+  return insideKeyOwner(target) || (target instanceof HTMLElement &&
+    (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)));
 }
 
 function matches(shortcut: Shortcut, event: KeyboardEvent): boolean {
@@ -43,6 +52,7 @@ function matches(shortcut: Shortcut, event: KeyboardEvent): boolean {
   return event.key.toLowerCase() === shortcut.key.toLowerCase() &&
     mod === (shortcut.mod ?? false) &&
     !event.altKey &&
+    !insideKeyOwner(event.target) &&
     (shortcut.inFields === true || !isTyping(event.target));
 }
 
