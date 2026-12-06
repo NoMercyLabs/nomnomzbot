@@ -133,6 +133,48 @@ public sealed class MusicPipelineActionsTests
         await music.DidNotReceiveWithAnyArgs().TransferPlaybackAsync(default!, default!);
     }
 
+    // ─── song_queue ──────────────────────────────────────────────────────────
+
+    // Stoney 2026-12-06: "i thought i'd asked you to remove the artist from the queue command to make them
+    // shorter". The pipeline queue answers like the !queue command: titles and requesters, no artists.
+    [Fact]
+    public async Task Song_queue_lists_the_titles_with_their_requesters_and_no_artists()
+    {
+        IMusicService music = Substitute.For<IMusicService>();
+        music
+            .GetQueueAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
+            .Returns(
+                new MusicQueue(
+                    null,
+                    [
+                        new MusicQueueItem(
+                            "Peaches",
+                            "Justin Bieber, Daniel Caesar",
+                            null,
+                            198_000,
+                            "loukas11122"
+                        ),
+                        new MusicQueueItem("Love Bites", "Halestorm", null, 190_000, null),
+                    ]
+                )
+            );
+        IChatProvider chat = Substitute.For<IChatProvider>();
+        chat.SendMessageAsync(default, default!).ReturnsForAnyArgs(true);
+        SongQueueAction action = new(music, chat, NullLogger<SongQueueAction>.Instance);
+
+        PipelineExecutionContext ctx = Ctx();
+        ActionResult result = await action.ExecuteAsync(ctx, Def("song_queue"));
+
+        result.Succeeded.Should().BeTrue();
+        ctx.RepliedToChat.Should().BeTrue();
+        await chat.Received(1)
+            .SendMessageAsync(
+                ChannelId,
+                "Queue: 1. Peaches (loukas11122) | 2. Love Bites",
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     // ─── song_pause / song_resume / song_previous ─────────────────────────────
 
     [Fact]

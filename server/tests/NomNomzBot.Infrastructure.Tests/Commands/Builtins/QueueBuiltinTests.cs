@@ -115,14 +115,23 @@ public sealed class QueueBuiltinTests
         result.Value.Should().NotContain("Song C");
     }
 
+    // Stoney 2026-12-06, on the whole-queue reply still naming every artist: "i thought i'd asked you to remove
+    // the artist from the queue command to make them shorter". The 12-04 fix reached a viewer's own list only.
     [Fact]
-    public async Task A_plain_queue_from_a_viewer_without_requests_lists_the_queue_with_requesters()
+    public async Task A_plain_queue_from_a_viewer_without_requests_lists_the_titles_with_requesters_and_no_artists()
     {
         Result<string> result = await Sut(Playing, Requests).ExecuteAsync(Context(string.Empty));
 
-        result.Value.Should().Contain("1. Song A by Artist A (Stoney_Eagle)");
-        result.Value.Should().Contain("2. Dr. Mabuse by Propaganda (f0xb17)");
-        result.Value.Should().Contain("3. Song C by Artist C (Viewer3)");
+        result
+            .Value.Should()
+            .Contain(
+                "1. Song A (Stoney_Eagle) | 2. Dr. Mabuse (f0xb17) | 3. Song C (Viewer3) | 4. Song D (F0xB17)"
+            );
+        result
+            .Value.Should()
+            .NotContain("Artist A")
+            .And.NotContain("Propaganda")
+            .And.NotContain(" by ");
     }
 
     [Fact]

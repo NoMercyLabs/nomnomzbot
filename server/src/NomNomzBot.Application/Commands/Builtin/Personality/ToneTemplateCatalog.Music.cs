@@ -1401,12 +1401,11 @@ public static partial class ToneTemplateCatalog
         samples["playlist.name"] = "Road Trip";
         samples["requested.by"] = "StreamFan42";
         samples["query"] = "never gonna give you up";
-        samples["queue.list"] =
-            "1. Take On Me by a-ha (StreamFan42) | 2. Africa by Toto (NightOwl)";
+        samples["queue.list"] = "1. Take On Me (StreamFan42) | 2. Africa (NightOwl)";
         samples["queue.mine"] = "#2 Africa (in ~4 min) | #5 Hold the Line (in ~15 min)";
         samples["queue.mine.count"] = "2";
         samples["queue.count"] = "2";
-        samples["queue.next"] = "Take On Me — a-ha";
+        samples["queue.next"] = "Take On Me";
         samples["queue.more"] = "";
         samples["queue.max"] = "25";
         samples["request.limit"] = "3";

@@ -383,11 +383,12 @@ public sealed class QueueBuiltin(IMusicService music, IBuiltinResponseComposer c
         CancellationToken ct
     )
     {
+        // Titles only, like a viewer's own list: the artists made one reply fill two chat messages (Stoney, 2026-12-06).
         IEnumerable<string> preview = items
             .Take(PreviewSize)
             .Select(
                 (item, i) =>
-                    $"{QueueNumbering.NumberOf(i)}. {Describe(item)}{RequesterSuffix(item)}"
+                    $"{QueueNumbering.NumberOf(i)}. {item.TrackName}{RequesterSuffix(item)}"
             );
         string more =
             items.Count > PreviewSize ? $"+{items.Count - PreviewSize} more" : string.Empty;
@@ -402,7 +403,7 @@ public sealed class QueueBuiltin(IMusicService music, IBuiltinResponseComposer c
             {
                 ["queue.count"] = items.Count.ToString(),
                 ["queue.list"] = list,
-                ["queue.next"] = Describe(items[0]),
+                ["queue.next"] = items[0].TrackName,
                 ["queue.more"] = more,
             },
             ct
@@ -485,8 +486,6 @@ public sealed class QueueBuiltin(IMusicService music, IBuiltinResponseComposer c
         wait < TimeSpan.FromMinutes(1)
             ? "up next"
             : $"in ~{(int)Math.Ceiling(wait.TotalMinutes)} min";
-
-    private static string Describe(MusicQueueItem item) => $"{item.TrackName} by {item.Artist}";
 
     private static string RequesterSuffix(MusicQueueItem item) =>
         string.IsNullOrWhiteSpace(item.RequestedBy) ? string.Empty : $" ({item.RequestedBy})";

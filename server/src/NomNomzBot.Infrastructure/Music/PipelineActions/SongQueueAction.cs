@@ -74,13 +74,14 @@ public sealed class SongQueueAction : ICommandAction
             return ActionResult.Success("queue empty");
         }
 
+        // Titles only, like the !queue command: the artists made one reply fill two chat messages (Stoney, 2026-12-06).
         IEnumerable<string> entries = queue
             .Queue.Take(max)
             .Select(
                 (t, i) =>
                     t.RequestedBy is not null
-                        ? $"{i + 1}. {t.TrackName} by {t.Artist} ({t.RequestedBy})"
-                        : $"{i + 1}. {t.TrackName} by {t.Artist}"
+                        ? $"{i + 1}. {t.TrackName} ({t.RequestedBy})"
+                        : $"{i + 1}. {t.TrackName}"
             );
 
         ctx.RepliedToChat |= await _chat.SendMessageAsync(
