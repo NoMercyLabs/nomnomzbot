@@ -184,7 +184,9 @@
       "none": "This answers nothing until you pick a pipeline. The pipeline has its own reply step.",
       "open": "Open in the pipeline editor",
       "create": "Create a new pipeline",
-      "newName": "New pipeline"
+      "newName": "New pipeline",
+      "repliesRequired": "Add at least one reply line to the random reply.",
+      "scriptRequired": "Choose the script this runs."
     },
     "replyDelivery": {
       "label": "Send the reply to",

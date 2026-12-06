@@ -33,6 +33,7 @@ import { Badge } from '@/components/ui/badge';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { boundTarget } from '@/lib/bindingTarget';
 import { errorText } from '@/lib/errors';
+import { emptyReaction } from '@/lib/reactionTarget';
 
 import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
 import ReplyModeField from '@/components/layout/ReplyModeField.vue';
@@ -152,6 +153,14 @@ function toggle(isEnabled: boolean): Promise<void> {
 function save(): Promise<void> {
   if (draft.value === null || response.data.value === undefined || dirtyCount.value === 0)
     return Promise.resolve();
+
+  const empty = emptyReaction(draft.value.mode, draft.value.target);
+
+  if (empty !== null) {
+    failure.value = t(empty);
+
+    return Promise.resolve();
+  }
 
   const change = changeOf(draft.value, response.data.value);
   const saved = { ...draft.value };

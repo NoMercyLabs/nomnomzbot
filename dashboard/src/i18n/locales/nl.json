@@ -184,7 +184,9 @@
       "none": "De pipeline heeft zijn eigen antwoordstap. Er wordt niets beantwoord tot je er een kiest.",
       "open": "Open in de pipeline-editor",
       "create": "Nieuwe pipeline maken",
-      "newName": "Nieuwe pipeline"
+      "newName": "Nieuwe pipeline",
+      "repliesRequired": "Voeg minstens één antwoordregel toe aan het willekeurige antwoord.",
+      "scriptRequired": "Kies het script dat dit draait."
     },
     "replyDelivery": {
       "label": "Stuur het antwoord naar",

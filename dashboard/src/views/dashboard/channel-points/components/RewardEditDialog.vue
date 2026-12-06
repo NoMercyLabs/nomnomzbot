@@ -51,6 +51,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { boundTarget, targetToWire, type PickedTarget } from '@/lib/bindingTarget';
 import { errorText, fieldErrorLines } from '@/lib/errors';
+import { emptyReaction } from '@/lib/reactionTarget';
 import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
 
 type TextKey = 'title' | 'prompt' | 'response' | 'backgroundColor';
@@ -240,6 +241,14 @@ function changeOf() {
 async function submit(): Promise<void> {
   if (text.value.title.trim() === '') {
     error.value = t('dashboard.channelPoints.rewards.dialog.titleRequired');
+
+    return;
+  }
+
+  const empty = emptyReaction(mode.value, target.value);
+
+  if (empty !== null) {
+    error.value = t(empty);
 
     return;
   }

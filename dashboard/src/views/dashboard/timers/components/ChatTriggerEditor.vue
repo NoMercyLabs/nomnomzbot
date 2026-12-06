@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText } from '@/lib/errors';
+import { emptyReaction } from '@/lib/reactionTarget';
 
 import { rungNames } from '@/api/permissions';
 import { changeOf, draftOf, matchTypes, type ChatTriggerDraft } from './chatTriggerDraft';
@@ -62,6 +63,14 @@ function setCooldown(value: string | number): void {
 
 async function save(): Promise<void> {
   if (dirtyCount.value === 0) return;
+
+  const empty = emptyReaction(draft.value.mode, draft.value.target);
+
+  if (empty !== null) {
+    failure.value = t(empty);
+
+    return;
+  }
 
   failure.value = null;
 

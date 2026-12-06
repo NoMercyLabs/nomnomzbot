@@ -30,6 +30,7 @@ import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText } from '@/lib/errors';
+import { emptyReaction } from '@/lib/reactionTarget';
 
 import {
   changeOf,
@@ -118,6 +119,14 @@ async function save(): Promise<void> {
   if (draft.value === null || timer.data.value === undefined || dirtyCount.value === 0) return;
 
   if (problem.value !== null) return;
+
+  const empty = emptyReaction(draft.value.mode, draft.value.target);
+
+  if (empty !== null) {
+    failure.value = t(empty);
+
+    return;
+  }
 
   failure.value = null;
 

@@ -30,6 +30,7 @@ import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { targetToWire, type PickedTarget } from '@/lib/bindingTarget';
 import { errorText, fieldErrorLines } from '@/lib/errors';
+import { emptyReaction } from '@/lib/reactionTarget';
 
 import { defaultMinutes, messagesOf, timerLimits } from './timerDraft';
 
@@ -79,6 +80,14 @@ async function submit(): Promise<void> {
 
   if (!simple && target.value === null) {
     error.value = t('dashboard.timers.dialog.targetRequired');
+
+    return;
+  }
+
+  const empty = emptyReaction(mode.value, target.value);
+
+  if (empty !== null) {
+    error.value = t(empty);
 
     return;
   }

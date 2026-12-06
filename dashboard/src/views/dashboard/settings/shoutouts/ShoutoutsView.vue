@@ -34,6 +34,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { sameTarget, targetFromWire, targetToWire, type PickedTarget } from '@/lib/bindingTarget';
 import { errorText } from '@/lib/errors';
+import { emptyReaction } from '@/lib/reactionTarget';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 
@@ -107,6 +108,14 @@ const dirty = computed<boolean>(() => text.value.trim() !== stored.value || targ
 
 // The target is sent only when it changed: a request without one leaves the saved target as it is.
 function submit(message: string): void {
+  const empty = emptyReaction(mode.value, picked.value);
+
+  if (empty !== null) {
+    toast.error(t(empty));
+
+    return;
+  }
+
   const change = targetChanged.value
     ? { template: message, target: targetToWire(chosen.value) }
     : { template: message };

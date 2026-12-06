@@ -61,6 +61,20 @@ export function repliesOf(target: PickedTarget | null): string[] {
     : [];
 }
 
+// The reason an Actions reaction cannot be saved yet, as a translation key: a Random reply with no line or a Code
+// choice with no script would save an action that fails every time it runs. Null when it can be saved.
+export function emptyReaction(mode: ReplyMode, target: PickedTarget | null): string | null {
+  const flavor = flavorOf(mode, target);
+
+  if (flavor === 'random' && repliesOf(target).every((line): boolean => line.trim() === ''))
+    return 'common.replyMode.repliesRequired';
+
+  if (flavor === 'code' && scriptIdOf(target) === '')
+    return 'common.replyMode.scriptRequired';
+
+  return null;
+}
+
 export function scriptIdOf(target: PickedTarget | null): string {
   const id = target?.params?.code_script_id;
 

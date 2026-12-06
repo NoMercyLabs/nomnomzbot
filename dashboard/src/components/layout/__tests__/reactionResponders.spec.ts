@@ -46,7 +46,20 @@ const world = vi.hoisted(() => ({
     body: Record<string, unknown>;
   }[],
   target: null as WireTarget | null,
+  // A page that reports in a toast (shoutouts) puts its message here; the others show it in the form.
+  toasts: [] as string[],
 }));
+
+vi.mock('vue-sonner', () => ({
+  toast: {
+    success: vi.fn<() => void>(),
+    error: (message: string): void => {
+      world.toasts.push(message);
+    },
+  },
+}));
+
+const shown = (): string => [document.body.textContent ?? '', ...world.toasts].join(' ');
 
 const scripts = [
   {
@@ -381,6 +394,7 @@ const responders: Responder[] = [
 beforeEach(() => {
   world.writes = [];
   world.target = null;
+  world.toasts = [];
   setActivePinia(createPinia());
 
   for (const words of [TimersEn, EventResponsesEn, ChannelPointsEn, ShoutoutsEn]) {
@@ -433,6 +447,25 @@ describe.each(responders)('$name reaction options', (responder) => {
     await responder.save();
 
     expect(responder.sent()).toEqual(codeBody);
+  });
+
+  // An empty one would save an action that fails every time it runs.
+  it('refuses a Random reply with no line, writes nothing and says why', async () => {
+    await responder.open(null);
+    await press('Random reply');
+    await responder.save();
+
+    expect(world.writes).toEqual([]);
+    expect(shown()).toContain('Add at least one reply line to the random reply.');
+  });
+
+  it('refuses Code with no script, writes nothing and says why', async () => {
+    await responder.open(null);
+    await press('Code script');
+    await responder.save();
+
+    expect(world.writes).toEqual([]);
+    expect(shown()).toContain('Choose the script this runs.');
   });
 });
 
