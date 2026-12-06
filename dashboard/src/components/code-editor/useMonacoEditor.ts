@@ -12,6 +12,8 @@
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import { onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from 'vue';
 
+import { useViewStates } from './editor-view-states';
+
 // The editor options of the server editor (editor.js createEditor), the text at the dashboard's text-sm size.
 const EDITOR_OPTIONS = {
   automaticLayout: true,
@@ -82,9 +84,13 @@ export function useMonacoEditor(
     editor.value.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, onSave);
   });
 
+  const views = useViewStates<monaco.editor.ITextModel, monaco.editor.ICodeEditorViewState>();
+
   watch(model, (next) => {
-    editor.value?.setModel(next ?? null);
-    editor.value?.focus();
+    if (!editor.value) return;
+
+    views.swap(editor.value, next ?? null);
+    editor.value.focus();
   });
 
   onBeforeUnmount(() => {

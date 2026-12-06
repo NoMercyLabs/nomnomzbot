@@ -549,7 +549,9 @@ defineExpose({
             @reset="resetEventTab"
             @close="closeEventTab"
           />
-          <div ref="host" class="min-h-0 flex-1 overflow-hidden rounded-md" data-editor-host />
+          <!-- monaco-component carries Monaco's color variables to its right-click menu, which it draws in a
+               shadow root beside the editor, outside .monaco-editor (it showed with no background). -->
+          <div ref="host" class="monaco-component min-h-0 flex-1 overflow-hidden rounded-md" data-editor-host />
           <div class="flex items-center justify-end gap-1" data-editor-view-options>
             <!-- The vim mode line (NORMAL, INSERT, a typed command); monaco-vim writes into it. -->
             <span
