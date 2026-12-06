@@ -144,7 +144,10 @@ try {
         } else {
             # The project-wide guard specs always run: they import none of the slice's files, yet catch what a
             # slice forgets elsewhere (2026-12-06: a stale src/i18n/schema after a server string passed quick).
-            $guards = @('src/__tests__', 'src/i18n/__tests__')
+            # So do the specs that read the source tree through import.meta.glob: vitest related never links them
+            # to a file they scan (2026-12-06: a count of ReplyModeField users went red only in CI).
+            $scanners = @(git -C $wt grep -l 'import.meta.glob' -- 'dashboard/src/**/*.spec.ts' | ForEach-Object { $_ -replace '^dashboard/', '' })
+            $guards = @('src/__tests__', 'src/i18n/__tests__') + $scanners
             $global:LASTEXITCODE = 0
             if ($sliceCode.Count -gt 0) {
                 npx vitest related --run --passWithNoTests --testTimeout 30000 --maxWorkers 8 @sliceCode 2>&1

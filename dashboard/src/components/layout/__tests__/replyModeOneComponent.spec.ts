@@ -26,7 +26,7 @@ describe('the reaction section is one component', () => {
   it('finds the responders that use it', () => {
     const users = others.filter(([, source]) => source.includes('<ReplyModeField'));
 
-    expect(users).toHaveLength(8);
+    expect(users).toHaveLength(9);
   });
 
   it('lets no responder pass its own kinds list to it', () => {
