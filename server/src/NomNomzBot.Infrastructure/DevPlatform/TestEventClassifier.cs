@@ -32,6 +32,7 @@ internal static class TestEventClassifier
     {
         ["chat"] = "chat",
         ["commands"] = "chat",
+        ["quotes"] = "chat",
         ["community"] = "community",
         ["engagement"] = "community",
         ["identity"] = "community",

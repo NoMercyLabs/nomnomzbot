@@ -188,6 +188,11 @@ public sealed class TestEventLibraryTests
             .Where(e => e.EventType.StartsWith("discord.", StringComparison.Ordinal))
             .Should()
             .OnlyContain(e => e.Platform == "discord");
+        entries
+            .Where(e => e.EventType.StartsWith("quotes.", StringComparison.Ordinal))
+            .Should()
+            .NotBeEmpty()
+            .And.OnlyContain(e => e.Category == "chat");
     }
 
     // The reflection-built samples write an instant as "...Z" and the domain writer as "...+00:00": the same
