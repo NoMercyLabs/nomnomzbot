@@ -21,6 +21,71 @@ Slice IDs are stable; the order is the queue.
 
 ---
 
+## OWNER REQUEST 2026-12-06 — sortable lists, a panelized editor, an editor that works on a phone
+
+Stoney, verbatim, with a screenshot of Home's Quick actions ("Poll or prediction" wrapped one word per line):
+"Every list should be sortable. The card on the home screen had bad wrapping, this is the 4th time I am pointing
+out a similar issue on this. The code editor looks very cramped, can we make this more pannelized like webstorm and
+rider? I am also no longer seeing a proper iconized sidebar that helps to tab tooling. And mobile is not any better,
+it's 100% unusable."
+
+The wrap is fixed at its cause: SummaryRow wrapped its buttons only when a page passed `wrap` (14 of 104 users), so
+every other row could squeeze its text. Every row now wraps; e2e/summary-row-fit.spec.ts shows it.
+
+### S-IDE-PANELS: the code editor is laid out as tool windows, like WebStorm and Rider
+
+- An icon stripe on the left edge and one on the right; each icon opens and closes one tool window: Project, SDK
+  reference, History (left); Run and test or Preview (right); Problems and Console (bottom, from the left stripe's
+  lower group). One open window per side, the open icon marked, the choice kept per browser.
+- Panels sit edge to edge with one-pixel dividers and a small header each; no floating cards with gaps.
+- A status bar under the editor: problem count and the compile result.
+- Below md: the editor fills the screen; a bottom icon bar switches to one tool window at a time, full screen.
+- Done when the e2e suite drives every stripe icon at 1440 and at 390 wide, each window opens, fills its place and
+  closes, and live screenshots of both widths have been judged.
+
+### S-LIST-SORT: every list can be sorted
+
+- Scout count 2026-12-06: about 110 lists; 3 let the user pick a sort (Commands, People, Analytics recaps).
+  `useTableSort` (route query) has one user; Commands and People each hand-roll a localStorage sort.
+- Build one sort: a `useListSort` composable (keys, direction, kept per list) and a sort control in `ListPanel`'s
+  actions slot (SegmentedControl for 2 to 3 keys, Select for more); tables keep `useTableSort`.
+- Roll it out list by list; the count in a guard script goes to 0 lists without a sort.
+- Done when the guard reports every list with a user sort, and each sort key is proven by a test that calls the
+  real list code.
+
+### S-EDITOR-MONO: the editor and every `font-mono` text use one bundled monospace font
+
+Stoney, 2026-12-06, verbatim: "Do we not have a mono space font?"
+
+- State: no monospace font is bundled and there is no `--font-mono` token. Monaco asks for
+  `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` (useMonacoEditor.ts:25), so every machine
+  shows a different face, and the Editor settings ligatures switch does nothing on most of them.
+- Build: `@fontsource-variable/jetbrains-mono` (WebStorm's own font, ligatures, OFL); a `--font-mono` token that
+  Tailwind's `font-mono` and Monaco both read; Monaco remeasures once the face has loaded, so the cursor never
+  sits beside the glyphs.
+- Done when: a test reads the editor's computed font and finds JetBrains Mono; a shot shows ligatures on and off.
+
+### S-REACTION-ALL: every reaction selector offers every option
+
+Stoney, 2026-12-06, verbatim: "And there are still reaction type selectors that don't have all options"
+(the same ask as 2026-11-06, memory feedback-every-responder-offers-all-action-types).
+
+- Count 2026-12-06: 9 reaction selectors. Commands (ReplyModeField) offer Text, Random reply, Code, Actions.
+  Timers, new timer, chat triggers, new chat trigger, event responses, rewards, shoutouts (7, ReplyModeField)
+  offer only Reply and Actions. The New command dialog has its own list, and its "Pipeline" picks only
+  pipelines (no command, no single action).
+- The server keeps random replies and code scripts only on commands; the other responders store text or a
+  target. `run_code` is an action already; no action sends a random reply.
+- Build: a `send_random_message` action (catalog, params, tests); ReplyModeField offers Text, Random reply,
+  Code and Actions on every responder; outside commands, Code binds the `run_code` action and Random reply
+  binds `send_random_message` as the responder's target. New command uses ReplyModeField too.
+- Step C (open): the New command dialog uses the shared field, and no responder saves a Random reply with no
+  lines or a Code choice with no script (today that saves an action that fails on every run).
+- Done when a guard counts 9 of 9 selectors with all four options, and each responder saves and runs a
+  random reply and a code script (a test per responder that calls the real save and invoke paths).
+
+---
+
 ## OWNER REQUEST 2026-12-05 — a full pass on call-to-action buttons
 
 Stoney, verbatim: "I think we should have another full pass on CTA buttons to ensure they are intuïtieve and
