@@ -22,9 +22,9 @@ vi.mock('monaco-editor/editor/editor.api.js', () => {
 
   return {
     editor: {
-      defineTheme: vi.fn(),
-      setTheme: vi.fn(),
-      create: vi.fn(),
+      defineTheme: vi.fn<() => void>(),
+      setTheme: vi.fn<() => void>(),
+      create: vi.fn<() => void>(),
     },
     languages: {
       getLanguages: () => known,

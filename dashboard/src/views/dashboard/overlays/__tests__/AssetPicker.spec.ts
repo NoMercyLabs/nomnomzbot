@@ -23,7 +23,7 @@ import en from '../i18n/en.json';
 
 const bot = vi.hoisted(() => ({
   assets: [] as unknown[],
-  upload: vi.fn(),
+  upload: vi.fn<(file: NewAsset) => Promise<ChannelAsset>>(),
 }));
 
 vi.mock('@/api/assets', () => ({

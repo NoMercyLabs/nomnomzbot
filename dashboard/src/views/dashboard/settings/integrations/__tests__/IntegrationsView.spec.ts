@@ -295,11 +295,11 @@ describe('Integrations page', () => {
       [...row(id).querySelectorAll('[data-action]')].map((item) => item.textContent?.trim());
 
     for (const id of ['twitch', 'spotify', 'youtube']) {
-      expect(buttonsOf(id), id).toEqual([words.reconnect, words.disconnect]);
+      expect([id, ...buttonsOf(id)]).toEqual([id, words.reconnect, words.disconnect]);
     }
 
     for (const id of ['patreon', 'shopify', 'obs']) {
-      expect(buttonsOf(id), id).toEqual([words.connect]);
+      expect([id, ...buttonsOf(id)]).toEqual([id, words.connect]);
     }
 
     const variants = [...document.body.querySelectorAll('[data-integration] [data-action]')]
@@ -341,8 +341,8 @@ describe('Integrations page', () => {
 
     // Stoney 2026-12-07: "Spotify and Discord and OBS do not have their brand logos next to their name."
     for (const id of ['spotify', 'patreon', 'shopify', 'youtube', 'obs']) {
-      expect(icon(id), id).toBeNull();
-      expect(row(id).querySelector('[data-slot="connection-logo"] svg'), id).not.toBeNull();
+      expect(icon(id)).toBeNull();
+      expect(row(id).querySelector('[data-slot="connection-logo"] svg')).not.toBeNull();
     }
   });
 
