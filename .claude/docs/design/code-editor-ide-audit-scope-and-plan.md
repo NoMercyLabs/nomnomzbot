@@ -356,6 +356,10 @@ import an image."
      fill one. Saved values and keys stay.
    - The preview answers `data.storage(key)` with the channel's real value (Stoney, 2026-12-07: "my feather widget
      also does not display anything": live it works, the preview had no holder to show).
+   - An event the streamer's own script sends (`feather.show`) has no example, so Fire sent `{}` and Feather Alert
+     drew nothing (Stoney, 2026-12-07, a screenshot of three fired events and an empty preview). The bot keeps the
+     last real data of each own event a widget received, and Fire sends that. Until one was sent, Fire says the
+     event has no example data and opens its data tab. Feather Alert gets its three examples as `events/*.json`.
    - The SDK panel shows a setting with its real type, not "unknown".
    - His 6 custom widgets move over: no `as any`, no second definition, no AGPL line.
 6. **S-SETTINGS-BUILTIN** — Stoney, 2026-12-07, verbatim: "please also convert the system widgets to the new code
@@ -373,3 +377,14 @@ import an image."
    and stop; then the template; then the styles. One short comment at the top says what the widget shows. A test guards this for every catalogue entry. The 25 in
    `Assets/` are one file each today; `Bundles/chat_overlay` is seven files, is in no gallery row, and folds into
    one file in the same slice.
+7. **S-EDITOR-LINT** — Stoney, 2026-12-07, verbatim: "can we also add semicolon linter?" and "can we just apply all
+   the strict rules, to make it easier than me nitpicking manually hahah". The editor runs his published
+   `@nomercy-entertainment/strict-typescript` rules on every `.vue`, `.ts` and `.js` file, so no rule is copied here.
+   - ESLint's browser build (`eslint/universal`) runs in its own worker, loaded after the editor opens. The build
+     reads the rule list from `strict({ vue: true, typeChecked: false })`, which itself only runs in Node.
+   - A broken rule is a warning: it never stops a save. One quick fix per warning, and one that fixes the whole file.
+   - A "Strict rules" switch in the editor settings, on by default.
+   - Off for widget files: `vue/multi-word-component-names` (the entry is always `index.vue`).
+   - Measured on Feather Alert, 2026-12-07: 284 warnings, 159 of them semicolons; the automatic fix leaves 27 (names
+     of one letter, `any`, long lines).
+   - The system widgets (item 6) pass the same rules, held by a test.
