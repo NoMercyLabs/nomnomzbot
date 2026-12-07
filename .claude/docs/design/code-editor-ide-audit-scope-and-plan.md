@@ -342,7 +342,34 @@ import an image."
    on save (Stoney, 2026-12-07: "I think it's better to only allow our own assets for the time being.").
    **Later, not now: S-CURATED-IMPORTS** — a curated set of libraries under a prefix, as `node:` does in Bun, in
    place of any random URL.
-5. **S-SETTINGS-BUILTIN** — the 25 built-in widgets declare their settings with `defineSettings` in their own
-   code, in place of `WidgetSettingsSchemaProvider.FieldsFor`. The declaration first needs translated words
-   (en and nl keys), `showWhen`, and the shared theme and layout fields. Every form keeps the same fields,
-   defaults and words, proven by comparing the old and new schema of each widget.
+5. **S-SETTINGS-VALUES** — one definition that is also the values. Stoney, verbatim: 2026-12-06 "Can we use that
+   define settings methods or function also as a return type for the actual values? So it becomes both a
+   declaration for the form and the actual value object that is fully typed. Basically how vue prop definitions
+   work"; 2026-12-07 "i think the config input is too complicated and should be made easier, any ideas?" and, on
+   Feather Alert, "here i have the old as any and also 2 definitions, so please clean it all up".
+   `const settings = NomNomz.defineSettings({ rainbow: true, speed: field.number(5, { min: 1, max: 10 }) })`.
+   - The property name is the key. A plain value gives the control, the type and the default: true/false, number,
+     text, list of texts. A plain nested object is a group, typed to its last value.
+   - A `field.<kind>(default, options)` call gives what a plain value cannot: a label, help, a section, limits,
+     choices, a color, a picker. The server reads these calls from the code and never runs them.
+   - The returned object is Vue reactive in an overlay, so no widget keeps its own `cfg` or calls `onSettings` to
+     fill one. Saved values and keys stay.
+   - The preview answers `data.storage(key)` with the channel's real value (Stoney, 2026-12-07: "my feather widget
+     also does not display anything": live it works, the preview had no holder to show).
+   - The SDK panel shows a setting with its real type, not "unknown".
+   - His 6 custom widgets move over: no `as any`, no second definition, no AGPL line.
+6. **S-SETTINGS-BUILTIN** — Stoney, 2026-12-07, verbatim: "please also convert the system widgets to the new code
+   syntax". All 26 (25 in `Assets/`, plus `Bundles/chat_overlay`) declare their settings with `defineSettings` in
+   their own code, in place of `WidgetSettingsSchemaProvider.FieldsFor`, and read the returned values in place of
+   their own `cfg`. The declaration first needs translated words (en and nl keys), `showWhen`, and the shared theme
+   and layout fields. Every form keeps the same fields, defaults and words, proven by comparing the old and new
+   schema of each widget.
+   Stoney, 2026-12-07, verbatim: "system widgets need to account for the budget constraints for the subscription.
+   so its best to keep them in one file". So a system widget is one `.vue` file that holds its form, code, drawing
+   and styles. It adds no image or sound to the channel (`channel_asset_storage_bytes`, 25 MB on hosted_free) and
+   no bot script (`sandbox_exec_ms`, 0 on hosted_free).
+   Stoney, 2026-12-07, verbatim: "please structure them in a way that is clean and organized". Every file has the
+   same order: imports, settings, types, state, computed values, functions (one job each), event handlers, start
+   and stop; then the template; then the styles. One short comment at the top says what the widget shows. A test guards this for every catalogue entry. The 25 in
+   `Assets/` are one file each today; `Bundles/chat_overlay` is seven files, is in no gallery row, and folds into
+   one file in the same slice.
