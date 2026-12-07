@@ -19,6 +19,7 @@ using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Contracts.Discord;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
@@ -207,7 +208,9 @@ public sealed class OAuthForwardedOriginTests
             statuses,
             Substitute.For<IChannelSpotifyCredentialsService>(),
             Substitute.For<IIntegrationTokenVault>(),
-            Substitute.For<IIntegrationBlastRadiusService>()
+            Substitute.For<IIntegrationBlastRadiusService>(),
+            Substitute.For<IStreamingPlatformService>(),
+            Substitute.For<IAuthService>()
         )
         {
             ControllerContext = ForwardedContext(),
@@ -242,7 +245,11 @@ public sealed class OAuthForwardedOriginTests
                 Result.Success(new OAuthCallbackResultDto("spotify", "acct", [], "/integrations"))
             );
 
-        IntegrationOAuthController controller = new(oauth, LoopbackConfig())
+        IntegrationOAuthController controller = new(
+            oauth,
+            LoopbackConfig(),
+            Substitute.For<IStreamingPlatformService>()
+        )
         {
             ControllerContext = ForwardedContext(),
         };
@@ -270,6 +277,115 @@ public sealed class OAuthForwardedOriginTests
                 TunnelOrigin,
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Theory]
+    [InlineData("bot", true, "/oauth-relay?bot_connected=true")]
+    [InlineData("bot", false, "/oauth-relay?error=Wrong%20account.")]
+    [InlineData("channel_bot", true, "/oauth-relay?custom_bot_connected=true")]
+    [InlineData("channel_bot", false, "/oauth-relay?error=Wrong%20account.")]
+    public async Task BotSignIn_EndsOnTheRelayPage_AlsoWhenItFails(
+        string flow,
+        bool succeeds,
+        string expected
+    )
+    {
+        Result<BotStatusDto> outcome = succeeds
+            ? Result.Success(new BotStatusDto(true, "bot", "Bot", null))
+            : Result.Failure<BotStatusDto>("Wrong account.", "VALIDATION_FAILED");
+        IAuthService auth = Substitute.For<IAuthService>();
+        auth.HandleTwitchBotCallbackAsync(Arg.Any<OAuthCallbackDto>(), Arg.Any<CancellationToken>())
+            .Returns(outcome);
+        auth.HandleTwitchChannelBotCallbackAsync(
+                Guid.Parse(ChannelId),
+                Arg.Any<OAuthCallbackDto>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(outcome);
+        ITwitchOAuthStateService state = Substitute.For<ITwitchOAuthStateService>();
+        state
+            .ConsumeAsync("nonce", Arg.Any<CancellationToken>())
+            .Returns(new TwitchOAuthFlowState(flow, ChannelId: ChannelId));
+
+        AuthController controller = new(
+            Substitute.For<IUserService>(),
+            auth,
+            LoopbackConfig(),
+            TestHostEnvironment.Development,
+            TimeProvider.System,
+            state,
+            Substitute.For<ILoginProviderRegistry>(),
+            Substitute.For<IUserIdentityService>(),
+            [],
+            [],
+            Substitute.For<IExternalLoginService>(),
+            Substitute.For<ISessionService>(),
+            Substitute.For<ISystemCredentialsProvider>(),
+            Substitute.For<IImpersonationSessionService>(),
+            Substitute.For<IViewAsScope>()
+        )
+        {
+            ControllerContext = ForwardedContext(),
+        };
+
+        IActionResult result = await controller.HandleTwitchCallback(
+            "code",
+            "nonce",
+            Substitute.For<IInviteCodeService>(),
+            default
+        );
+
+        result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be(TunnelOrigin + expected);
+    }
+
+    [Theory]
+    [InlineData("?code=abc&state=nonce", "abc")]
+    [InlineData("?error=access_denied&state=nonce", null)]
+    public async Task KickCallback_HandsAWaitingConnectToTheConnectCallback(
+        string query,
+        string? code
+    )
+    {
+        IIntegrationOAuthService connects = Substitute.For<IIntegrationOAuthService>();
+        connects.PendingProviderAsync("nonce", Arg.Any<CancellationToken>()).Returns("kick_bot");
+        ITwitchOAuthStateService state = Substitute.For<ITwitchOAuthStateService>();
+        ControllerContext context = ForwardedContext();
+        context.HttpContext.Request.QueryString = new(query);
+
+        AuthController controller = new(
+            Substitute.For<IUserService>(),
+            Substitute.For<IAuthService>(),
+            LoopbackConfig(),
+            TestHostEnvironment.Development,
+            TimeProvider.System,
+            state,
+            Substitute.For<ILoginProviderRegistry>(),
+            Substitute.For<IUserIdentityService>(),
+            [],
+            [],
+            Substitute.For<IExternalLoginService>(),
+            Substitute.For<ISessionService>(),
+            Substitute.For<ISystemCredentialsProvider>(),
+            Substitute.For<IImpersonationSessionService>(),
+            Substitute.For<IViewAsScope>()
+        )
+        {
+            ControllerContext = context,
+        };
+
+        IActionResult result = await controller.HandleExternalCallback(
+            "kick",
+            code,
+            "nonce",
+            connects,
+            default
+        );
+
+        result
+            .Should()
+            .BeOfType<LocalRedirectResult>()
+            .Which.Url.Should()
+            .Be($"/api/v1/integrations/kick_bot/callback{query}");
     }
 
     // ─── scaffolding ───────────────────────────────────────────────────────────

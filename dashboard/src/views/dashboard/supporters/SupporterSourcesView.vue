@@ -23,12 +23,11 @@ import {
   type SupporterSourceKey,
 } from '@/api/supporters';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import ConnectionRow from '@/components/layout/ConnectionRow.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
-import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vue';
-import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -38,12 +37,6 @@ import { useTime } from '@/composables/useTime';
 import SupporterSourceDialog from './SupporterSourceDialog.vue';
 
 type SourceState = 'connected' | 'paused' | 'none';
-
-const tones = {
-  connected: 'ok',
-  paused: 'off',
-  none: 'off',
-} as const satisfies Record<SourceState, StatusTone>;
 
 const { t } = useI18n();
 const time = useTime();
@@ -114,20 +107,17 @@ function detailOf(key: SupporterSourceKey, stored: SupporterConnection | undefin
       @retry="connections.refetch()"
     >
       <RowGroup>
-        <SummaryRow
+        <ConnectionRow
           v-for="row in rows"
           :key="row.key"
           :data-source="row.key"
-          :title="t(`dashboard.supporters.connections.sources.${row.key}`)"
+          :provider="row.key"
+          :name="t(`dashboard.supporters.connections.sources.${row.key}`)"
+          :state="stateOf(row.stored) === 'connected' ? 'connected' : 'disconnected'"
+          :label="t(`dashboard.supporters.sources.state.${stateOf(row.stored)}`)"
           :detail="detailOf(row.key, row.stored)"
         >
-          <template #detail-lead>
-            <StatusBadge
-              :tone="tones[stateOf(row.stored)]"
-              :label="t(`dashboard.supporters.sources.state.${stateOf(row.stored)}`)"
-            />
-          </template>
-          <template v-if="canEdit" #trailing>
+          <template v-if="canEdit" #actions>
             <Button
               variant="outline"
               size="sm"
@@ -142,15 +132,16 @@ function detailOf(key: SupporterSourceKey, stored: SupporterConnection | undefin
             </Button>
             <Button
               v-if="row.stored !== undefined"
-              variant="destructive"
+              variant="outline"
               size="sm"
+              class="hover:text-destructive focus-visible:text-destructive"
               :data-source-remove="row.key"
               @click="removing = row.key"
             >
               {{ t("dashboard.supporters.sources.remove") }}
             </Button>
           </template>
-        </SummaryRow>
+        </ConnectionRow>
       </RowGroup>
     </PanelCard>
     <SupporterSourceDialog v-if="canEdit" v-model:source="editing" />

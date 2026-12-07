@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 import { useCodeScripts, type CodeScriptSummary } from '@/api/codeScripts';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import OptionSelect from '@/components/layout/OptionSelect.vue';
+import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { useCan } from '@/composables/useCan';
 import { errorText } from '@/lib/errors';
@@ -59,18 +60,19 @@ function pick(id: string | null): void {
         $t('dashboard.commands.editor.scriptError', { message: errorText(scripts.error.value, $t) })
       }}
     </InlineNotice>
-    <p v-else-if="empty" data-code-script-empty class="text-sm text-muted-foreground">
-      {{ $t('dashboard.commands.editor.scriptNone') }}
-      <button
+    <div v-else-if="empty" data-code-script-empty class="flex flex-wrap items-center gap-2">
+      <p class="text-sm text-muted-foreground">{{ $t('dashboard.commands.editor.scriptNone') }}</p>
+      <Button
         v-if="can('code:script:author')"
         type="button"
+        variant="outline"
+        size="sm"
         data-code-script-create
-        class="underline underline-offset-2 hover:text-foreground"
         @click="creating = true"
       >
         {{ $t('dashboard.commands.editor.scriptCreate') }}
-      </button>
-    </p>
+      </Button>
+    </div>
     <template v-else>
       <OptionSelect
         v-model="scriptId"
@@ -80,14 +82,20 @@ function pick(id: string | null): void {
         :aria-label="$t('dashboard.commands.editor.script')"
       />
       <p v-if="chosen?.description" class="text-xs text-muted-foreground">{{ chosen.description }}</p>
-      <RouterLink
+      <Button
         v-if="chosen"
-        data-code-script-link
-        :to="{ name: 'dashboard-scripts', query: { script: chosen.id } }"
-        class="w-fit text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+        as-child
+        variant="ghost"
+        size="sm"
+        class="w-fit!"
       >
-        {{ $t('dashboard.commands.editor.scriptOpen') }}
-      </RouterLink>
+        <RouterLink
+          data-code-script-link
+          :to="{ name: 'dashboard-scripts', query: { script: chosen.id } }"
+        >
+          {{ $t('dashboard.commands.editor.scriptOpen') }}
+        </RouterLink>
+      </Button>
     </template>
     <NewScriptDialog v-model:open="creating" @created="pick" />
   </Field>

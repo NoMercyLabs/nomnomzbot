@@ -15,6 +15,7 @@ import { refAutoReset } from '@vueuse/core';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CheckCircle from '~icons/nnz/check-circle';
+import FileCopy from '~icons/nnz/file-copy';
 import Link from '~icons/nnz/link';
 
 import { Button } from '@/components/ui/button';
@@ -25,8 +26,10 @@ const props = withDefaults(
     url: string;
     label: string;
     iconOnly?: boolean;
+    // It copies a code, not a link.
+    code?: boolean;
   }>(),
-  { iconOnly: false },
+  { iconOnly: false, code: false },
 );
 
 const { t } = useI18n();
@@ -45,6 +48,7 @@ async function copy(): Promise<void> {
 <template>
   <Button
     data-copy-link
+    type="button"
     :variant="iconOnly ? 'ghost' : 'outline'"
     :size="iconOnly ? 'icon' : 'default'"
     :class="iconOnly && '-my-1.5 align-middle'"
@@ -52,6 +56,7 @@ async function copy(): Promise<void> {
     @click="copy"
   >
     <CheckCircle v-if="copied" class="size-5" aria-hidden="true" />
+    <FileCopy v-else-if="code" class="size-5" aria-hidden="true" />
     <Link v-else class="size-5" aria-hidden="true" />
     <template v-if="!iconOnly">{{ shownLabel }}</template>
   </Button>

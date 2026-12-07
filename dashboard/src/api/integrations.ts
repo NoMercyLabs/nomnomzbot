@@ -237,24 +237,3 @@ export function useSaveSpotifyCredentials(
     },
   });
 }
-
-export function useClearSpotifyCredentials(
-  channelId: MaybeRefOrGetter<string | null>,
-): UseMutationReturnType<void, Error, void, undefined> {
-  const queries = useQueryClient();
-
-  return useMutation<void, Error, void, undefined>({
-    mutationFn: async (): Promise<void> => {
-      const { error, response } = await client.DELETE(
-        '/api/v{version}/channels/{channelId}/integrations/spotify/credentials',
-        { params: { path: { channelId: toValue(channelId) as string, version } } },
-      );
-
-      if (error !== undefined)
-        throw refusal('clear spotify credentials', error, response.status);
-    },
-    onSuccess: async (): Promise<void> => {
-      await queries.invalidateQueries({ queryKey: spotifyCredentialsKey(toValue(channelId)) });
-    },
-  });
-}

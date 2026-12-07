@@ -13,9 +13,9 @@
 // pick: the whole row is the control (a button; pass role="radio" for a single choice).
 // Rows that carry their own button stay plain and do not hover.
 // Balance: the first ink sits 12px (px-3) from the row edge on both sides. A trailing button sits
-// outside the body, so its wrapper adds pr-3. A ghost button has no border, so its ink starts
-// one padding inside it: it gets a negative margin equal to that padding (10px, 8px for icons).
-import { computed } from 'vue';
+// outside the body, so its wrapper adds pr-3. A ghost icon button has no edge, so its ink
+// starts one padding inside it: it gets a negative margin equal to that padding (8px).
+import { computed, useSlots } from 'vue';
 import ChevronRight from '~icons/nnz/chevron-right';
 
 defineOptions({ inheritAttrs: false });
@@ -34,6 +34,8 @@ const props = withDefaults(
     truncate?: boolean;
     // A list whose row opens beside it: from md up a long name or detail stops after two lines. A phone shows it all.
     clamp?: boolean;
+    // A row that ends in something small (a time, one icon): the end stays beside the text, which wraps instead.
+    smallEnd?: boolean;
   }>(),
   {
     detail: undefined,
@@ -43,20 +45,35 @@ const props = withDefaults(
     selected: false,
     truncate: false,
     clamp: false,
+    smallEnd: false,
   },
 );
+
+const slots = useSlots();
 
 const textClass = computed<string>(() =>
   props.truncate
     ? 'min-w-24'
     : '');
-// The width the body keeps before the buttons drop under it. A row that cuts its text with an ellipsis does not
-// squeeze it, so its buttons stay beside the text far longer (owner 2026-12-06, the Overlays list: every button
-// had dropped under its overlay's name).
-const basisClass = computed<string>(() =>
-  props.truncate
-    ? 'flex-[1_1_8rem]'
-    : 'flex-[1_1_14rem]');
+// The room the text keeps before the buttons drop under it: as wide as the text itself, with a limit. A fixed
+// width dropped the buttons under a title as short as "Kick" while the row was half empty (owner 2026-12-07).
+// A row that cuts its text, or ends in something small, has a lower limit (owner 2026-12-06, the Overlays list).
+const limitClass = computed<string>(() =>
+  props.truncate || props.smallEnd
+    ? 'max-w-24'
+    : 'max-w-40');
+// A slot can hold more than the title and detail say, so such a row keeps the whole room.
+const roomClass = computed<string>(() =>
+  slots.title || slots.meta || slots['detail-lead']
+    ? `${limitClass.value} w-40`
+    : limitClass.value);
+const secondLine = computed<string>(() => {
+  const { detail = '', meta = '' } = props;
+
+  return detail.length >= meta.length
+    ? detail
+    : meta;
+});
 const clampClass = computed<string>(() =>
   props.clamp
     ? 'md:line-clamp-2'
@@ -81,34 +98,44 @@ const bodyClass = computed<string>(() => {
 </script>
 
 <template>
-  <!-- The trailing buttons drop to a second line, at the end, before the body gets narrower than 14rem: two buttons
-       beside a title wrapped it one word per line (Home's Quick actions, reported four times by 2026-12-06). -->
+  <!-- The trailing buttons drop to a second line, at the end, before the text gets squeezed: two buttons beside a
+       title wrapped it one word per line (Home's Quick actions, reported four times by 2026-12-06). -->
   <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
     <component
       :is="pick ? 'button' : 'div'"
       :type="pick ? 'button' : undefined"
       data-slot="summary-row-body"
-      class="flex min-h-11 min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-left [&>[data-variant=ghost]:first-child]:-ml-2.5 [&>[data-variant=ghost]:last-child]:-mr-2.5 [&>[data-variant=ghost][data-size^=icon]:first-child]:-ml-2 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
-      :class="[basisClass, bodyClass]"
+      class="flex min-h-11 min-w-0 flex-auto items-center gap-3 rounded-lg px-3 py-2 text-left [&>[data-variant=ghost][data-size^=icon]:first-child]:-ml-2 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
+      :class="bodyClass"
       v-bind="$attrs"
     >
       <slot name="leading" />
       <span data-slot="summary-row-text" class="min-w-0 flex-1" :class="textClass">
         <!-- Wrap, never cut: on a phone a cut detail loses its meaning, and a long bot address its end.
-             A row that sets truncate cuts instead, and keeps a minimum width. -->
+             A row that sets truncate cuts instead, and keeps a minimum width. w-0 min-w-full: the text fills the
+             room it gets and never asks for more. -->
         <span data-slot="summary-row-title"
-              class="block text-sm font-medium"
+              class="block w-0 min-w-full text-sm font-medium"
               :class="titleClass"
         ><slot name="title">{{ title }}</slot></span>
-        <span v-if="detail" class="flex items-center gap-2 text-sm text-muted-foreground">
+        <span v-if="detail" class="flex w-0 min-w-full items-center gap-2 text-sm text-muted-foreground">
           <slot name="detail-lead" />
           <span :class="detailClass">{{ detail }}</span>
         </span>
         <span
           v-if="meta || $slots.meta"
           data-slot="summary-row-meta"
-          class="block text-xs text-muted-foreground"
+          class="block w-0 min-w-full text-xs text-muted-foreground"
         ><slot name="meta">{{ meta }}</slot></span>
+        <!-- Invisible and without height: it only measures the text, so the row knows the room to keep. -->
+        <i
+          aria-hidden="true"
+          data-slot="summary-row-room"
+          class="invisible block h-0 overflow-hidden text-sm font-medium whitespace-nowrap not-italic before:block before:content-[attr(data-first)] after:block after:content-[attr(data-second)]"
+          :class="roomClass"
+          :data-first="title"
+          :data-second="secondLine"
+        />
       </span>
       <slot name="end" />
       <ChevronRight
@@ -121,7 +148,7 @@ const bodyClass = computed<string>(() => {
     <div
       v-if="$slots.trailing"
       data-slot="summary-row-trailing"
-      class="ml-auto flex shrink-0 items-center gap-2 pr-3 [&>[data-variant=ghost]:last-child]:-mr-2.5 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
+      class="my-1.5 ml-auto flex shrink-0 items-center gap-2 pr-3 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
     >
       <slot name="trailing" />
     </div>

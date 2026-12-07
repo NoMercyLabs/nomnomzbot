@@ -9,9 +9,11 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.RateLimiting;
 
 namespace NomNomzBot.Api.Controllers;
@@ -37,6 +39,10 @@ namespace NomNomzBot.Api.Controllers;
 [EnableRateLimiting(RateLimitPolicyNames.Anonymous)]
 public class OAuthRelayController : ControllerBase
 {
+    private readonly IConfiguration _configuration;
+
+    public OAuthRelayController(IConfiguration configuration) => _configuration = configuration;
+
     private const string Html = """
         <!DOCTYPE html>
         <html lang="en">
@@ -54,7 +60,7 @@ public class OAuthRelayController : ControllerBase
               --muted-foreground: oklch(0.773104 0 0);
               --success: oklch(0.795095 0.234563 145.534);
               --destructive: oklch(0.710627 0.166148 22.216);
-              --primary: oklch(0.692953 0.114282 309.045);
+              --primary: oklch(0.949119 0 0);
             }
             @media (prefers-color-scheme: light) {
               :root {
@@ -93,7 +99,7 @@ public class OAuthRelayController : ControllerBase
               background: var(--primary); color: var(--background);
               font-size: 14px; font-weight: 600; text-decoration: none;
             }
-            [hidden] { display: none; }
+            [hidden] { display: none !important; }
           </style>
         </head>
         <body>
@@ -150,12 +156,12 @@ public class OAuthRelayController : ControllerBase
               }
 
               if (window.opener) {
-                try {
-                  window.opener.postMessage(
-                    Object.assign({ type: 'oauth_relay' }, params),
-                    window.location.origin
-                  );
-                } catch (_) {}
+                // The browser hands the message only to a window that is on the named address.
+                [window.location.origin].concat(__DASHBOARDS__).forEach(function (origin) {
+                  try {
+                    window.opener.postMessage(Object.assign({ type: 'oauth_relay' }, params), origin);
+                  } catch (_) {}
+                });
                 // The dashboard must never load in this window: it would refresh the sign-in at the same time as
                 // the window that opened it, and the two refreshes sign the person out. A window the browser
                 // will not close just stays, and says so.
@@ -185,7 +191,20 @@ public class OAuthRelayController : ControllerBase
     [HttpGet]
     public IActionResult Get() => Content(Html, "text/html");
 
-    /// <summary>Serve the relay page's script.</summary>
+    /// <summary>
+    /// Serve the relay page's script. The dashboard can be on another address than the bot's public one
+    /// (nomnomz.bot and api.nomnomz.bot), so it reports to every dashboard address the operator lists.
+    /// </summary>
     [HttpGet("/oauth-relay.js")]
-    public IActionResult GetScript() => Content(Script, "text/javascript");
+    public IActionResult GetScript()
+    {
+        IEnumerable<string> dashboards = WebReturnOriginPolicy
+            .CorsOrigins(_configuration)
+            .Where(origin => Uri.IsWellFormedUriString(origin, UriKind.Absolute))
+            .Select(origin => origin.TrimEnd('/'));
+        return Content(
+            Script.Replace("__DASHBOARDS__", JsonSerializer.Serialize(dashboards)),
+            "text/javascript"
+        );
+    }
 }

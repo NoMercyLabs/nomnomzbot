@@ -652,6 +652,14 @@ public sealed class IntegrationOAuthServiceTests
         botStart.IsSuccess.Should().BeTrue(botStart.ErrorMessage);
         // Credentials resolve under the PARENT "kick" key — there is no separate KICK_BOT_CLIENT_ID/SECRET.
         botStart.Value.AuthorizeUrl.Should().Contain("client_id=kick-client");
+        // Login, channel and bot account share the one redirect address a Kick app needs; the state tells which.
+        string signInCallback = Uri.EscapeDataString(
+            "https://bot-dev.nomercy.tv/api/v1/auth/kick/callback"
+        );
+        streamerStart.Value.AuthorizeUrl.Should().Contain($"redirect_uri={signInCallback}&");
+        botStart.Value.AuthorizeUrl.Should().Contain($"redirect_uri={signInCallback}&");
+        (await botService.PendingProviderAsync(botStart.Value.State)).Should().Be("kick_bot");
+        (await botService.PendingProviderAsync("a-login-state")).Should().BeNull();
 
         Result<OAuthCallbackResultDto> botCallback = await botService.HandleCallbackAsync(
             AuthEnums.IntegrationProvider.KickBot,

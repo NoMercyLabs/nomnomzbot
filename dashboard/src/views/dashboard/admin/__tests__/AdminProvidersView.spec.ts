@@ -207,10 +207,11 @@ describe('AdminProvidersView', () => {
     expect(document.body.querySelector('[data-provider] [data-state="attention"]')).toBeNull();
   });
 
-  it('gives a provider without a brand logo a designer icon in the leading slot, and keeps the logo for one that has it', async () => {
+  it('shows the brand logo of a provider in the leading slot', async () => {
     await open();
 
-    expect(one('[data-provider="discord"] [data-slot="provider-icon"]')).not.toBeNull();
+    expect(one('[data-provider="discord"] [data-slot="connection-logo"] svg')).not.toBeNull();
+    expect(document.body.querySelector('[data-provider="discord"] [data-slot="provider-icon"]')).toBeNull();
     expect(document.body.querySelector('[data-provider="twitch"] [data-slot="provider-icon"]')).toBeNull();
     expect(one('[data-provider="twitch"] [data-slot="connection-logo"] svg')).not.toBeNull();
   });

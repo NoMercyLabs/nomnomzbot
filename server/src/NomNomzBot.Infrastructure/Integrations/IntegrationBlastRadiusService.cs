@@ -15,6 +15,7 @@ using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Integrations.Services;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Integrations;
 
@@ -169,6 +170,23 @@ public sealed class IntegrationBlastRadiusService : IIntegrationBlastRadiusServi
                 );
         }
 
+        if (provider == AuthEnums.IntegrationProvider.Twitch)
+        {
+            List<string> rewards = await _db
+                .Rewards.Where(r => r.BroadcasterId == broadcasterId && r.TwitchRewardId != null)
+                .OrderBy(r => r.Title)
+                .Select(r => r.Title)
+                .ToListAsync(ct);
+            if (rewards.Count > 0)
+                categories.Add(
+                    new BlastRadiusCategoryDto(
+                        BlastRadiusCategoryKeys.Rewards,
+                        rewards.Count,
+                        [.. rewards.Take(3)]
+                    )
+                );
+        }
+
         int supporterFeeds = await _db.SupporterConnections.CountAsync(
             connection =>
                 connection.BroadcasterId == broadcasterId && connection.SourceKey == provider,
@@ -200,6 +218,13 @@ public sealed class IntegrationBlastRadiusService : IIntegrationBlastRadiusServi
         if (provider == "discord")
             return await _db.DiscordGuildConnections.AnyAsync(
                 connection => connection.BroadcasterId == broadcasterId,
+                ct
+            );
+
+        if (provider == "custom_bot")
+            return await _db.ChannelBotAuthorizations.AnyAsync(
+                authorization =>
+                    authorization.BroadcasterId == broadcasterId && authorization.IsActive,
                 ct
             );
 

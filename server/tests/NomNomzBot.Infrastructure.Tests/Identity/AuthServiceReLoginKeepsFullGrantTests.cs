@@ -98,6 +98,55 @@ public sealed class AuthServiceReLoginKeepsFullGrantTests
             );
     }
 
+    // A streamer who disconnected Twitch and streams on YouTube may still sign in with Twitch.
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task A_login_leaves_a_disconnected_twitch_off_and_a_reconnect_brings_it_back(
+        bool reconnect,
+        int stores
+    )
+    {
+        AuthDbContext db = await SeedAsync(
+            AuthEnums.IntegrationStatus.Revoked,
+            ["user:read:email", "channel:manage:raids"]
+        );
+        db.IntegrationConnections.Add(
+            new()
+            {
+                BroadcasterId = ChannelId,
+                Provider = AuthEnums.IntegrationProvider.YouTube,
+                ProviderAccountId = "yt-1",
+                Status = AuthEnums.IntegrationStatus.Connected,
+                Scopes = [],
+            }
+        );
+        await db.SaveChangesAsync();
+        IIntegrationTokenVault vault = NewVault();
+        AuthService service = Build(
+            db,
+            vault,
+            reconnect
+                ? ["user:read:chat", "channel:manage:raids"]
+                : TwitchLoginScopes.For(TwitchLoginRole.Broadcaster)
+        );
+
+        Result<AuthResultDto> result = await service.HandleTwitchCallbackAsync(
+            new() { Code = "auth-code" },
+            new("web", "127.0.0.1", "test-agent")
+        );
+
+        result.IsSuccess.Should().BeTrue();
+        await vault
+            .Received(stores)
+            .StoreTokensAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<StoreTokensDto>(),
+                Arg.Any<IReadOnlyList<string>>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     [Fact]
     public async Task A_login_whose_token_holds_every_stored_scope_replaces_the_stored_token()
     {

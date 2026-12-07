@@ -9,14 +9,12 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The outside services of the channel (Spotify, YouTube, Kick, Patreon, ...). Each row shows whether the
-// service is connected and as whom, whether it needs a fresh sign-in, and the permission sets it holds. A
-// service connects through its own sign-in page. Disconnecting first shows what stops working, with the real
-// counts the bot reads right then. Twitch is the main account and never disconnects here.
+// The outside services of the channel. Every row offers the same actions: Connect while it is off, Reconnect and
+// Disconnect while it is in use. A service connects through its own sign-in page. Disconnecting first shows what
+// stops working, with the real counts the bot reads right then. One streaming platform always stays connected.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
-import ChevronDown from '~icons/nnz/chevron-down';
 
 import { useConnections, type IntegrationStatus } from '@/api/home';
 import {
@@ -27,9 +25,11 @@ import {
   useDisconnectBlastRadius,
   useDisconnectIntegration,
   useIntegrations,
+  useSpotifyCredentials,
   type BlastRadius,
   type ChannelIntegration,
 } from '@/api/integrations';
+import { streamPlatforms } from '@/api/vocabulary';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import ConnectionRow, { type ConnectionState } from '@/components/layout/ConnectionRow.vue';
 import ProviderMark from '@/components/layout/ProviderMark.vue';
@@ -37,25 +37,20 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import RowGroup from '@/components/layout/RowGroup.vue';
+import TwitchRegrantDialog from '@/components/layout/TwitchRegrantDialog.vue';
 import { RouterLink } from 'vue-router';
 
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useConnectWindow } from '@/composables/useConnectWindow';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useTime } from '@/composables/useTime';
 import { errorText } from '@/lib/errors';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
+import ConnectDetailsDialog from './components/ConnectDetailsDialog.vue';
 import MissingTwitchScopesNotice from './components/MissingTwitchScopesNotice.vue';
-import SpotifyCredentialsPanel from './components/SpotifyCredentialsPanel.vue';
-
-const primaryAccount = 'twitch';
 
 const { t, te } = useI18n();
-const time = useTime();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const integrations = useIntegrations(channelId);
@@ -65,12 +60,24 @@ const connectWindow = useConnectWindow(channelId);
 const impact = useDisconnectBlastRadius(channelId);
 const disconnect = useDisconnectIntegration(channelId);
 
+const spotifyApp = useSpotifyCredentials(channelId);
+
 const error = ref<string | undefined>(undefined);
-const shopDomain = ref('');
 const leaving = ref<ChannelIntegration | null>(null);
 const consequences = ref<string[]>([]);
 
+// The service that needs a detail (an app, a shop name) before its sign-in page opens.
+const asking = ref<ChannelIntegration | null>(null);
+const askingOpen = ref(false);
+const twitchOpen = ref(false);
+
 const rows = computed(() => integrations.data.value ?? []);
+const twitchConnected = computed(() => rows.value.some((row) => row.id === 'twitch' && row.connected));
+
+const groups = computed(() => ([
+  { id: 'inUse', rows: rows.value.filter((row) => row.connected) },
+  { id: 'available', rows: rows.value.filter((row) => !row.connected) },
+] as const).filter((group) => group.rows.length > 0));
 
 const state = computed<PanelState>(() => {
   if (integrations.isError.value)
@@ -123,67 +130,62 @@ function accountOf(row: ChannelIntegration): string | undefined {
 }
 
 // A key the server sends shows by its translated name; an unknown key falls back to plain words, never the raw key.
-function plainName(group: 'scopeSetNames' | 'capabilityNames', key: string): string {
-  const path = `dashboard.settings.integrations.${group}.${key.replaceAll('.', '_')}`;
+function plainName(key: string): string {
+  const path = `dashboard.settings.integrations.scopeSetNames.${key.replaceAll('.', '_')}`;
 
   return te(path)
     ? t(path)
     : (key.split('.').at(-1) ?? key).replaceAll('_', ' ');
 }
 
-function scopesOf(row: ChannelIntegration): string {
-  const sets = statusOf(row)?.grantedScopeSets ?? [];
-
-  return sets.length === 0
-    ? ''
-    : t('dashboard.settings.integrations.scopeSets', { sets: sets.map((set) => plainName('scopeSetNames', set)).join(', ') });
-}
-
-function capabilitiesOf(row: ChannelIntegration): string[] {
-  const map = statusOf(row)?.capabilities ?? {};
-
-  return Object.entries(map)
-    .filter(([, granted]) => granted)
-    .map(([name]) => plainName('capabilityNames', name));
-}
-
-// The permissions a connected service can still add, such as the YouTube member list and the analytics.
-function offersOf(row: ChannelIntegration) {
+// The permissions Reconnect adds to a connected service, such as the YouTube member list and the analytics.
+function offersOf(row: ChannelIntegration): string {
   const status = statusOf(row);
 
   if (!row.connected || !status)
-    return [] as const satisfies readonly string[];
+    return '';
 
-  return (extraScopeSets[row.id] ?? []).filter((set) =>
-    !status.grantedScopeSets.includes(set));
+  return (extraScopeSets[row.id] ?? [])
+    .filter((set) => !status.grantedScopeSets.includes(set))
+    .map(plainName)
+    .join(', ');
 }
 
-function hasDetails(row: ChannelIntegration): boolean {
-  return Boolean(row.lastSync) ||
-    scopesOf(row) !== '' ||
-    capabilitiesOf(row).length > 0 ||
-    offersOf(row).length > 0;
+// Kick connects on the Stream page, so only its status tells whether it is in use.
+const livePlatforms = computed(() => streamPlatforms.filter((id) => {
+  const row = rows.value.find((item) => item.id === id);
+
+  return row
+    ? stateOf(row) === 'connected'
+    : statuses.data.value?.some((item) => item.provider === id && item.connected);
+}));
+
+function isLastPlatform(row: ChannelIntegration): boolean {
+  return row.connected &&
+    streamPlatforms.some((id) => id === row.id) &&
+    livePlatforms.value.every((id) => id === row.id);
 }
 
 function canConnect(row: ChannelIntegration): boolean {
-  return row.id in connectScopeSets || Boolean(row.oauthUrl);
+  return row.id === 'twitch'
+    ? can('twitch:diagnostics:read')
+    : row.id in connectScopeSets || Boolean(row.oauthUrl);
 }
 
-function canDisconnect(row: ChannelIntegration): boolean {
-  return row.connected && row.id !== primaryAccount;
-}
-
-// OBS connects from its own page, so its one action opens the setup there.
-function hasSetup(row: ChannelIntegration): boolean {
+// OBS connects from its own page, so its one action opens that page.
+function hasOwnPage(row: ChannelIntegration): boolean {
   return row.id === 'obs';
 }
 
-function mayManage(row: ChannelIntegration): boolean {
-  return can('integration:write') && (canConnect(row) || canDisconnect(row));
+function hasActions(row: ChannelIntegration): boolean {
+  return hasOwnPage(row) || can('integration:write');
 }
 
-function hasActions(row: ChannelIntegration): boolean {
-  return hasSetup(row) || mayManage(row);
+// A service in use says whose account it is; one you can add says what it does.
+function lineOf(row: ChannelIntegration): string {
+  return (row.connected
+    ? accountOf(row)
+    : undefined) ?? row.description;
 }
 
 function connectLabel(row: ChannelIntegration): string {
@@ -192,23 +194,40 @@ function connectLabel(row: ChannelIntegration): string {
     : t('dashboard.settings.integrations.connect');
 }
 
-function needsShop(row: ChannelIntegration): boolean {
+// A self-hosted bot can have a Spotify app for every channel; then there is nothing to fill in.
+function needsDetails(row: ChannelIntegration): boolean {
+  if (row.id === 'spotify')
+    return !spotifyApp.data.value?.hasSharedApp || Boolean(spotifyApp.data.value.clientId);
+
   return row.id === 'shopify';
 }
 
-async function open(row: ChannelIntegration, scopeSetKey?: string): Promise<void> {
+function start(row: ChannelIntegration): void {
+  if (row.id === 'twitch') {
+    twitchOpen.value = true;
+  } else if (needsDetails(row)) {
+    asking.value = row;
+    askingOpen.value = true;
+  } else {
+    void open(row);
+  }
+}
+
+async function refresh(): Promise<void> {
+  await Promise.all([integrations.refetch(), statuses.refetch()]);
+}
+
+async function open(row: ChannelIntegration, shopDomain?: string): Promise<void> {
   error.value = undefined;
 
   try {
     const url = row.id in connectScopeSets
       ? await connect.mutateAsync({
           provider: row.id,
-          scopeSetKey: scopeSetKey ?? (row.connected
+          scopeSetKey: row.connected
             ? reconnectScopeSet(row.id)
-            : undefined),
-          shopDomain: needsShop(row)
-            ? shopDomain.value.trim()
             : undefined,
+          shopDomain,
         })
       : (row.oauthUrl as string);
 
@@ -290,117 +309,97 @@ function setLeavingOpen(open: boolean): void {
       :empty-text="$t('dashboard.settings.integrations.empty')"
       @retry="integrations.refetch()"
     >
-      <RowGroup>
-        <ConnectionRow
-          v-for="row in rows"
-          :key="row.id"
-          :data-integration="row.id"
-          :provider="row.id"
-          :name="row.name"
-          :state="stateOf(row)"
-          :label="reasonOf(row)"
-          :account="accountOf(row)"
-          :detail="row.description"
+      <div class="flex flex-col gap-4">
+        <section
+          v-for="group in groups"
+          :key="group.id"
+          class="flex flex-col gap-2"
+          :data-integration-group="group.id"
         >
-          <template #leading>
-            <ProviderMark :provider="row.id" />
-          </template>
-          <template v-if="row.id === 'spotify' && can('integration:write')" #credential>
-            <SpotifyCredentialsPanel />
-          </template>
-          <template v-if="hasDetails(row)" #detail>
-            <Collapsible>
-              <CollapsibleTrigger as-child>
-                <Button variant="ghost" size="sm" class="-ml-2 mt-1 text-muted-foreground" data-action="details">
-                  {{ $t('dashboard.settings.integrations.details') }}
-                  <ChevronDown class="size-4" aria-hidden="true" />
+          <h3 class="px-1 text-sm font-medium text-muted-foreground">
+            {{ $t(`dashboard.settings.integrations.groups.${group.id}`) }}
+          </h3>
+          <RowGroup>
+            <ConnectionRow
+              v-for="row in group.rows"
+              :key="row.id"
+              :data-integration="row.id"
+              :provider="row.id"
+              :name="row.name"
+              :state="stateOf(row)"
+              :label="reasonOf(row)"
+              :detail="lineOf(row)"
+            >
+              <template #leading>
+                <ProviderMark :provider="row.id" />
+              </template>
+              <template v-if="can('integration:write') && (offersOf(row) || isLastPlatform(row))" #detail>
+                <p v-if="offersOf(row)" data-slot="offers" class="m-0 text-sm text-muted-foreground">
+                  {{ $t('dashboard.settings.integrations.offers', { list: offersOf(row) }) }}
+                </p>
+                <p v-if="isLastPlatform(row)" data-slot="last-platform" class="m-0 text-sm text-muted-foreground">
+                  {{ $t('dashboard.settings.integrations.lastPlatform') }}
+                </p>
+              </template>
+              <template v-if="hasActions(row)" #actions>
+                <Button
+                  v-if="hasOwnPage(row)"
+                  as-child
+                  variant="outline"
+                  size="sm"
+                  data-action="connect"
+                >
+                  <RouterLink :to="{ name: 'dashboard-obs' }">{{ connectLabel(row) }}</RouterLink>
                 </Button>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <div class="grid gap-1 border-l border-border pl-3 text-sm text-muted-foreground">
-                  <p v-if="scopesOf(row)" data-slot="scope-sets">{{ scopesOf(row) }}</p>
-                  <p v-if="capabilitiesOf(row).length > 0" data-slot="capabilities">
-                    {{ $t('dashboard.settings.integrations.capabilities', { list: capabilitiesOf(row).join(', ') }) }}
-                  </p>
-                  <p v-if="row.lastSync">
-                    {{ $t('dashboard.settings.integrations.lastSync', { date: time.dateTime(row.lastSync) }) }}
-                  </p>
-                  <div
-                    v-if="offersOf(row).length > 0 && can('integration:write')"
-                    data-slot="offers"
-                    class="flex flex-wrap items-center gap-2 pt-1"
-                  >
-                    <span>{{ $t('dashboard.settings.integrations.offers') }}</span>
-                    <Button
-                      v-for="set in offersOf(row)"
-                      :key="set"
-                      variant="outline"
-                      size="sm"
-                      data-action="allow"
-                      :data-scope-set="set"
-                      :disabled="connect.isPending.value"
-                      @click="open(row, set)"
-                    >
-                      {{ plainName('scopeSetNames', set) }}
-                    </Button>
-                  </div>
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-          </template>
-          <template v-if="hasActions(row)" #actions>
-            <Input
-              v-if="needsShop(row) && !row.connected && mayManage(row)"
-              v-model="shopDomain"
-              class="h-9 w-48 md:h-8"
-              name="shopDomain"
-              :placeholder="$t('dashboard.settings.integrations.shopDomain')"
-              :aria-label="$t('dashboard.settings.integrations.shopDomain')"
-            />
-            <!-- Every row action is one outline button, so the accent stays scarce; Disconnect shows its
-                 danger only on hover and keyboard focus. -->
-            <Button
-              v-if="hasSetup(row)"
-              as-child
-              variant="outline"
-              size="sm"
-              data-action="setup"
-            >
-              <RouterLink :to="{ name: 'dashboard-obs' }">
-                {{ $t('dashboard.settings.integrations.setUp') }}
-              </RouterLink>
-            </Button>
-            <Button
-              v-if="mayManage(row) && canDisconnect(row)"
-              variant="outline"
-              size="sm"
-              class="hover:text-destructive focus-visible:text-destructive"
-              data-action="disconnect"
-              :disabled="impact.isPending.value"
-              @click="askToLeave(row)"
-            >
-              {{ $t('dashboard.settings.integrations.disconnect') }}
-            </Button>
-            <Button
-              v-if="mayManage(row) && canConnect(row)"
-              variant="outline"
-              size="sm"
-              data-action="connect"
-              :disabled="connect.isPending.value || (needsShop(row) && shopDomain.trim() === '' && !row.connected)"
-              @click="open(row)"
-            >
-              {{ connectLabel(row) }}
-            </Button>
-          </template>
-        </ConnectionRow>
-      </RowGroup>
+                <Button
+                  v-else-if="canConnect(row)"
+                  variant="outline"
+                  size="sm"
+                  data-action="connect"
+                  :disabled="connect.isPending.value"
+                  @click="start(row)"
+                >
+                  {{ connectLabel(row) }}
+                </Button>
+                <!-- Disconnect shows its danger only on hover and keyboard focus. -->
+                <Button
+                  v-if="row.connected && can('integration:write')"
+                  variant="outline"
+                  size="sm"
+                  class="hover:text-destructive focus-visible:text-destructive"
+                  data-action="disconnect"
+                  :disabled="impact.isPending.value || isLastPlatform(row)"
+                  @click="askToLeave(row)"
+                >
+                  {{ $t('dashboard.settings.integrations.disconnect') }}
+                </Button>
+              </template>
+            </ConnectionRow>
+          </RowGroup>
+        </section>
+      </div>
       <InlineNotice v-if="error" tone="error" compact class="px-3 pt-3">{{ error }}</InlineNotice>
     </PanelCard>
 
+    <TwitchRegrantDialog
+      v-model:open="twitchOpen"
+      :connect="twitchConnected ? 'again' : 'first'"
+      @approved="refresh"
+    />
+    <ConnectDetailsDialog
+      v-if="asking"
+      v-model:open="askingOpen"
+      :provider="asking.id"
+      :name="asking.name"
+      :reconnect="asking.connected"
+      @ready="open(asking, $event)"
+    />
     <ConfirmDialog
       :open="leaving !== null"
       :title="$t('dashboard.settings.integrations.confirm.title', { name: leaving?.name ?? '' })"
-      :description="$t('dashboard.settings.integrations.confirm.description')"
+      :description="leaving?.id === 'twitch'
+        ? $t('dashboard.settings.integrations.confirm.twitch')
+        : $t('dashboard.settings.integrations.confirm.description')"
       :consequences="consequences"
       :action="$t('dashboard.settings.integrations.disconnect')"
       :pending="disconnect.isPending.value"

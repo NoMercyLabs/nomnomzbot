@@ -18,6 +18,11 @@ export const crudExceptions = {
       'Sign-in code exchange for the mobile and SPA flow; the dashboard signs in through the ' +
       'server redirect built in api/signIn.ts, and this is not data a person manages.',
   },
+  'integrations/spotify/credentials': {
+    'DELETE /channels/{channelId}/integrations/spotify/credentials':
+      'Spotify has no shared app to fall back on (owner 2026-12-07), so a channel without its own app cannot ' +
+      'connect. A person replaces the app in the connect window, or disconnects Spotify.',
+  },
   rewards: {
     'PUT /channels/{channelId}/rewards/{rewardId}':
       'Full-replace twin of the PATCH route the dashboard calls for the same edit.',

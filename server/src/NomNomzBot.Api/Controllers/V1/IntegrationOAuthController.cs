@@ -44,9 +44,15 @@ public class IntegrationOAuthController : BaseController
 {
     private readonly IIntegrationOAuthService _oauth;
     private readonly IConfiguration _config;
+    private readonly IStreamingPlatformService _platforms;
 
-    public IntegrationOAuthController(IIntegrationOAuthService oauth, IConfiguration config)
+    public IntegrationOAuthController(
+        IIntegrationOAuthService oauth,
+        IConfiguration config,
+        IStreamingPlatformService platforms
+    )
     {
+        _platforms = platforms;
         _oauth = oauth;
         _config = config;
     }
@@ -162,6 +168,10 @@ public class IntegrationOAuthController : BaseController
             return BadRequestResponse("Invalid channel id.");
         if (!Guid.TryParse(User.GetUserId(), out Guid actingUserId))
             return UnauthenticatedResponse();
+
+        Result ready = await _platforms.PrepareDisconnectAsync(broadcasterId, provider, ct);
+        if (ready.IsFailure)
+            return ResultResponse(ready);
 
         Result result = await _oauth.DisconnectAsync(broadcasterId, provider, actingUserId, ct);
         return ResultResponse(result);

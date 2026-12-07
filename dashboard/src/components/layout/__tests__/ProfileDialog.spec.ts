@@ -17,6 +17,7 @@ import { computed, defineComponent, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { onTheWire } from '@/api/__tests__/wire';
+import twitchLogo from '@/assets/brands/twitch.svg';
 import ProfileDialog from '@/components/layout/ProfileDialog.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { i18n } from '@/i18n';
@@ -2123,15 +2124,13 @@ describe('the profile header', () => {
 
     expect(badge('Moderator').classList).toContain('bg-muted');
 
-    expect(badge('Moderator').querySelector('[data-profile-platform]')?.getAttribute('fill')).toBe(
-      '#9146FF',
-    );
+    // Twitch's own logo file, which is Twitch purple.
+    const logo = (name: string): string | null | undefined =>
+      badge(name).querySelector('[data-profile-platform] image')?.getAttribute('href');
 
+    expect(logo('Moderator')).toBe(twitchLogo);
     expect(badge('VIP').querySelector('svg')?.classList).toContain('text-role-vip');
-
-    expect(badge('Subscriber').querySelector('[data-profile-platform]')?.getAttribute('fill')).toBe(
-      '#9146FF',
-    );
+    expect(logo('Subscriber')).toBe(twitchLogo);
   });
 
   // Mockup profile.js .stats: the number on top and its label under it, so a label that wraps never pushes

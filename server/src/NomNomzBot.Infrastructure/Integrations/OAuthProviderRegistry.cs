@@ -115,7 +115,8 @@ public sealed class OAuthProviderRegistry : IOAuthProviderRegistry
                     "events:subscribe",
                 ],
             },
-            IsByok: ResolveIsByok("Kick")
+            IsByok: ResolveIsByok("Kick"),
+            ReturnsToSignIn: true
         );
 
     // A channel's dedicated Kick bot account (mirrors twitch_bot's ChannelBotController): the SAME Kick OAuth
@@ -144,7 +145,8 @@ public sealed class OAuthProviderRegistry : IOAuthProviderRegistry
                 ],
             },
             IsByok: ResolveIsByok("Kick"),
-            CredentialsProvider: AuthEnums.IntegrationProvider.Kick
+            CredentialsProvider: AuthEnums.IntegrationProvider.Kick,
+            ReturnsToSignIn: true
         );
 
     private OAuthProviderDescriptor Patreon() =>

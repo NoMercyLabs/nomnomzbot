@@ -57,7 +57,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Serve the relay page's script. */
+        /**
+         * Serve the relay page's script. The dashboard can be on another address than the bot's public one
+         *     (nomnomz.bot and api.nomnomz.bot), so it reports to every dashboard address the operator lists.
+         */
         get: {
             parameters: {
                 query?: never;

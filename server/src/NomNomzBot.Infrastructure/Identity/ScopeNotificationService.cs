@@ -268,12 +268,7 @@ public sealed class ScopeNotificationService : IScopeNotificationService
         if (missing.IsFailure)
             return missing.WithValue<IReadOnlyList<string>>(null!);
 
-        if (missing.Value.Scopes.Count == 0)
-            return Result.Failure<IReadOnlyList<string>>(
-                "No scopes are missing — nothing to grant.",
-                "NO_MISSING_SCOPES"
-            );
-
+        // Nothing missing is fine: Reconnect on the Integrations page asks for the same set again.
         IntegrationConnection? connection = await TwitchConnectionAsync(broadcasterId, ct);
         if (connection is null)
             return Result.Failure<IReadOnlyList<string>>(

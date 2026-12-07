@@ -17,7 +17,7 @@ import { accessGuard } from './accessGuard';
 import { channelScopeGuard } from './channelScope';
 import { channelPrefixGuard, ownChannelGuard, platformPathGuard } from './channelRoutes';
 import { dashboardChannelRoutes, dashboardRoutes } from './dashboard';
-import { setupGuard, signInGuard } from './guard';
+import { installedStartGuard, setupGuard, signInGuard } from './guard';
 import { popoutRoutes } from './popout';
 import { rungGuard } from './rungGuard';
 import { siteRoutes } from './site';
@@ -37,6 +37,7 @@ const router = createRouter({
 
 router.beforeEach(platformPathGuard);
 router.beforeEach(channelPrefixGuard);
+router.beforeEach(installedStartGuard);
 router.beforeEach(setupGuard);
 router.beforeEach(signInGuard);
 router.beforeEach(ownChannelGuard);

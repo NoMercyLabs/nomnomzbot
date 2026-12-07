@@ -13,25 +13,13 @@
 // provider shows a designer icon, so the 20px box is never empty and the names in a list start at one edge.
 import { computed, type Component } from 'vue';
 import ChatBot from '~icons/nnz/chat-bot';
-import ChatMessages from '~icons/nnz/chat-messages';
-import Coin from '~icons/nnz/coin';
-import Headphone from '~icons/nnz/headphone';
-import Heart from '~icons/nnz/heart';
-import ShoppingBag from '~icons/nnz/shopping-bag';
-import Webcam from '~icons/nnz/webcam';
 
 import PlatformLogo from './PlatformLogo.vue';
 
 const props = defineProps<{ provider: string }>();
 
-// Only providers PlatformLogo has no logo for: twitch, kick, youtube and x keep their brand mark.
+// Only providers PlatformLogo has no logo for; every other one keeps its brand mark.
 const icons: Readonly<Record<string, Component>> = {
-  spotify: Headphone,
-  discord: ChatMessages,
-  patreon: Heart,
-  shopify: ShoppingBag,
-  treatstream: Coin,
-  obs: Webcam,
   custom_bot: ChatBot,
 };
 const icon = computed(() => icons[props.provider]);

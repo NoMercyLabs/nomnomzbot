@@ -130,6 +130,7 @@ onBeforeUnmount(() => {
     </Button>
     <Button variant="ghost"
             type="button"
+            data-flat
             data-read-rate
             :aria-label="t('common.readAloud.speed', { rate: `${rate}×` })"
             :title="t('common.readAloud.speed', { rate: `${rate}×` })"

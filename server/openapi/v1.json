@@ -28,7 +28,7 @@
         "tags": [
           "OAuthRelay"
         ],
-        "summary": "Serve the relay page's script.",
+        "summary": "Serve the relay page's script. The dashboard can be on another address than the bot's public one\n(nomnomz.bot and api.nomnomz.bot), so it reports to every dashboard address the operator lists.",
         "responses": {
           "200": {
             "description": "OK"

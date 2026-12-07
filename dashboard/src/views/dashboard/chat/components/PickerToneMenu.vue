@@ -38,6 +38,7 @@ function choose(index: number): void {
     <PopoverTrigger as-child>
       <Button
         data-skin-tone-button
+        data-flat
         type="button"
         variant="ghost"
         size="sm"

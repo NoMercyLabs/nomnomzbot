@@ -51,6 +51,15 @@ public interface IIntegrationOAuthService
     );
 
     /// <summary>
+    /// The provider key of the connect that waits for <paramref name="state"/>, or null when the state belongs
+    /// to no connect (a plain sign-in, or expired). Reads only; the callback consumes the state.
+    /// </summary>
+    Task<string?> PendingProviderAsync(
+        string? state,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Handles the callback: validates+consumes state, exchanges code (+PKCE verifier) for tokens, reads the
     /// provider account identity, then persists via <c>IIntegrationTokenVault</c> (upsert + vault) and
     /// reconciles granted vs requested scopes. Fail-closed on state/PKCE/exchange failure (no partial

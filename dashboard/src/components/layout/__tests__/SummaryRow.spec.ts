@@ -14,8 +14,8 @@ import { describe, expect, it } from 'vitest';
 
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 
-const startGhost = '[&>[data-variant=ghost]:first-child]:-ml-2.5';
-const endGhost = '[&>[data-variant=ghost]:last-child]:-mr-2.5';
+const startGhost = '[&>[data-variant=ghost][data-size^=icon]:first-child]:-ml-2';
+const endGhost = '[&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2';
 
 function mountRow(slots: Record<string, string> = {}): VueWrapper {
   return mount(SummaryRow, {
@@ -101,10 +101,14 @@ describe('summary row visual balance', () => {
 
     expect(trailing.classes()).toContain('pr-3');
     expect(trailing.classes()).toContain(endGhost);
+  });
 
-    expect(trailing.classes()).toContain(
-      '[&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2',
-    );
+  it('moves only an icon button into the inset: a text button has an edge that lines up itself', () => {
+    const wrapper = mountRow({ trailing: '<button data-variant="ghost">Go</button>' });
+    const classes = wrapper.find('[data-slot="summary-row-trailing"]').classes();
+    const pulled = classes.filter((name) => name.includes('-mr-'));
+
+    expect(pulled).toEqual([endGhost]);
   });
 
   it('spaces two trailing buttons apart and pulls in only the last ghost one', () => {

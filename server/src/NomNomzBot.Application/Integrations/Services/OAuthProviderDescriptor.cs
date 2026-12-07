@@ -29,6 +29,8 @@ namespace NomNomzBot.Application.Integrations.Services;
 /// (<c>IChannelCredentialsResolver</c> / <c>ISystemCredentialsProvider</c>) reads the shared
 /// <c>{Provider}:ClientId/ClientSecret</c> config instead of a nonexistent <c>{Provider}_bot:*</c> one; null
 /// means "resolve credentials under my own provider key" (every ordinary provider).
+/// A provider people also sign in with (Kick) sets <paramref name="ReturnsToSignIn"/>: login, channel and bot
+/// account then share one redirect address, the sign-in callback, and the state tells them apart.
 /// </summary>
 public sealed record OAuthProviderDescriptor(
     string Provider,
@@ -41,5 +43,6 @@ public sealed record OAuthProviderDescriptor(
     bool IsByok,
     bool RequiresShopDomain = false,
     string? IdentityTokenHeader = null,
-    string? CredentialsProvider = null
+    string? CredentialsProvider = null,
+    bool ReturnsToSignIn = false
 );

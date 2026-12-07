@@ -9,12 +9,18 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import type { LocationQueryValue, RouteLocationNormalized, RouteLocationRaw } from 'vue-router';
+import {
+  START_LOCATION,
+  type LocationQueryValue,
+  type RouteLocationNormalized,
+  type RouteLocationRaw,
+} from 'vue-router';
 
 import { activeBot } from '@/api/activeBot';
 import { restoreSession } from '@/api/auth';
 import { probeBot } from '@/api/system';
 import type { NavMode } from '@/layouts/dashboard/navigation';
+import { homeRoute } from '@/views/site/home/route';
 import { loginRoute } from '@/views/site/login/route';
 import { setupRoute } from '@/views/site/setup/route';
 
@@ -83,6 +89,23 @@ export async function setupGuard(to: RouteLocationNormalized): Promise<true | Ro
   return onboardingDone
     ? true
     : { name: setupRoute.name, replace: true };
+}
+
+// The installed app starts on the home page. A signed-in person goes on to the dashboard; only the start does
+// this, so the home page stays open to them after it. In a browser tab nothing changes.
+export async function installedStartGuard(
+  to: RouteLocationNormalized,
+  from: RouteLocationNormalized,
+): Promise<true | RouteLocationRaw> {
+  if (to.name !== homeRoute.name || from !== START_LOCATION)
+    return true;
+
+  if (!window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches)
+    return true;
+
+  return (await restoreSession())
+    ? { path: '/app', replace: true }
+    : true;
 }
 
 export async function signInGuard(to: RouteLocationNormalized) {

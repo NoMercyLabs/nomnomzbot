@@ -18,6 +18,7 @@ import { useConnectIntegration } from '@/api/stream';
 import { platformScopeSets } from '@/api/vocabulary';
 import InlineFlow from '@/components/layout/InlineFlow.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import ProviderMark from '@/components/layout/ProviderMark.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
@@ -69,6 +70,9 @@ async function open(provider: string, scopeSetKey: string): Promise<void> {
   >
     <RowGroup>
       <SummaryRow :title="platformName('twitch')" :detail="twitchAccount" data-platform="twitch">
+        <template #leading>
+          <ProviderMark provider="twitch" />
+        </template>
         <template #trailing>
           <StatusBadge tone="ok" :label="t('dashboard.stream.platforms.connected')" />
         </template>
@@ -78,6 +82,9 @@ async function open(provider: string, scopeSetKey: string): Promise<void> {
           :title="platformName(target.provider)"
           :detail="connectionOf(target.provider)?.accountName ?? undefined"
         >
+          <template #leading>
+            <ProviderMark :provider="target.provider" />
+          </template>
           <template #trailing>
             <StatusBadge
               v-if="connectionOf(target.provider)?.connected"
@@ -113,13 +120,11 @@ async function open(provider: string, scopeSetKey: string): Promise<void> {
       </div>
       <SummaryRow
         :title="t('dashboard.stream.platforms.xlive')"
-        :detail="
-          t('dashboard.stream.platforms.unavailableWhy', {
-            platform: t('dashboard.stream.platforms.xlive'),
-          })
-        "
         data-platform="xlive"
       >
+        <template #leading>
+          <ProviderMark provider="x" />
+        </template>
         <template #trailing>
           <StatusBadge tone="off" :label="t('dashboard.stream.platforms.unavailable')" />
         </template>

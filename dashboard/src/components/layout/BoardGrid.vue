@@ -29,10 +29,13 @@ const props = withDefaults(
     // A page with an optional panel builds its own board (useBoard on this component's ref) to know the span and
     // to draw the drawer; every other page lets the grid count its columns itself.
     board?: Board;
+    // The fixed width of a last, tenth column; the first nine share the rest. Its cell takes span 1.
+    side?: string;
   }>(),
   {
     rows: 2,
     board: undefined,
+    side: undefined,
   },
 );
 
@@ -93,8 +96,11 @@ provide(boardKey, (panel: string) =>
       data-slot="board-grid"
       data-page-body
       :data-board-wide="wide || undefined"
-      class="grid min-h-0 flex-1 auto-rows-[minmax(20rem,auto)] grid-cols-1 gap-4 overflow-y-auto px-6 pt-4 pb-6 data-board-wide:grid-cols-12 data-board-wide:grid-rows-(--board-rows)"
-      :style="{ '--board-rows': rowTemplate }"
+      class="grid min-h-0 flex-1 auto-rows-[minmax(20rem,auto)] grid-cols-1 gap-4 overflow-y-auto px-6 pt-4 pb-6 data-board-wide:grid-rows-(--board-rows)"
+      :class="side
+        ? 'data-board-wide:grid-cols-[repeat(9,minmax(0,1fr))_var(--board-side)]'
+        : 'data-board-wide:grid-cols-12'"
+      :style="{ '--board-rows': rowTemplate, '--board-side': side }"
     >
       <slot />
     </section>

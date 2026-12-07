@@ -16,11 +16,12 @@
         "needsReauth": "Sign in again",
         "decryptFailed": "Sign in again (the saved login is unreadable)",
         "loginOnly": "Signed in only",
-        "details": "Details",
-        "lastSync": "Last sync {date}",
-        "scopeSets": "Permission sets: {sets}",
-        "offers": "You can also allow:",
-        "capabilities": "Can do: {list}",
+        "groups": {
+          "inUse": "In use",
+          "available": "You can add"
+        },
+        "offers": "Reconnect to also allow: {list}.",
+        "lastPlatform": "This is your only streaming platform. Connect another one before you disconnect it.",
         "scopeSetNames": {
           "spotify_playback": "Control playback",
           "spotify_library": "Read your library",
@@ -37,46 +38,25 @@
           "youtube_members": "See your channel members",
           "youtube_analytics": "See your YouTube analytics"
         },
-        "capabilityNames": {
-          "playback": "control playback",
-          "library": "read your library",
-          "premium": "use Spotify Premium features"
-        },
         "connect": "Connect",
         "reconnect": "Reconnect",
-        "setUp": "Set up",
         "disconnect": "Disconnect",
-        "shopDomain": "Shop name",
         "atLeast": "at least {count}",
         "disconnected": "{name} is disconnected.",
         "confirm": {
           "title": "Disconnect {name}?",
-          "description": "These parts of your channel stop working until you connect it again."
+          "description": "These parts of your channel stop working until you connect it again.",
+          "twitch": "The bot leaves your Twitch chat. Twitch alerts, channel points and moderation stop until you connect it again. You can still sign in with Twitch."
         },
-        "spotify": {
-          "retry": "Try again",
-          "dialogTitle": "Your own Spotify app",
-          "dialogDescription": "Add your own Spotify app to connect Spotify. The secret is stored sealed and never shown again.",
-          "descriptionShared": "Use your own Spotify app instead of the shared one. The secret is stored sealed and never shown again.",
-          "ownApp": "Your own Spotify app",
-          "ownDetail": "Client ID ending in {last4}",
-          "usingShared": "The shared Spotify app",
-          "sharedDetail": "Every channel on this bot can use it. Add your own app to use yours instead.",
-          "noApp": "No Spotify app yet",
-          "noAppDetail": "Add your own Spotify app to connect Spotify.",
-          "edit": "Edit",
-          "useOwn": "Use your own Spotify app",
-          "setUp": "Add your Spotify app",
-          "loadFailed": "Your Spotify app settings could not be loaded.",
+        "details": {
+          "title": "Connect {name}",
+          "reconnectTitle": "Reconnect {name}",
+          "continue": "Continue to {name}",
           "clientId": "Client ID",
           "clientSecret": "Client secret",
-          "secretKept": "A secret is stored. Type a new one to replace it.",
-          "save": "Save",
-          "clear": "Remove my app",
-          "clearShared": "Use the shared app",
-          "saved": "Your Spotify app is saved.",
-          "cleared": "Your Spotify app is removed.",
-          "clearedShared": "Back on the shared Spotify app."
+          "secretKept": "Saved. Type a new one to replace it.",
+          "shopDomain": "Shop name",
+          "shopDomainHelp": "The part before .myshopify.com. For my-store.myshopify.com, type my-store. In Shopify, look under Settings, then Domains."
         }
       }
     }

@@ -42,6 +42,8 @@ public class IntegrationsController : BaseController
     private readonly IChannelSpotifyCredentialsService _spotifyCredentials;
     private readonly IIntegrationTokenVault _tokenVault;
     private readonly IIntegrationBlastRadiusService _blastRadius;
+    private readonly IStreamingPlatformService _platforms;
+    private readonly IAuthService _auth;
 
     public IntegrationsController(
         IApplicationDbContext db,
@@ -50,9 +52,13 @@ public class IntegrationsController : BaseController
         IIntegrationStatusService integrationStatus,
         IChannelSpotifyCredentialsService spotifyCredentials,
         IIntegrationTokenVault tokenVault,
-        IIntegrationBlastRadiusService blastRadius
+        IIntegrationBlastRadiusService blastRadius,
+        IStreamingPlatformService platforms,
+        IAuthService auth
     )
     {
+        _auth = auth;
+        _platforms = platforms;
         _db = db;
         _config = config;
         _discord = discord;
@@ -217,22 +223,11 @@ public class IntegrationsController : BaseController
 
         string id = integrationId.ToLower();
 
-        if (id == "twitch")
-            return BadRequestResponse("Cannot disconnect the primary Twitch account.");
-
         // White-label custom bot is per-channel
         if (id == "custom_bot")
         {
-            Service? botService = await _db.Services.FirstOrDefaultAsync(
-                s => s.Name == "twitch_bot" && s.BroadcasterId == tenantId,
-                ct
-            );
-            if (botService is not null)
-            {
-                _db.Services.Remove(botService);
-                await _db.SaveChangesAsync(ct);
-            }
-            return NoContent();
+            Result left = await _auth.DisconnectChannelBotAsync(tenantId, ct);
+            return left.IsFailure ? ResultResponse(left) : NoContent();
         }
 
         if (id == "discord")
@@ -250,44 +245,45 @@ public class IntegrationsController : BaseController
             return NoContent();
         }
 
-        if (id == "youtube")
-        {
-            // YouTube custody moved off the legacy Service row into IIntegrationTokenVault (S036c) —
-            // the generic Service-row fallback below is a permanent no-op for this provider.
-            Guid? connectionId = await _db
-                .IntegrationConnections.Where(c =>
-                    c.BroadcasterId == tenantId
-                    && c.Provider == AuthEnums.IntegrationProvider.YouTube
-                    && c.Status != AuthEnums.IntegrationStatus.Revoked
-                )
-                .OrderByDescending(c => c.ConnectedAt)
-                .Select(c => (Guid?)c.Id)
-                .FirstOrDefaultAsync(ct);
-
-            if (connectionId is null)
-                return NotFoundResponse($"Integration '{integrationId}' is not connected.");
-
-            Result revokeResult = await _tokenVault.RevokeConnectionAsync(
-                connectionId.Value,
-                "Disconnected via dashboard",
-                ct
-            );
-            if (revokeResult.IsFailure)
-                return ResultResponse(revokeResult);
-
-            return NoContent();
-        }
-
+        // The vault holds the login the bot really uses. Spotify also keeps a copy in a legacy Service row, so
+        // a disconnect clears both: with only the copy gone, the bot could still play music.
+        List<Guid> vaulted = await _db
+            .IntegrationConnections.Where(c =>
+                c.BroadcasterId == tenantId
+                && c.Provider == id
+                && c.Status != AuthEnums.IntegrationStatus.Revoked
+            )
+            .Select(c => c.Id)
+            .ToListAsync(ct);
         Service? service = await _db.Services.FirstOrDefaultAsync(
             s => s.BroadcasterId == tenantId && s.Name.ToLower() == id,
             ct
         );
 
-        if (service is null)
+        if (vaulted.Count == 0 && service is null)
             return NotFoundResponse($"Integration '{integrationId}' is not connected.");
 
-        _db.Services.Remove(service);
-        await _db.SaveChangesAsync(ct);
+        Result ready = await _platforms.PrepareDisconnectAsync(tenantId, id, ct);
+        if (ready.IsFailure)
+            return ResultResponse(ready);
+
+        foreach (Guid connectionId in vaulted)
+        {
+            Result revoked = await _tokenVault.RevokeConnectionAsync(
+                connectionId,
+                "Disconnected via dashboard",
+                ct
+            );
+            if (revoked.IsFailure)
+                return ResultResponse(revoked);
+        }
+
+        if (service is not null)
+        {
+            _db.Services.Remove(service);
+            await _db.SaveChangesAsync(ct);
+        }
+
         return NoContent();
     }
 

@@ -94,9 +94,8 @@ afterEach(() => {
 describe('a link in an instruction line', () => {
   it('shows an address to open as a plain link with no buttons', async () => {
     const wrapper = await mountStep(
-      'credentials',
+      'bot',
       setupStep({
-        key: 'twitch_app',
         instructions: ['Open https://dev.twitch.tv/console/apps and sign in.'],
       }),
     );
@@ -115,9 +114,8 @@ describe('a link in an instruction line', () => {
     const writeText = stubClipboard();
     const pasteUrl = 'https://dev.nomnomz.bot/api/v1/auth/twitch/callback';
     const wrapper = await mountStep(
-      'credentials',
+      'bot',
       setupStep({
-        key: 'twitch_app',
         instructions: [`Set the OAuth Redirect URL to exactly: ${pasteUrl}`],
       }),
     );
@@ -141,9 +139,8 @@ describe('a link in an instruction line', () => {
   it('keeps each address of a line in its own kind and a trailing period out', async () => {
     stubClipboard();
     const wrapper = await mountStep(
-      'credentials',
+      'bot',
       setupStep({
-        key: 'spotify',
         instructions: ['Use https://a.example/one and https://developer.spotify.com/dashboard.'],
       }),
     );
@@ -156,16 +153,28 @@ describe('a link in an instruction line', () => {
 
   it('shows a line without a link as plain text with no actions', async () => {
     const wrapper = await mountStep(
-      'credentials',
-      setupStep({
-        key: 'twitch_app',
-        instructions: ['Create an application'],
-      }),
+      'bot',
+      setupStep({ instructions: ['Create an application'] }),
     );
 
     expect(wrapper.text()).toContain('Create an application');
     expect(wrapper.find('a[target="_blank"]').exists()).toBe(false);
     expect(wrapper.find('[data-copy-link]').exists()).toBe(false);
+  });
+});
+
+describe('a step that asks for a client id', () => {
+  it('shows the same setup steps as the dashboard, with the address the bot names', async () => {
+    const callback = 'https://bot.example/api/v1/auth/twitch/callback';
+
+    vi.stubGlobal('fetch', vi.fn(async () =>
+      Response.json({ data: { steps: [{ instructions: [`Set it to exactly: ${callback}`] }] } })));
+
+    const wrapper = await mountStep('credentials', setupStep({ key: 'twitch_app' }));
+
+    await vi.waitFor(() => expect(wrapper.get('code').text()).toBe(callback));
+
+    expect(wrapper.find('a[href="https://dev.twitch.tv/console/apps"]').exists()).toBe(true);
   });
 });
 

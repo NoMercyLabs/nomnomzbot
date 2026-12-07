@@ -138,7 +138,7 @@ const rows = computed<Row[]>(() =>
 <template>
   <RowGroup>
     <div v-for="row in rows" :key="row.id" data-activity-row>
-      <SummaryRow :title="row.title" :detail="row.detail">
+      <SummaryRow small-end :title="row.title" :detail="row.detail">
         <template v-if="row.userId && row.username" #title>
           <template v-if="row.lead">{{ row.lead }}{{ ' ' }}</template>
           <UserName :user-id="row.userId" :name="row.username" :color="row.color" />

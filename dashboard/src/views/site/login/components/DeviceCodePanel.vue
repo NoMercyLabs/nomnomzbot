@@ -20,6 +20,7 @@ import {
   type DeviceOutcome,
   type LoginProvider,
 } from '@/api/signIn';
+import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 
@@ -84,6 +85,7 @@ onMounted(() => start.mutate());
         >
           {{ $t('site.login.device.open', { site }) }}
         </Button>
+        <CopyLinkButton class="w-full" :url="code.verificationUri" :label="$t('common.copyLink')" />
         <PublicWait>{{ $t('site.login.device.waiting') }}</PublicWait>
       </template>
     </template>

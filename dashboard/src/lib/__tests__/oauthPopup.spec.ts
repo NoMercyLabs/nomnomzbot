@@ -26,7 +26,8 @@ function relay(data: Record<string, string>, source: FakePopup = popup): void {
   window.dispatchEvent(
     new MessageEvent('message', {
       data: { type: 'oauth_relay', ...data },
-      origin: window.location.origin,
+      // The bot's own address, which is not the dashboard's.
+      origin: 'https://api.bot.example',
       source: source as unknown as MessageEventSource,
     }),
   );

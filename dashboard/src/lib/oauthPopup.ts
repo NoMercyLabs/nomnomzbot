@@ -40,10 +40,6 @@ export function openOAuthPopup(
     return false;
   }
 
-  const origins = new Set<string>([
-    window.location.origin,
-    new URL(url, window.location.href).origin,
-  ]);
   let timer = 0;
 
   function finish(error: string | null): void {
@@ -53,7 +49,9 @@ export function openOAuthPopup(
   }
 
   function onMessage(event: MessageEvent<RelayMessage | undefined>): void {
-    if (event.source !== popup || !origins.has(event.origin) || event.data?.type !== 'oauth_relay') {
+    // Only the window opened here counts. Its address can differ from this one: the bot may answer on
+    // api.nomnomz.bot while the dashboard is on nomnomz.bot. The message only says how the sign-in ended.
+    if (event.source !== popup || event.data?.type !== 'oauth_relay') {
       return;
     }
 

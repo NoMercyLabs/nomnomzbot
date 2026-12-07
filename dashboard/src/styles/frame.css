@@ -16,7 +16,8 @@
    (popover, dialog, menu) replaces data-slot with its own, and such a button lost every rule here. */
 
 /* Sizes only: the look of each variant (fill, radius, weight) is the NomNomz Figma kit in
-   components/ui/button (owner 2026-10-14). Ghost = full-tone text with an underline, so it reads as a link. */
+   components/ui/button (owner 2026-10-14). Ghost = a thin edge and no fill: a quiet button, never an
+   underlined link (owner 2026-12-07: "I am not really a fan of link buttons"). */
 /* Sleak geometry: one icon box sets the vertical and outer inset; text gets twice that inset.
    Match by the persistent class so as-child menu/dialog triggers retain the same geometry. */
 .group\/button {
@@ -74,24 +75,20 @@
   padding-inline: calc(2 * var(--button-inset));
 }
 .group\/button[data-variant='ghost'] {
-  border-radius: var(--radius-sm);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--foreground) 45%, transparent);
-  text-underline-offset: 4px;
+  border-color: color-mix(in oklab, var(--foreground) 12%, transparent);
+  border-radius: 12px;
+  text-decoration: none;
 }
 .group\/button[data-variant='ghost']:hover {
   background: var(--muted);
-  text-decoration-color: var(--foreground);
 }
-/* The phone bottom bar is a tab bar: icon, label, filled active tab. Underlined labels would read as links. */
-[data-slot='bottom-bar'] .group\/button[data-variant='ghost'] {
-  text-decoration: none;
-}
-/* An icon alone has no text to underline and no resting edge: it reacts only to hover and press, and a keyboard
-   focus draws the focus outline (owner 2026-10-14: "no border for cursor or touch events other than reactive ones
-   that are not persistent"). */
+/* No edge where the place itself says what it is: a tab bar or menu (nav), a table heading, and a row or tray that
+   is one surface already (data-flat). An icon alone reacts only to hover and press, and a keyboard focus draws the
+   focus outline (owner 2026-10-14: "no border for cursor or touch events other than reactive ones that are not
+   persistent"). */
+:is(nav, th) .group\/button[data-variant='ghost'],
+.group\/button[data-variant='ghost'][data-flat],
 .group\/button[data-variant='ghost'][data-size^='icon'] {
-  text-decoration: none;
   border-color: transparent;
 }
 /* A tray (data-tray) is already one edged surface, and many icons draw their own ring: its icon buttons

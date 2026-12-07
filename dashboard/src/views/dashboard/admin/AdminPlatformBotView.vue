@@ -25,6 +25,7 @@ import {
 } from '@/api/adminPlatformBot';
 import { isBotLoginWaiting } from '@/api/whiteLabelBot';
 import ConnectionRow from '@/components/layout/ConnectionRow.vue';
+import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
@@ -177,15 +178,12 @@ async function checkApproval(): Promise<void> {
           >
             {{ code.userCode }}
           </p>
-          <Button as="a"
-                  size="sm"
-                  variant="outline"
-                  :href="code.verificationUri"
-                  target="_blank"
-                  rel="noopener"
-          >
-            {{ $t('dashboard.admin.platformBot.reconnect.open') }}
-          </Button>
+          <div class="flex flex-wrap items-center gap-2">
+            <Button as="a" :href="code.verificationUri" target="_blank" rel="noopener">
+              {{ $t('dashboard.admin.platformBot.reconnect.open') }}
+            </Button>
+            <CopyLinkButton :url="code.verificationUri" :label="$t('common.copyLink')" />
+          </div>
           <p class="text-sm text-muted-foreground" role="status">
             {{ $t('dashboard.admin.platformBot.reconnect.waiting') }}
           </p>

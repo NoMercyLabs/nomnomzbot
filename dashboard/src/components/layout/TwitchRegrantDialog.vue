@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -30,8 +31,22 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import CheckIcon from '~icons/nnz/check';
 import ChevronDown from '~icons/nnz/chevron-down';
+import Cross from '~icons/nnz/cross';
 
-const props = withDefaults(defineProps<{ scopes?: MissingScopes['scopes'] }>(), { scopes: () => [] });
+// connect: opened to connect the account (again), not to add a permission.
+const props = withDefaults(
+  defineProps<{ scopes?: MissingScopes['scopes']; connect?: 'first' | 'again' }>(),
+  { scopes: () => [], connect: undefined },
+);
+
+const titleKey = computed(() => {
+  if (props.connect === undefined)
+    return 'common.regrantDialog.title';
+
+  return props.connect === 'again'
+    ? 'common.regrantDialog.reconnectTitle'
+    : 'common.regrantDialog.connectTitle';
+});
 const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ approved: [] }>();
 
@@ -81,13 +96,25 @@ watch(open, (now) => {
 <template>
   <Dialog v-model:open="open">
     <DialogContent data-slot="regrant-dialog" :show-close-button="false" class="sm:max-w-md">
+      <DialogClose as-child>
+        <Button
+          variant="ghost"
+          size="icon"
+          class="absolute top-6 right-6"
+          :aria-label="$t('common.close')"
+        >
+          <Cross class="size-5" aria-hidden="true" />
+        </Button>
+      </DialogClose>
       <template v-if="step === 'done'">
         <div class="flex flex-col items-center gap-3 text-center">
           <CheckIcon class="size-10 text-success" aria-hidden="true" />
-          <DialogTitle>{{ $t('common.regrantDialog.doneTitle') }}</DialogTitle>
+          <DialogTitle>
+            {{ connect ? $t('common.regrantDialog.connectDone') : $t('common.regrantDialog.doneTitle') }}
+          </DialogTitle>
           <DialogDescription>{{ $t('common.regrant.approved') }}</DialogDescription>
         </div>
-        <DialogFooter>
+        <DialogFooter class="-mx-6 -mb-6 border-t border-border px-6 py-4">
           <Button data-action="regrant-done" @click="open = false">
             {{ $t('common.regrantDialog.done') }}
           </Button>
@@ -95,21 +122,25 @@ watch(open, (now) => {
       </template>
 
       <template v-else>
-        <div class="flex flex-col gap-1.5">
-          <DialogTitle>{{ $t('common.regrantDialog.title') }}</DialogTitle>
-          <DialogDescription>{{ $t('common.regrantDialog.intro') }}</DialogDescription>
+        <div class="flex flex-col gap-1.5 pr-8">
+          <DialogTitle class="text-lg font-semibold">
+            {{ $t(titleKey) }}
+          </DialogTitle>
+          <DialogDescription>
+            {{ connect ? $t('common.regrantDialog.connectIntro') : $t('common.regrantDialog.intro') }}
+          </DialogDescription>
         </div>
 
-        <div v-if="step === 'intro'" class="flex flex-col gap-3 text-sm">
+        <div v-if="step === 'intro' && scopes.length > 0" class="flex flex-col gap-3 text-sm">
           <template v-if="gains.length > 0">
             <p class="m-0 font-medium">{{ $t('common.regrantDialog.unlocks') }}</p>
             <ul class="m-0 flex list-disc flex-col gap-1 pl-5">
               <li v-for="gain in gains" :key="gain">{{ gain }}</li>
             </ul>
           </template>
-          <Collapsible v-if="scopes.length > 0">
+          <Collapsible>
             <CollapsibleTrigger as-child>
-              <Button variant="link" size="sm" class="group h-auto! p-0 text-muted-foreground">
+              <Button variant="ghost" size="sm" class="group">
                 {{ $t('common.regrantDialog.scopeNames') }}
                 <ChevronDown
                   class="transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
@@ -130,16 +161,19 @@ watch(open, (now) => {
         <ol v-else-if="step === 'code' && code" class="m-0 flex list-none flex-col gap-4 p-0 text-sm">
           <li class="flex flex-col gap-2">
             <span>{{ $t('common.regrantDialog.stepOpen') }}</span>
-            <Button as-child class="self-start">
-              <a
-                :href="code.verificationUri"
-                target="_blank"
-                rel="noopener noreferrer"
-                data-action="regrant-open-twitch"
-              >
-                {{ $t('common.regrantDialog.openTwitch') }}
-              </a>
-            </Button>
+            <div class="flex flex-wrap items-center gap-2">
+              <Button as-child>
+                <a
+                  :href="code.verificationUri"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-action="regrant-open-twitch"
+                >
+                  {{ $t('common.regrantDialog.openTwitch') }}
+                </a>
+              </Button>
+              <CopyLinkButton :url="code.verificationUri" :label="$t('common.copyLink')" />
+            </div>
           </li>
           <li class="flex flex-col gap-2">
             <span>{{ $t('common.regrantDialog.stepCode') }}</span>
@@ -148,7 +182,7 @@ watch(open, (now) => {
                 data-slot="regrant-code"
                 class="rounded-md bg-muted px-3 py-1.5 font-mono text-lg font-semibold tracking-widest"
               >{{ code.userCode }}</span>
-              <CopyLinkButton :url="code.userCode" :label="$t('common.regrantDialog.copyCode')" icon-only />
+              <CopyLinkButton :url="code.userCode" :label="$t('common.regrantDialog.copyCode')" icon-only code />
             </div>
           </li>
           <li class="flex items-center gap-2 text-muted-foreground">
@@ -162,8 +196,8 @@ watch(open, (now) => {
           <InlineNotice v-else tone="error" compact>{{ $t('common.regrantDialog.failed') }}</InlineNotice>
         </div>
 
-        <DialogFooter>
-          <Button variant="ghost" data-action="regrant-cancel" @click="open = false">
+        <DialogFooter class="-mx-6 -mb-6 border-t border-border px-6 py-4">
+          <Button variant="outline" data-action="regrant-cancel" @click="open = false">
             {{ $t('common.regrantDialog.cancel') }}
           </Button>
           <Button

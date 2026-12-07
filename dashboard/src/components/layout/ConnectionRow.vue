@@ -56,11 +56,15 @@ defineProps<{
       <template #title>
         <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span class="wrap-break-word">{{ name }}</span>
-          <StatusBadge :tone="tones[state]" :label="label ?? $t(labelKeys[state])" />
           <span v-if="account" data-slot="connection-account" class="text-sm font-normal text-muted-foreground wrap-break-word">
             {{ $t('common.connection.as', { account }) }}
           </span>
         </span>
+      </template>
+      <!-- The status sits at the end, before the buttons: names read down the left, states down the right. On a
+           phone it stays beside the name and only the buttons drop to the next line. -->
+      <template #end>
+        <StatusBadge :tone="tones[state]" :label="label ?? $t(labelKeys[state])" class="shrink-0" />
       </template>
       <template v-if="$slots.actions" #trailing>
         <slot name="actions" />

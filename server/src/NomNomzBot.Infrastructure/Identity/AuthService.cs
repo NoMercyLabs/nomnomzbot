@@ -28,6 +28,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Integrations;
 using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 
@@ -598,7 +599,14 @@ public sealed class AuthService : IAuthService
                     && c.DeletedAt == null,
                 cancellationToken
             );
-        if (LoginTokenNarrowsStoredGrant(stored, tokens.Scopes))
+        if (
+            await LoginLeavesTwitchOffAsync(stored, broadcasterId, tokens.Scopes, cancellationToken)
+        )
+            _logger.LogInformation(
+                "Twitch login for {BroadcasterId}: the channel disconnected Twitch, so it stays off",
+                broadcasterId
+            );
+        else if (LoginTokenNarrowsStoredGrant(stored, tokens.Scopes))
             _logger.LogInformation(
                 "Twitch login for {BroadcasterId} carries fewer scopes than the stored grant; the stored token is kept",
                 broadcasterId
@@ -678,6 +686,26 @@ public sealed class AuthService : IAuthService
         _logger.LogInformation("User {UserId} authenticated via Twitch OAuth", user.Id);
         return Result.Success(BuildAuthResult(session.Value, user));
     }
+
+    /// <summary>
+    /// A streamer who disconnected Twitch may still sign in with it. Such a login (the login minimum, nothing
+    /// more) does not connect Twitch again; the reconnect on the Integrations page asks for more and does. With
+    /// no other platform connected the login connects Twitch, so a channel is never left without one.
+    /// </summary>
+    private async Task<bool> LoginLeavesTwitchOffAsync(
+        IntegrationConnection? stored,
+        Guid broadcasterId,
+        string[] tokenScopes,
+        CancellationToken cancellationToken
+    ) =>
+        stored is { Status: AuthEnums.IntegrationStatus.Revoked }
+        && !tokenScopes.Except(_requiredScopes, StringComparer.OrdinalIgnoreCase).Any()
+        && await StreamingPlatformService.HasOtherPlatformAsync(
+            _db,
+            broadcasterId,
+            AuthEnums.IntegrationProvider.Twitch,
+            cancellationToken
+        );
 
     private static bool LoginTokenNarrowsStoredGrant(
         IntegrationConnection? stored,

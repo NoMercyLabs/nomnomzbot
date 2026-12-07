@@ -78,6 +78,7 @@ const shown = computed(() => matchingEvents(listed.value, search.value));
             size="sm"
             class="min-w-0 flex-1 justify-start font-mono text-xs"
             :disabled="failed"
+            data-flat
             data-fire-button
             @click="emit('fire', type)"
           >

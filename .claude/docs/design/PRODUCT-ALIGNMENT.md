@@ -58,4 +58,7 @@ The bot **types** in chat via each platform's API (Twitch = Helix + EventSub; IR
 |---|---|
 | Deployed dev (Proxmox) dashboard + API | `https://dev.nomnomz.bot` (LAN `http://192.168.2.34:5080`; its own isolated LXC since 2026-11-04 — `192.168.2.60` still answers via a TCP relay for the tunnel's sake, but SSH/docker commands must target `.34`) |
 | Local-dev tunnel (owner's machine, OAuth redirects) | `https://bot-dev-api.nomercy.tv` — dev convenience only; self-host needs no NoMercy domain |
-| Planned production | `https://api.nomnomz.bot` |
+| Production API: API calls, sign-in callbacks, webhooks (target; live still hands out `nomnomz.bot` on 2026-12-07) | `https://api.nomnomz.bot` |
+| Production front end: site, dashboard, overlay pages | `https://nomnomz.bot` |
+
+Stoney, 2026-12-07: "following best practices, api.nomnoms.bot would be the best practice, right? And anything front-end related is just hosted on the normal domain." One setting (`API_BASE_URL`) names both today, so the split needs a second setting. A self-hosted bot keeps one address for both.

@@ -131,7 +131,7 @@ function kindText(kind: string): string {
           </div>
           <Collapsible v-if="(connection.grantedScopes?.length ?? 0) > FOLD_ABOVE">
             <CollapsibleTrigger as-child>
-              <Button variant="ghost" size="sm" class="-ml-2 text-muted-foreground" data-scopes-toggle>
+              <Button variant="ghost" size="sm" class="text-muted-foreground" data-scopes-toggle>
                 {{ t('dashboard.admin.console.connections.grantedCount', { count: connection.grantedScopes!.length }) }}
                 <ChevronDown class="size-4 transition-transform in-data-[state=open]:rotate-180" />
               </Button>

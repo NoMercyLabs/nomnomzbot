@@ -26,6 +26,10 @@ export const buttonVariants = cva(
         'icon-lg': 'size-10',
       },
     },
+    compoundVariants: [
+      // In a gray row the fill is the row's own gray, so a text button needs an edge to read as a button.
+      { variant: 'outline', size: ['default', 'xs', 'sm', 'lg'], class: 'border-foreground/25' },
+    ],
     defaultVariants: {
       variant: 'default',
       size: 'default',

@@ -106,7 +106,8 @@ function focusFirstField(event: Event): void {
   void nextTick(() => {
     body.value
       ?.querySelector<HTMLElement>('input, select, textarea, [tabindex]:not([tabindex="-1"])')
-      ?.focus();
+      // What stands above the first field (setup steps) stays in view.
+      ?.focus({ preventScroll: true });
   });
 }
 </script>
@@ -114,9 +115,9 @@ function focusFirstField(event: Event): void {
 <template>
   <Dialog :open="open" @update:open="setOpen">
     <DialogContent
-      v-bind="$attrs"
       :show-close-button="false"
       class="flex max-h-[90vh] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-200"
+      v-bind="$attrs"
       @open-auto-focus="focusFirstField"
       @escape-key-down="keepOpenWhilePending"
       @pointer-down-outside="keepOpenWhilePending"

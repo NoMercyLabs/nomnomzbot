@@ -11,6 +11,7 @@
 
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using NomNomzBot.Api.Controllers;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -24,7 +25,7 @@ public sealed class OAuthRelayControllerTests
     [Fact]
     public void Page_LoadsItsScriptFromTheSite_NeverInline()
     {
-        ContentResult page = (ContentResult)new OAuthRelayController().Get();
+        ContentResult page = (ContentResult)Relay().Get();
 
         page.ContentType.Should().Be("text/html");
         page.Content.Should().Contain("<script src=\"/oauth-relay.js\"></script>");
@@ -35,10 +36,34 @@ public sealed class OAuthRelayControllerTests
     [Fact]
     public void Script_ReportsBackToTheOpenerAndReturnsToTheSamePage()
     {
-        ContentResult script = (ContentResult)new OAuthRelayController().GetScript();
+        ContentResult script = (ContentResult)Relay().GetScript();
 
         script.ContentType.Should().Be("text/javascript");
         script.Content.Should().Contain("oauth_relay").And.Contain("window.opener");
         script.Content.Should().Contain("window.location.replace(safeBack)");
     }
+
+    // A wildcard would hand the outcome of a sign-in to any site that opened the window.
+    [Fact]
+    public void Script_ReportsToEveryListedDashboard_AndNeverToAWildcard()
+    {
+        ContentResult script = (ContentResult)
+            Relay("https://nomnomz.bot/", "https://dev.nomnomz.bot", "*").GetScript();
+
+        script
+            .Content.Should()
+            .Contain(".concat([\"https://nomnomz.bot\",\"https://dev.nomnomz.bot\"])");
+    }
+
+    private static OAuthRelayController Relay(params string[] dashboards) =>
+        new(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(
+                    dashboards.Select(
+                        (origin, index) =>
+                            KeyValuePair.Create($"Cors:Origins:{index}", (string?)origin)
+                    )
+                )
+                .Build()
+        );
 }

@@ -333,7 +333,7 @@ public sealed class ScopeNotificationServiceTests
     }
 
     [Fact]
-    public async Task BuildRegrantScopeSet_WhenNothingMissing_ReportsNoMissingScopes()
+    public async Task BuildRegrantScopeSet_WhenNothingMissing_AsksForTheSameSetAgain()
     {
         (ScopeNotificationService service, AuthDbContext db, _, _) = Build();
         // The full offered-feature + registry scope set, derived from both so this can never drift behind them.
@@ -348,8 +348,7 @@ public sealed class ScopeNotificationServiceTests
 
         Result<IReadOnlyList<string>> regrant = await service.BuildRegrantScopeSetAsync(Tenant);
 
-        regrant.IsFailure.Should().BeTrue();
-        regrant.ErrorCode.Should().Be("NO_MISSING_SCOPES");
+        regrant.Value.Should().BeEquivalentTo(all);
     }
 }
 

@@ -19,6 +19,7 @@ import ChevronDown from '~icons/nnz/chevron-down';
 
 import type { ChannelRunStep } from '@/api/adminDiagnostics';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
+import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Item, ItemContent, ItemTitle } from '@/components/ui/item';
 import { durationText } from '@/lib/time';
@@ -80,14 +81,14 @@ function length(ms: number | string): string {
           </div>
           <p v-if="step.errorMessage" class="font-mono text-sm wrap-anywhere">{{ step.errorMessage }}</p>
           <Collapsible v-if="(step.hostCalls ?? []).length > 0" data-host-calls default-open>
-            <CollapsibleTrigger
-              class="group flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline"
-            >
-              {{ $t('dashboard.admin.console.runs.detail.hostCalls', { count: step.hostCalls.length }) }}
-              <ChevronDown
-                aria-hidden="true"
-                class="size-4 flex-none transition-transform group-data-[state=open]:rotate-180"
-              />
+            <CollapsibleTrigger as-child>
+              <Button variant="ghost" size="sm" class="group">
+                {{ $t('dashboard.admin.console.runs.detail.hostCalls', { count: step.hostCalls.length }) }}
+                <ChevronDown
+                  aria-hidden="true"
+                  class="transition-transform group-data-[state=open]:rotate-180"
+                />
+              </Button>
             </CollapsibleTrigger>
             <CollapsibleContent>
               <ul class="grid divide-y divide-border">

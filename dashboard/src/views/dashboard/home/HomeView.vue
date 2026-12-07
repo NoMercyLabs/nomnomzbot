@@ -187,7 +187,13 @@ const panels = computed(() => allPanels.value.filter((panel) => can(panelKeys[pa
     </template>
   </PageHeader>
 
-  <BoardGrid :panels="panels" :rows="2">
+  <!-- Connections lines up with the header's "Edit stream info" button, which fits each row on one line (Stoney,
+       2026-12-07: "just enough space to fit everything in one row"). -->
+  <BoardGrid
+    :panels="panels"
+    :rows="2"
+    :side="can(panelKeys.connections) ? '19.75rem' : undefined"
+  >
     <BoardCell v-if="can(panelKeys.queue)" panel="queue" :span="5">
       <ReviewQueuePanel :live="live" />
     </BoardCell>
@@ -196,7 +202,7 @@ const panels = computed(() => allPanels.value.filter((panel) => can(panelKeys[pa
       <NeedsAttentionPanel />
     </BoardCell>
 
-    <BoardCell v-if="can(panelKeys.connections)" panel="connections" :span="3" :rows="2">
+    <BoardCell v-if="can(panelKeys.connections)" panel="connections" :span="1" :rows="2">
       <ConnectionsPanel />
     </BoardCell>
 

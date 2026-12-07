@@ -331,8 +331,9 @@ describe('Permissions', () => {
     const title = body.querySelector('[data-slot="summary-row-title"]');
 
     expect(body.getAttribute('data-slot')).toBe('summary-row-body');
-    // A row that cuts its name keeps the smaller basis, so its buttons stay beside the name longer (SummaryRow).
-    expect(body.className).toContain('flex-[1_1_8rem]');
+    // A row that cuts its name asks for 24 at least and 24 at most, whatever the name, so all rows wrap together.
+    expect(body.querySelector('[data-slot="summary-row-text"]')?.className).toContain('min-w-24');
+    expect(body.querySelector('[data-slot="summary-row-room"]')?.className).toContain('max-w-24');
     expect(title?.className).toContain('truncate');
     expect(trailing?.querySelector('[data-member-role]')).not.toBeNull();
     expect(trailing?.querySelector('[data-member-remove]')).not.toBeNull();

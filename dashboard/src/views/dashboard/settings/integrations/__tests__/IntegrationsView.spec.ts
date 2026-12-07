@@ -61,6 +61,7 @@ const spotifyGuide = [
 ];
 let spotifyConnected = true;
 let withObs = false;
+let youtubeConnected = true;
 let youtubeGranted = ['youtube.manage'];
 let spotifyStored = {
   clientId: ownClientId as string | null,
@@ -71,6 +72,7 @@ let spotifyStored = {
 beforeEach(() => {
   spotifyConnected = true;
   withObs = false;
+  youtubeConnected = true;
   youtubeGranted = ['youtube.manage'];
 
   for (const verb of [http.GET, http.POST, http.PUT, http.DELETE]) {
@@ -161,7 +163,7 @@ beforeEach(() => {
           name: 'YouTube',
           category: 'platform',
           description: 'Live chat.',
-          connected: true,
+          connected: youtubeConnected,
         },
         {
           id: 'patreon',
@@ -190,7 +192,7 @@ beforeEach(() => {
     });
   });
 
-  held = ['integration:read', 'integration:write'];
+  held = ['integration:read', 'integration:write', 'twitch:diagnostics:read'];
 
   answerHeldKeys(http.GET, () => held);
 
@@ -257,34 +259,61 @@ const row = (id: string): HTMLElement =>
 const action = (id: string, name: string): HTMLElement | null =>
   row(id).querySelector(`[data-action="${name}"]`);
 
+const field = (name: string): HTMLInputElement | null =>
+  document.body.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+const dialog = (): HTMLElement | null => document.body.querySelector<HTMLElement>('[role="dialog"]');
+const submitButton = (): HTMLButtonElement | null =>
+  document.body.querySelector<HTMLButtonElement>('[data-form-action]');
+
+async function type(name: string, value: string): Promise<void> {
+  const input = field(name) as HTMLInputElement;
+
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+  await settle();
+}
+
 describe('Integrations page', () => {
-  it('lists each service with its state, account, permission sets and capabilities', async () => {
+  it('splits the services in use from the ones you can add', async () => {
     await open();
 
-    const summary = row('spotify').querySelector('[data-slot="summary-row-title"]')?.textContent ?? '';
+    const idsIn = (group: string): (string | null)[] =>
+      [...document.body.querySelectorAll(`[data-integration-group="${group}"] [data-integration]`)]
+        .map((item) => item.getAttribute('data-integration'));
 
-    expect(summary).toContain('Spotify');
-    expect(summary).toContain('stoney');
-    expect(summary).toContain(en.dashboard.settings.integrations.needsReauth);
-    expect(row('spotify').textContent).toContain('Plays music.');
-    expect(row('spotify').querySelector('[data-slot="scope-sets"]')).toBeNull();
-    expect(row('spotify').querySelector('[data-slot="capabilities"]')).toBeNull();
+    expect(idsIn('inUse')).toEqual(['twitch', 'spotify', 'youtube']);
+    expect(idsIn('available')).toEqual(['patreon', 'shopify']);
+  });
 
-    await click(row('spotify').querySelector('[data-action="details"]'));
+  // Stoney 2026-12-07: "There is no uniformity in the actions a user can perform."
+  it('gives every row the same actions in the same style', async () => {
+    withObs = true;
+    await open();
 
-    const scopeText = row('spotify').querySelector('[data-slot="scope-sets"]')?.textContent;
+    const words = en.dashboard.settings.integrations;
+    const buttonsOf = (id: string): (string | undefined)[] =>
+      [...row(id).querySelectorAll('[data-action]')].map((item) => item.textContent?.trim());
 
-    expect(scopeText).toContain(en.dashboard.settings.integrations.scopeSetNames.spotify_playback);
-    expect(scopeText).not.toContain('spotify.playback');
+    for (const id of ['twitch', 'spotify', 'youtube']) {
+      expect(buttonsOf(id), id).toEqual([words.reconnect, words.disconnect]);
+    }
 
-    expect(row('spotify').querySelector('[data-slot="capabilities"]')?.textContent).toContain(
-      en.dashboard.settings.integrations.capabilityNames.playback,
-    );
+    for (const id of ['patreon', 'shopify', 'obs']) {
+      expect(buttonsOf(id), id).toEqual([words.connect]);
+    }
 
-    expect(row('spotify').querySelector('[data-slot="capabilities"]')?.textContent).not.toContain(
-      en.dashboard.settings.integrations.capabilityNames.library,
-    );
+    const variants = [...document.body.querySelectorAll('[data-integration] [data-action]')]
+      .map((item) => item.getAttribute('data-variant'));
 
+    expect(new Set(variants)).toEqual(new Set(['outline']));
+  });
+
+  it('lists each service with its state and account', async () => {
+    await open();
+
+    expect(row('spotify').textContent).toContain('Spotify');
+    expect(row('spotify').textContent).toContain('stoney');
+    expect(row('spotify').textContent).toContain(en.dashboard.settings.integrations.needsReauth);
     expect(row('patreon').textContent).toContain(common.common.connection.disconnected);
   });
 
@@ -303,26 +332,18 @@ describe('Integrations page', () => {
     expect([stateOf('patreon'), toneOf('patreon')]).toEqual(['disconnected', 'off']);
   });
 
-  it('puts a designer icon in the leading slot of a service without a brand logo, and the logo where one exists', async () => {
+  it('shows the brand logo of every service that has one', async () => {
+    withObs = true;
     await open();
 
     const icon = (id: string): Element | null =>
       row(id).querySelector('[data-slot="connection-logo"] [data-slot="provider-icon"]');
 
-    expect(icon('spotify')).not.toBeNull();
-    expect(icon('patreon')).not.toBeNull();
-    expect(icon('shopify')).not.toBeNull();
-    expect(icon('youtube')).toBeNull();
-    expect(row('youtube').querySelector('[data-slot="connection-logo"] svg')).not.toBeNull();
-  });
-
-  it('gives every row one action style: Connect and Reconnect are outline, so the accent stays scarce', async () => {
-    await open();
-
-    expect(action('spotify', 'connect')?.getAttribute('data-variant')).toBe('outline');
-    expect(action('youtube', 'connect')?.getAttribute('data-variant')).toBe('outline');
-    expect(action('patreon', 'connect')?.getAttribute('data-variant')).toBe('outline');
-    expect(action('youtube', 'disconnect')?.getAttribute('data-variant')).toBe('outline');
+    // Stoney 2026-12-07: "Spotify and Discord and OBS do not have their brand logos next to their name."
+    for (const id of ['spotify', 'patreon', 'shopify', 'youtube', 'obs']) {
+      expect(icon(id), id).toBeNull();
+      expect(row(id).querySelector('[data-slot="connection-logo"] svg'), id).not.toBeNull();
+    }
   });
 
   it('keeps Disconnect neutral at rest and destructive only on hover and focus', async () => {
@@ -335,26 +356,11 @@ describe('Integrations page', () => {
     expect(disconnect.classList.contains('focus-visible:text-destructive')).toBe(true);
   });
 
-  it('gives OBS a Set up action that opens its setup page, where it had none', async () => {
+  it('opens the OBS page from its Connect button', async () => {
     withObs = true;
     await open();
 
-    const setup = action('obs', 'setup');
-
-    expect(setup?.getAttribute('data-variant')).toBe('outline');
-    expect(setup?.getAttribute('href')).toBe('/app/obs');
-  });
-
-  it('names the premium ability in words and ranks the row buttons: Disconnect is quiet, Edit is visible', async () => {
-    await open();
-    await click(row('spotify').querySelector('[data-action="details"]'));
-
-    const text = row('spotify').querySelector('[data-slot="capabilities"]')?.textContent ?? '';
-
-    expect(text).toContain(en.dashboard.settings.integrations.capabilityNames.premium);
-    expect(text).not.toContain('premium');
-    expect(action('spotify', 'disconnect')?.getAttribute('data-variant')).toBe('outline');
-    expect(action('spotify', 'edit-credentials')?.getAttribute('data-variant')).toBe('outline');
+    expect(action('obs', 'connect')?.getAttribute('href')).toBe('/app/obs');
   });
 
   it('connects a service with its scope set and the page to come back to', async () => {
@@ -387,36 +393,21 @@ describe('Integrations page', () => {
 
   // Stoney 2026-11-10: "we need analytics and all those features we have from twitch to match". The member list
   // and the analytics are their own permissions, asked for after the connect.
-  it('offers the YouTube permissions that are not allowed yet, and asks for only that one', async () => {
-    const assign = vi.fn<(url: string) => void>();
-
-    vi.stubGlobal('location', {
-      ...window.location,
-      href: 'http://app/settings',
-      assign,
-    });
-
-    vi.stubGlobal('open', vi.fn<typeof window.open>().mockReturnValue(null));
+  it('names the YouTube permissions that Reconnect adds, and nothing when all are allowed', async () => {
     youtubeGranted = ['youtube.manage', 'youtube.analytics'];
-
     await open();
-    await click(action('youtube', 'details'));
 
-    const offers = [...row('youtube').querySelectorAll<HTMLElement>('[data-action="allow"]')];
     const names = en.dashboard.settings.integrations.scopeSetNames;
+    const offers = row('youtube').querySelector('[data-slot="offers"]')?.textContent;
 
-    expect(offers.map((offer) => offer.getAttribute('data-scope-set'))).toEqual(['youtube.members']);
-    expect(offers[0]?.textContent?.trim()).toBe(names.youtube_members);
-    expect(offers[0]?.getAttribute('data-variant')).toBe('outline');
+    expect(offers).toContain(names.youtube_members);
+    expect(offers).not.toContain(names.youtube_analytics);
+    mounted?.unmount();
+    document.body.innerHTML = '';
 
-    await click(offers[0] as HTMLElement);
-
-    const [, init] = http.POST.mock.calls[0] as [string, Call['init']];
-
-    expect(init.params?.path).toMatchObject({ provider: 'youtube' });
-    expect(init.body).toMatchObject({ scopeSetKey: 'youtube.members', returnUrl: 'http://app/settings' });
-    expect(assign).toHaveBeenCalledWith('https://auth.example/go');
-    vi.unstubAllGlobals();
+    youtubeGranted = ['youtube.manage', 'youtube.analytics', 'youtube.members'];
+    await open();
+    expect(row('youtube').querySelector('[data-slot="offers"]')).toBeNull();
   });
 
   // Stoney 2026-11-10: "and the server is not asking for more youtube permissions". Reconnect asked for the
@@ -442,17 +433,7 @@ describe('Integrations page', () => {
   it('offers no extra permission on a service that is not connected', async () => {
     await open();
 
-    expect(row('patreon').querySelector('[data-action="allow"]')).toBeNull();
-  });
-
-  it('gives the shop name field a 36 px height on a phone and the compact height from md', async () => {
-    await open();
-
-    const input = row('shopify').querySelector('input') as HTMLInputElement;
-
-    expect(input.classList.contains('h-9')).toBe(true);
-    expect(input.classList.contains('md:h-8')).toBe(true);
-    expect(input.classList.contains('h-8')).toBe(false);
+    expect(row('patreon').querySelector('[data-slot="offers"]')).toBeNull();
   });
 
   it('asks for the shop name before Shopify connects and sends it', async () => {
@@ -460,14 +441,10 @@ describe('Integrations page', () => {
     vi.stubGlobal('open', vi.fn<typeof window.open>().mockReturnValue(null));
     await open();
 
-    expect((action('shopify', 'connect') as HTMLButtonElement).disabled).toBe(true);
-
-    const input = row('shopify').querySelector('input') as HTMLInputElement;
-
-    input.value = 'my-shop';
-    input.dispatchEvent(new Event('input'));
-    await settle();
     await click(action('shopify', 'connect'));
+    expect(submitButton()?.disabled).toBe(true);
+    await type('shopDomain', 'my-shop');
+    await click(submitButton());
 
     const call = http.POST.mock.calls[0] as [string, Call['init']];
 
@@ -479,11 +456,35 @@ describe('Integrations page', () => {
     vi.unstubAllGlobals();
   });
 
-  it('never offers to disconnect the main Twitch account', async () => {
+  // Stoney 2026-12-07: "the user should be able to disconnect Twitch if they have YouTube connected like I have".
+  it('disconnects Twitch while YouTube is connected, and says what stops', async () => {
+    await open();
+    expect((action('twitch', 'disconnect') as HTMLButtonElement).disabled).toBe(false);
+    expect(row('twitch').querySelector('[data-slot="last-platform"]')).toBeNull();
+
+    await click(action('twitch', 'disconnect'));
+
+    expect(document.body.querySelector('[role="alertdialog"]')?.textContent)
+      .toContain(en.dashboard.settings.integrations.confirm.twitch);
+  });
+
+  it('keeps the only streaming platform connected and says why', async () => {
+    youtubeConnected = false;
     await open();
 
-    expect(action('twitch', 'disconnect')).toBeNull();
-    expect(action('spotify', 'disconnect')).not.toBeNull();
+    expect((action('twitch', 'disconnect') as HTMLButtonElement).disabled).toBe(true);
+
+    expect(row('twitch').querySelector('[data-slot="last-platform"]')?.textContent?.trim())
+      .toBe(en.dashboard.settings.integrations.lastPlatform);
+
+    expect((action('spotify', 'disconnect') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('opens the Twitch permission steps from its Reconnect button', async () => {
+    await open();
+    await click(action('twitch', 'connect'));
+
+    expect(document.body.querySelector('[data-slot="regrant-dialog"]')).not.toBeNull();
   });
 
   it('shows what stops working before disconnect, and sends the delete only after the confirm', async () => {
@@ -561,89 +562,51 @@ describe('Integrations page without the write key', () => {
   });
 });
 
-describe('Spotify own app', () => {
-  // The app in use lives on the Spotify row itself, not in a card of its own.
-  const panel = (): HTMLElement => row('spotify');
-  const field = (name: string): HTMLInputElement | null =>
-    document.body.querySelector<HTMLInputElement>(`input[name="${name}"]`);
-  const dialog = (): HTMLElement | null =>
-    document.body.querySelector<HTMLElement>('[role="dialog"]');
-  const words = en.dashboard.settings.integrations.spotify;
+describe('Spotify connect', () => {
+  const words = en.dashboard.settings.integrations.details;
 
-  async function type(input: HTMLInputElement, value: string): Promise<void> {
-    input.value = value;
-    input.dispatchEvent(new Event('input'));
-    await settle();
-  }
+  beforeEach(() => {
+    vi.stubGlobal('location', { ...window.location, assign: vi.fn<(url: string) => void>() });
+    vi.stubGlobal('open', vi.fn<typeof window.open>().mockReturnValue(null));
+  });
 
-  it('names the own app by the last 4 characters of its client id and shows no input while connected', async () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // Stoney 2026-12-07: "that Spotify thing is way too big."
+  it('keeps the app out of the row', async () => {
     await open();
 
-    expect(panel().textContent).toContain('9f2a');
-    expect(panel().textContent).not.toContain(ownClientId);
-    expect(panel().textContent).not.toContain('s3cret');
-    expect(field('clientId')).toBeNull();
-    expect(field('clientSecret')).toBeNull();
     expect(dialog()).toBeNull();
+    expect(row('spotify').querySelector('[data-slot="connection-credential"]')).toBeNull();
+    expect(row('spotify').querySelector('[data-slot="connection-detail"]')).toBeNull();
   });
 
-  it('puts the app line and the Edit button inside the Spotify row, and no other row carries them', async () => {
+  it('reconnects with the saved app: the secret stays hidden and nothing is saved again', async () => {
     await open();
+    await click(action('spotify', 'connect'));
 
-    expect(panel().querySelector('[data-slot="stored-credential"]')?.textContent).toContain(words.ownApp);
-    expect(panel().querySelector('[data-action="edit-credentials"]')).not.toBeNull();
-    expect(document.body.querySelectorAll('[data-action="edit-credentials"]')).toHaveLength(1);
-    expect(document.body.querySelector('[data-view="spotify-credentials"]')).toBeNull();
-
-    // The stored credential sits in the credential slot of the Spotify ConnectionRow.
-    const slotted = document.body.querySelector(
-      '[data-integration="spotify"] [data-slot="connection-credential"] [data-slot="stored-credential"]',
-    );
-
-    expect(slotted).not.toBeNull();
-  });
-
-  it('opens the form in a dialog from Edit, with the stored client id and never the secret', async () => {
-    await open();
-    await click(panel().querySelector('[data-action="edit-credentials"]'));
-
-    expect(dialog()).not.toBeNull();
     expect(field('clientId')?.value).toBe(ownClientId);
     expect(field('clientSecret')?.value).toBe('');
     expect(field('clientSecret')?.placeholder).toBe(words.secretKept);
-    expect((document.body.querySelector('[data-form-action]') as HTMLButtonElement).disabled).toBe(true);
-  });
 
-  it('guides the setup in the dialog: the numbered steps and the exact redirect address', async () => {
-    await open();
-    await click(panel().querySelector('[data-action="edit-credentials"]'));
+    await click(submitButton());
 
-    const steps = [...(dialog()?.querySelectorAll('[data-slot="setup-guide"] li') ?? [])];
-
-    expect(steps).toHaveLength(3);
-    expect(steps[0]?.querySelector('a')?.getAttribute('href')).toBe('https://developer.spotify.com/dashboard');
-    expect(steps[1]?.textContent).toContain('https://bot.example/api/v1/integrations/spotify/callback');
-    expect(steps[2]?.textContent).toContain('Copy the Client ID and Client Secret.');
-  });
-
-  it('saves both values with a PUT, closes the dialog and empties the secret', async () => {
-    await open();
-    await click(panel().querySelector('[data-action="edit-credentials"]'));
-    await type(field('clientId') as HTMLInputElement, 'new-client-0001');
-    await type(field('clientSecret') as HTMLInputElement, 's3cret');
-    await click(document.body.querySelector('[data-form-action]'));
-
-    expect(http.PUT).toHaveBeenCalledWith(`${base}/spotify/credentials`, {
-      params: { path: { channelId: 'c1', version: '1' } },
-      body: { clientId: 'new-client-0001', clientSecret: 's3cret' },
-    });
-
+    expect(http.PUT).not.toHaveBeenCalled();
+    expect((http.POST.mock.calls[0] as [string, Call['init']])[1].params?.path).toMatchObject({ provider: 'spotify' });
     expect(dialog()).toBeNull();
-    expect(document.body.textContent).not.toContain('s3cret');
-    expect(panel().textContent).toContain('0001');
   });
 
-  it('opens the form by itself only when Spotify is not connected, no shared app exists and nothing is stored', async () => {
+  it('asks for a new secret with a new client id', async () => {
+    await open();
+    await click(action('spotify', 'connect'));
+    await type('clientId', 'new-client-0001');
+
+    expect(submitButton()?.disabled).toBe(true);
+  });
+
+  it('guides the first setup: the numbered steps and the exact redirect address', async () => {
     spotifyConnected = false;
 
     spotifyStored = {
@@ -653,12 +616,47 @@ describe('Spotify own app', () => {
     };
 
     await open();
+    await click(action('spotify', 'connect'));
 
-    expect(dialog()).not.toBeNull();
-    expect(field('clientId')?.value).toBe('');
+    const steps = [...(dialog()?.querySelectorAll('[data-slot="app-guide"] li') ?? [])];
+
+    expect(steps).toHaveLength(5);
+    expect(steps[0]?.querySelector('a')?.getAttribute('href')).toBe('https://developer.spotify.com/dashboard');
+
+    expect(steps[2]?.querySelector('code')?.textContent)
+      .toBe('https://bot.example/api/v1/integrations/spotify/callback');
+
+    expect(steps[4]?.textContent).toContain('View client secret');
   });
 
-  it('keeps the form closed when Spotify is not connected but the shared app exists', async () => {
+  it('folds the setup steps of a saved app behind a button', async () => {
+    await open();
+    await click(action('spotify', 'connect'));
+
+    expect(dialog()?.querySelector('[data-slot="app-guide"] li')).toBeNull();
+
+    await click(document.querySelector('[data-action="toggle-guide"]'));
+
+    expect(dialog()?.querySelectorAll('[data-slot="app-guide"] li')).toHaveLength(5);
+  });
+
+  it('saves a new app and goes on to the Spotify sign-in', async () => {
+    await open();
+    await click(action('spotify', 'connect'));
+    await type('clientId', 'new-client-0001');
+    await type('clientSecret', 's3cret');
+    await click(submitButton());
+
+    expect(http.PUT).toHaveBeenCalledWith(`${base}/spotify/credentials`, {
+      params: { path: { channelId: 'c1', version: '1' } },
+      body: { clientId: 'new-client-0001', clientSecret: 's3cret' },
+    });
+
+    expect(dialog()).toBeNull();
+    expect(http.POST).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips the form on a bot that already has a Spotify app for every channel', async () => {
     spotifyConnected = false;
 
     spotifyStored = {
@@ -668,46 +666,10 @@ describe('Spotify own app', () => {
     };
 
     await open();
+    await click(action('spotify', 'connect'));
 
     expect(dialog()).toBeNull();
-    expect(panel().textContent).toContain(words.usingShared);
-
-    await click(panel().querySelector('[data-action="edit-credentials"]'));
-
-    expect(dialog()).not.toBeNull();
-
-    expect(
-      document.body.querySelector('[data-action="clear-spotify"]'),
-    ).toBeNull();
-  });
-
-  it('removes the own app from inside the dialog with a DELETE and offers the shared app by name', async () => {
-    spotifyStored = {
-      clientId: ownClientId,
-      hasClientSecret: true,
-      hasSharedApp: true,
-    };
-
-    await open();
-    await click(panel().querySelector('[data-action="edit-credentials"]'));
-
-    const clear = document.body.querySelector('[data-action="clear-spotify"]');
-
-    expect(clear?.textContent).toContain(words.clearShared);
-    await click(clear);
-
-    expect(http.DELETE).toHaveBeenCalledWith(`${base}/spotify/credentials`, {
-      params: { path: { channelId: 'c1', version: '1' } },
-    });
-  });
-
-  it('calls the remove button "Remove my app" when no shared app exists', async () => {
-    await open();
-    await click(panel().querySelector('[data-action="edit-credentials"]'));
-
-    expect(
-      document.body.querySelector('[data-action="clear-spotify"]')?.textContent,
-    ).toContain(words.clear);
+    expect(http.POST).toHaveBeenCalledTimes(1);
   });
 });
 

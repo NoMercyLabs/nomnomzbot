@@ -113,18 +113,27 @@ const checks = computed<Check[]>(() => {
       m: number;
     };
 
-    // A reward switched off is the streamer's choice, so it gets the neutral dot. One row names them all.
+    const titles = off.map((reward) => reward.title).join(', ');
+    let text = 'rewardsAllOn';
+
+    // Up to three names fit; a longer list is only counted.
+    if (off.length > 3) {
+      text = 'rewardsOffMany';
+    } else if (off.length > 0) {
+      text = 'rewardsOff';
+    }
+
+    // A reward switched off is the streamer's choice, so it gets the neutral dot, in one row.
     list.push({
       key: 'rewards',
       tone: off.length === 0
         ? 'ok'
         : 'off',
-      label: off.length === 0
-        ? t('dashboard.stream.checklist.rewardsAllOn', counts)
-        : t('dashboard.stream.checklist.rewardsOff', {
-            ...counts,
-            titles: off.map((reward) => reward.title).join(', '),
-          }),
+      label: t(`dashboard.stream.checklist.${text}`, {
+        ...counts,
+        off: off.length,
+        titles,
+      }),
     });
   }
 
@@ -165,7 +174,7 @@ const checks = computed<Check[]>(() => {
         :data-check="check.key"
         class="flex min-h-11 items-center px-3 py-2"
       >
-        <StatusBadge :tone="check.tone" :label="check.label" />
+        <StatusBadge :tone="check.tone" :label="check.label" class="min-w-0 whitespace-normal!" />
       </div>
     </RowGroup>
   </PanelCard>

@@ -80,12 +80,12 @@ describe('the connection row content', () => {
 
   it('draws the brand logo for a provider that has one and a designer icon for one that does not', () => {
     const twitch = mountRow('connected', { provider: 'twitch' });
-    const spotify = mountRow('connected', { provider: 'spotify' });
+    const ownBot = mountRow('connected', { provider: 'custom_bot' });
 
     expect(twitch.find('svg').exists()).toBe(true);
     expect(twitch.find('[data-slot="provider-icon"]').exists()).toBe(false);
-    expect(spotify.find('[data-slot="provider-icon"]').exists()).toBe(true);
-    expect(spotify.find('[data-slot="connection-logo"]').classes()).toContain('size-5');
+    expect(ownBot.find('[data-slot="provider-icon"]').exists()).toBe(true);
+    expect(ownBot.find('[data-slot="connection-logo"]').classes()).toContain('size-5');
   });
 
   it('keeps an empty 20px box for a row with no provider, so the names still start at one edge', () => {
@@ -113,7 +113,14 @@ describe('the connection row content', () => {
 
     expect(wrapper.find('[data-slot="connection-credential"]').exists()).toBe(false);
     expect(wrapper.find('[data-slot="connection-detail"]').exists()).toBe(false);
+  });
+
+  it('keeps the state at the end of the row, out of the name', () => {
+    const wrapper = mountRow('connected');
+
+    expect(wrapper.find('[data-slot="summary-row-text"] + [data-slot="status-badge"]').exists()).toBe(true);
     expect(wrapper.find('[data-slot="summary-row-trailing"]').exists()).toBe(false);
+    expect(wrapper.get('[data-slot="summary-row-title"]').text()).toBe('Spotify');
   });
 });
 

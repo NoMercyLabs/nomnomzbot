@@ -29,6 +29,7 @@ using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Dtos;
+using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Enums;
 
@@ -106,6 +107,13 @@ public class AuthController : BaseController
         );
 
     private string GetPublicBaseUrl() => Request.ResolvePublicOrigin(_config);
+
+    /// <summary>Ends a sign-in window that failed on the relay page, so the dashboard names the reason.</summary>
+    private RedirectResult RelayFailure(Result failure)
+    {
+        string reason = Uri.EscapeDataString(failure.ErrorMessage ?? "bot_auth_failed");
+        return Redirect($"{GetPublicBaseUrl()}/oauth-relay?error={reason}");
+    }
 
     private static bool IsWebClient(string? client) =>
         string.Equals(client, "web", StringComparison.OrdinalIgnoreCase);
@@ -505,34 +513,13 @@ public class AuthController : BaseController
                 if (!string.IsNullOrWhiteSpace(mobileRedirectUri))
                     return Redirect($"{mobileRedirectUri}?error=bot_auth_failed");
 
-                return ResultResponse(botResult);
+                return RelayFailure(botResult);
             }
 
             if (!string.IsNullOrWhiteSpace(mobileRedirectUri))
                 return Redirect($"{mobileRedirectUri}?bot_connected=true");
 
-            string botName = botResult.Value.DisplayName ?? botResult.Value.Login ?? "Bot";
-            string html =
-                "<!DOCTYPE html><html><head><title>Bot Connected</title>"
-                + "<style>"
-                + "body{background:#141125;color:#f4f5fa;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}"
-                + ".card{background:#1A1530;border:1px solid #1e1a35;border-radius:16px;padding:48px;text-align:center;max-width:420px}"
-                + ".check{width:64px;height:64px;border-radius:50%;background:rgba(74,222,128,0.15);display:flex;align-items:center;justify-content:center;margin:0 auto 24px;font-size:32px;color:#4ade80}"
-                + "h1{font-size:24px;margin:0 0 8px}p{color:#8889a0;font-size:14px;margin:0}.name{color:#a78bfa;font-weight:600}"
-                + "</style></head><body>"
-                + "<div class='card'>"
-                + "<div class='check'>&#10003;</div>"
-                + "<h1>Bot Connected</h1>"
-                + "<p><span class='name'>"
-                + botName
-                + "</span> has been authorized successfully.</p>"
-                + "<p style='margin-top:16px'>You can close this tab and return to the setup wizard.</p>"
-                + "</div>"
-                + "<script>"
-                + "if(window.opener){try{window.opener.postMessage({type:'oauth_relay',bot_connected:'true'},window.location.origin);}catch(_){}setTimeout(function(){window.close();},800);}"
-                + "</script>"
-                + "</body></html>";
-            return Content(html, "text/html");
+            return Redirect($"{GetPublicBaseUrl()}/oauth-relay?bot_connected=true");
         }
 
         if (flow == "channel_bot")
@@ -555,7 +542,7 @@ public class AuthController : BaseController
                 if (!string.IsNullOrWhiteSpace(mobileRedirectUri))
                     return Redirect($"{mobileRedirectUri}?error=bot_auth_failed");
 
-                return ResultResponse(channelBotResult);
+                return RelayFailure(channelBotResult);
             }
 
             if (!string.IsNullOrWhiteSpace(mobileRedirectUri))
@@ -1148,11 +1135,22 @@ public class AuthController : BaseController
     [EnableRateLimiting("auth")]
     public async Task<IActionResult> HandleExternalCallback(
         string provider,
-        [FromQuery] string code,
+        [FromQuery] string? code,
         [FromQuery] string? state,
+        [FromServices] IIntegrationOAuthService connects,
         CancellationToken ct
     )
     {
+        // Kick sends a channel or bot account connect back here too, so its app needs one redirect address. The
+        // state says which connect it is, and the connect callback finishes it, a refusal at Kick included.
+        if (await connects.PendingProviderAsync(state, ct) is { } connecting)
+            return LocalRedirect(
+                $"/api/v1/integrations/{connecting}/callback{Request.QueryString.ToUriComponent()}"
+            );
+
+        if (string.IsNullOrEmpty(code))
+            return BadRequest("Missing code.");
+
         TwitchOAuthFlowState? flowState = await _oauthState.ConsumeAsync(state, ct);
         if (flowState?.CodeVerifier is null)
             return BadRequest("Invalid or expired OAuth state.");

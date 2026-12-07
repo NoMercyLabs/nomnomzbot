@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Transport;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Platform.Transport;
 
@@ -38,7 +39,8 @@ public sealed class TwitchIdentityResolver : ITwitchIdentityResolver
         CancellationToken ct = default
     )
     {
-        if (broadcasterId == Guid.Empty)
+        // A channel that disconnected Twitch has no Twitch side: no chat, no events, no calls.
+        if (broadcasterId == Guid.Empty || await IsTwitchDisconnectedAsync(broadcasterId, ct))
             return null;
 
         try
@@ -52,6 +54,27 @@ public sealed class TwitchIdentityResolver : ITwitchIdentityResolver
         catch when (!ct.IsCancellationRequested)
         {
             return null;
+        }
+    }
+
+    private async Task<bool> IsTwitchDisconnectedAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        try
+        {
+            return await _db
+                .IntegrationConnections.IgnoreQueryFilters()
+                .AnyAsync(
+                    c =>
+                        c.BroadcasterId == broadcasterId
+                        && c.Provider == AuthEnums.IntegrationProvider.Twitch
+                        && c.Status == AuthEnums.IntegrationStatus.Revoked
+                        && c.DeletedAt == null,
+                    ct
+                );
+        }
+        catch when (!ct.IsCancellationRequested)
+        {
+            return false;
         }
     }
 

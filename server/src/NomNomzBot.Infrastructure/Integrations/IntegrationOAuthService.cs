@@ -148,7 +148,7 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
         // Build the redirect_uri from the request's public origin (the tunnel/domain the dashboard was served
         // from) and persist it in the state: the callback's token exchange reuses this exact value so the two
         // requests match byte-for-byte, no matter what host the provider's redirect arrives on.
-        string redirectUri = RedirectUriFor(publicOrigin, provider);
+        string redirectUri = RedirectUriFor(publicOrigin, descriptor);
 
         OAuthStateEntry entry = new(
             broadcasterId,
@@ -178,6 +178,21 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
             + "&access_type=offline&prompt=consent";
 
         return Result.Success(new OAuthStartDto(authorizeUrl, state));
+    }
+
+    public async Task<string?> PendingProviderAsync(
+        string? state,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (string.IsNullOrEmpty(state))
+            return null;
+
+        OAuthStateEntry? entry = await _cache.GetAsync<OAuthStateEntry>(
+            StateCachePrefix + state,
+            cancellationToken
+        );
+        return entry?.Provider;
     }
 
     public async Task<Result<OAuthCallbackResultDto>> HandleCallbackAsync(
@@ -534,8 +549,13 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
         return [.. requested.Union(held.Scopes, StringComparer.Ordinal)];
     }
 
-    private static string RedirectUriFor(string publicOrigin, string provider) =>
-        $"{publicOrigin.TrimEnd('/')}/api/v1/integrations/{provider}/callback";
+    private static string RedirectUriFor(string publicOrigin, OAuthProviderDescriptor descriptor)
+    {
+        string root = $"{publicOrigin.TrimEnd('/')}/api/v1";
+        return descriptor.ReturnsToSignIn
+            ? $"{root}/auth/{descriptor.CredentialsProvider ?? descriptor.Provider}/callback"
+            : $"{root}/integrations/{descriptor.Provider}/callback";
+    }
 
     /// <summary>Substitutes a shop-scoped endpoint template's <c>{shop}</c> with the sanitized shop name.</summary>
     private static string ResolveEndpoint(string endpointTemplate, string? shop) =>

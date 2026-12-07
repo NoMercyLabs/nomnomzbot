@@ -151,6 +151,8 @@ describe('folder layout', () => {
   it('marks a harmful button only with the destructive variant, never a red class', () => {
     const quietDelete: readonly string[] = [
       'views/dashboard/settings/integrations/IntegrationsView.vue',
+      // The same row as Integrations, with the same quiet button.
+      'views/dashboard/supporters/SupporterSourcesView.vue',
       'components/layout/EditorFooter.vue',
     ];
     const tinted: string[] = allPaths(src)
@@ -166,6 +168,18 @@ describe('folder layout', () => {
       .map((path) => relative(src, path).replace(/\\/g, '/'));
 
     expect(tinted).toEqual([]);
+  });
+
+  // Stoney 2026-12-07: "Where is the copy device flow link?" The bot account is often signed in on another
+  // browser or device, so every screen with a device code also copies its link.
+  it('offers the link of a device code to copy, next to the button that opens it', () => {
+    const screens = allPaths(src)
+      .filter((path) => path.endsWith('.vue'))
+      .map((path) => [relative(src, path).replace(/\\/g, '/'), readFileSync(path, 'utf8')] as const)
+      .filter(([, text]) => text.includes(':href="code.verificationUri"'));
+
+    expect(screens).toHaveLength(4);
+    expect(screens.filter(([, text]) => !text.includes(':url="code.verificationUri"')).map(([path]) => path)).toEqual([]);
   });
 
   // Aaoa's layout todo P2 (feedback): a mutation failure is <InlineNotice tone="error">, never a hand-written
@@ -272,14 +286,20 @@ describe('folder layout', () => {
     );
   });
 
-  // A tab bar names a place by its icon, its label and the filled active tab. The ghost-button underline reads as
-  // a link, so on the phone bottom bar every label would look like a link: the frame takes it off.
-  it('draws no link underline under the labels of the phone bottom bar', () => {
+  // Stoney 2026-12-07: "I am not really a fan of link buttons". A quiet button has an edge and no underline; a link
+  // inside a sentence is an <a>, never a Button.
+  it('draws a quiet button as a button, and has no underlined link buttons', () => {
     const frame: string = readFileSync(join(src, 'styles', 'frame.css'), 'utf8');
+    const linkButton = /variant="link"|<button[^>]*class="[^"]*(?<!:)\bunderline\b(?!-)/;
+    const offenders = allPaths(src)
+      .filter((path) => path.endsWith('.vue'))
+      .filter((path) => linkButton.test(readFileSync(path, 'utf8')));
 
     expect(frame).toMatch(
-      /\[data-slot='bottom-bar'\]\s+\.group\\\/button\[data-variant='ghost'\]\s*\{[^}]*text-decoration:\s*none/,
+      /\n\.group\\\/button\[data-variant='ghost'\]\s*\{[^}]*border-color:\s*color-mix[^}]*text-decoration:\s*none/,
     );
+
+    expect(offenders).toEqual([]);
   });
 
   // Stoney 2026-10-14: "remove all double side margins for a better mobile app feel". On a phone a page body

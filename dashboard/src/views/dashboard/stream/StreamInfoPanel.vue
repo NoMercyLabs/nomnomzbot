@@ -13,6 +13,7 @@
 // A refused save keeps the edits, so nothing typed is lost.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import ChevronDown from '~icons/nnz/chevron-down';
 
 import {
   CATEGORY_CONTENT_LABEL,
@@ -31,6 +32,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useCan } from '@/composables/useCan';
@@ -100,9 +102,34 @@ const recentTitles = computed<string[]>(() => {
   return [...new Set(past)].slice(0, RECENT_TITLES);
 });
 
+// The chosen category already shows above the search.
 const recentCategories = computed<string[]>(() => [
-  ...new Set(history.value.map((stream) => stream.gameName ?? '').filter((name) => name !== '')),
+  ...new Set(history.value
+    .map((stream) => stream.gameName ?? '')
+    .filter((name) => name !== '' && name !== form.value.gameName)),
 ]);
+
+const titlesOpen = ref<boolean>(false);
+const labelsOpen = ref<boolean>(false);
+
+// The labels that are on, by name, so the closed list still says what viewers see.
+const labelsOn = computed<string>(() => {
+  const on = [...EDITABLE_CONTENT_LABELS, CATEGORY_CONTENT_LABEL]
+    .filter((label) => form.value.contentLabels.includes(label))
+    .map((label) => t(`dashboard.stream.info.label.${label}`));
+  const names = form.value.isBrandedContent
+    ? merge(on, [t('dashboard.stream.info.label.branded')])
+    : on;
+
+  return names.length === 0
+    ? t('dashboard.stream.info.labelsNone')
+    : names.join(', ');
+});
+
+function pickTitle(title: string): void {
+  setTitle(title);
+  titlesOpen.value = false;
+}
 
 const OTHER_LANGUAGE = 'other';
 
@@ -216,35 +243,39 @@ function submit(): void {
           :model-value="form.title"
           @update:model-value="setTitle"
         />
-        <div v-if="info?.title || recentTitles.length > 0" class="flex flex-col gap-1">
-          <span class="text-sm text-muted-foreground">{{
-            t("dashboard.stream.info.recentTitles")
-          }}</span>
-          <RowGroup>
-            <button
-              v-if="info?.title"
-              type="button"
-              data-recent-title
-              class="flex min-h-9 w-full flex-col rounded-lg px-3 py-1.5 text-left text-sm hover:bg-foreground/5"
-              @click="setTitle(info.title)"
-            >
-              {{ info.title }}
-              <span class="text-xs text-muted-foreground max-md:text-sm">{{
-                t("dashboard.stream.info.currentTitle")
-              }}</span>
-            </button>
-            <button
-              v-for="title in recentTitles"
-              :key="title"
-              type="button"
-              data-recent-title
-              class="flex min-h-9 w-full items-center rounded-lg px-3 py-1.5 text-left text-sm hover:bg-foreground/5"
-              @click="setTitle(title)"
-            >
-              {{ title }}
-            </button>
-          </RowGroup>
-        </div>
+        <!-- Long titles filled the page (Stoney, 2026-12-07: "a crap ton of text"), so the old ones stay closed and
+             take one line each. Discard brings back the title the channel has now. -->
+        <Collapsible
+          v-if="recentTitles.length > 0"
+          v-model:open="titlesOpen"
+          :unmount-on-hide="false"
+        >
+          <CollapsibleTrigger as-child>
+            <Button variant="ghost" size="sm" data-action="recent-titles">
+              {{ t("dashboard.stream.info.recentTitles") }}
+              <ChevronDown
+                class="size-4 transition-transform"
+                :class="titlesOpen ? 'rotate-180' : undefined"
+                aria-hidden="true"
+              />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent class="pt-2">
+            <RowGroup>
+              <button
+                v-for="title in recentTitles"
+                :key="title"
+                type="button"
+                data-recent-title
+                :title="title"
+                class="block min-h-9 w-full truncate rounded-lg px-3 py-1.5 text-left text-sm hover:bg-foreground/5 max-md:whitespace-normal"
+                @click="pickTitle(title)"
+              >
+                {{ title }}
+              </button>
+            </RowGroup>
+          </CollapsibleContent>
+        </Collapsible>
       </div>
 
       <div class="flex flex-col gap-2">
@@ -278,39 +309,52 @@ function submit(): void {
           @update:model-value="setLanguage"
         />
         <span v-else class="text-sm">{{ language }}</span>
-        <span class="text-sm text-muted-foreground">{{
-          t("dashboard.stream.info.languageHint")
-        }}</span>
       </div>
 
-      <div class="flex flex-col gap-2">
-        <span class="text-sm font-medium">{{ t("dashboard.stream.info.labels") }}</span>
-        <p class="text-sm text-muted-foreground">{{ t("dashboard.stream.info.labelsHint") }}</p>
-        <RowGroup>
-          <SettingRow
-            v-for="label in EDITABLE_CONTENT_LABELS"
-            :key="label"
-            :title="t(`dashboard.stream.info.label.${label}`)"
-            :readonly="!canEdit"
-            :model-value="form.contentLabels.includes(label)"
-            @update:model-value="setLabel(label, $event)"
-          />
-          <SettingRow
-            :title="t('dashboard.stream.info.label.branded')"
-            :description="t('dashboard.stream.info.label.brandedHint')"
-            :readonly="!canEdit"
-            :model-value="form.isBrandedContent"
-            @update:model-value="setBranded"
-          />
-          <SettingRow
-            v-if="categoryLabelOn"
-            :title="t('dashboard.stream.info.label.MatureGame')"
-            :description="t('dashboard.stream.info.label.MatureGameHint')"
-            readonly
-            :model-value="true"
-          />
-        </RowGroup>
-      </div>
+      <Collapsible v-model:open="labelsOpen" :unmount-on-hide="false">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <span class="block text-sm font-medium">{{ t("dashboard.stream.info.labels") }}</span>
+            <span data-slot="labels-on" class="block text-sm text-muted-foreground">{{ labelsOn }}</span>
+          </div>
+          <CollapsibleTrigger as-child>
+            <Button variant="ghost" size="sm" data-action="content-labels">
+              {{ canEdit ? t("dashboard.stream.info.labelsChange") : t("dashboard.stream.info.labelsShow") }}
+              <ChevronDown
+                class="size-4 transition-transform"
+                :class="labelsOpen ? 'rotate-180' : undefined"
+                aria-hidden="true"
+              />
+            </Button>
+          </CollapsibleTrigger>
+        </div>
+        <CollapsibleContent class="pt-2">
+          <RowGroup>
+            <SettingRow
+              v-for="label in EDITABLE_CONTENT_LABELS"
+              :key="label"
+              :title="t(`dashboard.stream.info.label.${label}`)"
+              :readonly="!canEdit"
+              :model-value="form.contentLabels.includes(label)"
+              @update:model-value="setLabel(label, $event)"
+            />
+            <SettingRow
+              :title="t('dashboard.stream.info.label.branded')"
+              :description="t('dashboard.stream.info.label.brandedHint')"
+              :readonly="!canEdit"
+              :model-value="form.isBrandedContent"
+              @update:model-value="setBranded"
+            />
+            <SettingRow
+              v-if="categoryLabelOn"
+              :title="t('dashboard.stream.info.label.MatureGame')"
+              :description="t('dashboard.stream.info.label.MatureGameHint')"
+              readonly
+              :model-value="true"
+            />
+          </RowGroup>
+        </CollapsibleContent>
+      </Collapsible>
 
       <PageActionFooter v-if="canEdit">
         <div class="flex flex-1 items-center justify-end gap-2">

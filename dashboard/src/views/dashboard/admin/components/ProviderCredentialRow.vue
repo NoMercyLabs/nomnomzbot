@@ -22,6 +22,7 @@ import {
   type ProviderCredential,
   type SaveProviderCredentialRequest,
 } from '@/api/adminProviders';
+import AppGuide from '@/components/layout/AppGuide.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import ConnectionRow from '@/components/layout/ConnectionRow.vue';
 import ProviderMark from '@/components/layout/ProviderMark.vue';
@@ -202,7 +203,11 @@ function wipe(): void {
             :error="error"
             @submit="submit"
             @remove="confirmingClear = true"
-          />
+          >
+            <template #guide>
+              <AppGuide :provider="credential.provider" :saved="configured" admin />
+            </template>
+          </StoredCredentialRow>
         </template>
       </ConnectionRow>
     </RowGroup>

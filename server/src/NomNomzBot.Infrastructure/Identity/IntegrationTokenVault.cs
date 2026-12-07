@@ -279,6 +279,10 @@ public sealed class IntegrationTokenVault : IIntegrationTokenVault
         if (connection is null)
             return Result.Failure("No such connection.", "NOT_FOUND");
 
+        // A disconnected service has no token to refresh; a late refresh must not ask for a new sign-in.
+        if (connection.Status == AuthEnums.IntegrationStatus.Revoked)
+            return Result.Success();
+
         // A refusal on a connection already waiting for the owner changes nothing: a fresh LastErrorAt
         // would mint a new inbox key and bring back a prompt the owner dismissed.
         if (refusedForGood && connection.Status == AuthEnums.IntegrationStatus.NeedsReauth)

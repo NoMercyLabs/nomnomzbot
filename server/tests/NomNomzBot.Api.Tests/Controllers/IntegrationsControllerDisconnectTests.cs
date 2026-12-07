@@ -17,12 +17,16 @@ using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
+using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Dtos;
 using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
+using NomNomzBot.Infrastructure.Integrations;
+using NomNomzBot.Infrastructure.Platform.Transport;
+using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
 
@@ -67,7 +71,9 @@ public sealed class IntegrationsControllerDisconnectTests
 
     private static IntegrationsController Build(
         IntegrationsControllerDisconnectTestDbContext db,
-        IIntegrationTokenVault vault
+        IIntegrationTokenVault vault,
+        ITwitchEventSubService? eventSub = null,
+        IAuthService? auth = null
     ) =>
         new(
             db,
@@ -76,8 +82,100 @@ public sealed class IntegrationsControllerDisconnectTests
             new NoopIntegrationStatusService(),
             new NoopChannelSpotifyCredentialsService(),
             vault,
-            new NoopIntegrationBlastRadiusService()
+            new NoopIntegrationBlastRadiusService(),
+            new StreamingPlatformService(db, eventSub ?? EventSub()),
+            auth ?? Substitute.For<IAuthService>()
         );
+
+    private static ITwitchEventSubService EventSub()
+    {
+        ITwitchEventSubService eventSub = Substitute.For<ITwitchEventSubService>();
+        eventSub
+            .UnsubscribeAllAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        return eventSub;
+    }
+
+    private static async Task ConnectAsync(IIntegrationTokenVault vault, string provider)
+    {
+        Result<IntegrationConnectionDto> connected = await vault.UpsertConnectionAsync(
+            new(Tenant, provider, $"{provider}-1", "streamer", [], null, false, null, null)
+        );
+        connected.IsSuccess.Should().BeTrue();
+    }
+
+    // Stoney 2026-12-07: "it should be gated to at least one streaming platform. But the user should be able
+    // to disconnect Twitch if they have YouTube connected".
+    [Fact]
+    public async Task Disconnect_twitch_with_youtube_connected_ends_the_events_and_the_login()
+    {
+        IntegrationsControllerDisconnectTestDbContext db =
+            IntegrationsControllerDisconnectTestDbContext.New();
+        await SeedOwningChannelAsync(db);
+        RecordingIntegrationTokenVault vault = new(db);
+        await ConnectAsync(vault, AuthEnums.IntegrationProvider.Twitch);
+        await ConnectAsync(vault, AuthEnums.IntegrationProvider.YouTube);
+        ITwitchEventSubService eventSub = EventSub();
+
+        IActionResult result = await Build(db, vault, eventSub)
+            .Disconnect(Tenant.ToString(), "twitch", CancellationToken.None);
+
+        result.Should().BeOfType<NoContentResult>();
+        await eventSub.Received(1).UnsubscribeAllAsync(Tenant, Arg.Any<CancellationToken>());
+        Dictionary<string, string> states = await db.IntegrationConnections.ToDictionaryAsync(
+            c => c.Provider,
+            c => c.Status
+        );
+        states["twitch"].Should().Be(AuthEnums.IntegrationStatus.Revoked);
+        states["youtube"].Should().Be(AuthEnums.IntegrationStatus.Connected);
+
+        // With Twitch gone the channel has no Twitch side, so nothing can chat or subscribe there.
+        (await new TwitchIdentityResolver(db).GetTwitchChannelIdAsync(Tenant))
+            .Should()
+            .BeNull();
+    }
+
+    [Theory]
+    [InlineData("twitch")]
+    [InlineData("youtube")]
+    public async Task The_last_streaming_platform_stays_connected(string provider)
+    {
+        IntegrationsControllerDisconnectTestDbContext db =
+            IntegrationsControllerDisconnectTestDbContext.New();
+        await SeedOwningChannelAsync(db);
+        RecordingIntegrationTokenVault vault = new(db);
+        await ConnectAsync(vault, provider);
+        // Spotify is no streaming platform, so it does not count.
+        await ConnectAsync(vault, AuthEnums.IntegrationProvider.Spotify);
+        ITwitchEventSubService eventSub = EventSub();
+
+        IActionResult result = await Build(db, vault, eventSub)
+            .Disconnect(Tenant.ToString(), provider, CancellationToken.None);
+
+        result.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(409);
+        vault.RevokeCalls.Should().BeEmpty();
+        await eventSub
+            .DidNotReceive()
+            .UnsubscribeAllAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        (await new TwitchIdentityResolver(db).GetTwitchChannelIdAsync(Tenant))
+            .Should()
+            .Be("770011");
+    }
+
+    [Fact]
+    public async Task Disconnect_custom_bot_goes_through_the_bot_authorization()
+    {
+        IntegrationsControllerDisconnectTestDbContext db =
+            IntegrationsControllerDisconnectTestDbContext.New();
+        IAuthService auth = Substitute.For<IAuthService>();
+        auth.DisconnectChannelBotAsync(Tenant, Arg.Any<CancellationToken>())
+            .Returns(Result.Failure("No bot.", "NOT_FOUND"));
+
+        IActionResult result = await Build(db, new RecordingIntegrationTokenVault(db), auth: auth)
+            .Disconnect(Tenant.ToString(), "custom_bot", CancellationToken.None);
+
+        result.Should().BeOfType<NotFoundObjectResult>("the real disconnect decides the answer");
+    }
 
     /// <summary>The disconnect tests exercise the delete path only; the preview seam is proven separately.</summary>
     private sealed class NoopIntegrationBlastRadiusService : IIntegrationBlastRadiusService
@@ -113,6 +211,7 @@ public sealed class IntegrationsControllerDisconnectTests
         );
         upsert.IsSuccess.Should().BeTrue();
         Guid connectionId = upsert.Value.Id;
+        await ConnectAsync(vault, AuthEnums.IntegrationProvider.Twitch);
 
         IActionResult result = await controller.Disconnect(
             Tenant.ToString(),
@@ -156,10 +255,9 @@ public sealed class IntegrationsControllerDisconnectTests
         vault.RevokeCalls.Should().BeEmpty();
     }
 
-    /// <summary>Regression: the generic Service-row fallback still disconnects a provider that was never
-    /// migrated off it (Spotify mirrors its OAuth token into a <c>Service</c> row alongside the vault).</summary>
+    /// <summary>The bot plays music with the vaulted login; the <c>Service</c> row is only a copy of it.</summary>
     [Fact]
-    public async Task Disconnect_spotify_still_removes_the_legacy_service_row_unchanged()
+    public async Task Disconnect_spotify_removes_the_vaulted_login_and_its_legacy_copy()
     {
         IntegrationsControllerDisconnectTestDbContext db =
             IntegrationsControllerDisconnectTestDbContext.New();
@@ -177,6 +275,7 @@ public sealed class IntegrationsControllerDisconnectTests
         await db.SaveChangesAsync();
 
         RecordingIntegrationTokenVault vault = new(db);
+        await ConnectAsync(vault, AuthEnums.IntegrationProvider.Spotify);
         IntegrationsController controller = Build(db, vault);
 
         IActionResult result = await controller.Disconnect(
@@ -191,7 +290,7 @@ public sealed class IntegrationsControllerDisconnectTests
             s.BroadcasterId == Tenant && s.Name == "spotify"
         );
         stillPresent.Should().BeFalse();
-        vault.RevokeCalls.Should().BeEmpty("Spotify disconnect never touches the vault path");
+        vault.RevokeCalls.Should().ContainSingle();
     }
 
     /// <summary>Records every call so a test can assert exactly which path the controller took.</summary>

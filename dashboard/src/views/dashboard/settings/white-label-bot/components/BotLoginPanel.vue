@@ -23,6 +23,7 @@ import {
   useStartBotBrowserLogin,
   useStartBotLogin,
 } from '@/api/whiteLabelBot';
+import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
@@ -133,6 +134,7 @@ onMounted(begin);
           >
             {{ $t('dashboard.settings.whiteLabelBot.login.open', { site }) }}
           </Button>
+          <CopyLinkButton size="sm" :url="code.verificationUri" :label="$t('common.copyLink')" />
           <Button variant="ghost" size="sm" @click="emit('cancel')">
             {{ $t('dashboard.settings.whiteLabelBot.login.cancel') }}
           </Button>

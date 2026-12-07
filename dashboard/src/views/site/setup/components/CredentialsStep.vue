@@ -13,13 +13,12 @@
 import { reactive } from 'vue';
 
 import { useSaveCredentials, useUseSharedTwitchApp, type SetupStep } from '@/api/setup';
+import AppGuide from '@/components/layout/AppGuide.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-
-import InstructionLine from './InstructionLine.vue';
 
 const props = defineProps<{ step: SetupStep }>();
 
@@ -33,9 +32,7 @@ const canSave = () =>
 
 <template>
   <div class="flex flex-col gap-4">
-    <ol class="flex list-decimal flex-col gap-1 pl-5 text-sm text-muted-foreground">
-      <li v-for="line in step.instructions" :key="line"><InstructionLine :line="line" /></li>
-    </ol>
+    <AppGuide :provider="step.key === 'twitch_app' ? 'twitch' : step.key" :saved="step.complete" />
 
     <form class="flex flex-col gap-3" @submit.prevent="save.mutate({ ...values })">
       <Field v-for="field in step.fields" :key="field.key">

@@ -42,7 +42,11 @@ public sealed class IntegrationStatusService : IIntegrationStatusService
         (string Name, string Category, string Description)
     > Meta = new()
     {
-        ["twitch"] = ("Twitch", "Platform", "Primary Twitch account — always connected"),
+        ["twitch"] = (
+            "Twitch",
+            "Platform",
+            "Chat, alerts, channel points and moderation on Twitch"
+        ),
         // custom_bot = white-label bot for this channel (Pro tier). Uses BroadcasterId=channelId.
         // The global platform bot (NomNomzBot) is managed in the admin panel, not here.
         ["custom_bot"] = (
@@ -90,12 +94,19 @@ public sealed class IntegrationStatusService : IIntegrationStatusService
         if (youtubeConnected)
             connectedServiceNames.Add("youtube");
 
-        // Twitch is always connected when the channel exists.
+        // Twitch is connected unless the streamer disconnected it.
+        bool twitchDisconnected = await _db.IntegrationConnections.AnyAsync(
+            c =>
+                c.BroadcasterId == broadcasterId
+                && c.Provider == AuthEnums.IntegrationProvider.Twitch
+                && c.Status == AuthEnums.IntegrationStatus.Revoked,
+            cancellationToken
+        );
         var channel = await _db
             .Channels.Where(c => c.Id == broadcasterId)
             .Select(c => new { c.Id, c.Name })
             .FirstOrDefaultAsync(cancellationToken);
-        bool twitchConnected = channel is not null;
+        bool twitchConnected = channel is not null && !twitchDisconnected;
 
         // The channel's own bot: an active authorization to a CUSTOM bot account. The shared system bot
         // is never one, so a channel on the shared bot reads as not connected here.
