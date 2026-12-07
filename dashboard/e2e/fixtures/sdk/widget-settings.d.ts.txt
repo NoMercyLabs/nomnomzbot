@@ -97,7 +97,7 @@ interface NnzFollowAlertDto {
   avatarUrl?: string | null;
   pronouns?: string | null;
   communityStanding?: string | null;
-  /** Canonical subject name — see the vocabulary note above. */
+  /** The name of the viewer, as shown in chat. */
   user: string;
 }
 
@@ -105,7 +105,7 @@ interface NnzSubscriptionAlertDto {
   userId: string;
   displayName: string;
   tier: string;
-  /** Canonical subject name — see the vocabulary note above. */
+  /** The name of the viewer, as shown in chat. */
   user: string;
 }
 
@@ -116,7 +116,7 @@ interface NnzResubAlertDto {
   months: number;
   streak: number;
   message?: string | null;
-  /** Canonical subject name — see the vocabulary note above. */
+  /** The name of the viewer, as shown in chat. */
   user: string;
 }
 
@@ -126,9 +126,9 @@ interface NnzGiftSubAlertDto {
   tier: string;
   count: number;
   anonymous: boolean;
-  /** Canonical subject name — the GIFTER, the only identity a gift-sub event carries. */
+  /** The name of the viewer who gave the Twitch subs. */
   user: string;
-  /** Canonical headline scalar — how many subs were gifted. */
+  /** How many Twitch subs were given. */
   amount: number;
 }
 
@@ -139,9 +139,9 @@ interface NnzCheerAlertDto {
   message: string;
   anonymous: boolean;
   imageUrl?: string | null;
-  /** Canonical subject name — see the vocabulary note above. */
+  /** The name of the viewer, as shown in chat. */
   user: string;
-  /** Canonical headline scalar — the bits cheered. */
+  /** How many bits were cheered. */
   amount: number;
 }
 
@@ -150,9 +150,9 @@ interface NnzRaidAlertDto {
   fromDisplayName: string;
   fromLogin: string;
   viewerCount: number;
-  /** Canonical subject name — the raiding channel. */
+  /** The name of the channel that raids. */
   user: string;
-  /** Canonical headline scalar — the size of the incoming raid party. */
+  /** How many viewers come along with the raid. */
   viewers: number;
 }
 
@@ -555,9 +555,9 @@ interface NnzSupporterAlertPayload {
   quantity?: number | null;
   messageText?: string | null;
   isRecurring: boolean;
-  /** Canonical subject name, matching the widget-facing vocabulary every alert payload exposes (AlertDtos.cs) — so a widget reads data.user for a supporter event exactly as it does for a raid or a follow, instead of having to know this payload spells it supporterDisplayName. */
+  /** The name of the supporter. Follows and raids use the same field name. */
   user: string;
-  /** Canonical headline scalar — the supported amount in major units, null when the kind carries none. */
+  /** The amount in whole money, for example 5.50. Null when there is no amount. */
   amount?: number | null;
 }
 
@@ -2088,8 +2088,8 @@ interface NnzTemplateHelperMap {
   'activity.top.stream': 'The person who chatted most this stream, with the count: ViewerOne (140)';
   'activity.top.today': 'The person who chatted most today';
   'activity.top.today.count': 'How many messages the top chatter of today sent: 140';
-  'ad.automatic': 'For example true';
-  'ad.duration': 'For example 3 minutes';
+  'ad.automatic': 'Whether the ad break was automatic ("true") or requester-triggered ("false")';
+  'ad.duration': 'The ad break length (e.g. "3 minutes")';
   'ad.isScheduled': 'true while an ad break is planned, false when none is';
   'ad.last.ago': 'How long ago the last ad break ran: 48m';
   'ad.last.at': 'The clock time of the last ad break in the channel time zone: 14:42';
@@ -2099,15 +2099,15 @@ interface NnzTemplateHelperMap {
   'ad.next.in.long': 'How long until the next ad break in words: 12 minutes';
   'ad.next.seconds': 'How many seconds until the next ad break: 720';
   'ad.prerollFree': 'How much pre-roll free time is left: 20m';
-  'ad.seconds': 'For example 300';
+  'ad.seconds': 'The length of the coming ad break in seconds (e.g. "90")';
   'ad.snoozes.left': 'How many ad snoozes are left: 2';
   'ad.snoozes.refreshIn': 'How long until the ad snoozes are refilled: 34m';
-  'ad.when': 'For example 5 minutes';
-  'also_said': 'For example Great stream!';
-  'anonymous': 'For example false';
-  'args': 'For example hello world';
+  'ad.when': 'When the next ad starts (e.g. "in ~3 minutes")';
+  'also_said': '"They also said: ..." followed by the resub message, pre-formatted with a lead-in and quotes; empty when the resubscriber didn\'t write one';
+  'anonymous': 'Whether the sender chose to stay anonymous ("true"/"false")';
+  'args': 'Everything typed after the command, as one text';
   'args.<a>-<b>': 'The words from the a-th to the b-th, for example args.2-3';
-  'args.<n>': 'For example hello';
+  'args.<n>': 'Command argument N (e.g. {args.1} is the first word after the command)';
   'args.<n>+': 'Every word from the n-th one to the end, for example args.2+';
   'args.<n>.clean': 'The n-th word without a leading @';
   'args.<n>.isMention': 'True when the n-th word is an @mention';
@@ -2169,7 +2169,7 @@ interface NnzTemplateHelperMap {
   'args.mentions.count': 'How many @mentions are in the arguments';
   'args.numbers': 'Every word that is a number';
   'args.rest': 'Every word after the first one';
-  'bits': 'For example 100';
+  'bits': 'How many bits were cheered';
   'bot.channel.loadedAgo': 'How long ago the bot loaded this channel: 2h 20m';
   'bot.commands.count': 'How many commands are on in this channel: 5';
   'bot.commands.list': 'Every command that is on in this channel, as typed in chat: !hug !lurk !so !uptime !sr';
@@ -2191,27 +2191,27 @@ interface NnzTemplateHelperMap {
   'bot.uptime': 'How long the bot has been running, short: 3d 4h';
   'bot.uptime.long': 'How long the bot has been running, in words: 3 days, 4 hours';
   'bot.version': 'The version of the running bot: 1.42.0';
-  'botname': 'For example NomNomzBot';
-  'broadcaster': 'For example Example_Channel';
+  'botname': 'The bot display name';
+  'broadcaster': 'The broadcaster display name (stream.online/.offline and the Discord go-live seed alias)';
   'chance': 'Shows the first text with the given chance in percent, else the second: {chance:10|then|else}';
-  'channel': 'For example example_channel';
+  'channel': 'The channel login name';
   'channel.age': 'How old the channel account is, in words: 6 years, 2 months';
-  'channel.avatar': 'For example https://static-cdn.jtvnw.net/jtv_user_pictures/example_channel.png';
+  'channel.avatar': 'The link to the streamer profile picture (Discord seed alias)';
   'channel.ccls': 'The content labels of the channel, empty when it has none';
-  'channel.display': 'For example Example_Channel';
+  'channel.display': 'The channel display name';
   'channel.editors.count': 'How many editors the channel has';
   'channel.followers': 'How many followers the channel has';
   'channel.followers.compact': 'How many followers the channel has, short: 1.2k';
-  'channel.game': 'For example Just Chatting';
-  'channel.id': 'For example 123456789';
+  'channel.game': 'The stream current game/category (Discord seed alias)';
+  'channel.id': 'The channel platform ID';
   'channel.isBranded': 'Whether the stream is marked as branded content: true or false';
   'channel.language': 'The language of the channel';
   'channel.localTime': 'The time now in the channel time zone';
-  'channel.login': 'For example example_channel';
+  'channel.login': 'The channel login name used in links (Discord seed alias)';
   'channel.members': 'How many YouTube members the channel has';
   'channel.mention': 'The channel name with an @, to mention it in chat';
   'channel.mods.count': 'How many moderators the channel has';
-  'channel.name': 'For example Example_Channel';
+  'channel.name': 'The channel display name (Discord seed alias)';
   'channel.personality': 'The personality the bot uses in this channel';
   'channel.prefix': 'The command prefix of the channel';
   'channel.raids.inCount': 'How many times a given channel raided this channel';
@@ -2222,8 +2222,8 @@ interface NnzTemplateHelperMap {
   'channel.tags': 'The tags of the channel, as a list';
   'channel.team': 'The name of the channel team';
   'channel.timezone': 'The time zone of the channel';
-  'channel.title': 'For example Cozy coding night';
-  'channel.url': 'For example https://www.twitch.tv/example_channel';
+  'channel.title': 'The stream current title (Discord seed alias)';
+  'channel.url': 'The link to the channel on its platform (Discord seed alias)';
   'channel.vips.count': 'How many VIPs the channel has';
   'channel.vod.latest': 'The link to the latest past broadcast';
   'channel.vod.latest.title': 'The title of the latest past broadcast';
@@ -2259,31 +2259,31 @@ interface NnzTemplateHelperMap {
   'chat.settings.slow': 'The slow mode wait time, or off: 3s';
   'chat.settings.subOnly': 'true while subscribers-only chat is on, false when not';
   'chat.shared.channels': 'The other channels in the shared chat session, separated by commas: OtherStreamer';
-  'clip.creator': 'For example ViewerOne';
-  'clip.title': 'For example Insane clutch';
-  'clip.url': 'For example https://clips.twitch.tv/ExampleClip';
+  'clip.creator': 'The name of the person who made the clip (e.g. "ViewerOne")';
+  'clip.title': 'The title of the new clip (e.g. "Insane clutch")';
+  'clip.url': 'The link to the clip (e.g. "https://clips.twitch.tv/ExampleClip")';
   'coalesce': 'The first value that is not empty: {coalesce:a|b|c}';
-  'cost': 'For example 500';
-  'count': 'For example 12';
-  'count.<key>': 'For example 12';
-  'custom.<name>.<field>': 'For example Blue';
-  'date': 'For example 2026-10-06';
-  'date:<source>': 'For example 2026-10-06 20:15';
-  'date:<source>|<+/-amount><unit>': 'For example 2026-10-13 20:15';
-  'date:<source>|diff:<date>[:<unit>]': 'For example 411 days';
-  'date:<source>|end:<unit>': 'For example 2026-10-31 23:59';
-  'date:<source>|format:<pattern>': 'For example Tuesday 6 October 2026';
-  'date:<source>|lang:<language>': 'For example dinsdag 6 oktober 2026';
-  'date:<source>|next:<weekday>': 'For example 2026-10-09 20:15';
-  'date:<source>|ordinal': 'For example 6th';
-  'date:<source>|prev:<weekday>': 'For example 2026-10-02 20:15';
-  'date:<source>|relative': 'For example 3 days ago';
-  'date:<source>|since[:<unit>]': 'For example 1 year, 1 month, 16 days';
-  'date:<source>|start:<unit>': 'For example 2026-10-01 00:00';
-  'date:<source>|tz:<zone>': 'For example 2026-10-06 14:15';
-  'date:<source>|until[:<unit>]': 'For example 59 days';
+  'cost': 'The channel-points reward\'s cost';
+  'count': 'How many were gifted (gift subscriptions)';
+  'count.<key>': 'A named counter current value (e.g. {count.deaths})';
+  'custom.<name>.<field>': 'A field from an ingested custom data source (e.g. {custom.mysource.field})';
+  'date': 'Today date';
+  'date:<source>': 'A date you can calculate with and format. The source is now (channel time), utc, a date such as 2026-12-25 or 2026-12-25T20:00, or a variable that holds a date (e.g. {date:{stream.startedAt}})';
+  'date:<source>|<+/-amount><unit>': 'Adds or subtracts time: y years, mo months, w weeks, d days, h hours, m minutes, s seconds. Chain them, e.g. +1y-2mo|+3d';
+  'date:<source>|diff:<date>[:<unit>]': 'The difference to another date, as a total (411 days) or a breakdown (1 year, 1 month, 16 days)';
+  'date:<source>|end:<unit>': 'Moves to the end of the day, week, month or year (23:59:59)';
+  'date:<source>|format:<pattern>': 'Formats the date with a .NET pattern (e.g. dddd d MMMM yyyy) or a standard letter (d, D, t, T, f, F, g, G, s). Write [o] for the ordinal day';
+  'date:<source>|lang:<language>': 'Uses another language for month and day names, e.g. lang:en';
+  'date:<source>|next:<weekday>': 'Moves to the next weekday after the date, e.g. next:friday';
+  'date:<source>|ordinal': 'The day of the month as an ordinal, e.g. 26th';
+  'date:<source>|prev:<weekday>': 'Moves to the previous weekday before the date, e.g. prev:monday';
+  'date:<source>|relative': 'The date as relative text, e.g. 3 days ago or 2 hours from now';
+  'date:<source>|since[:<unit>]': 'Time passed since the date until now. Unit: years, months, weeks, days, hours, minutes, seconds, breakdown or human (the default)';
+  'date:<source>|start:<unit>': 'Moves to the start of the day, week (Monday), month or year';
+  'date:<source>|tz:<zone>': 'Shows the same moment in another time zone, e.g. tz:America/New_York';
+  'date:<source>|until[:<unit>]': 'Countdown from now until the date. Unit: years, months, weeks, days, hours, minutes, seconds, breakdown or human (the default)';
   'default': 'The value, or the fallback when the value is empty: {default:value|fallback}';
-  'duration': 'For example 10 minutes';
+  'duration': '"permanent" for a ban, a length like "10 minutes" for a timeout, or the finished stream\'s length';
   'emote': 'An emote by name when the channel has it, else the fallback text (or nothing): catJAM';
   'emote.channel.top': 'The emote chat used most, over the last 5,000 chat lines: KEKW';
   'emote.channel.top.stream': 'The emote chat used most this stream, over the last 5,000 chat lines: catJAM';
@@ -2314,11 +2314,11 @@ interface NnzTemplateHelperMap {
   'emote.user.top': 'The emote the viewer used most, over the last 5,000 chat lines: KEKW';
   'emote.user.top.count': 'How many times the viewer used their top emote: 212';
   'emote.wall': 'A wall of one emote with rows and columns, rows split by a slash: catJAM catJAM / catJAM catJAM';
-  'engagement.daysSinceLastSeen': 'For example 14';
-  'engagement.months': 'For example 18';
-  'engagement.streak': 'For example 5';
-  'engagement.years': 'For example 1';
-  'followed_at': 'For example 2026-10-06T18:30:00Z';
+  'engagement.daysSinceLastSeen': 'Days since this viewer was last seen chatting';
+  'engagement.months': 'How many months this moderator has moderated the channel';
+  'engagement.streak': 'The viewer\'s current watch-streak count';
+  'engagement.years': 'The same anniversary in years, rounded for reading aloud';
+  'followed_at': 'When the follow happened';
   'fun.8ball': 'One answer from your own pick list named 8ball';
   'fun.card': 'Draws a playing card from a deck of 52';
   'fun.coin': 'Flips a coin: heads or tails';
@@ -2345,10 +2345,10 @@ interface NnzTemplateHelperMap {
   'fun.slots': 'Spins a slot machine with three reels';
   'fun.slots.win': 'True when the last slot machine spin in this message matched on all three reels, otherwise false';
   'fun.unflip': 'Puts the table back';
-  'game': 'For example Just Chatting';
-  'genderedTerm': 'For example person';
-  'gifter': 'For example Example_Supporter';
-  'gifter.id': 'For example 987654321';
+  'game': 'The stream game/category (stream.online and the Discord seed alias)';
+  'genderedTerm': 'A gendered term matching the person pronouns (e.g. guy/gal)';
+  'gifter': 'Who gifted the sub to this viewer ("Anonymous" when the gifter stayed anonymous)';
+  'gifter.id': 'The gifter\'s platform user id; empty when the gifter stayed anonymous';
   'goal.followers.bar': 'A bar of how far the follower goal is: ████████░░ 82%';
   'goal.followers.current': 'The followers counted for the follower goal: 1,234';
   'goal.followers.description': 'The description the streamer gave the follower goal: Road to 1.5k';
@@ -2363,10 +2363,10 @@ interface NnzTemplateHelperMap {
   'goal.subs.percent': 'How far the subscription goal is: 80%';
   'goal.subs.remaining': 'The subscriptions still needed for the goal: 20';
   'goal.subs.target': 'The target of the subscription goal: 100';
-  'hype_train.goal': 'For example 8000';
-  'hype_train.id': 'For example 1b0AsbInCHZW2SQFQkCzqN07Ib2';
-  'hype_train.level': 'For example 3';
-  'hype_train.total': 'For example 6400';
+  'hype_train.goal': 'The points needed for the next level';
+  'hype_train.id': 'The hype train ID';
+  'hype_train.level': 'The hype train level';
+  'hype_train.total': 'The total points the hype train collected';
   'hypetrain.bar': 'A bar of how far the train is towards the next level: ██████░░░░ 60%';
   'hypetrain.goal': 'The points needed to finish the current level: 3,000';
   'hypetrain.isActive': 'Whether a Hype Train runs now, as true or false, for if and switch';
@@ -2399,8 +2399,8 @@ interface NnzTemplateHelperMap {
   'include.builtin': 'Prints the reply of a built-in command that only reads information any viewer may see, for example uptime: {include.builtin:uptime}';
   'include.cmd': 'Prints the reply of another command of the channel, filled in for the same viewer: {include.cmd:name}';
   'include.list': 'Prints one entry of a pick list by its position, counted from 1: {include.list:name|position}';
-  'input': 'For example Hello chat';
-  'link': 'For example https://twitch.tv/example_viewer';
+  'input': 'The viewer\'s text input on the redemption, if any';
+  'link': 'A profile link - the @mention target if present, otherwise the triggering user';
   'link.bluesky': 'A link that opens Bluesky with the text ready to post: https://bsky.app/intent/compose?text=Live%20now';
   'link.mastodon': 'A link that opens a Mastodon server (first argument) with the text ready to post: https://mastodon.social/share?text=Live%20now';
   'link.threads': 'A link that opens Threads with the text ready to post: https://www.threads.net/intent/post?text=Live%20now';
@@ -2449,17 +2449,17 @@ interface NnzTemplateHelperMap {
   'math.sqrt': 'Square root of a number';
   'math.sub': 'Subtracts the second number from the first';
   'math.sum': 'Adds all the numbers';
-  'message': 'For example Great stream!';
+  'message': 'The message attached to the event (a resub or cheer message)';
   'meter': 'A progress bar from a percentage, with its number; width and marks are optional';
   'meter.hearts': 'Five hearts that show a percentage';
   'meter.plain': 'A progress bar from a percentage, without the number';
   'meter.stars': 'Stars that show a value out of a maximum';
-  'moderator': 'For example Example_Moderator';
-  'months': 'For example 12';
-  'music.favorite.artist': 'For example The Weeknd';
-  'music.favorite.count': 'For example 12';
-  'music.favorite.outcome': 'For example added';
-  'music.favorite.track': 'For example Blinding Lights';
+  'moderator': 'The moderator\'s display name (falls back to their ID)';
+  'months': 'Cumulative months subscribed';
+  'music.favorite.artist': 'The artist of the viewer’s most-requested track';
+  'music.favorite.count': 'How many times the viewer has requested that track';
+  'music.favorite.outcome': 'What happened: queued, none, or unavailable';
+  'music.favorite.track': 'The name of the viewer’s most-requested track';
   'music.history.count.stream': 'How many songs were requested since the stream went live';
   'music.history.last': 'The last song that was requested, with its artist';
   'music.history.list': 'The titles of the last requested songs; the number of songs is the argument';
@@ -2508,7 +2508,7 @@ interface NnzTemplateHelperMap {
   'music.user.requests.stream': 'How many songs the viewer has requested this stream';
   'music.user.requests.total': 'How many songs the viewer has requested in this channel, all time';
   'music.volume': 'The music volume in percent: 60%';
-  'name': 'For example Example_Viewer';
+  'name': 'The name shown - the @mention target if present, otherwise the triggering user';
   'num.abs': 'Absolute value of a number';
   'num.bar': 'A bar from a value and its maximum';
   'num.between': 'True when a number is inside a range, ends included';
@@ -2545,8 +2545,8 @@ interface NnzTemplateHelperMap {
   'num.sign': 'A number with a plus sign when it is positive';
   'num.truncate': 'Cuts the decimals off a number';
   'num.words': 'A whole number in words, in the channel language: forty-two';
-  'object': 'For example them';
-  'obs.event.<field>': 'For example Scene 1';
+  'object': 'The object-case pronoun (e.g. them)';
+  'obs.event.<field>': 'A field from the OBS event\'s own payload (e.g. {obs.event.sceneName})';
   'pick': 'Picks one of the texts at random, never the same twice in a row: {pick:a|b|c}';
   'pick.inline': 'Picks one item of a list written with semicolons, so an item may hold a pipe: {pick.inline:a;b;c}';
   'pick.n': 'Picks a number of different texts at random: {pick.n:2|a|b|c}';
@@ -2577,11 +2577,11 @@ interface NnzTemplateHelperMap {
   'platform.viewers.total': 'The viewers on every live platform together: 60';
   'platform.viewers.twitch': 'The viewers on Twitch now: 42. Empty when Twitch is not live';
   'platform.viewers.youtube': 'The viewers on YouTube now: 8. Empty when YouTube is not connected or not live';
-  'playlist_id': 'For example 37i9dQZF1DX';
-  'poll.choices': 'For example Pizza, Pasta';
-  'poll.duration': 'For example 5 minutes';
+  'playlist_id': 'The id of the playlist the track was added to';
+  'poll.choices': 'Every poll choice, separated by commas';
+  'poll.duration': 'How long the poll runs, as text (e.g. "5 minutes")';
   'poll.endsAt': 'The time the running poll ends, in the channel time zone: 15:32';
-  'poll.id': 'For example ed961efd-8a3f-4cf5-a9d0-e616c590cd2a';
+  'poll.id': 'The poll ID';
   'poll.isActive': 'true while a Twitch poll is running, false when none is';
   'poll.isTie': 'true when two or more options share the most votes';
   'poll.last.question': 'The question of the last poll that finished';
@@ -2595,17 +2595,17 @@ interface NnzTemplateHelperMap {
   'poll.options': 'All options of the running poll: chips, cookies';
   'poll.options.numbered': 'All options of the running poll with their numbers: 1. chips 2. cookies';
   'poll.question': 'The question of the Twitch poll that is running now; empty when no poll is running';
-  'poll.results': 'For example Pizza 28, Pasta 22';
+  'poll.results': 'Every choice with its votes and share, separated by |';
   'poll.results.bars': 'Each option with a bar and its share of the votes';
-  'poll.status': 'For example completed';
+  'poll.status': 'How the poll ended (completed, terminated or archived)';
   'poll.timeLeft': 'How long the running poll has left: 1m 30s';
-  'poll.title': 'For example What next?';
+  'poll.title': 'The poll question';
   'poll.votes.total': 'The total number of votes in the running poll';
-  'poll.winner': 'For example Pizza';
-  'poll.winner.percentage': 'For example 56';
-  'poll.winner.votes': 'For example 28';
-  'possessive': 'For example their';
-  'prediction.id': 'For example 4de1a8b0-c3a0-4ed0-8b6f-7d1f0d1c2a11';
+  'poll.winner': 'The winning choice';
+  'poll.winner.percentage': 'The winning share as text, like (68%), or nothing when no one voted';
+  'poll.winner.votes': 'The number of votes the winning choice got';
+  'possessive': 'The possessive pronoun (e.g. their)';
+  'prediction.id': 'The prediction ID';
   'prediction.isActive': 'true while bets are open on a prediction, false otherwise';
   'prediction.last.winner': 'The winning outcome of the last prediction that finished';
   'prediction.leading': 'The outcome with the most points; empty before the first bet';
@@ -2615,23 +2615,23 @@ interface NnzTemplateHelperMap {
   'prediction.outcome.odds': 'The payout ratio of one outcome, by its number: 1:4';
   'prediction.outcome.percent': 'The share of all points on one outcome, by its number';
   'prediction.outcome.points': 'The channel points on one outcome, by its number';
-  'prediction.outcomes': 'For example Yes, No';
+  'prediction.outcomes': 'Every outcome, separated by commas';
   'prediction.outcomes.list': 'All outcomes of the prediction: Yes, No';
   'prediction.points.total': 'All channel points bet on the prediction: 4,000';
   'prediction.question': 'The question of the Twitch prediction that is in progress; empty when none is';
-  'prediction.status': 'For example resolved';
+  'prediction.status': 'How the prediction ended (resolved or canceled)';
   'prediction.status.now': 'The status of the prediction in progress: open or locked';
   'prediction.timeLeft': 'How long bets stay open: 45s; empty once the prediction is locked';
-  'prediction.title': 'For example Will we win?';
+  'prediction.title': 'The prediction question';
   'prediction.topPredictor': 'The person who bet the most points, with that amount: ViewerOne (1,000)';
-  'prediction.total_points': 'For example 5000';
+  'prediction.total_points': 'All channel points predicted so far';
   'prediction.users.total': 'How many people bet on the prediction';
-  'prediction.window': 'For example 120';
-  'prediction.winner': 'For example Yes';
-  'prediction.winner.points': 'For example 3200';
-  'prediction.winner.users': 'For example 41';
-  'presentTense': 'For example are';
-  'provider': 'For example twitch';
+  'prediction.window': 'How many seconds viewers can predict';
+  'prediction.winner': 'The winning outcome, or nothing when canceled';
+  'prediction.winner.points': 'The channel points predicted on the winning outcome';
+  'prediction.winner.users': 'The number of viewers who predicted the winning outcome';
+  'presentTense': 'The present-tense to-be form (e.g. is/are)';
+  'provider': 'The platform that delivered the event (e.g. twitch or kick)';
   'quote': 'One quote of the channel by its number, for example #12 "text": {quote:12}';
   'quote.author': 'Who said a quote, by its number: {quote.author:12}';
   'quote.count': 'How many quotes the channel has: {quote.count}';
@@ -2647,20 +2647,20 @@ interface NnzTemplateHelperMap {
   'random.decimal': 'A random number with decimals: {random.decimal:min|max|places}';
   'random.letter': 'A random letter from A to Z';
   'random.number': 'A random whole number: {random.number:6} is 1 to 6, {random.number:10|50|10} is 10, 20 up to 50';
-  'random.number.<min>.<max>[.<step>]': 'For example 42';
-  'random.number.<n>': 'For example 7';
+  'random.number.<min>.<max>[.<step>]': 'A random whole number between a minimum and a maximum, with an optional step (e.g. {random.number.50.990.10})';
+  'random.number.<n>': 'A random whole number from 1 up to N (e.g. {random.number.100})';
   'random.percent': 'A random percent from 0% to 100%';
-  'random.pick.<a.b.c>': 'For example b';
+  'random.pick.<a.b.c>': 'A random pick from a dot-separated list (e.g. {random.pick.a.b.c})';
   'random.quote': 'A random quote of the channel with its number, author and date: {random.quote}';
-  'random.user': 'For example example_viewer';
-  'raw.message': 'For example !hello world';
-  'reason': 'For example Spam';
-  'redemption.id': 'For example e5f6a7b8';
-  'reward': 'For example Hydrate';
-  'reward.id': 'For example a1b2c3d4';
-  'roll.<name>': 'For example 13';
-  'roll.<name>.<min>.<max>[.<step>]': 'For example 13';
-  'roll.<name>.complement': 'For example 87';
+  'random.user': 'A random chatter currently in the channel';
+  'raw.message': 'The raw triggering chat message (Discord pipeline seed alias)';
+  'reason': 'The moderation action\'s reason, if one was given';
+  'redemption.id': 'The redemption\'s unique ID';
+  'reward': 'The channel-points reward\'s title';
+  'reward.id': 'The channel-points reward\'s Twitch ID';
+  'roll.<name>': 'The value of a named roll again, so one roll can show in many places (e.g. {roll.pct})';
+  'roll.<name>.<min>.<max>[.<step>]': 'A named random roll, drawn once per message: name, minimum, maximum and an optional step (e.g. {roll.pct.60.98})';
+  'roll.<name>.complement': '100 minus a named roll, for two percentages that add up to 100 (e.g. {roll.pct.complement})';
   'schedule.ical': 'The link to the channel schedule as a calendar file (iCalendar)';
   'schedule.link': 'The link to the channel schedule page';
   'schedule.list': 'The next scheduled streams with their start times, for example schedule.list:3: Fri 20:00 Bot night · Sun 14:00 Chill';
@@ -2679,8 +2679,8 @@ interface NnzTemplateHelperMap {
   'schedule.vacation.until': 'The day the schedule break ends; empty when there is no break: Sunday 15 November';
   'schedule.week': 'The days this week (Monday to Sunday) with a scheduled stream: Fri, Sun';
   'set': 'Keeps a value under a name for the rest of this reply and prints nothing. Read it with {name} or {var.name}: {set:name=value}';
-  'status': 'For example live';
-  'streak': 'For example 6';
+  'status': 'The stream live status (live or offline)';
+  'streak': 'Consecutive months subscribed';
   'stream.bits.top': 'The top cheerer of this stream with the bits they gave';
   'stream.bits.total': 'All bits cheered this stream';
   'stream.chatters.unique': 'How many different people chatted this stream';
@@ -2690,7 +2690,7 @@ interface NnzTemplateHelperMap {
   'stream.followers.latest': 'The latest person who followed during this stream';
   'stream.followers.new': 'How many people followed during this stream';
   'stream.followers.newList': 'The names of the people who followed during this stream';
-  'stream.game': 'For example Just Chatting';
+  'stream.game': 'The stream current game/category';
   'stream.game.boxart': 'The box art picture link of the current category';
   'stream.game.link': 'The Twitch directory link of the current category';
   'stream.game.short': 'The category name, cut to 40 characters';
@@ -2699,7 +2699,7 @@ interface NnzTemplateHelperMap {
   'stream.hypetrains': 'How many hype trains this stream had';
   'stream.hypetrains.topLevel': 'The highest hype train level of this stream';
   'stream.id': 'The Twitch id of the running stream';
-  'stream.isLive': 'For example true';
+  'stream.isLive': 'Whether the stream is currently live';
   'stream.last.duration': 'How long the last finished stream lasted: 4h 10m';
   'stream.last.endedAt': 'The date the last finished stream ended';
   'stream.last.followers': 'How many people followed during the last finished stream';
@@ -2717,7 +2717,7 @@ interface NnzTemplateHelperMap {
   'stream.raids.lastRaiderViewers': 'The viewer count of the biggest raid this stream';
   'stream.redemptions': 'How many channel point rewards were redeemed this stream';
   'stream.songRequesters': 'How many people requested a song this stream';
-  'stream.startedAt': 'For example 2026-10-06T18:00:00Z';
+  'stream.startedAt': 'The timestamp the stream went live';
   'stream.startedAt.local': 'The time the stream went live, in the channel time zone';
   'stream.startedAt.relative': 'How long ago the stream went live: 2 hours ago';
   'stream.status': 'live or offline';
@@ -2727,80 +2727,80 @@ interface NnzTemplateHelperMap {
   'stream.subs.selfSubs': 'How many people subscribed for themselves this stream';
   'stream.subs.topGifter': 'Who gifted the most subscriptions this stream';
   'stream.subs.total': 'All subscription events of this stream';
-  'stream.thumbnail': 'For example https://static-cdn.jtvnw.net/previews-ttv/live_user_example_channel-1280x720.jpg';
-  'stream.title': 'For example Cozy coding night';
+  'stream.thumbnail': 'The link to the live stream preview picture, empty when the platform has none (Discord seed alias)';
+  'stream.title': 'The stream current title';
   'stream.title.short': 'The stream title cut to a number of characters, closed with an ellipsis';
   'stream.topChatter': 'The chatter with the most messages this stream';
   'stream.topChatters': 'The top chatters of this stream, as many as you ask for';
   'stream.topCommand': 'The command that ran most this stream, with its count';
-  'stream.uptime': 'For example 2h 15m';
+  'stream.uptime': 'How long the stream has been live';
   'stream.uptime.clock': 'How long the stream has been live as a clock: 2:15:00';
   'stream.uptime.hours': 'How many hours the stream has been live, with decimals';
   'stream.uptime.long': 'How long the stream has been live, in words: 2 hours, 15 minutes';
   'stream.uptime.minutes': 'How many minutes the stream has been live';
   'stream.uptime.since': 'The time the stream went live in the channel time zone: live since 13:15';
-  'stream.url': 'For example https://www.twitch.tv/example_channel';
-  'stream.viewers': 'For example 42';
+  'stream.url': 'The link to the live stream on its platform (Discord seed alias)';
+  'stream.viewers': 'The current viewer count';
   'stream.viewers.compact': 'The current viewer count, short: 1.2k';
   'stream.viewers.peak': 'The highest viewer count of this stream';
-  'streamer': 'For example Example_Channel';
-  'subject': 'For example they';
-  'supporter.amount': 'For example 5.00';
-  'supporter.currency': 'For example EUR';
-  'supporter.kind': 'For example tip';
-  'supporter.message': 'For example Keep it up!';
-  'supporter.name': 'For example Example_Supporter';
-  'supporter.quantity': 'For example 1';
-  'supporter.tier': 'For example Gold';
+  'streamer': 'The channel owner display name';
+  'subject': 'The subject-case pronoun (e.g. they)';
+  'supporter.amount': 'The supporter amount, in major currency units (e.g. "12.34")';
+  'supporter.currency': 'The supporter amount\'s currency code';
+  'supporter.kind': 'The kind of supporter event (tip, membership, merch, charity)';
+  'supporter.message': 'The message the supporter attached, if any';
+  'supporter.name': 'The supporter\'s display name';
+  'supporter.quantity': 'How many of the item the supporter gave, if applicable';
+  'supporter.tier': 'The supporter\'s membership tier, if any';
   'switch': 'Picks the text of the first case that equals the value, else the last text: {switch:value|case=text|case=text|else}';
   'switch.range': 'Picks the text of the first limit that is at least the number, else the last text: {switch.range:number|limit=text|limit=text|else}';
-  'target': 'For example example_viewer';
+  'target': 'The @mention target login name';
   'target.accountAge': 'How old the account of the @mentioned viewer is, in years and months';
   'target.activity.level': 'How active the @mentioned viewer is in this channel (new, casual, regular or veteran), from the viewer\'s message count and the channel\'s own steps';
   'target.avatar': 'The link to the profile picture of the @mentioned viewer';
-  'target.avgperday': 'For example 8';
+  'target.avgperday': 'The @mention target average chat messages per day since first seen';
   'target.bio': 'The profile description of the @mentioned viewer';
-  'target.botpercent': 'For example 5';
+  'target.botpercent': 'The @mention target share of chat messages that were commands, as a whole percent';
   'target.color': 'The chat color of the @mentioned viewer';
-  'target.commands': 'For example 40';
+  'target.commands': 'The @mention target total commands used';
   'target.createdAt': 'The date the account of the @mentioned viewer was created';
-  'target.data.<key>': 'For example Blue';
-  'target.days': 'For example 30';
-  'target.displayname': 'For example Example_Viewer';
-  'target.firstseen': 'For example 2025-03-01';
-  'target.followAge': 'For example 1 year';
+  'target.data.<key>': 'A per-viewer data field for the @mention target (e.g. {target.data.key})';
+  'target.days': 'The @mention target whole days since first seen (at least 1 once seen)';
+  'target.displayname': 'The @mention target\'s stored display name, or the typed text when the user is unknown';
+  'target.firstseen': 'When the @mention target was first seen in chat';
+  'target.followAge': 'How long the @mention target has followed the channel';
   'target.game': 'The category the @mentioned channel set';
-  'target.genderedTerm': 'For example person';
-  'target.id': 'For example 123456789';
+  'target.genderedTerm': 'A gendered term for the @mention target';
+  'target.id': 'The @mention target platform ID';
   'target.isFollower': 'Whether the @mentioned viewer follows the channel: true or false';
   'target.isLive': 'Whether the @mentioned viewer is live now: true or false';
   'target.isSub': 'Whether the @mentioned viewer is a subscriber: true or false';
-  'target.known': 'For example true';
-  'target.lastmessage': 'For example see you tomorrow';
-  'target.lastmessage.full': 'For example see you tomorrow';
-  'target.link': 'For example twitch.tv/example_viewer';
+  'target.known': 'Whether the @mention target matches a user the bot knows (true or false)';
+  'target.lastmessage': 'The @mention target most recent chat message';
+  'target.lastmessage.full': 'The @mention target most recent chat message, never cut short';
+  'target.link': 'A profile link for the @mention target';
   'target.mention': 'The @mentioned viewer, as an @mention';
-  'target.messages': 'For example 250';
-  'target.name': 'For example example_viewer';
-  'target.object': 'For example them';
+  'target.messages': 'The @mention target total chat message count';
+  'target.name': 'The @mention target login name';
+  'target.object': 'The object-case pronoun for the @mention target';
   'target.points': 'The channel points of the @mentioned viewer';
   'target.points.rank': 'The place of the @mentioned viewer on the channel points ranking';
-  'target.possessive': 'For example their';
-  'target.presentTense': 'For example are';
-  'target.randommessage': 'For example nice play';
-  'target.redemptions': 'For example 8';
+  'target.possessive': 'The possessive pronoun for the @mention target';
+  'target.presentTense': 'The present-tense to-be form for the @mention target';
+  'target.randommessage': 'A random older chat message of the @mention target, fit to quote';
+  'target.redemptions': 'The @mention target total channel point redemption count';
   'target.shoutoutLink': 'The link to the channel of the @mentioned viewer';
-  'target.songrequests': 'For example 3';
+  'target.songrequests': 'The @mention target total song request count';
   'target.stats.bits': 'The bits the @mentioned viewer cheered in this channel';
   'target.stats.lastSeen': 'The date the @mentioned viewer was last seen in the channel';
   'target.stats.streak': 'The current attendance streak of the @mentioned viewer';
-  'target.subject': 'For example they';
-  'target.tense': 'For example are';
+  'target.subject': 'The subject-case pronoun for the @mention target';
+  'target.tense': 'The live/offline-aware tense for the @mention target';
   'target.title': 'The stream title the @mentioned channel set';
-  'target.verb:<sing|plur>': 'For example plays';
+  'target.verb:<sing|plur>': 'A singular/plural verb agreeing with the @mention target (e.g. {target.verb:plays|play})';
   'target.viewers': 'How many viewers the @mentioned channel has now';
-  'target.watchtime': 'For example 12h';
-  'tense': 'For example is';
+  'target.watchtime': 'The @mention target total watch time';
+  'tense': 'The live/offline-aware tense (is/was)';
   'text.alternating': 'Alternates upper and lower case, starting with upper';
   'text.article': 'A word with a or an in front (English only)';
   'text.base64.decode': 'A base64 text turned back to plain text';
@@ -2904,19 +2904,19 @@ interface NnzTemplateHelperMap {
   'text.words.unique': 'The words with repeated words removed';
   'text.wrap': 'Puts a left mark before the text and a right mark after it';
   'text.yell': 'The text in capitals with an exclamation mark';
-  'tier': 'For example Tier 1';
-  'time': 'For example 20:15';
-  'time.utc': 'For example 18:15';
-  'title': 'For example Cozy coding night';
-  'track_name': 'For example Blinding Lights';
-  'transform.<name>:<text>': 'For example HELLO';
-  'tts.audioconnected': 'For example true';
+  'tier': 'The subscription tier (e.g. "Tier 1")';
+  'time': 'The current local time';
+  'time.utc': 'The current UTC time';
+  'title': 'The stream title (stream.online and the Discord seed alias)';
+  'track_name': 'The name of the track that was added';
+  'transform.<name>:<text>': 'Applies a text transform (upper/lower/title/reverse/etc.) to the wrapped text';
+  'tts.audioconnected': 'Whether an Audio widget page is open for the channel, so TTS can be heard (true or false)';
   'tts.lexicon': 'The text with the channel pronunciation list applied: good game';
   'tts.numbers': 'Whole numbers in the text written as words, in the channel language: I have three cats';
   'tts.plain': 'Text made ready to be spoken: no links, no @, no emotes of the channel, fancy letters turned to plain ones: hi ViewerTwo hi';
   'tts.plain.keepEmotes': 'Text made ready to be spoken, with the emote names kept: hi KEKW';
-  'user': 'For example Example_Viewer';
-  'user.accountAge': 'For example 3 years';
+  'user': 'The triggering user login name';
+  'user.accountAge': 'How long ago the triggering user account was created';
   'user.accountAge.days': 'How many days old the account of the viewer is';
   'user.activity.level': 'How active the viewer is in this channel (new, casual, regular or veteran), from the viewer\'s message count and the channel\'s own steps';
   'user.avatar': 'The link to the profile picture of the viewer';
@@ -2925,20 +2925,20 @@ interface NnzTemplateHelperMap {
   'user.createdAt': 'The date the account of the viewer was created';
   'user.data.<key>': 'A value stored for the viewer, with an optional default after a colon';
   'user.display': 'The display name of the viewer who triggered this';
-  'user.followAge': 'For example 1 year';
+  'user.followAge': 'How long the triggering user has followed the channel';
   'user.followAge.days': 'How many days the viewer has followed';
   'user.followedAt': 'The date the viewer started following';
-  'user.genderedTerm': 'For example person';
-  'user.id': 'For example 123456789';
+  'user.genderedTerm': 'A gendered term for the triggering user';
+  'user.id': 'The triggering user platform ID';
   'user.isFollower': 'Whether the viewer follows the channel: true or false';
   'user.isSub': 'Whether the viewer is a subscriber: true or false';
-  'user.lastmessage': 'For example see you tomorrow';
-  'user.link': 'For example twitch.tv/example_viewer';
+  'user.lastmessage': 'The triggering user most recent chat message';
+  'user.link': 'A profile link for the triggering user';
   'user.login': 'The login name of the viewer who triggered this';
   'user.mention': 'The viewer who triggered this, as an @mention';
-  'user.messageCount': 'For example 250';
-  'user.name': 'For example example_viewer';
-  'user.object': 'For example them';
+  'user.messageCount': 'The triggering user total chat message count';
+  'user.name': 'The triggering user display name';
+  'user.object': 'The object-case pronoun for the triggering user';
   'user.platform': 'The platform the viewer is on, in lower case';
   'user.platform.name': 'The platform the viewer is on, as a name';
   'user.points': 'The channel points of the viewer, with a thousands separator';
@@ -2948,10 +2948,10 @@ interface NnzTemplateHelperMap {
   'user.points.rank': 'The place of the viewer on the channel points ranking';
   'user.points.rank.ordinal': 'The place of the viewer on the points ranking as an ordinal: 4th';
   'user.points.raw': 'The channel points of the viewer as a plain number';
-  'user.possessive': 'For example their';
-  'user.presentTense': 'For example are';
-  'user.pronouns': 'For example they/them';
-  'user.provider': 'For example twitch';
+  'user.possessive': 'The possessive pronoun for the triggering user';
+  'user.presentTense': 'The present-tense to-be form for the triggering user';
+  'user.pronouns': 'The triggering user recorded pronouns';
+  'user.provider': 'The platform the triggering user connected from (e.g. twitch)';
   'user.quotes.count': 'How many quotes the viewer said';
   'user.stats.bits': 'The bits the viewer cheered in this channel';
   'user.stats.firstSeen.relative': 'How long ago the viewer was first seen in the channel';
@@ -2963,24 +2963,24 @@ interface NnzTemplateHelperMap {
   'user.stats.watchTime.long': 'The watch time of the viewer in words';
   'user.subTier': 'The subscription tier of the viewer as a number';
   'user.subTier.name': 'The subscription tier of the viewer as a name';
-  'user.subject': 'For example they';
-  'user.tense': 'For example are';
-  'user.verb:<sing|plur>': 'For example plays';
+  'user.subject': 'The subject-case pronoun for the triggering user';
+  'user.tense': 'The live/offline-aware tense for the triggering user';
+  'user.verb:<sing|plur>': 'A singular/plural verb agreeing with the triggering user (e.g. {user.verb:plays|play})';
   'var.<name>': 'Reads a value that {set:name=value} kept earlier in this reply: {var.name}';
-  'verb:<sing|plur>': 'For example plays';
-  'viewer.avgperday': 'For example 8';
-  'viewer.botpercent': 'For example 5';
-  'viewer.commands': 'For example 40';
-  'viewer.data.<key>': 'For example Blue';
-  'viewer.days': 'For example 30';
-  'viewer.firstseen': 'For example 2025-03-01';
-  'viewer.messages': 'For example 250';
-  'viewer.name': 'For example Example_Viewer';
-  'viewer.redemptions': 'For example 8';
-  'viewer.songrequests': 'For example 3';
-  'viewer.watchtime': 'For example 12h';
-  'viewers': 'For example 25';
-  'vts.event.<field>': 'For example Model 1';
+  'verb:<sing|plur>': 'A singular/plural verb agreeing with the mirrored subject (e.g. {verb:plays|play})';
+  'viewer.avgperday': 'The triggering user average chat messages per day since first seen';
+  'viewer.botpercent': 'The triggering user share of chat messages that were commands, as a whole percent';
+  'viewer.commands': 'The triggering user total commands used';
+  'viewer.data.<key>': 'A per-viewer data field for the triggering user (e.g. {viewer.data.key})';
+  'viewer.days': 'The triggering user whole days since first seen (at least 1 once seen)';
+  'viewer.firstseen': 'When the triggering user was first seen in chat';
+  'viewer.messages': 'The triggering user total chat message count';
+  'viewer.name': 'The viewer\'s display name (engagement triggers)';
+  'viewer.redemptions': 'The triggering user total channel point redemption count';
+  'viewer.songrequests': 'The triggering user total song request count';
+  'viewer.watchtime': 'The triggering user total watch time';
+  'viewers': 'The viewer count carried over by a raid';
+  'vts.event.<field>': 'A field from the VTube Studio event\'s own payload (e.g. {vts.event.modelName})';
 }
 
 interface NnzEventMap {
@@ -3764,6 +3764,7 @@ type NnzSettingValue<F extends NnzSettingField> =
 type NnzDeclaredSettings<D extends NnzSettingsDeclaration> = { [F in D['fields'][number] as F['key']]: NnzSettingValue<F> };
 
 interface NnzOverlaySdk {
+  /** Runs the handler each time the event happens. */
   on<K extends keyof NnzWidgetEventMap>(eventType: K, handler: (data: NnzWidgetEventMap[K], eventType: K, meta?: NnzEventMeta) => void): NnzOverlaySdk;
   on(eventType: `custom.${string}`, handler: (data: NnzCustomDataWidgetPayload, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
   on(eventType: string, handler: (data: NnzJsonValue, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
@@ -3771,6 +3772,7 @@ interface NnzOverlaySdk {
   off<K extends keyof NnzWidgetEventMap>(eventType: K, handler: (data: NnzWidgetEventMap[K], eventType: K, meta?: NnzEventMeta) => void): NnzOverlaySdk;
   off(eventType: `custom.${string}`, handler: (data: NnzCustomDataWidgetPayload, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
   off(eventType: string, handler: (data: NnzJsonValue, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  /** Runs the handler for every event this widget receives. */
   onAny(handler: (...event: NnzWidgetAnyEvent) => void): NnzOverlaySdk;
   /** Fires immediately with the injected settings, then again on every dashboard change. */
   onSettings(handler: (settings: NnzWidgetSettings) => void): NnzOverlaySdk;
@@ -3781,6 +3783,9 @@ interface NnzOverlaySdk {
   defineSettings<const D extends NnzSettingsDeclaration>(declaration: D): NnzDeclaredSettings<D>;
   /** Logs the message and reports it to the server as a widget runtime error. */
   reportError(message: string): void;
+  /** The link of an image or sound in this widget's own files, by its path: asset('assets/qr.png').
+   *  A file the widget does not have gives an empty text and a widget runtime error. */
+  asset(path: string): string;
   /** The address of an image through the overlay image endpoint: a WebP at twice cssPx, the width the element is drawn at.
    *  Returns url unchanged when it is empty, data:, blob:, an .svg, not https, or already optimized. Use it for every img src. */
   image(url: string | null | undefined, cssPx: number): string;
@@ -3790,6 +3795,7 @@ interface NnzOverlaySdk {
   /** The media-share page tells the bot what its player does: state is 'idle', 'playing', 'paused', 'ended' or
    *  'error'; an ended or error report moves the queue on. Resolves true when the bot accepted it. */
   reportMediaSharePlayerState(requestId: string | null, state: string, positionSeconds: number, durationSeconds: number, volume: number): Promise<boolean>;
+  /** The settings of this widget, as the streamer saved them. */
   readonly settings: NnzWidgetSettings;
   readonly actions: NnzOverlayActions;
   /** Snapshots of the channel's state. The SDK sends the overlay token itself. */
@@ -3903,7 +3909,9 @@ interface NnzOverlayTemplate {
 }
 
 interface NnzOverlayWidget {
+  /** The id of this widget. */
   readonly id: string;
+  /** The name of this widget on the Overlays page. */
   readonly name: string;
 }
 
