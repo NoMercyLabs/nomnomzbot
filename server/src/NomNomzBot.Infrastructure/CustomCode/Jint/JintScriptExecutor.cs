@@ -132,11 +132,18 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
             // The settings the streamer chose in the generated form, over the declared defaults. Frozen: a script reads
             // them and never changes them (a change would only last one run and would hide a real settings mistake).
             var settings = Object.freeze(JSON.parse(__settingsJson));
+            // The calls a settings form is written with. The bot reads them from the source, so here they only have to
+            // exist. No var: a script may still name its own variable field.
+            function declared() { return null; }
+            globalThis.field = {
+                toggle: declared, number: declared, text: declared, color: declared, list: declared,
+                group: declared, select: declared, multiselect: declared, pick: declared
+            };
             nnz = {
                 settings: settings,
                 // The call that declares the settings form. The bot reads the object literal when it saves the script; at
                 // run time it only hands back the same frozen settings, so declaring and reading stay one statement.
-                defineSettings: function (declaration) { return settings; },
+                defineSettings: function (form) { return settings; },
                 get lastError() { var r = __call('last.error', '[]'); return r ? JSON.parse(r) : null; },
                 units: {
                     convert: function (value, from, to) {

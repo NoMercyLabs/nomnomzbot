@@ -81,13 +81,19 @@ function lookScript(look: string): string {
 }
 
 async function readPreviewSdk(): Promise<string> {
-  const [projectFiles, look, stub] = await Promise.all([
+  const [settingsValues, projectFiles, look, stub] = await Promise.all([
+    import('../../../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Html/settings-values.js?raw'),
     import('../../../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Html/project-files.js?raw'),
     import('../../../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Theme/overlay-look.js?raw'),
     import('../../../../../server/src/NomNomzBot.Api/Assets/editor/preview-sdk.js?raw'),
   ]);
 
-  return `${projectFiles.default}\n${lookScript(look.default)}\n${stub.default}`;
+  return [
+    settingsValues.default,
+    projectFiles.default,
+    lookScript(look.default),
+    stub.default,
+  ].join('\n');
 }
 
 export function loadPreviewSdk(): Promise<string> {

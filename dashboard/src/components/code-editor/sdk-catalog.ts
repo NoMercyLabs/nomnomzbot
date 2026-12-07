@@ -272,7 +272,7 @@ function groupOf(node: SdkNode): SdkGroup {
     : 'javascript';
 }
 
-const SETTINGS_EXAMPLE = '({\n\tfields: [\n\t\t{ key: \'${1:title}\', type: \'text\', label: \'${2:Title}\', default: \'${3:Hello}\' },\n\t],\n});';
+const SETTINGS_EXAMPLE = '({\n\t${1:title}: \'${2:Hello}\',\n\t${3:speed}: field.number(${4:5}, { min: 1, max: 10 }),\n});';
 
 function nodeEntry(node: SdkNode, blocks: SdkBlocks): SdkEntry {
   const base = {

@@ -2175,143 +2175,98 @@ interface NnzEventMeta {
   test?: boolean;
 }
 
-/** One option of a select or multiselect field. */
-interface NnzSettingOption {
-  /** The value saved when this option is chosen. */
-  value: string;
-  /** The text the streamer sees. Defaults to the value. */
-  label?: string;
-}
-
-/** The keys every settings field shares. */
-interface NnzSettingFieldBase {
-  /** The name the script reads: settings.<key>. */
-  key: string;
-  /** The name the form shows. */
-  label?: string;
-  /** A short hint under the control. */
-  help?: string;
-  /** The section of the form this field sits in. */
-  group?: string;
-}
-
-/** A resource picker kind: the lookup list a text field shows. */
+/** What field.pick can list: things this channel has. */
 type NnzSettingPicker = 'discord_channel' | 'discord_role' | 'twitch_user' | 'reward' | 'widget' | 'voice' | 'sound_clip' | 'pick_list' | 'asset' | 'script' | 'music_playlist' | 'twitch_reward' | 'obs_audio_input' | 'obs_scene' | 'obs_scene_item' | 'obs_filter' | 'obs_transition' | 'obs_input' | 'obs_hotkey' | 'vts_model' | 'vts_hotkey' | 'vts_expression' | 'game_type' | 'live_game_type' | 'pronoun' | 'music_device' | 'music_track' | 'pipeline' | 'pipeline_name' | 'command_name' | 'action_type' | 'savings_jar' | 'giveaway' | 'quote' | 'webhook_endpoint' | 'counter_key' | 'viewer_data_key' | 'permit_token' | 'event_name' | 'widget_event_type' | 'webhook_event_type' | 'vts_request_type' | 'vts_art_mesh_tag' | 'tts_speaker' | 'discord_user' | 'stream_category' | 'stream_language';
 
-/** A true/false switch. */
-interface NnzBoolSettingField extends NnzSettingFieldBase {
-  /** The kind of value, which decides the control the form shows. */
-  type: 'bool';
-  /** The value used until the streamer saves another. */
-  default: boolean;
+/** A plain value inside a group of settings. */
+type NnzSettingPlain = boolean | number | string | readonly NnzSettingPlain[] | NnzSettingGroup;
+
+/** A group of settings: names with plain values, or with more groups. */
+interface NnzSettingGroup {
+  readonly [name: string]: NnzSettingPlain;
 }
 
-/** A number control. */
-interface NnzNumberSettingField extends NnzSettingFieldBase {
-  /** The kind of value, which decides the control the form shows. */
-  type: 'number';
-  /** The value used until the streamer saves another. */
-  default: number;
+/** A setting made with a field call. T is the value your code reads. */
+interface NnzField<T> {
+  readonly __nnzField: T;
+}
+
+/** What every field call takes as its last input. */
+interface NnzFieldOptions {
+  /** The name the streamer sees. Left out, it is made from the setting's own name. */
+  label?: string;
+  /** A short hint behind the info icon. */
+  help?: string;
+  /** The heading this setting sits under. */
+  section?: string;
+}
+
+/** The extra choices of a number. */
+interface NnzNumberFieldOptions extends NnzFieldOptions {
   /** The lowest number allowed. */
   min?: number;
   /** The highest number allowed. */
   max?: number;
-  /** The step of the number control. */
+  /** How far one press on the arrows moves the number. */
   step?: number;
 }
 
-/** A text box, or a resource lookup when a picker is set. */
-interface NnzTextSettingField extends NnzSettingFieldBase {
-  /** The kind of value, which decides the control the form shows. */
-  type: 'text';
-  /** The value used until the streamer saves another. */
-  default: string;
-  /** A resource picker kind; allowed on text fields only. */
-  picker?: NnzSettingPicker;
+/**
+ * Makes a setting that needs more than a plain value: a label, limits, choices, a color or a picker.
+ * Use it inside defineSettings.
+ */
+declare const field: {
+  /** A switch. */
+  toggle(value: boolean, options?: NnzFieldOptions): NnzField<boolean>;
+  /** A number, with limits if you want. */
+  number(value: number, options?: NnzNumberFieldOptions): NnzField<number>;
+  /** A text box. */
+  text(value: string, options?: NnzFieldOptions): NnzField<string>;
+  /** A color picker. */
+  color(value: string, options?: NnzFieldOptions): NnzField<string>;
+  /** A list of texts the streamer can add to. */
+  list(value: readonly string[], options?: NnzFieldOptions): NnzField<string[]>;
+  /** A group of settings under one name. */
+  group<T extends NnzSettingGroup>(value: T, options?: NnzFieldOptions): NnzField<NnzSettingValue<T>>;
+  /** One choice out of a list: field.select('dark', { dark: 'Dark', light: 'Light' }). */
+  select<C extends Record<string, string>>(
+    value: NoInfer<keyof C & string>,
+    choices: C,
+    options?: NnzFieldOptions,
+  ): NnzField<keyof C & string>;
+  /** Any number of choices out of a list. */
+  multiselect<C extends Record<string, string>>(
+    value: readonly NoInfer<keyof C & string>[],
+    choices: C,
+    options?: NnzFieldOptions,
+  ): NnzField<(keyof C & string)[]>;
+  /** Something the channel has, picked from a list: field.pick('reward'). Empty until the streamer picks one. */
+  pick(kind: NnzSettingPicker, options?: NnzFieldOptions): NnzField<string>;
+};
+
+/** What defineSettings takes: each setting by name, as a plain value or a field call. */
+interface NnzSettingsForm {
+  readonly [name: string]:
+    | boolean
+    | number
+    | string
+    | readonly string[]
+    | NnzSettingGroup
+    | NnzField<NnzJsonValue>;
 }
 
-/** A color control. */
-interface NnzColorSettingField extends NnzSettingFieldBase {
-  /** The kind of value, which decides the control the form shows. */
-  type: 'color';
-  /** The value used until the streamer saves another. */
-  default: string;
-}
+/** The type of one setting: the kind of its value, not the one value it starts with. */
+type NnzSettingValue<V> =
+  V extends NnzField<infer T> ? T
+  : V extends boolean ? boolean
+  : V extends number ? number
+  : V extends string ? string
+  : V extends readonly [] ? string[]
+  : V extends readonly (infer I)[] ? NnzSettingValue<I>[]
+  : { -readonly [K in keyof V]: NnzSettingValue<V[K]> };
 
-/** A JSON text control. */
-interface NnzJsonSettingField extends NnzSettingFieldBase {
-  /** The kind of value, which decides the control the form shows. */
-  type: 'json';
-  /** The value used until the streamer saves another. */
-  default: string;
-}
-
-/** A single choice; the default is the value of one option. */
-interface NnzSelectSettingField extends NnzSettingFieldBase {
-  /** The kind of value, which decides the control the form shows. */
-  type: 'select';
-  /** The value used until the streamer saves another. */
-  default: string;
-  /** The choices. At least one is required. */
-  options: readonly NnzSettingOption[];
-}
-
-/** A multiple choice; the default lists option values. */
-interface NnzMultiselectSettingField extends NnzSettingFieldBase {
-  /** The kind of value, which decides the control the form shows. */
-  type: 'multiselect';
-  /** The value used until the streamer saves another. */
-  default: readonly string[];
-  /** The choices. At least one is required. */
-  options: readonly NnzSettingOption[];
-}
-
-/** A list of text items. */
-interface NnzListSettingField extends NnzSettingFieldBase {
-  /** The kind of value, which decides the control the form shows. */
-  type: 'list';
-  /** The value used until the streamer saves another. */
-  default: readonly string[];
-}
-
-/** A nested object of plain JSON values. */
-interface NnzGroupSettingField extends NnzSettingFieldBase {
-  /** The kind of value, which decides the control the form shows. */
-  type: 'group';
-  /** The value used until the streamer saves another. */
-  default: Record<string, NnzJsonValue>;
-}
-
-/** One field of the settings form. Every field needs a key, a type and a default of that type. */
-type NnzSettingField =
-  | NnzBoolSettingField
-  | NnzNumberSettingField
-  | NnzTextSettingField
-  | NnzColorSettingField
-  | NnzJsonSettingField
-  | NnzSelectSettingField
-  | NnzMultiselectSettingField
-  | NnzListSettingField
-  | NnzGroupSettingField;
-
-/** What nnz.defineSettings takes: the settings form of this widget or script. */
-interface NnzSettingsDeclaration {
-  /** The fields of the form, in the order shown. */
-  fields: readonly NnzSettingField[];
-}
-
-/** The value type one declared field holds. */
-type NnzSettingValue<F extends NnzSettingField> =
-  F extends { type: 'bool' } ? boolean
-  : F extends { type: 'number' } ? number
-  : F extends { type: 'text' | 'color' } ? string
-  : F extends { type: 'select'; options: readonly { value: infer V }[] } ? V
-  : F extends { type: 'multiselect'; options: readonly { value: infer V }[] } ? V[]
-  : F extends { type: 'list' } ? string[]
-  : NnzJsonValue;
-
-/** The settings of a widget, typed from the form it declares. */
-type NnzDeclaredSettings<D extends NnzSettingsDeclaration> = { [F in D['fields'][number] as F['key']]: NnzSettingValue<F> };
+/** The settings your code reads, typed from the form it declares. */
+type NnzDeclaredSettings<F> = { readonly [K in keyof F]: NnzSettingValue<F[K]> };
 
 interface NnzOverlaySdk {
   /** Runs the handler each time the event happens. */
@@ -2326,11 +2281,10 @@ interface NnzOverlaySdk {
   onAny(handler: (...event: NnzWidgetAnyEvent) => void): NnzOverlaySdk;
   /** Fires immediately with the injected settings, then again on every dashboard change. */
   onSettings(handler: (settings: Record<string, NnzOpenSettingValue>) => void): NnzOverlaySdk;
-  /** Declares this widget's settings form from its own code, with no gallery link and no settings.json. The bot reads
-   *  the object literal when it builds the widget and never runs it, so write plain values only (no variables or calls).
-   *  Returns the injected settings, typed from the declared fields. It is one object for the widget's life: a
-   *  change on the dashboard updates it in place, like a Vue prop, and onSettings handlers run after. */
-  defineSettings<const D extends NnzSettingsDeclaration>(declaration: D): NnzDeclaredSettings<D>;
+  /** The settings of this widget: the form the streamer fills in, and the values your code reads. Name each setting
+   *  and give it a start value, or a field call for limits, choices and labels. Write values, not variables.
+   *  The values work like Vue props: a change on the dashboard shows in your template at once. */
+  defineSettings<const F extends NnzSettingsForm>(form: F): NnzDeclaredSettings<F>;
   /** Logs the message and reports it to the server as a widget runtime error. */
   reportError(message: string): void;
   /** The link of an image or sound in this widget's own files, by its path: asset('assets/qr.png').

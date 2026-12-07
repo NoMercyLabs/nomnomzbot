@@ -793,7 +793,7 @@ public class WidgetService : IWidgetService
             );
         if (fields is null)
             return Result.Failure<WidgetSettingsSchema>(
-                "This widget has no typed settings schema — call nnz.defineSettings({...}) in its code, or add a settings.json, to declare one.",
+                "This widget has no settings yet. Add them in its code with NomNomz.defineSettings({ ... }).",
                 "WIDGET_NO_SETTINGS_SCHEMA"
             );
 

@@ -37,7 +37,7 @@ internal static class ObjectExpressionJson
         return (System.Text.Encoding.UTF8.GetString(stream.ToArray()), null);
     }
 
-    private static Problem? WriteValue(Utf8JsonWriter writer, Node node)
+    public static Problem? WriteValue(Utf8JsonWriter writer, Node node)
     {
         switch (node)
         {
@@ -90,18 +90,11 @@ internal static class ObjectExpressionJson
         writer.WriteStartObject();
         foreach (Node member in obj.Properties)
         {
-            if (
-                member
-                is not Property { Computed: false, Method: false, Kind: PropertyKind.Init } property
-            )
+            if (EntryOf(member) is not { } entry)
                 return NotLiteral(member);
 
-            string? key = KeyOf(property.Key);
-            if (key is null)
-                return NotLiteral(property.Key);
-
-            writer.WritePropertyName(key);
-            Problem? problem = WriteValue(writer, property.Value);
+            writer.WritePropertyName(entry.Key);
+            Problem? problem = WriteValue(writer, entry.Value);
             if (problem is not null)
                 return problem;
         }
@@ -127,6 +120,13 @@ internal static class ObjectExpressionJson
         return null;
     }
 
+    /// <summary>The written name and value of one object member; null for a spread, a method or a computed name.</summary>
+    public static (string Key, Node Value)? EntryOf(Node member) =>
+        member is Property { Computed: false, Method: false, Kind: PropertyKind.Init } property
+        && KeyOf(property.Key) is { } key
+            ? (key, property.Value)
+            : null;
+
     private static string? KeyOf(Node key) =>
         key switch
         {
@@ -136,7 +136,7 @@ internal static class ObjectExpressionJson
             _ => null,
         };
 
-    private static Problem NotLiteral(Node node)
+    public static Problem NotLiteral(Node node)
     {
         string what = node is Identifier identifier ? $"'{identifier.Name}'" : node.Type.ToString();
         return new(

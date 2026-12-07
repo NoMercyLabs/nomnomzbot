@@ -64,12 +64,22 @@
   </ItemGroup>
 
   <!-- How a widget uses the files of its project: html-page.js puts them into a plain HTML page at build time, and
-       project-files.js (part of the overlay SDK) finds them when a script sets a path. The editor preview runs both. -->
+       project-files.js (part of the overlay SDK) finds them when a script sets a path.
+       settings-values.js (also part of the SDK) holds the values of defineSettings. The editor preview runs all three. -->
   <ItemGroup>
     <None Remove="Content\Widgets\Html\**" />
     <EmbeddedResource
       Include="Content\Widgets\Html\*.js"
       LogicalName="NomNomzBot.Infrastructure.Widgets.Html.%(Filename)%(Extension)"
+    />
+  </ItemGroup>
+
+  <!-- The written parts of the SDK types the code editor loads, as real TypeScript files. -->
+  <ItemGroup>
+    <None Remove="DevPlatform\Sdk\**" />
+    <EmbeddedResource
+      Include="DevPlatform\Sdk\*.d.ts"
+      LogicalName="NomNomzBot.Infrastructure.DevPlatform.Sdk.%(Filename)%(Extension)"
     />
   </ItemGroup>
 

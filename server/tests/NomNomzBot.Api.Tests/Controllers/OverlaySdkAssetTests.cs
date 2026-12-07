@@ -30,10 +30,8 @@ public sealed class OverlaySdkAssetTests
         return engine;
     }
 
-    private static Engine Preview()
-    {
-        Engine engine = new();
-        engine.Execute(
+    private static Engine Preview() =>
+        PreviewSdkRuntime.Load(
             """
             var window = this;
             var __told = [];
@@ -41,13 +39,6 @@ public sealed class OverlaySdkAssetTests
             window.parent = { postMessage: function (m) { __told.push(m.__nnzPreview); } };
             """
         );
-        engine.Execute(
-            File.ReadAllText(
-                Path.Combine(AppContext.BaseDirectory, "Assets", "editor", "preview-sdk.js")
-            )
-        );
-        return engine;
-    }
 
     [Theory]
     [InlineData("live", "assets/qr.png")]

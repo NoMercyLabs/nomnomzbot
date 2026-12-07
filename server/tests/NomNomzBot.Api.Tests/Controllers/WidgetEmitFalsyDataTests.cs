@@ -68,8 +68,7 @@ public sealed class WidgetEmitFalsyDataTests
 
     private static Engine Preview()
     {
-        Engine engine = new();
-        engine.Execute(
+        Engine engine = PreviewSdkRuntime.Load(
             """
             var window = this;
             var __listeners = {};
@@ -77,11 +76,6 @@ public sealed class WidgetEmitFalsyDataTests
             window.parent = { postMessage: function () {} };
             function __post(data) { (__listeners.message || []).forEach(function (fn) { fn({ data: data }); }); }
             """
-        );
-        engine.Execute(
-            File.ReadAllText(
-                Path.Combine(AppContext.BaseDirectory, "Assets", "editor", "preview-sdk.js")
-            )
         );
         engine.Execute(Record);
         return engine;

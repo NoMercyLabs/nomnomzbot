@@ -18,7 +18,9 @@
   var handlers = {};
   var anyHandlers = [];
   var settingsHandlers = [];
-  var currentSettings = (window.WIDGET_SETTINGS && typeof window.WIDGET_SETTINGS === "object") ? window.WIDGET_SETTINGS : {};
+  // The editor runs the live SDK's settings-values.js before this script.
+  var settingsValues = window.__nnzSettingsValues(window.WIDGET_SETTINGS);
+  var currentSettings = settingsValues.values;
 
   function tell(entry) {
     try { window.parent.postMessage({ __nnzPreview: entry }, "*"); } catch (_) {}
@@ -50,8 +52,8 @@
     if (typeof fn === "function") { settingsHandlers.push(fn); run("onSettings handler", fn, currentSettings); }
     return api;
   }
-  // The form is read from this call's source at build time; at runtime it only returns the settings.
-  function defineSettings() { return currentSettings; }
+  // The form is read from this call's source at build time; here it returns the values.
+  var defineSettings = settingsValues.define;
 
   // The preview has no bot, so it sends no seed frames: every event it emits is a live one.
   function emit(type, data) {
@@ -60,14 +62,9 @@
     anyHandlers.forEach(function (fn) { run("onAny handler", fn, type, data, meta); });
   }
 
-  // The object defineSettings returned stays the one object for the widget's life, like a Vue prop: a change
-  // updates it in place, so code that kept it reads the new values.
   function applySettings(s) {
     if (!s || typeof s !== "object") return;
-    if (s !== currentSettings) {
-      Object.keys(currentSettings).forEach(function (key) { delete currentSettings[key]; });
-      Object.keys(s).forEach(function (key) { currentSettings[key] = s[key]; });
-    }
+    settingsValues.apply(s);
     // The editor runs the live SDK's look script (overlay-look.js) before this one and leaves it here.
     if (typeof window.__nnzApplyLook === "function") window.__nnzApplyLook(currentSettings);
     settingsHandlers.forEach(function (fn) { run("onSettings handler", fn, currentSettings); });

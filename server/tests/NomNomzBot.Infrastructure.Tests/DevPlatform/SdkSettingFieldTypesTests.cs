@@ -17,8 +17,7 @@ using NomNomzBot.Infrastructure.DevPlatform;
 namespace NomNomzBot.Infrastructure.Tests.DevPlatform;
 
 /// <summary>
-/// A setting field is a union on its type, so a default of the wrong type, a min on a text field and an unknown picker
-/// name fail in the editor instead of at parse time.
+/// The names field.pick takes come from the bot's own pickers, so an unknown one fails in the editor.
 /// </summary>
 public sealed class SdkSettingFieldTypesTests
 {
@@ -29,42 +28,11 @@ public sealed class SdkSettingFieldTypesTests
 
     [Theory]
     [MemberData(nameof(Contexts))]
-    public void A_setting_field_is_a_union_with_one_member_per_field_type(SdkContext context)
-    {
-        string dts = Dts(context);
-
-        string valueComment = "\n  /** The value used until the streamer saves another. */\n";
-        dts.Should().Contain($"  type: 'bool';{valueComment}  default: boolean;");
-        dts.Should().Contain($"  type: 'number';{valueComment}  default: number;");
-        dts.Should()
-            .Contain(
-                $"  type: 'multiselect';{valueComment}  default: readonly string[];\n  /** The choices. At least one is required. */\n  options: readonly NnzSettingOption[];"
-            );
-        dts.Should().Contain("default: readonly string[];");
-        dts.Should().Contain("type NnzSettingField =");
-        dts.Should().Contain("| NnzGroupSettingField;");
-        dts.Should().NotContain("default: unknown;");
-    }
-
-    [Theory]
-    [MemberData(nameof(Contexts))]
-    public void Min_max_and_step_sit_on_the_number_member_only(SdkContext context)
-    {
-        string dts = Dts(context);
-
-        dts.Split("  min?: number;").Length.Should().Be(2, "only the number member takes min");
-        dts.Split("  max?: number;").Length.Should().Be(2);
-        dts.Split("  step?: number;").Length.Should().Be(2);
-    }
-
-    [Theory]
-    [MemberData(nameof(Contexts))]
     public void Picker_is_the_union_of_the_real_picker_kinds(SdkContext context)
     {
         string dts = Dts(context);
 
-        dts.Should().NotContain("picker?: string;");
-        dts.Should().Contain("picker?: NnzSettingPicker;");
+        dts.Should().Contain("  pick(kind: NnzSettingPicker, ");
         foreach (
             PipelineActionFieldKind kind in Enum.GetValues<PipelineActionFieldKind>()
                 .Where(k => k.IsResourcePicker())

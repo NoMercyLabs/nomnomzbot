@@ -16,37 +16,28 @@ using NomNomzBot.Infrastructure.DevPlatform;
 namespace NomNomzBot.Infrastructure.Tests.DevPlatform;
 
 /// <summary>
-/// The widget surface declares <c>defineSettings</c> as a generic call, so the settings it returns are typed from
-/// the declared form: the emitted definitions carry the declaration shape, the per-field value type and the call.
+/// Both surfaces carry the written settings types (<c>Sdk/settings.d.ts</c>) next to the <c>defineSettings</c> that uses
+/// them. What the types accept is proven by the TypeScript compiler, in the dashboard's defineSettingsTypes.spec.ts.
 /// </summary>
 public sealed class SdkDefineSettingsTypesTests
 {
-    private static string Dts() =>
-        new SdkTypeEmitter(new EventCatalog())
-            .EmitTypeScript(SdkContext.Widget)
+    [Theory]
+    [InlineData(SdkContext.Widget)]
+    [InlineData(SdkContext.Script)]
+    public void The_sdk_types_hold_the_settings_file_once_and_without_its_license_header(
+        SdkContext context
+    )
+    {
+        string dts = new SdkTypeEmitter(new EventCatalog())
+            .EmitTypeScript(context)
             .ReplaceLineEndings("\n");
-
-    [Fact]
-    public void The_widget_sdk_declares_defineSettings_generic_in_the_declaration()
-    {
-        Dts()
-            .Should()
-            .Contain(
-                "  defineSettings<const D extends NnzSettingsDeclaration>(declaration: D): NnzDeclaredSettings<D>;"
-            );
-    }
-
-    [Fact]
-    public void The_declared_settings_type_maps_each_key_to_its_field_value_type()
-    {
-        string dts = Dts();
 
         dts.Should()
             .Contain(
-                "interface NnzSettingsDeclaration {\n  /** The fields of the form, in the order shown. */\n  fields: readonly NnzSettingField[];"
+                "  defineSettings<const F extends NnzSettingsForm>(form: F): NnzDeclaredSettings<F>;"
             );
-        dts.Should().Contain("F extends { type: 'bool' } ? boolean");
-        dts.Should().Contain("F extends { type: 'number' } ? number");
-        dts.Should().Contain("{ [F in D['fields'][number] as F['key']]: NnzSettingValue<F> }");
+        dts.Split("\ndeclare const field: {\n").Length.Should().Be(2);
+        dts.Split("\ninterface NnzSettingsForm {\n").Length.Should().Be(2);
+        dts.Should().NotContain("This file is part of NomNomzBot.");
     }
 }

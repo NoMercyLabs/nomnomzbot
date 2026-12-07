@@ -34,17 +34,7 @@ public sealed class OverlaySdkImageTests
 
     private static Engine Live() => OverlaySdkRuntime.Connected().Engine;
 
-    private static Engine Preview(string window = PreviewWindow)
-    {
-        Engine engine = new();
-        engine.Execute(window);
-        engine.Execute(
-            File.ReadAllText(
-                Path.Combine(AppContext.BaseDirectory, "Assets", "editor", "preview-sdk.js")
-            )
-        );
-        return engine;
-    }
+    private static Engine Preview(string window = PreviewWindow) => PreviewSdkRuntime.Load(window);
 
     public static TheoryData<string> Sdks => new() { "live", "preview" };
 

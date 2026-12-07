@@ -179,6 +179,7 @@ public sealed partial class SdkScriptSurfaceDriftTests
                 "console",
                 "crypto",
                 "fetch",
+                "field",
                 "nnz",
                 "performance",
                 "queueMicrotask",
@@ -244,6 +245,29 @@ public sealed partial class SdkScriptSurfaceDriftTests
                         + string.Join(", ", phantom)
                 );
         }
+    }
+
+    [Fact]
+    public void A_script_declares_its_settings_with_field_calls_and_reads_the_saved_value()
+    {
+        Engine engine = SandboxEngine();
+        engine.SetValue("__settingsJson", """{"speed":7}""");
+        engine.Execute(JintScriptExecutor.Bootstrap);
+
+        engine
+            .Evaluate("nnz.defineSettings({ speed: field.number(5, { min: 1 }) }).speed")
+            .AsNumber()
+            .Should()
+            .Be(7);
+    }
+
+    [Fact]
+    public void A_script_that_names_its_own_variable_field_still_runs()
+    {
+        Engine engine = SandboxEngine();
+        engine.Execute(JintScriptExecutor.Bootstrap);
+
+        engine.Evaluate("const field = 'mine'; field").AsString().Should().Be("mine");
     }
 
     [Fact]

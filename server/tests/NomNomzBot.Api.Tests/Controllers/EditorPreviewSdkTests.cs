@@ -31,17 +31,7 @@ public sealed class EditorPreviewSdkTests
         window.WIDGET_SETTINGS = { color: "red" };
         """;
 
-    private static Engine Preview()
-    {
-        Engine engine = new();
-        engine.Execute(Window);
-        engine.Execute(
-            File.ReadAllText(
-                Path.Combine(AppContext.BaseDirectory, "Assets", "editor", "preview-sdk.js")
-            )
-        );
-        return engine;
-    }
+    private static Engine Preview() => PreviewSdkRuntime.Load(Window);
 
     private static string Text(Engine engine, string script) => engine.Evaluate(script).ToString();
 
@@ -121,7 +111,7 @@ public sealed class EditorPreviewSdkTests
         Engine preview = Preview();
         preview.Execute(
             """
-            var settings = NomNomz.defineSettings({ fields: [] });
+            var settings = NomNomz.defineSettings({ color: field.color("green"), size: 1 });
             var seen = null;
             NomNomz.onSettings(function (s) { seen = s; });
             __post({ __nnzSettings: { color: "blue", size: 3 } });
@@ -131,6 +121,20 @@ public sealed class EditorPreviewSdkTests
         Text(preview, "settings.color").Should().Be("blue");
         Text(preview, "String(settings.size)").Should().Be("3");
         Text(preview, "String(seen === settings)").Should().Be("true");
+    }
+
+    [Fact]
+    public void A_live_overlay_fills_in_a_setting_it_was_not_sent_and_follows_the_dashboard()
+    {
+        OverlaySdkRuntime live = OverlaySdkRuntime.Connected();
+        live.Evaluate(
+            "var settings = NomNomz.defineSettings({ speed: field.number(5), loud: true });"
+        );
+        live.Text("settings.speed + '|' + settings.loud").Should().Be("5|true");
+
+        live.Deliver("WidgetSettingsChanged", new { settings = new { speed = 9 } });
+
+        live.Text("settings.speed + '|' + settings.loud").Should().Be("9|true");
     }
 
     [Fact]

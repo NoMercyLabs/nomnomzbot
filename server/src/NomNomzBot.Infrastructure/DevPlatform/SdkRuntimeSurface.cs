@@ -253,13 +253,13 @@ internal static class SdkRuntimeSurface
         );
         sb.AppendLine($"  readonly settings: Readonly<{settingsType}>;");
         sb.AppendLine(
-            "  /** Declares this script's settings form from its own code. The bot reads the object literal when it saves the script"
+            "  /** The settings of this script: the form the streamer fills in, and the values your code reads. Name each setting"
         );
         sb.AppendLine(
-            "   *  and never runs it, so write plain values only (no variables or calls). Returns the settings, typed from the fields. */"
+            "   *  and give it a start value, or a field call for limits, choices and labels. Write values, not variables. */"
         );
         sb.AppendLine(
-            "  defineSettings<const D extends NnzSettingsDeclaration>(declaration: D): Readonly<NnzDeclaredSettings<D>>;"
+            "  defineSettings<const F extends NnzSettingsForm>(form: F): NnzDeclaredSettings<F>;"
         );
         sb.AppendLine(
             "  /** The error of this script's last failed host call. null when it did not fail. Needs no grant. */"
@@ -338,19 +338,16 @@ internal static class SdkRuntimeSurface
         );
         sb.AppendLine($"  onSettings(handler: (settings: {settingsType}) => void): NnzOverlaySdk;");
         sb.AppendLine(
-            "  /** Declares this widget's settings form from its own code, with no gallery link and no settings.json. The bot reads"
+            "  /** The settings of this widget: the form the streamer fills in, and the values your code reads. Name each setting"
         );
         sb.AppendLine(
-            "   *  the object literal when it builds the widget and never runs it, so write plain values only (no variables or calls)."
+            "   *  and give it a start value, or a field call for limits, choices and labels. Write values, not variables."
         );
         sb.AppendLine(
-            "   *  Returns the injected settings, typed from the declared fields. It is one object for the widget's life: a"
+            "   *  The values work like Vue props: a change on the dashboard shows in your template at once. */"
         );
         sb.AppendLine(
-            "   *  change on the dashboard updates it in place, like a Vue prop, and onSettings handlers run after. */"
-        );
-        sb.AppendLine(
-            "  defineSettings<const D extends NnzSettingsDeclaration>(declaration: D): NnzDeclaredSettings<D>;"
+            "  defineSettings<const F extends NnzSettingsForm>(form: F): NnzDeclaredSettings<F>;"
         );
         sb.AppendLine(
             "  /** Logs the message and reports it to the server as a widget runtime error. */"
@@ -550,166 +547,16 @@ internal static class SdkRuntimeSurface
         return sb.ToString();
     }
 
-    // The shape defineSettings takes (the same fields settings.json uses) and the settings type read from it: each
-    // declared key gets the value type its field type holds, so `settings.fontSize` is a number.
+    // The types of a settings form are written in Sdk/settings.d.ts; only the picker names come from the bot.
     private static void AppendSettingsDeclarationTypes(StringBuilder sb)
     {
-        sb.AppendLine("/** One option of a select or multiselect field. */");
-        sb.AppendLine("interface NnzSettingOption {");
-        sb.AppendLine("  /** The value saved when this option is chosen. */");
-        sb.AppendLine("  value: string;");
-        sb.AppendLine("  /** The text the streamer sees. Defaults to the value. */");
-        sb.AppendLine("  label?: string;");
-        sb.AppendLine("}");
-        sb.AppendLine();
-        AppendSettingFieldTypes(sb);
-        sb.AppendLine(
-            "/** What nnz.defineSettings takes: the settings form of this widget or script. */"
-        );
-        sb.AppendLine("interface NnzSettingsDeclaration {");
-        sb.AppendLine("  /** The fields of the form, in the order shown. */");
-        sb.AppendLine("  fields: readonly NnzSettingField[];");
-        sb.AppendLine("}");
-        sb.AppendLine();
-        sb.AppendLine("/** The value type one declared field holds. */");
-        sb.AppendLine("type NnzSettingValue<F extends NnzSettingField> =");
-        sb.AppendLine("  F extends { type: 'bool' } ? boolean");
-        sb.AppendLine("  : F extends { type: 'number' } ? number");
-        sb.AppendLine("  : F extends { type: 'text' | 'color' } ? string");
-        sb.AppendLine(
-            "  : F extends { type: 'select'; options: readonly { value: infer V }[] } ? V"
-        );
-        sb.AppendLine(
-            "  : F extends { type: 'multiselect'; options: readonly { value: infer V }[] } ? V[]"
-        );
-        sb.AppendLine("  : F extends { type: 'list' } ? string[]");
-        sb.AppendLine("  : NnzJsonValue;");
-        sb.AppendLine();
-        sb.AppendLine("/** The settings of a widget, typed from the form it declares. */");
-        sb.AppendLine(
-            "type NnzDeclaredSettings<D extends NnzSettingsDeclaration> = { [F in D['fields'][number] as F['key']]: NnzSettingValue<F> };"
-        );
-        sb.AppendLine();
-    }
-
-    // One interface per field type the settings parser accepts (CustomWidgetSettingsDeclaration), so a default of the
-    // wrong type, a min on a text field or an unknown picker name is a compile error in the editor.
-    private static void AppendSettingFieldTypes(StringBuilder sb)
-    {
-        sb.AppendLine("/** The keys every settings field shares. */");
-        sb.AppendLine("interface NnzSettingFieldBase {");
-        sb.AppendLine("  /** The name the script reads: settings.<key>. */");
-        sb.AppendLine("  key: string;");
-        sb.AppendLine("  /** The name the form shows. */");
-        sb.AppendLine("  label?: string;");
-        sb.AppendLine("  /** A short hint under the control. */");
-        sb.AppendLine("  help?: string;");
-        sb.AppendLine("  /** The section of the form this field sits in. */");
-        sb.AppendLine("  group?: string;");
-        sb.AppendLine("}");
-        sb.AppendLine();
-
-        string[] pickers = Enum.GetValues<PipelineActionFieldKind>()
+        IEnumerable<string> pickers = Enum.GetValues<PipelineActionFieldKind>()
             .Where(k => k.IsResourcePicker())
-            .Select(k => $"'{k.ToWireName()}'")
-            .ToArray();
-        sb.AppendLine("/** A resource picker kind: the lookup list a text field shows. */");
+            .Select(k => $"'{k.ToWireName()}'");
+        sb.AppendLine("/** What field.pick can list: things this channel has. */");
         sb.AppendLine($"type NnzSettingPicker = {string.Join(" | ", pickers)};");
         sb.AppendLine();
-
-        string[] choices =
-        [
-            "  /** The choices. At least one is required. */",
-            "  options: readonly NnzSettingOption[];",
-        ];
-        AppendSettingFieldMember(sb, "Bool", "bool", "A true/false switch.", "boolean");
-        AppendSettingFieldMember(
-            sb,
-            "Number",
-            "number",
-            "A number control.",
-            "number",
-            [
-                "  /** The lowest number allowed. */",
-                "  min?: number;",
-                "  /** The highest number allowed. */",
-                "  max?: number;",
-                "  /** The step of the number control. */",
-                "  step?: number;",
-            ]
-        );
-        AppendSettingFieldMember(
-            sb,
-            "Text",
-            "text",
-            "A text box, or a resource lookup when a picker is set.",
-            "string",
-            [
-                "  /** A resource picker kind; allowed on text fields only. */",
-                "  picker?: NnzSettingPicker;",
-            ]
-        );
-        AppendSettingFieldMember(sb, "Color", "color", "A color control.", "string");
-        AppendSettingFieldMember(sb, "Json", "json", "A JSON text control.", "string");
-        AppendSettingFieldMember(
-            sb,
-            "Select",
-            "select",
-            "A single choice; the default is the value of one option.",
-            "string",
-            choices
-        );
-        AppendSettingFieldMember(
-            sb,
-            "Multiselect",
-            "multiselect",
-            "A multiple choice; the default lists option values.",
-            "readonly string[]",
-            choices
-        );
-        AppendSettingFieldMember(sb, "List", "list", "A list of text items.", "readonly string[]");
-        AppendSettingFieldMember(
-            sb,
-            "Group",
-            "group",
-            "A nested object of plain JSON values.",
-            "Record<string, NnzJsonValue>"
-        );
-
-        sb.AppendLine(
-            "/** One field of the settings form. Every field needs a key, a type and a default of that type. */"
-        );
-        sb.AppendLine("type NnzSettingField =");
-        sb.AppendLine("  | NnzBoolSettingField");
-        sb.AppendLine("  | NnzNumberSettingField");
-        sb.AppendLine("  | NnzTextSettingField");
-        sb.AppendLine("  | NnzColorSettingField");
-        sb.AppendLine("  | NnzJsonSettingField");
-        sb.AppendLine("  | NnzSelectSettingField");
-        sb.AppendLine("  | NnzMultiselectSettingField");
-        sb.AppendLine("  | NnzListSettingField");
-        sb.AppendLine("  | NnzGroupSettingField;");
-        sb.AppendLine();
-    }
-
-    private static void AppendSettingFieldMember(
-        StringBuilder sb,
-        string name,
-        string type,
-        string summary,
-        string defaultType,
-        string[]? extra = null
-    )
-    {
-        sb.AppendLine($"/** {summary} */");
-        sb.AppendLine($"interface Nnz{name}SettingField extends NnzSettingFieldBase {{");
-        sb.AppendLine("  /** The kind of value, which decides the control the form shows. */");
-        sb.AppendLine($"  type: '{type}';");
-        sb.AppendLine("  /** The value used until the streamer saves another. */");
-        sb.AppendLine($"  default: {defaultType};");
-        foreach (string line in extra ?? [])
-            sb.AppendLine(line);
-        sb.AppendLine("}");
+        sb.AppendLine(SdkTypeFile.Read("settings"));
         sb.AppendLine();
     }
 

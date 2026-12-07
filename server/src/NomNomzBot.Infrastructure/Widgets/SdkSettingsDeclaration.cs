@@ -20,7 +20,7 @@ using NomNomzBot.Infrastructure.CustomCode;
 namespace NomNomzBot.Infrastructure.Widgets;
 
 /// <summary>
-/// Reads the settings form a widget declares from its own code with <c>nnz.defineSettings({ fields: [...] })</c>.
+/// Reads the settings form a widget declares from its own code with <c>NomNomz.defineSettings({ ... })</c>.
 /// The server never runs overlay code: TypeScript has its types stripped by esbuild, Acornima parses the JavaScript,
 /// the first call is found in the syntax tree, and its object literal is converted to JSON for
 /// <see cref="CustomWidgetSettingsDeclaration.Parse"/>, the same parser <c>settings.json</c> uses. A call the reader
@@ -122,12 +122,12 @@ internal static class SdkSettingsDeclaration
             return Fail(
                 call,
                 call.Node.Arguments.Count == 0 ? call.Node : call.Node.Arguments[0],
-                "defineSettings needs an object literal ({ fields: [...] }) written right in the call, not a variable or a call."
+                "defineSettings needs its settings written right in the call, like defineSettings({ rainbow: true }), not a variable or a call."
             );
 
-        (string? json, ObjectExpressionJson.Problem? problem) = ObjectExpressionJson.Convert(
-            literal
-        );
+        (string? json, ObjectExpressionJson.Problem? problem) = IsFieldList(literal)
+            ? ObjectExpressionJson.Convert(literal)
+            : SettingsValuesJson.Convert(literal);
         if (problem is { } found)
             return Fail(call, found.Node, found.Message);
 
@@ -138,6 +138,13 @@ internal static class SdkSettingsDeclaration
             ? Fail(call, call.Node, parsed.ErrorMessage!)
             : new(call.Path, Position(call.Map, call.Node).Line, parsed);
     }
+
+    // { fields: [{ key, type, default }] }, the shape of settings.json. A setting of its own named "fields" is never
+    // a list of objects, so the two cannot be confused.
+    private static bool IsFieldList(ObjectExpression literal) =>
+        literal.Properties.Count == 1
+        && ObjectExpressionJson.EntryOf(literal.Properties[0])
+            is { Key: "fields", Value: ArrayExpression { Elements: [ObjectExpression, ..] } };
 
     private static Declared Fail(Call call, Node at, string message) =>
         FailAt(call.Path, Position(call.Map, at), message);

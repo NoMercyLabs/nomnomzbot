@@ -76,8 +76,8 @@ public sealed class OverlaySdkController : ControllerBase
           var settingsHandlers = []; // fn(settings)
           // Seed settings from the server-injected config so onSettings fires with the real config on first paint,
           // before the hub even connects — a widget renders configured, never with a flash of defaults.
-          var currentSettings = (window.WIDGET_SETTINGS && typeof window.WIDGET_SETTINGS === "object")
-            ? window.WIDGET_SETTINGS : {};
+          var settingsValues = window.__nnzSettingsValues(window.WIDGET_SETTINGS);
+          var currentSettings = settingsValues.values;
 
           var ws = null;
           var backoffMs = 1000;
@@ -115,8 +115,8 @@ public sealed class OverlaySdkController : ControllerBase
             if (typeof fn === "function") { settingsHandlers.push(fn); run(fn, currentSettings); }
             return api;
           }
-          // The form itself is read from this call's source at build time; at runtime it only returns the settings.
-          function defineSettings() { return currentSettings; }
+          // The form itself is read from this call's source at build time; here it returns the values.
+          var defineSettings = settingsValues.define;
           // The event types this page registered, sent to the hub as one Subscribe call so it routes exactly those
           // ("*" = onAny). The set only grows inside one page session (off() does not remove), so a late handler is
           // added, never lost. An empty set is never sent: a page that has registered nothing yet must not wipe its
@@ -162,14 +162,9 @@ public sealed class OverlaySdkController : ControllerBase
           }
           __SDK_LOOK__
           applyTheme(currentSettings);
-          // The object defineSettings returned stays the one object for the widget's life, like a Vue prop: a
-          // change updates it in place, so code that kept it reads the new values.
           function applySettings(s) {
             if (!s || typeof s !== "object") return;
-            if (s !== currentSettings) {
-              Object.keys(currentSettings).forEach(function (key) { delete currentSettings[key]; });
-              Object.keys(s).forEach(function (key) { currentSettings[key] = s[key]; });
-            }
+            settingsValues.apply(s);
             applyTheme(currentSettings);
             settingsHandlers.forEach(function (fn) { run(fn, currentSettings); });
           }
@@ -751,20 +746,19 @@ public sealed class OverlaySdkController : ControllerBase
         """;
 
     private static readonly string Script =
-        Sdk.Replace(LookPlaceholder, OverlayThemeController.LookScript)
+        SharedScript("settings-values.js")
         + "\n"
-        + ProjectFilesScript();
+        + Sdk.Replace(LookPlaceholder, OverlayThemeController.LookScript)
+        + "\n"
+        + SharedScript("project-files.js");
 
-    // Finds a project file when a widget's script sets its path (img.src = "assets/qr.png").
-    private static string ProjectFilesScript()
+    /// <summary>A part of the SDK that the editor preview runs too.</summary>
+    internal static string SharedScript(string name)
     {
         using Stream stream =
             typeof(Infrastructure.DependencyInjection).Assembly.GetManifestResourceStream(
-                "NomNomzBot.Infrastructure.Widgets.Html.project-files.js"
-            )
-            ?? throw new InvalidOperationException(
-                "The embedded script project-files.js was not found."
-            );
+                $"NomNomzBot.Infrastructure.Widgets.Html.{name}"
+            ) ?? throw new InvalidOperationException($"The embedded script {name} was not found.");
         using StreamReader reader = new(stream, System.Text.Encoding.UTF8);
         return reader.ReadToEnd();
     }

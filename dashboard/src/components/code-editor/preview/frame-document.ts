@@ -23,7 +23,7 @@ export type FrameGlobals = {
   WIDGET_ASSETS: Record<string, string>;
 };
 
-/** The scripts every frame starts with: the globals, the SDK stub and, for a Vue widget, the Vue runtime. */
+/** The scripts every frame starts with: the globals, for a Vue widget the Vue runtime, and the SDK stub. */
 export type FrameScripts = {
   globals: FrameGlobals;
   sdk: string;
@@ -51,12 +51,13 @@ function globalsScript(globals: FrameGlobals): string {
     .join('');
 }
 
+// Vue comes before the SDK, as on the live page: the SDK makes the widget's settings reactive with it.
 function headScripts(scripts: FrameScripts): string {
   const runtime = scripts.vueRuntime === null
     ? ''
     : inlineScript(scripts.vueRuntime);
 
-  return inlineScript(globalsScript(scripts.globals)) + inlineScript(scripts.sdk) + runtime;
+  return inlineScript(globalsScript(scripts.globals)) + runtime + inlineScript(scripts.sdk);
 }
 
 function newlinesIn(text: string): number {
