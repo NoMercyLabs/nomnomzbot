@@ -19,6 +19,7 @@ using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Moderation.ChatSafety;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.Tts.Events;
@@ -125,6 +126,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
     )
     {
         request = WithEmotesSpoken(request);
+        if (HoldsBannableSpeech(request))
+            return TtsPreparation.Skipped;
         string text;
         string voiceId;
         IReadOnlyList<TtsSegment>? segments;
@@ -352,6 +355,16 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 "disabled",
                 "TTS is disabled for this channel.",
                 "FEATURE_DISABLED",
+                ct
+            );
+
+        // Speech is heard on the stream, so it can get the channel banned. No setting turns this off.
+        if (HoldsBannableSpeech(request))
+            return await RejectRequestAsync(
+                request,
+                "bannable_speech",
+                "The bot does not say this: it holds words that can get the channel banned.",
+                "VALIDATION_FAILED",
                 ct
             );
 
@@ -859,6 +872,14 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 .ToList(),
         };
     }
+
+    /// <summary>Segments play as one line, so they are also read as one: a slur cut over two voices is still a slur.</summary>
+    private static bool HoldsBannableSpeech(TtsSpeakRequest request) =>
+        BannableSpeech.IsIn(request.Text)
+        || (
+            request.Segments is { Count: > 0 } segments
+            && BannableSpeech.IsIn(string.Join(' ', segments.Select(segment => segment.Text)))
+        );
 
     /// <summary>Includes the requester even when a producer supplies no separate name list.</summary>
     private static List<string> KnownNames(TtsSpeakRequest request)

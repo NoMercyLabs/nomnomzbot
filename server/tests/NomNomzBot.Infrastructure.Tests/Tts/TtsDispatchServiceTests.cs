@@ -1411,6 +1411,32 @@ public sealed class TtsDispatchServiceTests
         (await h.Db.UserTtsVoices.CountAsync()).Should().Be(0);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RequestSpeakAsync_ASlur_IsNeverSpoken_WhateverTheCensorSetting(bool censor)
+    {
+        Harness h = Build(censorEnabled: censor);
+
+        Result<TtsDispatchOutcome> whole = await h.Service.RequestSpeakAsync(Speak("hi n1gger"));
+        Result<TtsDispatchOutcome> inPieces = await h.Service.RequestSpeakAsync(
+            Speak("hi") with
+            {
+                Segments = [new("nig"), new("ger")],
+            }
+        );
+
+        whole.IsFailure.Should().BeTrue();
+        inPieces.IsFailure.Should().BeTrue();
+        await h
+            .Bus.Received(2)
+            .PublishAsync(
+                Arg.Is<TtsUtteranceRejectedEvent>(e => e.Reason == "bannable_speech"),
+                Arg.Any<CancellationToken>()
+            );
+        (await h.Db.TtsUsageRecords.AnyAsync()).Should().BeFalse();
+    }
+
     [Fact]
     public async Task RequestSpeakAsync_CensorEnabled_SynthesizesMaskedText()
     {

@@ -73,7 +73,7 @@ public sealed class TtsUtteranceDispatchedEvent : DomainEventBase
 /// </summary>
 public sealed class TtsUtteranceRejectedEvent : DomainEventBase
 {
-    /// <summary><c>disabled</c> | <c>too_long</c> | <c>empty</c> | <c>empty_after_censor</c> | <c>no_voice</c> | <c>synthesis_failed</c>.</summary>
+    /// <summary><c>disabled</c> | <c>too_long</c> | <c>empty</c> | <c>empty_after_censor</c> | <c>bannable_speech</c> | <c>no_voice</c> | <c>synthesis_failed</c>.</summary>
     public required string Reason { get; init; }
 
     /// <summary>The Twitch user id of the viewer who asked for the speech, a number as text.</summary>

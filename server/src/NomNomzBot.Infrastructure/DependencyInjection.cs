@@ -1640,7 +1640,7 @@ public static class DependencyInjection
 
         // YouTube Data API v3 client backing the browser-source song-request provider's search/resolve
         // (music-sr.md §3.5.2). App-level YouTube:ApiKey — no per-user OAuth (music-sr.md decision #8).
-        services.AddHttpClient("youtube");
+        services.AddHttpClient("youtube").AddHttpMessageHandler<BannableSpeechHandler>();
 
         // SponsorBlock marks the off-topic intro and outro of a video; a slow answer plays the whole video.
         services.AddHttpClient(
@@ -1729,6 +1729,7 @@ public static class DependencyInjection
         // sites rather than one send, so the check rides the HttpClient and covers calls not yet written.
         services
             .AddHttpClient("discord")
+            .AddHttpMessageHandler<BannableSpeechHandler>()
             .AddDiscordResilienceHandler()
             .AddHttpMessageHandler<OutboundSanctionHandler>();
         services.AddScoped<
@@ -1809,8 +1810,12 @@ public static class DependencyInjection
         //   the per-call token and stows it on the request options for the handlers.
         services.AddTransient<TwitchAuthHeaderHandler>();
         services.AddTransient<TwitchRateLimitHandler>();
+        // Outermost on every platform client, so a refused text is never retried.
+        services.AddSingleton<SplitSpeechMemory>();
+        services.AddTransient<BannableSpeechHandler>();
         services
             .AddHttpClient("twitch-helix")
+            .AddHttpMessageHandler<BannableSpeechHandler>()
             .AddTwitchResilienceHandler()
             .AddHttpMessageHandler<TwitchRateLimitHandler>()
             .AddHttpMessageHandler<TwitchAuthHeaderHandler>();
@@ -2023,7 +2028,10 @@ public static class DependencyInjection
         // Kick transport + token custody (slice 3b-2c): the client is stateless HTTP over api.kick.com
         // (singleton); the token provider resolves the tenant's vaulted Kick connection and refreshes
         // with OAuth 2.1 rotation (scoped: DbContext + vault).
-        services.AddHttpClient("kick").AddKickResilienceHandler();
+        services
+            .AddHttpClient("kick")
+            .AddHttpMessageHandler<BannableSpeechHandler>()
+            .AddKickResilienceHandler();
         services.AddSingleton<IKickApiClient, KickApiClient>();
         services.AddScoped<IKickAccessTokenProvider, KickAccessTokenProvider>();
 
