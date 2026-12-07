@@ -1657,6 +1657,7 @@
       "discardChanges": "Discard changes",
       "saveAndCompile": "Save & Compile",
       "compiling": "Compiling…",
+      "unknownValue": "Your channel has no \"{value}\" for this setting.",
       "views": "Views",
       "explorer": "Explorer",
       "explorerTooltip": "Explorer (Ctrl+Shift+E)",

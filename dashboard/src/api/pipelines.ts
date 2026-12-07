@@ -26,6 +26,7 @@ import { useMissingSources } from '@/composables/useMissingSources';
 import { channelOptions, channelQuery, failed, refusal } from './channelQuery';
 import { client } from './client';
 import { pipelineRunsKey } from './pipelineRuns';
+import { queryClient } from './queryClient';
 import type { components } from './schema';
 import type { KeyParts } from '@/lib/array';
 
@@ -462,6 +463,22 @@ async function readOptions(
     throw failed('pipeline options', response.status, error);
 
   return data.data;
+}
+
+// The picks that name a parent in OBS: the sources of a scene and the filters of a source.
+export const PARENT_PICKS = ['obs_scene', 'obs_scene_item'] as const satisfies PickerKind[];
+
+// One lookup outside a picker: the code editor asks while someone types. An answer is kept for a minute.
+export async function findPipelineOptions(
+  channelId: string,
+  kind: PickerKind,
+  ask: OptionAsk,
+): Promise<PipelineOptionList> {
+  return await queryClient.query({
+    queryKey: ['channels', channelId, 'pipeline-options', kind, 'find', ask],
+    queryFn: () => readOptions(channelId, kind, ask),
+    staleTime: 60_000,
+  });
 }
 
 // What a picker field can choose from, narrowed by the search; a source that is not connected says why.

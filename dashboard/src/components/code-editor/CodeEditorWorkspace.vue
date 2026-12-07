@@ -69,6 +69,7 @@ import { useVimMode } from './useVimMode';
 import { useMonacoTheme } from './useMonacoTheme';
 import { useOpenTabs } from './useOpenTabs';
 import { useSplitter } from './useSplitter';
+import { useTextSuggestions } from './useTextSuggestions';
 import { type PhoneView, type ToolEntry, type ToolId, type ToolSide, useToolWindows } from './useToolWindows';
 import { cleanPath, useWorkspaceModels } from './useWorkspaceModels';
 import { useWorkspaceProblems, type Problem } from './useWorkspaceProblems';
@@ -132,6 +133,12 @@ const allPaths = computed<readonly string[]>(() =>
 function modelAt(path: string): monaco.editor.ITextModel | undefined {
   return models.modelOf(path) ?? props.eventTabs?.modelOf(path);
 }
+
+useTextSuggestions({
+  services: languageServices,
+  models: () => models.paths.value.flatMap((path) => models.modelOf(path) ?? []),
+  revision: () => revision.value,
+});
 
 const problems = useWorkspaceProblems({ paths: () => allPaths.value, modelOf: modelAt });
 const showBuildErrors = useCompileMarkers(models, props.entry);

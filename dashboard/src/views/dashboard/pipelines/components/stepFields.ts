@@ -13,6 +13,7 @@ import type { JsonValue } from '@/lib/json';
 // The step form in the inspector: one row per setting, with the control its kind needs. Action settings come
 // from the bot's catalog; block settings mirror the engine's block configs (PipelineTreeTypes.cs).
 import {
+  PARENT_PICKS,
   PICKER_KINDS,
   type PickerKind,
   type PipelineActionDescriptor,
@@ -130,9 +131,6 @@ export function itemText(item: JsonValue | undefined): string {
     ? JSON.stringify(item, null, 2)
     : String(item ?? '');
 }
-
-// The picks that name a parent in OBS: the sources of a scene and the filters of a source.
-const PARENT_PICKS = ['obs_scene', 'obs_scene_item'] as const satisfies PickerKind[];
 
 function narrows(row: FieldRow): boolean {
   if (row.control === 'choice')

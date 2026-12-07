@@ -35,6 +35,8 @@ const EDITOR_OPTIONS = {
   linkedEditing: true,
   formatOnPaste: true,
   suggestOnTriggerCharacters: true,
+  // Only what the language services know; the loose words of the file are noise.
+  wordBasedSuggestions: 'off',
   quickSuggestions: {
     other: true,
     comments: false,

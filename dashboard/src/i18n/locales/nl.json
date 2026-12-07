@@ -1657,6 +1657,7 @@
       "discardChanges": "Wijzigingen weggooien",
       "saveAndCompile": "Opslaan & compileren",
       "compiling": "Compileren…",
+      "unknownValue": "Je kanaal heeft geen \"{value}\" voor deze instelling.",
       "views": "Weergaven",
       "explorer": "Verkenner",
       "explorerTooltip": "Verkenner (Ctrl+Shift+E)",
