@@ -577,10 +577,16 @@ describe('ChannelPointsView', () => {
 
     expect(document.body.querySelector('[data-field="title"]')?.matches(':disabled')).toBe(true);
     expect(document.body.querySelector('[data-editor-save]')).toBeNull();
-    const segments = [...document.body.querySelectorAll<HTMLButtonElement>('[data-reply-mode] [data-segment]')];
 
-    // Text, Random reply, Code script and Actions: every one locked.
-    expect(segments.length).toBe(4);
+    // Text, Random reply, Code script and Actions: every one locked. They follow the pipeline actions that load.
+    const segments = await vi.waitFor(() => {
+      const found = [...document.body.querySelectorAll<HTMLButtonElement>('[data-reply-mode] [data-segment]')];
+
+      expect(found.length).toBe(4);
+
+      return found;
+    }, { timeout: 5000 });
+
     expect(segments.every((segment) => segment.disabled)).toBe(true);
     const reason = en.dashboard.channelPoints.rewards.dialog.unmanageable;
 
