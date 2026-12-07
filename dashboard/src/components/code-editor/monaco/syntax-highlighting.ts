@@ -71,7 +71,9 @@ async function tokenize(themeName: string): Promise<void> {
     engine: createJavaScriptRegexEngine(),
   });
 
-  shikiToMonaco(highlighter, monaco);
+  // 0 = no time limit per line. A line cut off halfway gives every line below it the wrong colors, and a slow
+  // computer reaches Shiki's 500 ms on the first lines, while the grammars warm up.
+  shikiToMonaco(highlighter, monaco, { tokenizeTimeLimit: 0 });
 }
 
 let loading: Promise<void> | undefined;
