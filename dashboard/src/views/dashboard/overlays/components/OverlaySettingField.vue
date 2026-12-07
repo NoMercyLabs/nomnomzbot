@@ -138,13 +138,15 @@ const textList = computed<string[] | null>(() => {
 });
 const wide = computed<boolean>(() =>
   ['multiselect', 'list', 'group', 'json'].includes(props.field.type));
+// A number is short, so it stays on the line of its name while the longest word of that name fits.
+const short = computed<boolean>(() => props.field.type === 'number');
 const controlWidth = computed<string>(() => {
-  if (props.field.type === 'bool')
-    return '';
+  if (short.value)
+    return 'w-24 @lg:w-80';
 
   return wide.value
     ? 'w-full'
-    : 'w-full max-w-full sm:w-80';
+    : 'w-full @lg:w-80';
 });
 const known = computed<boolean>(() =>
   ['bool', 'number', 'text', 'color', 'select', 'multiselect', 'list', 'group', 'json'].includes(
@@ -167,8 +169,9 @@ function onNumber(event: Event): void {
     :data-setting="field.key"
     :data-changed="changed"
     class="flex flex-wrap items-center gap-x-3 gap-y-2"
-    :class="field.type === 'bool' ? 'pr-3' : 'px-3 py-2'"
+    :class="{ 'px-3 py-2': field.type !== 'bool' }"
   >
+    <!-- Reset sits between the name and the control and takes no room while the value is the default. -->
     <SettingRow
       v-if="field.type === 'bool'"
       class="min-w-0 flex-1"
@@ -176,10 +179,27 @@ function onNumber(event: Event): void {
       :title="label"
       :info="help || undefined"
       @update:model-value="emit('update', $event)"
-    />
+    >
+      <template v-if="changed" #action>
+        <Button
+          data-reset
+          class="-my-1 flex-none"
+          variant="ghost"
+          size="icon"
+          :aria-label="$t('dashboard.overlays.detail.settings.reset', { name: label })"
+          :title="$t('dashboard.overlays.detail.settings.reset', { name: label })"
+          @click.prevent="emit('reset')"
+        >
+          <RotateCcw aria-hidden="true" />
+        </Button>
+      </template>
+    </SettingRow>
     <template v-else>
-      <!-- A wide control (a group or a list) keeps its Reset beside its name, not under the block. -->
-      <span data-setting-head class="flex min-w-40 flex-1 items-start gap-1">
+      <span
+        data-setting-head
+        class="flex flex-1 items-center gap-1"
+        :class="short ? 'min-w-min' : 'min-w-40'"
+      >
         <span class="min-w-0 flex-1">
           <span class="flex items-center gap-1">
             <span :id="titleId" class="min-w-0 text-sm font-medium wrap-break-word">{{ label }}</span>
@@ -200,9 +220,9 @@ function onNumber(event: Event): void {
           <ChevronRight v-else aria-hidden="true" />
         </Button>
         <Button
-          v-if="wide && changed && known"
+          v-if="changed && known"
           data-reset
-          class="flex-none"
+          class="-my-2 flex-none"
           variant="ghost"
           size="icon"
           :aria-label="$t('dashboard.overlays.detail.settings.reset', { name: label })"
@@ -214,8 +234,8 @@ function onNumber(event: Event): void {
       </span>
     </template>
 
-    <!-- The control and its Reset wrap as one, so Reset never lands alone on a line. -->
     <span
+      v-if="field.type !== 'bool'"
       class="flex min-w-0 items-center gap-1"
       :class="controlWidth"
     >
@@ -298,28 +318,12 @@ function onNumber(event: Event): void {
         @update="emit('update', $event)"
       />
       <p
-        v-else-if="field.type !== 'bool' && !group"
+        v-else-if="!group"
         data-in-code
         class="min-w-0 flex-1 text-sm text-muted-foreground"
       >
         {{ $t('dashboard.overlays.detail.settings.inCode') }}
       </p>
-
-      <template v-if="!wide">
-        <Button
-          v-if="changed && known"
-          data-reset
-          class="flex-none"
-          variant="ghost"
-          size="icon"
-          :aria-label="$t('dashboard.overlays.detail.settings.reset', { name: label })"
-          :title="$t('dashboard.overlays.detail.settings.reset', { name: label })"
-          @click="emit('reset')"
-        >
-          <RotateCcw aria-hidden="true" />
-        </Button>
-        <span v-else class="size-9 flex-none" aria-hidden="true" />
-      </template>
     </span>
   </div>
 </template>

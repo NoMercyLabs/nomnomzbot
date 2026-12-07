@@ -188,7 +188,7 @@ async function submit(): Promise<void> {
     :error-text="errorText"
     @retry="emit('retry')"
   >
-    <fieldset v-if="fields.length > 0" :disabled="!canWrite" class="grid min-w-0 gap-4">
+    <fieldset v-if="fields.length > 0" :disabled="!canWrite" class="@container grid min-w-0 gap-4">
       <section v-for="group in groups" :key="group.name" class="grid min-w-0 grid-cols-1 gap-2">
         <h3 class="px-1 text-sm font-medium text-muted-foreground">{{ group.name }}</h3>
         <RowGroup>

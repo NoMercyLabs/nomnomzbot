@@ -73,6 +73,7 @@ const titleId = useId();
         :info="info"
       />
     </span>
+    <slot name="action" />
     <Switch v-model="checked" :disabled="disabled" :aria-labelledby="titleId" />
   </label>
 </template>
