@@ -9,17 +9,23 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import type { IDisposable } from 'monaco-editor/editor/editor.api.js';
+import type { IDisposable, Uri } from 'monaco-editor/editor/editor.api.js';
 import type { InjectionKey } from 'vue';
 import type { EditorContext } from './editor-languages';
 import { MEDIA_DECLARATIONS } from './media-file';
 import { registerVueLanguage, type VirtualFiles } from './monaco/register-vue-language';
+import type { SdkText } from './monaco/sdk-texts';
+
+export type LanguageServices = IDisposable & {
+  /** The texts in a file that go to the bot; missing on a test page without language services. */
+  sdkTexts?: (uri: Uri) => Promise<SdkText[]>;
+};
 
 /** Sets up the language services; must register the languages before it first awaits. */
 export type LanguageSetup = (
   declarations: VirtualFiles,
   context: EditorContext,
-) => Promise<IDisposable>;
+) => Promise<LanguageServices>;
 
 /** Lets a test page swap the setup out, to show the type checks fail without it. */
 export const languageSetupKey: InjectionKey<LanguageSetup> = Symbol('code-editor-language-setup');

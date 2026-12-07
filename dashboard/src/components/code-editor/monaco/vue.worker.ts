@@ -18,6 +18,8 @@ import ts from 'typescript';
 import { create as createTypeScriptSemanticPlugin } from 'volar-service-typescript/lib/plugins/semantic.js';
 import { URI } from 'vscode-uri';
 import { compilerOptionsFor } from './compiler-options';
+import { sdkTextsOf, type SdkTextReader } from './sdk-texts';
+import { decodeTemplateTextWithoutPage } from './vue-template-text';
 import { vueTypeFiles } from './vue-type-files';
 import { createMemoryFileSystem } from './vue-worker-fs';
 
@@ -54,7 +56,7 @@ function createVueLanguageService(ctx: worker.IWorkerContext) {
   const vueCompilerOptions = getDefaultCompilerOptions();
   const fs = createMemoryFileSystem(vueTypeFiles);
 
-  return createTypeScriptWorkerLanguageService({
+  const service = createTypeScriptWorkerLanguageService({
     typescript: ts,
     compilerOptions,
     workerContext: ctx,
@@ -65,6 +67,16 @@ function createVueLanguageService(ctx: worker.IWorkerContext) {
     ],
     languageServicePlugins: [createTypeScriptSemanticPlugin(ts), ...getVueServicePlugins()],
   });
+
+  return Object.assign(service, {
+    getSdkTexts(uri) {
+      const model = ctx.getMirrorModels().find((one) => one.uri.toString() === uri);
+
+      return model
+        ? sdkTextsOf(model.getValue(), uri.endsWith('.vue'))
+        : [];
+    },
+  } as const satisfies SdkTextReader);
 }
 
 // The service reads the mirror models while it is built, but Monaco's worker server only
@@ -84,4 +96,5 @@ function lazily<T extends object>(create: () => T): T {
   });
 }
 
+decodeTemplateTextWithoutPage();
 start((ctx) => lazily(() => createVueLanguageService(ctx)));

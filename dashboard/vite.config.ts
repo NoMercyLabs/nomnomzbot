@@ -186,6 +186,8 @@ export default defineConfig({
       '@volar/monaco/worker',
       // The widget preview's toolchain, imported when a preview first opens.
       '@vue/compiler-sfc',
+      '@vue/compiler-dom',
+      'entities/decode',
       'esbuild-wasm/esm/browser.js',
       '@vue/language-core',
       '@vue/language-service',

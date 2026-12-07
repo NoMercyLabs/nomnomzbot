@@ -150,11 +150,15 @@ test.describe('the editor settings', () => {
 
     await page.locator('[data-editor-host] .view-line').first().click();
     await page.keyboard.press('End');
-    const lastLetter = await page.locator('[data-editor-host] .view-line').first().locator('span span').last()
-      .evaluate((span) => span.getBoundingClientRect().right);
-    const cursor = (await page.locator('[data-editor-host] .cursor').first().boundingBox())!;
 
-    expect(Math.abs(cursor.x - lastLetter)).toBeLessThan(2);
+    // The editor draws the moved cursor a frame after the key.
+    await expect.poll(async () => {
+      const lastLetter = await page.locator('[data-editor-host] .view-line').first().locator('span span').last()
+        .evaluate((span) => span.getBoundingClientRect().right);
+      const cursor = await page.locator('[data-editor-host] .cursor').first().boundingBox();
+
+      return Math.abs((cursor?.x ?? 0) - lastLetter);
+    }).toBeLessThan(2);
   });
 
   test('the theme and the font size change the live editor, are kept, and reset restores the defaults', async ({ page }) => {

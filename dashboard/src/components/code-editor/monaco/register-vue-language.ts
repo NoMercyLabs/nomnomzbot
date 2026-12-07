@@ -13,8 +13,10 @@ import type { WorkerLanguageService } from '@volar/monaco/worker';
 import { activateAutoInsertion, registerProviders } from '@volar/monaco';
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import './monaco-features';
+import type { SdkTextReader } from './sdk-texts';
 import VueWorker from './vue.worker?worker';
 import type { EditorContext } from '../editor-languages';
+import type { LanguageServices } from '../workspace-language';
 import { installWorkerEnvironment } from './worker-environment';
 import { activateWorkspaceMarkers } from './workspace-markers';
 
@@ -32,7 +34,7 @@ export type VirtualFiles = Readonly<Record<string, string>>;
 export async function registerVueLanguage(
   declarations: VirtualFiles = {},
   context: EditorContext = 'widget',
-): Promise<monaco.IDisposable> {
+): Promise<LanguageServices> {
   installWorkerEnvironment();
   monaco.languages.register({ id: 'vue', extensions: ['.vue'] });
   monaco.languages.register({ id: 'typescript', extensions: ['.ts'] });
@@ -43,7 +45,7 @@ export async function registerVueLanguage(
   );
 
   // The worker reads its compiler options from its name: Monaco's worker API carries no create data.
-  const worker = monaco.editor.createWebWorker<WorkerLanguageService>({
+  const worker = monaco.editor.createWebWorker<WorkerLanguageService & SdkTextReader>({
     worker: new VueWorker({ name: context }),
   });
 
@@ -60,6 +62,11 @@ export async function registerVueLanguage(
   const providers = await registerProviders(worker, LANGUAGE_IDS, getSyncUris, monaco.languages);
 
   return {
+    async sdkTexts(uri) {
+      const service = await worker.withSyncedResources([uri]);
+
+      return await service.getSdkTexts(uri.toString());
+    },
     dispose() {
       providers.dispose();
       autoInsertion.dispose();

@@ -500,6 +500,99 @@ import { nope } from './helpers-missing';
     await expect(page.locator('[data-sdk-types-notice]')).toBeHidden();
   });
 
+  // Stoney 2026-12-07, a screenshot: an empty text listed loose words of the file, such as 0.05s.
+  test('an empty text does not list the loose words of the file', async ({ page }) => {
+    await openWorkspace(page, {
+      language: 'vue',
+      entry: 'App.vue',
+      source: `<script setup lang="ts">
+const key: string = '';
+</script>
+
+<template>
+  <p class="looseword">x</p>
+</template>`,
+      sdkTypes: '',
+    });
+
+    await settle(page, 'App.vue');
+    await page.locator('[data-editor-host] .view-line', { hasText: 'const key' }).first().click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Control+Space');
+
+    const widget = page.locator('.suggest-widget.visible');
+
+    await expect(widget).toContainText('No suggestions', { timeout: LANGUAGE_SERVICE_TIMEOUT });
+  });
+
+  // Stoney 2026-12-07: "the code opens with the collapse for functions and then after a second the chevron
+  // dissapears". An & in an attribute made the Vue parser look for a page, which a worker does not have.
+  test('a template with && keeps its type checks and the folds of the script', async ({ page }) => {
+    await openWorkspace(page, {
+      language: 'vue',
+      entry: 'App.vue',
+      source: `<script setup lang="ts">
+function greet(): string {
+  return 'hi';
+}
+</script>
+
+<template>
+  <p v-if="greet() && missingName" title="Tom &amp; Jerry">{{ greet() }}</p>
+</template>`,
+      sdkTypes: '',
+    });
+
+    expect(await diagnosticCodes(page, 'App.vue', 1)).toEqual(['2339']);
+    expect(await diagnosticLines(page, 'App.vue')).toEqual([8]);
+
+    // The arrow of the function's own line.
+    await expect(page.locator('[data-editor-host] .margin-view-overlays > div').nth(1)
+      .locator('.codicon-folding-expanded')).toHaveCount(1);
+  });
+
+  test('a template text lists the helpers the bot really has and flags an unknown one', async ({ page }) => {
+    await page.route('**/api/v1/templates/helpers**', (route) =>
+      route.fulfill({ json: {
+        data: [{
+          key: 'activity.chatters.count',
+          descriptionKey: '',
+          sample: '42',
+        }],
+      } }));
+
+    await openWorkspace(page, {
+      language: 'vue',
+      entry: 'App.vue',
+      source: `<script setup lang="ts">
+void NomNomz.template.render('{activity.chatters.}');
+void NomNomz.template.render('{activity.chatters.count} {mine}', { mine: 'x' });
+</script>`,
+      sdkTypes: WIDGET_SDK,
+    });
+
+    await expect
+      .poll(async () => (await markers(page, 'App.vue')).map((marker) => marker.line), {
+        timeout: LANGUAGE_SERVICE_TIMEOUT,
+      })
+      .toEqual([2]);
+
+    await page.locator('[data-editor-host] .view-line', { hasText: 'chatters.}' }).first().click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Control+Space');
+    await expect(page.locator('.suggest-widget.visible')).toContainText('{activity.chatters.count}');
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('[data-editor-host] .view-lines'))
+      .toContainText('render(\'{activity.chatters.count}\');');
+  });
+
   test('a command script flags a variable the command never sets', async ({ page }) => {
     await openWorkspace(page, {
       language: 'script',
