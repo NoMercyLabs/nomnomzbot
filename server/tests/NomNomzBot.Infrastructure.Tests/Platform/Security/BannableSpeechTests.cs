@@ -14,7 +14,6 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Domain.Moderation.ChatSafety;
 using NomNomzBot.Infrastructure.Platform.Security;
