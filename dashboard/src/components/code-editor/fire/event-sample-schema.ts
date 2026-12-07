@@ -65,8 +65,14 @@ function schemaOf(value: JsonValue): SampleSchema {
   return { type: 'object', properties: propertiesOf(value) };
 }
 
-/** Only the top level is closed: the event's own fields are known, what sits inside an object field is not. */
-export function sampleSchemaOf(sample: JsonValue) {
+/**
+ * Only the top level is closed: the event's own fields are known, what sits inside an object field is not.
+ * An event the bot has no example of (the streamer's own script sends it) may hold anything.
+ */
+export function sampleSchemaOf(sample: JsonValue, known: boolean): SampleSchema {
+  if (!known)
+    return { type: 'object' };
+
   const schema = schemaOf(sample);
 
   return schema.type === 'object'

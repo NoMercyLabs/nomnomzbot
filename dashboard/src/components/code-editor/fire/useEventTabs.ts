@@ -90,7 +90,7 @@ export function useEventTabs(options: EventTabsOptions) {
     tabs.set(path, {
       type,
       model,
-      schema: sampleSchemaOf(shown),
+      schema: sampleSchemaOf(shown, type in options.stock),
     });
 
     paths.value = [...paths.value, path];
