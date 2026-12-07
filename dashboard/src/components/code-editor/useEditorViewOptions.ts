@@ -43,6 +43,7 @@ const DEFAULTS = {
   bracketColors: true,
   ligatures: false,
   vim: false,
+  strictRules: true,
 } as const satisfies Record<string, boolean | number | string>;
 
 const onOff = {
@@ -78,6 +79,7 @@ export function useEditorSettings() {
   const bracketColors = useStorage<boolean>('nnz.editor.bracketColors', DEFAULTS.bracketColors);
   const ligatures = useStorage<boolean>('nnz.editor.ligatures', DEFAULTS.ligatures);
   const vim = useStorage<boolean>('nnz.editor.vim', DEFAULTS.vim);
+  const strictRules = useStorage<boolean>('nnz.editor.strictRules', DEFAULTS.strictRules);
 
   function reset(): void {
     theme.value = DEFAULTS.theme;
@@ -92,6 +94,7 @@ export function useEditorSettings() {
     bracketColors.value = DEFAULTS.bracketColors;
     ligatures.value = DEFAULTS.ligatures;
     vim.value = DEFAULTS.vim;
+    strictRules.value = DEFAULTS.strictRules;
   }
 
   return {
@@ -107,6 +110,7 @@ export function useEditorSettings() {
     bracketColors,
     ligatures,
     vim,
+    strictRules,
     reset,
   } as const;
 }

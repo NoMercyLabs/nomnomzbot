@@ -15,11 +15,16 @@ import { useI18n } from 'vue-i18n';
 import ErrorIcon from '~icons/nnz/alert-circle';
 import InfoIcon from '~icons/nnz/info-circle';
 import WarningIcon from '~icons/nnz/alert-triangle';
+import { Button } from '@/components/ui/button';
 import type { Problem, ProblemSeverity } from './useWorkspaceProblems';
 
-const props = defineProps<{ problems: readonly Problem[] }>();
+const props = defineProps<{
+  problems: readonly Problem[];
+  /** How many of them the strict rules can fix by themselves. */
+  fixable: number;
+}>();
 
-const emit = defineEmits<{ reveal: [problem: Problem] }>();
+const emit = defineEmits<{ reveal: [problem: Problem]; fix: [] }>();
 
 const { t } = useI18n();
 
@@ -74,7 +79,17 @@ const summary = computed(() => {
 <template>
   <!-- A plain block: the tool window around it is the region, named by its title. -->
   <div class="flex min-h-0 flex-col gap-1">
-    <p v-if="problems.length > 0" class="px-2 text-xs text-muted-foreground" data-problem-summary>{{ summary }}</p>
+    <div v-if="problems.length > 0" class="flex min-h-8 items-center justify-between gap-2 px-2">
+      <p class="text-xs text-muted-foreground" data-problem-summary>{{ summary }}</p>
+      <Button v-if="fixable > 0"
+              variant="outline"
+              size="sm"
+              data-fix-all
+              @click="emit('fix')"
+      >
+        {{ $t('codeEditor.strictRules.fixAll', { count: fixable }) }}
+      </Button>
+    </div>
     <p v-if="problems.length === 0" class="px-2 pb-1 text-sm text-muted-foreground">
       {{ $t('codeEditor.labels.noProblemsDetected') }}
     </p>

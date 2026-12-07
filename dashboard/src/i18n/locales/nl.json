@@ -1604,14 +1604,21 @@
         "viewer": "Kijker"
       }
     },
+    "strictRules": {
+      "fixOne": "Dit herstellen: {rule}",
+      "fixFile": "Het hele bestand herstellen",
+      "fixAll": "{count} waarschuwing herstellen | {count} waarschuwingen herstellen"
+    },
     "settings": {
       "description": "Kies hoe de code-editor eruitziet en werkt. Elke keuze geldt direct en wordt bewaard voor de volgende keer.",
       "groups": {
         "appearance": "Uiterlijk",
         "indentation": "Inspringen",
         "display": "Weergave",
-        "keyboard": "Toetsenbord"
+        "keyboard": "Toetsenbord",
+        "checks": "Controles"
       },
+      "strictRules": "Strenge regels",
       "theme": "Thema",
       "fontSize": "Lettergrootte",
       "tabSize": "Tabbreedte",

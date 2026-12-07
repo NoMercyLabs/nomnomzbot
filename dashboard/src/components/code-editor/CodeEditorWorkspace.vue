@@ -72,6 +72,7 @@ import { useSplitter } from './useSplitter';
 import { useTextSuggestions } from './useTextSuggestions';
 import { type PhoneView, type ToolEntry, type ToolId, type ToolSide, useToolWindows } from './useToolWindows';
 import { cleanPath, useWorkspaceModels } from './useWorkspaceModels';
+import { useStrictRules } from './useStrictRules';
 import { useWorkspaceProblems, type Problem } from './useWorkspaceProblems';
 import { defaultLanguageSetup, languageSetupKey, sdkDeclarations } from './workspace-language';
 
@@ -139,6 +140,11 @@ useTextSuggestions({
   models: () => models.paths.value.flatMap((path) => models.modelOf(path) ?? []),
   revision: () => revision.value,
 });
+
+const strictRules = useStrictRules({
+  models: () => models.paths.value.flatMap((path) => models.modelOf(path) ?? []),
+  revision: () => revision.value,
+}, settings.strictRules);
 
 const problems = useWorkspaceProblems({ paths: () => allPaths.value, modelOf: modelAt });
 const showBuildErrors = useCompileMarkers(models, props.entry);
@@ -747,6 +753,8 @@ defineExpose({
           <EditorProblems
             v-else-if="pane.tool.id === 'problems'"
             :problems="problems"
+            :fixable="strictRules.fixable.value"
+            @fix="strictRules.fixAll()"
             @reveal="reveal"
           />
           <slot v-else-if="pane.tool.id === 'console'" name="output" />

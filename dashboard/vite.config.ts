@@ -21,6 +21,7 @@ import { botProxy } from './vite-plugins/botRoots';
 import { designerIcons } from './vite-plugins/designerIcons';
 import { hmrPageHost } from './vite-plugins/hmrPageHost';
 import { legalPages } from './vite-plugins/legalPages';
+import { strictLint } from './vite-plugins/strictLint';
 
 // The bot the dev server talks to. NNZ_API points it at another bot, such as the live box, for real data:
 // every save then changes that bot.
@@ -66,10 +67,10 @@ const isLivePath = ({ url }: { url: URL }): boolean =>
 const isEmojiFont = ({ url }: { url: URL }): boolean =>
   url.pathname.startsWith('/assets/noto-color-emoji-');
 
-// The code editor's two biggest files (Monaco's API, the Vue language worker): only an author opening the editor
+// The code editor's biggest files (Monaco's API, the Vue language worker, the strict rules): only an author opening the editor
 // needs them, so they are cached on that first use instead of on every install.
 const isEditorBundle = ({ url }: { url: URL }): boolean =>
-  /^\/assets\/(?:editor\.api|vue\.worker)-/.test(url.pathname);
+  /^\/assets\/(?:editor\.api|vue\.worker|strict-lint\.worker)-/.test(url.pathname);
 
 const isPage = ({ request }: { request: Request }): boolean => request.mode === 'navigate';
 
@@ -82,6 +83,7 @@ export default defineConfig({
     tailwindcss(),
     designerIcons(),
     legalPages(),
+    strictLint(),
     VitePWA({
       // The page asks first; a new deploy shows a toast and the user picks the moment to reload.
       registerType: 'prompt',
@@ -117,8 +119,13 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,woff2,png,svg,ico}'],
         // The color emoji font is 5.8 MB: too big to fetch up front on every install, so it is cached on
         // first use instead (cache-first; its name carries a hash, so it never goes stale).
-        // The editor's two biggest files are cached on first use for the same reason (isEditorBundle).
-        globIgnores: ['**/noto-color-emoji-*', '**/editor.api-*', '**/vue.worker-*'],
+        // The editor's biggest files are cached on first use for the same reason (isEditorBundle).
+        globIgnores: [
+          '**/noto-color-emoji-*',
+          '**/editor.api-*',
+          '**/vue.worker-*',
+          '**/strict-lint.worker-*',
+        ],
         navigateFallback: null,
         cleanupOutdatedCaches: true,
         runtimeCaching: [
@@ -147,6 +154,8 @@ export default defineConfig({
       },
     }),
   ],
+  // A worker is built apart from the page, with its own plugins.
+  worker: { plugins: () => [strictLint()] },
   // 5090 is the registered OAuth origin; the proxy keeps the refresh cookie same-origin.
   // xfwd tells the bot the address the browser used (a phone on the network is not localhost), so its
   // sign-in callback and its refresh origin check match that address.

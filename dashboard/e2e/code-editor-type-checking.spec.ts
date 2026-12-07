@@ -49,6 +49,8 @@ type OpenOptions = {
 };
 
 async function openWorkspace(page: Page, options: OpenOptions): Promise<void> {
+  // These tests are about types; code-editor-strict-rules.spec.ts covers the strict rules.
+  await page.addInitScript(() => localStorage.setItem('nnz.editor.strictRules', 'false'));
   await page.goto(`${PAGE_URL}${PLANTED_DEFECT}`);
   await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
 

@@ -70,6 +70,13 @@ export default defineConfigWithVueTs(
   vueTsConfigs.recommended,
 
   {
+    // A .cjs file is CommonJS: require() is its import.
+    name: 'app/commonjs',
+    files: ['**/*.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+
+  {
     ...pluginPlaywright.configs['flat/recommended'],
     files: ['e2e/**/*.{test,spec}.{js,ts,jsx,tsx}'],
   },

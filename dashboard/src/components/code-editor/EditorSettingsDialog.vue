@@ -101,6 +101,11 @@ const groups = [
     ],
   },
   {
+    id: 'checks',
+    choices: [],
+    toggles: [{ id: 'strictRules', model: settings.strictRules }],
+  },
+  {
     id: 'keyboard',
     choices: [],
     toggles: [{ id: 'vim', model: settings.vim }],

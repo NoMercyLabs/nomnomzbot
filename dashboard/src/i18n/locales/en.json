@@ -1604,14 +1604,21 @@
         "viewer": "Viewer"
       }
     },
+    "strictRules": {
+      "fixOne": "Fix this: {rule}",
+      "fixFile": "Fix the whole file",
+      "fixAll": "Fix {count} warning | Fix {count} warnings"
+    },
     "settings": {
       "description": "Choose how the code editor looks and behaves. Each choice applies at once and is kept for the next time.",
       "groups": {
         "appearance": "Appearance",
         "indentation": "Indentation",
         "display": "Display",
-        "keyboard": "Keyboard"
+        "keyboard": "Keyboard",
+        "checks": "Checks"
       },
+      "strictRules": "Strict rules",
       "theme": "Theme",
       "fontSize": "Font size",
       "tabSize": "Tab size",
