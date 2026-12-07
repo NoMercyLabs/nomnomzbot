@@ -87,6 +87,13 @@ const detailClass = computed<string>(() =>
     ? 'truncate'
     : clampClass.value);
 
+// A picked row keeps its on/off switch beside the text at every width, so the switches of a list form one column
+// (owner 2026-12-07, the Scripts list: some switches had dropped to a second line).
+const wrapClass = computed<string>(() =>
+  props.pick
+    ? 'flex-wrap has-[>[data-slot=summary-row-trailing]>[data-slot=switch]]:flex-nowrap'
+    : 'flex-wrap');
+
 const bodyClass = computed<string>(() => {
   if (props.selected)
     return 'bg-accent text-accent-foreground';
@@ -100,7 +107,7 @@ const bodyClass = computed<string>(() => {
 <template>
   <!-- The trailing buttons drop to a second line, at the end, before the text gets squeezed: two buttons beside a
        title wrapped it one word per line (Home's Quick actions, reported four times by 2026-12-06). -->
-  <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+  <div class="flex items-center gap-x-3 gap-y-1" :class="wrapClass">
     <component
       :is="pick ? 'button' : 'div'"
       :type="pick ? 'button' : undefined"

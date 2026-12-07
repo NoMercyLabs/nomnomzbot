@@ -17,7 +17,6 @@ import { useI18n } from 'vue-i18n';
 import { useSetScriptEnabled, type CodeScriptSummary } from '@/api/codeScripts';
 import { useCan } from '@/composables/useCan';
 import { useFormattedTime } from '@/composables/useTime';
-import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Switch } from '@/components/ui/switch';
 
@@ -36,11 +35,22 @@ const planGate = useScriptPlanGate();
 const switchLocked = computed<boolean>(() => planGate.blocked.value && !props.script.isEnabled);
 
 const ago = useFormattedTime(() => props.script.lastRanAt, 'relative', { live: true });
-const detail = computed<string>(() =>
-  props.script.lastRanAt
-    ? t('dashboard.scripts.list.lastRun', { when: ago.value })
-    : t('dashboard.scripts.list.neverRun'),
-);
+const detail = computed<string>(() => {
+  const when = props.script.lastRanAt
+    ? ago.value
+    : '';
+
+  if (props.script.lastRuntimeError)
+    return t('dashboard.scripts.list.failedWhen', { when }).trim();
+
+  return when
+    ? t('dashboard.scripts.list.workedWhen', { when })
+    : t('dashboard.scripts.list.neverRun');
+});
+const dotClass = computed<string>(() =>
+  props.script.lastRuntimeError
+    ? 'bg-destructive'
+    : 'bg-success');
 
 function toggle(isEnabled: boolean): void {
   setEnabled.mutate({ id: props.script.id, isEnabled });
@@ -48,7 +58,7 @@ function toggle(isEnabled: boolean): void {
 </script>
 
 <template>
-  <div data-script-row class="px-1 py-0.5">
+  <div data-script-row>
     <SummaryRow
       pick
       :selected="selected"
@@ -57,22 +67,11 @@ function toggle(isEnabled: boolean): void {
       :detail="detail"
       @click="$emit('pick')"
     >
-      <template #end>
-        <StatusBadge
-          v-if="script.lastRuntimeError"
-          tone="bad"
-          :label="$t('dashboard.scripts.list.failed')"
-        />
-        <StatusBadge
-          v-else-if="script.lastRanAt"
-          tone="ok"
-          :label="$t('dashboard.scripts.list.worked')"
-        />
+      <template v-if="script.lastRuntimeError || script.lastRanAt" #detail-lead>
+        <span aria-hidden="true" class="size-2 flex-none rounded-full" :class="dotClass" />
       </template>
-      <template #trailing>
+      <template v-if="can('code:script:author')" #trailing>
         <Switch
-          v-if="can('code:script:author')"
-          class="mr-2"
           :model-value="script.isEnabled"
           :disabled="switchLocked"
           :title="switchLocked ? planGate.reason.value : undefined"

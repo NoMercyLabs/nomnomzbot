@@ -78,6 +78,19 @@ test('a row that cuts its text keeps its button beside the text in a narrow list
   expect(button.y).toBeLessThan(text.y + text.height);
 });
 
+for (const width of [430, 350, 300]) {
+  test(`in a ${width}px panel a row keeps its switch beside the text, inside the panel`, async ({ page }) => {
+    await open(page, width);
+    const row = page.locator('[data-row="switch"]');
+    const text = (await row.locator('[data-slot="summary-row-text"]').boundingBox())!;
+    const control = (await row.getByRole('switch').boundingBox())!;
+    const panel = (await page.locator('[data-slot="panel-card"]').boundingBox())!;
+
+    expect(control.y).toBeLessThan(text.y + text.height);
+    expect(control.x + control.width).toBeLessThanOrEqual(panel.x + panel.width);
+  });
+}
+
 test('a wide panel keeps both poll buttons beside the text', async ({ page }) => {
   await open(page, 900);
   const row = page.locator('[data-row="poll"]');

@@ -15,8 +15,10 @@ import '@/styles/main.css';
 import { createApp, h } from 'vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
+import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { i18n } from '@/i18n';
 
 const width = Number(new URLSearchParams(location.search).get('width') ?? 430);
@@ -56,11 +58,25 @@ const overlayRow = () =>
     }),
   ]);
 
+// A picked row that ends in its on/off switch, as in Scripts, Timers and Commands (owner 2026-12-07 screenshot: the
+// switch of some scripts had dropped to a second line).
+const switchRow = () =>
+  h('div', { 'data-row': 'switch' }, [
+    h(SummaryRow, {
+      title: 'Steal ball of yarn',
+      detail: 'Last run 10 minutes ago',
+      pick: true,
+    }, {
+      end: () => h(StatusBadge, { tone: 'off', label: 'Switched off' }),
+      trailing: () => h(Switch, { modelValue: true, 'aria-label': 'Steal ball of yarn' }),
+    }),
+  ]);
+
 createApp({
   render: () =>
     h('div', { 'data-panel': '', style: `width: ${width}px; padding: 16px` }, [
       h(PanelCard, { title: 'Quick actions' }, () =>
-        h(RowGroup, null, () => [pollRow(), timersRow(), overlayRow()])),
+        h(RowGroup, null, () => [pollRow(), timersRow(), overlayRow(), switchRow()])),
     ]),
 })
   .use(i18n)

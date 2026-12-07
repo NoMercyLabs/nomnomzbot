@@ -591,11 +591,11 @@ describe('ScriptsView', () => {
     expect(rowNames()).toEqual(['Raid Welcome']);
   });
 
-  it('says Never run when a script has no last run, and Last run when it has', async () => {
+  it('says in one line whether the last run worked or failed, or that there was none', async () => {
     await open();
 
     expect(rows()[2]!.textContent).toContain('Never run');
-    expect(rows()[0]!.textContent).toContain('Last run');
+    expect(rows()[0]!.textContent).toMatch(/Worked (?:last|.+ ago)/);
     expect(rows()[0]!.textContent).not.toContain('Never run');
     expect(rows()[1]!.textContent).toContain('Failed');
   });
