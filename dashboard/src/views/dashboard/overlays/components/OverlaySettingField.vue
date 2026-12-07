@@ -37,6 +37,8 @@ import { useLocalizedText } from '@/composables/useLocalizedText';
 import { humanize } from '@/lib/text';
 import StepPicker from '@/views/dashboard/pipelines/components/StepPicker.vue';
 
+import { assetKindOf, type AssetKind } from './assetLink';
+import AssetPicker from './AssetPicker.vue';
 import SettingGroup from './SettingGroup.vue';
 import {
   clampNumber,
@@ -106,6 +108,11 @@ const shown = computed<string>(() =>
 );
 // A text field that names a kind of thing the bot can list (a reward, an OBS input) is picked from that list.
 const pickerKind = computed<PickerKind | null>(() => pickerOf(props.field));
+// A text field that links to an image or a sound is picked from the channel's files.
+const assetKind = computed<AssetKind | null>(() =>
+  props.field.type === 'text'
+    ? assetKindOf(props.field.key, shown.value)
+    : null);
 // A group, or a JSON setting that holds an object, is edited key by key; a JSON list of texts row by row.
 const structured = computed(() => parsedJson(props.value));
 const group = computed<JsonObject | null>(() => {
@@ -137,7 +144,7 @@ const controlWidth = computed<string>(() => {
 
   return wide.value
     ? 'w-full'
-    : 'w-full sm:w-80';
+    : 'w-full max-w-full sm:w-80';
 });
 const known = computed<boolean>(() =>
   ['bool', 'number', 'text', 'color', 'select', 'multiselect', 'list', 'group', 'json'].includes(
@@ -240,6 +247,14 @@ function onNumber(event: Event): void {
         :value="shown"
         :required="false"
         @change="emit('update', $event ?? '')"
+      />
+      <AssetPicker
+        v-else-if="assetKind"
+        class="min-w-0 flex-1"
+        :value="shown"
+        :kind="assetKind"
+        :label="label"
+        @update="emit('update', $event)"
       />
       <Input
         v-else-if="field.type === 'text'"

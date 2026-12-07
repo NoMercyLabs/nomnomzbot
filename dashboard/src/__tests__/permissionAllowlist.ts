@@ -79,6 +79,7 @@ export const permissionAllowlist = [
     files: {
       'admin/components/FeatureFlagFields.vue': 1,
       'commands/components/RandomReplyList.vue': 2,
+      'overlays/components/AssetPicker.vue': 2,
       'overlays/components/SettingGroup.vue': 3,
       'overlays/components/StringListEditor.vue': 4,
       'pipelines/components/ListField.vue': 4,

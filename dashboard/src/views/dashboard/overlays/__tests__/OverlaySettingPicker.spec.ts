@@ -205,19 +205,19 @@ describe('the words beside a setting', () => {
   it('keeps a flat group of values closed until it is opened, so the settings fit one screen', async () => {
     const field = mountField(
       {
-        key: 'assets',
-        label: text('Sounds and images'),
+        key: 'titles',
+        label: text('Titles'),
         type: 'json',
       },
-      '{"win31StartupSoundUrl":"a","win95StartupSoundUrl":"b"}',
+      '{"win31Title":"a","win95Title":"b"}',
     );
 
-    expect(field.find('[data-group-key="win31StartupSoundUrl"]').exists()).toBe(false);
+    expect(field.find('[data-group-key="win31Title"]').exists()).toBe(false);
 
     await field.get('[data-field-toggle]').trigger('click');
     await flushPromises();
 
-    expect(field.find('[data-group-key="win31StartupSoundUrl"]').exists()).toBe(true);
+    expect(field.find('[data-group-key="win31Title"]').exists()).toBe(true);
   });
 
   it('marks a changed setting by its Reset button alone, with no unexplained dot', () => {

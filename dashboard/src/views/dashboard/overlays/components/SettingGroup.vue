@@ -26,6 +26,8 @@ import { Switch } from '@/components/ui/switch';
 import type { JsonObject, JsonValue } from '@/lib/json';
 import { numberOrNull } from '@/lib/number';
 
+import { assetKindOf, type AssetKind } from './assetLink';
+import AssetPicker from './AssetPicker.vue';
 import SettingGroup from './SettingGroup.vue';
 import { plainKey } from './settingField';
 import StringListEditor from './StringListEditor.vue';
@@ -97,15 +99,47 @@ function setPart(key: string, part: string, value: JsonValue): void {
   set(key, { ...(props.value[key] as JsonObject), [part]: value });
 }
 
-const entries = computed(() =>
-  Object.entries(props.value).filter(([key]) => key !== props.skip).map(([key, value]) => ({
+interface Entry {
+  key: string;
+  label: string;
+  value: JsonValue | undefined;
+  kind: Kind;
+  asset: AssetKind | null;
+  seconds: boolean;
+}
+
+// A file setting is picked by name, so its label drops the "link" its key ends in.
+function entryOf(key: string, value: JsonValue | undefined) {
+  const asset = typeof value === 'string'
+    ? assetKindOf(key, value)
+    : null;
+
+  return {
     key,
-    label: word(key),
+    label: word(asset
+      ? key.replace(/Url$/i, '')
+      : key),
     value,
     kind: kindOf(value),
+    asset,
     seconds: props.milliseconds || MILLISECONDS_KEY.test(key),
-  })),
-);
+  } as const satisfies Entry;
+}
+
+const entries = computed<Entry[]>(() =>
+  Object.entries(props.value)
+    .filter(([key]) => key !== props.skip)
+    .map(([key, value]) => entryOf(key, value)));
+
+// A file takes one whole line, so its name is readable; in a narrow panel the picker drops under the label.
+function layoutOf(entry: Entry): string {
+  if (entry.asset)
+    return 'col-span-full flex-wrap items-center gap-x-3 gap-y-1.5';
+
+  return entry.kind === 'group' || entry.kind === 'list'
+    ? 'col-span-full flex-col gap-1.5'
+    : 'flex-col gap-1.5';
+}
 
 const opened = ref<Record<string, boolean>>({});
 
@@ -141,8 +175,8 @@ function shownNumber(value: JsonValue | undefined, seconds: boolean): string {
       v-for="entry in entries"
       :key="entry.key"
       :data-group-key="entry.key"
-      class="flex min-w-0 flex-col gap-1.5"
-      :class="{ 'col-span-full': entry.kind === 'group' || entry.kind === 'list' }"
+      class="flex min-w-0"
+      :class="layoutOf(entry)"
     >
       <LabeledSwitch
         v-if="entry.kind === 'bool'"
@@ -185,7 +219,7 @@ function shownNumber(value: JsonValue | undefined, seconds: boolean): string {
           />
         </CollapsibleContent>
       </Collapsible>
-      <span v-else class="text-sm font-medium">{{ entry.label }}</span>
+      <span v-else class="text-sm font-medium" :class="{ 'flex-1 basis-40': entry.asset }">{{ entry.label }}</span>
 
       <InputGroup v-if="entry.kind === 'number' && entry.seconds">
         <InputGroupInput
@@ -207,6 +241,14 @@ function shownNumber(value: JsonValue | undefined, seconds: boolean): string {
         :model-value="shownNumber(entry.value, false)"
         :aria-label="entry.label"
         @update:model-value="setNumber(entry.key, $event, false)"
+      />
+      <AssetPicker
+        v-else-if="entry.asset"
+        class="w-80 max-w-full"
+        :value="String(entry.value)"
+        :kind="entry.asset"
+        :label="entry.label"
+        @update="set(entry.key, $event)"
       />
       <Input
         v-else-if="entry.kind === 'text'"

@@ -14,9 +14,9 @@
 // attributes (data-*, aria-label) land on the trigger, so a page and its test find the control by its own hook.
 import ChevronDown from '~icons/nnz/chevron-down';
 import Check from '~icons/nnz/check';
-import { computed, ref } from 'vue';
+import type { ClassValue } from 'clsx';
+import { computed, ref, useAttrs } from 'vue';
 
-import { Button } from '@/components/ui/button';
 import {
   Command,
   CommandEmpty,
@@ -32,7 +32,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  selectTriggerClass,
 } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 
 export interface Choice {
   value: string;
@@ -80,6 +82,13 @@ const current = computed(() =>
 const selectValue = computed(() =>
   current.value?.key ?? '');
 
+const attrs = useAttrs() as { class?: ClassValue };
+
+// A width the page asks for replaces the full width.
+function searchTrigger() {
+  return { ...attrs, class: cn(selectTriggerClass, 'w-full', attrs.class) } as const;
+}
+
 function pick(key: string): void {
   model.value = key === BLANK
     ? ''
@@ -95,12 +104,11 @@ function pickFromSearch(key: string): void {
 <template>
   <Popover v-if="searchable" v-model:open="open">
     <PopoverTrigger as-child>
-      <Button
-        class="group w-full justify-between font-normal"
-        v-bind="$attrs"
+      <button
+        v-bind="searchTrigger()"
         type="button"
-        variant="outline"
         role="combobox"
+        data-size="default"
         :aria-expanded="open"
         :disabled="disabled"
       >
@@ -111,7 +119,7 @@ function pickFromSearch(key: string): void {
           class="text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
           aria-hidden="true"
         />
-      </Button>
+      </button>
     </PopoverTrigger>
     <PopoverContent align="start" class="w-(--reka-popover-trigger-width) min-w-64 p-0">
       <Command>

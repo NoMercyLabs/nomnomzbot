@@ -215,6 +215,22 @@
           "inCode": "Dit stel je in de code van de overlay in.",
           "open": "{name} tonen",
           "seconds": "s",
+          "asset": {
+            "none": "Geen bestand",
+            "find": "Zoek een bestand",
+            "empty": "Geen bestanden gevonden.",
+            "error": "Je bestanden konden niet laden.",
+            "clear": "Geen bestand gebruiken",
+            "upload": "Bestand uploaden",
+            "uploading": "Uploaden",
+            "play": "{name} afspelen",
+            "stop": "{name} stoppen",
+            "cannotPlay": "Dit geluid kon niet afspelen.",
+            "wrong": {
+              "image": "Kies een afbeelding.",
+              "audio": "Kies een geluidsbestand."
+            }
+          },
           "words": {
             "win31": "Windows 3.1",
             "win95": "Windows 95",

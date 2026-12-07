@@ -61,9 +61,9 @@ describe('a nested settings group', () => {
   });
 
   it('reads a compound key in plain words', () => {
-    const group = mountGroup({ winXpStartupSoundUrl: 'https://cdn.example/xp.mp3' });
+    const group = mountGroup({ winXpHelpPageUrl: 'https://example.com/xp' });
 
-    expect(group.text()).toContain('Windows XP startup sound link');
+    expect(group.text()).toContain('Windows XP help page link');
     expect(group.text()).not.toContain('Url');
   });
 

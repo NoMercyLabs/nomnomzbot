@@ -16,7 +16,7 @@
 // Print the live picture with: node dashboard/scripts/crud-audit.mjs --gaps
 export const crudBaseline: Record<string, readonly string[]> = {
   'admin/impersonation': ['DELETE /admin/impersonation/{accessGrantId}'],
-  assets: ['POST /assets', 'DELETE /assets/{id}'],
+  assets: ['DELETE /assets/{id}'],
   'auth/twitch/bot': ['DELETE /auth/twitch/bot'],
   'bundles/installed': ['DELETE /channels/{channelId}/bundles/installed/{id}'],
   channels: ['POST /channels', 'PUT /channels/{channelId}'],
