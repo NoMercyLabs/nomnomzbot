@@ -55,7 +55,7 @@ export function useTestRun(runner: TestRunner, files: () => EditorFiles, output:
   const input = reactive<TestRunInput>({
     trigger: null,
     role: 'viewer',
-    variables: '',
+    variables: {},
     args: '',
   });
   const state = shallowRef<TestRunState>({ kind: 'idle' });

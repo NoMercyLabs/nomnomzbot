@@ -59,6 +59,9 @@ type WindowPayload = {
   fireSamplesError?: string;
   eventSubscriptions?: string[];
   previewHost?: HostBehavior;
+  // Hands the window a stand-in for the page's settings form: one button changes the settings to these values,
+  // one saves them.
+  settingsForm?: JsonObject;
   // The fake saved versions below; `canDelete: false` is a widget, whose versions the bot cannot delete.
   // `versions` sets how many are saved (3 when left out).
   history?: { canDelete: boolean; versions?: number };
@@ -227,6 +230,20 @@ const editorWindow = shallowRef<InstanceType<typeof CodeEditorWindow>>();
 window.editorLog = (entry) => editorWindow.value?.log(entry);
 window.editorFire = (type, data) => editorWindow.value?.fire(type, data);
 
+type PreviewSettings = (values: JsonObject, edited: boolean) => void;
+
+function settingsSlot(values: JsonObject | undefined) {
+  if (!values)
+    return {};
+
+  return {
+    settings: ({ preview }: { preview: PreviewSettings }) => [
+      h('button', { id: 'change-settings', onClick: () => preview(values, true) }, 'Change'),
+      h('button', { id: 'save-settings', onClick: () => preview(values, false) }, 'Save'),
+    ],
+  };
+}
+
 const Host = defineComponent(() => {
   useBackCloses();
 
@@ -288,7 +305,7 @@ const Host = defineComponent(() => {
             : {}),
           save,
           onClose: close,
-        })
+        }, settingsSlot(payload.value.settingsForm))
       : null,
   ]);
 });

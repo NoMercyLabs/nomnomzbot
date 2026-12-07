@@ -16,16 +16,18 @@ import { useDebounceFn } from '@vueuse/core';
 import { onMounted, ref, shallowRef, type ShallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { EditorFiles, EditorWidget } from '@/composables/useEditorBridge';
+import { merge } from '@/lib/array';
 import type { JsonObject, JsonValue } from '@/lib/json';
 import type { ConsoleEntry } from '../useEditorConsole';
 import { bundleWidget, type Bundle, type Translate } from './bundler';
 import { bundleDocument, htmlDocument, type FrameDocument, type FrameScripts } from './frame-document';
 import { hostActionReply, runHostAction, type HostAction } from './host-action';
+import { loadOverlayTheme } from './overlay-theme';
 import { buildError, runError, type PreviewError } from './preview-error';
 import type { LogEntry, LogRow } from './preview-log';
 import { loadPreviewSdk, type ConsoleMessage, type ErrorMessage, type HostActionMessage } from './preview-sdk';
 import { formatFileLine, locateInStack, type RenderedLayout } from './stack-location';
-import { subscribedEvents } from './subscriptions';
+import { fireableEvents, subscribedEvents } from './subscriptions';
 import { loadEsbuild, loadVueRuntime, loadVueSfc, type EsbuildApi, type VueSfcApi } from './toolchain';
 import { usePreviewMessages } from './usePreviewMessages';
 
@@ -44,9 +46,7 @@ export type WidgetPreviewOptions = {
   entry: string;
   language: string;
   snapshot: () => EditorFiles;
-  // The pane's text color: a widget that sets none stays readable on the pane in either theme.
-  foreground: () => string;
-  widget?: EditorWidget;
+  widget: () => EditorWidget | undefined;
   fireSamples?: JsonObject;
   eventSubscriptions: readonly string[];
   console: {
@@ -86,7 +86,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
   const srcdoc = ref<string>('');
   const error = shallowRef<PreviewError | null>(null);
   const log = shallowRef<readonly LogRow[]>([]);
-  // What the widget listens to as of the last render; the fire bar lists these (server refreshFireBar).
+  // What the running widget listens to; the fire bar lists these. Read from the code only until the widget first ran.
   const openedFiles = options.snapshot();
   const listened = subscribedEvents(openedFiles, options.eventSubscriptions);
   const events = shallowRef<readonly string[]>(listened);
@@ -95,6 +95,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
   let sfc: VueSfcApi | null = null;
   let sdk: string | null = null;
   let vueRuntime: string | null = null;
+  let theme = '';
   let layout: RenderedLayout = {
     entry: options.entry,
     lineOffset: 0,
@@ -122,9 +123,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
   }
 
   function scripts(files: EditorFiles): FrameScripts {
-    const widget = options.widget;
-
-    events.value = subscribedEvents(files, options.eventSubscriptions);
+    const widget = options.widget();
 
     return {
       globals: {
@@ -133,7 +132,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
         WIDGET_TOKEN: 'preview',
         WIDGET_NAME: widget?.name ?? t('codeEditor.labels.previewWidgetName'),
         WIDGET_SETTINGS: widget?.settings ?? {},
-        WIDGET_EVENT_SUBSCRIPTIONS: [...events.value],
+        WIDGET_EVENT_SUBSCRIPTIONS: subscribedEvents(files, options.eventSubscriptions),
       },
       sdk: sdk ?? '',
       vueRuntime,
@@ -203,9 +202,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
       const frameScripts = scripts(files);
       const { javascript, css } = bundle;
 
-      const foreground = options.foreground();
-
-      showFrame(bundleDocument(frameScripts, javascript, css, foreground), bundle);
+      showFrame(bundleDocument(frameScripts, javascript, css, theme), bundle);
     } catch (failure) {
       if (current !== generation) return;
 
@@ -265,6 +262,11 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
 
   const frameMessages = usePreviewMessages(options.frame, {
     console: showConsoleEntry,
+    subscriptions: (reported) => {
+      const known = Object.keys(options.fireSamples ?? {});
+
+      events.value = fireableEvents(reported, merge(known, options.eventSubscriptions));
+    },
     hostAction: async (entry: HostActionMessage) => {
       const result = await runHostAction(entry, options.previewAction);
 
@@ -280,10 +282,16 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
     frameMessages.post({ __nnzFire: { type, data } });
   }
 
+  /** Gives the running widget new settings, as the bot does after a save; the widget does not restart. */
+  function applySettings(settings: JsonObject): void {
+    frameMessages.post({ __nnzSettings: settings });
+  }
+
   async function start(): Promise<void> {
     try {
-      const [loadedSdk, compiler, runtime] = await Promise.all([
+      const [loadedSdk, loadedTheme, compiler, runtime] = await Promise.all([
         loadPreviewSdk(),
+        loadOverlayTheme(),
         mode === 'bundle'
           ? loadEsbuild()
           : null,
@@ -293,6 +301,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
       ]);
 
       sdk = loadedSdk;
+      theme = loadedTheme;
       esbuild = compiler;
       vueRuntime = runtime;
       rebuildNow();
@@ -317,6 +326,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
     schedule,
     rebuildNow,
     fire,
+    applySettings,
   } as const;
 }
 

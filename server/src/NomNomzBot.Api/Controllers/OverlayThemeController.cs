@@ -11,6 +11,7 @@
 
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -38,6 +39,9 @@ public sealed class OverlayThemeController : ControllerBase
     /// <summary>A hash of the stylesheet, so the host page's link changes exactly when the theme does.</summary>
     public static string Version { get; } =
         Convert.ToHexString(SHA256.HashData(Stylesheet)).ToLowerInvariant()[..12];
+
+    /// <summary>The script that puts the theme, colors and layout settings on an overlay page; part of the SDK.</summary>
+    public static string LookScript { get; } = Encoding.UTF8.GetString(Load("overlay-look.js"));
 
     private static byte[] Load(string name)
     {

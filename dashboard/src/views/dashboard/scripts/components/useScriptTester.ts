@@ -25,9 +25,7 @@ export interface ScriptTester {
   limited: Ref<boolean>;
   last: Ref<TestRunResult | null>;
   failure: Ref<string | undefined>;
-  run: (
-    trigger: TestTrigger | null,
-  ) => Promise<{ result: TestRunResult; trigger: string | null } | null>;
+  run: (trigger: TestTrigger | null) => Promise<TestRunResult | null>;
 }
 
 // A dry run of one script: nothing it does reaches chat. A refusal shows its reason; a 429 starts a wait.
@@ -46,9 +44,7 @@ export function useScriptTester(scriptId: () => string) {
     { immediate: false },
   );
 
-  async function run(
-    trigger: TestTrigger | null,
-  ): Promise<{ result: TestRunResult; trigger: string | null } | null> {
+  async function run(trigger: TestTrigger | null): Promise<TestRunResult | null> {
     running.value = true;
     failure.value = undefined;
 
@@ -69,7 +65,7 @@ export function useScriptTester(scriptId: () => string) {
 
       last.value = outcome.result;
 
-      return { result: outcome.result, trigger: trigger?.label ?? null };
+      return outcome.result;
     } catch (error) {
       failure.value = errorText(error, t);
 

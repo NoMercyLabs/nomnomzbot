@@ -35,7 +35,12 @@ import type { SettingsFormLabels } from './settingsFormLabels';
 
 type Values = JsonObject;
 
-const props = defineProps<{ widget: Widget }>();
+const props = defineProps<{
+  widget: Widget;
+  unsaved?: Values;
+  embedded?: boolean;
+}>();
+const emit = defineEmits<{ change: [values: Values, edited: boolean] }>();
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -107,7 +112,10 @@ async function submit(settings: Values): Promise<void> {
     :state="state"
     :empty-text="$t('dashboard.overlays.detail.settings.none')"
     :error-text="$t('dashboard.overlays.detail.settings.error')"
+    :unsaved="unsaved"
+    :embedded="embedded"
     @retry="schema.refetch()"
+    @change="(values, edited) => emit('change', values, edited)"
   >
     <div class="grid gap-2 p-2">
       <p class="text-sm text-muted-foreground">

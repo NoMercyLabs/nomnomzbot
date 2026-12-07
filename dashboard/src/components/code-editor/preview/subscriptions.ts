@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import type { EditorFiles } from '@/composables/useEditorBridge';
+import { merge } from '@/lib/array';
 
 // Events a widget subscribes to, read from its own source: nnz.on('follow'), NomNomz.on("cheer"), and the
 // optional-chained nnz?.on?.('follow') (server preview.js SUBSCRIPTION_PATTERN).
@@ -17,9 +18,29 @@ const SUBSCRIPTION_PATTERN = /\.on\??\.?\(\s*['"]([\w.:-]+)['"]/g;
 
 const NON_WIDGET_EVENTS: ReadonlySet<string> = new Set(['message', 'error']);
 
+// The SDK's word for onAny, and the sample for an event without its own; neither is an event.
+const EVERY_EVENT = '*';
+const FALLBACK_SAMPLE = '_default';
+
 /**
- * The list the live overlay routes by: the saved subscriptions plus every `.on('...')` in the code, which the
- * server adds on the next build, so a handler typed a moment ago is reachable before the save.
+ * The events a test can send the running widget: exactly what it registered, the way the live overlay reports it to
+ * the bot. A widget that listens to every event can be sent every known one.
+ */
+export function fireableEvents(reported: readonly string[], known: readonly string[]): string[] {
+  const listened = reported.includes(EVERY_EVENT)
+    ? merge(reported, known)
+    : reported;
+  const events = new Set(listened);
+
+  events.delete(EVERY_EVENT);
+  events.delete(FALLBACK_SAMPLE);
+
+  return [...events];
+}
+
+/**
+ * The best guess before the widget has run: the saved subscriptions plus every `.on('...')` in the code. The running
+ * widget reports the real list (`fireableEvents`).
  */
 export function subscribedEvents(files: EditorFiles, declared: readonly string[]): string[] {
   const events = new Set(declared);

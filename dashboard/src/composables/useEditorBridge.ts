@@ -93,11 +93,17 @@ export type PreviewActionResult = {
   variables: EditorVariables;
 };
 
-/** The widget an editor shows in its preview, with the settings the overlay would give it. */
+export type WidgetSize = { width: number; height: number };
+
+/**
+ * The widget an editor shows in its preview, with the settings the overlay would give it. `size` is its OBS
+ * browser source; a widget without one is drawn on the full HD canvas.
+ */
 export type EditorWidget = {
   id: string;
   name: string;
   settings: JsonObject;
+  size?: WidgetSize;
 };
 
 export type EditorHistoryRunner = {

@@ -25,10 +25,12 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/ \
     /workspace/server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/
 
-# The code editor's widget preview inlines the overlay's Vue runtime and the editor's preview SDK stub
-# (dashboard/src/components/code-editor/preview/toolchain.ts, preview-sdk.ts), so both files go to the same place.
+# The code editor's widget preview inlines the overlay's Vue runtime, the overlay theme and the editor's preview SDK
+# stub (dashboard/src/components/code-editor/preview/toolchain.ts, preview-sdk.ts), so they go to the same place.
 COPY server/src/NomNomzBot.Infrastructure/Content/Widgets/Vendor/vue.runtime.global.prod.js \
     /workspace/server/src/NomNomzBot.Infrastructure/Content/Widgets/Vendor/
+COPY server/src/NomNomzBot.Infrastructure/Content/Widgets/Theme/ \
+    /workspace/server/src/NomNomzBot.Infrastructure/Content/Widgets/Theme/
 COPY server/src/NomNomzBot.Api/Assets/editor/preview-sdk.js \
     /workspace/server/src/NomNomzBot.Api/Assets/editor/
 

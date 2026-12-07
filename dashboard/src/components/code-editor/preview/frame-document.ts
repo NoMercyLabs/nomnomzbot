@@ -62,19 +62,19 @@ function newlinesIn(text: string): number {
   return text.split('\n').length - 1;
 }
 
-/**
- * A bundled widget. `foreground` is the pane's text color, so a widget that sets none stays readable on the
- * pane in either theme; the widget's own styles win over it.
- */
+// The base styles of the live overlay page (OverlayHostController), so nothing looks different on stream.
+const PAGE_STYLE = 'html,body{margin:0;padding:0;background:transparent;overflow:hidden}#app{position:fixed;inset:0}';
+
+/** A bundled widget, on the live page's base styles and overlay theme; the widget's own styles win over both. */
 export function bundleDocument(
   scripts: FrameScripts,
   javascript: string,
   css: string,
-  foreground: string,
+  theme: string,
 ) {
-  const reset = `html,body{margin:0;padding:0;background:transparent;color:${foreground};font-family:system-ui,sans-serif;}`;
+  const styles = [PAGE_STYLE, theme, css].map((style) => `<style>${style}</style>`).join('');
   const before = '<!doctype html><html><head><meta charset="utf-8">' +
-    `<style>${reset}</style><style>${css}</style>${headScripts(scripts)}</head><body>` +
+    `${styles}${headScripts(scripts)}</head><body>` +
     '<div id="app"></div><div id="root"></div><script type="module">';
 
   return {

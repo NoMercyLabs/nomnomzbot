@@ -62,6 +62,14 @@ export function useWidth(target: MaybeComputedElementRef): Ref<number> {
   return width;
 }
 
+// The room inside an element, for content that is scaled to fit it (the editor's preview stage). Zero until the
+// first measure.
+export function useBoxSize(target: MaybeComputedElementRef) {
+  const { width, height } = useElementSize(target);
+
+  return { width, height } as const satisfies { width: Ref<number>; height: Ref<number> };
+}
+
 // Whether an element is at least the named width.
 export function useFits(
   target: MaybeComputedElementRef,

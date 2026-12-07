@@ -15,7 +15,9 @@
 import { useLocalStorage } from '@vueuse/core';
 import { type Component, computed, ref } from 'vue';
 
-export type ToolId = 'project' | 'search' | 'sdk' | 'history' | 'problems' | 'console' | 'aside';
+export type ToolId =
+  'project' | 'search' | 'run' | 'settings' | 'sdk' | 'history' | 'problems' | 'console' | 'aside';
+
 export type ToolSide = 'left' | 'bottom' | 'right';
 
 // One tool window as its stripe icon and its window header show it.
@@ -32,6 +34,8 @@ export type ToolEntry = {
 export const TOOL_SIDE = {
   project: 'left',
   search: 'left',
+  run: 'left',
+  settings: 'left',
   sdk: 'left',
   history: 'left',
   problems: 'bottom',

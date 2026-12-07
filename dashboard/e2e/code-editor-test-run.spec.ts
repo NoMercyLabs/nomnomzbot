@@ -21,10 +21,25 @@ const SOURCE = 'const a = 1;\nconst b = 2;\nconst c = 3;\nconst d = 4;\n';
 const EDIT = '// unsaved edit';
 const TIME = /^\d{1,2}:\d{2}:\d{2}/;
 
-const FOLLOW_TRIGGER = {
-  id: 'channel.follow',
-  label: 'Follow',
-  variables: { user: 'kitte', count: '2' },
+const CHEER_TRIGGER = {
+  id: 'CheerEvent',
+  label: 'channel.cheer (Kitte)',
+  variables: {
+    user: 'Kitte',
+    'user.name': 'kitte',
+    bits: '500',
+    anonymous: 'false',
+  },
+} as const satisfies TestTrigger;
+
+const COMMAND_TRIGGER = {
+  id: 'command',
+  label: 'command (Kitte)',
+  variables: {
+    user: 'Kitte',
+    args: '',
+    'args.count': '0',
+  },
 } as const satisfies TestTrigger;
 
 const THREW = {
@@ -120,15 +135,22 @@ async function openScript(page: Page, theme = 'dark'): Promise<void> {
     files: { 'index.js': SOURCE },
     entry: 'index.js',
     withTestRun: true,
-    testTriggers: [FOLLOW_TRIGGER],
+    testTriggers: [CHEER_TRIGGER, COMMAND_TRIGGER],
   });
 
   await page.locator('#opener').click();
   await expect(page.locator('[data-editor-host] .view-line').first()).toBeVisible();
+  await openTool(page, 'run');
+}
+
+async function pickEvent(page: Page, name: string): Promise<void> {
+  await page.locator('[data-test-run-trigger]').click();
+  await page.getByRole('option', { name }).click();
+  await expect(page.locator('[data-test-run-trigger]')).toHaveText(name);
 }
 
 // Problems and Console share the bottom tool window place; a run brings Console up, the stripe icon either.
-async function openTool(page: Page, id: 'problems' | 'console'): Promise<void> {
+async function openTool(page: Page, id: 'problems' | 'console' | 'run'): Promise<void> {
   const icon = page.locator(`[data-tool-stripe] [data-tool="${id}"]`);
 
   if (await icon.getAttribute('aria-pressed') !== 'true') {
@@ -189,9 +211,11 @@ function tokenColor(page: Page, className: string): Promise<string> {
 }
 
 test.describe('Code editor window test run fields', () => {
-  for (const field of ['[data-test-run-args]', '[data-test-run-variables]']) {
+  for (const field of ['[data-test-run-args]', '[data-test-event-field="user"]']) {
     test(`Esc in ${field} leaves the field and keeps the editor open`, async ({ page }) => {
       await openScript(page);
+      await pickEvent(page, 'Chat command');
+      await page.locator('[data-test-run-values]').click();
 
       await page.locator(field).fill('x');
       await page.locator(field).press('Escape');
@@ -318,27 +342,52 @@ test.describe('Code editor window test run panel', () => {
     await expect(consoleRows(page).locator('[data-console-text]')).toHaveText(['thinking']);
   });
 
-  test('the trigger, role, variables and arguments go into the request', async ({ page }) => {
+  test('an event runs with nothing typed, and only the changed values go into the request', async ({ page }) => {
     await openScript(page);
+    await pickEvent(page, 'Cheer');
+    await expect(page.locator('[data-test-run-args]')).toHaveCount(0);
+    await runTest(page, result({}));
 
-    await page.locator('[data-test-run-trigger]').click();
-    await page.getByRole('option', { name: 'Follow' }).click();
-    await expect(page.locator('[data-test-run-variables]')).toHaveValue('user=kitte\ncount=2');
-    await page.locator('[data-test-run-variables]').fill('user=kitte\ncount=5\nnot a pair\n=nokey');
+    await page.locator('[data-test-run-values]').click();
+    const viewer = page.locator('[data-test-event-field="user"]');
+    const bits = page.locator('[data-test-event-field="bits"]');
+
+    await expect(page.locator('[data-test-event-field="user.name"]')).toHaveCount(0);
+    await expect(viewer).toHaveValue('Kitte');
+    await viewer.fill('BitBaron');
+    await page.locator('[data-test-event-field="anonymous"]').click();
+    // An emptied number goes back to the event's own.
+    await bits.fill('');
+    await bits.blur();
+    await expect(bits).toHaveValue('500');
     await page.locator('[data-test-run-role]').click();
     await page.getByRole('option', { name: 'Moderator', exact: true }).click();
+    await runTest(page, result({}));
+
+    const [plain, changed] = await page.evaluate(() => window.testRuns);
+
+    expect(plain).toMatchObject({ trigger: 'CheerEvent', args: [] });
+    expect(plain?.variables).toEqual({});
+    expect(changed).toMatchObject({ trigger: 'CheerEvent', role: 'moderator' });
+
+    expect(changed?.variables).toEqual({
+      user: 'BitBaron',
+      'user.name': 'bitbaron',
+      anonymous: 'true',
+    });
+  });
+
+  test('a chat command takes the words after it', async ({ page }) => {
+    await openScript(page);
+    await pickEvent(page, 'Chat command');
     await page.locator('[data-test-run-args]').fill('  one   two ');
 
     await runTest(page, result({}));
 
     const request = await page.evaluate(() => window.testRuns[0]);
 
-    expect(request).toMatchObject({
-      trigger: 'channel.follow',
-      role: 'moderator',
-      variables: { user: 'kitte', count: '5' },
-      args: ['one', 'two'],
-    });
+    expect(request).toMatchObject({ trigger: 'command', args: ['one', 'two'] });
+    expect(request?.variables).toEqual({});
   });
 });
 

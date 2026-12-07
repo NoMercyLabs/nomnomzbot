@@ -53,11 +53,12 @@
 
   <!-- The overlay theme: the stylesheet every default widget is drawn from, and its typeface (Plus Jakarta Sans,
        SIL Open Font License, see FONT-LICENSE.txt). OverlayThemeController serves them at /overlay/theme.css and
-       /overlay/theme/font-*.woff2. LogicalName pins a stable manifest name. -->
+       /overlay/theme/font-*.woff2. overlay-look.js is the part of the overlay SDK that applies them.
+       LogicalName pins a stable manifest name. -->
   <ItemGroup>
     <None Remove="Content\Widgets\Theme\**" />
     <EmbeddedResource
-      Include="Content\Widgets\Theme\overlay-theme.css;Content\Widgets\Theme\*.woff2"
+      Include="Content\Widgets\Theme\overlay-theme.css;Content\Widgets\Theme\overlay-look.js;Content\Widgets\Theme\*.woff2"
       LogicalName="NomNomzBot.Infrastructure.Widgets.Theme.%(Filename)%(Extension)"
     />
   </ItemGroup>

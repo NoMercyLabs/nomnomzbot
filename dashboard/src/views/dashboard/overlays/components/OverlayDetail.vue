@@ -17,7 +17,7 @@ import Code from '~icons/nnz/code';
 import Copy from '~icons/nnz/file-copy';
 import Play from '~icons/nnz/play';
 import { useTimeoutFn } from '@vueuse/core';
-import { computed, ref } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 
 import type { JsonObject } from '@/lib/json';
 import { useI18n } from 'vue-i18n';
@@ -77,15 +77,28 @@ const setEnabled = useSetWidgetEnabled(channelId);
 const remove = useDeleteWidget(channelId, deleted);
 const duplicate = useDuplicateWidget(channelId);
 const editor = useOverlayEditor(() => props.widget);
+// What the settings form in the editor holds, so it is still there after another tool window was open.
+const editorSettings = shallowRef<JsonObject>();
+
+watch(editor.session, () => {
+  editorSettings.value = undefined;
+});
 
 const kind = computed<OverlayKind>(() => overlayKind(props.widget.eventSubscriptions));
 const builtIn = computed<boolean>(() => props.widget.source === 'first_party');
 // The editor's preview reads the widget's saved settings; the API types them as a free-form object.
-const editorWidget = computed(() => ({
-  id: props.widget.id,
-  name: props.widget.name,
-  settings: (props.widget.settings ?? {}) as JsonObject,
-}));
+const editorWidget = computed(() => {
+  const source = props.widget.obsSetup;
+
+  return {
+    id: props.widget.id,
+    name: props.widget.name,
+    settings: (props.widget.settings ?? {}) as JsonObject,
+    size: source
+      ? { width: Number(source.width), height: Number(source.height) }
+      : undefined,
+  };
+});
 const ago = useFormattedTime(() => props.widget.lastRanAt, 'relative', { live: true });
 
 const copied = ref(false);
@@ -455,7 +468,19 @@ async function sendTest(eventType: string): Promise<void> {
       :save="editor.save"
       :preview-action="editor.previewAction"
       @close="editor.close"
-    />
+    >
+      <template #settings="{ preview }">
+        <OverlaySettings
+          :widget="widget"
+          :unsaved="editorSettings"
+          embedded
+          @change="(values, edited) => {
+            editorSettings = values;
+            preview(values, edited);
+          }"
+        />
+      </template>
+    </CodeEditor>
     <ConfirmDialog
       v-model:open="updateOpen"
       :title="$t('dashboard.overlays.detail.update.title', { name: widget.name })"

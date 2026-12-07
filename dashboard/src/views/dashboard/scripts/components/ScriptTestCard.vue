@@ -18,21 +18,21 @@ import { computed, ref } from 'vue';
 import Play from '~icons/nnz/play';
 
 import { fetchTestTriggers } from '@/api/codeScripts';
+import { readInputs } from '@/components/code-editor/script-inputs';
+import TestEventPicker from '@/components/code-editor/TestEventPicker.vue';
+import { useTestEventName } from '@/components/code-editor/useTestEventName';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { TestTrigger } from '@/composables/useEditorBridge';
 import { useCan } from '@/composables/useCan';
 
-import { eventsFor, readInputs } from './scriptInputs';
+import { eventsFor } from './scriptInputs';
 import ScriptTestTimeline from './ScriptTestTimeline.vue';
 import type { SessionRun } from './sessionRun';
 import { useScriptTester } from './useScriptTester';
-
-const NO_EVENT = 'none';
 
 const props = defineProps<{
   scriptId: string;
@@ -51,7 +51,7 @@ const triggers: UseQueryReturnType<TestTrigger[], Error> = useQuery({
 const ownEvents = computed<TestTrigger[]>(() =>
   eventsFor(triggers.data.value ?? [], readInputs(props.source).variables),
 );
-const picked = ref<string>(NO_EVENT);
+const picked = ref<string | null>(null);
 const chosen = computed<TestTrigger | null>(
   () => ownEvents.value.find((sample) => sample.id === picked.value) ?? null,
 );
@@ -66,17 +66,20 @@ const unlistedChat = computed<string[]>(() => {
   return last.chatOutput;
 });
 
-async function run(): Promise<void> {
-  const done = await tester.run(chosen.value);
+const eventName = useTestEventName();
 
-  if (!done) return;
+async function run(): Promise<void> {
+  const event = chosen.value;
+  const result = await tester.run(event);
+
+  if (!result) return;
 
   emit('ran', {
     scriptId: props.scriptId,
     scriptName: props.scriptName,
     at: new Date(),
-    trigger: done.trigger,
-    result: done.result,
+    trigger: event && eventName(event),
+    result,
   });
 }
 </script>
@@ -99,17 +102,7 @@ async function run(): Promise<void> {
         <div class="flex flex-wrap items-end gap-x-3 gap-y-2">
           <Field v-if="ownEvents.length > 0" class="min-w-0 flex-1">
             <FieldLabel for="script-test-event">{{ $t('dashboard.scripts.test.event') }}</FieldLabel>
-            <Select v-model="picked">
-              <SelectTrigger id="script-test-event" class="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem :value="NO_EVENT">{{ $t('dashboard.scripts.test.noEvent') }}</SelectItem>
-                <SelectItem v-for="sample in ownEvents" :key="sample.id" :value="sample.id">
-                  {{ sample.label }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
+            <TestEventPicker id="script-test-event" v-model="picked" :triggers="ownEvents" />
           </Field>
           <Button
             variant="outline"

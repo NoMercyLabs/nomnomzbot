@@ -47,7 +47,25 @@ const RECORDING_WIDGET = [
   '</script></body></html>',
 ].join('\n');
 
-const RAID_WIDGET = '<!doctype html>\n<html><head></head><body><p id="ready">ready</p>\n<script>NomNomz.on(\'raid\', function () {});</script></body></html>';
+// Listens to cheer and raid from a list, so no text search can read the names. The call in the comment, the other
+// object's `on` and the handler taken off again subscribe to nothing.
+const LIST_WIDGET = [
+  '<!doctype html>',
+  '<html><head></head><body><p id="ready">ready</p>',
+  '<script>',
+  '// NomNomz.on(\'follow\', function () {});',
+  'var socket = { on: function () {} };',
+  'socket.on(\'connect\', function () {});',
+  '[\'raid\', \'cheer\'].forEach(function (type) { NomNomz.on(type, function () {}); });',
+  'function gone() {}',
+  'NomNomz.on(\'subscription\', gone);',
+  'NomNomz.off(\'subscription\', gone);',
+  '</script></body></html>',
+].join('\n');
+
+const LATE_WIDGET = '<!doctype html><html><head></head><body><p id="ready">ready</p><script>setTimeout(function () { NomNomz.on(\'raid\', function () {}); }, 300);</script></body></html>';
+
+const SILENT_WIDGET = '<!doctype html><html><head></head><body><p id="ready">ready</p></body></html>';
 
 // Acts only on its own reward; #last shows the id each event carried, so a fire that was filtered out still shows.
 const FILTERING_WIDGET = [
@@ -293,12 +311,13 @@ test.describe('Code editor fire bar', () => {
         reward_redeemed: { rewardId: 'r' },
         _default: {},
       },
+      // Saved by an older version of the code, which no longer listens to it.
       declared: ['reward_redeemed'],
-      source: RAID_WIDGET,
+      source: LIST_WIDGET,
     });
 
-    // Saved subscriptions plus the nnz.on('raid') in the code: the live overlay delivers nothing else.
-    await expect(page.locator('[data-fire-button]')).toHaveText(['raid', 'reward_redeemed']);
+    // What the running widget registered, as the live overlay reports it to the bot.
+    await expect(page.locator('[data-fire-button]')).toHaveText(['cheer', 'raid']);
     await expect(page.locator('[data-fire-none]')).toBeHidden();
 
     await page.locator('[data-fire-search] input').fill('rai');
@@ -327,8 +346,32 @@ test.describe('Code editor fire bar', () => {
     await expect(page.locator('[data-code-editor-window]')).toHaveCount(0);
   });
 
+  test('an event the widget starts listening to later joins the list', async ({ page }) => {
+    await openWidget(page, {
+      samples: { raid: { viewers: 3 } },
+      declared: [],
+      source: LATE_WIDGET,
+    });
+
+    await expect(page.locator('[data-fire-button]')).toHaveText(['raid']);
+  });
+
+  test('a widget that listens to every event can be sent every event', async ({ page }) => {
+    await openWidget(page, { samples: {
+      follow: {},
+      raid: {},
+      _default: {},
+    }, declared: [] });
+
+    await expect(page.locator('[data-fire-button]')).toHaveText(['follow', 'raid']);
+  });
+
   test('a widget that listens to nothing says how to listen instead of listing events', async ({ page }) => {
-    await openWidget(page, { samples: { follow: { user_name: 'a' }, raid: { viewers: 3 } }, declared: [] });
+    await openWidget(page, {
+      samples: { follow: { user_name: 'a' }, raid: { viewers: 3 } },
+      declared: ['follow'],
+      source: SILENT_WIDGET,
+    });
 
     await expect(page.locator('[data-fire-button]')).toHaveCount(0);
     await expect(page.locator('[data-fire-none]')).toBeVisible();

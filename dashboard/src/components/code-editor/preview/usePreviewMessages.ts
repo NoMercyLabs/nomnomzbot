@@ -20,6 +20,7 @@ import type { LogEntry } from './preview-log';
 
 export type FrameHandlers = {
   console: (entry: ConsoleMessage) => void;
+  subscriptions: (events: readonly string[]) => void;
   hostAction: (entry: HostActionMessage) => void;
   log: (entry: LogEntry) => void;
   error: (entry: ErrorMessage) => void;
@@ -38,6 +39,12 @@ export function usePreviewMessages(
 
     if (entry.kind === 'console') {
       handlers.console(entry);
+
+      return;
+    }
+
+    if (entry.kind === 'subscriptions') {
+      handlers.subscriptions(entry.events);
 
       return;
     }

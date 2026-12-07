@@ -33,9 +33,19 @@
     try { fn(a, b, c); } catch (e) { tell({ kind: "error", message: where + ": " + describe(e), stack: (e && e.stack) ? String(e.stack) : "" }); }
   }
 
-  function on(type, fn) { if (typeof fn === "function") (handlers[type] = handlers[type] || []).push(fn); return api; }
-  function off(type, fn) { var l = handlers[type]; if (l) handlers[type] = l.filter(function (h) { return h !== fn; }); return api; }
-  function onAny(fn) { if (typeof fn === "function") anyHandlers.push(fn); return api; }
+  // The events the widget listens to now, as the live SDK reports them to the bot ("*" for onAny). Told once the
+  // widget's own scripts ran, then on every change, so the editor lists what the widget really receives.
+  var scriptsRan = false;
+  function tellSubscriptions() {
+    if (!scriptsRan) return;
+    var events = Object.keys(handlers).filter(function (type) { return handlers[type].length > 0; });
+    tell({ kind: "subscriptions", events: anyHandlers.length > 0 ? events.concat("*") : events });
+  }
+  window.addEventListener("DOMContentLoaded", function () { scriptsRan = true; tellSubscriptions(); });
+
+  function on(type, fn) { if (typeof fn === "function") { (handlers[type] = handlers[type] || []).push(fn); tellSubscriptions(); } return api; }
+  function off(type, fn) { var l = handlers[type]; if (l) { handlers[type] = l.filter(function (h) { return h !== fn; }); tellSubscriptions(); } return api; }
+  function onAny(fn) { if (typeof fn === "function") { anyHandlers.push(fn); tellSubscriptions(); } return api; }
   function onSettings(fn) {
     if (typeof fn === "function") { settingsHandlers.push(fn); run("onSettings handler", fn, currentSettings); }
     return api;
@@ -58,6 +68,8 @@
       Object.keys(currentSettings).forEach(function (key) { delete currentSettings[key]; });
       Object.keys(s).forEach(function (key) { currentSettings[key] = s[key]; });
     }
+    // The editor runs the live SDK's look script (overlay-look.js) before this one and leaves it here.
+    if (typeof window.__nnzApplyLook === "function") window.__nnzApplyLook(currentSettings);
     settingsHandlers.forEach(function (fn) { run("onSettings handler", fn, currentSettings); });
   }
 

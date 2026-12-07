@@ -37,6 +37,7 @@ import RunIcon from '~icons/nnz/flask';
 import ProjectIcon from '~icons/nnz/folder-tree';
 import AddIcon from '~icons/nnz/add';
 import SearchToolIcon from '~icons/nnz/search-magnifying-glass';
+import SettingsToolIcon from '~icons/nnz/settings-fader';
 import ConsoleIcon from '~icons/nnz/terminal';
 import IconAction from '@/components/layout/IconAction.vue';
 import { Button } from '@/components/ui/button';
@@ -80,8 +81,6 @@ const props = defineProps<{
   runErrors?: readonly BuildError[];
   // The JSON tabs of edited event samples (a widget only); they sit among the file tabs.
   eventTabs?: EventTabs;
-  // What the right tool window holds, when the window fills the aside slot: a script's test run or a widget's preview.
-  asideKind?: 'run' | 'preview';
   // The console's error rows, shown as a count on the Console icon, so an error in a closed Console is still seen.
   consoleErrors?: number;
 }>();
@@ -148,7 +147,7 @@ useVimMode(editor, settings.vim, vimStatus);
 // The widths the viewer drags the side panels to; the next open of the editor keeps them.
 const sidebar = useSplitter({
   key: 'nnz.editor.sidebarWidth',
-  initial: 224,
+  initial: 280,
   min: 180,
   max: 480,
   side: 'left',
@@ -178,19 +177,6 @@ const errorCount = computed<number>(() =>
 const warningCount = computed<number>(() =>
   problems.value.filter((problem) => problem.severity === 'warning').length);
 
-const ASIDE = {
-  run: {
-    label: 'codeEditor.labels.runAndTest',
-    tooltip: 'codeEditor.labels.runAndTestTooltip',
-    icon: RunIcon,
-  },
-  preview: {
-    label: 'codeEditor.labels.widgetPreview',
-    tooltip: 'codeEditor.labels.previewTooltip',
-    icon: PreviewIcon,
-  },
-} as const;
-
 function toolEntry(id: ToolId, label: string, tooltip: string, icon: ToolEntry['icon'], badge?: number) {
   return {
     id,
@@ -201,11 +187,17 @@ function toolEntry(id: ToolId, label: string, tooltip: string, icon: ToolEntry['
   } as const satisfies ToolEntry;
 }
 
-// The tool windows this file offers: History only with a saved project, the SDK only with its types, the Console
-// and the right window only when the window around fills them.
+// The tool windows this file offers: History only with a saved project, the SDK only with its types, Run & test
+// (a script), the Console and the preview (a widget) only when the window around fills them.
 const leftTools = computed<ToolEntry[]>(() => [
   toolEntry('project', 'codeEditor.labels.explorer', 'codeEditor.labels.explorerTooltip', ProjectIcon),
   toolEntry('search', 'codeEditor.labels.search', 'codeEditor.labels.searchTooltip', SearchToolIcon),
+  ...(slots.run
+    ? [toolEntry('run', 'codeEditor.labels.runAndTest', 'codeEditor.labels.runAndTestTooltip', RunIcon)]
+    : []),
+  ...(slots.settings
+    ? [toolEntry('settings', 'codeEditor.labels.widgetSettings', 'codeEditor.labels.widgetSettingsTooltip', SettingsToolIcon)]
+    : []),
   ...(props.sdkTypesUnavailable
     ? []
     : [toolEntry('sdk', 'codeEditor.labels.sdk', 'codeEditor.labels.sdkTooltip', SdkIcon)]),
@@ -219,19 +211,21 @@ const bottomTools = computed<ToolEntry[]>(() => [
     ? [toolEntry('console', 'codeEditor.labels.consoleTitle', 'codeEditor.labels.consoleTooltip', ConsoleIcon, props.consoleErrors)]
     : []),
 ]);
-const rightTools = computed<ToolEntry[]>(() => {
-  if (!slots.aside)
-    return [];
-
-  const aside = ASIDE[props.asideKind ?? 'run'];
-
-  return [toolEntry('aside', aside.label, aside.tooltip, aside.icon)];
-});
+const rightTools = computed<ToolEntry[]>(() =>
+  slots.aside
+    ? [toolEntry('aside', 'codeEditor.labels.widgetPreview', 'codeEditor.labels.previewTooltip', PreviewIcon)]
+    : []);
 const allTools = computed<readonly ToolEntry[]>(() =>
   merge(leftTools.value, bottomTools.value, rightTools.value));
 
 function toolOf(id: ToolId | null): ToolEntry | undefined {
   return allTools.value.find((tool) => tool.id === id);
+}
+
+// The open left window is remembered for every file. One this file does not offer (Run & test, in a widget) gives
+// way to the files, so the side never opens empty.
+if (windows.left.value !== null && toolOf(windows.left.value) === undefined) {
+  windows.left.value = 'project';
 }
 
 // The tool windows on screen with the grid area each takes: one per side on a wide screen, on a phone the one the
@@ -307,11 +301,15 @@ const phoneViews = computed<{
 const SHORTCUTS = {
   E: 'project',
   F: 'search',
+  X: 'settings',
   U: 'sdk',
   H: 'history',
   M: 'problems',
   Y: 'console',
-  D: 'aside',
+  // A script runs, a widget previews: one key for trying out the code.
+  D: slots.run
+    ? 'run'
+    : 'aside',
 } as const satisfies Record<string, ToolId>;
 
 function onShortcut(event: KeyboardEvent): void {
@@ -628,6 +626,8 @@ defineExpose({
             :sdk-types="sdkTypes"
             @insert="insertText"
           />
+          <slot v-else-if="pane.tool.id === 'run'" name="run" />
+          <slot v-else-if="pane.tool.id === 'settings'" name="settings" />
           <slot v-else-if="pane.tool.id === 'history'" name="sidebar" />
           <EditorProblems
             v-else-if="pane.tool.id === 'problems'"

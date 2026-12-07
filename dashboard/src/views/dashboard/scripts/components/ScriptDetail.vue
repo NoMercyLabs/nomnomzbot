@@ -32,6 +32,7 @@ import {
 } from '@/api/codeScripts';
 import type { WidgetSettingsField } from '@/api/widgets';
 import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
+import { readInputs } from '@/components/code-editor/script-inputs';
 import DetailClose from '@/components/layout/DetailClose.vue';
 import DetailPane from '@/components/layout/DetailPane.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
@@ -54,7 +55,7 @@ import type { SettingsFormLabels } from '@/views/dashboard/overlays/components/s
 
 import { blastLines } from './blastLines';
 import { powerLabel } from './powerLabel';
-import { inputLines, readInputs } from './scriptInputs';
+import { inputLines } from './scriptInputs';
 import ScriptTestCard from './ScriptTestCard.vue';
 import type { SessionRun } from './sessionRun';
 import { useScriptEditor } from './useScriptEditor';

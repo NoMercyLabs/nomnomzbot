@@ -21,7 +21,9 @@ const ASIDE_WIDTH_KEY = 'nnz.editor.asideWidth';
 test.use({ headless: true });
 test.describe.configure({ timeout: 60_000 });
 
-async function openScript(page: Page, files: Record<string, string> = { 'index.js': 'const a = 1;\n' }): Promise<void> {
+const ONE_FILE: Record<string, string> = { 'index.js': 'const a = 1;\n' };
+
+async function openScript(page: Page, files = ONE_FILE, language = 'script'): Promise<void> {
   await page.goto(PAGE_URL);
   await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
 
@@ -29,7 +31,8 @@ async function openScript(page: Page, files: Record<string, string> = { 'index.j
     title: 'Chat greeter',
     files,
     entry: 'index.js',
-    withTestRun: true,
+    language,
+    withTestRun: language === 'script',
   });
 
   await page.locator('#opener').click();
@@ -121,8 +124,8 @@ test.describe('the file panel splitter', () => {
 });
 
 test.describe('the side panel splitter', () => {
-  test('dragging the handle left grows the test run panel by the distance', async ({ page }) => {
-    await openScript(page);
+  test('dragging the handle left grows the widget preview by the distance', async ({ page }) => {
+    await openScript(page, ONE_FILE, 'vanilla-js');
     const aside = page.locator('[data-editor-aside]');
     const before = await widthOf(aside);
 
@@ -146,7 +149,7 @@ test.describe('the file tabs', () => {
       files[`components/BlueScreenVersion${index}.js`] = 'export {};\n';
     }
 
-    await openScript(page, files);
+    await openScript(page, files, 'vanilla-js');
 
     const tabsRight = await rightEdge(page.getByRole('tablist').first());
     const asideLeft = await leftEdge(page.locator('[data-editor-aside]'));

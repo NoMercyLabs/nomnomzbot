@@ -47,12 +47,18 @@ const props = withDefaults(defineProps<{
   state?: PanelState;
   emptyText?: string;
   errorText?: string;
+  // Changes a form that was closed before left unsaved; the form starts with them.
+  unsaved?: Values;
+  // Inside a tool window, which already draws the box and the title.
+  embedded?: boolean;
 }>(), {
   state: 'ready',
   emptyText: undefined,
   errorText: undefined,
+  unsaved: undefined,
 });
-const emit = defineEmits<{ retry: [] }>();
+// `change` gives every value as the form holds it now, and whether it differs from what is saved.
+const emit = defineEmits<{ retry: []; change: [values: Values, edited: boolean] }>();
 
 const { t } = useI18n();
 const text = useLocalizedText();
@@ -72,7 +78,18 @@ function takeSaved(): void {
   draft.value = Object.fromEntries(props.fields.map((field) => [field.key, savedValue(field)]));
 }
 
-watch([() => props.owner, () => props.fields], takeSaved, { immediate: true });
+function start(): void {
+  takeSaved();
+
+  const kept = props.fields
+    .map((field) => field.key)
+    .filter((key) => props.unsaved && key in props.unsaved)
+    .map((key) => [key, props.unsaved?.[key]]);
+
+  draft.value = { ...draft.value, ...Object.fromEntries(kept) };
+}
+
+watch([() => props.owner, () => props.fields], start, { immediate: true });
 
 watch(
   () => props.owner,
@@ -90,9 +107,14 @@ function isChanged(field: WidgetSettingsField): boolean {
   return !sameValue(draft.value[field.key], defaultOf(field));
 }
 
+function tellChange(): void {
+  emit('change', { ...props.saved, ...draft.value }, dirty.value);
+}
+
 function set(key: string, value: JsonValue | undefined): void {
   draft.value = { ...draft.value, [key]: value };
   result.value = 'none';
+  tellChange();
 }
 
 // A per-type field shows only while its controlling setting (the Drop Game type) has its value.
@@ -145,6 +167,7 @@ async function submit(): Promise<void> {
     await props.save({ ...props.saved, ...changes });
     takeSaved();
     result.value = 'saved';
+    tellChange();
   } catch (failure) {
     reason.value = failureText(failure, t);
     result.value = 'failed';
@@ -158,13 +181,15 @@ async function submit(): Promise<void> {
   <PanelCard
     tier="lead"
     :title="labels.title"
+    :headless="embedded"
+    :flush="embedded"
     :state="state"
     :empty-text="emptyText"
     :error-text="errorText"
     @retry="emit('retry')"
   >
-    <fieldset v-if="fields.length > 0" :disabled="!canWrite" class="grid gap-4">
-      <section v-for="group in groups" :key="group.name" class="grid gap-2">
+    <fieldset v-if="fields.length > 0" :disabled="!canWrite" class="grid min-w-0 gap-4">
+      <section v-for="group in groups" :key="group.name" class="grid min-w-0 grid-cols-1 gap-2">
         <h3 class="px-1 text-sm font-medium text-muted-foreground">{{ group.name }}</h3>
         <RowGroup>
           <OverlaySettingField

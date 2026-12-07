@@ -55,19 +55,45 @@ function toolWindow(page: Page, id: string) {
 test.describe('Code editor tool windows on a wide screen', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('the stripes offer every tool window, and Project, Problems and Run & test start open', async ({ page }) => {
+  test('the left stripe offers every tool window of a script, and Project and Problems start open', async ({ page }) => {
     await openWindow(page);
 
-    for (const id of ['project', 'search', 'sdk', 'history', 'problems', 'console', 'aside']) {
+    for (const id of ['project', 'search', 'run', 'sdk', 'history', 'problems', 'console']) {
       await expect(stripeTool(page, id)).toBeVisible();
     }
 
-    for (const id of ['project', 'problems', 'aside']) {
+    for (const id of ['project', 'problems']) {
       await expect(stripeTool(page, id)).toHaveAttribute('aria-pressed', 'true');
       await expect(toolWindow(page, id)).toBeVisible();
     }
 
     await expect(toolWindow(page, 'console')).toHaveCount(0);
+    await expect(stripeTool(page, 'aside')).toHaveCount(0);
+  });
+
+  // Owner 2026-12-06: "lets put the run and test to the left side."
+  test('Run & test opens left of the code, and a widget opened next shows its files there', async ({ page }) => {
+    await openWindow(page);
+    await stripeTool(page, 'run').click();
+    const run = (await toolWindow(page, 'run').boundingBox())!;
+    const code = (await page.locator('[data-editor-main]').boundingBox())!;
+
+    expect(run.x + run.width).toBeLessThanOrEqual(code.x);
+
+    await page.reload();
+    await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
+
+    await page.evaluate((payload) => window.prepareWindow(payload), {
+      title: 'Alert box',
+      files: FILES,
+      entry: 'index.js',
+      language: 'vanilla-js',
+    });
+
+    await page.locator('#opener').click();
+
+    await expect(toolWindow(page, 'project')).toBeVisible();
+    await expect(stripeTool(page, 'run')).toHaveCount(0);
   });
 
   test('a left icon swaps the left window, and pressing the open one gives the editor its room', async ({ page }) => {
@@ -134,6 +160,7 @@ test.describe('Code editor tool windows on a wide screen', () => {
 
   test('running a test brings the Console up under the code', async ({ page }) => {
     await openWindow(page);
+    await page.keyboard.press('Control+Shift+D');
 
     await page.getByRole('button', { name: 'Run test' }).click();
 
@@ -200,8 +227,8 @@ test.describe('Code editor tool windows on a phone', () => {
   test('the run panel opens full width from the bar and runs a test', async ({ page }) => {
     await openWindow(page);
 
-    await page.locator('[data-tool-bar] [data-tool="aside"]').click();
-    const run = (await toolWindow(page, 'aside').boundingBox())!;
+    await page.locator('[data-tool-bar] [data-tool="run"]').click();
+    const run = (await toolWindow(page, 'run').boundingBox())!;
 
     expect(run.width).toBeGreaterThanOrEqual(CARD_WIDTH);
     await page.getByRole('button', { name: 'Run test' }).click();

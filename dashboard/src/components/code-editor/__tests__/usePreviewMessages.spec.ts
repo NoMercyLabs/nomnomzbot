@@ -25,6 +25,7 @@ describe('usePreviewMessages', () => {
     const messages = scope.run(() =>
       usePreviewMessages(shallowRef(iframe), {
         console: () => undefined,
+        subscriptions: () => undefined,
         hostAction: () => undefined,
         log: () => undefined,
         error: () => undefined,

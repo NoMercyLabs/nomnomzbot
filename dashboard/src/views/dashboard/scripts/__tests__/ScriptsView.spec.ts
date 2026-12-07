@@ -18,7 +18,7 @@ import { createMemoryHistory, createRouter, createWebHistory, type Router, type 
 
 import { position, pressBack } from '@/__tests__/backHistory';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
-import { Select, SelectItem } from '@/components/ui/select';
+import OptionSelect from '@/components/layout/OptionSelect.vue';
 import { i18n } from '@/i18n';
 
 import ScriptRunsPanel from '../components/ScriptRunsPanel.vue';
@@ -1017,7 +1017,7 @@ describe('ScriptsView', () => {
 
     await open('/app/scripts?script=s1');
 
-    const options = mounted!.findAllComponents(SelectItem).map((item) => item.text());
+    const options = mounted!.findComponent(OptionSelect).props('options').map((option) => option.label);
 
     expect(options).toEqual(['No event', 'channel.follow (sample_viewer)']);
   });
@@ -1039,7 +1039,7 @@ describe('ScriptsView', () => {
     expect(document.body.querySelector('[data-slot="script-samples"]')).toBeNull();
     expect(byText('button', 'Test')).toBeUndefined();
 
-    mounted!.findComponent(Select).vm.$emit('update:modelValue', 'tr1');
+    mounted!.findComponent(OptionSelect).vm.$emit('update:modelValue', 'tr1');
     await settle();
 
     byText('button', 'Run test')!.click();

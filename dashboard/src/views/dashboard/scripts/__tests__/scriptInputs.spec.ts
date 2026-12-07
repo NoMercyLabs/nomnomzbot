@@ -11,9 +11,10 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { readInputs } from '@/components/code-editor/script-inputs';
 import type { TestTrigger } from '@/composables/useEditorBridge';
 
-import { eventsFor, readInputs } from '../components/scriptInputs';
+import { eventsFor } from '../components/scriptInputs';
 
 const follow = {
   id: 'f',

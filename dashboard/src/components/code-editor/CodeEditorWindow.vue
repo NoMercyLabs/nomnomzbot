@@ -13,7 +13,7 @@
 // CodeEditor.vue so it can replace the frame in one line; the props it does not use yet are later steps.
 // Close, Esc and the back button ask first when edits are unsaved (server editor.js requestClose).
 import { useEventListener } from '@vueuse/core';
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, type VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
@@ -45,6 +45,7 @@ import { joinSampleFiles, splitSampleFiles } from './fire/event-sample-files';
 import { useEventTabs } from './fire/useEventTabs';
 import type { FileLine } from './preview/stack-location';
 import WidgetPreviewPane from './preview/WidgetPreviewPane.vue';
+import { readInputs, type ScriptInputs } from './script-inputs';
 import { useEditorConsole } from './useEditorConsole';
 import { useTestRun } from './useTestRun';
 import { useUnsavedChanges } from './useUnsavedChanges';
@@ -82,6 +83,12 @@ const props = withDefaults(
 
 const emit = defineEmits<{ close: [] }>();
 
+// `settings` is the page's own settings form for the widget. `preview` shows the form's values in the preview at
+// once; `edited` says they are not saved yet, so Close asks first.
+defineSlots<{
+  settings?: (props: { preview: (values: JsonObject, edited: boolean) => void }) => VNode[];
+}>();
+
 const FORM_FIELD = 'input, textarea, select, [contenteditable="true"]';
 const CODE_EDITOR = '.monaco-editor';
 
@@ -109,8 +116,12 @@ function currentFiles(): EditorFiles {
   return joinSampleFiles(codeFiles(), eventTabs.samples());
 }
 
+const settingsEdited = ref<boolean>(false);
+
 function hasEdits(): boolean {
-  return eventTabs.invalidTypes().length > 0 || unsaved.hasEdits(currentFiles());
+  return settingsEdited.value ||
+    eventTabs.invalidTypes().length > 0 ||
+    unsaved.hasEdits(currentFiles());
 }
 
 const output = useEditorConsole();
@@ -210,6 +221,35 @@ onBeforeUnmount(() => opener.value?.focus());
 const isWidget = contextOf(props.language) === 'widget';
 const preview = useTemplateRef<InstanceType<typeof WidgetPreviewPane>>('preview');
 
+// The widget with the settings as the form holds them now, so a rebuild or a reopened preview keeps them.
+const shownWidget = shallowRef<EditorWidget | undefined>(props.widget);
+
+function previewSettings(settings: JsonObject, edited: boolean): void {
+  settingsEdited.value = edited;
+
+  if (!shownWidget.value) return;
+
+  shownWidget.value = { ...shownWidget.value, settings };
+  preview.value?.applySettings(settings);
+}
+
+// What the code asks its trigger for, so Run & test offers a field for each; it follows the code as it is typed.
+const scriptInputs = shallowRef<ScriptInputs>(inputsOf(opened.code));
+
+function inputsOf(files: EditorFiles): ScriptInputs {
+  return readInputs(Object.values(files).join('\n'));
+}
+
+function onEdit(): void {
+  if (isWidget) {
+    preview.value?.schedule();
+
+    return;
+  }
+
+  scriptInputs.value = inputsOf(codeFiles());
+}
+
 function revealInEditor(where: FileLine): void {
   void workspace.value?.reveal(where.file, where.line);
 }
@@ -272,9 +312,8 @@ defineExpose({ log: output.add, fire });
       :build-errors="feedback?.errors"
       :run-errors="testRun?.errors.value"
       :event-tabs="isWidget ? eventTabs : undefined"
-      :aside-kind="isWidget ? 'preview' : 'run'"
       @save="saveFiles"
-      @edit="preview?.schedule()"
+      @edit="onEdit"
       @fire-event="fire"
       @close-event="editingType = null"
     >
@@ -285,6 +324,9 @@ defineExpose({ log: output.add, fire });
           :initial="props.initialHistory"
           :runner="props.history"
         />
+      </template>
+      <template v-if="isWidget && $slots.settings" #settings>
+        <slot name="settings" :preview="previewSettings" />
       </template>
       <template v-if="testRun || isWidget" #output>
         <EditorConsole :rows="output.rows.value" />
@@ -309,7 +351,7 @@ defineExpose({ log: output.add, fire });
           :snapshot="codeFiles"
           :log="output.add"
           :clear-console="output.clear"
-          :widget="props.widget"
+          :widget="shownWidget"
           :fire-samples="props.fireSamples"
           :event-subscriptions="props.eventSubscriptions"
           :preview-action="props.previewAction"
@@ -320,7 +362,7 @@ defineExpose({ log: output.add, fire });
           @edit="editSample"
         />
       </template>
-      <template v-else-if="testRun" #aside>
+      <template v-else-if="testRun" #run>
         <div class="flex flex-col gap-3 p-1" data-test-run-panel>
           <EditorTestRunForm
             v-model:trigger="testRun.input.trigger"
@@ -328,6 +370,7 @@ defineExpose({ log: output.add, fire });
             v-model:variables="testRun.input.variables"
             v-model:args="testRun.input.args"
             :triggers="props.testTriggers"
+            :inputs="scriptInputs"
             :running="testRun.state.value.kind === 'running'"
             @run="runTest"
           />

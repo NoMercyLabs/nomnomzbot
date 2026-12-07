@@ -9,12 +9,15 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// What a test run runs with: the trigger sample, the role it runs as, the variables and the arguments
-// (server editor.js fillTestRunPickers). Picking a trigger fills the variables with its sample; edits after win.
-import { computed } from 'vue';
+// What a test run runs with: an event by its name, the role it runs as and, for a chat command, the words after it.
+// The event brings its own realistic values, so a run needs nothing typed; "Change the values" holds a field for each
+// (owner 2026-12-06: "i want this to be easier and less prone to error").
+import { computed, ref } from 'vue';
+import ChevronDown from '~icons/nnz/chevron-down';
 import PlayIcon from '~icons/nnz/play';
 import { testRunRoles } from '@/api/vocabulary';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
@@ -25,12 +28,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import type { TestTrigger } from '@/composables/useEditorBridge';
-import { variablesText } from './test-run-request';
+import type { EditorVariables, TestTrigger } from '@/composables/useEditorBridge';
+import type { ScriptInputs } from './script-inputs';
+import { COMMAND_TRIGGER, testEventFields } from './test-event';
+import TestEventFields from './TestEventFields.vue';
+import TestEventPicker from './TestEventPicker.vue';
 
 const props = defineProps<{
   triggers: readonly TestTrigger[];
+  // What the code in the editor asks its trigger for.
+  inputs: ScriptInputs;
   running: boolean;
 }>();
 
@@ -38,43 +45,47 @@ const emit = defineEmits<{ run: [] }>();
 
 const trigger = defineModel<string | null>('trigger', { required: true });
 const role = defineModel<string>('role', { required: true });
-const variables = defineModel<string>('variables', { required: true });
+const variables = defineModel<EditorVariables>('variables', { required: true });
 const args = defineModel<string>('args', { required: true });
 
-// A select item cannot hold an empty value, so "no trigger" has its own token.
-const MANUAL = '__manual';
+const valuesOpen = ref<boolean>(false);
 
-const pickedTrigger = computed({
-  get: () => trigger.value ?? MANUAL,
-  set: (picked: string) => {
-    const sample = props.triggers.find((item) => item.id === picked);
-
-    trigger.value = sample?.id ?? null;
-
-    variables.value = sample
-      ? variablesText(sample.variables)
-      : '';
+// Another event starts from its own values: a change made to the last one does not carry over.
+const pickedTrigger = computed<string | null>({
+  get: () => trigger.value,
+  set: (picked) => {
+    trigger.value = picked;
+    variables.value = {};
   },
 });
+
+const sample = computed<TestTrigger | null>(() =>
+  props.triggers.find((item) => item.id === trigger.value) ?? null);
+const hasFields = computed<boolean>(() =>
+  testEventFields(sample.value, props.inputs.variables).length > 0);
+const takesWords = computed<boolean>(() =>
+  trigger.value === COMMAND_TRIGGER || (trigger.value === null && props.inputs.usesArgs));
 </script>
 
 <template>
   <form class="flex flex-col gap-3" data-test-run-form @submit.prevent="emit('run')">
     <Field v-if="triggers.length > 0">
-      <FieldLabel for="test-run-trigger">{{ $t('codeEditor.testRun.trigger') }}</FieldLabel>
-      <Select v-model="pickedTrigger">
-        <SelectTrigger id="test-run-trigger" class="w-full" data-test-run-trigger>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent position="popper">
-          <SelectGroup>
-            <SelectItem :value="MANUAL">{{ $t('codeEditor.testRun.manual') }}</SelectItem>
-            <SelectItem v-for="item in triggers" :key="item.id" :value="item.id">
-              {{ item.label }}
-            </SelectItem>
-          </SelectGroup>
-        </SelectContent>
-      </Select>
+      <FieldLabel for="test-run-trigger">{{ $t('codeEditor.testRun.event') }}</FieldLabel>
+      <TestEventPicker
+        id="test-run-trigger"
+        v-model="pickedTrigger"
+        :triggers="triggers"
+        data-test-run-trigger
+      />
+    </Field>
+    <Field v-if="takesWords">
+      <FieldLabel for="test-run-args">{{ $t('codeEditor.testRun.words') }}</FieldLabel>
+      <Input
+        id="test-run-args"
+        v-model="args"
+        :placeholder="$t('codeEditor.testRun.wordsExample')"
+        data-test-run-args
+      />
     </Field>
     <Field>
       <FieldLabel for="test-run-role">{{ $t('codeEditor.testRun.role') }}</FieldLabel>
@@ -91,19 +102,26 @@ const pickedTrigger = computed({
         </SelectContent>
       </Select>
     </Field>
-    <Field>
-      <FieldLabel for="test-run-variables">{{ $t('codeEditor.labels.testRunVariables') }}</FieldLabel>
-      <Textarea id="test-run-variables"
-                v-model="variables"
-                class="font-mono"
-                rows="4"
-                data-test-run-variables
-      />
-    </Field>
-    <Field>
-      <FieldLabel for="test-run-args">{{ $t('codeEditor.labels.testRunArguments') }}</FieldLabel>
-      <Input id="test-run-args" v-model="args" data-test-run-args />
-    </Field>
+    <Collapsible v-if="hasFields" v-model:open="valuesOpen">
+      <CollapsibleTrigger as-child>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          class="group w-full justify-between"
+          data-test-run-values
+        >
+          {{ $t('codeEditor.testRun.values') }}
+          <ChevronDown
+            class="transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+            aria-hidden="true"
+          />
+        </Button>
+      </CollapsibleTrigger>
+      <CollapsibleContent class="flex flex-col gap-3 pt-2">
+        <TestEventFields v-model="variables" :trigger="sample" :reads="inputs.variables" />
+      </CollapsibleContent>
+    </Collapsible>
     <Button type="submit" variant="secondary" :disabled="running" data-test-run-start>
       <PlayIcon aria-hidden="true" />
       {{ running ? $t('codeEditor.labels.running') : $t('codeEditor.labels.runTest') }}

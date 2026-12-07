@@ -10,32 +10,19 @@
 // -----------------------------------------------------------------------------
 
 import type { EditorFiles, EditorVariables, TestRunRequest } from '@/composables/useEditorBridge';
+import { COMMAND_TRIGGER } from './test-event';
 
-/** What the author typed in the test run form, as typed. */
+/** What the author chose in the test run form. */
 export type TestRunInput = {
   trigger: string | null;
   role: string;
-  variables: string;
+  // Only the values the author changed; the bot fills in the rest from its sample of the event.
+  variables: EditorVariables;
+  // The words after a chat command, as typed.
   args: string;
 };
 
 const WHITESPACE = /\s+/;
-
-// One key=value per line; a line without `=` or without a key is skipped (server editor.js parseTestRunVariables).
-export function parseVariables(text: string): EditorVariables {
-  const variables: EditorVariables = {};
-
-  for (const line of text.split('\n').map((raw) => raw.trim())) {
-    const split = line.indexOf('=');
-    const key = line.slice(0, Math.max(split, 0)).trim();
-
-    if (split < 0 || !key) continue;
-
-    variables[key] = line.slice(split + 1).trim();
-  }
-
-  return variables;
-}
 
 // Space-separated, the way chat splits a command's arguments (server editor.js parseTestRunArgs).
 export function parseArgs(text: string): string[] {
@@ -46,18 +33,16 @@ export function parseArgs(text: string): string[] {
     : trimmed.split(WHITESPACE);
 }
 
-// The variables box text of a trigger sample: one key=value per line.
-export function variablesText(variables: EditorVariables): string {
-  return Object.entries(variables)
-    .map(([key, value]) => `${key}=${value}`)
-    .join('\n');
-}
-
 export function toTestRunRequest(input: TestRunInput, files: EditorFiles) {
+  // Words typed for a command stay in the form while another event is picked, but a follow has none.
+  const takesWords = input.trigger === null || input.trigger === COMMAND_TRIGGER;
+
   return {
     files,
-    variables: parseVariables(input.variables),
-    args: parseArgs(input.args),
+    variables: { ...input.variables },
+    args: takesWords
+      ? parseArgs(input.args)
+      : [],
     trigger: input.trigger,
     role: input.role || null,
   } as const satisfies TestRunRequest;

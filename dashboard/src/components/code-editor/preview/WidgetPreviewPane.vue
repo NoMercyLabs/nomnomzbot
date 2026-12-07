@@ -24,8 +24,10 @@ import type { ConsoleEntry } from '../useEditorConsole';
 import type { HostAction } from './host-action';
 import PreviewErrorOverlay from './PreviewErrorOverlay.vue';
 import PreviewLog from './PreviewLog.vue';
+import PreviewStageBar from './PreviewStageBar.vue';
 import type { FileLine } from './stack-location';
 import { PREVIEW_FRAME_SRC, useFrameDocument } from './useFrameDocument';
+import { usePreviewStage } from './usePreviewStage';
 import { useWidgetPreview } from './useWidgetPreview';
 
 const props = defineProps<{
@@ -50,19 +52,25 @@ const emit = defineEmits<{
   edit: [type: string];
 }>();
 
-const pane = useTemplateRef<HTMLElement>('pane');
 const frame = useTemplateRef<HTMLIFrameElement>('frame');
+const body = useTemplateRef<HTMLElement>('body');
+
+const {
+  choice,
+  custom,
+  backdrop,
+  actual,
+  scale,
+  stageStyle,
+  frameStyle,
+} = usePreviewStage(body, props.widget?.size);
 
 const preview = useWidgetPreview({
   frame,
   entry: props.entry,
   language: props.language,
   snapshot: props.snapshot,
-  foreground: () =>
-    pane.value
-      ? getComputedStyle(pane.value).color
-      : 'inherit',
-  widget: props.widget,
+  widget: () => props.widget,
   fireSamples: props.fireSamples,
   eventSubscriptions: props.eventSubscriptions ?? [],
   console: { add: props.log, clear: props.clearConsole },
@@ -102,6 +110,7 @@ function fireSample(type: string): void {
 // The Preview tool window's header holds Refresh; it rebuilds through rebuildNow.
 defineExpose({
   schedule: preview.schedule,
+  applySettings: preview.applySettings,
   fire,
   rebuildNow: preview.rebuildNow,
 });
@@ -109,20 +118,43 @@ defineExpose({
 
 <template>
   <div
-    ref="pane"
     class="flex size-full min-h-0 flex-col gap-2 text-foreground"
     data-widget-preview
   >
-    <div class="relative min-h-0 flex-1 overflow-hidden rounded-md bg-background" data-preview-body>
-      <iframe
-        v-show="note === null"
-        ref="frame"
-        class="size-full border-0 bg-transparent scheme-normal"
-        sandbox="allow-scripts"
-        :title="$t('codeEditor.labels.widgetPreview')"
-        :src="PREVIEW_FRAME_SRC"
-        data-preview-frame
-      />
+    <PreviewStageBar
+      v-model:size="choice"
+      v-model:custom="custom"
+      v-model:backdrop="backdrop"
+      v-model:actual="actual"
+      :scale="scale"
+    />
+    <div class="relative min-h-0 flex-1 overflow-hidden rounded-md bg-background">
+      <div
+        ref="body"
+        class="flex size-full"
+        :class="actual ? 'overflow-auto' : 'overflow-hidden'"
+        data-preview-body
+      >
+        <div
+          v-show="note === null"
+          class="preview-stage m-auto shrink-0 overflow-hidden"
+          :style="stageStyle"
+          :data-backdrop="backdrop"
+          data-preview-stage
+        >
+          <!-- scheme-light: the browser paints a frame solid when its color scheme differs from the page inside
+               it, and a widget page is light. -->
+          <iframe
+            ref="frame"
+            class="block max-w-none origin-top-left border-0 bg-transparent scheme-light"
+            :style="frameStyle"
+            sandbox="allow-scripts"
+            :title="$t('codeEditor.labels.widgetPreview')"
+            :src="PREVIEW_FRAME_SRC"
+            data-preview-frame
+          />
+        </div>
+      </div>
       <template v-if="note">
         <p
           v-if="note.error"
@@ -152,3 +184,27 @@ defineExpose({
     <PreviewLog :rows="logRows" />
   </div>
 </template>
+
+<style scoped>
+/* These stand in for the stream behind the widget, not for dashboard surfaces, so they are the same in both
+   themes. The checkerboard is mid gray: black and white text both read on it. */
+.preview-stage[data-backdrop='checker'] {
+  background: repeating-conic-gradient(#8c8c8c 0% 25%, #7a7a7a 0% 50%) 0 0 / 16px 16px;
+}
+
+.preview-stage[data-backdrop='dark'] {
+  background: #0e0e10;
+}
+
+.preview-stage[data-backdrop='light'] {
+  background: #fff;
+}
+
+.preview-stage[data-backdrop='game'] {
+  background:
+    radial-gradient(circle at 78% 20%, #fff3b0 0 6%, transparent 7%),
+    radial-gradient(ellipse at 20% 105%, #14532d 0 38%, transparent 39%),
+    radial-gradient(ellipse at 75% 110%, #3f6212 0 45%, transparent 46%),
+    linear-gradient(#2563eb, #7dd3fc 55%, #fb923c 72%, #78350f);
+}
+</style>
