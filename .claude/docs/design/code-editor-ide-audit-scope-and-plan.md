@@ -262,6 +262,31 @@ Slices (order):
    aware of the page. In the editor, the editor's own commands (Monaco actions, tool windows, files) lead.
    Each row shows its shortcut; a role-locked action shows greyed with its reason.
 
+## Part I — the widget preview helps you design (2026-12-07)
+
+Owner, verbatim (2026-12-07):
+- "Widget preview and it's event triggers based on what they actually subscribe to?"
+- "The widget preview should be helpful in designing it too"
+
+Today (grounded): the widget draws in a frame as wide as the panel, not at its OBS size, so `vw`/`vh` and every
+position differ from stream; the background is the dashboard's own; a setting can only be changed on the overlay page.
+
+Slices (order):
+1. **S-PREVIEW-STAGE** — the widget draws at its real OBS size and is scaled to fit, with a size choice (its own,
+   1080p, 720p, vertical, custom), fit or 100%, and a background choice that shows contrast on light, dark and busy
+   pictures. Absorbs S-EDITOR-PREVIEW-SIZES.
+   **S-PREVIEW-LOOK** (directly after it) — the preview looks like the live overlay page. Today it does not: the
+   live page (OverlayHostController `RenderBundlePage` style line, `/overlay/theme.css`) and the live SDK
+   (OverlaySdkController `applyTheme`, `applyLayout`, `applyFit`) set the theme, the colors, the margins, the scale
+   and the page fit; `preview-sdk.js` and `frame-document.ts` have none of it, and give text the dashboard's color.
+   One shared look script serves both SDKs, so they cannot drift.
+2. **S-PREVIEW-SETTINGS** — the widget's settings form beside the preview; a change shows at once (`__nnzSettings`)
+   and is stored only on Save. Fields follow `defineSettings` as it is typed.
+3. **S-PREVIEW-REPLAY** — play the last event again with one key, and again by itself after each rebuild, so a style
+   change to an alert is seen without firing it by hand.
+4. **S-EDITOR-ELEMENT-INSPECTOR** (existing slice) — click an element to open its code, with its box and spacing.
+5. **S-PREVIEW-BACKDROP** — your own screenshot, or the current OBS scene, behind the widget.
+
 ## Part H — the SDK typings are real TypeScript files, not C# strings (2026-12-06)
 
 Stoney, 2026-12-06, verbatim, on `SdkRuntimeSurface.cs`: "wtf is this madness? ... can you not make a proper
@@ -289,7 +314,25 @@ picker?"
 Found 2026-12-06: the `asset` picker kind exists (`AssetOptionProvider.cs`), but its value is the asset id,
 not a file link, it cannot limit the list to sounds or images, and a widget reads plain link strings.
 
-4. **S-SETTINGS-ASSET** — an asset field the form shows as a picker with a preview, limited to images or
-   sounds, and the widget still receives a working file link. Then every widget and script of the owner's
-   channel moves from `settings.json` to `defineSettings`, with each link field as an asset field and its
-   saved value kept.
+Stoney, 2026-12-07, verbatim: "And did you convert all the widgets including my custom ones to the new
+system like I asked for?"
+
+Counted on the live channel 2026-12-07: the 6 custom widgets that had a `settings.json` now use
+`defineSettings` (saved values, ids and links unchanged); Timer and the 22 scripts declare no settings. The
+settings form shows a file picker for a link to an image or a sound, recognized by its key or file ending.
+
+Stoney, 2026-12-07, verbatim, on the file picker in the settings form: "I think assets for an overlay should
+just be part of the code editor. Like, it's okay-ish what you've done. Like, it's much better than what it
+was, but it's super chaotic and it's now in 2 places. So I think we should just have a drag and drop system,
+just like VS Code, where files just become part of the code. I think that would be much better, and you just
+import an image."
+
+4. **S-PROJECT-ASSETS** — an image or a sound is a file of the widget's project. It is dropped into the editor's
+   file tree (from the computer, onto a folder), shown there with a preview, and imported in code:
+   `import qr from './assets/qr.png'` gives a working link, typed, in the build and in the preview. BSOD and
+   Feather Alert then import their files, and their file settings leave the settings form, so a file lives in
+   one place. Replaces the earlier plan for a file field in `defineSettings`.
+5. **S-SETTINGS-BUILTIN** — the 25 built-in widgets declare their settings with `defineSettings` in their own
+   code, in place of `WidgetSettingsSchemaProvider.FieldsFor`. The declaration first needs translated words
+   (en and nl keys), `showWhen`, and the shared theme and layout fields. Every form keeps the same fields,
+   defaults and words, proven by comparing the old and new schema of each widget.
