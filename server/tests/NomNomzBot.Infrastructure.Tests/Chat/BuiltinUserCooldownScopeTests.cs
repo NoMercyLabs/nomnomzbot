@@ -116,6 +116,7 @@ public sealed class BuiltinUserCooldownScopeTests
         [typeof(CurrentSongBuiltin)] = (30, 0),
         [typeof(BangerBuiltin)] = (30, 0),
         [typeof(QuoteBuiltin)] = (45, 0),
+        [typeof(BotBuiltin)] = (60, 0),
         [typeof(DiscordInviteBuiltin)] = (60, 0),
         [typeof(PlaylistBuiltin)] = (60, 0),
         [typeof(HelpBuiltin)] = (60, 0),

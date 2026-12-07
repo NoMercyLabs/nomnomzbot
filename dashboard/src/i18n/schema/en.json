@@ -93,6 +93,12 @@
           "label": "Ban strike warning"
         }
       },
+      "bot": {
+        "introduction": {
+          "description": "Someone asks which bot this is.",
+          "label": "Introduction"
+        }
+      },
       "botstatus": {
         "connectionlost": {
           "description": "The bot lost its Twitch event connection. Said once per outage.",
@@ -341,6 +347,10 @@
         "linebansong": {
           "description": "Someone asks what !bansong does.",
           "label": "Help for !bansong"
+        },
+        "linebot": {
+          "description": "Someone asks what !bot does.",
+          "label": "Help for !bot"
         },
         "lineclearsongs": {
           "description": "Someone asks what !clearsongs does.",
@@ -1245,6 +1255,7 @@
       },
       "var": {
         "age": "How old the account is",
+        "bot_link": "The link to the bot's website",
         "command": "The command's name",
         "commands": "The list of commands",
         "count": "How many songs were removed",

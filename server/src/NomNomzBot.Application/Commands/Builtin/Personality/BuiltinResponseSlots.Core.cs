@@ -159,6 +159,15 @@ public static partial class BuiltinResponseSlots
         public const string CapReached = "capreached";
     }
 
+    /// <summary><c>!bot</c> — the bot introduces itself to viewers.</summary>
+    public static class Bot
+    {
+        public const string Key = "bot";
+
+        /// <summary>Who the bot is; <c>{bot.link}</c> is its website.</summary>
+        public const string Introduction = "introduction";
+    }
+
     /// <summary><c>!discord</c> — points viewers at the channel's linked Discord server via a live-created invite.</summary>
     public static class Discord
     {

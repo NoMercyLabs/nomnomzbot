@@ -93,6 +93,12 @@
           "label": "Waarschuwing bij bans"
         }
       },
+      "bot": {
+        "introduction": {
+          "description": "Iemand vraagt welke bot dit is.",
+          "label": "Voorstellen"
+        }
+      },
       "botstatus": {
         "connectionlost": {
           "description": "De bot is de Twitch-eventverbinding kwijt. Wordt één keer per storing gezegd.",
@@ -341,6 +347,10 @@
         "linebansong": {
           "description": "Iemand vraagt wat !bansong doet.",
           "label": "Uitleg over !bansong"
+        },
+        "linebot": {
+          "description": "Iemand vraagt wat !bot doet.",
+          "label": "Uitleg over !bot"
         },
         "lineclearsongs": {
           "description": "Iemand vraagt wat !clearsongs doet.",
@@ -1245,6 +1255,7 @@
       },
       "var": {
         "age": "Hoe oud het account is",
+        "bot_link": "De link naar de website van de bot",
         "command": "De naam van het commando",
         "commands": "De lijst met commando's",
         "count": "Hoeveel nummers zijn verwijderd",

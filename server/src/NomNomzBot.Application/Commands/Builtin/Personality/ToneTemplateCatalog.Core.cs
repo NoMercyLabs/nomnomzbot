@@ -22,6 +22,7 @@ public static partial class ToneTemplateCatalog
         AddLurkAndAccountAgeSlots(catalog);
         AddFollowAgeSlots(catalog);
         AddWhisperAndUpdateSlots(catalog);
+        AddBotSlots(catalog);
         AddDiscordSlots(catalog);
         AddLeaderboardSlots(catalog);
         AddSystemSlots(catalog);
@@ -243,6 +244,31 @@ public static partial class ToneTemplateCatalog
             chill: ["updated {user}'s info."]
         );
     }
+
+    private static void AddBotSlots(Dictionary<(string, string), SlotEntry> catalog) =>
+        Add(
+            catalog,
+            BuiltinResponseSlots.Bot.Key,
+            BuiltinResponseSlots.Bot.Introduction,
+            variables: ["bot.link"],
+            informative:
+            [
+                "Hi, I'm NomNomzBot, a free chat bot for live streamers. Meet me here: {bot.link}",
+            ],
+            friendly:
+            [
+                "Hi there, I'm NomNomzBot! I help out in this chat, and I'm free for every streamer. Come say hi: {bot.link}",
+            ],
+            sassy:
+            [
+                "I'm NomNomzBot. I do the work, the streamer gets the credit. Want one too? I'm free: {bot.link}",
+            ],
+            hype:
+            [
+                "I'M NOMNOMZBOT! THE FREE CHAT BOT FOR LIVE STREAMERS! COME AND SEE: {bot.link}",
+            ],
+            chill: ["hey, i'm nomnomzbot, a free chat bot for streamers. more here: {bot.link}"]
+        );
 
     private static void AddDiscordSlots(Dictionary<(string, string), SlotEntry> catalog)
     {
@@ -594,6 +620,7 @@ public static partial class ToneTemplateCatalog
 
     private static void AddCoreSamples(Dictionary<string, string> samples)
     {
+        samples["bot.link"] = "https://nomnomz.bot";
         samples["user"] = "StreamFan42";
         samples["uptime"] = "2 hours 14 minutes";
         samples["commands"] = "!uptime, !song, !sr, !lurk";

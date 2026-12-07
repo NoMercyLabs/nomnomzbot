@@ -20,6 +20,7 @@ public static partial class ToneTemplateCatalog
             ("accountage", "— Laat zien hoe oud je Twitch-account is."),
             ("banger", "— Voegt het nummer dat nu speelt toe aan de bangers-playlist."),
             ("bansong", "[reden] — (Mod) Bant het huidige nummer en slaat het over."),
+            ("bot", "— Vertelt welke bot dit is, met een link."),
             (
                 "clearsongs",
                 "<gebruiker> — (Mod) Verwijdert alle nummers in de wachtrij die die gebruiker heeft aangevraagd."

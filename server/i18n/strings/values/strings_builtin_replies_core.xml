@@ -33,6 +33,11 @@
     <string name="builtin_reply_help_linebanger_description">Someone asks what !banger does.</string>
     <string name="builtin_reply_help_linebansong_label">Help for !bansong</string>
     <string name="builtin_reply_help_linebansong_description">Someone asks what !bansong does.</string>
+    <string name="builtin_reply_help_linebot_label">Help for !bot</string>
+    <string name="builtin_reply_help_linebot_description">Someone asks what !bot does.</string>
+    <string name="builtin_reply_bot_introduction_label">Introduction</string>
+    <string name="builtin_reply_bot_introduction_description">Someone asks which bot this is.</string>
+    <string name="builtin_reply_var_bot_link">The link to the bot\'s website</string>
     <string name="builtin_reply_help_lineclearsongs_label">Help for !clearsongs</string>
     <string name="builtin_reply_help_lineclearsongs_description">Someone asks what !clearsongs does.</string>
     <string name="builtin_reply_help_lineclosequeue_label">Help for !closequeue</string>

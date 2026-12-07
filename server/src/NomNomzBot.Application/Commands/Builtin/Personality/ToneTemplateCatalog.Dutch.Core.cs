@@ -19,6 +19,7 @@ public static partial class ToneTemplateCatalog
         AddDutchLurkAndAccountAgeSlots(catalog);
         AddDutchFollowAgeSlots(catalog);
         AddDutchWhisperAndUpdateSlots(catalog);
+        AddDutchBotSlots(catalog);
         AddDutchDiscordSlots(catalog);
         AddDutchLeaderboardSlots(catalog);
         AddDutchRewardSlots(catalog);
@@ -250,6 +251,34 @@ public static partial class ToneTemplateCatalog
             chill: ["info van {user} bijgewerkt."]
         );
     }
+
+    private static void AddDutchBotSlots(Dictionary<(string, string), SlotEntry> catalog) =>
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.Bot.Key,
+            BuiltinResponseSlots.Bot.Introduction,
+            informative:
+            [
+                "Hoi, ik ben NomNomzBot, een gratis chatbot voor livestreamers. Maak hier kennis: {bot.link}",
+            ],
+            friendly:
+            [
+                "Hoi, ik ben NomNomzBot! Ik help mee in deze chat en ik ben gratis voor elke streamer. Kom eens kijken: {bot.link}",
+            ],
+            sassy:
+            [
+                "Ik ben NomNomzBot. Ik doe het werk, de streamer krijgt de eer. Ook zo'n bot? Ik ben gratis: {bot.link}",
+            ],
+            hype:
+            [
+                "IK BEN NOMNOMZBOT! DE GRATIS CHATBOT VOOR LIVESTREAMERS! KOM KIJKEN: {bot.link}",
+            ],
+            chill:
+            [
+                "hey, ik ben nomnomzbot, een gratis chatbot voor streamers. meer hier: {bot.link}",
+            ]
+        );
 
     private static void AddDutchDiscordSlots(Dictionary<(string, string), SlotEntry> catalog)
     {
