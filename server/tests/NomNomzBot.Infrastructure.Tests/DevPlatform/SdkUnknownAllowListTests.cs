@@ -63,7 +63,7 @@ public sealed partial class SdkUnknownAllowListTests
             .Split('\n')
             .Select(l => l.Trim())
             .Where(l => !l.StartsWith("/*") && !l.StartsWith('*') && !l.StartsWith("//"))
-            .Where(l => UnknownWord().IsMatch(l));
+            .Where(l => UnknownWord().IsMatch(DeclarationLine.WithoutTexts(l)));
 
     [Theory]
     [InlineData(SdkContext.Script)]

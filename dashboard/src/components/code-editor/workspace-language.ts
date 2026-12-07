@@ -12,6 +12,7 @@
 import type { IDisposable } from 'monaco-editor/editor/editor.api.js';
 import type { InjectionKey } from 'vue';
 import type { EditorContext } from './editor-languages';
+import { MEDIA_DECLARATIONS } from './media-file';
 import { registerVueLanguage, type VirtualFiles } from './monaco/register-vue-language';
 
 /** Sets up the language services; must register the languages before it first awaits. */
@@ -27,8 +28,16 @@ export const defaultLanguageSetup: LanguageSetup = registerVueLanguage;
 
 const SDK_TYPES_PATH = '/nnz-sdk.d.ts';
 
-export function sdkDeclarations(sdkTypes: string): VirtualFiles {
-  return sdkTypes
-    ? { [SDK_TYPES_PATH]: sdkTypes }
-    : {};
+const MEDIA_TYPES_PATH = '/nnz-media.d.ts';
+
+// Only a widget can import an image or sound.
+export function sdkDeclarations(sdkTypes: string, context: EditorContext): VirtualFiles {
+  return {
+    ...(sdkTypes
+      ? { [SDK_TYPES_PATH]: sdkTypes }
+      : {}),
+    ...(context === 'widget'
+      ? { [MEDIA_TYPES_PATH]: MEDIA_DECLARATIONS }
+      : {}),
+  };
 }

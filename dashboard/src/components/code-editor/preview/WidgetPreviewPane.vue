@@ -59,7 +59,10 @@ const {
   choice,
   custom,
   backdrop,
-  actual,
+  fits,
+  zoomIn,
+  zoomOut,
+  toggleFit,
   scale,
   stageStyle,
   frameStyle,
@@ -125,14 +128,17 @@ defineExpose({
       v-model:size="choice"
       v-model:custom="custom"
       v-model:backdrop="backdrop"
-      v-model:actual="actual"
+      :fits="fits"
       :scale="scale"
+      @zoom-in="zoomIn"
+      @zoom-out="zoomOut"
+      @toggle-fit="toggleFit"
     />
     <div class="relative min-h-0 flex-1 overflow-hidden rounded-md bg-background">
       <div
         ref="body"
         class="flex size-full"
-        :class="actual ? 'overflow-auto' : 'overflow-hidden'"
+        :class="fits ? 'overflow-hidden' : 'overflow-auto'"
         data-preview-body
       >
         <div

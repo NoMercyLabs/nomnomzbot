@@ -66,7 +66,7 @@ public sealed partial class EsbuildScriptBundler(
                 ),
                 cancellationToken
             );
-            return ToResult(run);
+            return ToResult(run, workDir);
         }
         finally
         {
@@ -90,6 +90,7 @@ public sealed partial class EsbuildScriptBundler(
     private static List<string> Arguments(string entry, IEnumerable<string> paths) =>
         [
             .. LibraryAliases(paths),
+            .. EsbuildProjectOutput.Arguments,
             "--bundle",
             "--format=iife",
             "--platform=neutral",
@@ -109,7 +110,7 @@ public sealed partial class EsbuildScriptBundler(
             Normalize(entry),
         ];
 
-    private Result<string> ToResult(ProcessRunResult run)
+    private Result<string> ToResult(ProcessRunResult run, string workDir)
     {
         if (!run.Started)
         {
@@ -126,9 +127,23 @@ public sealed partial class EsbuildScriptBundler(
         }
 
         if (run.ExitCode == 0)
-            return Result.Success(run.StandardOutput);
+        {
+            EsbuildProjectOutput output = EsbuildProjectOutput.Read(workDir, run.StandardOutput);
+            return output.OutsideImport is null
+                ? Result.Success(output.Code)
+                : Result.Failure<string>(
+                    EsbuildProjectOutput.OutsideMessage(output.OutsideImport),
+                    "SCRIPT_BUILD_FAILED"
+                );
+        }
 
         List<ScriptBuildError> errors = ParseErrors(run.StandardError);
+        // esbuild quotes what it read, which here is text from one of the server's own files.
+        if (errors.Any(e => EsbuildProjectOutput.IsOutside(e.Position.File)))
+            return Result.Failure<string>(
+                EsbuildProjectOutput.OutsideMessage("A file outside the project"),
+                "SCRIPT_BUILD_FAILED"
+            );
         return Result.Failure<string>(
             Describe(run.StandardError, errors),
             "SCRIPT_BUILD_FAILED",

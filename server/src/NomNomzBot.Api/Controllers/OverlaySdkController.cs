@@ -58,6 +58,7 @@ public sealed class OverlaySdkController : ControllerBase
            data.streamStats({ stream?, metrics }) -> Promise: the stream window plus the requested metric keys.
            template.render(template, values?) -> Promise<string>: the template rendered for this channel with any helper.
            spotify.playbackToken() -> Promise<{ token } | { error: "blocked" | "error" }>, never rejects.
+           asset(path) -> string: the link of an image or sound in the widget's own files, or "" when it has none.
            image(url, cssPx) -> string: the address of url through the overlay image endpoint (a WebP at twice cssPx,
            the width the element is drawn at, for high-DPI output). It returns url unchanged when it is empty, data:,
            blob:, an .svg, not https once resolved against the page origin, or already an optimized address. An
@@ -659,6 +660,15 @@ public sealed class OverlaySdkController : ControllerBase
             });
           }
 
+          // The build lists the widget's own images and sounds in WIDGET_ASSETS, which is set after this script runs.
+          function asset(path) {
+            var name = String(path).replace(/^(\.?\/)+/, "");
+            var links = window.WIDGET_ASSETS || {};
+            if (Object.prototype.hasOwnProperty.call(links, name)) return links[name];
+            report("asset: this widget has no file '" + name + "'.");
+            return "";
+          }
+
           // The overlay image endpoint serves a WebP at the width bucket of w, so a widget never loads a source image
           // larger than it draws. The helper only builds the address; widgets keep the raw source URL in their data.
           var IMAGE_PATH = "/api/v1/overlay/images";
@@ -700,6 +710,7 @@ public sealed class OverlaySdkController : ControllerBase
           if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("error", retryOriginal, true);
 
           var api = {
+            asset: asset,
             image: image,
             on: on,
             off: off,
@@ -739,10 +750,24 @@ public sealed class OverlaySdkController : ControllerBase
         })();
         """;
 
-    private static readonly string Script = Sdk.Replace(
-        LookPlaceholder,
-        OverlayThemeController.LookScript
-    );
+    private static readonly string Script =
+        Sdk.Replace(LookPlaceholder, OverlayThemeController.LookScript)
+        + "\n"
+        + ProjectFilesScript();
+
+    // Finds a project file when a widget's script sets its path (img.src = "assets/qr.png").
+    private static string ProjectFilesScript()
+    {
+        using Stream stream =
+            typeof(Infrastructure.DependencyInjection).Assembly.GetManifestResourceStream(
+                "NomNomzBot.Infrastructure.Widgets.Html.project-files.js"
+            )
+            ?? throw new InvalidOperationException(
+                "The embedded script project-files.js was not found."
+            );
+        using StreamReader reader = new(stream, System.Text.Encoding.UTF8);
+        return reader.ReadToEnd();
+    }
 
     private static readonly string Hash = Convert
         .ToHexString(

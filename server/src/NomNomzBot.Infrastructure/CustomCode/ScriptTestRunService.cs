@@ -251,12 +251,18 @@ public sealed class ScriptTestRunService(
             StringComparer.Ordinal
         );
         if (sample?.ResponseKey == ChatCommandVariableKeys.Trigger && request.Args.Count > 0)
+        {
+            string typed = string.Join(' ', request.Args);
             foreach (
                 KeyValuePair<string, string> pair in ChatMessageHandler.BuildArgumentVariables(
-                    string.Join(' ', request.Args)
+                    typed
                 )
             )
                 seeded[pair.Key] = pair.Value;
+            // In chat the message is the whole line: the command and the words after it.
+            if (seeded.TryGetValue("message", out string? command))
+                seeded["message"] = $"{command} {typed}";
+        }
         foreach (KeyValuePair<string, string> pair in request.Variables)
             seeded[pair.Key] = pair.Value;
         if (roleToken is not null)

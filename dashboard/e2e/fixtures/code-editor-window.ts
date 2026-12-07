@@ -14,9 +14,11 @@
 // host stand in for it), opened by a button the
 // way a page opens it, with the dashboard's back-button handling. `?theme=light` switches the theme.
 import '@/styles/main.css';
+import { VueQueryPlugin } from '@tanstack/vue-query';
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import { createApp, defineComponent, h, ref, shallowRef } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { queryClient } from '@/api/queryClient';
 import CodeEditorWindow from '@/components/code-editor/CodeEditorWindow.vue';
 import type { ConsoleEntry } from '@/components/code-editor/useEditorConsole';
 import { languageSetupKey, type LanguageSetup } from '@/components/code-editor/workspace-language';
@@ -65,6 +67,8 @@ type WindowPayload = {
   // The fake saved versions below; `canDelete: false` is a widget, whose versions the bot cannot delete.
   // `versions` sets how many are saved (3 when left out).
   history?: { canDelete: boolean; versions?: number };
+  // Hands the window an upload that stores every image and sound at this link; without it the project takes none.
+  mediaLink?: string;
 };
 
 declare global {
@@ -254,6 +258,10 @@ const Host = defineComponent(() => {
     payload.value = next;
   };
 
+  async function uploadMedia(): Promise<string> {
+    return payload.value?.mediaLink ?? '';
+  }
+
   function close(): void {
     window.closes += 1;
     open.value = false;
@@ -297,6 +305,9 @@ const Host = defineComponent(() => {
           previewAction: payload.value.previewHost
             ? previewHost(payload.value.previewHost)
             : undefined,
+          uploadMedia: payload.value.mediaLink
+            ? uploadMedia
+            : undefined,
           ...(history.value
             ? {
                 history: history.value,
@@ -317,6 +328,7 @@ const router = createRouter({
 
 const app = createApp(Host);
 
+app.use(VueQueryPlugin, { queryClient });
 app.use(i18n);
 app.use(router);
 app.provide(languageSetupKey, noLanguageSetup);

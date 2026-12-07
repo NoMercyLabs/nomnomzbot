@@ -233,6 +233,15 @@
     return Promise.resolve(String(template));
   }
 
+  // Same helper as /overlay/sdk.js.
+  function asset(path) {
+    var name = String(path).replace(/^(\.?\/)+/, "");
+    var links = window.WIDGET_ASSETS || {};
+    if (Object.prototype.hasOwnProperty.call(links, name)) return links[name];
+    report("asset: this widget has no file '" + name + "'.");
+    return "";
+  }
+
   // Same helper and same retry as /overlay/sdk.js, so a preview shows the optimized image the stream will show. The
   // sandboxed preview frame has an opaque origin ("null"): an https address is still wrapped, and the frame's base
   // address (the editor's own origin) resolves the endpoint path.
@@ -273,6 +282,7 @@
   if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("error", retryOriginal, true);
 
   var api = {
+    asset: asset,
     image: image,
     on: on,
     off: off,

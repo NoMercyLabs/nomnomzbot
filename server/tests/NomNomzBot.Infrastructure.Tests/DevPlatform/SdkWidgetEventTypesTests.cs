@@ -85,7 +85,11 @@ public sealed partial class SdkWidgetEventTypesTests
     {
         string dts = WidgetDts(withRegistry ? new FakeRegistry() : null);
 
-        List<string> offenders = [.. CodeLines(dts).Where(line => AnyKeyword().IsMatch(line))];
+        List<string> offenders =
+        [
+            .. CodeLines(dts)
+                .Where(line => AnyKeyword().IsMatch(DeclarationLine.WithoutTexts(line))),
+        ];
 
         offenders
             .Should()

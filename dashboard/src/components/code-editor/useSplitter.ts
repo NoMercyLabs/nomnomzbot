@@ -10,14 +10,15 @@
 // -----------------------------------------------------------------------------
 
 import { useLocalStorage } from '@vueuse/core';
-import { ref } from 'vue';
+import { ref, toValue } from 'vue';
 
 export type SplitterOptions = {
   // The localStorage key, one per panel, so the next open of the editor keeps the width.
   key: string;
   initial: number;
   min: number;
-  max: number;
+  // A function when the limit follows the window.
+  max: number | (() => number);
   // The side of the editor the panel sits on: a left panel grows to the right, a right panel to the left, a bottom
   // panel upward (its size is then a height).
   side: 'left' | 'right' | 'bottom';
@@ -54,6 +55,10 @@ export function useSplitter(options: SplitterOptions) {
   let startAt = 0;
   let startWidth = 0;
 
+  function max(): number {
+    return Math.max(options.min, toValue(options.max));
+  }
+
   function pointerAt(event: PointerEvent): number {
     return vertical
       ? event.clientY
@@ -61,7 +66,7 @@ export function useSplitter(options: SplitterOptions) {
   }
 
   function set(next: number): void {
-    width.value = clamp(Math.round(next), options.min, options.max);
+    width.value = clamp(Math.round(next), options.min, max());
   }
 
   function start(event: PointerEvent): void {
@@ -70,7 +75,7 @@ export function useSplitter(options: SplitterOptions) {
     event.preventDefault();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     startAt = pointerAt(event);
-    startWidth = clamp(width.value, options.min, options.max);
+    startWidth = clamp(width.value, options.min, max());
     dragging.value = true;
   }
 
@@ -105,7 +110,7 @@ export function useSplitter(options: SplitterOptions) {
     dragging,
     orientation,
     min: options.min,
-    max: options.max,
+    max,
     start,
     move,
     end,

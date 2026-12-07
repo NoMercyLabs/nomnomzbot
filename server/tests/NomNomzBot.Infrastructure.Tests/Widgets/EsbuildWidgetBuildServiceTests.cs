@@ -52,7 +52,7 @@ public sealed class EsbuildWidgetBuildServiceTests
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
 
     [Fact]
-    public async Task Vanilla_passes_source_through_unchanged_and_never_shells_out()
+    public async Task Vanilla_keeps_the_page_as_written_runs_only_its_own_scripts_and_never_shells_out()
     {
         IProcessRunner runner = Substitute.For<IProcessRunner>();
         EsbuildWidgetBuildService service = Build(runner);
@@ -64,8 +64,9 @@ public sealed class EsbuildWidgetBuildServiceTests
         );
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.CompiledBundle.Should().Be(source);
-        result.Value.ContentHash.Should().Be(Sha256Hex(source));
+        string page = EsbuildWidgetBuildService.OwnScriptsOnly + source;
+        result.Value.CompiledBundle.Should().Be(page);
+        result.Value.ContentHash.Should().Be(Sha256Hex(page));
         result.Value.ContentHash.Should().MatchRegex("^[0-9a-f]{64}$");
         // Vanilla is browser-ready — the build tool is never invoked.
         await runner

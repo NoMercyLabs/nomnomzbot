@@ -14,11 +14,13 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Jint.Runtime;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.DevPlatform.Projects;
+using NomNomzBot.Application.Widgets;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 
@@ -28,8 +30,8 @@ namespace NomNomzBot.Infrastructure.Widgets.Bundling;
 /// The widget compile boundary (widgets-overlays.md §3.2, dev-platform.md §4.2). A project is a file set + manifest,
 /// not one string: the service <b>materializes the files to a temp dir</b> and runs the standalone <c>esbuild</c>
 /// binary from the manifest <c>entry</c> with <c>--bundle</c>, so cross-file relative imports resolve into ONE bundle;
-/// the temp dir is always deleted (try/finally). Vanilla widgets are browser-ready and pass through (the entry file
-/// IS the bundle). Vue is a two-stage build: each <c>.vue</c> file is compiled by an <see cref="IVueSfcCompiler"/> to
+/// the temp dir is always deleted (try/finally). A vanilla widget is a normal web page: the project files it uses are
+/// put into that page (<see cref="HtmlPage"/>). Vue is a two-stage build: each <c>.vue</c> file is compiled by an <see cref="IVueSfcCompiler"/> to
 /// an ES module (kept at its <c>.vue</c> path, loaded via <c>--loader:.vue=ts</c>), then a synthetic mount module is
 /// bundled with Vue kept external (host-injected as <c>window.Vue</c>). Dependencies resolve from an
 /// <see cref="IWidgetDependencyAllowlist"/> only — never npm. Every outcome is a <see cref="Result"/>: a failed build
@@ -49,6 +51,7 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
     // The synthetic entry that imports the project's root component and mounts it — kept out of the project's own
     // namespace with a reserved name a widget author would never author.
     private const string VueMountModuleName = "__nnz_mount__.ts";
+    private const string VueMediaListName = "__nnz_media__.js";
 
     // esbuild's plain-text log: `[ERROR] <message>`, a blank line, then `    <file>:<line>:<column>:`.
     [GeneratedRegex(
@@ -134,25 +137,129 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
                     "WIDGET_DEPENDENCY_NOT_ALLOWED"
                 );
 
-        // Vanilla = browser-ready HTML/JS: no build step, the entry file IS the bundle. Keeps create -> edit -> serve
-        // -> inject working with zero external dependency; the hash is still computed for cache-busting.
+        Dictionary<string, string> mediaLinks = new(StringComparer.Ordinal);
+        foreach ((string path, string content) in input.Files)
+        {
+            if (!ProjectMediaFile.IsMedia(path))
+                continue;
+            string? link = ProjectMediaFile.Link(content);
+            if (link is null)
+                return InvalidMediaFile(path);
+            mediaLinks[NormalizeRelative(path)] = link;
+        }
+
+        // Vanilla = a normal web page with files next to it; the files it uses are put into the page.
         if (framework == "vanilla")
-            return Result.Success(
-                new WidgetBuildOutput(
-                    entryContent,
-                    Sha256Hex(entryContent),
-                    "vanilla: no build step"
-                )
-            );
+            return await BuildHtmlAsync(input, mediaLinks, cancellationToken);
 
         // Vue = compile every SFC (Jint) then bundle the mount module with esbuild — its own two-stage path.
         if (framework == "vue")
-            return await BuildVueAsync(input, cancellationToken);
+            return await BuildVueAsync(input, mediaLinks, cancellationToken);
 
         return Failed(
             $"Framework '{manifest.Framework}' is not a known widget framework. Use 'vanilla' or 'vue'.",
             WidgetFrameworkSupport.UnsupportedCode
         );
+    }
+
+    // The browser itself refuses a script file from another site, however the page asks for it (a script tag made by
+    // code, an import of a variable). The Spotify and YouTube players are the only exceptions. The rule is part of the
+    // built page, so a widget that is already live gets it with its next save.
+    internal const string OwnScriptsOnly =
+        "<meta http-equiv=\"Content-Security-Policy\" content=\"script-src 'self' 'unsafe-inline' 'unsafe-eval' "
+        + "https://sdk.scdn.co https://www.youtube.com; worker-src 'self' blob:; base-uri 'none'\">";
+
+    // Only a module script that imports needs esbuild; any other page builds without it.
+    private async Task<Result<WidgetBuildOutput>> BuildHtmlAsync(
+        WidgetBuildInput input,
+        Dictionary<string, string> mediaLinks,
+        CancellationToken cancellationToken
+    )
+    {
+        string entry = input.Manifest.Entry;
+        string page;
+        try
+        {
+            HtmlPage html = new(input.Files, entry);
+            List<string> bundles = [];
+            foreach (string source in html.ModuleSources())
+            {
+                Result<WidgetBuildOutput> bundle = await BundleHtmlModuleAsync(
+                    input.Files,
+                    entry,
+                    source,
+                    cancellationToken
+                );
+                if (bundle.IsFailure)
+                    return bundle;
+                bundles.Add(bundle.Value.CompiledBundle);
+            }
+            page = html.Render(bundles);
+        }
+        catch (Exception ex) when (ex is JavaScriptException or TimeoutException)
+        {
+            _logger.LogWarning(ex, "The page of a plain HTML widget could not be built");
+            return Failed($"The page '{entry}' could not be built.", "WIDGET_BUILD_FAILED");
+        }
+
+        string list =
+            mediaLinks.Count > 0
+                ? $"<script>{ProjectMediaFile.ListScript(mediaLinks)}</script>"
+                : string.Empty;
+        page = WidgetHtml.InsertFirst(page, OwnScriptsOnly + list);
+        return Result.Success(new WidgetBuildOutput(page, Sha256Hex(page), "vanilla: page built"));
+    }
+
+    // The script takes the page's place in the project, so its imports resolve from there and errors name the page.
+    private async Task<Result<WidgetBuildOutput>> BundleHtmlModuleAsync(
+        IReadOnlyDictionary<string, string> files,
+        string entry,
+        string source,
+        CancellationToken cancellationToken
+    )
+    {
+        Dictionary<string, string> materialized = new(StringComparer.Ordinal);
+        HashSet<string> mediaLoaders = new(StringComparer.Ordinal);
+        foreach ((string path, string content) in files)
+        {
+            if (ProjectMediaFile.IsMedia(path))
+                AddMediaModule(path, content, materialized, mediaLoaders);
+            else
+                materialized[path] = path == entry ? source : content;
+        }
+
+        string workDir = CreateTempDir();
+        try
+        {
+            MaterializeFiles(workDir, materialized);
+            List<string> arguments =
+            [
+                "--bundle",
+                "--format=esm",
+                "--target=esnext",
+                "--minify",
+                "--charset=utf8",
+                $"--loader:{Path.GetExtension(entry)}=js",
+                .. mediaLoaders,
+                "./" + NormalizeRelative(entry),
+            ];
+            return await RunEsbuildAsync(workDir, arguments, "HTML", cancellationToken);
+        }
+        finally
+        {
+            TryDeleteDir(workDir);
+        }
+    }
+
+    private static void AddMediaModule(
+        string path,
+        string content,
+        Dictionary<string, string> materialized,
+        HashSet<string> loaders
+    )
+    {
+        materialized[path] = ProjectMediaFile.ToModule(ProjectMediaFile.Link(content)!);
+        loaders.Add($"--loader:{Path.GetExtension(path)}=js");
     }
 
     // Vue: stage A compiles every .vue in the set to an ES module (default-exporting the component + injecting its
@@ -161,12 +268,14 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
     // short-circuits (esbuild is never invoked on a broken component).
     private async Task<Result<WidgetBuildOutput>> BuildVueAsync(
         WidgetBuildInput input,
+        Dictionary<string, string> mediaLinks,
         CancellationToken cancellationToken
     )
     {
         Dictionary<string, string> materialized = new(StringComparer.Ordinal);
         List<Result<VueSfcOutput>> failedCompiles = [];
         List<ProjectBuildError> compileErrors = [];
+        HashSet<string> mediaLoaders = new(StringComparer.Ordinal);
         foreach ((string path, string content) in input.Files)
         {
             if (path.EndsWith(".vue", StringComparison.OrdinalIgnoreCase))
@@ -179,6 +288,10 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
                     continue;
                 }
                 materialized[path] = BuildVueModule(compiled.Value.ModuleCode, compiled.Value.Css);
+            }
+            else if (ProjectMediaFile.IsMedia(path))
+            {
+                AddMediaModule(path, content, materialized, mediaLoaders);
             }
             else
             {
@@ -195,7 +308,14 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
                 new ProjectBuildFailure(compileErrors)
             );
 
-        materialized[VueMountModuleName] = BuildVueMountModule(input.Manifest.Entry);
+        string mount = BuildVueMountModule(input.Manifest.Entry);
+        if (mediaLinks.Count > 0)
+        {
+            // Imported first, so the list is there before any of the widget's own code runs.
+            materialized[VueMediaListName] = ProjectMediaFile.ListScript(mediaLinks);
+            mount = $"import \"./{VueMediaListName}\";\n{mount}";
+        }
+        materialized[VueMountModuleName] = mount;
 
         string workDir = CreateTempDir();
         try
@@ -209,6 +329,7 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
                 "--charset=utf8",
                 // Each compiled .vue file carries residual TS (compileScript keeps it) — load .vue with the ts loader.
                 "--loader:.vue=ts",
+                .. mediaLoaders,
                 // Vue is host-injected — keep it external and map it to window.Vue via the require-shim prelude.
                 "--external:vue",
                 "--banner:js=" + VueRequireShimPrelude,
@@ -221,6 +342,18 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
         {
             TryDeleteDir(workDir);
         }
+    }
+
+    private static Result<WidgetBuildOutput> InvalidMediaFile(string path)
+    {
+        const string code = "WIDGET_PROJECT_ASSET_INVALID";
+        string message =
+            $"'{path}' is not linked to a stored file. Delete it and drop the file into the editor again.";
+        return Result.Failure<WidgetBuildOutput>(
+            message,
+            code,
+            errorData: new ProjectBuildFailure([new(code, message, path, null, null)])
+        );
     }
 
     // A compiled SFC module default-exports its component (bound as __sfc_main__) — the compile-sfc wrapper's
@@ -323,7 +456,7 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
         ProcessRunResult run = await _process.RunAsync(
             new(
                 _esbuildPath,
-                arguments,
+                [.. EsbuildProjectOutput.Arguments, .. arguments],
                 StandardInput: null,
                 WorkingDirectory: workDir,
                 Timeout: _esbuildTimeout
@@ -351,6 +484,12 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
                 ? "The widget build failed."
                 : run.StandardError.Trim();
             List<ProjectBuildError> problems = ParseLoggedErrors(run.StandardError);
+            // esbuild quotes the broken line, which here is a line of one of the server's own files.
+            if (problems.Any(p => EsbuildProjectOutput.IsOutside(p.File)))
+                return Failed(
+                    EsbuildProjectOutput.OutsideMessage("A file outside the project"),
+                    "WIDGET_BUILD_FAILED"
+                );
             return Result.Failure<WidgetBuildOutput>(
                 message,
                 "WIDGET_BUILD_FAILED",
@@ -362,7 +501,15 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
             );
         }
 
-        string bundle = run.StandardOutput;
+        EsbuildProjectOutput output = EsbuildProjectOutput.Read(workDir, run.StandardOutput, "vue");
+        if (output.OutsideImport is not null)
+            return Failed(
+                EsbuildProjectOutput.OutsideMessage(output.OutsideImport),
+                "WIDGET_BUILD_FAILED"
+            );
+
+        // A stylesheet the code imports goes in with the code, as a component's own styles do.
+        string bundle = BuildVueModule(output.Code, output.Css ?? string.Empty);
         return Result.Success(new WidgetBuildOutput(bundle, Sha256Hex(bundle), run.StandardError));
     }
 

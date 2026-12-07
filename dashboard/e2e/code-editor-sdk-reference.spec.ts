@@ -38,38 +38,50 @@ async function openWorkspace(page: Page): Promise<void> {
   await expect(page.locator('[data-sdk-list]')).toBeVisible();
 }
 
-const rootNames = (page: Page): Promise<string[]> =>
-  page.locator('[data-sdk-list] > [data-sdk-branch] > div [data-sdk-name], [data-sdk-list] > [data-sdk-leaf] [data-sdk-name]')
-    .allTextContents();
-
-test('the panel lists the globals a script can call, URL, fetch and setTimeout among them', async ({ page }) => {
-  await openWorkspace(page);
-
-  const names = await rootNames(page);
-
-  for (const global of ['nnz', 'bot', 'console', 'URL', 'fetch', 'setTimeout', 'Headers', 'structuredClone']) {
-    expect(names).toContain(global);
-  }
-});
-
-test('a filter keeps the members that match, with the class around them', async ({ page }) => {
-  await openWorkspace(page);
-
-  await page.locator('[data-sdk-filter]').fill('canParse');
-
-  await expect(page.locator('[data-sdk-list] [data-sdk-leaf]')).toHaveText([/canParse/]);
-  await expect(page.locator('[data-sdk-list] [data-sdk-branch]').first()).toContainText('URL');
-});
-
-test('a click on a function puts the call in the code', async ({ page }) => {
-  await openWorkspace(page);
-
-  await page.locator('[data-sdk-filter]').fill('queueMicrotask');
-  await page.locator('[data-sdk-leaf]').first().click();
-
-  const text = await page.evaluate(() => window.monaco.editor.getModels()
+// The SDK declarations are a model too; only the author's file counts.
+const code = (page: Page): Promise<string> =>
+  page.evaluate(() => window.monaco.editor.getModels()
+    .filter((model) => model.uri.path.endsWith('/index.ts'))
     .map((model) => model.getValue())
     .join('\n'));
 
-  expect(text).toContain('queueMicrotask()');
+test('a group opens to the functions a script can call, and back to the groups', async ({ page }) => {
+  await openWorkspace(page);
+
+  await page.locator('[data-sdk-group="javascript"]').click();
+
+  for (const name of ['URL', 'fetch', 'setTimeout', 'Headers', 'structuredClone']) {
+    await expect(page.locator('[data-sdk-name]').getByText(name, { exact: true })).toBeVisible();
+  }
+
+  await page.locator('[data-sdk-back]').click();
+  await expect(page.locator('[data-sdk-group="actions"]')).toBeVisible();
+});
+
+test('a search finds a member of a class by the class that has it', async ({ page }) => {
+  await openWorkspace(page);
+
+  await page.locator('[data-sdk-filter]').fill('canParse');
+  await expect(page.locator('[data-sdk-leaf] [data-sdk-name]')).toHaveText(['URL']);
+
+  await page.locator('[data-sdk-leaf]').click();
+  await expect(page.locator('[data-sdk-field]').filter({ hasText: 'canParse' })).toBeVisible();
+});
+
+test('an action shows its plain name, explains its inputs and goes into the code', async ({ page }) => {
+  await openWorkspace(page);
+
+  await page.locator('[data-sdk-filter]').fill('set_stream_info');
+
+  const row = page.locator('[data-sdk-leaf]');
+
+  await expect(row).toContainText('Set stream info');
+  await row.click();
+  await expect(page.locator('[data-sdk-field]').filter({ hasText: 'language' })).toContainText('The language you stream in');
+
+  // Opening an entry changes nothing in the code; only Insert does.
+  expect(await code(page)).not.toContain('set_stream_info');
+
+  await page.locator('[data-sdk-insert]').click();
+  expect(await code(page)).toContain('nnz.api.actions.invoke(\'set_stream_info\')');
 });

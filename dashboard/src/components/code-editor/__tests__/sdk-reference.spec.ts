@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 // The server emitter's output for a command script: the text the editor type-checks against.
 import SCRIPT_SDK from '../../../../e2e/fixtures/sdk/script-command.d.ts.txt?raw';
-import { buildSdkReference, filterSdkReference, insertTextFor, type SdkNode } from '../sdk-reference';
+import { buildSdkReference, type SdkNode } from '../sdk-reference';
 
 const tree = buildSdkReference(SCRIPT_SDK);
 
@@ -69,32 +69,5 @@ describe('buildSdkReference', () => {
 
     expect(nnz.kind).toBe('namespace');
     expect(nnz.children.find((child) => child.name === 'random')?.children.map((child) => child.name)).toContain('pick');
-  });
-});
-
-describe('filterSdkReference', () => {
-  it('finds a global function and the calls that name it, and drops the rest', () => {
-    const names = filterSdkReference(tree, 'setTimeout').map((node) => node.name);
-
-    expect(names).toContain('setTimeout');
-    expect(names).toContain('clearTimeout');
-    expect(names).not.toContain('fetch');
-    expect(names).not.toContain('URL');
-  });
-
-  it('finds a class member with its class around it', () => {
-    const found = filterSdkReference(tree, 'canParse');
-
-    expect(found.map((node) => node.name)).toEqual(['URL']);
-    expect(found[0]?.children.map((child) => child.path)).toEqual(['URL.canParse']);
-  });
-});
-
-describe('insertTextFor', () => {
-  it('puts parentheses after a function or a method and only the path after a value', () => {
-    expect(insertTextFor(root('fetch'))).toBe('fetch()');
-    expect(insertTextFor(root('URL').children.find((child) => child.name === 'canParse')!)).toBe('URL.canParse()');
-    expect(insertTextFor(root('URL').children.find((child) => child.name === 'href')!)).toBe('URL.href');
-    expect(insertTextFor(root('URL'))).toBe('URL');
   });
 });

@@ -177,8 +177,13 @@ public sealed class OverlaySdkImageTests
             """
         );
 
-        engine.Evaluate("__errors.length").AsNumber().Should().Be(1);
-        engine.Evaluate("__errors[0].capture").AsBoolean().Should().BeTrue();
+        // The project files script listens too; it leaves an optimized image alone.
+        engine.Evaluate("__errors.length").AsNumber().Should().BePositive();
+        engine
+            .Evaluate("__errors.every(function (l) { return l.capture; })")
+            .AsBoolean()
+            .Should()
+            .BeTrue();
         engine.Evaluate("img.src").ToString().Should().StartWith(Optimizer);
 
         engine.Execute("fail()");

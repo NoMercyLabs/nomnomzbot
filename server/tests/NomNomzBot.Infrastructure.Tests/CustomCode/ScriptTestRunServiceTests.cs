@@ -20,6 +20,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.DevPlatform.Dtos;
 using NomNomzBot.Application.Platform.Services;
 using NomNomzBot.Domain.CustomCode.Entities;
+using NomNomzBot.Infrastructure.Chat.EventHandlers;
 using NomNomzBot.Infrastructure.CustomCode;
 using NomNomzBot.Infrastructure.CustomCode.Jint;
 using NomNomzBot.Infrastructure.Platform.Eventing;
@@ -107,7 +108,7 @@ public sealed class ScriptTestRunServiceTests
         );
 
         ITriggerSampleCatalog samples = new TriggerSampleCatalog(
-            [new FollowSampleSource(), new CommandSampleSource()],
+            [new FollowSampleSource(), new ChatCommandSampleSource()],
             TimeProvider.System
         );
         return (
@@ -183,24 +184,6 @@ public sealed class ScriptTestRunServiceTests
                     ["user"] = "Sample Follower",
                     ["user.id"] = "42",
                     ["followed_at"] = now.ToString("O"),
-                }
-            );
-    }
-
-    private sealed class CommandSampleSource : ITriggerSampleSource
-    {
-        public TriggerSample Sample(DateTimeOffset now) =>
-            new(
-                "command",
-                "command",
-                "42",
-                "Sample Viewer",
-                new Dictionary<string, string>
-                {
-                    ["user"] = "Sample Viewer",
-                    ["args"] = string.Empty,
-                    ["args.count"] = "0",
-                    ["target"] = string.Empty,
                 }
             );
     }
@@ -431,7 +414,7 @@ public sealed class ScriptTestRunServiceTests
         (ScriptTestRunService sut, AuthDbContext db, _) = Build();
         Guid id = await SeedAsync(
             db,
-            "nnz.api.chat.send(bot.getVar('args.1') + '|' + bot.getVar('args.2') + '|' + bot.getVar('args.count') + '|' + bot.getVar('args'));",
+            "nnz.api.chat.send(bot.getVar('args.1') + '|' + bot.getVar('args.2') + '|' + bot.getVar('args.count') + '|' + bot.getVar('args') + '|' + bot.getVar('message'));",
             ["chat.send"]
         );
         ScriptTestRunRequest request = new(
@@ -443,7 +426,8 @@ public sealed class ScriptTestRunServiceTests
         TestRunResultDto result = (await sut.RunAsync(id, request)).Value;
 
         result.Success.Should().BeTrue(result.Error);
-        result.ChatOutput.Should().ContainSingle().Which.Should().Be("20|6|2|20 6");
+        // The message holds the whole line, as it does when a viewer types the command in chat.
+        result.ChatOutput.Should().ContainSingle().Which.Should().Be("20|6|2|20 6|!command 20 6");
     }
 
     [Fact]

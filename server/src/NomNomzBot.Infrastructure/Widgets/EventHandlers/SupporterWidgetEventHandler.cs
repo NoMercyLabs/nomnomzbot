@@ -39,13 +39,11 @@ public sealed record SupporterAlertPayload(
 )
 {
     /// <summary>
-    /// Canonical subject name, matching the widget-facing vocabulary every alert payload exposes
-    /// (<c>AlertDtos.cs</c>) — so a widget reads <c>data.user</c> for a supporter event exactly as it does
-    /// for a raid or a follow, instead of having to know this payload spells it <c>supporterDisplayName</c>.
+    /// The name of the supporter. Follows and raids use the same field name.
     /// </summary>
     public string User => SupporterDisplayName;
 
-    /// <summary>Canonical headline scalar — the supported amount in major units, null when the kind carries none.</summary>
+    /// <summary>The amount in whole money, for example 5.50. Null when there is no amount.</summary>
     public decimal? Amount => AmountMinor is null ? null : AmountMinor.Value / 100m;
 }
 

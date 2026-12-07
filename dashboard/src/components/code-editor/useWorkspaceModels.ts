@@ -24,6 +24,8 @@ export type WorkspaceModels = {
   /** The text of every file as it is in the editor now: what Save sends. */
   snapshot: () => EditorFiles;
   create: (path: string) => string | null;
+  /** Writes a file with its text: a new one, or over the one at that path. */
+  put: (path: string, text: string) => void;
   rename: (from: string, to: string) => string | null;
   remove: (path: string) => boolean;
   dispose: () => void;
@@ -89,6 +91,21 @@ export function useWorkspaceModels(
     return path;
   }
 
+  // A replaced file keeps its undo steps, so Ctrl+Z brings the old text back.
+  function put(path: string, text: string): void {
+    const model = models.get(path);
+
+    if (model) {
+      model.pushEditOperations([], [{ range: model.getFullModelRange(), text }], () => null);
+
+      return;
+    }
+
+    add(path, text);
+    listChanged();
+    onEdit();
+  }
+
   // A model's URI is fixed, so a rename is a new model with the text and the old one disposed.
   function rename(from: string, raw: string): string | null {
     const path = cleanPath(raw);
@@ -138,6 +155,7 @@ export function useWorkspaceModels(
       [...models].map(([path, model]) => [path, model.getValue()]),
     ),
     create,
+    put,
     rename,
     remove,
     dispose,

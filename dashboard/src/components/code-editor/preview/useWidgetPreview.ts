@@ -16,8 +16,10 @@ import { useDebounceFn } from '@vueuse/core';
 import { onMounted, ref, shallowRef, type ShallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { EditorFiles, EditorWidget } from '@/composables/useEditorBridge';
+import { planHtmlPage, renderHtmlPage } from '../../../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Html/html-page.js';
 import { merge } from '@/lib/array';
 import type { JsonObject, JsonValue } from '@/lib/json';
+import { mediaLinks } from '../media-file';
 import type { ConsoleEntry } from '../useEditorConsole';
 import { bundleWidget, type Bundle, type Translate } from './bundler';
 import { bundleDocument, htmlDocument, type FrameDocument, type FrameScripts } from './frame-document';
@@ -133,6 +135,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
         WIDGET_NAME: widget?.name ?? t('codeEditor.labels.previewWidgetName'),
         WIDGET_SETTINGS: widget?.settings ?? {},
         WIDGET_EVENT_SUBSCRIPTIONS: subscribedEvents(files, options.eventSubscriptions),
+        WIDGET_ASSETS: mediaLinks(files),
       },
       sdk: sdk ?? '',
       vueRuntime,
@@ -206,28 +209,72 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
     } catch (failure) {
       if (current !== generation) return;
 
-      const thrown = isError(failure)
+      const problem = isError(failure)
         ? failure
         : new Error(String(failure));
 
-      // The last good frame stays under the message, so a typo does not blank the widget.
-      note.value = null;
-      error.value = buildError(thrown);
+      showBuildError(problem);
     }
   }
 
-  function renderHtml(): void {
-    const files = options.snapshot();
-    const frameScripts = scripts(files);
+  // The last good frame stays under the message, so a typo does not blank the widget.
+  function showBuildError(problem: Error): void {
+    note.value = null;
+    error.value = buildError(problem);
+  }
 
-    showFrame(htmlDocument(frameScripts, files[options.entry] ?? ''), null);
+  // The compiler is only loaded for a page that imports project files.
+  async function bundleModule(files: EditorFiles): Promise<string> {
+    esbuild ??= await loadEsbuild();
+
+    const bundle = await bundleWidget({
+      esbuild,
+      sfc: null,
+      files,
+      entry: options.entry,
+      translate,
+      html: true,
+    });
+
+    return bundle.javascript;
+  }
+
+  async function renderHtml(): Promise<void> {
+    const files = options.snapshot();
+
+    generation += 1;
+    const current = generation;
+
+    try {
+      const bundles: string[] = [];
+
+      for (const source of planHtmlPage(files, options.entry)) {
+        bundles.push(await bundleModule({ ...files, [options.entry]: source }));
+      }
+
+      const page = renderHtmlPage(files, options.entry, bundles);
+
+      if (current !== generation) return;
+
+      const frameScripts = scripts(files);
+
+      showFrame(htmlDocument(frameScripts, page), null);
+    } catch (failure) {
+      if (current !== generation) return;
+
+      const problem = isError(failure)
+        ? failure
+        : new Error(String(failure));
+
+      showBuildError(problem);
+    }
   }
 
   function rebuildNow(): void {
     if (sdk === null) return;
 
     if (mode === 'html') {
-      renderHtml();
+      void renderHtml();
 
       return;
     }

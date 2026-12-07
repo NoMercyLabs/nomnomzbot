@@ -97,6 +97,21 @@ public sealed partial class SdkTemplateHelperTypesTests
     }
 
     [Fact]
+    public void Every_registry_row_says_what_it_gives_and_not_only_an_example()
+    {
+        List<string> undescribed =
+        [
+            .. Registry()
+                .All.Where(entry => TemplateHelperDescriptions.Of(entry).Length == 0)
+                .Select(entry => $"{entry.Key} ({entry.Description.Key})"),
+        ];
+
+        undescribed
+            .Should()
+            .BeEmpty("these helpers have no English text: " + string.Join(", ", undescribed));
+    }
+
+    [Fact]
     public void A_row_carries_its_English_description_from_the_translation_file()
     {
         string dts = Dts(SdkContext.Script);

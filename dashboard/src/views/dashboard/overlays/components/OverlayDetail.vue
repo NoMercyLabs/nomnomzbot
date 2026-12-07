@@ -467,6 +467,7 @@ async function sendTest(eventType: string): Promise<void> {
       :history="editor.history"
       :save="editor.save"
       :preview-action="editor.previewAction"
+      :upload-media="can('sounds:write') ? editor.uploadMedia : undefined"
       @close="editor.close"
     >
       <template #settings="{ preview }">

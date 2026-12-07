@@ -113,13 +113,17 @@ function parseMember(text: string, doc: string): Member | null {
   return null;
 }
 
+export type SdkMember = Member;
+
+export type SdkBlocks = ReadonlyMap<string, Block>;
+
 type Declarations = {
   blocks: Map<string, Block>;
   roots: Root[];
 };
 
 // Reads every block, typed global and function out of the declaration text.
-function parseDeclarations(dts: string) {
+export function parseDeclarations(dts: string) {
   const blocks = new Map<string, Block>();
   const roots: Root[] = [];
   let current: Block | null = null;
@@ -460,56 +464,4 @@ export function buildSdkReference(dts: string): SdkNode[] {
   return helpers.length > 0
     ? [...nodes, buildHelperRoot(helpers)]
     : nodes;
-}
-
-function matchesWords(node: SdkNode, words: readonly string[]): boolean {
-  const text = `${node.path} ${node.signatures.join(' ')} ${node.doc}`.toLowerCase();
-
-  return words.every((word) => text.includes(word));
-}
-
-function keepMatches(node: SdkNode, words: readonly string[]): SdkNode | null {
-  if (node.children.length === 0)
-    return matchesWords(node, words)
-      ? node
-      : null;
-
-  const children = node.children
-    .map((child) => keepMatches(child, words))
-    .filter((child): child is SdkNode => child !== null);
-
-  if (children.length > 0)
-    return { ...node, children };
-
-  // A class or a namespace whose own name matches stays whole.
-  return matchesWords({
-    ...node,
-    signatures: [],
-    doc: '',
-  }, words)
-    ? node
-    : null;
-}
-
-/** The calls whose path, signature or doc holds every word of the filter, with their namespaces kept. */
-export function filterSdkReference(tree: readonly SdkNode[], filter: string): SdkNode[] {
-  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
-
-  if (words.length === 0)
-    return [...tree];
-
-  return tree
-    .map((node) => keepMatches(node, words))
-    .filter((node): node is SdkNode => node !== null);
-}
-
-/** The text a click puts in the editor: a call gets its parentheses, a helper its braces, a value only its path. */
-export function insertTextFor(node: SdkNode): string {
-  if (node.kind === 'helper')
-    return `{${node.path}}`;
-
-  if (node.kind === 'method' || node.kind === 'function')
-    return `${node.path}()`;
-
-  return node.path;
 }

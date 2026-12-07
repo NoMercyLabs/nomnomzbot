@@ -63,6 +63,16 @@
     />
   </ItemGroup>
 
+  <!-- How a widget uses the files of its project: html-page.js puts them into a plain HTML page at build time, and
+       project-files.js (part of the overlay SDK) finds them when a script sets a path. The editor preview runs both. -->
+  <ItemGroup>
+    <None Remove="Content\Widgets\Html\**" />
+    <EmbeddedResource
+      Include="Content\Widgets\Html\*.js"
+      LogicalName="NomNomzBot.Infrastructure.Widgets.Html.%(Filename)%(Extension)"
+    />
+  </ItemGroup>
+
   <!-- Multi-file first-party widget bundles (index.vue, components/, settings.json). The gallery row holds one
        source file, so a bundle is read by FirstPartyWidgetBundles and built with WidgetBuildInput, not seeded as
        a catalogue entry. LogicalName keeps the folder structure: Bundles/<key>/<relative path>. -->
@@ -99,9 +109,9 @@
        types can describe each template helper in one line. The dashboard reads the same files, so the text has
        one home. LogicalName keeps a stable manifest name; the files otherwise fall into the default None glob. -->
   <ItemGroup>
-    <None Remove="..\..\i18n\strings\values\strings_template_*.xml" />
+    <None Remove="..\..\i18n\strings\values\strings.xml;..\..\i18n\strings\values\strings_template_*.xml" />
     <EmbeddedResource
-      Include="..\..\i18n\strings\values\strings_template_*.xml"
+      Include="..\..\i18n\strings\values\strings.xml;..\..\i18n\strings\values\strings_template_*.xml"
       LogicalName="NomNomzBot.Infrastructure.I18n.En.%(Filename)%(Extension)"
       Link="I18n\%(Filename)%(Extension)"
     />

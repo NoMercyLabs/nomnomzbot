@@ -13,7 +13,7 @@
 // stripe on each edge opens one tool window per side, flush against the editor, and a status bar runs underneath.
 // Below md the editor fills the screen and a bottom icon bar shows one tool window at a time instead. The window
 // around it (CodeEditorWindow) owns Save & Compile; Ctrl+S here asks it to save.
-import { useEventListener } from '@vueuse/core';
+import { useEventListener, useWindowSize } from '@vueuse/core';
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import {
   type ComponentPublicInstance,
@@ -39,6 +39,8 @@ import AddIcon from '~icons/nnz/add';
 import SearchToolIcon from '~icons/nnz/search-magnifying-glass';
 import SettingsToolIcon from '~icons/nnz/settings-fader';
 import ConsoleIcon from '~icons/nnz/terminal';
+import UploadIcon from '~icons/nnz/upload';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import IconAction from '@/components/layout/IconAction.vue';
 import { Button } from '@/components/ui/button';
 import { useNarrowScreen } from '@/composables/useLayout';
@@ -56,7 +58,10 @@ import EditorTabs from './EditorTabs.vue';
 import SplitHandle from './SplitHandle.vue';
 import ToolStripe from './ToolStripe.vue';
 import ToolWindow from './ToolWindow.vue';
-import { contextOf } from './editor-languages';
+import MediaFileView from './MediaFileView.vue';
+import { CODE_ACCEPT, contextOf } from './editor-languages';
+import { MEDIA_ACCEPT, mediaKindOf, mediaLink } from './media-file';
+import { useAddFiles, type UploadMedia } from './useAddFiles';
 import { TEST_RUN_MARKER_OWNER, useCompileMarkers } from './useCompileMarkers';
 import { useEditorSettings, useEditorViewOptions } from './useEditorViewOptions';
 import { useMonacoEditor } from './useMonacoEditor';
@@ -65,7 +70,7 @@ import { useMonacoTheme } from './useMonacoTheme';
 import { useOpenTabs } from './useOpenTabs';
 import { useSplitter } from './useSplitter';
 import { type PhoneView, type ToolEntry, type ToolId, type ToolSide, useToolWindows } from './useToolWindows';
-import { useWorkspaceModels } from './useWorkspaceModels';
+import { cleanPath, useWorkspaceModels } from './useWorkspaceModels';
 import { useWorkspaceProblems, type Problem } from './useWorkspaceProblems';
 import { defaultLanguageSetup, languageSetupKey, sdkDeclarations } from './workspace-language';
 
@@ -83,6 +88,8 @@ const props = defineProps<{
   eventTabs?: EventTabs;
   // The console's error rows, shown as a count on the Console icon, so an error in a closed Console is still seen.
   consoleErrors?: number;
+  // Stores an image or sound dropped into the project; missing where the code cannot import one.
+  uploadMedia?: UploadMedia;
 }>();
 
 const emit = defineEmits<{
@@ -92,9 +99,16 @@ const emit = defineEmits<{
   closeEvent: [];
 }>();
 
+// Monaco's own part for snippets; its typings leave it out.
+type SnippetController = monaco.editor.IEditorContribution & { insert: (snippet: string) => void };
+
 const setupLanguage = inject(languageSetupKey, defaultLanguageSetup);
+const languageContext = contextOf(props.language);
 // The setup registers the languages before its first await, so the models made next get them.
-const languageServices = setupLanguage(sdkDeclarations(props.sdkTypes), contextOf(props.language));
+const languageServices = setupLanguage(
+  sdkDeclarations(props.sdkTypes, languageContext),
+  languageContext,
+);
 
 onScopeDispose(() => {
   void languageServices.then((services) => services.dispose());
@@ -152,11 +166,19 @@ const sidebar = useSplitter({
   max: 480,
   side: 'left',
 });
+// The tool bars, handles and gaps beside the panels.
+const EDITOR_CHROME = 140;
+// The preview may take all the room the left panel leaves, over the code too (owner 2026-12-07: "it should also not
+// be restricted in the width").
+const { width: windowWidth } = useWindowSize();
+const asideLimit = computed<number>(() => windowWidth.value - EDITOR_CHROME - (leftOpen.value
+  ? sidebar.width.value
+  : 0));
 const asideSplit = useSplitter({
   key: 'nnz.editor.asideWidth',
   initial: 360,
   min: 260,
-  max: 720,
+  max: () => asideLimit.value,
   side: 'right',
 });
 const bottomSplit = useSplitter({
@@ -269,7 +291,7 @@ const gridStyle = computed(() => {
     gridTemplateColumns: `${leftOpen.value
       ? `${sidebar.width.value}px`
       : '0px'} auto minmax(0, 1fr) auto ${rightOpen.value
-      ? `${asideSplit.width.value}px`
+      ? `${Math.min(asideSplit.width.value, asideSplit.max())}px`
       : '0px'}`,
     gridTemplateRows: `minmax(0, 1fr) auto ${bottomOpen.value
       ? `${bottomSplit.width.value}px`
@@ -448,10 +470,13 @@ function reveal(problem: Problem): void {
   goTo(problem.path, problem.line, problem.column);
 }
 
-// A click in the SDK reference puts the call at the cursor, in place of the selection.
-function insertText(text: string): void {
+// Insert in the SDK reference puts the snippet at the cursor, in place of the selection; Tab goes through its inputs.
+function insertSnippet(snippet: string): void {
   editor.value?.focus();
-  editor.value?.trigger('sdk-reference', 'type', { text });
+
+  editor.value
+    ?.getContribution<SnippetController>('snippetController2')
+    ?.insert(snippet);
 }
 
 // A new or renamed file opens; a deleted one that was open gives way to the entry file.
@@ -486,6 +511,65 @@ function deleteFile(path: string): void {
     active.value = props.entry;
   }
 }
+
+const addFiles = useAddFiles({
+  has: (path) => models.modelOf(path) !== undefined,
+  put: models.put,
+  upload: () => props.uploadMedia,
+  added: (path) => {
+    active.value = path;
+  },
+});
+
+function dropFiles(files: readonly File[], folder: string): void {
+  void addFiles.add(files.map((file) => ({ path: cleanPath(`${folder}/${file.name}`), file })));
+}
+
+// The Add files button has no drop place, so pictures and sounds go to assets/ and code to the project itself.
+const filePicker = useTemplateRef<HTMLInputElement>('filePicker');
+const pickable = computed<string>(() =>
+  props.uploadMedia
+    ? `${CODE_ACCEPT},${MEDIA_ACCEPT}`
+    : CODE_ACCEPT);
+
+function pickFiles(event: Event): void {
+  const input = event.target as HTMLInputElement;
+
+  void addFiles.add([...input.files ?? []].map((file) => ({
+    path: mediaKindOf(file.name) === null
+      ? file.name
+      : `assets/${file.name}`,
+    file,
+  })));
+
+  input.value = '';
+}
+
+// A file dropped beside the file tree would make the browser leave the page for it, and the edits with it.
+function refuseDrop(event: DragEvent): void {
+  if (!event.dataTransfer?.types.includes('Files')) return;
+
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'none';
+}
+
+useEventListener(window, 'dragover', refuseDrop);
+useEventListener(window, 'drop', refuseDrop);
+
+// The image or sound in view, null on a code file.
+const media = computed(() => {
+  // Read so a replaced file shows its new picture.
+  void revision.value;
+
+  const kind = mediaKindOf(active.value);
+
+  return kind === null
+    ? null
+    : { kind, link: mediaLink(modelAt(active.value)?.getValue() ?? '') };
+});
+
+const codePaths = computed<readonly string[]>(() =>
+  models.paths.value.filter((path) => mediaKindOf(path) === null));
 
 // A test run opens the Console under the code; on a phone the run panel stays in view with its result.
 function showConsole(): void {
@@ -549,7 +633,19 @@ defineExpose({
           />
           <!-- monaco-component carries Monaco's color variables to its right-click menu, which it draws in a
                shadow root beside the editor, outside .monaco-editor (it showed with no background). -->
-          <div ref="host" class="monaco-component min-h-0 flex-1 overflow-hidden rounded-md" data-editor-host />
+          <div
+            v-show="media === null"
+            ref="host"
+            class="monaco-component min-h-0 flex-1 overflow-hidden rounded-md"
+            data-editor-host
+          />
+          <MediaFileView
+            v-if="media"
+            class="flex-1"
+            :path="active"
+            :kind="media.kind"
+            :link="media.link"
+          />
           <div class="flex items-center justify-end gap-1" data-editor-view-options>
             <!-- The vim mode line (NORMAL, INSERT, a typed command); monaco-vim writes into it. -->
             <span
@@ -594,6 +690,15 @@ defineExpose({
           <template #actions>
             <IconAction
               v-if="pane.tool.id === 'project'"
+              :label="$t('codeEditor.labels.addFiles')"
+              :disabled="addFiles.adding.value"
+              data-editor-add-files
+              @click="filePicker?.click()"
+            >
+              <UploadIcon class="size-5" aria-hidden="true" />
+            </IconAction>
+            <IconAction
+              v-if="pane.tool.id === 'project'"
               :label="$t('codeEditor.labels.newFile')"
               data-editor-new-file
               @click="fileList?.startNew()"
@@ -611,12 +716,15 @@ defineExpose({
             :entry="props.entry"
             :create="createFile"
             :rename="renameFile"
+            :adding="addFiles.adding.value"
+            :problems="addFiles.problems.value"
             @select="openFile"
             @delete="deleteFile"
+            @drop="dropFiles"
           />
           <EditorSearch
             v-else-if="pane.tool.id === 'search'"
-            :paths="models.paths.value"
+            :paths="codePaths"
             :model-of="models.modelOf"
             :revision="revision"
             @reveal="goTo"
@@ -624,7 +732,7 @@ defineExpose({
           <EditorSdkReference
             v-else-if="pane.tool.id === 'sdk'"
             :sdk-types="sdkTypes"
-            @insert="insertText"
+            @insert="insertSnippet"
           />
           <slot v-else-if="pane.tool.id === 'run'" name="run" />
           <slot v-else-if="pane.tool.id === 'settings'" name="settings" />
@@ -691,6 +799,24 @@ defineExpose({
       side="right"
       :windows="windows"
       :top="rightTools"
+    />
+    <input
+      ref="filePicker"
+      type="file"
+      multiple
+      class="hidden"
+      tabindex="-1"
+      :accept="pickable"
+      :aria-label="$t('codeEditor.labels.addFiles')"
+      data-editor-file-picker
+      @change="pickFiles"
+    >
+    <ConfirmDialog
+      :open="addFiles.replacing.value.length > 0 && !addFiles.adding.value"
+      :title="$t('codeEditor.labels.replaceFilesTitle', { paths: addFiles.replacing.value.map((next) => next.path).join(', ') })"
+      :action="$t('codeEditor.labels.replace')"
+      @update:open="(open: boolean) => { if (!open) addFiles.cancelReplace(); }"
+      @confirm="addFiles.confirmReplace"
     />
   </div>
 </template>

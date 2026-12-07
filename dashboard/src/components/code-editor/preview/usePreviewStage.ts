@@ -29,11 +29,16 @@ const PRESETS = {
 export const STAGE_SIZES = ['own', 'fullHd', 'hd', 'vertical', 'custom'] as const;
 export type StageSize = (typeof STAGE_SIZES)[number];
 
+// The zoom is fit (0) or a fixed scale; the buttons walk these steps.
+const FIT = 0;
+const ZOOM_STEPS = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4] as const;
+
 export function usePreviewStage(panel: MaybeComputedElementRef, own: WidgetSize = PRESETS.fullHd) {
   const choice = ref<StageSize>('own');
   const custom = ref<WidgetSize>({ ...own });
   const backdrop = useStorage<Backdrop>('nnz.editor.preview.backdrop', 'checker');
-  const actual = useStorage<boolean>('nnz.editor.preview.actualSize', false);
+  const zoom = useStorage<number>('nnz.editor.preview.zoom', FIT);
+  const fits = computed<boolean>(() => zoom.value === FIT);
   const room = useBoxSize(panel);
 
   const size = computed<WidgetSize>(() => {
@@ -48,10 +53,25 @@ export function usePreviewStage(panel: MaybeComputedElementRef, own: WidgetSize 
   const scale = computed<number>(() => {
     const { width, height } = size.value;
 
-    return actual.value
-      ? 1
-      : Math.min(1, room.width.value / width, room.height.value / height);
+    return fits.value
+      ? Math.min(1, room.width.value / width, room.height.value / height)
+      : zoom.value;
   });
+
+  // The first step past the scale on screen; a hair of slack keeps a rounded scale from counting as its own step.
+  function zoomIn(): void {
+    zoom.value = ZOOM_STEPS.find((step) => step > scale.value + 0.01) ?? scale.value;
+  }
+
+  function zoomOut(): void {
+    zoom.value = ZOOM_STEPS.filter((step) => step < scale.value - 0.01).at(-1) ?? scale.value;
+  }
+
+  function toggleFit(): void {
+    zoom.value = fits.value
+      ? 1
+      : FIT;
+  }
 
   const stageStyle = computed(() => ({
     width: `${size.value.width * scale.value}px`,
@@ -68,7 +88,10 @@ export function usePreviewStage(panel: MaybeComputedElementRef, own: WidgetSize 
     choice,
     custom,
     backdrop,
-    actual,
+    fits,
+    zoomIn,
+    zoomOut,
+    toggleFit,
     scale,
     stageStyle,
     frameStyle,

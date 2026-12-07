@@ -14,6 +14,7 @@
 // (EsbuildWidgetBuildService: vue is the one allowed external); any other package is a build error.
 import type { Loader, Location, OnLoadResult, OnResolveResult, Plugin } from 'esbuild-wasm/esm/browser.js';
 import type { EditorFiles } from '@/composables/useEditorBridge';
+import { mediaKindOf, mediaLink } from '../media-file';
 import { compileVueFile, SfcCompileError } from './sfc-compile';
 import { createSourceMap, type SourceMap } from './source-map';
 import type { EsbuildApi, VueSfcApi } from './toolchain';
@@ -21,8 +22,10 @@ import type { EsbuildApi, VueSfcApi } from './toolchain';
 export type PreviewLabel =
   | 'previewCannotResolve' |
   'previewMissingFile' |
+  'previewMediaMissing' |
   'previewVueCompile' |
   'previewMountError' |
+  'previewOwnFilesOnly' |
   'previewUnsupportedImport';
 
 export type Translate = (key: PreviewLabel, values: Record<string, string>) => string;
@@ -40,6 +43,8 @@ type BundleInput = {
   files: EditorFiles;
   entry: string;
   translate: Translate;
+  // A module script of a plain HTML page. It has no Vue runtime.
+  html?: boolean;
 };
 
 // A Vue entry exports a component and mounts nothing, so the bundle starts from a root that mounts it.
@@ -54,16 +59,6 @@ const LOADER_BY_EXTENSION = {
   jsx: 'jsx',
   json: 'json',
   css: 'css',
-} as const satisfies Record<string, Loader>;
-
-const ASSET_LOADERS = {
-  '.png': 'dataurl',
-  '.jpg': 'dataurl',
-  '.jpeg': 'dataurl',
-  '.gif': 'dataurl',
-  '.svg': 'text',
-  '.woff': 'dataurl',
-  '.woff2': 'dataurl',
 } as const satisfies Record<string, Loader>;
 
 const RESOLVE_SUFFIXES = [
@@ -152,11 +147,18 @@ function vueEntrySource(entry: string, translate: Translate): string {
 }
 
 function resolveImport(input: BundleInput, path: string, importer: string): OnResolveResult {
-  if (path === 'vue')
+  if (path === 'vue' && !input.html)
     return { path, namespace: VUE_NAMESPACE };
 
   if (!path.startsWith('.')) {
-    return { errors: [{ text: input.translate('previewUnsupportedImport', { path }), location: locateText(input.files, importer, path) }] };
+    const label = input.html
+      ? 'previewOwnFilesOnly'
+      : 'previewUnsupportedImport';
+
+    const text = input.translate(label, { path });
+    const location = locateText(input.files, importer, path);
+
+    return { errors: [{ text, location }] };
   }
 
   const resolved = resolveRelative(input.files, importer, path);
@@ -205,6 +207,14 @@ function loadFile(input: BundleInput, path: string, maps: Map<string, SourceMap>
   if (contents === undefined)
     return { errors: [{ text: input.translate('previewMissingFile', { path }) }] };
 
+  if (mediaKindOf(path) !== null) {
+    const link = mediaLink(contents);
+
+    return link === null
+      ? { errors: [{ text: input.translate('previewMediaMissing', { path }) }] }
+      : { contents: `export default ${JSON.stringify(link)};`, loader: 'js' };
+  }
+
   return path.endsWith('.vue')
     ? loadVue(input, path, contents, maps)
     : { contents, loader: loaderOf(path) };
@@ -239,10 +249,11 @@ export async function bundleWidget(input: BundleInput): Promise<Bundle> {
     write: false,
     sourcemap: 'external',
     format: 'esm',
-    target: 'es2020',
+    target: input.html
+      ? 'esnext'
+      : 'es2020',
     outdir: 'nnzout',
     jsx: 'automatic',
-    loader: ASSET_LOADERS,
     plugins: [vfsPlugin(input, vueMaps)],
     logLevel: 'silent',
   });

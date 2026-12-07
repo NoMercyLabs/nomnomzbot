@@ -104,7 +104,7 @@ test.describe('Code editor preview stage', () => {
     await openWidget(page, { width: 1280, height: 400 });
     await expect(seenSize(page)).toHaveText('1280x400', BUILD_TIMEOUT);
 
-    await choose(page, '[data-stage-size]', 'Vertical');
+    await choose(page, '[data-stage-size]', '9:16 (vertical)');
     await expect(seenSize(page)).toHaveText('1080x1920');
     await expect.poll(() => overflow(page)).toBeLessThanOrEqual(1);
 
@@ -125,6 +125,12 @@ test.describe('Code editor preview stage', () => {
     const scrolls = await page.locator('[data-preview-body]').evaluate((body) => body.scrollWidth > body.clientWidth);
 
     expect(scrolls).toBe(true);
+
+    // Zoom in goes past the real size, and the percentage goes back to fit.
+    await page.locator('[data-stage-zoom-in]').click();
+    await expect.poll(async () => (await page.locator('[data-preview-frame]').boundingBox())?.width).toBe(1920);
+    await page.locator('[data-stage-zoom]').click();
+    await expect.poll(() => overflow(page)).toBeLessThanOrEqual(1);
   });
 
   test('the background choice changes the picture behind the widget and is remembered', async ({ page }) => {

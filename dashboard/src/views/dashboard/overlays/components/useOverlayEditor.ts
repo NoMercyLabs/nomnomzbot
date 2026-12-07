@@ -23,7 +23,9 @@ import {
   saveWidgetProject,
   type WidgetProject,
 } from '@/api/widgetCode';
+import { useUploadAsset } from '@/api/assets';
 import { widgetsKey, type Widget } from '@/api/widgets';
+import type { UploadMedia } from '@/components/code-editor/useAddFiles';
 import type {
   CompileFeedback,
   EditorFiles,
@@ -38,6 +40,8 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { merge } from '@/lib/array';
 import { errorText } from '@/lib/errors';
 import type { JsonObject } from '@/lib/json';
+
+import { assetTitle, uniqueAssetName } from './assetLink';
 
 export type OverlayEditorSession = {
   project: WidgetProject;
@@ -55,6 +59,7 @@ export type OverlayEditor = {
   close: () => Promise<void>;
   save: (files: EditorFiles) => Promise<CompileFeedback>;
   previewAction: (request: PreviewActionRequest) => Promise<PreviewActionResult>;
+  uploadMedia: UploadMedia;
   history: EditorHistoryRunner;
 };
 
@@ -64,6 +69,7 @@ export function useOverlayEditor(widget: () => Widget) {
   const { t } = useI18n();
   const { channelId } = useCurrentChannel();
   const queries = useQueryClient();
+  const upload = useUploadAsset(channelId);
 
   const session = ref<OverlayEditorSession | null>(null);
   const opening = ref(false);
@@ -145,6 +151,16 @@ export function useOverlayEditor(widget: () => Widget) {
     return runWidgetPreviewAction(channel(), request);
   }
 
+  async function uploadMedia(file: File): Promise<string> {
+    const saved = await upload.mutateAsync({
+      file,
+      name: uniqueAssetName(file.name),
+      displayName: assetTitle(file.name),
+    });
+
+    return saved.url;
+  }
+
   async function guarded(run: () => Promise<void>): Promise<EditorOutcome<VersionsPage>> {
     try {
       await run();
@@ -197,6 +213,7 @@ export function useOverlayEditor(widget: () => Widget) {
     close,
     save,
     previewAction,
+    uploadMedia,
     history,
   } as const satisfies OverlayEditor;
 }

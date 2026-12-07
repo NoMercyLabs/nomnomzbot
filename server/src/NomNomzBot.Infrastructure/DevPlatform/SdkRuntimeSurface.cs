@@ -357,6 +357,13 @@ internal static class SdkRuntimeSurface
         );
         sb.AppendLine("  reportError(message: string): void;");
         sb.AppendLine(
+            "  /** The link of an image or sound in this widget's own files, by its path: asset('assets/qr.png')."
+        );
+        sb.AppendLine(
+            "   *  A file the widget does not have gives an empty text and a widget runtime error. */"
+        );
+        sb.AppendLine("  asset(path: string): string;");
+        sb.AppendLine(
             "  /** The address of an image through the overlay image endpoint: a WebP at twice cssPx, the width the element is drawn at."
         );
         sb.AppendLine(
@@ -381,6 +388,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine(
             "  reportMediaSharePlayerState(requestId: string | null, state: string, positionSeconds: number, durationSeconds: number, volume: number): Promise<boolean>;"
         );
+        sb.AppendLine("  /** The settings of this widget, as the streamer saved them. */");
         sb.AppendLine($"  readonly settings: {settingsType};");
         sb.AppendLine("  readonly actions: NnzOverlayActions;");
         sb.AppendLine(
@@ -463,7 +471,9 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("}");
         sb.AppendLine();
         sb.AppendLine("interface NnzOverlayWidget {");
+        sb.AppendLine("  /** The id of this widget. */");
         sb.AppendLine("  readonly id: string;");
+        sb.AppendLine("  /** The name of this widget on the Overlays page. */");
         sb.AppendLine("  readonly name: string;");
         sb.AppendLine("}");
         sb.AppendLine();
@@ -798,6 +808,8 @@ internal static class SdkRuntimeSurface
     {
         const string Handler =
             "(data: NnzJsonValue, eventType: string, meta?: NnzEventMeta) => void";
+        const string OnAnyDoc = "  /** Runs the handler for every event this widget receives. */";
+        sb.AppendLine("  /** Runs the handler each time the event happens. */");
         if (customPayloadName is null)
         {
             sb.AppendLine($"  on(eventType: string, handler: {Handler}): NnzOverlaySdk;");
@@ -805,6 +817,7 @@ internal static class SdkRuntimeSurface
                 "  /** Removes a handler registered with on() — pass the SAME function reference. */"
             );
             sb.AppendLine($"  off(eventType: string, handler: {Handler}): NnzOverlaySdk;");
+            sb.AppendLine(OnAnyDoc);
             sb.AppendLine(
                 "  onAny(handler: (eventType: string, data: NnzJsonValue, meta?: NnzEventMeta) => void): NnzOverlaySdk;"
             );
@@ -832,6 +845,7 @@ internal static class SdkRuntimeSurface
             $"  off(eventType: `custom.${{string}}`, handler: {customHandler}): NnzOverlaySdk;"
         );
         sb.AppendLine($"  off(eventType: string, handler: {Handler}): NnzOverlaySdk;");
+        sb.AppendLine(OnAnyDoc);
         sb.AppendLine("  onAny(handler: (...event: NnzWidgetAnyEvent) => void): NnzOverlaySdk;");
     }
 

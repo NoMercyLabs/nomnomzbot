@@ -11,12 +11,12 @@
 
 using System.Security.Cryptography;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Widgets;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 
@@ -37,7 +37,7 @@ namespace NomNomzBot.Api.Controllers;
 [AllowAnonymous]
 [ApiExplorerSettings(IgnoreApi = true)]
 [EnableRateLimiting(RateLimitPolicyNames.Anonymous)]
-public sealed partial class OverlayHostController : ControllerBase
+public sealed class OverlayHostController : ControllerBase
 {
     private readonly IWidgetService _widgetService;
 
@@ -251,15 +251,7 @@ public sealed partial class OverlayHostController : ControllerBase
             + "\n<script src=\"/overlay/sdk.js?v="
             + OverlaySdkController.Version
             + "\"></script>";
-        Regex[] openings = [HeadOpening(), BodyOpening(), Doctype()];
-        foreach (Regex opening in openings)
-        {
-            Match tag = opening.Match(bundleHtml);
-            if (tag.Success)
-                return bundleHtml.Insert(tag.Index + tag.Length, inject);
-        }
-
-        return inject + bundleHtml;
+        return WidgetHtml.InsertFirst(bundleHtml, inject);
     }
 
     /// <summary>A transparent fallback page for the error cases (still an OBS-safe transparent surface).</summary>
@@ -280,13 +272,4 @@ public sealed partial class OverlayHostController : ControllerBase
     /// value (a settings string, a widget name) can break out of the surrounding &lt;script&gt; element.</summary>
     private static string JsLiteral(object? value) =>
         JsonSerializer.Serialize(value).Replace("</", "<\\/", StringComparison.Ordinal);
-
-    [GeneratedRegex(@"<head(?:\s[^>]*)?>", RegexOptions.IgnoreCase)]
-    private static partial Regex HeadOpening();
-
-    [GeneratedRegex(@"<body(?:\s[^>]*)?>", RegexOptions.IgnoreCase)]
-    private static partial Regex BodyOpening();
-
-    [GeneratedRegex(@"^\s*<!DOCTYPE[^>]*>", RegexOptions.IgnoreCase)]
-    private static partial Regex Doctype();
 }

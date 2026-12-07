@@ -332,6 +332,16 @@ import an image."
    `import qr from './assets/qr.png'` gives a working link, typed, in the build and in the preview. BSOD and
    Feather Alert then import their files, and their file settings leave the settings form, so a file lives in
    one place. Replaces the earlier plan for a file field in `defineSettings`.
+   Plain HTML widgets get the same (Stoney, 2026-12-07: "plain HTML does not mean we cannot build it behind the
+   scenes. Plain HTML is for the user. [...] The only thing that matters is how the user writes the code."). Normal
+   web code works with project files: `<img src>`, `srcset`, `<link>`, `<script src>`, `import`, CSS `url()` and
+   `@import` (one page builder, `Content/Widgets/Html/html-page.js`, run by the bot's build and the preview), and a
+   path set from a script (`img.src = 'assets/qr.png'`, `new Audio('assets/ding.mp3')`, `fetch`), which the
+   overlay SDK resolves while the page runs. `NomNomz.asset(path)` gives the link itself.
+   Code from an outside address (`import 'https://...'`, `<script src="https://...">`) is refused in the preview and
+   on save (Stoney, 2026-12-07: "I think it's better to only allow our own assets for the time being.").
+   **Later, not now: S-CURATED-IMPORTS** — a curated set of libraries under a prefix, as `node:` does in Bun, in
+   place of any random URL.
 5. **S-SETTINGS-BUILTIN** — the 25 built-in widgets declare their settings with `defineSettings` in their own
    code, in place of `WidgetSettingsSchemaProvider.FieldsFor`. The declaration first needs translated words
    (en and nl keys), `showWhen`, and the shared theme and layout fields. Every form keeps the same fields,

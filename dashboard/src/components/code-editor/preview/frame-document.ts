@@ -20,6 +20,7 @@ export type FrameGlobals = {
   WIDGET_NAME: string;
   WIDGET_SETTINGS: JsonValue;
   WIDGET_EVENT_SUBSCRIPTIONS: string[];
+  WIDGET_ASSETS: Record<string, string>;
 };
 
 /** The scripts every frame starts with: the globals, the SDK stub and, for a Vue widget, the Vue runtime. */

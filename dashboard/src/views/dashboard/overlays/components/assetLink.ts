@@ -47,12 +47,24 @@ export function assetTitle(fileName: string): string {
   return fileName.replace(/\.[^.]*$/, '');
 }
 
-// An upload under a taken name replaces that file, so a new file gets the next free name.
-export function freeAssetName(fileName: string, taken: readonly string[]): string {
-  const base = assetTitle(fileName)
+function cleanName(fileName: string): string {
+  return assetTitle(fileName)
     .replace(/[^A-Za-z0-9_-]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, MAX_NAME) || 'file';
+}
+
+// A file in a widget's code never takes another file's name: older versions of the code keep their own file.
+export function uniqueAssetName(fileName: string): string {
+  const random = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
+  const ending = `-${random.toString(16).padStart(8, '0')}`;
+
+  return cleanName(fileName).slice(0, MAX_NAME - ending.length) + ending;
+}
+
+// An upload under a taken name replaces that file, so a new file gets the next free name.
+export function freeAssetName(fileName: string, taken: readonly string[]): string {
+  const base = cleanName(fileName);
   let name = base;
 
   for (let number = 2; taken.includes(name); number++) {

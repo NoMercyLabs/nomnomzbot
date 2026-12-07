@@ -138,6 +138,18 @@ test.describe('the side panel splitter', () => {
 
     expect(savedAside).toBe(String(grown));
   });
+
+  // Stoney, 2026-12-07: "it should also not be restricted in the width it can be displayed in".
+  test('the preview grows past 720 pixels and stays inside the window', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await openScript(page, ONE_FILE, 'vanilla-js');
+    const aside = page.locator('[data-editor-aside]');
+
+    await drag(page, page.locator('[data-split-handle]').nth(1), -1000);
+
+    expect(await widthOf(aside)).toBeGreaterThan(1000);
+    expect(await rightEdge(aside)).toBeLessThanOrEqual(1600);
+  });
 });
 
 // Seen live 2026-12-05: a widget with many files drew its file tabs over the live preview panel.

@@ -12,8 +12,10 @@
 // Test-only page for e2e/code-editor-type-checking.spec.ts: the workspace without the API. Query switches:
 // `?setup=off` leaves the language services out (to show each check fails without them), `?theme=light`.
 import '@/styles/main.css';
+import { VueQueryPlugin } from '@tanstack/vue-query';
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import { createApp, h } from 'vue';
+import { queryClient } from '@/api/queryClient';
 import CodeEditorWorkspace from '@/components/code-editor/CodeEditorWorkspace.vue';
 import { languageSetupKey, type LanguageSetup } from '@/components/code-editor/workspace-language';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -49,6 +51,7 @@ window.openWorkspace = (payload) => {
   const app = createApp({ render: () => h(TooltipProvider, null, () =>
     h(CodeEditorWorkspace, payload)) });
 
+  app.use(VueQueryPlugin, { queryClient });
   app.use(i18n);
 
   if (params.get('setup') === 'off') {

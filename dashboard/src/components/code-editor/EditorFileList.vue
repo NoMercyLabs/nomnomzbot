@@ -21,12 +21,26 @@ import EditIcon from '~icons/nnz/edit';
 import FileIcon from '~icons/nnz/file-lines';
 import FolderIcon from '~icons/nnz/folder';
 import FolderOpenIcon from '~icons/nnz/folder-open';
+import PictureIcon from '~icons/nnz/picture';
 import TrashIcon from '~icons/nnz/trash';
+import SoundIcon from '~icons/nnz/volume-two';
 
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import IconAction from '@/components/layout/IconAction.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Input } from '@/components/ui/input';
 import { fileTreeRows, foldersOf } from './file-tree';
+import { mediaKindOf } from './media-file';
+
+const MEDIA_ICONS = { image: PictureIcon, audio: SoundIcon } as const;
+
+function iconOf(path: string) {
+  const kind = mediaKindOf(path);
+
+  return kind === null
+    ? FileIcon
+    : MEDIA_ICONS[kind];
+}
 
 const props = defineProps<{
   paths: readonly string[];
@@ -35,11 +49,16 @@ const props = defineProps<{
   // Each answers the new path, or null when that path is empty or taken.
   create: (path: string) => string | null;
   rename: (from: string, to: string) => string | null;
+  adding: boolean;
+  // One line per file that could not be added.
+  problems: readonly string[];
 }>();
 
 const emit = defineEmits<{
   select: [path: string];
   delete: [path: string];
+  // Files dropped from the computer, with the folder they landed on; '' is the project itself.
+  drop: [files: File[], folder: string];
 }>();
 
 type Naming = { kind: 'new' } | { kind: 'rename'; path: string };
@@ -74,6 +93,49 @@ watch(() => props.active, (path) => {
 
   closed.value = next;
 }, { immediate: true });
+
+// The folder under files dragged in from the computer, null while none are: a folder's own row, or the folder of
+// the file row under the pointer, as in VS Code.
+const dropFolder = ref<string | null>(null);
+
+function folderAt(event: DragEvent): string {
+  const row = event.target instanceof Element
+    ? event.target.closest<HTMLElement>('[data-drop-folder]')
+    : null;
+
+  return row?.dataset.dropFolder ?? '';
+}
+
+function onDragOver(event: DragEvent): void {
+  if (!event.dataTransfer?.types.includes('Files')) return;
+
+  event.preventDefault();
+  // The workspace refuses a drop everywhere else.
+  event.stopPropagation();
+  event.dataTransfer.dropEffect = 'copy';
+  dropFolder.value = folderAt(event);
+}
+
+function onDragLeave(event: DragEvent): void {
+  const inside = event.currentTarget instanceof Element &&
+    event.relatedTarget instanceof Node &&
+    event.currentTarget.contains(event.relatedTarget);
+
+  if (!inside) {
+    dropFolder.value = null;
+  }
+}
+
+function onDrop(event: DragEvent): void {
+  const files = [...event.dataTransfer?.files ?? []];
+
+  dropFolder.value = null;
+
+  if (files.length === 0) return;
+
+  event.preventDefault();
+  emit('drop', files, folderAt(event));
+}
 
 // Each level indents by one step of the spacing scale, past the row's own padding.
 function indent(depth: number) {
@@ -161,10 +223,25 @@ function confirmDelete(): void {
 </script>
 
 <template>
-  <nav class="flex min-h-0 flex-col gap-2" :aria-label="$t('codeEditor.labels.explorer')">
-    <ul class="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
+  <!-- As tall as its tool window, so the empty room under the files takes a drop too. -->
+  <nav
+    class="flex min-h-full flex-col gap-2 rounded-md"
+    :class="dropFolder === '' && 'bg-muted'"
+    :aria-label="$t('codeEditor.labels.explorer')"
+    :aria-busy="adding"
+    data-editor-files
+    @dragover="onDragOver"
+    @dragleave="onDragLeave"
+    @drop="onDrop"
+  >
+    <ul class="flex flex-col gap-0.5">
       <template v-for="row in rows" :key="`${row.kind}:${row.path}`">
-        <li v-if="row.kind === 'folder'">
+        <li
+          v-if="row.kind === 'folder'"
+          class="rounded-md"
+          :class="dropFolder === row.path && 'bg-muted'"
+          :data-drop-folder="row.path"
+        >
           <button
             type="button"
             data-editor-folder
@@ -181,7 +258,11 @@ function confirmDelete(): void {
             <span class="truncate">{{ row.name }}</span>
           </button>
         </li>
-        <li v-else class="group flex flex-wrap items-center rounded-md hover:bg-muted">
+        <li
+          v-else
+          class="group flex flex-wrap items-center rounded-md hover:bg-muted"
+          :data-drop-folder="foldersOf(row.path).at(-1) ?? ''"
+        >
           <Input
             v-if="naming?.kind === 'rename' && naming.path === row.path"
             :ref="focusField"
@@ -205,7 +286,7 @@ function confirmDelete(): void {
             >
               <!-- The chevron's place, so a file's icon lines up under its sibling folders' icons. -->
               <span class="size-4 shrink-0" aria-hidden="true" />
-              <FileIcon class="size-4 shrink-0" aria-hidden="true" />
+              <component :is="iconOf(row.path)" class="size-4 shrink-0" aria-hidden="true" />
               <span class="truncate">{{ row.name }}</span>
             </button>
             <span
@@ -252,6 +333,18 @@ function confirmDelete(): void {
         <p v-if="refusal" role="alert" class="px-2 pt-1 text-xs text-destructive">{{ refusal }}</p>
       </li>
     </ul>
+    <p v-if="adding" role="status" class="m-0 px-2 text-xs text-muted-foreground">
+      {{ $t('codeEditor.labels.addingFiles') }}
+    </p>
+    <InlineNotice v-for="problem in problems"
+                  :key="problem"
+                  tone="error"
+                  compact
+                  class="px-2"
+    >
+      {{ problem }}
+    </InlineNotice>
+    <p class="m-0 mt-auto px-2 py-1 text-xs text-muted-foreground">{{ $t('codeEditor.labels.dropFilesHint') }}</p>
     <ConfirmDialog
       :open="deleting !== null"
       :title="$t('codeEditor.labels.deleteFileTitle', { path: deleting ?? '' })"

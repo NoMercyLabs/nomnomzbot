@@ -46,6 +46,7 @@ import { useEventTabs } from './fire/useEventTabs';
 import type { FileLine } from './preview/stack-location';
 import WidgetPreviewPane from './preview/WidgetPreviewPane.vue';
 import { readInputs, type ScriptInputs } from './script-inputs';
+import type { UploadMedia } from './useAddFiles';
 import { useEditorConsole } from './useEditorConsole';
 import { useTestRun } from './useTestRun';
 import { useUnsavedChanges } from './useUnsavedChanges';
@@ -68,6 +69,7 @@ const props = withDefaults(
     history?: EditorHistoryRunner;
     testRun?: (request: TestRunRequest) => Promise<EditorOutcome<TestRunResult>>;
     previewAction?: (request: PreviewActionRequest) => Promise<PreviewActionResult>;
+    uploadMedia?: UploadMedia;
   }>(),
   {
     language: 'script',
@@ -78,6 +80,7 @@ const props = withDefaults(
     history: undefined,
     testRun: undefined,
     previewAction: undefined,
+    uploadMedia: undefined,
   },
 );
 
@@ -312,6 +315,7 @@ defineExpose({ log: output.add, fire });
       :build-errors="feedback?.errors"
       :run-errors="testRun?.errors.value"
       :event-tabs="isWidget ? eventTabs : undefined"
+      :upload-media="props.uploadMedia"
       @save="saveFiles"
       @edit="onEdit"
       @fire-event="fire"

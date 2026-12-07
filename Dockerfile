@@ -31,6 +31,8 @@ COPY server/src/NomNomzBot.Infrastructure/Content/Widgets/Vendor/vue.runtime.glo
     /workspace/server/src/NomNomzBot.Infrastructure/Content/Widgets/Vendor/
 COPY server/src/NomNomzBot.Infrastructure/Content/Widgets/Theme/ \
     /workspace/server/src/NomNomzBot.Infrastructure/Content/Widgets/Theme/
+COPY server/src/NomNomzBot.Infrastructure/Content/Widgets/Html/ \
+    /workspace/server/src/NomNomzBot.Infrastructure/Content/Widgets/Html/
 COPY server/src/NomNomzBot.Api/Assets/editor/preview-sdk.js \
     /workspace/server/src/NomNomzBot.Api/Assets/editor/
 

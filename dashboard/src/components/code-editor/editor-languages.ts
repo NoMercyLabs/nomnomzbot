@@ -32,6 +32,11 @@ const LANGUAGE_BY_EXTENSION = {
   json: 'json',
 } as const satisfies Record<string, MonacoLanguageId>;
 
+/** The code files the Add files dialog offers. */
+export const CODE_ACCEPT = Object.keys(LANGUAGE_BY_EXTENSION)
+  .map((extension) => `.${extension}`)
+  .join(',');
+
 function isKnownExtension(extension: string): extension is keyof typeof LANGUAGE_BY_EXTENSION {
   return Object.hasOwn(LANGUAGE_BY_EXTENSION, extension);
 }

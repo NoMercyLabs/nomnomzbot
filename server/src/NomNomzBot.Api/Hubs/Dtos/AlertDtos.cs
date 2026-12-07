@@ -51,13 +51,13 @@ public record FollowAlertDto(
     string? CommunityStanding = null
 )
 {
-    /// <summary>Canonical subject name — see the vocabulary note above.</summary>
+    /// <summary>The name of the viewer, as shown in chat.</summary>
     public string User => DisplayName;
 }
 
 public record SubscriptionAlertDto(string UserId, string DisplayName, string Tier)
 {
-    /// <summary>Canonical subject name — see the vocabulary note above.</summary>
+    /// <summary>The name of the viewer, as shown in chat.</summary>
     public string User => DisplayName;
 }
 
@@ -70,7 +70,7 @@ public record ResubAlertDto(
     string? Message
 )
 {
-    /// <summary>Canonical subject name — see the vocabulary note above.</summary>
+    /// <summary>The name of the viewer, as shown in chat.</summary>
     public string User => DisplayName;
 }
 
@@ -82,10 +82,10 @@ public record GiftSubAlertDto(
     bool Anonymous
 )
 {
-    /// <summary>Canonical subject name — the GIFTER, the only identity a gift-sub event carries.</summary>
+    /// <summary>The name of the viewer who gave the Twitch subs.</summary>
     public string User => GifterDisplayName;
 
-    /// <summary>Canonical headline scalar — how many subs were gifted.</summary>
+    /// <summary>How many Twitch subs were given.</summary>
     public int Amount => Count;
 }
 
@@ -98,10 +98,10 @@ public record CheerAlertDto(
     string? ImageUrl = null
 )
 {
-    /// <summary>Canonical subject name — see the vocabulary note above.</summary>
+    /// <summary>The name of the viewer, as shown in chat.</summary>
     public string User => DisplayName;
 
-    /// <summary>Canonical headline scalar — the bits cheered.</summary>
+    /// <summary>How many bits were cheered.</summary>
     public int Amount => Bits;
 }
 
@@ -112,10 +112,10 @@ public record RaidAlertDto(
     int ViewerCount
 )
 {
-    /// <summary>Canonical subject name — the raiding channel.</summary>
+    /// <summary>The name of the channel that raids.</summary>
     public string User => FromDisplayName;
 
-    /// <summary>Canonical headline scalar — the size of the incoming raid party.</summary>
+    /// <summary>How many viewers come along with the raid.</summary>
     public int Viewers => ViewerCount;
 }
 

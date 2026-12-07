@@ -41,7 +41,7 @@ const lineClass = computed<string>(() =>
     :aria-label="label"
     :aria-valuenow="splitter.width.value"
     :aria-valuemin="splitter.min"
-    :aria-valuemax="splitter.max"
+    :aria-valuemax="splitter.max()"
     data-split-handle
     @pointerdown="splitter.start"
     @pointermove="splitter.move"

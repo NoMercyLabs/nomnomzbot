@@ -13,6 +13,7 @@ using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.DevPlatform.Projects;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Infrastructure.Widgets.Bundling;
@@ -154,6 +155,139 @@ public sealed class EsbuildWidgetMultiFileTests : IClassFixture<VueSfcCompilerFi
         result.Value.CompiledBundle.Should().Contain("window.Vue"); // Vue still kept external
     }
 
+    [Theory]
+    [InlineData("assets/qr.png")]
+    [InlineData("assets/Logo.SVG")]
+    [InlineData("assets/startup.mp3")]
+    public async Task An_imported_media_file_is_the_link_to_that_file(string path)
+    {
+        const string link = "/api/v1/assets/file/019f146e-8303-71ef-b698-18d1098d7d7e/bsod-qr";
+        Dictionary<string, string> files = new()
+        {
+            ["index.vue"] =
+                "<script setup lang=\"ts\">\n"
+                + $"import file from './{path}';\n"
+                + "</script>\n"
+                + "<template><a :href=\"file\" /></template>\n",
+            [path] = $"nnz-asset:{link}\n",
+        };
+
+        Result<WidgetBuildOutput> result = await RealBuild()
+            .BuildAsync(new(new("index.vue", "widget", "vue", []), files));
+
+        if (result.IsFailure)
+        {
+            result.ErrorCode.Should().Be("WIDGET_BUILD_TOOL_UNAVAILABLE", result.ErrorMessage);
+            return;
+        }
+
+        result.Value.CompiledBundle.Should().Contain($"\"{link}\"");
+        result.Value.CompiledBundle.Should().NotContain("nnz-asset");
+    }
+
+    [Theory]
+    [InlineData("alert(1)")]
+    [InlineData("nnz-asset:https://evil.example/a.png")]
+    [InlineData(
+        "nnz-asset:/api/v1/assets/file/019f146e-8303-71ef-b698-18d1098d7d7e/a\";alert(1);\""
+    )]
+    public async Task A_media_file_that_is_not_a_link_to_a_stored_file_is_refused_by_name(
+        string content
+    )
+    {
+        IProcessRunner runner = Substitute.For<IProcessRunner>();
+        Dictionary<string, string> files = new()
+        {
+            ["index.ts"] = "export default {};\n",
+            ["assets/qr.png"] = content,
+        };
+
+        Result<WidgetBuildOutput> result = await FakeBuild(runner)
+            .BuildAsync(new(new("index.ts", "widget", "vue", []), files));
+
+        result.ErrorCode.Should().Be("WIDGET_PROJECT_ASSET_INVALID");
+        result
+            .ErrorData.Should()
+            .BeOfType<ProjectBuildFailure>()
+            .Which.Errors.Should()
+            .ContainSingle()
+            .Which.File.Should()
+            .Be("assets/qr.png");
+        runner.ReceivedCalls().Should().BeEmpty();
+    }
+
+    private const string StoredQr =
+        "/api/v1/assets/file/019f146e-8303-71ef-b698-18d1098d7d7e/bsod-qr";
+    private const string QrList =
+        EsbuildWidgetBuildService.OwnScriptsOnly
+        + "<script>window.WIDGET_ASSETS={\"assets/qr.png\":\""
+        + StoredQr
+        + "\"};</script>";
+
+    // NomNomz.asset('assets/qr.png') reads this list. It comes before every script of the page, after the doctype.
+    [Theory]
+    [InlineData(
+        "<!DOCTYPE html><html><head><title>x</title></head></html>",
+        "<!DOCTYPE html><html><head>" + QrList + "<title>x</title></head></html>"
+    )]
+    [InlineData("<!DOCTYPE html><p>x</p>", "<!DOCTYPE html>" + QrList + "<p>x</p>")]
+    [InlineData("<p>x</p>", QrList + "<p>x</p>")]
+    public async Task A_plain_html_widget_gets_the_list_of_its_media_files(
+        string html,
+        string expected
+    )
+    {
+        Dictionary<string, string> files = new()
+        {
+            ["index.html"] = html,
+            ["assets/qr.png"] = $"nnz-asset:{StoredQr}\n",
+        };
+
+        Result<WidgetBuildOutput> result = await FakeBuild(Substitute.For<IProcessRunner>())
+            .BuildAsync(new(new("index.html", "widget", "vanilla", []), files));
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result.Value.CompiledBundle.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task A_plain_html_widget_with_a_media_file_that_is_no_link_is_refused()
+    {
+        Dictionary<string, string> files = new()
+        {
+            ["index.html"] = "<p>x</p>",
+            ["assets/qr.png"] = "</script><script>alert(1)</script>",
+        };
+
+        Result<WidgetBuildOutput> result = await FakeBuild(Substitute.For<IProcessRunner>())
+            .BuildAsync(new(new("index.html", "widget", "vanilla", []), files));
+
+        result.ErrorCode.Should().Be("WIDGET_PROJECT_ASSET_INVALID");
+    }
+
+    [Fact]
+    public async Task A_vue_widget_gets_the_list_of_its_media_files_without_an_import()
+    {
+        Dictionary<string, string> files = new()
+        {
+            ["index.vue"] = "<template><p>x</p></template>\n",
+            ["assets/qr.png"] = $"nnz-asset:{StoredQr}\n",
+        };
+
+        Result<WidgetBuildOutput> result = await RealBuild()
+            .BuildAsync(new(new("index.vue", "widget", "vue", []), files));
+
+        if (result.IsFailure)
+        {
+            result.ErrorCode.Should().Be("WIDGET_BUILD_TOOL_UNAVAILABLE", result.ErrorMessage);
+            return;
+        }
+
+        result
+            .Value.CompiledBundle.Should()
+            .Contain("window.WIDGET_ASSETS={\"assets/qr.png\":\"" + StoredQr + "\"}");
+    }
+
     [Fact]
     public async Task Single_file_project_still_builds_back_compat()
     {
@@ -164,7 +298,8 @@ public sealed class EsbuildWidgetMultiFileTests : IClassFixture<VueSfcCompilerFi
             .BuildAsync(WidgetBuildInput.SingleFile("vanilla", source));
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.CompiledBundle.Should().Be(source); // vanilla passes through unchanged
+        // The page stays as written, behind the rule that only lets it run the widget's own scripts.
+        result.Value.CompiledBundle.Should().Be(EsbuildWidgetBuildService.OwnScriptsOnly + source);
     }
 
     [Fact]
@@ -192,7 +327,9 @@ public sealed class EsbuildWidgetMultiFileTests : IClassFixture<VueSfcCompilerFi
             .BuildAsync(new(manifest, files));
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.CompiledBundle.Should().Be(legacySource);
+        result
+            .Value.CompiledBundle.Should()
+            .Be(EsbuildWidgetBuildService.OwnScriptsOnly + legacySource);
     }
 
     [Fact]

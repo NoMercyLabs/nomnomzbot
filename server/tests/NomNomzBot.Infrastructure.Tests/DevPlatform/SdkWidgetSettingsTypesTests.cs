@@ -254,7 +254,7 @@ public sealed partial class SdkWidgetSettingsTypesTests
                     && !line.StartsWith("//", StringComparison.Ordinal)
                     && !line.StartsWith("/*", StringComparison.Ordinal)
                     && !line.StartsWith('*')
-                    && AnyKeyword().IsMatch(line)
+                    && AnyKeyword().IsMatch(DeclarationLine.WithoutTexts(line))
                 ),
         ];
 

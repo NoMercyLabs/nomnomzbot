@@ -166,7 +166,7 @@ public sealed class WidgetServiceProjectTests : IClassFixture<VueSfcCompilerFixt
             stored.Id.Should().Be(detail.Id);
             stored.BuildStatus.Should().Be("success");
             stored.SourceCode.Should().Be(html); // legacy column keeps the entry's content
-            stored.CompiledBundle.Should().Be(html); // vanilla passes through
+            stored.CompiledBundle.Should().EndWith(html); // the page as written
             stored.ContentHash.Should().MatchRegex("^[0-9a-f]{64}$");
 
             // The WHOLE file set + manifest are stored, not just the entry.
