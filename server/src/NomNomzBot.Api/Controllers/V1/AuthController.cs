@@ -57,6 +57,8 @@ public class AuthController : BaseController
     private readonly IImpersonationSessionService _impersonation;
     private readonly IViewAsScope _viewAs;
 
+    // A context built without services, as in a unit test, has null here despite its annotation.
+    // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
     private ILogger SignInLog =>
         HttpContext.RequestServices?.GetService<ILogger<AuthController>>()
         ?? (ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;

@@ -27,7 +27,7 @@ namespace NomNomzBot.Api.Controllers;
 [Route("overlay")]
 [AllowAnonymous]
 [ApiExplorerSettings(IgnoreApi = true)]
-[EnableRateLimiting(NomNomzBot.Api.RateLimiting.RateLimitPolicyNames.Anonymous)]
+[EnableRateLimiting(RateLimiting.RateLimitPolicyNames.Anonymous)]
 public sealed class OverlayThemeController : ControllerBase
 {
     private const string ResourcePrefix = "NomNomzBot.Infrastructure.Widgets.Theme.";

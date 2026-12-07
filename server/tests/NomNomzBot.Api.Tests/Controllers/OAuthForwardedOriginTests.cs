@@ -86,8 +86,7 @@ public sealed class OAuthForwardedOriginTests
             client: "web",
             return_to: null,
             return_route: null,
-            role: null,
-            default
+            role: null
         );
 
         // The base URL the OAuth URL is built from is the tunnel origin — so the resulting Twitch
@@ -153,8 +152,7 @@ public sealed class OAuthForwardedOriginTests
             client: "web",
             return_to: null,
             return_route: returnRoute,
-            role: null,
-            default
+            role: null
         );
 
         await state
