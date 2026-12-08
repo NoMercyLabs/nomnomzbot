@@ -74,7 +74,13 @@ import { type PhoneView, type ToolEntry, type ToolId, type ToolSide, useToolWind
 import { cleanPath, useWorkspaceModels } from './useWorkspaceModels';
 import { useStrictRules } from './useStrictRules';
 import { useWorkspaceProblems, type Problem } from './useWorkspaceProblems';
-import { defaultLanguageSetup, languageSetupKey, sdkDeclarations } from './workspace-language';
+import {
+  defaultLanguageSetup,
+  languageSetupKey,
+  libraryDeclarations,
+  sdkDeclarations,
+  type EditorLibrary,
+} from './workspace-language';
 
 const props = defineProps<{
   files: EditorFiles;
@@ -82,6 +88,8 @@ const props = defineProps<{
   language: string;
   sdkTypes: string;
   sdkTypesUnavailable: boolean;
+  // The channel's libraries, so `@lib/<slug>` imports are typed.
+  libraries?: readonly EditorLibrary[];
   // The errors of the last compile result; a new result replaces them.
   buildErrors?: readonly BuildError[];
   // The line the last test run threw on; a clean run clears it, a build result never does.
@@ -107,10 +115,11 @@ type SnippetController = monaco.editor.IEditorContribution & { insert: (snippet:
 const setupLanguage = inject(languageSetupKey, defaultLanguageSetup);
 const languageContext = contextOf(props.language);
 // The setup registers the languages before its first await, so the models made next get them.
-const languageServices = setupLanguage(
+const declarations = Object.assign(
   sdkDeclarations(props.sdkTypes, languageContext),
-  languageContext,
+  libraryDeclarations(props.libraries ?? []),
 );
+const languageServices = setupLanguage(declarations, languageContext);
 
 onScopeDispose(() => {
   void languageServices.then((services) => services.dispose());

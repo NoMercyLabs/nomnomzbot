@@ -408,6 +408,17 @@ public sealed class CodeScriptService(
         return Result.Success(ToProjectDto(version));
     }
 
+    public async Task<Result<IReadOnlyList<ScriptLibraryDto>>> ListLibrariesAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (tenant.BroadcasterId is not { } bid)
+            return Result.Failure<IReadOnlyList<ScriptLibraryDto>>("No tenant.", "NO_TENANT");
+        return Result.Success(
+            await ScriptLibraryResolver.ListPublishedAsync(db, bid, cancellationToken)
+        );
+    }
+
     public async Task<Result<CodeScriptVersionDto>> SaveProjectAsync(
         Guid codeScriptId,
         ProjectDto project,

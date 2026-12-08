@@ -112,6 +112,21 @@ public class CodeScriptsController(
     }
 
     /// <summary>
+    /// The channel's published libraries with their files, so the editor types <c>import ... from '@lib/&lt;slug&gt;'</c>.
+    /// </summary>
+    [HttpGet("libraries")]
+    [ProducesResponseType<StatusResponseDto<IReadOnlyList<ScriptLibraryDto>>>(
+        StatusCodes.Status200OK
+    )]
+    public async Task<IActionResult> ListLibraries(CancellationToken ct)
+    {
+        Result gate = await FeatureGateAsync(ct);
+        return gate.IsFailure
+            ? ResultResponse(gate)
+            : ResultResponse(await scripts.ListLibrariesAsync(ct));
+    }
+
+    /// <summary>
     /// Save a script's multi-file project (file set + manifest): validate + compile the entry, then append and
     /// publish a new version on success. A validation or compile failure returns the reason and persists nothing.
     /// </summary>

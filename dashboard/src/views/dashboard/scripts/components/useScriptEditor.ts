@@ -17,6 +17,7 @@ import {
   codeScriptKey,
   codeScriptsKey,
   deleteScriptVersion,
+  fetchScriptLibraries,
   fetchScriptProject,
   fetchScriptSdkTypes,
   fetchScriptVersions,
@@ -24,6 +25,7 @@ import {
   runScriptTest,
   saveScriptProject,
   toEditorOutcome,
+  type ScriptLibrary,
   type ScriptProject,
 } from '@/api/codeScripts';
 import type {
@@ -43,6 +45,7 @@ import { errorText } from '@/lib/errors';
 type EditorSession = {
   project: ScriptProject;
   sdkTypes: string | null;
+  libraries: ScriptLibrary[];
   versions: VersionsPage;
 };
 
@@ -86,13 +89,16 @@ export function useScriptEditor(scriptId: () => string, liveVersionId: () => str
         return;
       }
 
-      const sdkTypes = await fetchScriptSdkTypes(scriptId());
+      const typesLoad = fetchScriptSdkTypes(scriptId());
+      const librariesLoad = fetchScriptLibraries();
+      const [sdkTypes, libraries] = await Promise.all([typesLoad, librariesLoad]);
 
       await readFirstPage();
 
       session.value = {
         project,
         sdkTypes,
+        libraries: libraries ?? [],
         versions: shown(),
       };
     } finally {

@@ -37,6 +37,7 @@ export type CodeScriptSummary = components['schemas']['CodeScriptSummary'];
 export type CodeScriptDetail = components['schemas']['CodeScriptDetail'];
 export type ScriptProject = components['schemas']['Project'];
 export type BlastRadius = components['schemas']['BlastRadius'];
+export type ScriptLibrary = components['schemas']['ScriptLibrary'];
 export type ScriptTestRequest = components['schemas']['ScriptTestRunRequest'];
 export type SaveScriptSettings = components['schemas']['SaveCodeScriptSettingsRequest'];
 export type NewCodeScript = components['schemas']['CreateCodeScriptRequest'];
@@ -401,6 +402,17 @@ export async function saveScriptProject(
 
 // The typed `nnz` declarations that make the editor complete and check the script. Null when they cannot load.
 // Without an id they are the general script declarations, for a script that is not a channel's own yet.
+// The channel's published libraries, so the editor types `@lib/<slug>` imports; null when they cannot load.
+export async function fetchScriptLibraries(): Promise<ScriptLibrary[] | null> {
+  const { data, response } = await client.GET('/api/v{version}/code-scripts/libraries', {
+    params: { path: { version } },
+  });
+
+  return response.ok && Array.isArray(data?.data)
+    ? data.data
+    : null;
+}
+
 export async function fetchScriptSdkTypes(id?: string): Promise<string | null> {
   const { data, response } = await client.GET('/api/v{version}/sdk/types.d.ts', {
     params: { path: { version: '1' }, query: { context: 'script', script: id } },

@@ -12,6 +12,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.DevPlatform.Projects;
 using NomNomzBot.Domain.CustomCode.Entities;
 using NomNomzBot.Domain.CustomCode.Enums;
@@ -75,6 +76,24 @@ public static partial class ScriptLibraryResolver
         List<string> chain = ownLibraryName is null ? [] : [Slug(ownLibraryName)];
         await VisitAsync(db, libraries, files, chain, merged, errors, ct);
         return new(merged, errors);
+    }
+
+    /// <summary>The channel's libraries that have a published version, by slug, with their entry and files.</summary>
+    public static async Task<IReadOnlyList<ScriptLibraryDto>> ListPublishedAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        Dictionary<string, CodeScript> libraries = await LoadLibrariesAsync(db, broadcasterId, ct);
+        List<ScriptLibraryDto> published = [];
+        foreach ((string slug, CodeScript library) in libraries.OrderBy(l => l.Key))
+        {
+            PublishedFiles? files = await ReadPublishedAsync(db, library, ct);
+            if (files is not null)
+                published.Add(new(slug, library.Name, files.Entry, files.Files));
+        }
+        return published;
     }
 
     private static async Task<Dictionary<string, CodeScript>> LoadLibrariesAsync(
@@ -182,6 +201,35 @@ public static partial class ScriptLibraryResolver
         CancellationToken ct
     )
     {
+        PublishedFiles? published = await ReadPublishedAsync(db, library, ct);
+        if (published is null)
+            return null;
+        Dictionary<string, string> files = published.Files;
+
+        string root = LibraryPrefix + slug + "/";
+        foreach ((string path, string source) in files)
+            merged[root + path.Replace('\\', '/').TrimStart('/')] = source;
+
+        string module = "./" + StripExtension(published.Entry.Replace('\\', '/').TrimStart('/'));
+        string shim = $"export * from '{module}';\n";
+        if (DefaultExport().IsMatch(files[published.Entry]))
+            shim += $"export {{ default }} from '{module}';\n";
+        merged[root + EntryShimFile] = shim;
+        return files.ToDictionary(
+            f => root + f.Key.Replace('\\', '/').TrimStart('/'),
+            f => f.Value
+        );
+    }
+
+    private sealed record PublishedFiles(string Entry, Dictionary<string, string> Files);
+
+    // The files and entry of a library's published version; null when nothing usable is published.
+    private static async Task<PublishedFiles?> ReadPublishedAsync(
+        IApplicationDbContext db,
+        CodeScript library,
+        CancellationToken ct
+    )
+    {
         if (library.CurrentVersionId is not { } versionId)
             return null;
         CodeScriptVersion? version = await db.CodeScriptVersions.FirstOrDefaultAsync(
@@ -190,26 +238,9 @@ public static partial class ScriptLibraryResolver
         );
         Dictionary<string, string>? files = ProjectJson.DeserializeFiles(version?.FilesJson);
         ProjectManifest? manifest = ProjectJson.DeserializeManifest(version?.ManifestJson);
-        if (
-            files is null
-            || manifest is null
-            || !files.TryGetValue(manifest.Entry, out string? entry)
-        )
-            return null;
-
-        string root = LibraryPrefix + slug + "/";
-        foreach ((string path, string source) in files)
-            merged[root + path.Replace('\\', '/').TrimStart('/')] = source;
-
-        string module = "./" + StripExtension(manifest.Entry.Replace('\\', '/').TrimStart('/'));
-        string shim = $"export * from '{module}';\n";
-        if (DefaultExport().IsMatch(entry))
-            shim += $"export {{ default }} from '{module}';\n";
-        merged[root + EntryShimFile] = shim;
-        return files.ToDictionary(
-            f => root + f.Key.Replace('\\', '/').TrimStart('/'),
-            f => f.Value
-        );
+        return files is null || manifest is null || !files.ContainsKey(manifest.Entry)
+            ? null
+            : new(manifest.Entry, files);
     }
 
     private static string StripExtension(string path) => path[..^Path.GetExtension(path).Length];

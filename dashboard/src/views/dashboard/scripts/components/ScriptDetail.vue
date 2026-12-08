@@ -375,6 +375,7 @@ function confirmDelete(): void {
     :entry="editor.session.value.project.manifest.entry"
     :sdk-types="editor.session.value.sdkTypes ?? ''"
     :sdk-types-unavailable="editor.session.value.sdkTypes === null"
+    :libraries="editor.session.value.libraries"
     :initial-history="editor.session.value.versions"
     :history="editor.history"
     :save="editor.save"

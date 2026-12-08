@@ -20,6 +20,17 @@ public sealed record CreateCodeScriptRequest(string Name, string? Description, s
 /// <summary>Append a new immutable version; <c>Publish</c> = save-and-swap on valid (custom-code.md §4).</summary>
 public sealed record CreateCodeScriptVersionRequest(string SourceCode, bool Publish);
 
+/// <summary>
+/// A library of the channel as the editor needs it to type <c>import ... from '@lib/&lt;slug&gt;'</c>: its import
+/// name, its entry file and the files of its published version.
+/// </summary>
+public sealed record ScriptLibraryDto(
+    string Slug,
+    string Name,
+    string Entry,
+    IReadOnlyDictionary<string, string> Files
+);
+
 /// <summary>Toggle a script's enabled state (custom-code.md §5).</summary>
 public sealed record SetCodeScriptEnabledRequest(bool IsEnabled);
 

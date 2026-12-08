@@ -46,6 +46,11 @@ type OpenOptions = {
   sdkTypes: string;
   sdkTypesUnavailable?: boolean;
   extraFiles?: Record<string, string>;
+  libraries?: {
+    slug: string;
+    entry: string;
+    files: Record<string, string>;
+  }[];
 };
 
 async function openWorkspace(page: Page, options: OpenOptions): Promise<void> {
@@ -60,6 +65,7 @@ async function openWorkspace(page: Page, options: OpenOptions): Promise<void> {
     language: options.language,
     sdkTypes: options.sdkTypes,
     sdkTypesUnavailable: options.sdkTypesUnavailable ?? false,
+    libraries: options.libraries,
   });
 
   await expect(page.locator('[data-editor-host] .view-line').first()).toBeVisible();
@@ -226,6 +232,37 @@ document.title;`,
     expect(codes).toContain('18048');
     expect(codes).toContain('7006');
     expect(codes).toContain('2584');
+  });
+
+  // Stoney, 2026-12-04: "get a library for importing scripts from other scripts" — nothing goes untyped.
+  test('a @lib import is typed from the library\'s own code, and a wrong argument is flagged', async ({ page }) => {
+    await openWorkspace(page, {
+      language: 'script',
+      entry: 'index.ts',
+      source: `import { greet } from '@lib/my-greetings';
+import shout from '@lib/my-greetings';
+const text: string = greet('chat');
+greet(42);
+shout(text);
+import { nothing } from '@lib/unknown';`,
+      sdkTypes: SCRIPT_TYPES,
+      libraries: [{
+        slug: 'my-greetings',
+        entry: 'src/main.ts',
+        files: {
+          'src/main.ts': `import { prefix } from './words';
+export function greet(name: string): string { return prefix + name; }
+export default function shout(text: string): string { return text.toUpperCase(); }`,
+          'src/words.ts': 'export const prefix = \'hello \';',
+        },
+      }],
+    });
+
+    await expect
+      .poll(async () => (await markers(page, 'index.ts')).map((marker) => `${marker.line}:${marker.code}`).sort(), {
+        timeout: LANGUAGE_SERVICE_TIMEOUT,
+      })
+      .toEqual(['4:2345', '6:2307']);
   });
 
   test('a widget\'s plain JavaScript is type checked and has the DOM', async ({ page }) => {

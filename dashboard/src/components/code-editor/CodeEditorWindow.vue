@@ -50,6 +50,7 @@ import type { UploadMedia } from './useAddFiles';
 import { useEditorConsole } from './useEditorConsole';
 import { useTestRun } from './useTestRun';
 import { useUnsavedChanges } from './useUnsavedChanges';
+import type { EditorLibrary } from './workspace-language';
 
 const props = withDefaults(
   defineProps<{
@@ -59,6 +60,7 @@ const props = withDefaults(
     language?: string;
     sdkTypes?: string;
     sdkTypesUnavailable?: boolean;
+    libraries?: readonly EditorLibrary[];
     testTriggers?: TestTrigger[];
     widget?: EditorWidget;
     fireSamples?: JsonObject;
@@ -312,6 +314,7 @@ defineExpose({ log: output.add, fire });
       :sdk-types="props.sdkTypes"
       :sdk-types-unavailable="props.sdkTypesUnavailable"
       :console-errors="consoleErrors"
+      :libraries="props.libraries"
       :build-errors="feedback?.errors"
       :run-errors="testRun?.errors.value"
       :event-tabs="isWidget ? eventTabs : undefined"
