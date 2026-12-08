@@ -70,6 +70,7 @@ public sealed class CodeScriptsTestTriggersTests
 
         CodeScriptsController controller = new(
             Substitute.For<ICodeScriptService>(),
+            Substitute.For<ILibraryRebuildService>(),
             Substitute.For<IScriptTestRunService>(),
             scope.ServiceProvider.GetRequiredService<ITriggerSampleCatalog>(),
             features,

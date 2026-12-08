@@ -57,6 +57,7 @@ public sealed class CodeScriptsSaveProjectFailureTests
         tenant.BroadcasterId.Returns(Guid.NewGuid());
         CodeScriptsController controller = new(
             scripts,
+            Substitute.For<ILibraryRebuildService>(),
             Substitute.For<IScriptTestRunService>(),
             Substitute.For<ITriggerSampleCatalog>(),
             features,
