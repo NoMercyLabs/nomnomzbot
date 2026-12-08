@@ -20,9 +20,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The Infrastructure suite is most of the test time, so it runs as three parts next to each other (Stoney,
-  # 2026-12-08: "optimize the release cycle speed once a push is ready to be made"). The last part is everything
-  # the first two do not name, so a test in a new folder always runs. The names end in a dot: "Platform." must
+  # The Infrastructure suite is most of the test time, so it runs as four parts next to each other (Stoney,
+  # 2026-12-08: "optimize the release cycle speed once a push is ready to be made"). Part 3 is everything
+  # the other parts do not name, so a test in a new folder always runs. The names end in a dot: "Platform." must
   # not match PlatformDefaults.
   test:
     name: Test (backend, ${{ matrix.part }})
@@ -38,7 +38,10 @@ jobs:
             filter: FullyQualifiedName!~NomNomzBot.Infrastructure.Tests.
           - part: infrastructure 1
             target: tests/NomNomzBot.Infrastructure.Tests
-            filter: FullyQualifiedName~Infrastructure.Tests.Platform.|FullyQualifiedName~Infrastructure.Tests.Identity.|FullyQualifiedName~Infrastructure.Tests.Widgets.
+            filter: FullyQualifiedName~Infrastructure.Tests.Platform.
+          - part: infrastructure 4
+            target: tests/NomNomzBot.Infrastructure.Tests
+            filter: FullyQualifiedName~Infrastructure.Tests.Identity.|FullyQualifiedName~Infrastructure.Tests.Widgets.
           - part: infrastructure 2
             target: tests/NomNomzBot.Infrastructure.Tests
             filter: FullyQualifiedName~Infrastructure.Tests.Music.|FullyQualifiedName~Infrastructure.Tests.Chat.|FullyQualifiedName~Infrastructure.Tests.Commands.|FullyQualifiedName~Infrastructure.Tests.Moderation.
@@ -96,10 +99,13 @@ jobs:
   # push or pull request changed. Unused usings (IDE0005) via dotnet format, then the ReSharper
   # CodeRedundancy and LanguageUsage families, which Roslyn has no equivalent for.
   cleanup:
-    name: Code cleanup (backend)
+    name: Code cleanup (backend, ${{ matrix.check }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    strategy:
+      matrix:
+        check: [usings, inspection]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -133,13 +139,13 @@ jobs:
         run: dotnet build NomNomzBot.slnx -c Debug
 
       - name: Unused usings (dotnet format)
-        if: steps.changed.outputs.count != '0'
+        if: matrix.check == 'usings' && steps.changed.outputs.count != '0'
         working-directory: server
         run: xargs -a "$RUNNER_TEMP/changed.txt" dotnet format style NomNomzBot.slnx --verify-no-changes --severity warn --no-restore --include
 
       # --no-swea: without it ReSharper analyzes the whole solution to judge a few files (13 to 23 minutes).
       - name: ReSharper inspection
-        if: steps.changed.outputs.count != '0'
+        if: matrix.check == 'inspection' && steps.changed.outputs.count != '0'
         working-directory: server
         run: |
           include="$(paste -sd ';' "$RUNNER_TEMP/changed.txt")"

@@ -10,7 +10,7 @@
 #  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # -----------------------------------------------------------------------------
 # Blocks a push that would turn the dashboard CI job red. A push that changes dashboard/ must pass the full
-# lint and the type-check first (2026-10-22: two pushes in a row failed CI on lint after only the specs ran).
+# lint first (2026-10-22: two pushes in a row failed CI on lint after only the specs ran).
 # Skip once with NNZ_SKIP_PREPUSH=1 only when CI is the thing being fixed.
 #
 # The check runs on the pushed commit in its own worktree, never on the shared working tree: another lane's
@@ -46,7 +46,7 @@ gate="$root/.claude/worktrees/prepush-gate"
 # A hook run from a linked worktree can carry that worktree's GIT_DIR, which beats `git -C`.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
 cd "$root" || exit 1
-echo "pre-push: dashboard/ changed, running the full lint and the type-check on $pushed"
+echo "pre-push: dashboard/ changed, running the full lint on $pushed"
 
 if [ -d "$gate" ]; then
   git -C "$gate" checkout --quiet --force --detach "$pushed" || { echo "pre-push: gate checkout failed"; exit 1; }
@@ -63,14 +63,9 @@ if [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$lock" ]; then
   echo "$lock" > "$stamp"
 fi
 
-# The type-check of the whole dashboard needs more than Node's default heap (2026-11-24: it ran out of
-# memory, dumped core and blocked a push). A value the caller set stays.
+# No type-check here: it took 4.5 of the 5.5 minutes, the commit gate (dashboard-commit.ps1) runs it, and CI runs it
+# again in under 2 minutes (2026-12-08).
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}"
-npm --prefix "$gate/dashboard" run type-check &
-types=$!
-npm --prefix "$gate/dashboard" run lint
-lint=$?
-wait "$types" || { echo "pre-push: type-check failed, push blocked"; exit 1; }
-[ "$lint" = 0 ] || { echo "pre-push: lint failed, push blocked"; exit 1; }
+npm --prefix "$gate/dashboard" run lint || { echo "pre-push: lint failed, push blocked"; exit 1; }
 
 exit 0
