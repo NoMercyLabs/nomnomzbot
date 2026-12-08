@@ -152,6 +152,17 @@ export function useEventTabs(options: EventTabsOptions) {
     return edited;
   }
 
+  /** Makes these the edited samples (a restored draft); an open tab shows its new text. */
+  function replace(samples: EventSamples): void {
+    edited = { ...samples };
+
+    for (const tab of tabs.values()) {
+      const text = formatSample(shownOf(tab.type));
+
+      tab.model.setValue(text);
+    }
+  }
+
   /** The event types whose tab text is not a JSON object: Save stops on them. */
   function invalidTypes(): string[] {
     return [...tabs.values()]
@@ -186,6 +197,7 @@ export function useEventTabs(options: EventTabsOptions) {
     reset,
     parse,
     samples,
+    replace,
     invalidTypes,
     sampleToFire,
   } as const;

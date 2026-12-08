@@ -139,6 +139,7 @@ async function save(files: EditorFiles): Promise<CompileFeedback> {
   <AdminScriptPayloadEditor
     v-else-if="scriptSource !== null"
     :title="title"
+    :draft-key="`admin.${kind}.${commandKey}`"
     :source-code="scriptSource"
     :keep="keep"
     @close="emit('close')"
@@ -146,6 +147,7 @@ async function save(files: EditorFiles): Promise<CompileFeedback> {
   <AdminWidgetPayloadEditor
     v-else-if="widget && rawSeed === null"
     :title="title"
+    :draft-key="`admin.${kind}.${commandKey}`"
     :payload="widget"
     :keep="keep"
     @edit-json="rawSeed = $event"
@@ -203,6 +205,7 @@ async function save(files: EditorFiles): Promise<CompileFeedback> {
   <CodeEditor
     v-else
     :title="title"
+    :draft-key="`admin-json.${kind}.${commandKey}`"
     :entry="ENTRY"
     :files="{ [ENTRY]: rawSeed ?? initial }"
     language="json"

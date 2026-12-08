@@ -23,6 +23,7 @@ import { SCRIPT_ENTRY, writeScriptPayload } from './scriptPayload';
 
 const props = defineProps<{
   title: string;
+  draftKey?: string;
   sourceCode: string;
   // Keeps the payload; resolves to the message shown after Save.
   keep: (payloadJson: string) => Promise<string>;
@@ -52,6 +53,7 @@ async function save(files: EditorFiles): Promise<CompileFeedback> {
   <CodeEditor
     v-if="ready"
     :title="title"
+    :draft-key="draftKey"
     :entry="SCRIPT_ENTRY"
     :files="{ [SCRIPT_ENTRY]: sourceCode }"
     :sdk-types="sdkTypes ?? ''"

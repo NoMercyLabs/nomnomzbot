@@ -849,7 +849,7 @@ describe('ScriptsView', () => {
     expect(document.body.querySelector('pre')).toBeNull();
     expect(document.body.querySelector('[data-code-editor-window]')).toBeNull();
 
-    byText('button', 'Edit code')!.click();
+    byText('a', 'Edit code')!.click();
     await settle();
 
     expect(
@@ -1263,7 +1263,7 @@ describe('ScriptsView', () => {
   it('gives the page one primary action, Edit code, and keeps Run test quiet', async () => {
     await open('/app/scripts?script=s1');
 
-    expect(byText('button', 'Edit code')!.getAttribute('data-variant') ?? 'default').toBe('default');
+    expect(byText('a', 'Edit code')!.getAttribute('data-variant') ?? 'default').toBe('default');
     expect(byText('button', 'Run test')!.getAttribute('data-variant')).toBe('outline');
   });
 
@@ -1372,7 +1372,7 @@ describe('ScriptsView on a plan without code scripts', () => {
     await open('/app/scripts?script=s3');
 
     expect(button('New script').disabled).toBe(false);
-    expect(button('Edit code').disabled).toBe(false);
+    expect(byText('a', 'Edit code')?.getAttribute('href')).toBe('/app/scripts?script=s3&code=open');
     expect(button('Duplicate').disabled).toBe(false);
     expect(detailSwitch().disabled).toBe(false);
     expect(rowSwitch('Quote Keeper').disabled).toBe(false);

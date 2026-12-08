@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
 
@@ -182,10 +183,17 @@ afterEach(() => {
 async function open(): Promise<void> {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/', component: { template: '<div />' } }],
+  });
+
+  await router.push('/');
+
   mounted = mount(ScriptDetail, {
     props: { scriptId: 's1' },
     attachTo: document.body,
-    global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient }]] },
   });
 
   await flushPromises();

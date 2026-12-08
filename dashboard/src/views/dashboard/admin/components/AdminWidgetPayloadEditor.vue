@@ -45,6 +45,7 @@ import AdminPayloadDialogHeader from './AdminPayloadDialogHeader.vue';
 
 const props = defineProps<{
   title: string;
+  draftKey?: string;
   payload: WidgetPayload;
   // Keeps the payload; resolves to the message shown after Save.
   keep: (payloadJson: string) => Promise<string>;
@@ -118,6 +119,7 @@ async function saveFiles(files: EditorFiles): Promise<CompileFeedback> {
   <CodeEditor
     v-if="coding"
     :title="title"
+    :draft-key="draftKey"
     :entry="WIDGET_ENTRY"
     :files="{ [WIDGET_ENTRY]: sourceCode, [WIDGET_SETTINGS]: settingsText(settings) }"
     language="vue"

@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
 
 import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import type {
@@ -266,19 +267,21 @@ afterEach(() => {
 async function openEditor(): Promise<VueWrapper> {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/', component: { template: '<div />' } }],
+  });
+
+  await router.push('/');
+
   mounted = mount(ScriptDetail, {
     props: { scriptId: 's1' },
     attachTo: document.body,
-    global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient }]] },
   });
 
   await flushPromises();
-
-  const edit = [...document.body.querySelectorAll('button')].find(
-    (button) => button.textContent?.trim() === 'Edit code',
-  );
-
-  edit!.click();
+  document.body.querySelector<HTMLAnchorElement>('[data-edit-code]')!.click();
   await flushPromises();
   await new Promise((done) => setTimeout(done, 0));
   await flushPromises();

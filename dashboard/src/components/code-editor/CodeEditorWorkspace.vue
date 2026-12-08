@@ -613,8 +613,20 @@ function showConsole(): void {
   }
 }
 
+/** Makes the project exactly these files (a restored draft); a changed file keeps its undo steps. */
+function replaceFiles(files: EditorFiles): void {
+  models.paths.value
+    .filter((path) => !(path in files))
+    .forEach(deleteFile);
+
+  Object.entries(files)
+    .filter(([path, text]) => models.modelOf(path)?.getValue() !== text)
+    .forEach(([path, text]) => models.put(path, text));
+}
+
 defineExpose({
   snapshot: models.snapshot,
+  replaceFiles,
   reveal: revealAt,
   showConsole,
   fixAll: strictRules.fixAll,

@@ -83,6 +83,7 @@ async function saveEditor(files: EditorFiles): Promise<CompileFeedback> {
     <CodeEditor
       v-if="editorSession"
       :title="editorSession.name"
+      :draft-key="`script.${editorSession.id}`"
       :files="editorSession.project.files"
       :entry="editorSession.project.manifest.entry"
       :sdk-types="editorSession.sdkTypes ?? ''"

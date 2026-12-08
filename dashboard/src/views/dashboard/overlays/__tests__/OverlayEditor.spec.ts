@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
+import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import type * as CodeScriptsApi from '@/api/codeScripts';
 import { widgetSchemaKey, type Widget } from '@/api/widgets';
@@ -145,8 +146,15 @@ vi.mock('@/api/widgetCode', () => ({
 }));
 
 let mounted: VueWrapper | null = null;
+let router: Router;
 
-beforeEach(() => {
+beforeEach(async () => {
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/app/overlays', component: { template: '<div />' } }],
+  });
+
+  await router.push('/app/overlays?id=w1');
   held.keys = [];
   calls.save = [];
   calls.rollback = [];
@@ -168,7 +176,7 @@ function show(keys: string[]): VueWrapper {
   mounted = mount(OverlayDetail, {
     props: { widget },
     attachTo: document.body,
-    global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
+    global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient }]] },
   });
 
   return mounted;
@@ -184,6 +192,45 @@ describe('the overlay page opens the code editor', () => {
     const view = show(['widget:read']);
 
     expect(view.find('[data-edit-code]').exists()).toBe(false);
+  });
+
+  // Stoney 2026-12-08: "a proper link button that allows opening in a new tab or window"
+  it('is a link, and its address opens the editor on its own, as in a new tab or after a reload', async () => {
+    const first = show(['widget:read', 'widget:write']);
+    const address = first.get('a[data-edit-code]').attributes('href')!;
+
+    expect(address).toBe('/app/overlays?id=w1&code=open');
+    first.unmount();
+
+    await router.push(address);
+    const tab = show(['widget:read', 'widget:write']);
+
+    await flushPromises();
+    expect(tab.findComponent(CodeEditor).exists()).toBe(true);
+
+    tab.findComponent(CodeEditor).vm.$emit('close');
+    await flushPromises();
+
+    expect(tab.findComponent(CodeEditor).exists()).toBe(false);
+    expect(router.currentRoute.value.fullPath).toBe('/app/overlays?id=w1');
+  });
+
+  it('keeps the editor shut on that address without widget:write', async () => {
+    await router.push('/app/overlays?id=w1&code=open');
+    const view = show(['widget:read']);
+
+    await flushPromises();
+    expect(view.findComponent(CodeEditor).exists()).toBe(false);
+  });
+
+  it('leaves a Ctrl+click to the browser', async () => {
+    const view = show(['widget:read', 'widget:write']);
+
+    await view.get('[data-edit-code]').trigger('click', { ctrlKey: true });
+    await flushPromises();
+
+    expect(view.findComponent(CodeEditor).exists()).toBe(false);
+    expect(router.currentRoute.value.fullPath).toBe('/app/overlays?id=w1');
   });
 
   it('opens the editor on the widget files, samples, events and versions', async () => {

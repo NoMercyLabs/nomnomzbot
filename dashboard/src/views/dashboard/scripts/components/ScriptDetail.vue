@@ -34,6 +34,7 @@ import {
 import type { WidgetSettingsField } from '@/api/widgets';
 import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import { readInputs } from '@/components/code-editor/script-inputs';
+import { useEditorLink } from '@/components/code-editor/useEditorLink';
 import DetailClose from '@/components/layout/DetailClose.vue';
 import DetailPane from '@/components/layout/DetailPane.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
@@ -81,6 +82,12 @@ const editor = useScriptEditor(
   () => props.scriptId,
   () => detail.data.value?.currentVersionId ?? null,
 );
+const editorLink = useEditorLink({
+  ready: () => detail.data.value !== undefined && can('code:script:author') && !planGate.blocked.value,
+  open: editor.open,
+  isOpen: () => editor.session.value !== null,
+  close: editor.close,
+});
 const blast: UseQueryReturnType<BlastRadius, Error> = useQuery({
   queryKey: computed(() => ['code-scripts', 'blast', props.scriptId]),
   queryFn: () => fetchBlastRadius(props.scriptId),
@@ -258,8 +265,13 @@ function confirmDelete(): void {
           />
           <!-- A disabled button gets no pointer events, so the span carries the reason. -->
           <span v-if="can('code:script:author')" class="inline-flex" :title="planGate.reason.value">
-            <Button :disabled="editor.opening.value || planGate.blocked.value" @click="editor.open">
+            <Button v-if="planGate.blocked.value" disabled>
               {{ $t('dashboard.scripts.detail.edit') }}
+            </Button>
+            <Button v-else as-child>
+              <RouterLink data-edit-code replace :to="editorLink.to.value">
+                {{ $t('dashboard.scripts.detail.edit') }}
+              </RouterLink>
             </Button>
           </span>
           <DetailClose />
@@ -387,6 +399,7 @@ function confirmDelete(): void {
   <CodeEditor
     v-if="editor.session.value"
     :title="script?.name ?? ''"
+    :draft-key="`script.${scriptId}`"
     :files="editor.session.value.project.files"
     :entry="editor.session.value.project.manifest.entry"
     :sdk-types="editor.session.value.sdkTypes ?? ''"
@@ -396,6 +409,6 @@ function confirmDelete(): void {
     :history="editor.history"
     :save="editor.save"
     :test-run="library ? undefined : editor.testRun"
-    @close="editor.close"
+    @close="editorLink.close"
   />
 </template>

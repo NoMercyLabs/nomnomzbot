@@ -52,6 +52,8 @@ type WindowPayload = {
   title: string;
   files: EditorFiles;
   entry: string;
+  // With a key the window keeps unsaved code in the browser, as on the real pages.
+  draftKey?: string;
   language?: string;
   libraries?: EditorLibrary[];
   // The SDK declarations the reference panel lists; none when left out.
@@ -294,6 +296,7 @@ const Host = defineComponent(() => {
           title: payload.value.title,
           files: payload.value.files,
           entry: payload.value.entry,
+          draftKey: payload.value.draftKey,
           language: payload.value.language,
           libraries: payload.value.libraries,
           sdkTypes: payload.value.sdkTypes,

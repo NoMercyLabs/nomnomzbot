@@ -302,6 +302,78 @@ test.describe('Code editor window unsaved changes', () => {
   });
 });
 
+// Stoney 2026-12-08: "You're supposed to keep changes in local state"
+test.describe('Code editor window unsaved code after a reload', () => {
+  const banner = (page: Page) => page.locator('[data-draft-banner]');
+
+  async function openDraftProject(page: Page, files: Record<string, string>): Promise<void> {
+    await page.goto(PAGE_URL);
+    await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
+
+    await page.evaluate((payload) => window.prepareWindow(payload), {
+      title: 'Chat greeter',
+      files,
+      entry: 'index.js',
+      draftKey: 'widget.w1',
+    });
+
+    await page.locator('#opener').click();
+    await expect(page.locator('[data-editor-host] .view-line').first()).toBeVisible();
+  }
+
+  const PROJECT = { 'index.js': SOURCE, 'src/lib.js': LIB } as const;
+
+  test('is offered back, and Restore puts it in the editor, still unsaved', async ({ page }) => {
+    await openDraftProject(page, PROJECT);
+    await expect(banner(page)).toHaveCount(0);
+    await typeAnEdit(page);
+
+    // Straight after the last key: the reload itself must write the draft.
+    await openDraftProject(page, PROJECT);
+
+    await expect(banner(page)).toBeVisible();
+    await expect(page.locator('[data-draft-stale]')).toHaveCount(0);
+    await expect(page.locator('[data-editor-host] .view-lines')).not.toContainText(EDIT);
+    await page.locator('[data-draft-restore]').click();
+
+    await expect(banner(page)).toHaveCount(0);
+    await expect(page.locator('[data-editor-host] .view-lines')).toContainText(EDIT);
+    await page.locator('[data-editor-close]').click();
+    await expect(confirm(page)).toBeVisible();
+  });
+
+  test('warns when the saved code changed since, and Discard throws the draft away', async ({ page }) => {
+    await openDraftProject(page, PROJECT);
+    await typeAnEdit(page);
+    await openDraftProject(page, { 'index.js': 'const newer = 1;\n' });
+
+    await expect(page.locator('[data-draft-stale]')).toBeVisible();
+    await page.locator('[data-draft-discard]').click();
+    await expect(banner(page)).toHaveCount(0);
+
+    await openDraftProject(page, PROJECT);
+    await expect(banner(page)).toHaveCount(0);
+  });
+
+  test('is gone after a save, and after Discard changes on close', async ({ page }) => {
+    await openDraftProject(page, PROJECT);
+    await typeAnEdit(page);
+    await compile(page, { ok: true, message: 'ok' });
+    const saved = await page.evaluate(() => window.savedFiles.at(-1) ?? {});
+
+    await openDraftProject(page, saved);
+    await expect(banner(page)).toHaveCount(0);
+
+    await typeAnEdit(page);
+    await page.locator('[data-editor-close]').click();
+    await confirm(page).getByRole('button', { name: 'Discard changes' }).click();
+    await expect(editorWindow(page)).toHaveCount(0);
+
+    await openDraftProject(page, saved);
+    await expect(banner(page)).toHaveCount(0);
+  });
+});
+
 test.describe('Code editor window save shortcut', () => {
   test('Ctrl+S in the code saves the edited files like Save & Compile', async ({ page }) => {
     await openProject(page);

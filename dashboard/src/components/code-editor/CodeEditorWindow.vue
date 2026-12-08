@@ -13,10 +13,12 @@
 // CodeEditor.vue so it can replace the frame in one line; the props it does not use yet are later steps.
 // Close, Esc and the back button ask first when edits are unsaved (server editor.js requestClose).
 import { useEventListener } from '@vueuse/core';
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, type VNode } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch, type VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import DateTime from '@/components/layout/DateTime.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import RefreshIcon from '~icons/nnz/arrow-refresh-horizontal';
 import ClearIcon from '~icons/nnz/eraser';
 import { Button } from '@/components/ui/button';
@@ -48,6 +50,7 @@ import type { FileLine } from './preview/stack-location';
 import WidgetPreviewPane from './preview/WidgetPreviewPane.vue';
 import { readInputs, type ScriptInputs } from './script-inputs';
 import type { UploadMedia } from './useAddFiles';
+import { useCodeDraft } from './useCodeDraft';
 import { useEditorConsole } from './useEditorConsole';
 import { useTestRun } from './useTestRun';
 import { useUnsavedChanges } from './useUnsavedChanges';
@@ -57,6 +60,8 @@ const props = withDefaults(
     title: string;
     files: EditorFiles;
     entry: string;
+    // Names the project in this browser, so its unsaved code is kept there.
+    draftKey?: string;
     language?: string;
     sdkTypes?: string;
     sdkTypesUnavailable?: boolean;
@@ -74,6 +79,7 @@ const props = withDefaults(
     uploadMedia?: UploadMedia;
   }>(),
   {
+    draftKey: undefined,
     language: 'script',
     sdkTypes: '',
     sdkTypesUnavailable: false,
@@ -121,6 +127,27 @@ function codeFiles(): EditorFiles {
 
 function currentFiles(): EditorFiles {
   return joinSampleFiles(codeFiles(), eventTabs.samples());
+}
+
+const draft = useCodeDraft({
+  key: props.draftKey,
+  opened: joinSampleFiles(opened.code, opened.samples),
+  current: currentFiles,
+  unsaved,
+});
+
+watch(eventTabs.revision, draft.follow);
+
+function restoreDraft(): void {
+  const files = draft.restore();
+
+  if (!files) return;
+
+  const restored = splitSampleFiles(files);
+
+  eventTabs.replace(restored.samples);
+  workspace.value?.replaceFiles(restored.code);
+  draft.follow();
 }
 
 const settingsEdited = ref<boolean>(false);
@@ -177,6 +204,7 @@ async function saveFiles(): Promise<void> {
 
     if (feedback.value.ok) {
       unsaved.accept(files);
+      draft.saved(files);
       await historyPanel.value?.refresh();
     }
   } finally {
@@ -196,6 +224,7 @@ function requestClose(): void {
 
 function discard(): void {
   confirming.value = false;
+  draft.drop();
   emit('close');
 }
 
@@ -259,6 +288,8 @@ function inputsOf(files: EditorFiles): ScriptInputs {
 }
 
 function onEdit(): void {
+  draft.follow();
+
   if (isWidget) {
     preview.value?.schedule();
 
@@ -318,6 +349,29 @@ defineExpose({ log: output.add, fire });
         {{ saving ? $t('codeEditor.labels.compiling') : $t('codeEditor.labels.saveAndCompile') }}
       </Button>
     </header>
+    <InlineNotice
+      v-if="draft.stored.value"
+      tone="info"
+      class="mx-2 mt-2"
+      data-draft-banner
+    >
+      <i18n-t keypath="codeEditor.labels.draftMessage" scope="global">
+        <template #time>
+          <DateTime :value="draft.stored.value.savedAt" variant="dateTime" />
+        </template>
+      </i18n-t>
+      <span v-if="draft.stale.value" data-draft-stale class="block text-muted-foreground">
+        {{ $t('codeEditor.labels.draftStale') }}
+      </span>
+      <template #action>
+        <Button variant="outline" size="sm" data-draft-discard @click="draft.discard()">
+          {{ $t('codeEditor.labels.draftDiscard') }}
+        </Button>
+        <Button size="sm" data-draft-restore @click="restoreDraft">
+          {{ $t('codeEditor.labels.draftRestore') }}
+        </Button>
+      </template>
+    </InlineNotice>
     <CodeEditorWorkspace
       ref="workspace"
       class="min-h-0 flex-1"

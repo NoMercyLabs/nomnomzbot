@@ -33,6 +33,7 @@ import {
   type WidgetTestResult,
 } from '@/api/widgets';
 import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
+import { useEditorLink } from '@/components/code-editor/useEditorLink';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import DetailClose from '@/components/layout/DetailClose.vue';
 import DetailPane from '@/components/layout/DetailPane.vue';
@@ -77,6 +78,12 @@ const setEnabled = useSetWidgetEnabled(channelId);
 const remove = useDeleteWidget(channelId, deleted);
 const duplicate = useDuplicateWidget(channelId);
 const editor = useOverlayEditor(() => props.widget);
+const editorLink = useEditorLink({
+  ready: () => can('widget:write'),
+  open: editor.open,
+  isOpen: () => editor.session.value !== null,
+  close: editor.close,
+});
 // What the settings form in the editor holds, so it is still there after another tool window was open.
 const editorSettings = shallowRef<JsonObject>();
 
@@ -321,14 +328,11 @@ async function sendTest(eventType: string): Promise<void> {
             :label="$t(widget.isEnabled ? 'dashboard.overlays.detail.on' : 'dashboard.overlays.detail.off')"
           />
           <div v-if="can('widget:write')" class="grid justify-items-end gap-1">
-            <Button
-              data-edit-code
-              variant="outline"
-              :disabled="editor.opening.value"
-              @click="editor.open"
-            >
-              <Code aria-hidden="true" />
-              {{ $t("dashboard.overlays.detail.editCode") }}
+            <Button as-child variant="outline">
+              <RouterLink data-edit-code replace :to="editorLink.to.value">
+                <Code aria-hidden="true" />
+                {{ $t("dashboard.overlays.detail.editCode") }}
+              </RouterLink>
             </Button>
             <InlineNotice v-if="editor.failure.value" tone="error" compact>{{
               editor.failure.value
@@ -454,6 +458,7 @@ async function sendTest(eventType: string): Promise<void> {
     <CodeEditor
       v-if="editor.session.value"
       :title="widget.name"
+      :draft-key="`widget.${widget.id}`"
       :files="editor.session.value.project.files"
       :entry="editor.session.value.project.manifest.entry"
       :language="widget.framework"
@@ -469,7 +474,7 @@ async function sendTest(eventType: string): Promise<void> {
       :save="editor.save"
       :preview-action="editor.previewAction"
       :upload-media="can('sounds:write') ? editor.uploadMedia : undefined"
-      @close="editor.close"
+      @close="editorLink.close"
     >
       <template #settings="{ preview }">
         <OverlaySettings
