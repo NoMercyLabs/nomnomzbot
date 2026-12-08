@@ -73,13 +73,15 @@
   // Recorded, never run: the preview has no bot. Resolves as a successful action so the widget's own flow
   // continues the way it would live.
   function invokeAction(actionType, params, variables) {
-    if (String(actionType).toLowerCase() === REAL_ACTION) return runRealAction(String(actionType), params, variables);
+    var type = String(actionType).toLowerCase();
+    if (type === REAL_ACTION) return synthesize(params || {}, variables);
+    if (type === "play_tts") return speak(params || {}, variables);
     tell({ kind: "action", actionType: String(actionType), params: params || null, variables: variables || null });
     return Promise.resolve({ success: true, output: null, error: null, errorCode: null, variables: {} });
   }
 
-  // The one action a preview really runs: speech, through the editor's host bridge. The host answers by request id.
-  // Like live, it only makes the clip; the widget decides which clip plays, and when. It is logged once it ran.
+  // The one thing a preview asks the bot for: a speech clip, through the editor's host bridge. The host answers by
+  // request id, and the action is logged once it ran.
   var REAL_ACTION = "tts_synthesize";
   var ACTION_TIMEOUT_MS = 20000;
   var pendingActions = {};
@@ -112,7 +114,102 @@
           variables: reply.variables && typeof reply.variables === "object" ? reply.variables : {},
         });
       };
-      tell({ kind: "previewAction", requestId: requestId, actionType: actionType, params: params || null, variables: variables || null });
+      // The host makes clips only: play_tts asks for the same clip tts_synthesize makes.
+      tell({ kind: "previewAction", requestId: requestId, actionType: REAL_ACTION,params: params || null, variables: variables || null });
+    });
+  }
+
+  // Live, the TTS Caption page plays the speech. A preview plays it here, one clip after another, so nothing
+  // from a preview is ever heard on stream.
+  var lastSpeech = Promise.resolve();
+  var clips = {};
+
+  function fill(text, variables) {
+    return String(text == null ? "" : text).replace(/\{([^{}]+)\}/g, function (whole, name) {
+      var value = (variables || {})[name.trim()];
+      return value == null ? whole : String(value);
+    });
+  }
+
+  function clipKey(params, variables) {
+    return JSON.stringify([fill(params.text, variables), fill(params.voice, variables), Number(fill(params.rate, variables)) || 0, Number(params.pitch) || 0]);
+  }
+
+  function makeClip(actionType, params, variables) {
+    var made = runRealAction(actionType, params, variables);
+    var key = clipKey(params, variables);
+    clips[key] = made;
+    made.then(function (result) { if (!result.success) delete clips[key]; });
+    return made;
+  }
+
+  function playClip(result, pauseMs) {
+    var url = result.variables["tts.audioUrl"];
+    if (!url) return;
+    lastSpeech = lastSpeech.then(function () {
+      return new Promise(function (resolve) {
+        function done() { if (pauseMs > 0) setTimeout(resolve, pauseMs); else resolve(); }
+        var audio = new Audio(url);
+        audio.onended = done;
+        audio.onerror = done;
+        var started = audio.play();
+        if (started && started.catch) started.catch(function (e) { console.error("play_tts: " + describe(e)); done(); });
+      });
+    });
+  }
+
+  function synthesize(params, variables) {
+    var playsOnAudio = String(params.play_on_audio).toLowerCase() === "true";
+    var sent = Object.assign({}, params);
+    delete sent.play_on_audio;
+    return makeClip(REAL_ACTION, sent, variables).then(function (result) {
+      if (playsOnAudio && result.success) playClip(result, 0);
+      return result;
+    });
+  }
+
+  // The spoken parts of a play_tts call. A part with only a pause adds silence after the part before it.
+  function speechParts(params, variables) {
+    if (params.segments == null || params.segments === "") return [{ params: params, pauseMs: 0 }];
+    var list = params.segments;
+    if (typeof list === "string") {
+      try { list = JSON.parse(list.trim().charAt(0) === "[" ? list : fill(list, variables)); } catch (_) { return []; }
+    }
+    var parts = [];
+    (Array.isArray(list) ? list : []).forEach(function (item) {
+      if (item.text != null) parts.push({ params: Object.assign({}, item, { voice: item.voice || params.voice }), pauseMs: 0 });
+      else if (parts.length > 0) parts[parts.length - 1].pauseMs += Number(fill(item.pause, variables)) || 0;
+    });
+    return parts;
+  }
+
+  // A line the widget already made with tts_synthesize plays from that clip, so it starts on time.
+  function speak(params, variables) {
+    var parts = speechParts(params, variables);
+    if (parts.length === 0) return Promise.resolve(failure("PREVIEW_ACTION_FAILED", "play_tts has no text to speak."));
+    var made = parts.map(function (part) {
+      var ready = clips[clipKey(part.params, variables)];
+      if (ready) {
+        tell({ kind: "action", actionType: "play_tts", params: part.params, variables: variables || null, ran: true, errorCode: null });
+        return ready;
+      }
+      var sent = { text: part.params.text };
+      ["voice", "rate", "pitch"].forEach(function (name) {
+        var value = fill(part.params[name], variables);
+        if (value !== "") sent[name] = value;
+      });
+      return makeClip("play_tts", sent, variables);
+    });
+    return Promise.all(made).then(function (results) {
+      var failed = results.filter(function (result) { return !result.success; })[0];
+      if (failed) return failed;
+      var durationMs = 0;
+      results.forEach(function (result, i) {
+        durationMs += (Number(result.variables["tts.durationMs"]) || 0) + parts[i].pauseMs;
+        playClip(result, parts[i].pauseMs);
+      });
+      var answer = { success: true, output: null, error: null, errorCode: null, variables: { "tts.durationMs": String(durationMs), "tts.voiceId": results[0].variables["tts.voiceId"] || "" } };
+      return String(params.mode).toLowerCase() === "sync" ? lastSpeech.then(function () { return answer; }) : answer;
     });
   }
 

@@ -187,6 +187,105 @@ public sealed class EditorPreviewSdkTests
         Text(preview, "__told[0].params.scene").Should().Be("BRB");
     }
 
+    /// <summary>A bot that answers every clip request at once, and an Audio that records what plays.</summary>
+    private const string SpeechHost = """
+        var __played = [];
+        var __ended = [];
+        function Audio(url) { this.url = url; __ended.push(this); }
+        Audio.prototype.play = function () { __played.push(this.url); return Promise.resolve(); };
+        function setTimeout(fn) { return 0; }
+        function clearTimeout() {}
+        var __asked = [];
+        window.parent = { postMessage: function (m) {
+          var t = m.__nnzPreview;
+          __told.push(t);
+          if (t.kind !== "previewAction") return;
+          __asked.push(t);
+          var n = __asked.length;
+          Promise.resolve().then(function () {
+            __post({ __nnzPreviewActionResult: { requestId: t.requestId, success: true,
+              variables: { "tts.audioUrl": "clip-" + n, "tts.durationMs": "500", "tts.voiceId": "v" } } });
+          });
+        } };
+        """;
+
+    private static Engine SpeakingPreview() => PreviewSdkRuntime.Load(Window + SpeechHost);
+
+    [Fact]
+    public void Play_tts_is_heard_in_the_preview_one_line_after_the_other()
+    {
+        Engine preview = SpeakingPreview();
+        preview.Execute(
+            """
+            var spoken = null;
+            NomNomz.actions.invoke("play_tts", { text: "{a}", voice: "v", rate: "-10", scene_token: "s" }, { a: "one" })
+              .then(function (r) { spoken = r; });
+            NomNomz.actions.invoke("play_tts", { text: "two" });
+            """
+        );
+
+        Text(preview, "__played.join(',')").Should().Be("clip-1");
+        Text(preview, "spoken.success + '|' + spoken.variables['tts.durationMs']")
+            .Should()
+            .Be("true|500");
+        Text(preview, "__asked[0].actionType + JSON.stringify(__asked[0].params)")
+            .Should()
+            .Be("""tts_synthesize{"text":"{a}","voice":"v","rate":"-10"}""");
+
+        preview.Execute("__ended[0].onended();");
+
+        Text(preview, "__played.join(',')").Should().Be("clip-1,clip-2");
+    }
+
+    [Fact]
+    public void A_line_the_widget_already_made_plays_from_that_clip()
+    {
+        Engine preview = SpeakingPreview();
+        preview.Execute(
+            """
+            NomNomz.actions.invoke("tts_synthesize", { text: "{line}", voice: "v", rate: -10 }, { line: "crash" });
+            """
+        );
+        Text(preview, "__played.length").Should().Be("0");
+
+        preview.Execute(
+            """
+            NomNomz.actions.invoke("play_tts", { text: "{part}", voice: "v", rate: "-10" }, { part: "crash" });
+            """
+        );
+
+        Text(preview, "__played.join(',')").Should().Be("clip-1");
+        Text(preview, "__asked.length").Should().Be("1");
+    }
+
+    [Fact]
+    public void Play_tts_segments_are_all_spoken_in_order()
+    {
+        Engine preview = SpeakingPreview();
+        preview.Execute(
+            """
+            NomNomz.actions.invoke("play_tts", { segments: [{ text: "one" }, { text: "two" }] });
+            """
+        );
+        preview.Execute("__ended[0].onended();");
+
+        Text(preview, "__played.join(',')").Should().Be("clip-1,clip-2");
+    }
+
+    [Fact]
+    public void Speech_for_the_stream_page_plays_in_the_preview_and_never_on_stream()
+    {
+        Engine preview = SpeakingPreview();
+        preview.Execute(
+            """
+            NomNomz.actions.invoke("tts_synthesize", { text: "hi", play_on_audio: true });
+            """
+        );
+
+        Text(preview, "JSON.stringify(__asked[0].params)").Should().Be("""{"text":"hi"}""");
+        Text(preview, "__played.join(',')").Should().Be("clip-1");
+    }
+
     [Fact]
     public void Settings_start_from_the_injected_values_and_follow_editor_changes()
     {
