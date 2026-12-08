@@ -10,12 +10,15 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Obs.Events;
+using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Obs.EventHandlers;
 using NSubstitute;
 
@@ -32,11 +35,14 @@ public sealed class ObsWidgetSourceResizeListenerTests
 
     private readonly IObsControlService _obs = Substitute.For<IObsControlService>();
     private readonly IWidgetService _widgets = Substitute.For<IWidgetService>();
+    private readonly FakeTimeProvider _clock = new();
+    private readonly ObsWidgetWork _work;
     private readonly ObsWidgetSourceResizeListener _listener;
 
     public ObsWidgetSourceResizeListenerTests()
     {
-        _listener = new(_obs, _widgets);
+        _work = new(_clock, NullLogger<ObsWidgetWork>.Instance);
+        _listener = new(_obs, _widgets, _work);
         _obs.GetBrowserSourcesAsync(ChannelId, Arg.Any<CancellationToken>())
             .Returns(
                 Result.Success<IReadOnlyList<ObsBrowserSourceDto>>([
@@ -134,6 +140,26 @@ public sealed class ObsWidgetSourceResizeListenerTests
         saved["width"].Should().Be(1868);
         saved["theme"].Should().Be("dark");
         saved["fullWidth"].Should().Be(false);
+    }
+
+    // The streamer saved 1300 right after a save that made the bot set 1932: the late report must not undo it.
+    [Fact]
+    public async Task A_late_report_of_the_bots_own_resize_does_not_undo_a_newer_save()
+    {
+        ObsEventReceivedEvent report = Resize(
+            "InputSettingsChanged",
+            """{"inputName":"Ticker","inputSettings":{"width":1932}}"""
+        );
+        Widget("event_ticker", new() { ["fullWidth"] = false, ["width"] = 1300 });
+        _work.NoteOwnWidth(ChannelId, "Ticker", 1932);
+
+        await _listener.HandleAsync(report);
+        await _widgets.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default!, default!);
+
+        // Much later the same width is the streamer's own resize.
+        _clock.Advance(ObsWidgetWork.OwnWidthWindow + TimeSpan.FromSeconds(1));
+        await _listener.HandleAsync(report);
+        SavedRequest(_widgets).Settings!["width"].Should().NotBe(1300);
     }
 
     [Fact]

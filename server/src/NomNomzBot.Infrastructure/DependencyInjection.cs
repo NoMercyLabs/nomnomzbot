@@ -1569,6 +1569,8 @@ public static class DependencyInjection
             Obs.Bridge.ObsBridgeRegistry
         >();
         services.AddSingleton<Obs.Bridge.ObsBridgeCommandBook>();
+        services.AddSingleton<Obs.Bridge.ObsBridgeEvents>();
+        services.AddSingleton<Obs.ObsWidgetWork>();
 
         // Browser-source recovery: the pass (IObsBrowserSourceRecoveryService) is bound scoped by
         // AddServicesByConvention; the debouncing scheduler is not an I<X>Service and its pending timers

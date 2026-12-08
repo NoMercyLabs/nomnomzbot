@@ -22,24 +22,30 @@ namespace NomNomzBot.Infrastructure.Obs;
 /// A deleted widget takes its OBS browser sources with it, so no scene keeps a source that points at a widget
 /// that no longer exists. Without a connected OBS there is nothing to remove.
 /// </summary>
-public sealed class ObsWidgetSourceRemover(IObsControlService obs)
+public sealed class ObsWidgetSourceRemover(IObsControlService obs, ObsWidgetWork work)
     : IEventHandler<ChannelConfigChangedEvent>
 {
-    public async Task HandleAsync(
+    public Task HandleAsync(
         ChannelConfigChangedEvent @event,
         CancellationToken cancellationToken = default
     )
     {
         if (
-            @event.Domain != "widgets"
-            || @event.Action != "deleted"
-            || !Guid.TryParse(@event.EntityId, out Guid deletedWidgetId)
+            @event.Domain == "widgets"
+            && @event.Action == "deleted"
+            && Guid.TryParse(@event.EntityId, out Guid deletedWidgetId)
         )
-            return;
+            work.Run(
+                @event.BroadcasterId,
+                () => RemoveAsync(@event.BroadcasterId, deletedWidgetId)
+            );
+        return Task.CompletedTask;
+    }
 
+    private async Task RemoveAsync(Guid broadcasterId, Guid deletedWidgetId)
+    {
         Result<IReadOnlyList<ObsBrowserSourceDto>> sources = await obs.GetBrowserSourcesAsync(
-            @event.BroadcasterId,
-            cancellationToken
+            broadcasterId
         );
         if (sources.IsFailure)
             return;
@@ -50,12 +56,11 @@ public sealed class ObsWidgetSourceRemover(IObsControlService obs)
                 && widgetId == deletedWidgetId
             )
                 await obs.RequestAsync(
-                    @event.BroadcasterId,
+                    broadcasterId,
                     new(
                         "RemoveInput",
                         new Dictionary<string, object?> { ["inputName"] = source.Name }
-                    ),
-                    cancellationToken
+                    )
                 );
     }
 }

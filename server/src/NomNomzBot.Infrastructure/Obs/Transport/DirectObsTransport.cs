@@ -23,6 +23,7 @@ using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Obs.Transport;
 
@@ -48,6 +49,9 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
     private readonly TimeProvider _clock;
     private readonly ILogger<DirectObsTransport> _logger;
 
+    // The receive loop must stay free to read the answer to what an event's handler asks OBS.
+    private readonly OrderedWork _events;
+
     private readonly ConcurrentDictionary<Guid, ObsSession> _sessions = new();
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _connectGates = new();
 
@@ -64,6 +68,7 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
         _eventBus = eventBus;
         _clock = clock;
         _logger = logger;
+        _events = new(logger);
     }
 
     private sealed class ObsSession : IAsyncDisposable
@@ -521,14 +526,16 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
                         string dataJson = d.TryGetProperty("eventData", out JsonElement eventData)
                             ? eventData.GetRawText()
                             : "{}";
-                        await _eventBus.PublishAsync(
-                            new ObsEventReceivedEvent
-                            {
-                                BroadcasterId = broadcasterId,
-                                OccurredAt = _clock.GetUtcNow(),
-                                ObsEventType = eventType,
-                                DataJson = dataJson,
-                            }
+                        ObsEventReceivedEvent received = new()
+                        {
+                            BroadcasterId = broadcasterId,
+                            OccurredAt = _clock.GetUtcNow(),
+                            ObsEventType = eventType,
+                            DataJson = dataJson,
+                        };
+                        _events.Enqueue(
+                            broadcasterId.ToString(),
+                            () => _eventBus.PublishAsync(received)
                         );
                         break;
                 }

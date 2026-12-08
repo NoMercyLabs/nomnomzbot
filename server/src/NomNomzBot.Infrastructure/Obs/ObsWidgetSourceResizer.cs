@@ -32,15 +32,22 @@ namespace NomNomzBot.Infrastructure.Obs;
 /// </summary>
 public sealed class ObsWidgetSourceResizer(
     IObsControlService obs,
+    ObsWidgetWork work,
     ILogger<ObsWidgetSourceResizer>? logger = null
 ) : IEventHandler<WidgetSettingsChangedEvent>
 {
-    public async Task HandleAsync(
+    public Task HandleAsync(
         WidgetSettingsChangedEvent @event,
         CancellationToken cancellationToken = default
     )
     {
-        Outcome outcome = await ResizeAsync(@event, cancellationToken);
+        work.RunLatest(@event, ResizeAndLogAsync);
+        return Task.CompletedTask;
+    }
+
+    private async Task ResizeAndLogAsync(WidgetSettingsChangedEvent @event)
+    {
+        Outcome outcome = await ResizeAsync(@event);
         switch (outcome)
         {
             case Outcome.PageOnly:
@@ -237,7 +244,11 @@ public sealed class ObsWidgetSourceResizer(
 
         Dictionary<string, object?> size = new() { ["height"] = (int)Math.Round(finalHeight) };
         if (width is not null)
-            size["width"] = (int)Math.Round(finalWidth);
+        {
+            int newWidth = (int)Math.Round(finalWidth);
+            size["width"] = newWidth;
+            work.NoteOwnWidth(broadcasterId, sourceName, newWidth);
+        }
 
         await obs.RequestAsync(
             broadcasterId,

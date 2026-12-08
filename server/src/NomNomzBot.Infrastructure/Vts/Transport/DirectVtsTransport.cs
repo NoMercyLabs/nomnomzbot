@@ -21,6 +21,7 @@ using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Vts.Entities;
 using NomNomzBot.Domain.Vts.Events;
 using NomNomzBot.Infrastructure.Obs.Transport;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Vts.Transport;
 
@@ -64,6 +65,9 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
     private readonly TimeProvider _clock;
     private readonly ILogger<DirectVtsTransport> _logger;
 
+    // The receive loop must stay free to read the answer to what an event's handler asks VTube Studio.
+    private readonly OrderedWork _events;
+
     private readonly ConcurrentDictionary<Guid, VtsSession> _sessions = new();
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _connectGates = new();
 
@@ -80,6 +84,7 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
         _eventBus = eventBus;
         _clock = clock;
         _logger = logger;
+        _events = new(logger);
     }
 
     private sealed class VtsSession : IAsyncDisposable
@@ -407,14 +412,16 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
                     string payload = doc.RootElement.TryGetProperty("data", out JsonElement dataEl)
                         ? dataEl.GetRawText()
                         : "{}";
-                    await _eventBus.PublishAsync(
-                        new VtsEventReceived
-                        {
-                            BroadcasterId = broadcasterId,
-                            OccurredAt = _clock.GetUtcNow(),
-                            EventType = messageType,
-                            PayloadJson = payload,
-                        }
+                    VtsEventReceived received = new()
+                    {
+                        BroadcasterId = broadcasterId,
+                        OccurredAt = _clock.GetUtcNow(),
+                        EventType = messageType,
+                        PayloadJson = payload,
+                    };
+                    _events.Enqueue(
+                        broadcasterId.ToString(),
+                        () => _eventBus.PublishAsync(received)
                     );
                 }
                 doc.Dispose();

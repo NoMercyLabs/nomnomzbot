@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
@@ -57,7 +58,7 @@ public sealed class ObsWidgetSourceRemoverTests
         obs.RequestAsync(Broadcaster, Arg.Do<ObsRequest>(sent.Add), Arg.Any<CancellationToken>())
             .Returns(Result.Failure<ObsResponse>("unused"));
 
-        await new ObsWidgetSourceRemover(obs).HandleAsync(Changed(deleted, "deleted"));
+        await new ObsWidgetSourceRemover(obs, Work()).HandleAsync(Changed(deleted, "deleted"));
 
         sent.Select(r => r.RequestType).Should().AllBe("RemoveInput");
         sent.Select(r => r.RequestData!["inputName"])
@@ -72,10 +73,15 @@ public sealed class ObsWidgetSourceRemoverTests
     {
         IObsControlService obs = Substitute.For<IObsControlService>();
 
-        await new ObsWidgetSourceRemover(obs).HandleAsync(Changed(Guid.NewGuid(), action, domain));
+        await new ObsWidgetSourceRemover(obs, Work()).HandleAsync(
+            Changed(Guid.NewGuid(), action, domain)
+        );
 
         await obs.DidNotReceiveWithAnyArgs().GetBrowserSourcesAsync(default, default);
     }
+
+    private static ObsWidgetWork Work() =>
+        new(TimeProvider.System, NullLogger<ObsWidgetWork>.Instance);
 
     private static ChannelConfigChangedEvent Changed(
         Guid widgetId,

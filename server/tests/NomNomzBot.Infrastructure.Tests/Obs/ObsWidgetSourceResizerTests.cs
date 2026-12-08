@@ -11,6 +11,7 @@
 
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
@@ -23,6 +24,50 @@ namespace NomNomzBot.Infrastructure.Tests.Obs;
 public sealed class ObsWidgetSourceResizerTests
 {
     private static readonly Guid Broadcaster = Guid.NewGuid();
+
+    private static ObsWidgetWork Work() =>
+        new(TimeProvider.System, NullLogger<ObsWidgetWork>.Instance);
+
+    // Live 2026-12-08: a save took 16 seconds, because it waited for OBS before the overlay got the new settings.
+    [Fact]
+    public async Task A_save_does_not_wait_for_OBS_and_three_quick_saves_resize_to_the_first_and_the_last_size()
+    {
+        Guid widgetId = Guid.NewGuid();
+        IObsControlService obs = Substitute.For<IObsControlService>();
+        TaskCompletionSource<Result<IReadOnlyList<ObsBrowserSourceDto>>> slow = new();
+        TaskCompletionSource lastResize = new();
+        List<object?> widths = [];
+        obs.GetBrowserSourcesAsync(Broadcaster, Arg.Any<CancellationToken>()).Returns(slow.Task);
+        obs.RequestAsync(Broadcaster, Arg.Any<ObsRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                ObsRequest request = call.Arg<ObsRequest>();
+                if (request.RequestType == "SetInputSettings")
+                {
+                    object? width = (
+                        (IReadOnlyDictionary<string, object?>)request.RequestData!["inputSettings"]!
+                    )["width"];
+                    widths.Add(width);
+                    if (width is 500)
+                        lastResize.SetResult();
+                }
+                return Result.Failure<ObsResponse>("unused");
+            });
+        ObsWidgetSourceResizer resizer = new(obs, Work());
+
+        await resizer.HandleAsync(Changed(widgetId, 300, 100)).WaitAsync(TimeSpan.FromSeconds(10));
+        await resizer.HandleAsync(Changed(widgetId, 400, 100)).WaitAsync(TimeSpan.FromSeconds(10));
+        await resizer.HandleAsync(Changed(widgetId, 500, 100)).WaitAsync(TimeSpan.FromSeconds(10));
+        widths.Should().BeEmpty();
+
+        slow.SetResult(
+            Result.Success<IReadOnlyList<ObsBrowserSourceDto>>([
+                new("Chat", $"https://bot.test/overlay?widgetId={widgetId}&token=t", true, true),
+            ])
+        );
+        await lastResize.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        widths.Should().Equal(300, 500);
+    }
 
     [Fact]
     public async Task A_new_design_size_resizes_only_the_sources_of_that_widget()
@@ -50,7 +95,7 @@ public sealed class ObsWidgetSourceResizerTests
         obs.RequestAsync(Broadcaster, Arg.Do<ObsRequest>(sent.Add), Arg.Any<CancellationToken>())
             .Returns(Result.Failure<ObsResponse>("unused"));
 
-        await new ObsWidgetSourceResizer(obs).HandleAsync(Changed(widgetId, 825, 375));
+        await new ObsWidgetSourceResizer(obs, Work()).HandleAsync(Changed(widgetId, 825, 375));
 
         List<ObsRequest> resizes = sent.Where(r => r.RequestType == "SetInputSettings").ToList();
         resizes.Should().ContainSingle();
@@ -115,7 +160,7 @@ public sealed class ObsWidgetSourceResizerTests
                 };
             });
 
-        await new ObsWidgetSourceResizer(obs).HandleAsync(
+        await new ObsWidgetSourceResizer(obs, Work()).HandleAsync(
             new()
             {
                 BroadcasterId = Broadcaster,
@@ -263,7 +308,7 @@ public sealed class ObsWidgetSourceResizerTests
             bool keepSourceWidth = false
         )
         {
-            Outcome = await new ObsWidgetSourceResizer(Obs).ResizeAsync(
+            Outcome = await new ObsWidgetSourceResizer(Obs, Work()).ResizeAsync(
                 new()
                 {
                     BroadcasterId = Broadcaster,
@@ -473,7 +518,7 @@ public sealed class ObsWidgetSourceResizerTests
     {
         IObsControlService obs = Substitute.For<IObsControlService>();
 
-        await new ObsWidgetSourceResizer(obs).HandleAsync(
+        await new ObsWidgetSourceResizer(obs, Work()).HandleAsync(
             new()
             {
                 BroadcasterId = Broadcaster,

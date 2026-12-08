@@ -18,7 +18,6 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Domain.Obs.Events;
-using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Obs.Bridge;
 
 namespace NomNomzBot.Api.Hubs;
@@ -52,7 +51,7 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
     private readonly IObsBridgeRegistry _bridges;
     private readonly IObsConnectionService _connections;
     private readonly ObsBridgeCommandBook _commands;
-    private readonly IEventBus _eventBus;
+    private readonly ObsBridgeEvents _events;
     private readonly TimeProvider _clock;
     private readonly ILogger<OBSRelayHub> _logger;
 
@@ -61,7 +60,7 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
         IObsBridgeRegistry bridges,
         IObsConnectionService connections,
         ObsBridgeCommandBook commands,
-        IEventBus eventBus,
+        ObsBridgeEvents events,
         TimeProvider clock,
         ILogger<OBSRelayHub> logger
     )
@@ -70,7 +69,7 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
         _bridges = bridges;
         _connections = connections;
         _commands = commands;
-        _eventBus = eventBus;
+        _events = events;
         _clock = clock;
         _logger = logger;
     }
@@ -163,7 +162,7 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
         if (broadcasterId is null)
             return;
 
-        await _eventBus.PublishAsync(
+        _events.Publish(
             new ObsEventReceivedEvent
             {
                 BroadcasterId = broadcasterId.Value,
@@ -181,7 +180,7 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
         if (broadcasterId is null)
             return;
 
-        await _eventBus.PublishAsync(
+        _events.Publish(
             new Domain.Vts.Events.VtsEventReceived
             {
                 BroadcasterId = broadcasterId.Value,

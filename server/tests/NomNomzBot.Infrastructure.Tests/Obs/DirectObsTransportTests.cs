@@ -21,6 +21,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Obs.Events;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Obs.Transport;
 using NomNomzBot.Infrastructure.Tests.Identity;
@@ -92,7 +93,8 @@ public sealed class DirectObsTransportTests
     internal static Harness Build(
         bool enabled = true,
         string mode = "direct",
-        bool withPassword = false
+        bool withPassword = false,
+        IEventBus? events = null
     )
     {
         ObsTestDbContext db = ObsTestDbContext.New();
@@ -135,7 +137,7 @@ public sealed class DirectObsTransportTests
         DirectObsTransport transport = new(
             factory,
             scopeFactory,
-            bus,
+            events ?? bus,
             new FakeTimeProvider(),
             NullLogger<DirectObsTransport>.Instance
         );
@@ -299,6 +301,53 @@ public sealed class DirectObsTransportTests
         received.BroadcasterId.Should().Be(Channel);
         received.ObsEventType.Should().Be("CurrentProgramSceneChanged");
         received.DataJson.Should().Contain("Live");
+    }
+
+    // Live 2026-12-08: the answer came in over the socket that was still busy with the event, so every overlay save
+    // waited for the full request timeout.
+    [Fact]
+    public async Task A_handler_of_an_obs_event_can_ask_obs_something_and_get_the_answer()
+    {
+        IEventBus events = Substitute.For<IEventBus>();
+        Harness h = Build(events: events);
+        TaskCompletionSource<Result<ObsResponse>> answered = new();
+        events
+            .PublishAsync(Arg.Any<ObsEventReceivedEvent>(), Arg.Any<CancellationToken>())
+            .Returns(async _ =>
+                answered.TrySetResult(
+                    await h.Transport.SendAsync(
+                        Channel,
+                        Guid.CreateVersion7(),
+                        new("GetSceneList", null)
+                    )
+                )
+            );
+        QueueHandshake(h.Socket);
+        Task<Result<ObsResponse>> send = h.Transport.SendAsync(
+            Channel,
+            Guid.CreateVersion7(),
+            new("GetVersion", null)
+        );
+        await ReplyToFirstBatchAsync(h.Socket);
+        await ReplyToFirstRequestAsync(h.Socket, ok: true);
+        await send.WaitAsync(TimeSpan.FromSeconds(20));
+
+        h.Socket.QueueIncoming(
+            """{ "op": 5, "d": { "eventType": "InputSettingsChanged", "eventIntent": 8, "eventData": {} } }"""
+        );
+        string question = await WaitForAsync(() =>
+            h.Socket.Sent.FirstOrDefault(f => f.Contains("GetSceneList"))
+        );
+        string requestId = JsonDocument
+            .Parse(question)
+            .RootElement.GetProperty("d")
+            .GetProperty("requestId")
+            .GetString()!;
+        h.Socket.QueueIncoming(
+            $$"""{ "op": 7, "d": { "requestType": "GetSceneList", "requestId": "{{requestId}}", "requestStatus": { "result": true, "code": 100 } } }"""
+        );
+
+        (await answered.Task.WaitAsync(TimeSpan.FromSeconds(10))).IsSuccess.Should().BeTrue();
     }
 
     [Fact]

@@ -33,6 +33,7 @@ namespace NomNomzBot.Infrastructure.Obs.EventHandlers;
 public sealed class ObsWidgetSourceResizeListener(
     IObsControlService obs,
     IWidgetService widgets,
+    ObsWidgetWork work,
     ILogger<ObsWidgetSourceResizeListener>? logger = null
 ) : IEventHandler<ObsEventReceivedEvent>
 {
@@ -47,6 +48,7 @@ public sealed class ObsWidgetSourceResizeListener(
             @event.BroadcasterId == Guid.Empty
             || @event.ObsEventType != InputSettingsChanged
             || !TryReadWidth(@event.DataJson, out string inputName, out int width)
+            || work.IsOwnWidth(@event.BroadcasterId, inputName, width)
         )
             return;
 

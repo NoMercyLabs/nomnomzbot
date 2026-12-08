@@ -19,6 +19,7 @@ using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Obs.Bridge;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Hubs;
@@ -66,7 +67,7 @@ public sealed class OBSRelayHubTests
             registry,
             connections,
             new(),
-            bus,
+            new(bus, NullLogger<ObsBridgeEvents>.Instance),
             new FakeTimeProvider(),
             NullLogger<OBSRelayHub>.Instance
         )
@@ -195,5 +196,49 @@ public sealed class OBSRelayHubTests
                 ),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    // A bridge's calls run one at a time: a call that waits for its handlers keeps the answers they need outside.
+    [Fact]
+    public async Task A_forwarded_event_does_not_wait_for_its_handlers_and_the_next_one_keeps_its_turn()
+    {
+        using ObsRelayHubTestDbContext db = ObsRelayHubTestDbContext.New();
+        db.ObsConnections.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                Mode = "bridge",
+                BridgeToken = Token,
+                IsEnabled = true,
+            }
+        );
+        await db.SaveChangesAsync();
+        Fixture f = Build(db, Substitute.For<IObsConnectionService>());
+        await f.Hub.OnConnectedAsync();
+        f.Registry.GetLeaderAsync(Broadcaster, Arg.Any<CancellationToken>()).Returns("bridge-conn");
+        TaskCompletionSource firstHandler = new();
+        TaskCompletionSource secondStarted = new();
+        List<string> started = [];
+        f.Bus.PublishAsync(Arg.Any<ObsEventReceivedEvent>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                started.Add(call.Arg<ObsEventReceivedEvent>().ObsEventType);
+                if (started.Count == 1)
+                    return firstHandler.Task;
+                secondStarted.SetResult();
+                return Task.CompletedTask;
+            });
+
+        await f
+            .Hub.ForwardObsEvent("InputSettingsChanged", "{}")
+            .WaitAsync(TimeSpan.FromSeconds(10));
+        await f
+            .Hub.ForwardObsEvent("CurrentProgramSceneChanged", "{}")
+            .WaitAsync(TimeSpan.FromSeconds(10));
+        started.Should().Equal("InputSettingsChanged");
+
+        firstHandler.SetResult();
+        await secondStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        started.Should().Equal("InputSettingsChanged", "CurrentProgramSceneChanged");
     }
 }
