@@ -43,6 +43,7 @@ import EditorTestRunResult from './EditorTestRunResult.vue';
 import { contextOf } from './editor-languages';
 import { joinSampleFiles, splitSampleFiles } from './fire/event-sample-files';
 import { useEventTabs } from './fire/useEventTabs';
+import type { EditorLibrary } from './library-files';
 import type { FileLine } from './preview/stack-location';
 import WidgetPreviewPane from './preview/WidgetPreviewPane.vue';
 import { readInputs, type ScriptInputs } from './script-inputs';
@@ -59,6 +60,7 @@ const props = withDefaults(
     language?: string;
     sdkTypes?: string;
     sdkTypesUnavailable?: boolean;
+    libraries?: readonly EditorLibrary[];
     testTriggers?: TestTrigger[];
     widget?: EditorWidget;
     fireSamples?: JsonObject;
@@ -312,6 +314,7 @@ defineExpose({ log: output.add, fire });
       :sdk-types="props.sdkTypes"
       :sdk-types-unavailable="props.sdkTypesUnavailable"
       :console-errors="consoleErrors"
+      :libraries="props.libraries"
       :build-errors="feedback?.errors"
       :run-errors="testRun?.errors.value"
       :event-tabs="isWidget ? eventTabs : undefined"
@@ -353,6 +356,7 @@ defineExpose({ log: output.add, fire });
           :entry="props.entry"
           :language="props.language"
           :snapshot="codeFiles"
+          :libraries="props.libraries"
           :log="output.add"
           :clear-console="output.clear"
           :widget="shownWidget"

@@ -11,9 +11,11 @@
 
 // The widget bundled in the browser with esbuild-wasm over an in-memory file system (server preview.js
 // vfsPlugin and buildBundle). `vue` resolves to the overlay runtime's window.Vue, as the server build does
-// (EsbuildWidgetBuildService: vue is the one allowed external); any other package is a build error.
+// (EsbuildWidgetBuildService: vue is the one allowed external). `@lib/<slug>` is a library among the files
+// (libraryFiles). Any other package is a build error.
 import type { Loader, Location, OnLoadResult, OnResolveResult, Plugin } from 'esbuild-wasm/esm/browser.js';
 import type { EditorFiles } from '@/composables/useEditorBridge';
+import { LIBRARY_PREFIX } from '../library-files';
 import { mediaKindOf, mediaLink } from '../media-file';
 import { compileVueFile, SfcCompileError } from './sfc-compile';
 import { createSourceMap, type SourceMap } from './source-map';
@@ -149,6 +151,11 @@ function vueEntrySource(entry: string, translate: Translate): string {
 function resolveImport(input: BundleInput, path: string, importer: string): OnResolveResult {
   if (path === 'vue' && !input.html)
     return { path, namespace: VUE_NAMESPACE };
+
+  const library = `${path}/index.ts`;
+
+  if (path.startsWith(LIBRARY_PREFIX) && library in input.files)
+    return { path: library, namespace: VFS_NAMESPACE };
 
   if (!path.startsWith('.')) {
     const label = input.html

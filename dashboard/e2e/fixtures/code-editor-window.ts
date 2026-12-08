@@ -20,6 +20,7 @@ import { createApp, defineComponent, h, ref, shallowRef } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import { queryClient } from '@/api/queryClient';
 import CodeEditorWindow from '@/components/code-editor/CodeEditorWindow.vue';
+import type { EditorLibrary } from '@/components/code-editor/library-files';
 import type { ConsoleEntry } from '@/components/code-editor/useEditorConsole';
 import { languageSetupKey, type LanguageSetup } from '@/components/code-editor/workspace-language';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -52,6 +53,7 @@ type WindowPayload = {
   files: EditorFiles;
   entry: string;
   language?: string;
+  libraries?: EditorLibrary[];
   // The SDK declarations the reference panel lists; none when left out.
   sdkTypes?: string;
   withTestRun?: boolean;
@@ -293,6 +295,7 @@ const Host = defineComponent(() => {
           files: payload.value.files,
           entry: payload.value.entry,
           language: payload.value.language,
+          libraries: payload.value.libraries,
           sdkTypes: payload.value.sdkTypes,
           testTriggers: payload.value.testTriggers,
           testRun: payload.value.withTestRun

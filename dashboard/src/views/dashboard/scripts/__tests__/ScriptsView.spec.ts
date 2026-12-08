@@ -667,7 +667,62 @@ describe('ScriptsView', () => {
     expect(body.name).toBe('Dice');
     expect(body.description).toBe('');
     expect(String(body.sourceCode)).toContain('nnz.random.int');
+    expect(body.kind).toBe('script');
     expect(router.currentRoute.value.query.script).toBe('new1');
+  });
+
+  it('creates a library with a function that is ready to import', async () => {
+    await open();
+
+    byText('button', 'New script')!.click();
+    await settle();
+    byText('[role="dialog"] button', 'Library')!.click();
+    await settle();
+    const input = document.body.querySelector('[role="dialog"] input') as HTMLInputElement;
+
+    input.value = 'Greetings';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    byText('button', 'Create library')!.click();
+    await settle();
+
+    const posts = calls.filter((call) => call.method === 'POST');
+
+    expect(posts.map((post) => post.body)).toEqual([expect.objectContaining({
+      name: 'Greetings',
+      kind: 'library',
+      sourceCode: expect.stringContaining('export function greet'),
+    })]);
+  });
+
+  it('shows how to import a library and what uses it, with no switch and no test', async () => {
+    scripts = [script('lib1', 'My Greetings!', { kind: 'library', isEnabled: false })];
+
+    blast = {
+      categories: [
+        {
+          categoryKey: 'blast_radius_category_widgets',
+          count: 1,
+          sample: ['Banner'],
+        },
+        {
+          categoryKey: 'blast_radius_category_code_scripts',
+          count: 1,
+          sample: ['Welcome'],
+        },
+      ],
+      isMinimum: false,
+      totalReferences: 2,
+    };
+
+    await open('/app/scripts?script=lib1');
+
+    expect(document.body.querySelector('[data-script-row]')?.textContent).toContain('Library, @lib/my-greetings');
+    expect(document.body.querySelector('[data-slot="library-import"] code')?.textContent).toBe('import { … } from \'@lib/my-greetings\';');
+    expect(document.body.querySelector('[data-slot="script-used-by"]')?.textContent).toContain('1 widgets: Banner');
+    expect(document.body.querySelector('[data-slot="script-used-by"]')?.textContent).toContain('1 scripts: Welcome');
+    expect(document.body.querySelector('[role="switch"]')).toBeNull();
+    expect(byText('button', 'Run test')).toBeFalsy();
   });
 
   it('duplicates a script with the code it runs now and opens the copy', async () => {

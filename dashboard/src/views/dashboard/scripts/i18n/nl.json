@@ -184,10 +184,31 @@
       "new": {
         "button": "Nieuw script",
         "title": "Nieuw script",
-        "description": "Het begint met een klein voorbeeld. Het blijft uit tot je het aanzet.",
-        "action": "Script maken",
-        "name": "Naam",
-        "namePlaceholder": "Mijn script"
+        "kind": "Soort",
+        "kinds": {
+          "script": {
+            "label": "Script",
+            "description": "Het begint met een klein voorbeeld. Het blijft uit tot je het aanzet.",
+            "action": "Script maken",
+            "placeholder": "Mijn script"
+          },
+          "library": {
+            "label": "Bibliotheek",
+            "description": "Gedeelde code. Schrijf een functie één keer en gebruik hem in al je scripts en Vue-widgets.",
+            "action": "Bibliotheek maken",
+            "placeholder": "Mijn functies"
+          }
+        },
+        "name": "Naam"
+      },
+      "library": {
+        "title": "Bibliotheek",
+        "row": "Bibliotheek, {path}",
+        "import": "Gebruik hem in je code",
+        "usedBy": "Gebruikt door",
+        "unused": "Niets gebruikt deze bibliotheek nog.",
+        "updated": "Opgeslagen. Deze gebruiken nu de nieuwe code: {names}.",
+        "broken": "{name} werkt niet met de nieuwe code en houdt daarom de oude code: {message}"
       }
     }
   }

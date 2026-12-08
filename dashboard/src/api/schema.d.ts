@@ -23314,7 +23314,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Add a new source version to a code script. */
+        /** Add a new source version to a code script. Publishing a library builds everything that uses it again. */
         post: {
             parameters: {
                 query?: never;
@@ -23333,6 +23333,15 @@ export interface paths {
                 };
             };
             responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfCodeScriptVersion"];
+                    };
+                };
                 /** @description Bad Request */
                 400: {
                     headers: {
@@ -23483,6 +23492,7 @@ export interface paths {
         /**
          * Save a script's multi-file project (file set + manifest): validate + compile the entry, then append and
          *     publish a new version on success. A validation or compile failure returns the reason and persists nothing.
+         *     Saving a library builds every script and widget that uses it again; `rebuilt` names each one.
          */
         put: {
             parameters: {
@@ -23502,6 +23512,15 @@ export interface paths {
                 };
             };
             responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfCodeScriptVersion"];
+                    };
+                };
                 /** @description Bad Request */
                 400: {
                     headers: {
@@ -23558,6 +23577,103 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/code-scripts/libraries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The channel's published libraries with their files, so the editor types `import ... from '@lib/&lt;slug&gt;'`. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Page size, 1 to 1000. */
+                    take?: number;
+                    /** @description Page number, starting at 1. */
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfIReadOnlyListOfScriptLibrary"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -23662,7 +23778,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Publish a specific version as the script's live version (the one run_code executes). */
+        /**
+         * Publish a specific version as the script's live version (the one run_code executes). Publishing a library
+         *     builds every script and widget that uses it again; `rebuilt` names each one.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -23676,6 +23795,15 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfCodeScriptDetail"];
+                    };
+                };
                 /** @description Bad Request */
                 400: {
                     headers: {
@@ -95299,6 +95427,8 @@ export interface components {
                 [key: string]: unknown;
             };
             kind: string;
+            /** @description What was built again because this library was published just now; empty on a plain read. */
+            rebuilt?: components["schemas"]["LibraryRebuild"][];
         };
         CodeScriptSummary: {
             /**
@@ -95343,6 +95473,8 @@ export interface components {
             publishedAt?: null | string;
             /** Format: date-time */
             createdAt: string;
+            /** @description What was built again because this library was published just now; empty on a plain read. */
+            rebuilt?: components["schemas"]["LibraryRebuild"][];
         };
         /** @description What a cohort of accounts posting the same skeleton has been judged to be. */
         CohortVerdict: number;
@@ -95639,11 +95771,15 @@ export interface components {
             name: string;
             description?: null | string;
         };
-        /** @description Create a named script + its Version 1 (custom-code.md §4). No BroadcasterId (broker invariant). */
+        /**
+         * @description Create a named script + its Version 1 (custom-code.md §4). No BroadcasterId (broker invariant). `Kind` is
+         *     `script` (the default) or `library`.
+         */
         CreateCodeScriptRequest: {
             name: string;
             description?: null | string;
             sourceCode: string;
+            kind?: null | string;
         };
         /** @description Append a new immutable version; `Publish` = save-and-swap on valid (custom-code.md §4). */
         CreateCodeScriptVersionRequest: {
@@ -98296,6 +98432,20 @@ export interface components {
             skippedByLegacyType: {
                 [key: string]: number | string;
             };
+        };
+        /**
+         * @description One script or widget that was built again because a library it uses changed. `Error` is null when the new
+         *     build is live, and the reason when it failed; after a failure the old build stays live.
+         */
+        LibraryRebuild: {
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            id: string;
+            name: string;
+            kind: string;
+            error?: null | string;
         };
         LinkedIdentity: {
             provider: string;
@@ -102051,6 +102201,18 @@ export interface components {
             totalCount: number | string;
         };
         /**
+         * @description A library of the channel as the editor needs it to type `import ... from '@lib/&lt;slug&gt;'`: its import
+         *     name, its entry file and the files of its published version.
+         */
+        ScriptLibrary: {
+            slug: string;
+            name: string;
+            entry: string;
+            files: {
+                [key: string]: string;
+            };
+        };
+        /**
          * @description A place in the author's own source: the project file, and the line and column in it. Both numbers start at 1,
          *     the way an editor shows them. string? ScriptSourcePosition.File is null when the file is not known.
          */
@@ -103445,6 +103607,19 @@ export interface components {
         StatusResponseOfCodeScriptDetail: {
             status?: string;
             data?: null | components["schemas"]["CodeScriptDetail"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfCodeScriptVersion: {
+            status?: string;
+            data?: null | components["schemas"]["CodeScriptVersion"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
@@ -105309,6 +105484,19 @@ export interface components {
         StatusResponseOfIReadOnlyListOfSavingsJar: {
             status?: string;
             data?: null | components["schemas"]["SavingsJar"][];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfIReadOnlyListOfScriptLibrary: {
+            status?: string;
+            data?: null | components["schemas"]["ScriptLibrary"][];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on

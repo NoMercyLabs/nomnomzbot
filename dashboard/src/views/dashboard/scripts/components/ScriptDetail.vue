@@ -15,6 +15,7 @@
 // Delete reads the blast list first and asks; nothing is deleted before the owner confirms.
 // Powers are plain text here: the bot has no per-power switch yet. A script that declares settings in its
 // code gets a settings form built from that declaration; a script without any shows no settings section.
+// A library never runs, so it has no switch, run facts or test: it shows its import line and what uses it.
 import { useQuery, type UseQueryReturnType } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -56,6 +57,7 @@ import type { SettingsFormLabels } from '@/views/dashboard/overlays/components/s
 import { blastLines } from './blastLines';
 import { powerLabel } from './powerLabel';
 import { inputLines } from './scriptInputs';
+import { isLibrary, libraryImportLine } from './scriptKind';
 import ScriptTestCard from './ScriptTestCard.vue';
 import type { SessionRun } from './sessionRun';
 import { useScriptEditor } from './useScriptEditor';
@@ -86,6 +88,7 @@ const blast: UseQueryReturnType<BlastRadius, Error> = useQuery({
 
 const state = usePanelState(detail, () => false);
 const script = computed(() => detail.data.value);
+const library = computed<boolean>(() => isLibrary(script.value));
 // The detail answer carries no run facts; the list row of the same script does.
 const ago = useFormattedTime(() => props.summary?.lastRanAt, 'relative', { live: true });
 
@@ -184,6 +187,7 @@ async function copyScript(): Promise<void> {
         name: t('dashboard.scripts.detail.copyName', { name: script.value?.name ?? '' }),
         description: script.value?.description,
         sourceCode: source,
+        kind: script.value?.kind,
       }),
     );
   } catch (failure) {
@@ -245,7 +249,7 @@ function confirmDelete(): void {
         <h2 class="min-w-0 truncate text-lg font-semibold">{{ script.name }}</h2>
         <div class="ml-auto flex flex-wrap items-center gap-3">
           <LabeledSwitch
-            v-if="can('code:script:author')"
+            v-if="can('code:script:author') && !library"
             :label="$t('resourceEditor.enabled')"
             :help="$t('resourceEditor.enabledHelp')"
             :model-value="script.isEnabled"
@@ -263,9 +267,18 @@ function confirmDelete(): void {
       </div>
     </template>
 
-    <PanelCard class="shrink-0" tier="lead" pad :title="$t('dashboard.scripts.detail.title')">
+    <PanelCard
+      class="shrink-0"
+      tier="lead"
+      pad
+      :title="library ? $t('dashboard.scripts.library.title') : $t('dashboard.scripts.detail.title')"
+    >
       <div class="grid gap-5 text-sm">
-        <div class="grid gap-1">
+        <section v-if="library" class="grid gap-2" data-slot="library-import">
+          <h3 class="font-semibold">{{ $t('dashboard.scripts.library.import') }}</h3>
+          <code class="font-mono wrap-break-word select-all">{{ libraryImportLine(script.name) }}</code>
+        </section>
+        <div v-else class="grid gap-1">
           <StatusBadge :tone="runTone" :label="runTitle" class="font-medium" />
           <p v-if="summary?.lastRuntimeError" class="text-muted-foreground wrap-break-word">
             {{ summary.lastRuntimeError }}
@@ -283,23 +296,25 @@ function confirmDelete(): void {
         </InlineNotice>
 
         <section class="grid gap-2" data-slot="script-used-by">
-          <h3 class="font-semibold">{{ $t('dashboard.scripts.detail.usedBy.title') }}</h3>
+          <h3 class="font-semibold">
+            {{ library ? $t('dashboard.scripts.library.usedBy') : $t('dashboard.scripts.detail.usedBy.title') }}
+          </h3>
           <ul v-if="usedBy.length > 0" class="grid gap-1">
             <li v-for="line in usedBy" :key="line">{{ line }}</li>
           </ul>
           <p v-else-if="blast.isSuccess.value" class="text-muted-foreground">
-            {{ $t('dashboard.scripts.detail.usedBy.none') }}
+            {{ library ? $t('dashboard.scripts.library.unused') : $t('dashboard.scripts.detail.usedBy.none') }}
           </p>
         </section>
 
-        <section v-if="reads.length > 0" class="grid gap-2" data-slot="script-reads">
+        <section v-if="reads.length > 0 && !library" class="grid gap-2" data-slot="script-reads">
           <h3 class="font-semibold">{{ $t('dashboard.scripts.detail.reads.title') }}</h3>
           <ul class="grid gap-1">
             <li v-for="line in reads" :key="line">{{ line }}</li>
           </ul>
         </section>
 
-        <section class="grid gap-2" data-slot="script-powers">
+        <section v-if="!library" class="grid gap-2" data-slot="script-powers">
           <h3 class="font-semibold">{{ $t('dashboard.scripts.detail.powers.title') }}</h3>
           <ul v-if="powers.length > 0" class="grid gap-1">
             <li v-for="power in powers" :key="power">{{ power }}</li>
@@ -328,6 +343,7 @@ function confirmDelete(): void {
     />
 
     <ScriptTestCard
+      v-if="!library"
       :script-id="scriptId"
       :script-name="script.name"
       :source="source"
@@ -341,7 +357,7 @@ function confirmDelete(): void {
       <EditorFooter
         v-model:confirm-open="confirmOpen"
         :delete-label="can('code:script:author') ? $t('dashboard.scripts.detail.delete') : undefined"
-        :unsaved="$t('dashboard.scripts.detail.limits')"
+        :unsaved="library ? undefined : $t('dashboard.scripts.detail.limits')"
         :confirm-title="$t('dashboard.scripts.delete.title', { name: script?.name ?? '' })"
         :confirm-description="$t('dashboard.scripts.delete.description')"
         :confirm-action="$t('dashboard.scripts.delete.action')"
@@ -375,10 +391,11 @@ function confirmDelete(): void {
     :entry="editor.session.value.project.manifest.entry"
     :sdk-types="editor.session.value.sdkTypes ?? ''"
     :sdk-types-unavailable="editor.session.value.sdkTypes === null"
+    :libraries="editor.session.value.libraries"
     :initial-history="editor.session.value.versions"
     :history="editor.history"
     :save="editor.save"
-    :test-run="editor.testRun"
+    :test-run="library ? undefined : editor.testRun"
     @close="editor.close"
   />
 </template>

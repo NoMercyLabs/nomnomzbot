@@ -459,6 +459,7 @@ async function sendTest(eventType: string): Promise<void> {
       :language="widget.framework"
       :sdk-types="editor.session.value.sdkTypes ?? ''"
       :sdk-types-unavailable="editor.session.value.sdkTypes === null"
+      :libraries="editor.session.value.libraries"
       :widget="editorWidget"
       :fire-samples="editor.session.value.samples"
       :fire-samples-error="editor.session.value.samplesError"

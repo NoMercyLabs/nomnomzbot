@@ -39,6 +39,7 @@ namespace NomNomzBot.Api.Controllers.V1;
 [Tags("Custom Code")]
 public class CodeScriptsController(
     ICodeScriptService scripts,
+    ILibraryRebuildService libraryRebuilds,
     IScriptTestRunService testRuns,
     ITriggerSampleCatalog triggerSamples,
     IFeatureService featureService,
@@ -86,8 +87,11 @@ public class CodeScriptsController(
             : ResultResponse(await scripts.CreateAsync(request, ct));
     }
 
-    /// <summary>Add a new source version to a code script.</summary>
+    /// <summary>
+    /// Add a new source version to a code script. Publishing a library builds everything that uses it again.
+    /// </summary>
     [HttpPost("{id:guid}/versions")]
+    [ProducesResponseType<StatusResponseDto<CodeScriptVersionDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> CreateVersion(
         Guid id,
         [FromBody] CreateCodeScriptVersionRequest request,
@@ -95,9 +99,12 @@ public class CodeScriptsController(
     )
     {
         Result gate = await FeatureGateAsync(ct);
-        return gate.IsFailure
-            ? ResultResponse(gate)
-            : ResultResponse(await scripts.CreateVersionAsync(id, request, ct));
+        if (gate.IsFailure)
+            return ResultResponse(gate);
+        Result<CodeScriptVersionDto> created = await scripts.CreateVersionAsync(id, request, ct);
+        return created.IsFailure || created.Value.PublishedAt is null
+            ? ResultResponse(created)
+            : ResultResponse(await WithRebuiltAsync(created.Value, ct));
     }
 
     /// <summary>Load a script's current multi-file project (its <c>src/</c> file set + manifest) for the editor.</summary>
@@ -112,10 +119,27 @@ public class CodeScriptsController(
     }
 
     /// <summary>
+    /// The channel's published libraries with their files, so the editor types <c>import ... from '@lib/&lt;slug&gt;'</c>.
+    /// </summary>
+    [HttpGet("libraries")]
+    [ProducesResponseType<StatusResponseDto<IReadOnlyList<ScriptLibraryDto>>>(
+        StatusCodes.Status200OK
+    )]
+    public async Task<IActionResult> ListLibraries(CancellationToken ct)
+    {
+        Result gate = await FeatureGateAsync(ct);
+        return gate.IsFailure
+            ? ResultResponse(gate)
+            : ResultResponse(await scripts.ListLibrariesAsync(ct));
+    }
+
+    /// <summary>
     /// Save a script's multi-file project (file set + manifest): validate + compile the entry, then append and
     /// publish a new version on success. A validation or compile failure returns the reason and persists nothing.
+    /// Saving a library builds every script and widget that uses it again; <c>rebuilt</c> names each one.
     /// </summary>
     [HttpPut("{id:guid}/project")]
+    [ProducesResponseType<StatusResponseDto<CodeScriptVersionDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SaveProject(
         Guid id,
         [FromBody] ProjectDto project,
@@ -123,9 +147,12 @@ public class CodeScriptsController(
     )
     {
         Result gate = await FeatureGateAsync(ct);
-        return gate.IsFailure
-            ? ResultResponse(gate)
-            : ResultResponse(await scripts.SaveProjectAsync(id, project, ct));
+        if (gate.IsFailure)
+            return ResultResponse(gate);
+        Result<CodeScriptVersionDto> saved = await scripts.SaveProjectAsync(id, project, ct);
+        return saved.IsFailure
+            ? ResultResponse(saved)
+            : ResultResponse(await WithRebuiltAsync(saved.Value, ct));
     }
 
     /// <summary>List a code script's versions, paginated.</summary>
@@ -168,15 +195,39 @@ public class CodeScriptsController(
             : ResultResponse(await scripts.DeleteVersionAsync(id, versionId, ct));
     }
 
-    /// <summary>Publish a specific version as the script's live version (the one run_code executes).</summary>
+    /// <summary>
+    /// Publish a specific version as the script's live version (the one run_code executes). Publishing a library
+    /// builds every script and widget that uses it again; <c>rebuilt</c> names each one.
+    /// </summary>
     [HttpPost("{id:guid}/versions/{versionId:guid}/publish")]
     [EnableRateLimiting(RateLimitPolicyNames.WriteExpensive)]
+    [ProducesResponseType<StatusResponseDto<CodeScriptDetailDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Publish(Guid id, Guid versionId, CancellationToken ct)
     {
         Result gate = await FeatureGateAsync(ct);
-        return gate.IsFailure
-            ? ResultResponse(gate)
-            : ResultResponse(await scripts.PublishVersionAsync(id, versionId, ct));
+        if (gate.IsFailure)
+            return ResultResponse(gate);
+        Result<CodeScriptDetailDto> published = await scripts.PublishVersionAsync(
+            id,
+            versionId,
+            ct
+        );
+        if (published.IsFailure)
+            return ResultResponse(published);
+        IReadOnlyList<LibraryRebuildDto> rebuilt = await libraryRebuilds.RebuildUsersAsync(id, ct);
+        return ResultResponse(Result.Success(published.Value with { Rebuilt = rebuilt }));
+    }
+
+    private async Task<Result<CodeScriptVersionDto>> WithRebuiltAsync(
+        CodeScriptVersionDto published,
+        CancellationToken ct
+    )
+    {
+        IReadOnlyList<LibraryRebuildDto> rebuilt = await libraryRebuilds.RebuildUsersAsync(
+            published.CodeScriptId,
+            ct
+        );
+        return Result.Success(published with { Rebuilt = rebuilt });
     }
 
     /// <summary>

@@ -12,6 +12,7 @@
 import type { IDisposable, Uri } from 'monaco-editor/editor/editor.api.js';
 import type { InjectionKey } from 'vue';
 import type { EditorContext } from './editor-languages';
+import { libraryFiles, type EditorLibrary } from './library-files';
 import { MEDIA_DECLARATIONS } from './media-file';
 import { registerVueLanguage, type VirtualFiles } from './monaco/register-vue-language';
 import type { SdkText } from './monaco/sdk-texts';
@@ -46,4 +47,9 @@ export function sdkDeclarations(sdkTypes: string, context: EditorContext): Virtu
       ? { [MEDIA_TYPES_PATH]: MEDIA_DECLARATIONS }
       : {}),
   };
+}
+
+/** The libraries in `node_modules`, so the TypeScript worker resolves `@lib/<slug>` like any package. */
+export function libraryDeclarations(libraries: readonly EditorLibrary[]): VirtualFiles {
+  return libraryFiles(libraries, '/node_modules/');
 }

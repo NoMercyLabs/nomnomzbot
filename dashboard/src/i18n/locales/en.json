@@ -343,6 +343,7 @@
       "countAtLeast": "At least {count} {what}",
       "categories": {
         "blast_radius_category_code_script_versions": "saved versions of this script",
+        "blast_radius_category_code_scripts": "scripts",
         "blast_radius_category_pipeline_steps": "pipeline steps",
         "blast_radius_category_pipelines": "pipelines",
         "blast_radius_category_commands": "commands",
@@ -1820,7 +1821,7 @@
       "previewUnavailableHint": "Save & Compile still builds on the server.",
       "previewCannotResolve": "Cannot resolve {path} from {importer}",
       "previewOwnFilesOnly": "{path} cannot be used: a widget can only use its own files.",
-      "previewUnsupportedImport":"{path} cannot be imported: a widget can import only vue and its own files.",
+      "previewUnsupportedImport":"{path} cannot be imported: a widget can import only vue, its own files and your libraries.",
       "previewErrorBuildTitle": "The preview could not be built",
       "previewErrorRunTitle": "The widget stopped with an error",
       "previewErrorDetails": "Details",

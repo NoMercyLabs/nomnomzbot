@@ -20,6 +20,7 @@ import type { EditorFiles, EditorWidget } from '@/composables/useEditorBridge';
 import type { JsonObject, JsonValue } from '@/lib/json';
 import EventFireBar from '../fire/EventFireBar.vue';
 import type { EventTabs } from '../fire/useEventTabs';
+import type { EditorLibrary } from '../library-files';
 import type { ConsoleEntry } from '../useEditorConsole';
 import type { HostAction } from './host-action';
 import PreviewErrorOverlay from './PreviewErrorOverlay.vue';
@@ -34,6 +35,7 @@ const props = defineProps<{
   entry: string;
   language: string;
   snapshot: () => EditorFiles;
+  libraries?: readonly EditorLibrary[];
   log: (entry: ConsoleEntry) => void;
   clearConsole: () => void;
   widget?: EditorWidget;
@@ -73,6 +75,7 @@ const preview = useWidgetPreview({
   entry: props.entry,
   language: props.language,
   snapshot: props.snapshot,
+  libraries: props.libraries ?? [],
   widget: () => props.widget,
   fireSamples: props.fireSamples,
   eventSubscriptions: props.eventSubscriptions ?? [],

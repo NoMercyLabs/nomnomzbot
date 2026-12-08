@@ -88,6 +88,14 @@ public interface ICodeScriptService
     );
 
     /// <summary>
+    /// The channel's published libraries with their files, so the editor can type <c>@lib/&lt;slug&gt;</c> imports.
+    /// A library with no published version is left out: an import of it fails the save.
+    /// </summary>
+    Task<Result<IReadOnlyList<ScriptLibraryDto>>> ListLibrariesAsync(
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Save a multi-file project (dev-platform.md §8): validate the file set + manifest (entry present, safe paths,
     /// allowlisted dependencies), compile the manifest entry (validate-on-save), and — only on a valid compile —
     /// append a new version, store the whole project, and hot-swap it live. A validation or compile failure returns

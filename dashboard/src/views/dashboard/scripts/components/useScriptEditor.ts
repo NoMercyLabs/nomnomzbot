@@ -17,6 +17,7 @@ import {
   codeScriptKey,
   codeScriptsKey,
   deleteScriptVersion,
+  fetchScriptLibraries,
   fetchScriptProject,
   fetchScriptSdkTypes,
   fetchScriptVersions,
@@ -24,6 +25,7 @@ import {
   runScriptTest,
   saveScriptProject,
   toEditorOutcome,
+  type ScriptLibrary,
   type ScriptProject,
 } from '@/api/codeScripts';
 import type {
@@ -40,9 +42,12 @@ import { ApiError } from '@/api/errors';
 import { merge } from '@/lib/array';
 import { errorText } from '@/lib/errors';
 
+import { brokenLines, rebuiltLines } from './rebuiltLines';
+
 type EditorSession = {
   project: ScriptProject;
   sdkTypes: string | null;
+  libraries: ScriptLibrary[];
   versions: VersionsPage;
 };
 
@@ -86,13 +91,16 @@ export function useScriptEditor(scriptId: () => string, liveVersionId: () => str
         return;
       }
 
-      const sdkTypes = await fetchScriptSdkTypes(scriptId());
+      const typesLoad = fetchScriptSdkTypes(scriptId());
+      const librariesLoad = fetchScriptLibraries();
+      const [sdkTypes, libraries] = await Promise.all([typesLoad, librariesLoad]);
 
       await readFirstPage();
 
       session.value = {
         project,
         sdkTypes,
+        libraries: libraries ?? [],
         versions: shown(),
       };
     } finally {
@@ -109,14 +117,15 @@ export function useScriptEditor(scriptId: () => string, liveVersionId: () => str
     if (!session.value)
       return { ok: false, message: '' };
 
-    const outcome = await saveScriptProject(scriptId(), { ...session.value.project, files });
+    const project = { ...session.value.project, files } as const satisfies ScriptProject;
+    const { ok, message, rebuilt } = await saveScriptProject(scriptId(), project);
 
-    if (outcome.ok) {
+    if (ok) {
       await refreshDetail();
       await readFirstPage();
     }
 
-    return outcome;
+    return { ok, message: rebuiltLines(rebuilt, t).join(' ') || message };
   }
 
   // A dry run of the files as they are in the editor, saved or not: nothing it does reaches chat.
@@ -171,7 +180,7 @@ export function useScriptEditor(scriptId: () => string, liveVersionId: () => str
       }),
     rollback: (versionId: string) =>
       guarded(async () => {
-        await publishScriptVersion(scriptId(), versionId);
+        const rebuilt = await publishScriptVersion(scriptId(), versionId);
 
         loaded = loaded.map((entry) => ({
           ...entry,
@@ -179,6 +188,12 @@ export function useScriptEditor(scriptId: () => string, liveVersionId: () => str
         }));
 
         await refreshDetail();
+
+        // The version is live, but code that uses this library may not build with it.
+        const broken = brokenLines(rebuilt, t);
+
+        if (broken.length > 0)
+          throw new Error(broken.join(' '));
       }),
     // The live version is not deleted: the script runs it.
     remove: (versionId: string) =>

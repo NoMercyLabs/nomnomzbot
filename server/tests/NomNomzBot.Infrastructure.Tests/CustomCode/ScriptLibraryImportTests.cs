@@ -241,6 +241,31 @@ public sealed class ScriptLibraryImportTests
     }
 
     [Fact]
+    public async Task ListLibraries_GivesTheEditorEachPublishedLibraryOfTheChannelWithItsFiles()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        CodeScriptService sut = ServiceFor(db, Channel);
+        await CreateLibraryAsync(sut, "My Greetings!", GreetingsSource);
+        await CreateLibraryAsync(ServiceFor(db, OtherChannel), "Theirs", "export const x = 1;\n");
+        await sut.CreateProjectAsync(
+            "welcome",
+            null,
+            Project("script", new() { ["index.ts"] = "bot.send('hi');\n" })
+        );
+
+        Result<IReadOnlyList<ScriptLibraryDto>> listed = await sut.ListLibrariesAsync();
+
+        listed.IsSuccess.Should().BeTrue(listed.ErrorMessage);
+        ScriptLibraryDto library = listed.Value.Should().ContainSingle().Subject;
+        library.Slug.Should().Be("my-greetings");
+        library.Name.Should().Be("My Greetings!");
+        library.Entry.Should().Be("index.ts");
+        library
+            .Files.Should()
+            .Equal(new Dictionary<string, string> { ["index.ts"] = GreetingsSource });
+    }
+
+    [Fact]
     public async Task ALibrary_NeverRunsAndCannotBeSwitchedOn()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();

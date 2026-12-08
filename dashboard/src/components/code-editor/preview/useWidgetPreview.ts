@@ -19,6 +19,7 @@ import type { EditorFiles, EditorWidget } from '@/composables/useEditorBridge';
 import { planHtmlPage, renderHtmlPage } from '../../../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Html/html-page.js';
 import { merge } from '@/lib/array';
 import type { JsonObject, JsonValue } from '@/lib/json';
+import { libraryFiles, type EditorLibrary } from '../library-files';
 import { mediaLinks } from '../media-file';
 import type { ConsoleEntry } from '../useEditorConsole';
 import { bundleWidget, type Bundle, type Translate } from './bundler';
@@ -48,6 +49,7 @@ export type WidgetPreviewOptions = {
   entry: string;
   language: string;
   snapshot: () => EditorFiles;
+  libraries: readonly EditorLibrary[];
   widget: () => EditorWidget | undefined;
   fireSamples?: JsonObject;
   eventSubscriptions: readonly string[];
@@ -78,6 +80,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
   const { t } = useI18n();
   const mode = previewModeOf(options.language, options.entry);
   const isVue = options.language.toLowerCase() === 'vue';
+  const libraries = libraryFiles(options.libraries);
 
   const note = shallowRef<PreviewNote | null>({
     key: 'previewStarting',
@@ -195,7 +198,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
       const bundle = await bundleWidget({
         esbuild: compiler,
         sfc,
-        files,
+        files: { ...files, ...libraries },
         entry: options.entry,
         translate,
       });

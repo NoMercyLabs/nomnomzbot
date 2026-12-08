@@ -12,6 +12,8 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.DevPlatform.Projects;
 using NomNomzBot.Domain.CustomCode.Entities;
 using NomNomzBot.Domain.CustomCode.Enums;
@@ -56,6 +58,29 @@ public static partial class ScriptLibraryResolver
     public static string Slug(string name) =>
         NonSlugRun().Replace(name.ToLowerInvariant(), "-").Trim('-');
 
+    /// <summary>Why a new library cannot have this name, or null when it can: every library needs its own import name.</summary>
+    public static async Task<Result?> RefuseNameAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        string name,
+        CancellationToken ct
+    )
+    {
+        string slug = Slug(name);
+        if (slug.Length == 0)
+            return Result.Failure(
+                "A library name needs at least one letter (a-z) or digit, because code imports it by name.",
+                "VALIDATION_FAILED"
+            );
+        Dictionary<string, CodeScript> libraries = await LoadLibrariesAsync(db, broadcasterId, ct);
+        return libraries.TryGetValue(slug, out CodeScript? taken)
+            ? Result.Failure(
+                $"The library \"{taken.Name}\" already uses the import name '{LibraryPrefix}{slug}'. Pick another name.",
+                "ALREADY_EXISTS"
+            )
+            : null;
+    }
+
     /// <param name="ownLibraryName">The name of the library being built, so importing itself is a cycle; null for a
     /// script, which may share a slug with a library it imports.</param>
     public static async Task<ScriptLibraryResolution> ResolveAsync(
@@ -75,6 +100,41 @@ public static partial class ScriptLibraryResolver
         List<string> chain = ownLibraryName is null ? [] : [Slug(ownLibraryName)];
         await VisitAsync(db, libraries, files, chain, merged, errors, ct);
         return new(merged, errors);
+    }
+
+    /// <summary>True when any file imports <c>@lib/&lt;name&gt;</c>.</summary>
+    public static bool ImportsALibrary(IReadOnlyDictionary<string, string> files) =>
+        files.Values.Any(source => LibraryImport().IsMatch(source));
+
+    /// <summary>
+    /// One esbuild <c>--alias</c> per library the resolver added: <c>@lib/&lt;slug&gt;</c> points at the shim that
+    /// re-exports the library's entry. The library's own relative imports resolve inside its folder as usual.
+    /// </summary>
+    public static IEnumerable<string> EsbuildAliases(IEnumerable<string> paths) =>
+        paths
+            .Select(path => path.Replace('\\', '/').TrimStart('/'))
+            .Where(p =>
+                p.StartsWith(LibraryPrefix, StringComparison.Ordinal)
+                && p.EndsWith("/" + EntryShimFile, StringComparison.Ordinal)
+            )
+            .Select(shim => $"--alias:{shim[..^(EntryShimFile.Length + 1)]}=./{shim}");
+
+    /// <summary>The channel's libraries that have a published version, by slug, with their entry and files.</summary>
+    public static async Task<IReadOnlyList<ScriptLibraryDto>> ListPublishedAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        Dictionary<string, CodeScript> libraries = await LoadLibrariesAsync(db, broadcasterId, ct);
+        List<ScriptLibraryDto> published = [];
+        foreach ((string slug, CodeScript library) in libraries.OrderBy(l => l.Key))
+        {
+            PublishedFiles? files = await ReadPublishedAsync(db, library, ct);
+            if (files is not null)
+                published.Add(new(slug, library.Name, files.Entry, files.Files));
+        }
+        return published;
     }
 
     private static async Task<Dictionary<string, CodeScript>> LoadLibrariesAsync(
@@ -182,6 +242,35 @@ public static partial class ScriptLibraryResolver
         CancellationToken ct
     )
     {
+        PublishedFiles? published = await ReadPublishedAsync(db, library, ct);
+        if (published is null)
+            return null;
+        Dictionary<string, string> files = published.Files;
+
+        string root = LibraryPrefix + slug + "/";
+        foreach ((string path, string source) in files)
+            merged[root + path.Replace('\\', '/').TrimStart('/')] = source;
+
+        string module = "./" + StripExtension(published.Entry.Replace('\\', '/').TrimStart('/'));
+        string shim = $"export * from '{module}';\n";
+        if (DefaultExport().IsMatch(files[published.Entry]))
+            shim += $"export {{ default }} from '{module}';\n";
+        merged[root + EntryShimFile] = shim;
+        return files.ToDictionary(
+            f => root + f.Key.Replace('\\', '/').TrimStart('/'),
+            f => f.Value
+        );
+    }
+
+    private sealed record PublishedFiles(string Entry, Dictionary<string, string> Files);
+
+    // The files and entry of a library's published version; null when nothing usable is published.
+    private static async Task<PublishedFiles?> ReadPublishedAsync(
+        IApplicationDbContext db,
+        CodeScript library,
+        CancellationToken ct
+    )
+    {
         if (library.CurrentVersionId is not { } versionId)
             return null;
         CodeScriptVersion? version = await db.CodeScriptVersions.FirstOrDefaultAsync(
@@ -190,26 +279,9 @@ public static partial class ScriptLibraryResolver
         );
         Dictionary<string, string>? files = ProjectJson.DeserializeFiles(version?.FilesJson);
         ProjectManifest? manifest = ProjectJson.DeserializeManifest(version?.ManifestJson);
-        if (
-            files is null
-            || manifest is null
-            || !files.TryGetValue(manifest.Entry, out string? entry)
-        )
-            return null;
-
-        string root = LibraryPrefix + slug + "/";
-        foreach ((string path, string source) in files)
-            merged[root + path.Replace('\\', '/').TrimStart('/')] = source;
-
-        string module = "./" + StripExtension(manifest.Entry.Replace('\\', '/').TrimStart('/'));
-        string shim = $"export * from '{module}';\n";
-        if (DefaultExport().IsMatch(entry))
-            shim += $"export {{ default }} from '{module}';\n";
-        merged[root + EntryShimFile] = shim;
-        return files.ToDictionary(
-            f => root + f.Key.Replace('\\', '/').TrimStart('/'),
-            f => f.Value
-        );
+        return files is null || manifest is null || !files.ContainsKey(manifest.Entry)
+            ? null
+            : new(manifest.Entry, files);
     }
 
     private static string StripExtension(string path) => path[..^Path.GetExtension(path).Length];

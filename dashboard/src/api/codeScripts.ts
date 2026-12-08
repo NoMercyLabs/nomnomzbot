@@ -37,6 +37,8 @@ export type CodeScriptSummary = components['schemas']['CodeScriptSummary'];
 export type CodeScriptDetail = components['schemas']['CodeScriptDetail'];
 export type ScriptProject = components['schemas']['Project'];
 export type BlastRadius = components['schemas']['BlastRadius'];
+export type ScriptLibrary = components['schemas']['ScriptLibrary'];
+export type LibraryRebuild = components['schemas']['LibraryRebuild'];
 export type ScriptTestRequest = components['schemas']['ScriptTestRunRequest'];
 export type SaveScriptSettings = components['schemas']['SaveCodeScriptSettingsRequest'];
 export type NewCodeScript = components['schemas']['CreateCodeScriptRequest'];
@@ -340,8 +342,12 @@ export async function fetchScriptVersions(
   };
 }
 
-export async function publishScriptVersion(id: string, versionId: string): Promise<void> {
-  const { error, response } = await client.POST(
+// Publishing a library builds everything that uses it again; the answer names each one.
+export async function publishScriptVersion(
+  id: string,
+  versionId: string,
+): Promise<readonly LibraryRebuild[]> {
+  const { data, error, response } = await client.POST(
     '/api/v{version}/code-scripts/{id}/versions/{versionId}/publish',
     {
       params: {
@@ -356,6 +362,8 @@ export async function publishScriptVersion(id: string, versionId: string): Promi
 
   if (error !== undefined)
     throw refusal('publish version', error, response.status);
+
+  return data?.data?.rebuilt ?? [];
 }
 
 // The published version cannot be deleted; the bot's reason says so.
@@ -385,18 +393,37 @@ export async function fetchScriptProject(id: string): Promise<ScriptProject | nu
   return data?.data ?? null;
 }
 
+export type SavedProject = {
+  ok: boolean;
+  message: string;
+  rebuilt: readonly LibraryRebuild[];
+};
+
 // Validates, compiles and publishes the whole project. The bot's reason for a refusal comes back as the message.
-export async function saveScriptProject(
-  id: string,
-  project: ScriptProject,
-): Promise<{ ok: boolean; message: string }> {
-  const { response, error } = await client.PUT('/api/v{version}/code-scripts/{id}/project', {
+// Saving a library builds everything that uses it again; `rebuilt` names each one.
+export async function saveScriptProject(id: string, project: ScriptProject): Promise<SavedProject> {
+  const { data, response, error } = await client.PUT('/api/v{version}/code-scripts/{id}/project', {
     params: { path: { version: '1', id } },
     body: project,
   });
   const reason = (error as { message?: string | null } | undefined)?.message;
 
-  return { ok: response.ok, message: reason ?? response.statusText };
+  return {
+    ok: response.ok,
+    message: reason ?? response.statusText,
+    rebuilt: data?.data?.rebuilt ?? [],
+  };
+}
+
+// The channel's published libraries, so the editor types `@lib/<slug>` imports; null when they cannot load.
+export async function fetchScriptLibraries(): Promise<ScriptLibrary[] | null> {
+  const { data, response } = await client.GET('/api/v{version}/code-scripts/libraries', {
+    params: { path: { version } },
+  });
+
+  return response.ok && Array.isArray(data?.data)
+    ? data.data
+    : null;
 }
 
 // The typed `nnz` declarations that make the editor complete and check the script. Null when they cannot load.

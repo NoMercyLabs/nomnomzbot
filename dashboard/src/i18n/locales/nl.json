@@ -343,6 +343,7 @@
       "countAtLeast": "Minstens {count} {what}",
       "categories": {
         "blast_radius_category_code_script_versions": "opgeslagen versies van dit script",
+        "blast_radius_category_code_scripts": "scripts",
         "blast_radius_category_pipeline_steps": "pipeline-stappen",
         "blast_radius_category_pipelines": "pipelines",
         "blast_radius_category_commands": "commando's",
@@ -1820,7 +1821,7 @@
       "previewUnavailableHint": "Opslaan & compileren bouwt nog steeds op de server.",
       "previewCannotResolve": "{path} is niet te vinden vanuit {importer}",
       "previewOwnFilesOnly": "{path} kan niet worden gebruikt: een widget kan alleen zijn eigen bestanden gebruiken.",
-      "previewUnsupportedImport":"{path} kan niet worden geïmporteerd: een widget kan alleen vue en zijn eigen bestanden importeren.",
+      "previewUnsupportedImport":"{path} kan niet worden geïmporteerd: een widget kan alleen vue, zijn eigen bestanden en jouw bibliotheken importeren.",
       "previewErrorBuildTitle": "Het voorbeeld kon niet worden gebouwd",
       "previewErrorRunTitle": "De widget is gestopt met een fout",
       "previewErrorDetails": "Details",

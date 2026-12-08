@@ -34,6 +34,7 @@ using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Domain.Widgets.Events;
 using NomNomzBot.Infrastructure.Content.PlatformContent;
 using NomNomzBot.Infrastructure.Content.Widgets;
+using NomNomzBot.Infrastructure.CustomCode;
 
 namespace NomNomzBot.Infrastructure.Widgets;
 
@@ -989,10 +990,19 @@ public class WidgetService : IWidgetService
         };
         _db.WidgetVersions.Add(version);
 
-        Result<WidgetBuildOutput> build = await _buildService.BuildAsync(
-            new(manifest, files),
+        Result<IReadOnlyDictionary<string, string>> buildFiles = await WithLibrariesAsync(
+            broadcasterGuid,
+            widget.Framework,
+            files,
             cancellationToken
         );
+        Result<WidgetBuildOutput> build = buildFiles.IsSuccess
+            ? await _buildService.BuildAsync(new(manifest, buildFiles.Value), cancellationToken)
+            : Result.Failure<WidgetBuildOutput>(
+                buildFiles.ErrorMessage,
+                buildFiles.ErrorCode,
+                errorData: buildFiles.ErrorData
+            );
 
         if (build.IsSuccess)
         {
@@ -1118,8 +1128,21 @@ public class WidgetService : IWidgetService
         // client bundle. BuildAsync runs the entry-exists, path-traversal, and dependency-allowlist guards (phase 3)
         // AND the bundler — one call covers validation + compile. A failure means NOTHING is persisted (append-only
         // history stays a record of real saves, not rejected attempts), and the reason is surfaced to the editor.
+        Result<IReadOnlyDictionary<string, string>> buildFiles = await WithLibrariesAsync(
+            broadcasterGuid,
+            manifest.Framework,
+            project.Files,
+            cancellationToken
+        );
+        if (buildFiles.IsFailure)
+            return Result.Failure<WidgetVersionDetail>(
+                buildFiles.ErrorMessage,
+                buildFiles.ErrorCode,
+                errorData: buildFiles.ErrorData
+            );
+
         Result<WidgetBuildOutput> build = await _buildService.BuildAsync(
-            new(manifest, project.Files),
+            new(manifest, buildFiles.Value),
             cancellationToken
         );
         if (build.IsFailure)
@@ -1733,6 +1756,51 @@ public class WidgetService : IWidgetService
     // A project save either persists a successful version or returns a failure — there is no `error` row. Translate
     // the build boundary's coded failures to an app error code the API maps sanely: a bundler/validation problem or an unsupported framework is a
     // 400 (user input), a missing build tool a 503. The build's message (the reason / build log) is surfaced verbatim.
+    // A widget imports a library script of its channel as `@lib/<slug>`. Only a Vue widget has a build step that can
+    // bundle it. The build gets the author's files plus the libraries; the stored project keeps the author's files.
+    private async Task<Result<IReadOnlyDictionary<string, string>>> WithLibrariesAsync(
+        Guid broadcasterId,
+        string framework,
+        IReadOnlyDictionary<string, string> files,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!ScriptLibraryResolver.ImportsALibrary(files))
+            return Result.Success(files);
+        if (!string.Equals(framework, "vue", StringComparison.OrdinalIgnoreCase))
+            return Result.Failure<IReadOnlyDictionary<string, string>>(
+                "Only a Vue widget can import a library script: a vanilla widget has no build step. "
+                    + "Change the widget's framework to Vue to use @lib imports.",
+                "VALIDATION_FAILED"
+            );
+
+        ScriptLibraryResolution resolution = await ScriptLibraryResolver.ResolveAsync(
+            _db,
+            broadcasterId,
+            ownLibraryName: null,
+            files,
+            cancellationToken
+        );
+        if (resolution.Errors.Count == 0)
+            return Result.Success(resolution.Files);
+
+        List<ProjectBuildError> errors =
+        [
+            .. resolution.Errors.Select(e => new ProjectBuildError(
+                "WIDGET_LIBRARY_UNRESOLVED",
+                e.Message,
+                e.File,
+                e.Line,
+                e.Column
+            )),
+        ];
+        return Result.Failure<IReadOnlyDictionary<string, string>>(
+            string.Join('\n', errors.Select(e => e.Message)),
+            "VALIDATION_FAILED",
+            errorData: new ProjectBuildFailure(errors)
+        );
+    }
+
     private static string MapProjectBuildFailureCode(string? buildErrorCode)
     {
         return buildErrorCode switch

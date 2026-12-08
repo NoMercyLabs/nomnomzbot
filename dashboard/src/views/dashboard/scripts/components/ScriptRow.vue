@@ -11,6 +11,7 @@
 <script setup lang="ts">
 // One script in the list: its name, when it last ran, whether that run worked, and its on/off switch.
 // The switch sits beside the pick button, not inside it, so a press on it never opens the script.
+// A library never runs: its row shows the name code imports it by, and has no switch.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -20,6 +21,7 @@ import { useFormattedTime } from '@/composables/useTime';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Switch } from '@/components/ui/switch';
 
+import { isLibrary, libraryImport } from './scriptKind';
 import { useScriptPlanGate } from './useScriptPlanGate';
 
 const props = defineProps<{ script: CodeScriptSummary; selected: boolean }>();
@@ -36,6 +38,9 @@ const switchLocked = computed<boolean>(() => planGate.blocked.value && !props.sc
 
 const ago = useFormattedTime(() => props.script.lastRanAt, 'relative', { live: true });
 const detail = computed<string>(() => {
+  if (isLibrary(props.script))
+    return t('dashboard.scripts.library.row', { path: libraryImport(props.script.name) });
+
   const when = props.script.lastRanAt
     ? ago.value
     : '';
@@ -70,7 +75,7 @@ function toggle(isEnabled: boolean): void {
       <template v-if="script.lastRuntimeError || script.lastRanAt" #detail-lead>
         <span aria-hidden="true" class="size-2 flex-none rounded-full" :class="dotClass" />
       </template>
-      <template v-if="can('code:script:author')" #trailing>
+      <template v-if="can('code:script:author') && !isLibrary(script)" #trailing>
         <Switch
           :model-value="script.isEnabled"
           :disabled="switchLocked"

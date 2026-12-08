@@ -112,6 +112,9 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/sdk/types.d.ts'))
         return { data: 'declare const nnz: unknown;', response: { status: 200, ok: true } };
 
+      if (path.endsWith('/code-scripts/libraries'))
+        return { data: { data: [] }, response: { status: 200, ok: true } };
+
       if (path.endsWith('/blast-radius'))
         return {
           data: { data: {
