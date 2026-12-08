@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Content;
 using NomNomzBot.Application.Abstractions.Persistence;
@@ -72,7 +71,7 @@ public sealed class FirstPartyWidgetCatalogueSeeder : ISeeder
 
         foreach (FirstPartyWidgetDefinition widget in FirstPartyWidgetCatalogue.All)
         {
-            string source = ReadAsset(widget.Key);
+            string source = FirstPartyWidgetSettings.SourceOf(widget.Key);
 
             if (byKey.TryGetValue(widget.Key, out WidgetGalleryItem? row))
             {
@@ -130,22 +129,5 @@ public sealed class FirstPartyWidgetCatalogueSeeder : ISeeder
         row.DefaultSettings = new(widget.DefaultSettings);
         row.DefaultEventSubscriptions = [.. widget.DefaultEventSubscriptions];
         row.DeletedAt = null;
-    }
-
-    // Reads the embedded SFC source for a widget key. The manifest name follows the default derivation for the
-    // Content/Widgets/Assets/*.vue embedded resources. Stream/StreamReader are fully qualified because
-    // NomNomzBot.Domain.Stream shadows the System.IO.Stream type in this namespace.
-    private static string ReadAsset(string key)
-    {
-        Assembly assembly = typeof(FirstPartyWidgetCatalogueSeeder).Assembly;
-        string resourceName = $"NomNomzBot.Infrastructure.Content.Widgets.Assets.{key}.vue";
-        using System.IO.Stream? stream = assembly.GetManifestResourceStream(resourceName);
-        if (stream is null)
-            throw new InvalidOperationException(
-                $"Embedded first-party widget asset '{resourceName}' was not found in "
-                    + $"{assembly.GetName().Name}."
-            );
-        using StreamReader reader = new(stream);
-        return reader.ReadToEnd();
     }
 }

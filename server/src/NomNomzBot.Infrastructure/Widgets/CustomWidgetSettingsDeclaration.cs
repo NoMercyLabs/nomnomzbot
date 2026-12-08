@@ -189,6 +189,10 @@ public static partial class CustomWidgetSettingsDeclaration
         if (picker.IsFailure)
             return Bad(name, picker.ErrorMessage!);
 
+        Result<(string Key, string Value)?> showWhen = ParseShowWhen(element);
+        if (showWhen.IsFailure)
+            return Bad(name, showWhen.ErrorMessage!);
+
         string? help = Text(element, "help");
         return Result.Success(
             new WidgetSettingsField(
@@ -204,9 +208,36 @@ public static partial class CustomWidgetSettingsDeclaration
                 min,
                 max,
                 step,
-                picker.Value
+                picker.Value,
+                showWhen.Value?.Key,
+                showWhen.Value?.Value
             )
         );
+    }
+
+    // { "gameType": "parachute" }: the other setting, and the value it needs for this one to show. The form compares
+    // both as text, so a switch is written as true or false.
+    private static Result<(string Key, string Value)?> ParseShowWhen(JsonElement element)
+    {
+        if (!element.TryGetProperty("showWhen", out JsonElement rule))
+            return Result.Success<(string Key, string Value)?>(null);
+
+        JsonProperty[] entries =
+            rule.ValueKind == JsonValueKind.Object ? [.. rule.EnumerateObject()] : [];
+        string? value = entries is [{ } entry]
+            ? entry.Value.ValueKind switch
+            {
+                JsonValueKind.String => entry.Value.GetString(),
+                JsonValueKind.True or JsonValueKind.False or JsonValueKind.Number =>
+                    entry.Value.GetRawText(),
+                _ => null,
+            }
+            : null;
+        return value is null
+            ? Result.Failure<(string Key, string Value)?>(
+                "showWhen names one other setting and its value, like { mode: 'dark' }."
+            )
+            : Result.Success<(string Key, string Value)?>((entries[0].Name, value));
     }
 
     private static Result<string?> ParsePicker(JsonElement element, string type)
@@ -294,6 +325,10 @@ public static partial class CustomWidgetSettingsDeclaration
                 return value.ValueKind == JsonValueKind.Object
                     ? Result.Success(ToClr(value))
                     : Result.Failure<object?>("default must be an object for a group field.");
+            case "json":
+                return ToClr(value) is { } json
+                    ? Result.Success<object?>(json)
+                    : Result.Failure<object?>("default must be a value for a json field.");
             default:
                 return present && value.ValueKind == JsonValueKind.String
                     ? Result.Success<object?>(value.GetString())

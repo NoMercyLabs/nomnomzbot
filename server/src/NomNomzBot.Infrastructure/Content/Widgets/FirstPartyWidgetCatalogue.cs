@@ -279,16 +279,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Goal Bar",
             Description: "An animated progress bar toward a follower, sub, or bits goal. Reads the authoritative total from "
                 + "goal events and live-increments on matching follows, subs, gifts, and cheers.",
-            DefaultSettings: new()
-            {
-                ["metric"] = "followers",
-                ["target"] = 100,
-                ["start"] = 0,
-                ["startDate"] = "",
-                ["resetCadence"] = "",
-                ["colors"] = new Dictionary<string, object>(),
-                ["labels"] = new Dictionary<string, object>(),
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("goal_bar"),
             DefaultEventSubscriptions: ["goal", "follow", "subscription", "gift", "cheer"]
         ),
         new(
@@ -456,7 +447,7 @@ public static class FirstPartyWidgetCatalogue
                 + "play only from the TTS Caption source. Add it once, size it 1x1, and leave it — keep "
                 + "\"Control audio via OBS\" ON or the stream will not hear it. Renders nothing; the optional "
                 + "indicator is only for confirming the source is alive during setup. Music plays from the Music Player widget.",
-            DefaultSettings: new() { ["showIndicator"] = false, ["accentColor"] = "" },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf(WidgetKeyAliases.Audio),
             DefaultEventSubscriptions: ["tts_speak"]
         ),
         new(
@@ -485,12 +476,7 @@ public static class FirstPartyWidgetCatalogue
             Description: "Spoken messages (TTS) play from this browser source — keep \"Control audio via OBS\" ON. "
                 + "Shows a speaking indicator with a live caption — animated voice bars, the "
                 + "speaker's name, optional voice label, top or bottom placement — hidden while nothing speaks.",
-            DefaultSettings: new()
-            {
-                ["showText"] = true,
-                ["voiceLabel"] = false,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("tts_caption"),
             DefaultEventSubscriptions: ["tts_speak"]
         ),
         new(
@@ -551,14 +537,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Countdown / Timer",
             Description: "A countdown to a wall-clock target or for a fixed duration (BRB / starting soon) with a "
                 + "label and completion text — dashboard-controlled live through its widget settings.",
-            DefaultSettings: new()
-            {
-                ["target"] = "",
-                ["durationMs"] = 0,
-                ["label"] = "Starting soon",
-                ["onCompleteText"] = "",
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("countdown_timer"),
             DefaultEventSubscriptions: []
         ),
         new(
@@ -584,16 +563,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Custom Data",
             Description: "The live value of a custom data source rendered as a number, gauge, or text — a heart-rate "
                 + "gauge is this widget bound to heartrate.bpm — re-binding live when the source changes.",
-            DefaultSettings: new()
-            {
-                ["source"] = "heartrate",
-                ["field"] = "bpm",
-                ["render"] = "number",
-                ["label"] = "",
-                ["min"] = 0,
-                ["max"] = 200,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("custom_data"),
             DefaultEventSubscriptions: ["custom.heartrate"]
         ),
         new(
@@ -603,12 +573,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Recent Followers",
             Description: "A persistent standings panel of the most recent followers, newest on top — an always-on "
                 + "list rather than a one-at-a-time alert, with a configurable count and title.",
-            DefaultSettings: new()
-            {
-                ["count"] = 5,
-                ["title"] = "Recent followers",
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("recent_followers"),
             DefaultEventSubscriptions: ["follow"]
         ),
         new(
@@ -618,7 +583,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Sub Train",
             Description: "A hype counter that spikes on rapid subs and gift subs and cools down on its own — the "
                 + "count of subs still inside a rolling window (a gift of N counts as N), hidden when the train stops.",
-            DefaultSettings: new() { ["windowMs"] = 300000, ["accentColor"] = "" },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("sub_train"),
             DefaultEventSubscriptions: ["subscription", "resub", "gift"]
         ),
         new(
@@ -628,12 +593,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Socials",
             Description: "A config-only rotating handles bar — the streamer's social accounts cross-faded through at "
                 + "a configurable interval. No event feed; the handles come from the widget settings.",
-            DefaultSettings: new()
-            {
-                ["handles"] = new List<object>(),
-                ["rotateMs"] = 8000,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("socials"),
             DefaultEventSubscriptions: []
         ),
         new(
@@ -643,14 +603,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Top Cheerers",
             Description: "A ranked board of the session's biggest cheerers by bits — the full leaderboard the labels "
                 + "widget only hints at with its single top cheerer, with a configurable depth and title.",
-            DefaultSettings: new()
-            {
-                ["count"] = 5,
-                ["title"] = "Top cheerers",
-                ["range"] = "stream",
-                ["resetAt"] = "",
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("top_cheerers"),
             DefaultEventSubscriptions: ["cheer"]
         ),
         new(
@@ -784,6 +737,28 @@ public static class FirstPartyWidgetCatalogue
         }
         return settings;
     }
+
+    /// <summary>
+    /// Fills in where a sized overlay sits when the saved settings do not say: the old <c>position</c> setting, else
+    /// the place the widget starts with.
+    /// </summary>
+    public static void FillPlace(string? naturalKey, IDictionary<string, object> settings)
+    {
+        if (
+            Find(naturalKey) is not { } widget
+            || !DefaultAnchors.TryGetValue(widget.Key, out string? place)
+            || TextOf(settings, AnchorSettingKey) is not null
+        )
+            return;
+
+        settings[AnchorSettingKey] = TextOf(settings, "position") ?? place;
+    }
+
+    // A saved value comes back from the database as a JSON element.
+    private static string? TextOf(IDictionary<string, object> settings, string key) =>
+        settings.TryGetValue(key, out object? value) && value?.ToString() is { Length: > 0 } text
+            ? text
+            : null;
 
     /// <summary>
     /// The entry for a gallery natural key; a retired key resolves to its canonical entry, and a key the catalogue

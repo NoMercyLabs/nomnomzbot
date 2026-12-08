@@ -762,9 +762,20 @@ public class WidgetService : IWidgetService
     )
     {
         Dictionary<string, WidgetSettingsField> byKey = declared.ToDictionary(f => f.Key);
+        Dictionary<string, WidgetSettingsField> shipped = FirstPartyWidgetSettings
+            .FieldsOf(catalogue.WidgetKey)
+            .ToDictionary(f => f.Key);
         List<WidgetSettingsField> fields =
         [
-            .. catalogue.Fields.Select(f => byKey.GetValueOrDefault(f.Key, f)),
+            .. catalogue.Fields.Select(f =>
+                byKey.TryGetValue(f.Key, out WidgetSettingsField? installed)
+                    ? FirstPartyWidgetWords.Installed(
+                        f,
+                        shipped.GetValueOrDefault(f.Key),
+                        installed
+                    )
+                    : f
+            ),
             .. declared.Where(f => catalogue.Fields.All(c => c.Key != f.Key)),
         ];
         return catalogue with { Fields = fields };
@@ -849,6 +860,7 @@ public class WidgetService : IWidgetService
             widget.GalleryItemId,
             cancellationToken
         );
+        FirstPartyWidgetCatalogue.FillPlace(gallery?.NaturalKey, effective);
         if (ObsSetupFor(gallery?.NaturalKey, widget.Settings) is { } design)
         {
             effective[FirstPartyWidgetCatalogue.DesignWidthSettingKey] = design.Width;
@@ -1485,6 +1497,16 @@ public class WidgetService : IWidgetService
             )
                 continue;
 
+            string? galleryKey = widget.GalleryItemId is { } galleryItemId
+                ? galleryKeys.GetValueOrDefault(galleryItemId)
+                : null;
+            Dictionary<string, object> settings = await WithDeclaredDefaultsAsync(
+                widget.BroadcasterId,
+                widget.Settings,
+                version.FilesJson,
+                cancellationToken
+            );
+            FirstPartyWidgetCatalogue.FillPlace(galleryKey, settings);
             entries.Add(
                 new(
                     widget.Id,
@@ -1494,17 +1516,8 @@ public class WidgetService : IWidgetService
                     $"/api/v1/overlay/bundle/{widget.Id}?token={Uri.EscapeDataString(overlayToken)}&v={version.ContentHash}",
                     version.ContentHash,
                     widget.EventSubscriptions,
-                    (
-                        await WithDeclaredDefaultsAsync(
-                            widget.BroadcasterId,
-                            widget.Settings,
-                            version.FilesJson,
-                            cancellationToken
-                        )
-                    ).ToDictionary(k => k.Key, v => (object?)v.Value),
-                    widget.GalleryItemId is { } galleryItemId
-                        ? galleryKeys.GetValueOrDefault(galleryItemId)
-                        : null
+                    settings.ToDictionary(k => k.Key, v => (object?)v.Value),
+                    galleryKey
                 )
             );
         }

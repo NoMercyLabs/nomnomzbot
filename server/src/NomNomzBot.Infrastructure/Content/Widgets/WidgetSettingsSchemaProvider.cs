@@ -43,7 +43,6 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
     private static readonly LocalizedText Content = new("widget.group.content");
     private static readonly LocalizedText Appearance = new("widget.group.appearance");
     private static readonly LocalizedText Behaviour = new("widget.group.behaviour");
-    private static readonly LocalizedText Data = new("widget.group.data");
     private static readonly LocalizedText Layout = new("widget.group.layout");
 
     // The nine places an overlay can sit; the same words on every sized widget.
@@ -202,16 +201,6 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
                 NumberField(d, "minAmount", Behaviour, min: 0),
                 Accent(d),
             ],
-            "goal_bar" =>
-            [
-                SelectField(d, "metric", Content, Opts(d, "metric", "followers", "subs", "bits")),
-                NumberField(d, "target", Content, min: 0),
-                NumberField(d, "start", Content, min: 0),
-                Text(d, "startDate", Content, help: true),
-                Text(d, "resetCadence", Content, help: true),
-                JsonField(d, "colors", Appearance, help: true),
-                JsonField(d, "labels", Appearance, help: true),
-            ],
             "labels" =>
             [
                 SelectField(
@@ -316,19 +305,12 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
                 Accent(d),
             ],
             "media_share" => [Bool(d, "showTitle", Content), Accent(d)],
-            WidgetKeyAliases.Audio => [Bool(d, "showIndicator", Content), Accent(d)],
             WidgetKeyAliases.MusicPlayer =>
             [
                 NumberField(d, "volume", Behaviour, min: 0, max: 100, step: 1),
                 Bool(d, "muted", Behaviour),
                 Bool(d, "showIndicator", Content),
                 Bool(d, "enableAudio", Behaviour),
-                Accent(d),
-            ],
-            "tts_caption" =>
-            [
-                Bool(d, "showText", Content),
-                Bool(d, "voiceLabel", Content),
                 Accent(d),
             ],
             "stage" =>
@@ -345,14 +327,6 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
                 Text(d, "soundClipId", Behaviour, help: true),
                 Accent(d),
             ],
-            "countdown_timer" =>
-            [
-                Text(d, "target", Content, help: true),
-                NumberField(d, "durationMs", Content, min: 0, step: 1000),
-                Text(d, "label", Content),
-                Text(d, "onCompleteText", Content),
-                Accent(d),
-            ],
             "emote_wall" =>
             [
                 NumberField(d, "density", Behaviour, min: 1, max: 100, step: 1),
@@ -364,37 +338,6 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
                     Opts(d, "animation", "float", "rain", "pop", "burst", "bounce", "wave")
                 ),
                 Multi(d, "providers", Content, ProviderOptions),
-            ],
-            "custom_data" =>
-            [
-                Text(d, "source", Data, help: true),
-                Text(d, "field", Data, help: true),
-                SelectField(d, "render", Appearance, Opts(d, "render", "number", "gauge", "text")),
-                Text(d, "label", Content),
-                NumberField(d, "min", Data),
-                NumberField(d, "max", Data),
-                Accent(d),
-            ],
-            "recent_followers" =>
-            [
-                NumberField(d, "count", Content, min: 1, max: 50, step: 1),
-                Text(d, "title", Content),
-                Accent(d),
-            ],
-            "sub_train" => [NumberField(d, "windowMs", Behaviour, min: 0, step: 1000), Accent(d)],
-            "socials" =>
-            [
-                JsonField(d, "handles", Content, help: true),
-                NumberField(d, "rotateMs", Behaviour, min: 0, step: 500),
-                Accent(d),
-            ],
-            "top_cheerers" =>
-            [
-                NumberField(d, "count", Content, min: 1, max: 50, step: 1),
-                Text(d, "title", Content),
-                SelectField(d, "range", Content, Opts(d, "range", "stream", "sinceReset")),
-                Text(d, "resetAt", Content, help: true),
-                Accent(d),
             ],
             "lucky_feather" =>
             [
@@ -451,9 +394,12 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
                 JsonField(d, "labels", Content, help: true),
                 Accent(d),
             ],
-            _ => throw new InvalidOperationException(
-                $"No settings schema authored for first-party widget '{d.Key}'."
-            ),
+            _ =>
+            [
+                .. FirstPartyWidgetSettings
+                    .FieldsOf(d.Key)
+                    .Select(field => FirstPartyWidgetWords.Translate(d, field)),
+            ],
         };
 
     // ── Field factories (default value is always read back from the catalogue) ──────────────────────────────────

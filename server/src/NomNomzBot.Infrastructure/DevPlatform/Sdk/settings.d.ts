@@ -30,6 +30,8 @@ interface NnzFieldOptions {
   help?: string;
   /** The heading this setting sits under. */
   section?: string;
+  /** Shows this setting only while another setting has this value: { mode: 'dark' }. */
+  showWhen?: { readonly [name: string]: boolean | number | string };
 }
 
 /** The extra choices of a number. */
@@ -59,6 +61,20 @@ declare const field: {
   list(value: readonly string[], options?: NnzFieldOptions): NnzField<string[]>;
   /** A group of settings under one name. */
   group<T extends NnzSettingGroup>(value: T, options?: NnzFieldOptions): NnzField<NnzSettingValue<T>>;
+  /** Free JSON: field.json<{ title?: string }>({}). */
+  json<T extends NnzJsonValue | object>(value: T, options?: NnzFieldOptions): NnzField<T>;
+  /** One choice out of a list of values: field.select('dark', ['dark', 'light']). */
+  select<const C extends string>(
+    value: NoInfer<C>,
+    choices: readonly C[],
+    options?: NnzFieldOptions,
+  ): NnzField<C>;
+  /** Any number of choices out of a list of values. */
+  multiselect<const C extends string>(
+    value: readonly NoInfer<C>[],
+    choices: readonly C[],
+    options?: NnzFieldOptions,
+  ): NnzField<C[]>;
   /** One choice out of a list: field.select('dark', { dark: 'Dark', light: 'Light' }). */
   select<C extends Record<string, string>>(
     value: NoInfer<keyof C & string>,
@@ -83,7 +99,7 @@ interface NnzSettingsForm {
     | string
     | readonly string[]
     | NnzSettingGroup
-    | NnzField<NnzJsonValue>;
+    | NnzField<NnzJsonValue | object>;
 }
 
 /** The type of one setting: the kind of its value, not the one value it starts with. */

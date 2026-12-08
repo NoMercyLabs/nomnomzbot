@@ -14,8 +14,11 @@
 // settings.speed follows a change on the dashboard by itself.
 (function () {
   "use strict";
-  function Field(value) { this.__nnzField = value; }
+  function Field(value, choices) { this.__nnzField = value; this.choices = choices; }
   function startingAt(value) { return new Field(value); }
+  function choosing(value, choices) {
+    return new Field(value, Array.isArray(choices) ? choices : Object.keys(choices || {}));
+  }
   window.field = {
     toggle: startingAt,
     number: startingAt,
@@ -23,7 +26,8 @@
     color: startingAt,
     list: startingAt,
     group: startingAt,
-    select: startingAt,
+    json: startingAt,
+    select: choosing,
     multiselect: startingAt,
     pick: function () { return new Field(""); },
   };
@@ -34,15 +38,37 @@
   }
   function copy(value) { return JSON.parse(JSON.stringify(value)); }
 
+  function kindOf(value) {
+    if (value === null) return "nothing";
+    return Array.isArray(value) ? "list" : typeof value;
+  }
+
+  // A saved value keeps the kind its start value has: an emptied number box gives the start value, "8" gives 8.
+  function fit(value, start, choices) {
+    if (value === undefined || value === null) return copy(start);
+    if (choices) return choices.indexOf(value) < 0 ? start : value;
+    var wanted = kindOf(start);
+    if (kindOf(value) === wanted) return value;
+    if (wanted === "number" && typeof value === "string" && value.trim() && isFinite(value)) return Number(value);
+    if (wanted === "boolean" && (value === "true" || value === "false")) return value === "true";
+    if (wanted === "string" && typeof value !== "object") return String(value);
+    return copy(start);
+  }
+
   // One object for the widget's life, like Vue props: a change updates it in place.
   window.__nnzSettingsValues = function (saved) {
     var start = saved && typeof saved === "object" ? saved : {};
     var values = window.Vue && window.Vue.reactive ? window.Vue.reactive(start) : start;
     var defaults = {};
+    var choices = {};
 
+    function fitted(key, value) {
+      return key in defaults ? fit(value, defaults[key], choices[key]) : value;
+    }
     function fillIn() {
       Object.keys(defaults).forEach(function (key) {
-        if (values[key] === undefined) values[key] = copy(defaults[key]);
+        var value = fitted(key, values[key]);
+        if (value !== values[key]) values[key] = value;
       });
     }
 
@@ -54,6 +80,7 @@
             var one = form[key];
             var value = one instanceof Field ? one.__nnzField : one;
             if (value !== undefined) defaults[key] = value;
+            choices[key] = one instanceof Field ? one.choices : undefined;
           });
           fillIn();
         }
@@ -62,7 +89,7 @@
       // New values go in before old keys go out, so nothing that reads a setting sees it missing in between.
       apply: function (next) {
         if (next !== values) {
-          Object.keys(next).forEach(function (key) { values[key] = next[key]; });
+          Object.keys(next).forEach(function (key) { values[key] = fitted(key, next[key]); });
           Object.keys(values).forEach(function (key) {
             if (!(key in next) && !(key in defaults)) delete values[key];
           });

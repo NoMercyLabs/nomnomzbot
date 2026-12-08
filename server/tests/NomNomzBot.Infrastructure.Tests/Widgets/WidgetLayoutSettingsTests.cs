@@ -110,8 +110,6 @@ public sealed class WidgetLayoutSettingsTests
     }
 
     [Theory]
-    [InlineData("tts_caption.vue", "top")]
-    [InlineData("tts_caption.vue", "bottom")]
     [InlineData("poll_prediction.vue", "left")]
     [InlineData("poll_prediction.vue", "right")]
     public void A_saved_old_position_value_still_maps_to_the_anchor_the_page_lays_out_by(
