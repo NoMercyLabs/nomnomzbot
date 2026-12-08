@@ -21,14 +21,26 @@ namespace NomNomzBot.Infrastructure.Tests.Widgets;
 /// the theme's. A widget that paints with its own cfg.accentColor skips the channel's theme color, so none may
 /// (2026-11-25: the audio and music player dots stayed purple under any theme color).
 /// </summary>
-public sealed class FirstPartyWidgetAccentTests
+public sealed partial class FirstPartyWidgetAccentTests
 {
     private const string AssetPrefix = "NomNomzBot.Infrastructure.Content.Widgets.Assets.";
 
-    private static readonly Regex PaintsWithOwnAccent = new(
-        @":style=""[^""]*cfg\.accentColor",
-        RegexOptions.Compiled
-    );
+    [GeneratedRegex(
+        @":style=""[^""]*\b(?:cfg|settings|shared)\.accentColor",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000
+    )]
+    private static partial Regex PaintsWithOwnAccent();
+
+    [Theory]
+    [InlineData("<i :style=\"{ color: settings.accentColor }\" />", true)]
+    [InlineData("<i :style=\"{ color: shared.accentColor }\" />", true)]
+    [InlineData("<i :style=\"{ color: cfg.accentColor }\" />", true)]
+    [InlineData("<i :style=\"{ width: `${settings.size}px` }\" />", false)]
+    public void The_check_finds_a_widget_that_paints_with_its_own_accent(
+        string template,
+        bool found
+    ) => PaintsWithOwnAccent().IsMatch(template).Should().Be(found);
 
     [Fact]
     public void No_first_party_widget_paints_with_its_own_accent_instead_of_the_theme_variable()
@@ -45,7 +57,7 @@ public sealed class FirstPartyWidgetAccentTests
         {
             using System.IO.Stream stream = assembly.GetManifestResourceStream(name)!;
             using StreamReader reader = new(stream);
-            if (PaintsWithOwnAccent.IsMatch(reader.ReadToEnd()))
+            if (PaintsWithOwnAccent().IsMatch(reader.ReadToEnd()))
                 offenders.Add(name[AssetPrefix.Length..]);
         }
 

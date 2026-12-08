@@ -26,8 +26,10 @@ public sealed class DropGameIdleBoardTests
     {
         string source = Source();
 
-        source.Should().Contain("Number.isFinite(f.spawnX)");
-        source.Should().Contain("f.landingX + (f.landingX > 50 ? -25 : 25)");
+        source.Should().MatchRegex(@"sideStep = landingX > 50\s+\? -25\s+: 25;");
+        source
+            .Should()
+            .MatchRegex(@"Number\.isFinite\(spawnX\)\s+\? spawnX\s+: landingX \+ sideStep;");
     }
 
     [Fact]
@@ -57,14 +59,13 @@ public sealed class DropGameIdleBoardTests
         source
             .Should()
             .Contain(
-                "s.gameType === 'seedlingdrop' ? 'seedlingdrop' : 'parachute'",
+                "gameType: field.select('parachute', ['seedlingdrop', 'parachute']",
                 "missing means parachute"
             );
-        source.Should().Contain("function applyType(pinned?: GameType)");
         source
             .Should()
-            .Contain(
-                "applyType(d.gameType === 'seedlingdrop' || d.gameType === 'parachute' ? d.gameType : undefined)",
+            .MatchRegex(
+                @"useType\(isGameType\(gameType\)\s+\? gameType\s+: settings\.gameType\);",
                 "the type the server pinned in the round_open frame wins over the saved setting"
             );
         source.Should().Contain("if (roundOpen) return", "a round keeps the type it opened with");

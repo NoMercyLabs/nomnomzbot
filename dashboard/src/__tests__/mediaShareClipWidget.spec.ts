@@ -12,6 +12,8 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { widgetSettingsHost } from '@/lib/widgetSettingsHost';
+
 import MediaShare from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/media_share.vue';
 
 // The widget is an overlay SFC served by the bot. It talks to the typed global `NomNomz` the overlay host
@@ -29,7 +31,7 @@ const handlers: Record<string, Handler> = {};
 const reports: unknown[][] = [];
 
 const sdk = {
-  onSettings: (): void => {},
+  ...widgetSettingsHost(),
   on: (type: string, cb: Handler): void => {
     handlers[type] = cb;
   },

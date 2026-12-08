@@ -1,503 +1,662 @@
 <!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!-- The drop game: every viewer who types !drop falls from the sky and tries to land on the target. -->
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import type { ComponentPublicInstance } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, useTemplateRef, watch } from 'vue';
 
-// The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
-// (NnzWidgetSettings) and the payload of each event come from this widget's own SDK types.
-// Every picture and sound comes from the theme pack the type's pack setting names; this file only places them.
+const settings = NomNomz.defineSettings({
+  gameType: field.select('parachute', ['seedlingdrop', 'parachute'], { section: 'content' }),
+  hideAfterMs: field.number(12_000, {
+    section: 'behaviour',
+    min: 0,
+    step: 100,
+  }),
+  accentColor: field.color('', { section: 'appearance' }),
+  // Each game type keeps its own pack: the pictures and sounds of the game.
+  seedlingdrop_pack_id: field.select('seedlingdrop', ['parachute', 'seedlingdrop'], {
+    section: 'appearance',
+    showWhen: { gameType: 'seedlingdrop' },
+  }),
+  pack_id: field.select('parachute', ['parachute', 'seedlingdrop'], {
+    section: 'appearance',
+    showWhen: { gameType: 'parachute' },
+  }),
+});
 
-interface Flight {
-  id: number
-  player: string
-  seed: string
-  spawnX: number
-  landingX: number
-  score: number
-  hit: boolean
-  down: boolean
-  // The viewer's own picture (!drop me, an emote, an emoji); null, or a link that fails, draws the pack's art.
-  image: { src: string; round: boolean } | null
-  imageFailed: boolean
-  // The server-resolved path (bumps included): milliseconds after entering, and the track position 0 to 100.
-  path: { t: number; x: number }[] | null
-  flightMs: number | null
-}
+type GameType = typeof settings.gameType;
+type Size = NnzDropPackSize;
+type Styles = Record<string, string>;
+type Outcome = 'hit' | 'land' | 'miss';
 
 type GameFrame =
-  | NnzWidgetEventMap['game.lobby']
-  | NnzWidgetEventMap['game.running']
-  | NnzWidgetEventMap['game.resolved']
-type Pack = NnzDropPackManifest
-type Box = NnzDropPackSize
+  | NnzWidgetEventMap['game.lobby'] |
+  NnzWidgetEventMap['game.running'] |
+  NnzWidgetEventMap['game.resolved'];
 
-const FLIGHT_MS = 5000
-
-type GameType = 'seedlingdrop' | 'parachute'
-
-// The saved settings as they stand now; the round draws from roundType, which only changes between rounds.
-const cfg = reactive({ hideAfterMs: 12000, packId: '' })
-const live = reactive({ gameType: 'parachute' as GameType, pixelPack: '', seedlingPack: 'seedlingdrop' })
-const roundType = ref<GameType>('parachute')
-let roundOpen = false
-
-const visible = ref<boolean>(false)
-const target = ref<number>(50)
-const radius = ref<number>(10)
-const flights = ref<Flight[]>([])
-const pack = ref<Pack | null>(null)
-const packUrl = ref<string>('')
-const scale = ref<number>(1)
-const root = ref<HTMLElement | null>(null)
-let nextId = 0
-let hideTimer: number | undefined
-let packTicket = 0
-let pending: NnzDropPack | null = null
-let observer: ResizeObserver | undefined
-const started = new Set<number>()
-
-// An image drawn cssPx wide loads through the overlay image endpoint at that size.
-function sized(url: string, cssPx: number): string {
-  return typeof NomNomz === 'undefined' ? url : NomNomz.image(url, cssPx)
+interface Flight {
+  id: number;
+  frame: NnzGameDropFrame;
+  score: number;
+  down: boolean;
+  /** True when the viewer's own picture did not load, so the pack's picture is drawn. */
+  imageFailed: boolean;
 }
 
-const stage = computed<Box>(() => pack.value?.stage ?? { w: 1920, h: 1080 })
-const slots = computed(() => pack.value?.slots ?? null)
+const DEFAULT_HIDE_AFTER_MS = 12_000;
+const DEFAULT_TARGET = 50;
+const DEFAULT_RADIUS = 10;
+const FLIGHT_MS = 5000;
+const GROW_MS = 900;
+const SWAY_ROUND_MS = 2000;
+const NAME_HEIGHT = 40;
+const SMALLEST_NAME = 24;
+const EFFECT_LAYER = 9;
+const GAME_EVENTS = ['game.lobby', 'game.running', 'game.resolved'] as const;
 
-// Where a payload stands: the top of the target band, from the band's own hitbox.
-const groundY = computed<number>(() => {
-  const t = slots.value?.target
-  return t ? stage.value.h - t.size.h + t.hitbox.y : stage.value.h
-})
+const visible = ref(false);
+const target = ref(DEFAULT_TARGET);
+const radius = ref(DEFAULT_RADIUS);
+const flights = ref<Flight[]>([]);
+/** The type of the round on screen. A changed setting waits for the next round. */
+const roundType = ref<GameType>('parachute');
+const pack = ref<NnzDropPackManifest>();
+const packUrl = ref('');
+/** The text of each drawing by its link. It goes into the page, so its colors follow the theme. */
+const drawings: Styles = reactive({});
+const scale = ref(1);
+const root = useTemplateRef('root');
+const started = new Set<number>();
+let roundOpen = false;
+let wantedPack = '';
+let pendingPack: NnzDropPack | undefined;
+let nextId = 0;
+let hideTimer: number | undefined;
+let observer: ResizeObserver | undefined;
+
+const stage = computed<Size>(() => pack.value?.stage ?? { w: 1920, h: 1080 });
+const slots = computed(() => pack.value?.slots);
+/** A name with an outline has an edge in the background color. Any other name is a filled pill. */
+const outlined = computed(() => pack.value?.labels?.tag === 'outline');
+
+/** Where a drop stands: the top of the ground. */
+const groundY = computed(() => {
+  const ground = slots.value?.target;
+
+  return ground
+    ? stage.value.h - ground.size.h + ground.hitbox.y
+    : stage.value.h;
+});
+
+/** How far the carrier sticks out above the payload. */
+const carrierLift = computed(() => {
+  const carrierHeight = slots.value?.carrier?.size.h ?? 0;
+
+  return Math.max(0, carrierHeight - (slots.value?.payload.tuck ?? 0));
+});
 
 const stageStyle = computed(() => ({
-  width: stage.value.w + 'px',
-  height: stage.value.h + 'px',
-  transform: 'translate(-50%, -50%) scale(' + scale.value + ')',
-}))
-
-// The art text by URL. It goes into the page inline, so its --drop-* colors follow the theme.
-const drawings = reactive<Record<string, string>>({})
-
-function resolve(src: string | null | undefined, base: string): string {
-  return src && base ? new URL(src, base).href : ''
-}
-
-function art(src: string | null | undefined): string {
-  return resolve(src, packUrl.value)
-}
-
-function drawing(src: string | null | undefined): string {
-  return drawings[art(src)] ?? ''
-}
-
-function sourcesOf(m: Pack): string[] {
-  const s = m.slots
-  const all = [s.background?.src, s.foreground?.src, s.carrier?.src, s.payload.src, s.target.marker?.src, s.landed.miss?.src]
-  return [...all, ...s.landed.stages.map((x) => x.src), ...(m.effects ?? []).map((e) => e.src)].filter((x): x is string => !!x)
-}
-
-// A drawing fills its box, bottom-centred; scripts and event handlers never reach the page.
-function fitted(text: string): string {
-  const doc = new DOMParser().parseFromString(text, 'image/svg+xml')
-  const el = doc.documentElement
-  if (el.localName !== 'svg' || doc.querySelector('parsererror')) return ''
-  doc.querySelectorAll('script, foreignObject').forEach((n) => n.remove())
-  doc.querySelectorAll('*').forEach((n) => {
-    for (const a of Array.from(n.attributes)) if (a.name.startsWith('on')) n.removeAttribute(a.name)
-  })
-  el.setAttribute('preserveAspectRatio', 'xMidYMax meet')
-  el.setAttribute('width', '100%')
-  el.setAttribute('height', '100%')
-  return new XMLSerializer().serializeToString(el)
-}
-
-async function fetchDrawing(url: string): Promise<void> {
-  if (url in drawings) return
-  drawings[url] = fitted(await NomNomz.data.dropArt(url))
-}
-
-function preload(p: NnzDropPack): Promise<void[]> {
-  return Promise.all(sourcesOf(p.manifest).map((src) => fetchDrawing(resolve(src, p.url))))
-}
-
-function boxStyle(size: Box, z: number | undefined): Record<string, string> {
-  return { width: size.w + 'px', height: size.h + 'px', zIndex: String(z ?? 1) }
-}
+  ...sizeStyle(stage.value),
+  transform: `translate(-50%, -50%) scale(${scale.value})`,
+}));
 
 const bandStyle = computed(() => {
-  const t = slots.value?.target
-  if (!t) return {}
-  const box = boxStyle({ w: stage.value.w, h: t.size.h }, t.z)
-  if (!t.src) return box
+  const ground = slots.value?.target;
+
+  if (!ground)
+    return {};
+
+  const box = boxStyle({ w: stage.value.w, h: ground.size.h }, ground.z);
+
+  if (!ground.src)
+    return box;
+
   return {
     ...box,
-    backgroundImage: 'url("' + art(t.src) + '")',
-    backgroundSize: t.size.w + 'px ' + t.size.h + 'px',
-    backgroundRepeat: t.repeat === 'x' ? 'repeat-x' : 'no-repeat',
-  }
-})
+    backgroundImage: `url("${linkOf(ground.src, packUrl.value)}")`,
+    backgroundSize: `${ground.size.w}px ${ground.size.h}px`,
+    backgroundRepeat: ground.repeat === 'x'
+      ? 'repeat-x'
+      : 'no-repeat',
+  };
+});
 
-// The marker's hitbox spans the round's real scoring zone (target ± radius), so what you see is what scores.
-// Its height follows its own aspect; its centre sits on the ground line, so plants stand on its top face.
-const markerStyle = computed(() => {
-  const t = slots.value?.target
-  const m = t?.marker
-  if (!t || !m) return null
-  const zone = (radius.value * 2 * stage.value.w) / 100
-  const w = (zone * m.size.w) / t.hitbox.w
-  const h = (w * m.size.h) / m.size.w
+/** The marker is as wide as the zone that scores, and its middle sits on the ground. */
+const marker = computed(() => {
+  const ground = slots.value?.target;
+
+  if (!ground?.marker)
+    return undefined;
+
+  const { size, src } = ground.marker;
+  const zone = (radius.value * 2 * stage.value.w) / 100;
+  const width = (zone * size.w) / ground.hitbox.w;
+  const height = (width * size.h) / size.w;
+
   return {
-    ...boxStyle({ w, h }, (t.z ?? 1) + 1),
-    left: (target.value * stage.value.w) / 100 - w / 2 + 'px',
-    top: groundY.value - h / 2 + 'px',
+    art: drawing(src),
+    style: {
+      ...boxStyle({ w: width, h: height }, (ground.z ?? 1) + 1),
+      left: `${stageX(target.value) - width / 2}px`,
+      top: `${groundY.value - height / 2}px`,
+    },
+  };
+});
+
+const labelStyle = computed(() => {
+  const { text, background } = pack.value?.labels?.colors ?? {};
+  const style: Styles = {};
+
+  if (text?.startsWith('--nnz-')) {
+    style.color = `var(${text})`;
   }
-})
 
-// An 'outline' label is the text color edged in the background color (SeedlingDrop's outlined names);
-// any other tag is a filled pill.
-const outlined = computed<boolean>(() => pack.value?.labels?.tag === 'outline')
-
-function labelStyle(): Record<string, string> {
-  const colors = pack.value?.labels?.colors
-  const out: Record<string, string> = {}
-  if (colors?.text?.startsWith('--nnz-')) out.color = 'var(' + colors.text + ')'
-  if (colors?.background?.startsWith('--nnz-')) {
-    out[outlined.value ? '--drop-edge' : 'background'] = 'var(' + colors.background + ')'
+  if (background?.startsWith('--nnz-')) {
+    style[outlined.value
+      ? '--drop-edge'
+      : 'background'] = `var(${background})`;
   }
-  return out
+
+  return style;
+});
+
+/** The box of a drop is its payload. The carrier hangs above it, and its lines reach down over it. */
+const dropStyle = computed(() => {
+  const payload = slots.value?.payload;
+
+  return payload && {
+    ...boxStyle(payload.size, payload.z ?? 3),
+    '--drop-tuck': `${payload.tuck ?? 0}px`,
+    '--drop-lift': `${carrierLift.value}px`,
+  };
+});
+
+function sized(url: string, width: number): string {
+  return NomNomz.image(url, width);
 }
 
-// The name grows with the score, as in SeedlingDrop (score / 100 x 2.5rem), with a floor so a low score stays readable.
-function plantNameStyle(f: Flight): Record<string, string> {
-  return { ...labelStyle(), fontSize: Math.max(24, f.score * 0.4) + 'px' }
+function sizeStyle(size: Size): Styles {
+  return { width: `${size.w}px`, height: `${size.h}px` };
 }
 
-// A higher score grows a bigger plant: the scale runs from the pack's minScale to its maxScale.
-function growthOf(f: Flight): number {
-  const g = slots.value?.landed.growWithScore
-  if (!g) return 1
-  const t = Math.max(0, Math.min(100, f.score)) / 100
-  return g.minScale + (g.maxScale - g.minScale) * t
+function boxStyle(size: Size, layer = 1): Styles {
+  return { ...sizeStyle(size), zIndex: String(layer) };
 }
 
-function landedDrawing(f: Flight): string {
-  const landed = slots.value?.landed
-  if (!landed) return ''
-  if (f.score <= 0) return drawing(landed.miss?.src)
-  const stageFor = [...landed.stages].reverse().find((s) => f.score >= s.minScore)
-  return drawing(stageFor?.src)
+/** The server counts a place from 0 (left) to 100 (right). */
+function stageX(place: number): number {
+  return (place * stage.value.w) / 100;
 }
 
-// Once down, the payload gives way to what landed; a miss with no miss art leaves the payload standing.
-function isGone(f: Flight): boolean {
-  return f.down && landedDrawing(f) !== ''
+function linkOf(source: string | null | undefined, base: string): string {
+  return source && base
+    ? new URL(source, base).href
+    : '';
 }
 
-function landedSize(f: Flight): Box {
-  const landed = slots.value?.landed
-  if (!landed) return { w: 0, h: 0 }
-  const k = f.score > 0 ? growthOf(f) : 1
-  return { w: landed.size.w * k, h: landed.size.h * k }
+function drawing(source: string | null | undefined): string {
+  return drawings[linkOf(source, packUrl.value)] ?? '';
 }
 
-// The plant and its name grow together from the ground point, over the pack's growMs.
-function plantStyle(f: Flight): Record<string, string> {
-  const landed = slots.value?.landed
-  if (!landed) return {}
-  const w = landedSize(f).w
+function sourcesOf({ slots: parts, effects = [] }: NnzDropPackManifest): string[] {
+  const pictures = [
+    parts.background,
+    parts.foreground,
+    parts.carrier,
+    parts.payload,
+    parts.target.marker,
+    parts.landed.miss,
+    ...parts.landed.stages,
+    ...effects,
+  ];
+
+  return pictures.flatMap((picture) => picture?.src || []);
+}
+
+function removeHandlers(element: Element): void {
+  element.getAttributeNames()
+    .filter((name) => name.startsWith('on'))
+    .forEach((name) => element.removeAttribute(name));
+}
+
+/** Makes a drawing fill its box from the bottom. Scripts and event handlers never reach the page. */
+function cleanDrawing(text: string): string {
+  const parsed = new DOMParser().parseFromString(text, 'image/svg+xml');
+  const svg = parsed.documentElement;
+
+  if (svg.localName !== 'svg' || parsed.querySelector('parsererror'))
+    return '';
+
+  parsed.querySelectorAll('script, foreignObject').forEach((element) => element.remove());
+  parsed.querySelectorAll('*').forEach(removeHandlers);
+  svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '100%');
+
+  return new XMLSerializer().serializeToString(svg);
+}
+
+async function loadDrawing(url: string): Promise<void> {
+  if (url in drawings) return;
+
+  const text = await NomNomz.data.dropArt(url);
+
+  drawings[url] = cleanDrawing(text);
+}
+
+function outcomeOf({ frame, score }: Flight): Outcome {
+  if (frame.hit)
+    return 'hit';
+
+  return score > 0
+    ? 'land'
+    : 'miss';
+}
+
+function landedDrawing({ score }: Flight): string {
+  const landed = slots.value?.landed;
+
+  if (score <= 0)
+    return drawing(landed?.miss?.src);
+
+  const reached = landed?.stages.filter(({ minScore }) => score >= minScore);
+
+  return drawing(reached?.at(-1)?.src);
+}
+
+/** What landed takes the place of the payload. A miss without a picture leaves the payload standing. */
+function isGone(flight: Flight): boolean {
+  return flight.down && landedDrawing(flight) !== '';
+}
+
+/** A higher score grows a bigger plant. */
+function landedSize({ score }: Flight): Size {
+  const { size = { w: 0, h: 0 }, growWithScore } = slots.value?.landed ?? {};
+
+  if (!growWithScore || score <= 0)
+    return size;
+
+  const { minScale, maxScale } = growWithScore;
+  const growth = minScale + (maxScale - minScale) * (Math.min(100, score) / 100);
+
+  return { w: size.w * growth, h: size.h * growth };
+}
+
+/** The plant and its name grow together from the ground. */
+function plantStyle(flight: Flight): Styles {
+  const landed = slots.value?.landed;
+  const width = landedSize(flight).w;
+
   return {
-    zIndex: String(landed.z ?? 2),
-    width: w + 'px',
-    left: (f.landingX * stage.value.w) / 100 - w / 2 + 'px',
-    bottom: stage.value.h - groundY.value + 'px',
-    animationDuration: (landed.growMs ?? 900) + 'ms',
-  }
+    zIndex: String(landed?.z ?? 2),
+    width: `${width}px`,
+    left: `${stageX(flight.frame.landingX) - width / 2}px`,
+    bottom: `${stage.value.h - groundY.value}px`,
+    animationDuration: `${landed?.growMs ?? GROW_MS}ms`,
+  };
 }
 
-function landedStyle(f: Flight): Record<string, string> {
-  const size = landedSize(f)
-  return { width: size.w + 'px', height: size.h + 'px' }
+/** A higher score gives a bigger name, and a low score stays readable. */
+function plantNameStyle({ score }: Flight): Styles {
+  return { ...labelStyle.value, fontSize: `${Math.max(SMALLEST_NAME, score * 0.4)}px` };
 }
 
-// The drop's box is the payload; the carrier hangs above it, its lines reaching tuck px down over the payload.
-function dropStyle(): Record<string, string> {
-  const s = slots.value
-  if (!s) return {}
-  const tuck = s.payload.tuck ?? 0
-  const carrierH = s.carrier?.size.h ?? 0
+/** The whole drop swings around its middle. Each drop starts at its own point of the swing. */
+function swayStyle({ frame }: Flight): Styles {
+  const payloadHeight = slots.value?.payload.size.h ?? 0;
+  const middle = (payloadHeight - carrierLift.value - NAME_HEIGHT) / 2;
+  const delay = Math.round(seededShare(frame) * SWAY_ROUND_MS);
+
   return {
-    width: s.payload.size.w + 'px',
-    height: s.payload.size.h + 'px',
-    zIndex: String(s.payload.z ?? 3),
-    '--drop-tuck': tuck + 'px',
-    '--drop-lift': Math.max(0, carrierH - tuck) + 'px',
-  }
+    '--drop-sway': `${pack.value?.motion.sway ?? 0}deg`,
+    transformOrigin: `50% ${middle}px`,
+    animationDelay: `${-delay}ms`,
+  };
 }
 
-// A steady swing of ±sway degrees about the middle of the whole drop (name, carrier and payload), each drop
-// at its own seeded point in the swing.
-const NAME_HEIGHT = 40
-function swayStyle(f: Flight): Record<string, string> {
-  const s = slots.value
-  if (!s) return {}
-  const lift = Math.max(0, (s.carrier?.size.h ?? 0) - (s.payload.tuck ?? 0))
-  const middle = (s.payload.size.h - lift - NAME_HEIGHT) / 2
-  return {
-    '--drop-sway': (pack.value?.motion.sway ?? 0) + 'deg',
-    transformOrigin: '50% ' + middle + 'px',
-    animationDelay: -Math.round(seeded(f.seed, f.player)() * 2000) + 'ms',
-  }
+function effectsOf(flight: Flight): { art: string; style: Styles }[] {
+  const effect = flight.down && pack.value?.effects?.find(({ on }) => on === outcomeOf(flight));
+
+  if (!effect)
+    return [];
+
+  return [{
+    art: drawing(effect.src),
+    style: {
+      ...boxStyle(effect.size, EFFECT_LAYER),
+      left: `${stageX(flight.frame.landingX) - effect.size.w / 2}px`,
+      top: `${groundY.value - effect.size.h / 2}px`,
+    },
+  }];
 }
 
-function effectFor(f: Flight) {
-  if (!pack.value || !f.down) return null
-  const on = f.hit ? 'hit' : f.score > 0 ? 'land' : 'miss'
-  return pack.value.effects?.find((e) => e.on === on) ?? null
-}
-
-function effectStyle(f: Flight, size: Box): Record<string, string> {
-  return {
-    ...boxStyle(size, 9),
-    left: (f.landingX * stage.value.w) / 100 - size.w / 2 + 'px',
-    top: groundY.value - size.h / 2 + 'px',
-  }
-}
-
-function play(name: 'spawn' | 'land' | 'hit' | 'miss'): void {
-  const src = pack.value?.sounds?.[name]
-  if (!src) return
-  const audio = new Audio(art(src))
-  audio.play().catch(() => {})
-}
-
-// A small seeded generator, so every overlay that gets the same seed draws the same sway.
-function seeded(seed: string, player: string): () => number {
-  let state = 0
+function seedOf({ seed, player }: NnzGameDropFrame): number {
   try {
-    state = Number(BigInt.asUintN(32, BigInt(seed)))
+    const whole = BigInt(seed);
+
+    return Number(BigInt.asUintN(32, whole));
   } catch {
-    for (const ch of player) state = (state * 31 + ch.charCodeAt(0)) >>> 0
-  }
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0
-    let t = state
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    return [...player].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 0);
   }
 }
 
-// The server decides the result. Like SeedlingDrop, a drop moves at a steady speed in a straight line, from spawnX
-// above the stage to the server's landingX, standing on the ground; the swing is the sway layer's own.
-function fly(el: Element | null, f: Flight): void {
-  if (!(el instanceof HTMLElement) || started.has(f.id) || !slots.value) return
-  started.add(f.id)
-  play('spawn')
-  if (typeof el.animate !== 'function') { land(f); return }
-  const payload = slots.value.payload.size
-  const carrier = slots.value.carrier?.size ?? { w: 0, h: 0 }
-  const fromY = -(payload.h + carrier.h + NAME_HEIGHT)
-  const toY = groundY.value - payload.h
-  const at = (x: number, y: number): Keyframe => ({
-    transform: 'translate(' + ((x * stage.value.w) / 100 - payload.w / 2) + 'px, ' + y + 'px)',
-  })
-  // A frame without a usable spawnX still travels sideways: a fixed offset from the landing, away from the near edge.
-  const spawnX = Number.isFinite(f.spawnX) ? f.spawnX : f.landingX + (f.landingX > 50 ? -25 : 25)
-  let frames: Keyframe[] = [at(spawnX, fromY), at(f.landingX, toY)]
-  let duration = FLIGHT_MS
-  // The server decided every bump: follow its waypoints, at a steady fall, and never simulate them here.
-  if (roundType.value === 'seedlingdrop' && f.path && f.flightMs) {
-    const last = f.flightMs
-    duration = last
-    frames = f.path.map((p) => ({ ...at(p.x, fromY + ((toY - fromY) * Math.min(p.t, last)) / last), offset: Math.min(p.t, last) / last }))
-    frames[0].offset = 0
-    frames[frames.length - 1].offset = 1
+/** A number from 0 to 1 made from the seed, so every screen draws the same swing. */
+function seededShare(frame: NnzGameDropFrame): number {
+  const start = (seedOf(frame) + 0x6D2B79F5) >>> 0;
+  let mixed = Math.imul(start ^ (start >>> 15), start | 1);
+
+  mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+
+  return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+}
+
+function play(name: 'spawn' | Outcome): void {
+  const source = pack.value?.sounds?.[name];
+
+  if (!source) return;
+
+  const sound = new Audio(linkOf(source, packUrl.value));
+
+  sound.play().catch(() => {});
+}
+
+/** The way down at a steady speed. In Coding Garden the server sends each bump, and this follows its path. */
+function keyframesOf({ landingX, spawnX, path, flightMs }: NnzGameDropFrame): Keyframe[] {
+  const payload = slots.value?.payload.size ?? { w: 0, h: 0 };
+  const carrierHeight = slots.value?.carrier?.size.h ?? 0;
+  const fromY = -(payload.h + carrierHeight + NAME_HEIGHT);
+  const toY = groundY.value - payload.h;
+
+  function frameAt(place: number, share: number): Keyframe {
+    const left = stageX(place) - payload.w / 2;
+    const top = fromY + (toY - fromY) * share;
+
+    return { transform: `translate(${left}px, ${top}px)`, offset: share };
   }
-  const animation = el.animate(frames, { duration, easing: 'linear', fill: 'forwards' })
-  animation.onfinish = () => land(f)
-}
 
-function land(f: Flight): void {
-  const found = flights.value.find((x) => x.id === f.id)
-  if (!found) return
-  found.down = true
-  play(found.hit ? 'hit' : found.score > 0 ? 'land' : 'miss')
-  applyPending()
-}
+  if (flightMs && path) {
+    const last = path.length - 1;
 
-function reset(): void {
-  flights.value = []
-  started.clear()
-  if (hideTimer) { clearTimeout(hideTimer); hideTimer = undefined }
-  applyPending()
-}
+    return path.map(({ t: time, x: place }, index) => {
+      const share = Math.min(time, flightMs) / flightMs;
+      const frame = frameAt(place, share);
 
-// A new pack swaps in at the next idle moment, so a drop in flight finishes in the pack it started in.
-function applyPending(): void {
-  if (!pending || flights.value.some((f) => !f.down)) return
-  pack.value = pending.manifest
-  packUrl.value = pending.url
-  pending = null
-  rescale()
-}
+      if (index === 0)
+        return { ...frame, offset: 0 };
 
-async function loadPack(id: string): Promise<void> {
-  const ticket = ++packTicket
-  try {
-    const loaded = await NomNomz.data.dropPack(id)
-    await preload(loaded)
-    if (ticket !== packTicket) return
-    pending = loaded
-    applyPending()
-  } catch {
-    NomNomz.reportError('drop game: the theme pack "' + id + '" did not load, the current one stays')
+      return index === last
+        ? { ...frame, offset: 1 }
+        : frame;
+    });
   }
+
+  // Without a start place the drop still moves sideways, away from the nearest edge.
+  const sideStep = landingX > 50
+    ? -25
+    : 25;
+
+  const startX = Number.isFinite(spawnX)
+    ? spawnX
+    : landingX + sideStep;
+
+  return [frameAt(startX, 0), frameAt(landingX, 1)];
+}
+
+function followsPath({ path, flightMs }: NnzGameDropFrame): boolean {
+  return roundType.value === 'seedlingdrop' && (path?.length ?? 0) >= 2 && (flightMs ?? 0) > 0;
+}
+
+function land(flight: Flight): void {
+  if (!flights.value.includes(flight)) return;
+
+  flight.down = true;
+  play(outcomeOf(flight));
+  usePendingPack();
+}
+
+/** Vue calls this on every draw; a drop starts its flight once. */
+function fly(element: ComponentPublicInstance | Element | null, flight: Flight): void {
+  if (!(element instanceof HTMLElement) || started.has(flight.id) || !slots.value) return;
+
+  started.add(flight.id);
+  play('spawn');
+
+  if (typeof element.animate !== 'function') {
+    land(flight);
+
+    return;
+  }
+
+  const { frame } = flight;
+
+  const route = followsPath(frame)
+    ? frame
+    : {
+        ...frame,
+        path: null,
+        flightMs: null,
+      };
+
+  const animation = element.animate(keyframesOf(route), {
+    duration: route.flightMs ?? FLIGHT_MS,
+    easing: 'linear',
+    fill: 'forwards',
+  });
+
+  animation.onfinish = () => land(flight);
 }
 
 function rescale(): void {
-  const el = root.value
-  if (!el) return
-  scale.value = Math.min(el.clientWidth / stage.value.w, el.clientHeight / stage.value.h)
+  if (!root.value) return;
+
+  const { clientWidth, clientHeight } = root.value;
+
+  scale.value = Math.min(clientWidth / stage.value.w, clientHeight / stage.value.h);
 }
 
-// Frames arrive typed by phase; the payload 'kind' separates a round opening from an individual drop.
-function onFrame(d: GameFrame): void {
-  if (d.kind === 'round_open') {
-    reset()
-    roundOpen = false
-    // The server pinned the type when it opened the round; it wins over the saved setting this page holds.
-    applyType(d.gameType === 'seedlingdrop' || d.gameType === 'parachute' ? d.gameType : undefined)
-    roundOpen = true
-    visible.value = true
-    target.value = d.target ?? 50
-    radius.value = d.radius || 10
-    return
-  }
-  if (d.kind === 'drop') {
-    visible.value = true
-    flights.value = [...flights.value, {
-      id: nextId++,
-      player: d.player,
-      seed: d.seed ?? '',
-      spawnX: d.spawnX,
-      landingX: d.landingX,
-      score: d.score ?? (d.hit ? 50 : 0),
-      hit: d.hit,
-      down: false,
-      image: d.image ?? null,
-      imageFailed: false,
-      path: Array.isArray(d.path) && d.path.length >= 2 ? d.path : null,
-      flightMs: typeof d.flightMs === 'number' && d.flightMs > 0 ? d.flightMs : null,
-    }]
-    return
-  }
-  if (d.kind === 'cancelled') {
-    roundOpen = false
-    applyType()
-    scheduleHide()
-    return
-  }
-  if (d.kind === 'results') {
-    roundOpen = false
-    applyType()
-    if (d.target != null) target.value = d.target
-    scheduleHide()
+/** A new pack waits until no drop is in the air. */
+function usePendingPack(): void {
+  if (!pendingPack || flights.value.some(({ down }) => !down)) return;
+
+  pack.value = pendingPack.manifest;
+  packUrl.value = pendingPack.url;
+  pendingPack = undefined;
+  rescale();
+}
+
+async function loadPack(id: string, wanted: string): Promise<void> {
+  try {
+    const loaded = await NomNomz.data.dropPack(id);
+    const links = sourcesOf(loaded.manifest).map((source) => linkOf(source, loaded.url));
+
+    await Promise.all(links.map(loadDrawing));
+
+    if (wanted !== wantedPack) return;
+
+    pendingPack = loaded;
+    usePendingPack();
+  } catch {
+    NomNomz.reportError(`drop game: the theme pack "${id}" did not load, the current one stays`);
   }
 }
 
-// A game type switch made during a round waits for that round to end; the round itself keeps its type.
-function applyType(pinned?: GameType): void {
-  if (roundOpen) return
-  const type = pinned ?? live.gameType
-  roundType.value = type
-  const id = type === 'seedlingdrop' ? live.seedlingPack : live.pixelPack
-  const key = type + ':' + id
-  if (!pack.value || key !== cfg.packId) {
-    cfg.packId = key
-    void loadPack(id)
+/** During a round the type and the pack stay as they are. */
+function useType(type: GameType): void {
+  if (roundOpen) return;
+
+  const id = type === 'seedlingdrop'
+    ? settings.seedlingdrop_pack_id
+    : settings.pack_id;
+
+  const wanted = `${type}:${id}`;
+
+  roundType.value = type;
+
+  if (pack.value && wanted === wantedPack) return;
+
+  wantedPack = wanted;
+  loadPack(id, wanted);
+}
+
+function useSettings(): void {
+  useType(settings.gameType);
+}
+
+function isGameType(type: string | null | undefined): type is GameType {
+  return type === 'seedlingdrop' || type === 'parachute';
+}
+
+function hide(): void {
+  visible.value = false;
+}
+
+/** The round keeps the type it opened with, also when the setting changes. */
+function openRound({ gameType, ...round }: NnzGameRoundOpenFrame): void {
+  window.clearTimeout(hideTimer);
+  flights.value = [];
+  started.clear();
+  usePendingPack();
+  roundOpen = false;
+
+  useType(isGameType(gameType)
+    ? gameType
+    : settings.gameType);
+
+  roundOpen = true;
+  visible.value = true;
+  target.value = round.target ?? DEFAULT_TARGET;
+  radius.value = round.radius || DEFAULT_RADIUS;
+}
+
+function addDrop(frame: NnzGameDropFrame): void {
+  const fallbackScore = frame.hit
+    ? 50
+    : 0;
+
+  visible.value = true;
+
+  flights.value.push({
+    id: nextId,
+    frame,
+    score: frame.score ?? fallbackScore,
+    down: false,
+    imageFailed: false,
+  });
+
+  nextId += 1;
+}
+
+function closeRound(): void {
+  roundOpen = false;
+  useSettings();
+  window.clearTimeout(hideTimer);
+  hideTimer = window.setTimeout(hide, settings.hideAfterMs || DEFAULT_HIDE_AFTER_MS);
+}
+
+function onFrame(frame: GameFrame): void {
+  if (frame.kind === 'round_open') {
+    openRound(frame);
+  } else if (frame.kind === 'drop') {
+    addDrop(frame);
+  } else if (frame.kind === 'cancelled') {
+    closeRound();
+  } else if (frame.kind === 'results') {
+    target.value = frame.target ?? target.value;
+    closeRound();
   }
 }
 
-function scheduleHide(): void {
-  if (hideTimer) clearTimeout(hideTimer)
-  hideTimer = window.setTimeout(() => { visible.value = false }, cfg.hideAfterMs)
-}
+watch(() => [settings.gameType, settings.pack_id, settings.seedlingdrop_pack_id], useSettings);
 
 onMounted(() => {
   if (typeof ResizeObserver === 'function' && root.value) {
-    observer = new ResizeObserver(rescale)
-    observer.observe(root.value)
+    observer = new ResizeObserver(rescale);
+    observer.observe(root.value);
   }
-  rescale()
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.onSettings((s: NnzWidgetSettings) => {
-    if (!s || typeof s !== 'object') return
-    if (isFinite(Number(s.hideAfterMs)) && Number(s.hideAfterMs) > 0) cfg.hideAfterMs = Number(s.hideAfterMs)
-    // A missing gameType is the original widget: PixelPlush. Each type keeps its own pack setting.
-    live.gameType = s.gameType === 'seedlingdrop' ? 'seedlingdrop' : 'parachute'
-    live.pixelPack = typeof s.pack_id === 'string' ? s.pack_id : ''
-    // An empty Coding Garden pack setting is its own pack, never the PixelPlush one.
-    live.seedlingPack = typeof s.seedlingdrop_pack_id === 'string' && s.seedlingdrop_pack_id ? s.seedlingdrop_pack_id : 'seedlingdrop'
-    applyType()
-  })
-  NomNomz.on('game.lobby', onFrame)
-  NomNomz.on('game.running', onFrame)
-  NomNomz.on('game.resolved', onFrame)
-})
+
+  rescale();
+  useSettings();
+  GAME_EVENTS.forEach((type) => NomNomz.on(type, onFrame));
+});
 
 onUnmounted(() => {
-  observer?.disconnect()
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.off('game.lobby', onFrame)
-  NomNomz.off('game.running', onFrame)
-  NomNomz.off('game.resolved', onFrame)
-  if (hideTimer) clearTimeout(hideTimer)
-})
+  observer?.disconnect();
+  window.clearTimeout(hideTimer);
+  GAME_EVENTS.forEach((type) => NomNomz.off(type, onFrame));
+});
 </script>
 
 <template>
-  <!-- The look comes from /overlay/theme.css (.nnz-* parts, --nnz-* tokens) and the theme pack's art. -->
   <div ref="root" class="nnz-widget nnz-drop" :data-game-type="roundType">
     <Transition name="nnz">
-      <div v-if="visible && pack && slots" class="scene">
+      <div v-if="visible && slots" class="scene">
         <div v-if="flights.length" class="stage" :style="stageStyle">
-          <span v-if="slots.background" class="layer art" :style="boxStyle(stage, slots.background.z)" v-html="drawing(slots.background.src)"></span>
-          <div class="band" :style="bandStyle"></div>
-          <span v-if="markerStyle && slots.target.marker" class="marker art" :style="markerStyle" v-html="drawing(slots.target.marker.src)"></span>
+          <span
+            v-if="slots.background"
+            class="layer art"
+            :style="boxStyle(stage, slots.background.z)"
+            v-html="drawing(slots.background.src)"
+          />
+          <div class="band" :style="bandStyle" />
+          <span v-if="marker" class="marker art" :style="marker.style" v-html="marker.art" />
 
-          <template v-for="f in flights" :key="f.id">
-            <div v-if="isGone(f)" class="plant" :style="plantStyle(f)">
-              <span v-if="f.score > 0" class="name" :class="outlined ? 'is-outline' : 'nnz-pill'" :style="plantNameStyle(f)">{{ f.player }}</span>
-              <span class="landed art" :style="landedStyle(f)" v-html="landedDrawing(f)"></span>
+          <template v-for="flight in flights" :key="flight.id">
+            <div v-if="isGone(flight)" class="plant" :style="plantStyle(flight)">
+              <span
+                v-if="flight.score > 0"
+                class="name"
+                :class="outlined ? 'is-outline' : 'nnz-pill'"
+                :style="plantNameStyle(flight)"
+              >{{ flight.frame.player }}</span>
+              <span class="landed art" :style="sizeStyle(landedSize(flight))" v-html="landedDrawing(flight)" />
             </div>
-            <span v-if="effectFor(f)" class="effect art" :style="effectStyle(f, effectFor(f)!.size)" v-html="drawing(effectFor(f)?.src)"></span>
+            <span
+              v-for="effect in effectsOf(flight)"
+              :key="effect.art"
+              class="effect art"
+              :style="effect.style"
+              v-html="effect.art"
+            />
           </template>
 
           <div
-            v-for="f in flights"
-            :key="'drop' + f.id"
-            :ref="(el) => fly(el as Element | null, f)"
+            v-for="flight in flights"
+            :key="`drop${flight.id}`"
+            :ref="(element) => fly(element, flight)"
             class="drop"
-            :class="{ 'is-down': f.down, 'is-gone': isGone(f) }"
-            :style="dropStyle()"
+            :class="{ 'is-down': flight.down, 'is-gone': isGone(flight) }"
+            :style="dropStyle"
           >
-            <div class="sway" :style="swayStyle(f)">
-              <span v-if="slots.carrier" class="carrier art" :style="boxStyle(slots.carrier.size, slots.carrier.z)" v-html="drawing(slots.carrier.src)"></span>
-              <img
-                v-if="f.image && !f.imageFailed"
-                class="frame picture"
-                :class="{ 'is-round': f.image.round }"
-                :src="sized(f.image.src, slots.payload.size.w)"
-                alt=""
-                @error="f.imageFailed = true"
+            <div class="sway" :style="swayStyle(flight)">
+              <span
+                v-if="slots.carrier"
+                class="carrier art"
+                :style="boxStyle(slots.carrier.size, slots.carrier.z)"
+                v-html="drawing(slots.carrier.src)"
               />
-              <span v-else class="frame art" v-html="drawing(slots.payload.src)"></span>
-              <span class="name flying" :class="outlined ? 'is-outline' : 'nnz-pill'" :style="labelStyle()">{{ f.player }}</span>
+              <img
+                v-if="flight.frame.image && !flight.imageFailed"
+                class="frame picture"
+                :class="{ 'is-round': flight.frame.image.round }"
+                :src="sized(flight.frame.image.src, slots.payload.size.w)"
+                alt=""
+                @error="flight.imageFailed = true"
+              >
+              <span v-else class="frame art" v-html="drawing(slots.payload.src)" />
+              <span
+                class="name flying"
+                :class="outlined ? 'is-outline' : 'nnz-pill'"
+                :style="labelStyle"
+              >{{ flight.frame.player }}</span>
             </div>
-            <span v-if="f.down && f.score > 0" class="score nnz-chip">{{ f.score }}</span>
+            <span v-if="flight.down && flight.score > 0" class="score nnz-chip">{{ flight.score }}</span>
           </div>
 
-          <span v-if="slots.foreground" class="layer art" :style="boxStyle(stage, slots.foreground.z)" v-html="drawing(slots.foreground.src)"></span>
+          <span
+            v-if="slots.foreground"
+            class="layer art"
+            :style="boxStyle(stage, slots.foreground.z)"
+            v-html="drawing(slots.foreground.src)"
+          />
         </div>
       </div>
     </Transition>

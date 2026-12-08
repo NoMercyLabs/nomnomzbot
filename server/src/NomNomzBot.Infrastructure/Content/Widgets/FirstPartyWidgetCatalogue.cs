@@ -298,14 +298,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Drop Game",
             Description: "The live drop-game round on a horizontal track: the target zone and every chatter's landing "
                 + "marker as they type !drop. Pick the game type: Coding Garden (seedlings) or PixelPlush (parachutes).",
-            DefaultSettings: new()
-            {
-                ["gameType"] = "parachute",
-                ["accentColor"] = "",
-                ["hideAfterMs"] = 12000,
-                ["pack_id"] = FirstPartyDropPacks.DefaultId,
-                ["seedlingdrop_pack_id"] = FirstPartyDropPacks.SeedlingDropId,
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("drop_game"),
             DefaultEventSubscriptions: ["game.lobby", "game.running", "game.resolved"]
         ),
         new(
@@ -377,14 +370,7 @@ public static class FirstPartyWidgetCatalogue
             Description: "A standing display of the current track — pill or card layout, optional album art and an "
                 + "animated progress sweep — that hides itself while nothing plays. Adapts to whichever provider is "
                 + "playing. Spotify and YouTube audio plays from the Music Player widget.",
-            DefaultSettings: new()
-            {
-                ["layout"] = "pill",
-                ["showArt"] = true,
-                ["showProgressBar"] = true,
-                ["provider"] = "",
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("now_playing"),
             DefaultEventSubscriptions: ["music.nowPlaying", "track_saved_changed"]
         ),
         new(
@@ -405,7 +391,7 @@ public static class FirstPartyWidgetCatalogue
             Description: "Plays the approved viewer-shared Twitch clips and YouTube videos on stream. The server sends "
                 + "load, play, pause, stop, seek and volume commands and this overlay reports its player state back, "
                 + "so an ended item moves the queue on. Hidden while nothing plays.",
-            DefaultSettings: new() { ["showTitle"] = true, ["accentColor"] = "" },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("media_share"),
             DefaultEventSubscriptions: ["media_share_command"]
         ),
         new(
@@ -427,14 +413,7 @@ public static class FirstPartyWidgetCatalogue
                 + "\"Control audio via OBS\" ON or the stream will not hear it. Renders nothing; the optional "
                 + "indicator is only for confirming the source is alive during setup. "
                 + "To hear music at a different level, set the Music source to Monitor and Output in OBS.",
-            DefaultSettings: new()
-            {
-                ["volume"] = 100,
-                ["muted"] = false,
-                ["showIndicator"] = false,
-                ["accentColor"] = "",
-                ["enableAudio"] = true,
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf(WidgetKeyAliases.MusicPlayer),
             DefaultEventSubscriptions: ["now_playing"]
         ),
         new(

@@ -1,222 +1,210 @@
 <!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!-- The song that plays now, with its cover, the requester and how far it is. Hidden while nothing plays. -->
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted, type ComponentPublicInstance } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 
-// The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
-// (NnzWidgetSettings) and the payload of each event come from this widget's own SDK types.
+const settings = NomNomz.defineSettings({
+  layout: field.select('pill', ['pill', 'card'], { section: 'appearance' }),
+  showArt: field.toggle(true, { section: 'content' }),
+  showProgressBar: field.toggle(true, { section: 'content' }),
+  provider: field.text('', { section: 'content' }),
+  accentColor: field.color('', { section: 'appearance' }),
+});
+const shared = NomNomz.settings;
 
-// Standing now-playing display driven by the "music.nowPlaying" widget event (WidgetMusicNowPlayingHandler:
-// { engine, title, artists, albumArtUrl, isPlaying, requestedBy, ... }), adapting per the current track's engine:
-// Spotify and YouTube playback run on the Audio page; this widget reports the current track visually.
-interface NowPlayingConfig {
-  layout: string          // 'pill' | 'card'
-  showArt: boolean
-  showProgressBar: boolean
-  provider: string        // '' = show any provider; otherwise only tracks whose payload provider matches
-  accentColor: string
-  anchor: string
-}
+type NowPlaying = NnzWidgetEventMap['music.nowPlaying'];
+type TrackSaved = NnzWidgetEventMap['track_saved_changed'];
 
-const cfg = reactive<NowPlayingConfig>({
-  layout: 'pill',
-  showArt: true,
-  showProgressBar: true,
-  provider: '',
-  accentColor: '#9146ff',
-  anchor: 'bottom-left',
-})
+const TICK_MS = 100;
+const HEART_MS = 1600;
+/** A test from the dashboard shows this long, then the real song comes back. */
+const PREVIEW_MS = 8000;
+const MARQUEE_DELAY_MS = 300;
+const MARQUEE_PIXELS_PER_SECOND = 30;
+/** The title moves from 18% to 70% of one round; the rest is the fades and the two holds. */
+const MARQUEE_MOVE_SHARE = 0.52;
+const SHORTEST_MARQUEE_SECONDS = 8;
 
-const isPlaying = ref<boolean>(false)
-const track = ref<string>('')
-const artist = ref<string>('')
-const artUrl = ref<string>('')
-// Who redeemed this track via !sr — empty string (never rendered) when the streamer started it themselves.
-const requestedBy = ref<string>('')
-// The requester's stored Twitch chat color; empty string falls back to the muted token color.
-const requestedByColor = ref<string>('')
-const durationMs = ref<number>(0)
-const progressMs = ref<number>(0)
-const titleEl = ref<HTMLElement | null>(null)
-const marqueeEl = ref<HTMLElement | null>(null)
+const isPlaying = ref(false);
+const track = ref('');
+const artist = ref('');
+const artUrl = ref('');
+/** Empty when the streamer started the song. */
+const requestedBy = ref('');
+const durationMs = ref(0);
+const progressMs = ref(0);
+const artSize = ref(0);
+const heartPulse = ref(false);
+const heartIsSaved = ref(false);
+const titleElement = useTemplateRef('titleElement');
+const marqueeElement = useTemplateRef('marqueeElement');
+const artElement = useTemplateRef('artElement');
+let heartTimer: number | undefined;
+let tickTimer: number | undefined;
+let previewTimer: number | undefined;
+let baseProgressMs = 0;
+let baseAtMs = 0;
 
-// The cover is a square as tall as the text block, so its gap to the box edge is the same on top, bottom and left.
-// CSS stretches its height; a stretched height cannot set the width, so the observer copies it over. The copy
-// waits a frame: a resize inside the observer callback is a "ResizeObserver loop" error in the page.
-const artSize = ref<number>(0)
-const artObserver: ResizeObserver = new ResizeObserver((entries: ResizeObserverEntry[]) => {
-  const size: number = entries[0]?.borderBoxSize[0]?.blockSize ?? 0
-  requestAnimationFrame(() => { artSize.value = size })
-})
+const progressPercent = computed(() =>
+  durationMs.value
+    ? Math.min((progressMs.value / durationMs.value) * 100, 100)
+    : 0);
 
-// An image drawn cssPx wide loads through the overlay image endpoint at that size.
-function sized(url: string, cssPx: number): string {
-  return typeof NomNomz === 'undefined' ? url : NomNomz.image(url, cssPx)
-}
+// The cover is a square as tall as the text: CSS sets its height, and this copies the height to its width.
+// It waits a frame, because a resize inside the callback is a "ResizeObserver loop" error.
+const artObserver = new ResizeObserver(([entry]) => {
+  const size = entry?.borderBoxSize[0]?.blockSize ?? 0;
 
-function trackArt(el: Element | ComponentPublicInstance | null): void {
-  artObserver.disconnect()
-  if (el instanceof HTMLElement) artObserver.observe(el)
-}
+  requestAnimationFrame(() => {
+    artSize.value = size;
+  });
+});
 
-// Heart-pulse: fires once per like/unlike (track_saved_changed), independent of the standing
-// now_playing snapshot — a transient animation, not a persisted "is this liked" badge.
-const heartPulse = ref<boolean>(false)
-const heartIsSaved = ref<boolean>(false)
-let heartPulseTimeout: number | undefined
-
-let tickInterval: number | undefined
-
-// The progress bar is INTERPOLATED between pushes, and interpolation is a claim about the world. These two
-// anchor it to a measured clock instead of a count of timer callbacks: `progressMs += 100` every 100 ms
-// assumes each callback lands exactly on time, and a browser source that OBS has throttled (hidden scene,
-// minimised, busy machine) fires them late and sparsely — the bar then runs slow and drifts further behind
-// the longer the track plays.
-let baseProgressMs = 0
-let baseAtMs = 0
-
-const progressPct = computed<number>(() => {
-  if (!durationMs.value) return 0
-  return Math.min((progressMs.value / durationMs.value) * 100, 100)
-})
-
-function startTicking(): void {
-  stopTicking()
-  baseProgressMs = progressMs.value
-  baseAtMs = performance.now()
-  tickInterval = window.setInterval(() => {
-    const elapsed: number = performance.now() - baseAtMs
-    const next: number = baseProgressMs + elapsed
-
-    // Never run past the end of the track. The old ticker counted up forever, so once a track finished the
-    // widget kept insisting it was still playing with a full bar until the next push arrived — asserting
-    // something it could not know. Stopping at the duration says "this track is done" and waits to be told
-    // what is next, rather than inventing it.
-    if (durationMs.value > 0 && next >= durationMs.value) {
-      progressMs.value = durationMs.value
-      stopTicking()
-      return
-    }
-
-    progressMs.value = next
-  }, 100)
+function sized(url: string, width: number): string {
+  return NomNomz.image(url, width);
 }
 
 function stopTicking(): void {
-  if (tickInterval) { window.clearInterval(tickInterval); tickInterval = undefined }
+  window.clearInterval(tickTimer);
 }
 
-// Measures real overflow rather than always-on CSS: a title that fits never scrolls, only one that
-// genuinely overflows its box gets the marquee class + a --marquee-distance sized to how far it overflows.
-function refreshMarquee(): void {
-  window.setTimeout(() => {
-    if (!titleEl.value || !marqueeEl.value) return
-    const el: HTMLElement = marqueeEl.value
-    el.classList.remove('animate-marquee')
-    el.style.removeProperty('--marquee-distance')
-    el.style.removeProperty('--marquee-duration')
-    // Layout widths, not on-screen ones: translateX works before the theme's zoom, so a zoomed measure overshoots.
-    const textWidth: number = el.offsetWidth
-    const containerWidth: number = titleEl.value.clientWidth
-    const overflow: number = textWidth - containerWidth
-    if (overflow <= 0) return
+/** Reads the clock, because OBS calls a hidden source late. The bar stops at the end of the song. */
+function tick(): void {
+  const elapsed = performance.now() - baseAtMs;
+  const next = baseProgressMs + elapsed;
 
-    // The move takes 52% of the cycle (18% to 70%) at about 30 px/s; the rest is the fades and the two holds.
-    el.style.setProperty('--marquee-distance', `-${overflow}px`)
-    el.style.setProperty('--marquee-duration', `${Math.max(8, overflow / 30 / 0.52)}s`)
-    void el.offsetWidth // force a reflow so the animation restarts from the fade-in for the new track
-    el.classList.add('animate-marquee')
-  }, 300)
+  if (durationMs.value > 0 && next >= durationMs.value) {
+    progressMs.value = durationMs.value;
+    stopTicking();
+
+    return;
+  }
+
+  progressMs.value = next;
 }
 
-function onTrackSavedChanged(d: NnzWidgetEventMap['track_saved_changed'] | null | undefined): void {
-  const data: Partial<NnzWidgetEventMap['track_saved_changed']> = d || {}
-  heartIsSaved.value = !!data.isSaved
-  heartPulse.value = true
-  if (heartPulseTimeout) window.clearTimeout(heartPulseTimeout)
-  heartPulseTimeout = window.setTimeout(() => { heartPulse.value = false }, 1600)
+function startTicking(): void {
+  baseProgressMs = progressMs.value;
+  baseAtMs = performance.now();
+  tickTimer = window.setInterval(tick, TICK_MS);
 }
 
-// A dashboard test fire (meta.test) is shown for a few seconds, then the real track is fetched back.
-// A real event during the preview ends the preview at once.
-const PREVIEW_MS = 8000
-let previewTimer: number | undefined
+/** Only a title that is too long moves. Layout widths, because the move happens before the theme's zoom. */
+function moveLongTitle(): void {
+  const title = titleElement.value;
+  const text = marqueeElement.value;
 
-function onNowPlayingEvent(d: NnzWidgetEventMap['music.nowPlaying'] | null | undefined, _type?: string, meta?: NnzEventMeta): void {
-  if (previewTimer) { window.clearTimeout(previewTimer); previewTimer = undefined }
-  if (meta && meta.test) previewTimer = window.setTimeout(endPreview, PREVIEW_MS)
-  onNowPlaying(d)
+  if (!title || !text) return;
+
+  text.classList.remove('animate-marquee');
+  text.style.removeProperty('--marquee-distance');
+  text.style.removeProperty('--marquee-duration');
+
+  const textWidth = text.offsetWidth;
+  const containerWidth = title.clientWidth;
+  const overflow = textWidth - containerWidth;
+
+  if (overflow <= 0) return;
+
+  const seconds = overflow / MARQUEE_PIXELS_PER_SECOND / MARQUEE_MOVE_SHARE;
+
+  text.style.setProperty('--marquee-distance', `-${overflow}px`);
+  text.style.setProperty('--marquee-duration', `${Math.max(SHORTEST_MARQUEE_SECONDS, seconds)}s`);
+  // Reading the size makes the browser start the animation again for the new song.
+  text.getBoundingClientRect();
+  text.classList.add('animate-marquee');
 }
 
-function endPreview(): void {
-  previewTimer = undefined
-  fetchCurrentState()
+function showTrack(data: NowPlaying): void {
+  if (settings.provider && data.engine && data.engine !== settings.provider) return;
+
+  isPlaying.value = data.isPlaying;
+  track.value = data.title || '';
+  artist.value = data.artists?.join(', ') || '';
+  artUrl.value = data.albumArtUrl || '';
+  requestedBy.value = data.requestedBy || '';
+  durationMs.value = Number(data.durationMs) || 0;
+  progressMs.value = Number(data.progressMs) || 0;
+  stopTicking();
+
+  if (isPlaying.value) {
+    startTicking();
+  }
+
+  window.setTimeout(moveLongTitle, MARQUEE_DELAY_MS);
 }
 
-function onNowPlaying(d: NnzWidgetEventMap['music.nowPlaying'] | null | undefined): void {
-  const data: Partial<NnzWidgetEventMap['music.nowPlaying']> = d || {}
-  if (cfg.provider && data.engine && data.engine !== cfg.provider) return
-  isPlaying.value = !!data.isPlaying
-  track.value = data.title || ''
-  artist.value = Array.isArray(data.artists) ? data.artists.join(', ') : ''
-  artUrl.value = data.albumArtUrl || ''
-  requestedBy.value = typeof data.requestedBy === 'string' ? data.requestedBy : ''
-  // The shape carries no requester color: the muted token color stands in.
-  requestedByColor.value = ''
-  durationMs.value = Number.isFinite(Number(data.durationMs)) ? Number(data.durationMs) : 0
-  progressMs.value = Number.isFinite(Number(data.progressMs)) ? Number(data.progressMs) : 0
-  stopTicking()
-  if (isPlaying.value) startTicking()
-  refreshMarquee()
-}
+/** A source that just loaded shows the song at once. When this fails, the next event brings it. */
+async function loadCurrentTrack(): Promise<void> {
+  const current = await NomNomz.data.nowPlaying().catch(() => null);
 
-// Fetch the real current state on mount instead of showing nothing until the next playback change —
-// every overlay reload otherwise sat blank until the streamer's next skip/pause/resume.
-async function fetchCurrentState(): Promise<void> {
-  try {
-    const current: NnzWidgetEventMap['music.nowPlaying'] | null = await NomNomz.data.nowPlaying()
-    if (current) onNowPlaying(current)
-  } catch {
-    // Best-effort seed only — the next now_playing hub event still arrives normally.
+  if (current) {
+    showTrack(current);
   }
 }
 
-onMounted(() => {
-  if (typeof NomNomz === 'undefined') return
-  fetchCurrentState()
-  NomNomz.onSettings((s: NnzWidgetSettings) => {
-    if (!s || typeof s !== 'object') return
-    if (typeof s.layout === 'string' && s.layout) cfg.layout = s.layout
-    if (typeof s.showArt === 'boolean') cfg.showArt = s.showArt
-    if (typeof s.showProgressBar === 'boolean') cfg.showProgressBar = s.showProgressBar
-    if (typeof s.provider === 'string') cfg.provider = s.provider
-    if (typeof s.accentColor === 'string' && s.accentColor) cfg.accentColor = s.accentColor
-    if (typeof s.anchor === 'string' && s.anchor) cfg.anchor = s.anchor
+function onNowPlaying(data: NowPlaying, _type?: string, meta?: NnzEventMeta): void {
+  window.clearTimeout(previewTimer);
 
-  })
-  NomNomz.on('music.nowPlaying', onNowPlayingEvent)
-  NomNomz.on('track_saved_changed', onTrackSavedChanged)
-})
+  if (meta?.test) {
+    previewTimer = window.setTimeout(loadCurrentTrack, PREVIEW_MS);
+  }
+
+  showTrack(data);
+}
+
+function hideHeart(): void {
+  heartPulse.value = false;
+}
+
+function onTrackSaved(data: TrackSaved): void {
+  heartIsSaved.value = data.isSaved;
+  heartPulse.value = true;
+  window.clearTimeout(heartTimer);
+  heartTimer = window.setTimeout(hideHeart, HEART_MS);
+}
+
+watch(artElement, (element) => {
+  artObserver.disconnect();
+
+  if (element) {
+    artObserver.observe(element);
+  }
+}, { flush: 'post' });
+
+onMounted(() => {
+  loadCurrentTrack();
+  NomNomz.on('music.nowPlaying', onNowPlaying);
+  NomNomz.on('track_saved_changed', onTrackSaved);
+});
 
 onUnmounted(() => {
-  stopTicking()
-  artObserver.disconnect()
-  if (previewTimer) window.clearTimeout(previewTimer)
-  if (heartPulseTimeout) window.clearTimeout(heartPulseTimeout)
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.off('music.nowPlaying', onNowPlayingEvent)
-  NomNomz.off('track_saved_changed', onTrackSavedChanged)
-})
-
+  stopTicking();
+  artObserver.disconnect();
+  window.clearTimeout(previewTimer);
+  window.clearTimeout(heartTimer);
+  NomNomz.off('music.nowPlaying', onNowPlaying);
+  NomNomz.off('track_saved_changed', onTrackSaved);
+});
 </script>
 
 <template>
-  <!-- The look comes from /overlay/theme.css (.nnz-* parts, --nnz-* tokens); this file only places the widget. -->
   <Transition name="nnz">
-    <div v-if="isPlaying && track" class="nnz-widget nnz-placed nnz-nowplaying" :class="'layout-' + cfg.layout" :data-anchor="cfg.anchor">
-      <div class="box" :class="cfg.layout === 'card' ? 'nnz-card' : 'nnz-pill'">
-        <!-- The cover frame keeps its size with or without a picture: a missing or broken cover shows the note in it. -->
-        <span v-if="cfg.showArt" :ref="trackArt" class="nnz-avatar art" :style="{ width: artSize + 'px' }">
-          <img v-if="artUrl" class="art-img" :src="sized(artUrl, 96)" alt="" @error="artUrl = ''">
+    <div
+      v-if="isPlaying && track"
+      class="nnz-widget nnz-placed nnz-nowplaying"
+      :class="`layout-${settings.layout}`"
+      :data-anchor="shared.anchor"
+    >
+      <div class="box" :class="settings.layout === 'card' ? 'nnz-card' : 'nnz-pill'">
+        <!-- The frame keeps its size without a picture: a missing or broken cover shows the note in it. -->
+        <span v-if="settings.showArt" ref="artElement" class="nnz-avatar art" :style="{ width: `${artSize}px` }">
+          <img v-if="artUrl"
+               class="art-img"
+               :src="sized(artUrl, 96)"
+               alt=""
+               @error="artUrl = ''"
+          >
           <span v-else class="note nnz-accent-text">&#9835;</span>
         </span>
         <span v-else class="note nnz-accent-text">&#9835;</span>
@@ -227,29 +215,30 @@ onUnmounted(() => {
             <div class="track">&nbsp;</div>
             <div class="nnz-sub artist">&nbsp;</div>
             <div class="nnz-sub requester">&nbsp;</div>
-            <div v-if="cfg.showProgressBar" class="nnz-track bar"></div>
+            <div v-if="settings.showProgressBar" class="nnz-track bar" />
           </div>
           <div class="content">
-          <div ref="titleEl" class="track">
-            <span ref="marqueeEl" class="track-text">{{ track }}</span>
-          </div>
-          <div class="nnz-sub artist">{{ artist || ' ' }}</div>
-          <div v-if="requestedBy" class="nnz-sub requester">
-            Requested by
-            <span class="requester-name" :style="requestedByColor ? { color: requestedByColor } : undefined">{{ requestedBy || ' ' }}</span>
-          </div>
-          <div v-if="cfg.showProgressBar" class="nnz-track bar"><div class="nnz-fill" :style="{ width: progressPct + '%' }"></div></div>
+            <div ref="titleElement" class="track">
+              <span ref="marqueeElement" class="track-text">{{ track }}</span>
+            </div>
+            <div class="nnz-sub artist">{{ artist || ' ' }}</div>
+            <div v-if="requestedBy" class="nnz-sub requester">
+              Requested by
+              <span class="requester-name">{{ requestedBy || ' ' }}</span>
+            </div>
+            <div v-if="settings.showProgressBar" class="nnz-track bar">
+              <div class="nnz-fill" :style="{ width: `${progressPercent}%` }" />
+            </div>
           </div>
         </div>
       </div>
       <span
         v-if="heartPulse"
         class="nnz-num heart"
-        :class="{ 'heart-saved': heartIsSaved, 'heart-unsaved': !heartIsSaved }"
+        :class="heartIsSaved ? 'heart-saved' : 'heart-unsaved'"
       >&#10084;</span>
     </div>
   </Transition>
-
 </template>
 
 <style scoped>

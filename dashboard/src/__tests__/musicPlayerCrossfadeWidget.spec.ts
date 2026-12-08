@@ -12,6 +12,8 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { widgetSettingsHost } from '@/lib/widgetSettingsHost';
+
 import MusicPlayer from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/music_player.vue';
 
 // The widget is an overlay SFC served by the bot. The typed global `NomNomz` and the YouTube IFrame player are the
@@ -19,16 +21,15 @@ import MusicPlayer from '../../../server/src/NomNomzBot.Infrastructure/Content/W
 type Handler = (data: unknown) => void;
 
 const handlers: Record<string, Handler> = {};
+const settingsHost = widgetSettingsHost();
 
 const sdk = {
-  settings: {
-    volume: 100,
-    muted: false,
-    enableAudio: true,
-    showIndicator: false,
-  },
-  onSettings: (cb: Handler): void => {
-    handlers['settings'] = cb;
+  ...settingsHost,
+  onSettings: (cb: () => void): void => {
+    handlers['settings'] = (next) => {
+      settingsHost.applySettings(next as Record<string, unknown>);
+      cb();
+    };
   },
   on: (type: string, cb: Handler): void => {
     handlers[type] = cb;

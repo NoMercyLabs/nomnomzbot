@@ -165,40 +165,7 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
     private static IReadOnlyList<WidgetSettingsField> FieldsFor(FirstPartyWidgetDefinition d) =>
         d.Key switch
         {
-            "drop_game" =>
-            [
-                SelectField(
-                    d,
-                    "gameType",
-                    Content,
-                    Opts(d, "gameType", "seedlingdrop", "parachute"),
-                    help: true
-                ),
-                NumberField(d, "hideAfterMs", Behaviour, min: 0, step: 100),
-                Accent(d),
-                // Per-type settings: shown only for their own type, and kept when the type is switched away.
-                WhenGameType(
-                    SelectField(
-                        d,
-                        "seedlingdrop_pack_id",
-                        Appearance,
-                        Opts(d, "seedlingdrop_pack_id", [.. FirstPartyDropPacks.Ids]),
-                        help: true
-                    ),
-                    "seedlingdrop"
-                ),
-                // Legacy unprefixed key: it is the PixelPlush (parachute) pack, so saved settings keep working.
-                WhenGameType(
-                    SelectField(
-                        d,
-                        "pack_id",
-                        Appearance,
-                        Opts(d, "pack_id", [.. FirstPartyDropPacks.Ids]),
-                        help: true
-                    ),
-                    "parachute"
-                ),
-            ],
+            // Still to convert: the two arms with a key in this switch.
             "chat_box" =>
             [
                 Text(d, "fontFamily", Appearance, help: true),
@@ -219,24 +186,6 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
                 SelectField(d, "paintStyle", Content, Opts(d, "paintStyle", "name", "tag")),
                 Bool(d, "hideCommands", Content),
                 Bool(d, "hideBots", Content),
-                Accent(d),
-            ],
-            "now_playing" =>
-            [
-                SelectField(d, "layout", Appearance, Opts(d, "layout", "pill", "card")),
-                Bool(d, "showArt", Content),
-                Bool(d, "showProgressBar", Content),
-                Text(d, "provider", Content, help: true),
-                Accent(d),
-            ],
-            // Still to convert: every arm in this switch.
-            "media_share" => [Bool(d, "showTitle", Content), Accent(d)],
-            WidgetKeyAliases.MusicPlayer =>
-            [
-                NumberField(d, "volume", Behaviour, min: 0, max: 100, step: 1),
-                Bool(d, "muted", Behaviour),
-                Bool(d, "showIndicator", Content),
-                Bool(d, "enableAudio", Behaviour),
                 Accent(d),
             ],
             "raid_recap" =>
@@ -396,13 +345,6 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
         LocalizedText group,
         bool help = false
     ) => new(key, LabelKey(d, key), Json, group, DefaultOf(d, key), help ? HelpKey(d, key) : null);
-
-    private static WidgetSettingsField WhenGameType(WidgetSettingsField field, string gameType) =>
-        field with
-        {
-            ShowWhenKey = "gameType",
-            ShowWhenValue = gameType,
-        };
 
     private static IReadOnlyList<WidgetSettingsFieldOption> Opts(
         FirstPartyWidgetDefinition d,
