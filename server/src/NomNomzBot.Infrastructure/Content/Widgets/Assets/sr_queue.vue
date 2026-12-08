@@ -1,114 +1,82 @@
 <!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!-- The song requests that play next. Hidden while the queue is empty. -->
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-// The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
-// (NnzWidgetSettings) and the payload of each event come from this widget's own SDK types.
+const settings = NomNomz.defineSettings({
+  count: field.number(5, {
+    section: 'content',
+    min: 1,
+    max: 50,
+    step: 1,
+  }),
+  showPosition: field.toggle(true, { section: 'content' }),
+  showCode: field.toggle(true, { section: 'content' }),
+  showRequester: field.toggle(true, { section: 'content' }),
+  showDuration: field.toggle(true, { section: 'content' }),
+  accentColor: field.color('', { section: 'appearance' }),
+});
+const shared = NomNomz.settings;
 
-// Upcoming song-request queue. Driven by the "sr_queue" widget event — a full queue snapshot
-// { items: [{ title, requestedBy, durationSec }] } (pushable today via the widget_event pipeline
-// action; the music module's live queue feed binds the same shape when it ships). Hidden while empty.
-interface SrQueueConfig {
-  count: number
-  showPosition: boolean
-  showCode: boolean
-  showRequester: boolean
-  showDuration: boolean
-  accentColor: string
-  anchor: string
+const TEST_SHOW_MS = 8000;
+
+const songs = ref<NnzSongRequestQueueSnapshotItem[]>([]);
+const testSongs = ref<NnzSongRequestQueueSnapshotItem[]>();
+let testTimer: number | undefined;
+
+const shown = computed(() => testSongs.value ?? songs.value);
+
+/** Empty rows keep the card at one height while songs come and go. */
+const emptyRows = computed(() => Math.max(0, settings.count - shown.value.length));
+
+function timeText(seconds: number): string {
+  const whole = Math.floor(seconds);
+  const rest = String(whole % 60).padStart(2, '0');
+
+  return `${Math.floor(whole / 60)}:${rest}`;
 }
 
-const cfg = reactive<SrQueueConfig>({
-  count: 5,
-  showPosition: true,
-  showCode: true,
-  showRequester: true,
-  showDuration: true,
-  accentColor: '#9146ff',
-  anchor: 'top-right',
-})
-
-interface QueueItem { title: string; requestedBy: string; durationSec: number; number: number; code: string }
-
-const items = ref<QueueItem[]>([])
-
-function fmtDuration(sec: number): string {
-  const s: number = Math.max(0, Math.floor(sec))
-  const m: number = Math.floor(s / 60)
-  const r: number = s % 60
-  return m + ':' + (r < 10 ? '0' : '') + r
+function endTest(): void {
+  testSongs.value = undefined;
 }
 
-type SrQueueItem = NnzWidgetEventMap['sr_queue']['items'][number]
+/** A test from the dashboard shows for a short time, then the real queue comes back. */
+function onQueue(queue: NnzWidgetEventMap['sr_queue'], _type: string, meta?: NnzEventMeta): void {
+  const named = (queue.items ?? []).filter((song) => song.title);
 
-function toItems(d: NnzWidgetEventMap['sr_queue'] | null | undefined): QueueItem[] {
-  const raw: SrQueueItem[] = (d && Array.isArray(d.items)) ? d.items : []
-  return raw
-    .map((it: SrQueueItem | null | undefined) => ({
-      title: (it && it.title) || '',
-      requestedBy: (it && it.requestedBy) || '',
-      durationSec: Number(it && it.durationSec) || 0,
-      number: Number(it && it.number) || 0,
-      code: (it && it.code) || '',
-    }))
-    .filter((it: QueueItem) => !!it.title)
-}
+  if (!meta?.test) {
+    songs.value = named;
 
-// A dashboard test fire (meta.test) is shown for a few seconds, then the real queue comes back.
-const PREVIEW_MS = 8000
-let previewTimer: number | undefined
-let realItems: QueueItem[] = []
-
-function onQueue(d: NnzWidgetEventMap['sr_queue'] | null | undefined, _type?: string, meta?: NnzEventMeta): void {
-  const next: QueueItem[] = toItems(d)
-  if (meta && meta.test) {
-    items.value = next
-    if (previewTimer) window.clearTimeout(previewTimer)
-    previewTimer = window.setTimeout(() => {
-      items.value = realItems
-      previewTimer = undefined
-    }, PREVIEW_MS)
-    return
+    return;
   }
-  realItems = next
-  if (!previewTimer) items.value = next
+
+  testSongs.value = named;
+  window.clearTimeout(testTimer);
+  testTimer = window.setTimeout(endTest, TEST_SHOW_MS);
 }
 
 onMounted(() => {
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.onSettings((s: NnzWidgetSettings) => {
-    if (!s || typeof s !== 'object') return
-    if (isFinite(Number(s.count)) && Number(s.count) > 0) cfg.count = Number(s.count)
-    if (typeof s.showPosition === 'boolean') cfg.showPosition = s.showPosition
-    if (typeof s.showCode === 'boolean') cfg.showCode = s.showCode
-    if (typeof s.showRequester === 'boolean') cfg.showRequester = s.showRequester
-    if (typeof s.showDuration === 'boolean') cfg.showDuration = s.showDuration
-    if (typeof s.accentColor === 'string' && s.accentColor) cfg.accentColor = s.accentColor
-    if (typeof s.anchor === 'string' && s.anchor) cfg.anchor = s.anchor
-  })
-  NomNomz.on('sr_queue', onQueue)
-})
+  NomNomz.on('sr_queue', onQueue);
+});
 
 onUnmounted(() => {
-  if (previewTimer) window.clearTimeout(previewTimer)
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.off('sr_queue', onQueue)
-})
+  window.clearTimeout(testTimer);
+  NomNomz.off('sr_queue', onQueue);
+});
 </script>
 
 <template>
-  <!-- The look comes from /overlay/theme.css (.nnz-* parts, --nnz-* tokens); this file only places the panel. -->
   <Transition name="nnz">
-    <div v-if="items.length" class="nnz-widget nnz-card nnz-placed nnz-srqueue" :data-anchor="cfg.anchor">
+    <div v-if="shown.length" class="nnz-widget nnz-card nnz-placed nnz-srqueue" :data-anchor="shared.anchor">
       <div class="nnz-chip">Up Next</div>
-      <div v-for="(it, i) in items.slice(0, cfg.count)" :key="i" class="nnz-row" :class="{ 'is-first': i === 0 }">
-        <span v-if="cfg.showPosition" class="nnz-num">#{{ it.number }}</span>
-        <span v-if="cfg.showCode && it.code" class="code" title="Say this code to name this request, e.g. !wrongsong">{{ it.code }}</span>
-        <span class="nnz-grow">{{ it.title }}</span>
-        <span v-if="cfg.showRequester && it.requestedBy" class="nnz-end req">{{ it.requestedBy }}</span>
-        <span v-if="cfg.showDuration && it.durationSec > 0" class="nnz-end dur">{{ fmtDuration(it.durationSec) }}</span>
+      <div v-for="(song, i) in shown.slice(0, settings.count)" :key="i" class="nnz-row" :class="{ 'is-first': i === 0 }">
+        <span v-if="settings.showPosition" class="nnz-num">#{{ song.number || 0 }}</span>
+        <span v-if="settings.showCode && song.code" class="code" title="Say this code to name this request, e.g. !wrongsong">{{ song.code }}</span>
+        <span class="nnz-grow">{{ song.title }}</span>
+        <span v-if="settings.showRequester && song.requestedBy" class="nnz-end req">{{ song.requestedBy }}</span>
+        <span v-if="settings.showDuration && song.durationSec > 0" class="nnz-end dur">{{ timeText(song.durationSec) }}</span>
       </div>
-      <div v-for="n in Math.max(0, cfg.count - items.length)" :key="'pad' + n" class="nnz-row nnz-pad" aria-hidden="true"><span class="nnz-grow">&nbsp;</span></div>
+      <div v-for="row in emptyRows" :key="`pad${row}`" class="nnz-row nnz-pad" aria-hidden="true"><span class="nnz-grow">&nbsp;</span></div>
     </div>
   </Transition>
 </template>

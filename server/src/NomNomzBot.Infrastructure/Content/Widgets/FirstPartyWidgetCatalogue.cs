@@ -259,17 +259,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Alerts",
             Description: "A one-at-a-time queue of animated alert cards for follows, subs, resubs, gift subs, cheers, "
                 + "raids, and supporter events, with per-type amount thresholds and a custom text template.",
-            DefaultSettings: new()
-            {
-                ["events"] = new List<string>(SupporterAndTwitchEvents),
-                ["textTemplate"] = "",
-                ["durationMs"] = 6000,
-                ["stickerDurationMs"] = 6000,
-                ["minBits"] = 0,
-                ["minGiftCount"] = 0,
-                ["minAmount"] = 0,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("alerts"),
             DefaultEventSubscriptions: [.. SupporterAndTwitchEvents]
         ),
         new(
@@ -289,12 +279,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Labels",
             Description: "A single live stat rendered as styled text — latest follower, latest sub, top cheerer, follower "
                 + "count, or sub count — with an optional format string.",
-            DefaultSettings: new()
-            {
-                ["label"] = "latest_follower",
-                ["formatString"] = "",
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("labels"),
             DefaultEventSubscriptions:
             [
                 "follow",
@@ -330,7 +315,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Raffle",
             Description: "The live raffle round: the entrant roster and climbing pot as chatters type !raffle, and "
                 + "the winner reveal + payout board when one entrant takes the whole pot.",
-            DefaultSettings: new() { ["accentColor"] = "", ["hideAfterMs"] = 12000 },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("raffle"),
             DefaultEventSubscriptions: ["game.lobby", "game.running", "game.resolved"]
         ),
         new(
@@ -340,15 +325,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Event Ticker",
             Description: "A horizontal scrolling ticker of recent channel events as compact chips, newest appended and the "
                 + "oldest retired past a retained count, at a configurable speed.",
-            DefaultSettings: new()
-            {
-                ["events"] = new List<string>(SupporterAndTwitchEvents),
-                ["speed"] = 60,
-                ["count"] = 20,
-                ["fullWidth"] = true,
-                ["width"] = 800,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("event_ticker"),
             DefaultEventSubscriptions: [.. SupporterAndTwitchEvents]
         ),
         new(
@@ -417,15 +394,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "SR Queue",
             Description: "The upcoming song-request queue as a compact list — position, title, and optional requester "
                 + "and duration — fed by sr_queue snapshot events and hidden while the queue is empty.",
-            DefaultSettings: new()
-            {
-                ["count"] = 5,
-                ["showPosition"] = true,
-                ["showCode"] = true,
-                ["showRequester"] = true,
-                ["showDuration"] = true,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("sr_queue"),
             DefaultEventSubscriptions: ["sr_queue"]
         ),
         new(
@@ -487,7 +456,7 @@ public static class FirstPartyWidgetCatalogue
             Description: "A transparent full-screen layer for one-off effects a command or pipeline triggers — a text or "
                 + "emoji running across the screen, confetti, a shake, a flash. Add it once at the full canvas size; "
                 + "it draws nothing while idle.",
-            DefaultSettings: new() { ["intensity"] = 5, ["accentColor"] = "" },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf(StageSurface.WidgetKey),
             DefaultEventSubscriptions: [StageSurface.EventType]
         ),
         new(
@@ -497,11 +466,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Poll / Prediction",
             Description: "Live poll and prediction bars — choices with vote percentages, lock state, and the winning "
                 + "outcome highlighted on resolve — shown only while a round runs.",
-            DefaultSettings: new()
-            {
-                ["colors"] = new Dictionary<string, object>(),
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("poll_prediction"),
             DefaultEventSubscriptions:
             [
                 "poll_begin",
@@ -520,14 +485,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Redemption Alert",
             Description: "A channel-point redemption popup — one card at a time with the redeemer, reward, cost, and "
                 + "their input — filterable per reward and templatable.",
-            DefaultSettings: new()
-            {
-                ["rewards"] = new List<string>(),
-                ["textTemplate"] = "",
-                ["durationMs"] = 6000,
-                ["soundClipId"] = "",
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("redemption_alert"),
             DefaultEventSubscriptions: ["reward_redeemed"]
         ),
         new(
@@ -547,13 +505,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Emote Wall",
             Description: "Emotes from chat float or rain across the screen — harvested from the decorated message "
                 + "feed's emote and cheermote fragments, with density, size, and provider filters.",
-            DefaultSettings: new()
-            {
-                ["density"] = 30,
-                ["size"] = 48,
-                ["animation"] = "float",
-                ["providers"] = new List<string>(),
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("emote_wall"),
             DefaultEventSubscriptions: ["ChatMessage"]
         ),
         new(
@@ -689,13 +641,7 @@ public static class FirstPartyWidgetCatalogue
             ObsSetup: Overlay(760, 200),
             Name: "Lucky Feather",
             Description: "Shows who holds the Lucky Feather and announces every steal.",
-            DefaultSettings: new()
-            {
-                ["idleText"] = "The feather is hidden…",
-                ["stolenTemplate"] = "",
-                ["bannerDurationMs"] = 5000,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("lucky_feather"),
             DefaultEventSubscriptions: []
         ),
     ];

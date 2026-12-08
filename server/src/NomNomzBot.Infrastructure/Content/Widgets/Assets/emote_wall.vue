@@ -1,139 +1,134 @@
 <!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!-- The emotes from chat fly across the screen. -->
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue';
 
-// The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
-// (NnzWidgetSettings) and the payload of each event come from this widget's own SDK types.
-
-// Emotes from chat float across the screen. Binds the decorated "ChatMessage" overlay event and
-// harvests its emote/cheermote fragments (resolved image urls — Twitch plus the BTTV/FFZ/7TV fragments
-// once the chat-decoration subsystem ships them). Idle until emotes arrive.
-interface EmoteWallConfig {
-  density: number      // max emotes on screen at once
-  size: number         // base emote size in px
-  animation: string    // float | rain | pop | burst | bounce | wave (see the keyframes below)
-  providers: string[]  // filter by fragment provider when it is present; [] = all
-}
-
-const cfg = reactive<EmoteWallConfig>({
-  density: 30,
-  size: 48,
-  animation: 'float',
-  providers: [],
-})
+const settings = NomNomz.defineSettings({
+  density: field.number(30, {
+    section: 'behaviour',
+    min: 1,
+    max: 100,
+    step: 1,
+  }),
+  size: field.number(48, {
+    section: 'appearance',
+    min: 8,
+    max: 128,
+    step: 1,
+  }),
+  animation: field.select(
+    'float',
+    ['float', 'rain', 'pop', 'burst', 'bounce', 'wave'],
+    { section: 'appearance' },
+  ),
+  providers: field.multiselect([], ['twitch', 'bttv', 'ffz', '7tv'], { section: 'content' }),
+});
 
 interface FlyingEmote {
-  id: number
-  url: string
-  left: number       // vw
-  top: number        // vh, where pop and burst place it
-  size: number       // px
-  durationMs: number
-  drift: number      // px of horizontal sway
+  id: number;
+  url: string;
+  width: number;
+  style: Record<string, string>;
 }
 
-const emotes = ref<FlyingEmote[]>([])
-let seq = 0
-const removeTimers: number[] = []
+/** A burst throws each emote out from the middle, so it sways much wider. */
+const BURST_SWAY = 900;
+const SWAY = 120;
 
-// The decorated "ChatMessage" event is not in the typed event map, so its payload arrives as `unknown` and
-// only the parts this widget reads are described here.
-interface FragmentUrls { [size: string]: string | undefined }
-interface ChatFragment {
-  type?: string
-  emote?: { provider?: string; urls?: FragmentUrls }
-  cheermote?: { urls?: FragmentUrls }
+const emotes = ref<FlyingEmote[]>([]);
+const removeTimers = new Set<number>();
+let lastId = 0;
+
+function sized(url: string, width: number): string {
+  return NomNomz.image(url, width);
 }
 
-// An image drawn cssPx wide loads through the overlay image endpoint at that size.
-function sized(url: string, cssPx: number): string {
-  return typeof NomNomz === 'undefined' ? url : NomNomz.image(url, cssPx)
+function between(lowest: number, highest: number): number {
+  return Math.round(lowest + Math.random() * (highest - lowest));
 }
 
-function firstUrl(urls: FragmentUrls | undefined, keys: string[]): string {
-  if (!urls) return ''
-  for (const key of keys) {
-    const url: string | undefined = urls[key]
-    if (url) return url
-  }
-  return ''
+/** No chosen providers means every provider. */
+function isAllowed(emote: NnzChatEmoteDto): boolean {
+  const provider = (emote.provider || 'twitch').toLowerCase();
+
+  return !settings.providers.length || settings.providers.some((chosen) => chosen === provider);
 }
 
-function providerAllowed(fr: ChatFragment): boolean {
-  if (!cfg.providers.length) return true
-  const p: string = ((fr.emote && fr.emote.provider) || 'twitch').toLowerCase()
-  return cfg.providers.indexOf(p) !== -1
+function urlsOf(fragment: NnzChatFragmentDto): Record<string, string> {
+  if (fragment.type === 'cheermote')
+    return fragment.cheermote?.urls ?? {};
+
+  return fragment.type === 'emote' && fragment.emote && isAllowed(fragment.emote)
+    ? fragment.emote.urls
+    : {};
+}
+
+function remove(id: number): void {
+  emotes.value = emotes.value.filter((emote) => emote.id !== id);
 }
 
 function spawn(url: string): void {
-  if (emotes.value.length >= Math.max(1, cfg.density)) return
-  const size: number = Math.round(cfg.size * (0.75 + Math.random() * 0.5))
-  const durationMs: number = 4000 + Math.round(Math.random() * 3000)
-  const fly: FlyingEmote = {
-    id: ++seq,
-    url: url,
-    left: Math.round(Math.random() * 92) + 2,
-    top: Math.round(Math.random() * 80) + 5,
-    size: size,
-    durationMs: durationMs,
-    // burst throws each emote out from the middle, so its sway is much wider.
-    drift: Math.round((Math.random() - 0.5) * (cfg.animation === 'burst' ? 900 : 120)),
-  }
-  emotes.value = emotes.value.concat([fly])
-  removeTimers.push(window.setTimeout(() => {
-    emotes.value = emotes.value.filter((e: FlyingEmote) => e.id !== fly.id)
-  }, durationMs))
+  if (emotes.value.length >= Math.max(1, settings.density)) return;
+
+  const id = ++lastId;
+  const width = between(settings.size * 0.75, settings.size * 1.25);
+  const flightMs = between(4000, 7000);
+
+  const sway = settings.animation === 'burst'
+    ? BURST_SWAY
+    : SWAY;
+
+  emotes.value.push({
+    id,
+    url,
+    width,
+    style: {
+      left: `${between(2, 94)}vw`,
+      '--top': `${between(5, 85)}vh`,
+      width: `${width}px`,
+      animationDuration: `${flightMs}ms`,
+      '--drift': `${between(-sway / 2, sway / 2)}px`,
+    },
+  });
+
+  const timer = window.setTimeout(() => {
+    removeTimers.delete(timer);
+    remove(id);
+  }, flightMs);
+
+  removeTimers.add(timer);
 }
 
-function onChat(m: unknown): void {
-  const message: { fragments?: unknown } | null = (typeof m === 'object' && m !== null) ? (m as { fragments?: unknown }) : null
-  const fragments: ChatFragment[] = (message && Array.isArray(message.fragments)) ? message.fragments : []
-  fragments.forEach((fr: ChatFragment | null) => {
-    if (!fr) return
-    let url = ''
-    if (fr.type === 'emote' && fr.emote && providerAllowed(fr))
-      url = firstUrl(fr.emote.urls, ['2', '3', '1'])
-    else if (fr.type === 'cheermote' && fr.cheermote)
-      url = firstUrl(fr.cheermote.urls, ['2', '3', '1'])
-    if (url) spawn(url)
-  })
+function onChat(message: NnzWidgetEventMap['ChatMessage']): void {
+  for (const fragment of message.fragments ?? []) {
+    const urls = urlsOf(fragment);
+    const url = urls['2'] || urls['3'] || urls['1'];
+
+    if (url) {
+      spawn(url);
+    }
+  }
 }
 
 onMounted(() => {
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.onSettings((s: NnzWidgetSettings) => {
-    if (!s || typeof s !== 'object') return
-    if (isFinite(Number(s.density)) && Number(s.density) > 0) cfg.density = Number(s.density)
-    if (isFinite(Number(s.size)) && Number(s.size) > 0) cfg.size = Number(s.size)
-    if (typeof s.animation === 'string' && s.animation) cfg.animation = s.animation
-    if (Array.isArray(s.providers)) cfg.providers = s.providers.map((p: string) => String(p).toLowerCase())
-  })
-  NomNomz.on('ChatMessage', onChat)
-})
+  NomNomz.on('ChatMessage', onChat);
+});
 
 onUnmounted(() => {
-  removeTimers.forEach((t: number) => window.clearTimeout(t))
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.off('ChatMessage', onChat)
-})
+  removeTimers.forEach((timer) => window.clearTimeout(timer));
+  NomNomz.off('ChatMessage', onChat);
+});
 </script>
 
 <template>
-  <!-- The emotes are the art; the theme only sets the root type. Placement and flight stay here. -->
-  <div class="nnz-widget nnz-emotewall" :class="'anim-' + cfg.animation">
+  <div class="nnz-widget nnz-emotewall" :class="`anim-${settings.animation}`">
     <img
-      v-for="e in emotes"
-      :key="e.id"
+      v-for="emote in emotes"
+      :key="emote.id"
       class="emote"
-      :src="sized(e.url, e.size)"
+      :src="sized(emote.url, emote.width)"
       alt=""
-      :style="{
-        left: e.left + 'vw',
-        '--top': e.top + 'vh',
-        width: e.size + 'px',
-        animationDuration: e.durationMs + 'ms',
-        '--drift': e.drift + 'px',
-      }"
+      :style="emote.style"
     >
   </div>
 </template>

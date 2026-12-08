@@ -15,6 +15,7 @@ const settings = NomNomz.defineSettings({
 const shared = NomNomz.settings;
 
 const SHORTEST_TURN_MS = 1500;
+const DEFAULT_TURN_MS = 8000;
 
 const turn = ref(0);
 let rotator: number | undefined;
@@ -29,9 +30,11 @@ function next(): void {
 }
 
 function restart(): void {
+  const turnMs = settings.rotateMs || DEFAULT_TURN_MS;
+
   window.clearInterval(rotator);
   turn.value = 0;
-  rotator = window.setInterval(next, Math.max(SHORTEST_TURN_MS, settings.rotateMs));
+  rotator = window.setInterval(next, Math.max(SHORTEST_TURN_MS, turnMs));
 }
 
 watch([accounts, () => settings.rotateMs], restart, { immediate: true });

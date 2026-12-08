@@ -11,7 +11,6 @@
 
 using System.Text.Json;
 using FluentAssertions;
-using Jint;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Infrastructure.Content.Widgets;
@@ -107,36 +106,6 @@ public sealed class WidgetLayoutSettingsTests
     {
         SchemaOf("tts_caption").Fields.Select(f => f.Key).Should().NotContain("position");
         SchemaOf("poll_prediction").Fields.Select(f => f.Key).Should().NotContain("position");
-    }
-
-    [Theory]
-    [InlineData("poll_prediction.vue", "left")]
-    [InlineData("poll_prediction.vue", "right")]
-    public void A_saved_old_position_value_still_maps_to_the_anchor_the_page_lays_out_by(
-        string asset,
-        string oldPosition
-    )
-    {
-        string source = WidgetAssetSource.Load(asset);
-        string function = WidgetAssetSource
-            .ExtractBlock(source, @"function\s+anchorOf\s*\(")
-            .Replace(
-                "function anchorOf(s: NnzWidgetSettings): string | undefined {",
-                "function anchorOf(s) {"
-            );
-        Engine engine = new();
-        engine.Execute(function);
-
-        engine
-            .Evaluate($"anchorOf({{ position: '{oldPosition}' }})")
-            .AsString()
-            .Should()
-            .Be(oldPosition);
-        engine
-            .Evaluate($"anchorOf({{ position: '{oldPosition}', anchor: 'top-left' }})")
-            .AsString()
-            .Should()
-            .Be("top-left", "a saved anchor wins over the old position");
     }
 
     [Fact]

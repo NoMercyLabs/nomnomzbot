@@ -15,6 +15,8 @@ const shared = NomNomz.settings;
 
 const TEST_SHOW_MS = 10000;
 
+const DEFAULT_WINDOW_MS = 300000;
+
 /** The time of each sub; a gift of five is five times. */
 const subTimes = ref<number[]>([]);
 const testCount = ref(0);
@@ -25,7 +27,7 @@ let testTimer: number | undefined;
 const count = computed(() => subTimes.value.filter(isRecent).length + testCount.value);
 
 function isRecent(time: number): boolean {
-  return time >= now.value - settings.windowMs;
+  return time >= now.value - (settings.windowMs || DEFAULT_WINDOW_MS);
 }
 
 /** A test from the dashboard shows for a short time and never joins the real train. */

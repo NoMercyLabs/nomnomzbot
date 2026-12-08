@@ -51,31 +51,6 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
         .. FirstPartyWidgetCatalogue.Anchors.Select(anchor => SharedOption("anchor", anchor)),
     ];
 
-    // Shared across every widget that offers this choice, so the option's meaning (and its key) never drifts
-    // between e.g. "alerts" and "event_ticker": widget.option.{namespace}.{value}.
-    private static readonly IReadOnlyList<WidgetSettingsFieldOption> EventOptions =
-    [
-        SharedOption("events", "follow"),
-        SharedOption("events", "subscription"),
-        SharedOption("events", "resub"),
-        SharedOption("events", "gift"),
-        SharedOption("events", "cheer"),
-        SharedOption("events", "raid"),
-        SharedOption("events", "supporter.tip"),
-        SharedOption("events", "supporter.membership"),
-        SharedOption("events", "supporter.merch"),
-        SharedOption("events", "supporter.charity"),
-        SharedOption("events", "voice_trigger"),
-    ];
-
-    private static readonly IReadOnlyList<WidgetSettingsFieldOption> ProviderOptions =
-    [
-        SharedOption("providers", "twitch"),
-        SharedOption("providers", "bttv"),
-        SharedOption("providers", "ffz"),
-        SharedOption("providers", "7tv"),
-    ];
-
     // The theme choice is the same field on every widget that draws, so its words are shared, not per widget.
     private static readonly IReadOnlyList<WidgetSettingsFieldOption> ThemeOptions =
     [
@@ -190,37 +165,6 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
     private static IReadOnlyList<WidgetSettingsField> FieldsFor(FirstPartyWidgetDefinition d) =>
         d.Key switch
         {
-            "alerts" =>
-            [
-                Multi(d, "events", Content, EventOptions),
-                Text(d, "textTemplate", Content, help: true),
-                NumberField(d, "durationMs", Behaviour, min: 0, step: 100),
-                NumberField(d, "stickerDurationMs", Behaviour, min: 0, step: 100),
-                NumberField(d, "minBits", Behaviour, min: 0),
-                NumberField(d, "minGiftCount", Behaviour, min: 0),
-                NumberField(d, "minAmount", Behaviour, min: 0),
-                Accent(d),
-            ],
-            "labels" =>
-            [
-                SelectField(
-                    d,
-                    "label",
-                    Content,
-                    Opts(
-                        d,
-                        "label",
-                        "latest_follower",
-                        "follower_count",
-                        "latest_sub",
-                        "sub_count",
-                        "member_count",
-                        "top_cheerer"
-                    )
-                ),
-                Text(d, "formatString", Content, help: true),
-                Accent(d),
-            ],
             "drop_game" =>
             [
                 SelectField(
@@ -255,16 +199,6 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
                     "parachute"
                 ),
             ],
-            "raffle" => [NumberField(d, "hideAfterMs", Behaviour, min: 0, step: 100), Accent(d)],
-            "event_ticker" =>
-            [
-                Multi(d, "events", Content, EventOptions),
-                NumberField(d, "speed", Behaviour, min: 0),
-                NumberField(d, "count", Behaviour, min: 1, max: 50, step: 1),
-                Bool(d, "fullWidth", Layout, help: true),
-                NumberField(d, "width", Layout, min: 100, max: 3840, step: 1, help: true),
-                Accent(d),
-            ],
             "chat_box" =>
             [
                 Text(d, "fontFamily", Appearance, help: true),
@@ -295,15 +229,7 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
                 Text(d, "provider", Content, help: true),
                 Accent(d),
             ],
-            "sr_queue" =>
-            [
-                NumberField(d, "count", Content, min: 1, max: 50, step: 1),
-                Bool(d, "showPosition", Content),
-                Bool(d, "showCode", Content),
-                Bool(d, "showRequester", Content),
-                Bool(d, "showDuration", Content),
-                Accent(d),
-            ],
+            // Still to convert: every arm in this switch.
             "media_share" => [Bool(d, "showTitle", Content), Accent(d)],
             WidgetKeyAliases.MusicPlayer =>
             [
@@ -311,39 +237,6 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
                 Bool(d, "muted", Behaviour),
                 Bool(d, "showIndicator", Content),
                 Bool(d, "enableAudio", Behaviour),
-                Accent(d),
-            ],
-            "stage" =>
-            [
-                NumberField(d, "intensity", Behaviour, min: 1, max: 10, step: 1),
-                Accent(d),
-            ],
-            "poll_prediction" => [JsonField(d, "colors", Appearance, help: true), Accent(d)],
-            "redemption_alert" =>
-            [
-                JsonField(d, "rewards", Content, help: true),
-                Text(d, "textTemplate", Content, help: true),
-                NumberField(d, "durationMs", Behaviour, min: 0, step: 100),
-                Text(d, "soundClipId", Behaviour, help: true),
-                Accent(d),
-            ],
-            "emote_wall" =>
-            [
-                NumberField(d, "density", Behaviour, min: 1, max: 100, step: 1),
-                NumberField(d, "size", Appearance, min: 8, max: 128, step: 1),
-                SelectField(
-                    d,
-                    "animation",
-                    Appearance,
-                    Opts(d, "animation", "float", "rain", "pop", "burst", "bounce", "wave")
-                ),
-                Multi(d, "providers", Content, ProviderOptions),
-            ],
-            "lucky_feather" =>
-            [
-                Text(d, "idleText", Content),
-                Text(d, "stolenTemplate", Content, help: true),
-                NumberField(d, "bannerDurationMs", Behaviour, min: 0, step: 100),
                 Accent(d),
             ],
             "raid_recap" =>
