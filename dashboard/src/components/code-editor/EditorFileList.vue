@@ -13,7 +13,7 @@
 // indented by depth (file-tree.ts); the open file is marked and its folders open. New file and Rename type the full
 // path in place (server editor.js nameEntry): Enter keeps it, Esc or leaving the field drops it, a taken path is
 // refused there. The entry file cannot be renamed or deleted: the bot starts the project from it.
-import { computed, ref, watch, type ComponentPublicInstance } from 'vue';
+import { computed, nextTick, ref, watch, type ComponentPublicInstance } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ChevronDownIcon from '~icons/nnz/chevron-down';
 import ChevronRightIcon from '~icons/nnz/chevron-right';
@@ -152,11 +152,14 @@ function startNaming(next: Naming): void {
   refusal.value = '';
 }
 
-// The name field takes the focus as it appears; it is the only one at a time.
-function focusField(field: Element | ComponentPublicInstance | null): void {
+// The name field takes the focus as it appears; it is the only one at a time. Vue hands over the New file field
+// before its row is on the page, where a focus does nothing, so this waits for the page.
+async function focusField(field: Element | ComponentPublicInstance | null): Promise<void> {
   const element = field instanceof Element
     ? field
     : field?.$el;
+
+  await nextTick();
 
   if (element instanceof HTMLInputElement && document.activeElement !== element) {
     element.focus();

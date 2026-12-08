@@ -144,9 +144,11 @@ test.describe('Code editor window file actions', () => {
   test('a new file is added at its typed path, opens, and is sent on Save', async ({ page }) => {
     await openWindow(page);
 
+    // Typed on the keyboard, with no click in the box: the box has the focus by itself.
     await page.locator('[data-editor-new-file]').click();
-    await page.locator('[data-editor-file-name]').fill('lib//util.js');
-    await page.locator('[data-editor-file-name]').press('Enter');
+    await expect(page.locator('[data-editor-file-name]')).toBeFocused();
+    await page.keyboard.type('lib//util.js');
+    await page.keyboard.press('Enter');
 
     expect(await filePaths(page)).toEqual(['lib/util.js', 'src/lib.js', 'index.js']);
     await expect(page.locator('[data-editor-file][title="lib/util.js"]')).toHaveAttribute('aria-current', 'page');
@@ -189,6 +191,7 @@ test.describe('Code editor window file actions', () => {
 
     await fileRow(page, 'src/lib.js').hover();
     await fileRow(page, 'src/lib.js').locator('[data-editor-file-rename]').click();
+    await expect(page.locator('[data-editor-file-name]')).toBeFocused();
     await page.locator('[data-editor-file-name]').fill('src/numbers.js');
     await page.locator('[data-editor-file-name]').press('Enter');
 
