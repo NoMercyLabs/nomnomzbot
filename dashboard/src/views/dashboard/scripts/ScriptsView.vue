@@ -38,13 +38,15 @@ import NewScriptDialog from './components/NewScriptDialog.vue';
 import ScriptDetail from './components/ScriptDetail.vue';
 import ScriptRow from './components/ScriptRow.vue';
 import ScriptRunsPanel from './components/ScriptRunsPanel.vue';
+import { isLibrary } from './components/scriptKind';
 import type { SessionRun } from './components/sessionRun';
 import { useScriptPlanGate } from './components/useScriptPlanGate';
 
 const FILTERS = {
   all: () => true,
   on: (script: CodeScriptSummary) => script.isEnabled,
-  off: (script: CodeScriptSummary) => !script.isEnabled,
+  // A library has no switch, so it is neither on nor off.
+  off: (script: CodeScriptSummary) => !script.isEnabled && !isLibrary(script),
   failed: (script: CodeScriptSummary) => Boolean(script.lastRuntimeError),
 } as const satisfies Record<string, (script: CodeScriptSummary) => boolean>;
 

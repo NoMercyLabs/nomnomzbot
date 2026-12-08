@@ -723,6 +723,7 @@ describe('ScriptsView', () => {
     expect(document.body.querySelector('[data-slot="script-used-by"]')?.textContent).toContain('1 scripts: Welcome');
     expect(document.body.querySelector('[role="switch"]')).toBeNull();
     expect(byText('button', 'Run test')).toBeFalsy();
+    expect(tabCount('Off')).toBe('0');
   });
 
   it('duplicates a script with the code it runs now and opens the copy', async () => {
