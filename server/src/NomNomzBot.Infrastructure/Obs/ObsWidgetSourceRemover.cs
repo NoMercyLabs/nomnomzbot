@@ -31,8 +31,7 @@ public sealed class ObsWidgetSourceRemover(IObsControlService obs, ObsWidgetWork
     )
     {
         if (
-            @event.Domain == "widgets"
-            && @event.Action == "deleted"
+            @event is { Domain: "widgets", Action: "deleted" }
             && Guid.TryParse(@event.EntityId, out Guid deletedWidgetId)
         )
             work.Run(

@@ -77,7 +77,7 @@ public sealed class ObsWidgetSourceRemoverTests
             Changed(Guid.NewGuid(), action, domain)
         );
 
-        await obs.DidNotReceiveWithAnyArgs().GetBrowserSourcesAsync(default, default);
+        await obs.DidNotReceiveWithAnyArgs().GetBrowserSourcesAsync(default);
     }
 
     private static ObsWidgetWork Work() =>
