@@ -30,11 +30,15 @@ internal static class SdkSettingsDeclaration
 {
     public const string CallName = "defineSettings";
 
-    /// <summary>The declaration a project's code makes: the file and line of the call and what reading it gave.</summary>
+    /// <summary>
+    /// The declaration a project's code makes: the file and line of the call and what reading it gave.
+    /// <c>IsWholeForm</c> is false for the older <c>{ fields: [...] }</c> list, which may name only some settings.
+    /// </summary>
     public sealed record Declared(
         string Path,
         int Line,
-        Result<IReadOnlyList<WidgetSettingsField>> Fields
+        Result<IReadOnlyList<WidgetSettingsField>> Fields,
+        bool IsWholeForm = false
     );
 
     // The call node and where its script came from, so a node position maps back to the author's line.
@@ -142,7 +146,12 @@ internal static class SdkSettingsDeclaration
         );
         return parsed.IsFailure
             ? Fail(call, call.Node, parsed.ErrorMessage!)
-            : new(call.Path, Position(call.Map, call.Node).Line, parsed);
+            : new(
+                call.Path,
+                Position(call.Map, call.Node).Line,
+                parsed,
+                IsWholeForm: !IsFieldList(literal)
+            );
     }
 
     // { fields: [{ key, type, default }] }, the shape of settings.json. A setting of its own named "fields" is never

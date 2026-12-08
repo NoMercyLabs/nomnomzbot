@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
 import type * as CodeScriptsApi from '@/api/codeScripts';
-import type { Widget } from '@/api/widgets';
+import { widgetSchemaKey, type Widget } from '@/api/widgets';
 import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import type { CompileFeedback, EditorHistoryRunner } from '@/composables/useEditorBridge';
 import { i18n } from '@/i18n';
@@ -236,6 +236,25 @@ describe('the overlay page opens the code editor', () => {
     await flushPromises();
 
     expect(view.findComponent(CodeEditor).exists()).toBe(false);
+  });
+
+  it('reads the settings form again after a save and after a rollback', async () => {
+    const view = show(['widget:read', 'widget:write']);
+
+    await openEditor(view);
+
+    const refresh = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    const editor = view.findComponent(CodeEditor);
+    const history = editor.props('history') as EditorHistoryRunner;
+    const form = { queryKey: widgetSchemaKey('c1', 'w1') };
+
+    await editor.props('save')(files);
+    expect(refresh.mock.calls).toEqual([[form]]);
+
+    await history.rollback('v1');
+    expect(refresh.mock.calls).toEqual([[form], [form]]);
+
+    refresh.mockRestore();
   });
 
   it('rolls back through the bot and marks that version as the current one', async () => {

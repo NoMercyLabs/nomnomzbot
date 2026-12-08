@@ -745,21 +745,43 @@ public class WidgetService : IWidgetService
         WidgetSettingsSchema? schema = naturalKey is not null
             ? _settingsSchemas.GetByKey(naturalKey)
             : null;
-        Result<WidgetSettingsSchema> declared = await GetDeclaredSettingsSchemaAsync(
+        CustomWidgetSettingsDeclaration.ProjectSettings? declared = await ReadDeclaredSettingsAsync(
             widget,
             cancellationToken
         );
         if (schema is null)
-            return declared;
+            return DeclaredSchema(widget, declared?.Fields);
 
         // A system widget whose code declares settings shows them too: the code wins per key, a new key is added
-        // after the catalogue fields. No declaration, or one that does not parse, keeps the catalogue form.
-        return Result.Success(declared.IsSuccess ? Merge(schema, declared.Value.Fields) : schema);
+        // after the catalogue fields, and a setting removed from the code is gone. No declaration, or one that does
+        // not parse, keeps the catalogue form.
+        return Result.Success(
+            declared is { Fields.IsSuccess: true }
+                ? Merge(schema, declared.Fields.Value, RemovedSettings(schema.WidgetKey, declared))
+                : schema
+        );
     }
+
+    // The settings the shipped widget has and the author took out of the code of this copy.
+    private static HashSet<string> RemovedSettings(
+        string? widgetKey,
+        CustomWidgetSettingsDeclaration.ProjectSettings? declared
+    ) =>
+        declared is { IsWholeForm: true, Fields.IsSuccess: true }
+        && FirstPartyWidgetCatalogue.Find(widgetKey) is { } shipped
+            ?
+            [
+                .. FirstPartyWidgetSettings
+                    .FieldsOf(shipped.Key)
+                    .Select(f => f.Key)
+                    .Except(declared.Fields.Value.Select(f => f.Key)),
+            ]
+            : [];
 
     private static WidgetSettingsSchema Merge(
         WidgetSettingsSchema catalogue,
-        IReadOnlyList<WidgetSettingsField> declared
+        IReadOnlyList<WidgetSettingsField> declared,
+        HashSet<string> removed
     )
     {
         Dictionary<string, WidgetSettingsField> byKey = declared.ToDictionary(f => f.Key);
@@ -768,23 +790,24 @@ public class WidgetService : IWidgetService
             .ToDictionary(f => f.Key);
         List<WidgetSettingsField> fields =
         [
-            .. catalogue.Fields.Select(f =>
-                byKey.TryGetValue(f.Key, out WidgetSettingsField? installed)
-                    ? FirstPartyWidgetWords.Installed(
-                        f,
-                        shipped.GetValueOrDefault(f.Key),
-                        installed
-                    )
-                    : f
-            ),
+            .. catalogue
+                .Fields.Where(f => !removed.Contains(f.Key))
+                .Select(f =>
+                    byKey.TryGetValue(f.Key, out WidgetSettingsField? installed)
+                        ? FirstPartyWidgetWords.Installed(
+                            f,
+                            shipped.GetValueOrDefault(f.Key),
+                            installed
+                        )
+                        : f
+                ),
             .. declared.Where(f => catalogue.Fields.All(c => c.Key != f.Key)),
         ];
         return catalogue with { Fields = fields };
     }
 
-    // A custom widget declares its settings in a project-root settings.json; the active version's stored files
-    // carry it. No declaration (no active version, or no file) keeps the WIDGET_NO_SETTINGS_SCHEMA answer.
-    private async Task<Result<WidgetSettingsSchema>> GetDeclaredSettingsSchemaAsync(
+    // What the active version's stored files declare; null with no active version or no declaration.
+    private async Task<CustomWidgetSettingsDeclaration.ProjectSettings?> ReadDeclaredSettingsAsync(
         Widget widget,
         CancellationToken cancellationToken
     )
@@ -796,13 +819,21 @@ public class WidgetService : IWidgetService
                 .FirstOrDefaultAsync(cancellationToken)
             : null;
         Dictionary<string, string>? files = ProjectJson.DeserializeFiles(filesJson);
-        Result<IReadOnlyList<WidgetSettingsField>>? fields = files is null
+        return files is null
             ? null
-            : await CustomWidgetSettingsDeclaration.FromProjectAsync(
+            : await CustomWidgetSettingsDeclaration.ReadProjectAsync(
                 files,
                 _buildService,
                 cancellationToken
             );
+    }
+
+    // The form of a custom widget is what its project declares; without one the answer is WIDGET_NO_SETTINGS_SCHEMA.
+    private static Result<WidgetSettingsSchema> DeclaredSchema(
+        Widget widget,
+        Result<IReadOnlyList<WidgetSettingsField>>? fields
+    )
+    {
         if (fields is null)
             return Result.Failure<WidgetSettingsSchema>(
                 "This widget has no settings yet. Add them in its code with NomNomz.defineSettings({ ... }).",
@@ -836,7 +867,7 @@ public class WidgetService : IWidgetService
     }
 
     // The current version's stored files carry the settings.json declaration (same lookup as
-    // GetDeclaredSettingsSchemaAsync); a widget with no active version has no declaration.
+    // ReadDeclaredSettingsAsync); a widget with no active version has no declaration.
     private async Task<Dictionary<string, object>> EffectiveSettingsAsync(
         Widget widget,
         CancellationToken cancellationToken
@@ -849,19 +880,19 @@ public class WidgetService : IWidgetService
                 .Select(v => v.FilesJson)
                 .FirstOrDefaultAsync(cancellationToken)
             : null;
-        Dictionary<string, object> effective = await WithDeclaredDefaultsAsync(
-            widget.BroadcasterId,
-            widget.Settings,
-            filesJson,
-            cancellationToken
-        );
-
-        // The size the overlay is drawn for; the page zooms to fill a browser source of any other size.
         (int Revision, string? NaturalKey)? gallery = await GetGalleryLinkAsync(
             widget.GalleryItemId,
             cancellationToken
         );
+        Dictionary<string, object> effective = await WithDeclaredDefaultsAsync(
+            widget,
+            gallery?.NaturalKey,
+            filesJson,
+            cancellationToken
+        );
         FirstPartyWidgetCatalogue.FillPlace(gallery?.NaturalKey, effective);
+
+        // The size the overlay is drawn for; the page zooms to fill a browser source of any other size.
         if (ObsSetupFor(gallery?.NaturalKey, widget.Settings) is { } design)
         {
             effective[FirstPartyWidgetCatalogue.DesignWidthSettingKey] = design.Width;
@@ -901,32 +932,38 @@ public class WidgetService : IWidgetService
     // Declared defaults first, saved values on top. An absent or invalid settings.json declares nothing, so the
     // saved bag passes through unchanged (an invalid declaration is already reported by the schema endpoint).
     private async Task<Dictionary<string, object>> WithDeclaredDefaultsAsync(
-        Guid broadcasterId,
-        IReadOnlyDictionary<string, object> saved,
+        Widget widget,
+        string? widgetKey,
         string? filesJson,
         CancellationToken cancellationToken
     )
     {
         Dictionary<string, object> effective = [];
         Dictionary<string, string>? files = ProjectJson.DeserializeFiles(filesJson);
-        Result<IReadOnlyList<WidgetSettingsField>>? fields = files is null
+        CustomWidgetSettingsDeclaration.ProjectSettings? declared = files is null
             ? null
-            : await CustomWidgetSettingsDeclaration.FromProjectAsync(
+            : await CustomWidgetSettingsDeclaration.ReadProjectAsync(
                 files,
                 _buildService,
                 cancellationToken
             );
-        if (fields is { IsSuccess: true })
-            foreach (WidgetSettingsField field in fields.Value)
+        if (declared is { Fields.IsSuccess: true })
+            foreach (WidgetSettingsField field in declared.Fields.Value)
                 if (field.Default is not null)
                     effective[field.Key] = field.Default;
 
-        foreach (KeyValuePair<string, object> entry in saved)
-            effective[entry.Key] = entry.Value;
+        // The saved value of a removed setting stays stored, so it is back when the author puts the setting back.
+        HashSet<string> removed = RemovedSettings(widgetKey, declared);
+        foreach (KeyValuePair<string, object> entry in widget.Settings)
+            if (!removed.Contains(entry.Key))
+                effective[entry.Key] = entry.Value;
 
         // The channel's theme color for all overlays; a channel with none gets no such setting, so the overlay
         // falls back to the theme's own color (the page resolves: own color, then this, then the theme's).
-        string? globalAccent = await GlobalAccentColorAsync(broadcasterId, cancellationToken);
+        string? globalAccent = await GlobalAccentColorAsync(
+            widget.BroadcasterId,
+            cancellationToken
+        );
         if (globalAccent is not null)
             effective[IOverlayThemeColorService.SettingKey] = globalAccent;
         return effective;
@@ -1524,8 +1561,8 @@ public class WidgetService : IWidgetService
                 ? galleryKeys.GetValueOrDefault(galleryItemId)
                 : null;
             Dictionary<string, object> settings = await WithDeclaredDefaultsAsync(
-                widget.BroadcasterId,
-                widget.Settings,
+                widget,
+                galleryKey,
                 version.FilesJson,
                 cancellationToken
             );

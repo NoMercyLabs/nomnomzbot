@@ -196,6 +196,54 @@ public sealed class WidgetServiceCustomSettingsTests : IClassFixture<VueSfcCompi
             .Be(keys.Count - 1, "a new key goes after the catalogue fields");
     }
 
+    // Owner, 2026-12-08: "i removed the accent color from the config but it is still in the sidebar".
+    [Theory]
+    [InlineData("{ showIndicator: field.toggle(false, { section: 'content' }) }", "showIndicator")]
+    [InlineData("{ glow: true }", "glow")]
+    [InlineData("{}")]
+    public async Task ASettingRemovedFromTheCodeOfASystemWidget_IsGoneFromTheFormAndTheOverlay(
+        string settings,
+        params string[] expected
+    )
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        (Guid channel, Guid widget) = await SeedAsync(database);
+        await using (WidgetTestDbContext seed = database.NewContext())
+        {
+            WidgetGalleryItem item = new() { Name = "Bot Audio", NaturalKey = "audio" };
+            seed.WidgetGalleryItems.Add(item);
+            Widget row = await seed.Widgets.FirstAsync(w => w.Id == widget);
+            row.GalleryItemId = item.Id;
+            row.Settings = new() { ["accentColor"] = "#E00047", ["enableAudio"] = true };
+            await seed.SaveChangesAsync();
+        }
+
+        await using WidgetTestDbContext db = database.NewContext();
+        WidgetService service = NewService(db);
+        Dictionary<string, string> files = new()
+        {
+            ["index.html"] = $"{Html}<script>NomNomz.defineSettings({settings});</script>",
+        };
+        Result<WidgetVersionDetail> saved = await service.SaveProjectAsync(
+            channel.ToString(),
+            widget.ToString(),
+            new(files, new("index.html", "widget", "vanilla", []))
+        );
+        saved.IsSuccess.Should().BeTrue(saved.ErrorMessage);
+
+        Result<WidgetSettingsSchema> schema = await service.GetSettingsSchemaAsync(
+            channel.ToString(),
+            widget.ToString()
+        );
+        Result<Dictionary<string, object>> overlay = await service.GetEffectiveSettingsAsync(
+            channel,
+            widget
+        );
+
+        schema.Value.Fields.Select(f => f.Key).Should().Equal(expected);
+        overlay.Value.Should().NotContainKey("accentColor").And.ContainKey("enableAudio");
+    }
+
     [Fact]
     public async Task GetSettingsSchema_CustomWidgetWithoutSettingsJson_KeepsNoSchemaCode()
     {

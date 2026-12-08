@@ -57,6 +57,19 @@ public static partial class CustomWidgetSettingsDeclaration
         IReadOnlyDictionary<string, string> files,
         ITypeScriptStripper build,
         CancellationToken cancellationToken = default
+    ) => (await ReadProjectAsync(files, build, cancellationToken))?.Fields;
+
+    /// <summary>What a project declares. In a whole form, a setting that is not there was removed by the author.</summary>
+    public sealed record ProjectSettings(
+        Result<IReadOnlyList<WidgetSettingsField>> Fields,
+        bool IsWholeForm
+    );
+
+    /// <summary>The same reading as <see cref="FromProjectAsync"/>, with whether the code is the whole form.</summary>
+    public static async Task<ProjectSettings?> ReadProjectAsync(
+        IReadOnlyDictionary<string, string> files,
+        ITypeScriptStripper build,
+        CancellationToken cancellationToken = default
     )
     {
         bool hasFile = files.TryGetValue(FileName, out string? declaration);
@@ -66,20 +79,23 @@ public static partial class CustomWidgetSettingsDeclaration
             cancellationToken
         );
         if (call is null)
-            return hasFile ? Parse(declaration!) : null;
+            return hasFile ? new(Parse(declaration!), false) : null;
         if (!hasFile)
-            return call.Fields;
+            return new(call.Fields, call.IsWholeForm);
 
         string message =
             $"This widget declares its settings twice: {FileName} and nnz.{SdkSettingsDeclaration.CallName}() in "
             + $"{call.Path}. Keep one of them.";
-        return Result.Failure<IReadOnlyList<WidgetSettingsField>>(
+        Result<IReadOnlyList<WidgetSettingsField>> twice = Result.Failure<
+            IReadOnlyList<WidgetSettingsField>
+        >(
             message,
             InvalidCode,
             errorData: new ProjectBuildFailure([
                 new(InvalidCode, message, call.Path, call.Line, null),
             ])
         );
+        return new(twice, false);
     }
 
     public static Result<IReadOnlyList<WidgetSettingsField>> Parse(string json)

@@ -44,10 +44,12 @@ export const widgetsKey = (channelId: string | null): KeyParts => [
   'widgets',
 ];
 
+// Under the widgets key, so every widget change reads the settings form again too.
 export const widgetSchemaKey = (channelId: string | null, widgetId: string | null): KeyParts => [
   'channels',
   channelId,
-  'widget-schema',
+  'widgets',
+  'schema',
   widgetId,
 ];
 

@@ -25,7 +25,7 @@ import {
 } from '@/api/widgetCode';
 import { useUploadAsset } from '@/api/assets';
 import { fetchScriptLibraries, type ScriptLibrary } from '@/api/codeScripts';
-import { widgetsKey, type Widget } from '@/api/widgets';
+import { widgetSchemaKey, widgetsKey, type Widget } from '@/api/widgets';
 import type { UploadMedia } from '@/components/code-editor/useAddFiles';
 import type {
   CompileFeedback,
@@ -149,9 +149,17 @@ export function useOverlayEditor(widget: () => Widget) {
       files,
     });
 
-    return feedback.ok
-      ? { ok: true, message: t('dashboard.overlays.editor.compiled') }
-      : feedback;
+    if (!feedback.ok)
+      return feedback;
+
+    refreshForm();
+
+    return { ok: true, message: t('dashboard.overlays.editor.compiled') };
+  }
+
+  // The code declares the settings form, so a new current version can have another form.
+  function refreshForm(): void {
+    void queries.invalidateQueries({ queryKey: widgetSchemaKey(channelId.value, widget().id) });
   }
 
   function previewAction(request: PreviewActionRequest): Promise<PreviewActionResult> {
@@ -199,6 +207,7 @@ export function useOverlayEditor(widget: () => Widget) {
     rollback: (versionId: string) =>
       guarded(async () => {
         await rollbackWidget(channel(), widget().id, versionId);
+        refreshForm();
 
         loaded = loaded.map((entry) => ({
           ...entry,
