@@ -182,9 +182,9 @@ internal static partial class SettingsValuesJson
         CallExpression call
     )
     {
-        if (call.Arguments.Count >= 2 && call.Arguments[1] is ArrayExpression list)
+        if (call.Arguments is [_, ArrayExpression list, ..])
             return WriteChoiceList(writer, list);
-        if (call.Arguments.Count < 2 || call.Arguments[1] is not ObjectExpression choices)
+        if (call.Arguments is not [_, ObjectExpression choices, ..])
             return new(call, "The choices are written as { value: 'What the streamer sees' }.");
 
         writer.WriteStartArray("options");

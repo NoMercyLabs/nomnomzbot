@@ -14,21 +14,21 @@ import '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Html/setti
 
 import { reactive } from 'vue';
 
-type Values = Record<string, unknown>;
+import type { WidgetSettings } from '@/api/widgets';
 
 interface SettingsBox {
-  values: Values;
-  define: (form: object) => Values;
-  apply: (next: Values) => void;
+  values: WidgetSettings;
+  define: (form: object) => WidgetSettings;
+  apply: (next: WidgetSettings) => void;
 }
 
-interface SettingsWindow {
-  __nnzSettingsValues: (saved: Values) => SettingsBox;
-}
+type SettingsScope = typeof globalThis & {
+  __nnzSettingsValues: (saved: WidgetSettings) => SettingsBox;
+};
 
 /** The settings part of `NomNomz`, for a page that draws a system widget itself. */
-export function widgetSettingsHost(saved: Values = {}) {
-  const maker = window as unknown as SettingsWindow;
+export function widgetSettingsHost(saved: WidgetSettings = {}) {
+  const maker = globalThis as SettingsScope;
   const box = maker.__nnzSettingsValues(reactive(saved));
 
   return {

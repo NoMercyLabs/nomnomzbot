@@ -29,7 +29,7 @@ namespace NomNomzBot.Api.Tests.Hubs;
 /// This is a data-driven contract test, table-driven over {widget, handler function, DTO(s) it receives}: for
 /// every row it (1) reflects the real DTO type(s)' public properties and applies the same
 /// <see cref="JsonNamingPolicy.CamelCase"/> the API's JSON options use, then (2) extracts the named handler
-/// function's body from the real `.vue` source and collects every <c>d.&lt;field&gt;</c> access in it, and
+/// function's body from the real `.vue` source and collects every field read from its event parameter, and
 /// (3) asserts every accessed field is a real field on the DTO(s) (plus each row's small, explicit allowance for
 /// an intentional legacy-fallback read or an out-of-scope event family with no first-party DTO yet — supporter.*
 /// events). Add a widget to <see cref="Rows"/> and it is covered automatically; nothing else to wire.
@@ -63,7 +63,7 @@ public sealed class WidgetDtoFieldContractTests
         new("goal_bar", "onCheer", typeof(CheerAlertDto)),
         new(
             "alerts",
-            "nameOf",
+            "amountOf",
             [
                 typeof(FollowAlertDto),
                 typeof(SubscriptionAlertDto),
@@ -73,13 +73,11 @@ public sealed class WidgetDtoFieldContractTests
                 typeof(RaidAlertDto),
                 typeof(SupporterAlertPayload),
             ],
-            // `nameOf` reads `d.displayName || d.user`: both halves are real fields now that every alert
-            // payload carries the canonical `user` name, so no allowance is needed.
             []
         ),
         new(
             "alerts",
-            "cardFor",
+            "alertFrom",
             [
                 typeof(FollowAlertDto),
                 typeof(SubscriptionAlertDto),
@@ -97,7 +95,7 @@ public sealed class WidgetDtoFieldContractTests
         ),
         new(
             "event_ticker",
-            "nameOf",
+            "nameIn",
             [
                 typeof(FollowAlertDto),
                 typeof(SubscriptionAlertDto),
@@ -109,9 +107,11 @@ public sealed class WidgetDtoFieldContractTests
             ],
             []
         ),
+        new("event_ticker", "money", typeof(SupporterAlertPayload)),
+        new("redemption_alert", "isChosen", typeof(RewardRedeemedDto)),
         new(
             "event_ticker",
-            "chipFor",
+            "CHIPS",
             [
                 typeof(FollowAlertDto),
                 typeof(SubscriptionAlertDto),
@@ -312,9 +312,9 @@ public sealed class WidgetDtoFieldContractTests
             .ToHashSet(StringComparer.Ordinal);
 
         string vueSource = File.ReadAllText(WidgetAssetPaths.VueFile(row.WidgetName));
-        string body = ExtractFunctionBody(vueSource, row.FunctionName);
+        (string parameter, string body) = ExtractHandler(vueSource, row.FunctionName);
         HashSet<string> referencedFields = Regex
-            .Matches(body, @"(?<![\w.])d\.(\w+)")
+            .Matches(body, $@"(?<![\w.]){parameter}\??\.(\w+)")
             .Select(m => m.Groups[1].Value)
             .ToHashSet(StringComparer.Ordinal);
 
@@ -332,14 +332,22 @@ public sealed class WidgetDtoFieldContractTests
             );
     }
 
-    // Brace-counting extraction (regex alone can't safely match nested braces): finds "function <name>(" then
-    // returns everything up to the matching closing brace.
-    private static string ExtractFunctionBody(string source, string functionName)
+    // Brace-counting extraction (regex alone can't safely match nested braces): finds "function <name>(" or the
+    // map "const <name>:", then gives the name of its event parameter and everything up to the closing brace.
+    private static (string Parameter, string Body) ExtractHandler(
+        string source,
+        string functionName
+    )
     {
-        string marker = "function " + functionName + "(";
-        int start = source.IndexOf(marker, StringComparison.Ordinal);
-        start.Should().BeGreaterThanOrEqualTo(0, $"'{marker}' should exist in the widget source");
+        Match marker = Regex.Match(source, $@"function {functionName}\(|const {functionName}:");
+        marker.Success.Should().BeTrue($"'{functionName}' should exist in the widget source");
+        int start = marker.Index;
         int braceOpen = source.IndexOf('{', start);
+        Match parameter = Regex.Match(
+            source[start..braceOpen],
+            @"(\w+): (?:NnzWidgetEventMap\[|Payload\b)"
+        );
+        parameter.Success.Should().BeTrue($"'{functionName}' should take an event payload");
         int depth = 0;
         int i = braceOpen;
         for (; i < source.Length; i++)
@@ -353,6 +361,6 @@ public sealed class WidgetDtoFieldContractTests
                     break;
             }
         }
-        return source[braceOpen..(i + 1)];
+        return (parameter.Groups[1].Value, source[braceOpen..(i + 1)]);
     }
 }

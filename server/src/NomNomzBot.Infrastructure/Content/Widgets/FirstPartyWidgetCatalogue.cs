@@ -591,9 +591,10 @@ public static class FirstPartyWidgetCatalogue
         settings[AnchorSettingKey] = TextOf(settings, "position") ?? place;
     }
 
-    // A saved value comes back from the database as a JSON element.
+    // A saved value comes back from the database as a JSON element; a saved null gives an empty text.
     private static string? TextOf(IDictionary<string, object> settings, string key) =>
-        settings.TryGetValue(key, out object? value) && value?.ToString() is { Length: > 0 } text
+        settings.TryGetValue(key, out object? value)
+        && Convert.ToString(value) is { Length: > 0 } text
             ? text
             : null;
 

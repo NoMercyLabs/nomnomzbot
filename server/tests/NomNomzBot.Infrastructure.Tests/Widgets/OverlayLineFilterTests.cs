@@ -37,7 +37,7 @@ public sealed class OverlayLineFilterTests
         const string resourceName = "NomNomzBot.Infrastructure.Content.Widgets.Assets.chat_box.vue";
         using System.IO.Stream? stream = assembly.GetManifestResourceStream(resourceName);
         stream.Should().NotBeNull($"the embedded asset '{resourceName}' should exist");
-        using StreamReader reader = new(stream!);
+        using StreamReader reader = new(stream);
         return reader.ReadToEnd();
     }
 

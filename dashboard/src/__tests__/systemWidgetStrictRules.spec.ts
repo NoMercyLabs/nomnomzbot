@@ -15,7 +15,11 @@ import { describe, expect, it } from 'vitest';
 
 const sources = import.meta.glob<string>(
   '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/*.vue',
-  { query: '?raw', import: 'default', eager: true },
+  {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  },
 );
 
 const config = [

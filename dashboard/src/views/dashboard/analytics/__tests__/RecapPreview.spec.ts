@@ -19,7 +19,11 @@ import RecapPreview from '../RecapPreview.vue';
 const recap = {
   streamId: 's1',
   stats: {
-    stream: { id: 's1', startedAt: '2026-10-18T18:00:00Z', endedAt: '2026-10-18T21:00:00Z' },
+    stream: {
+      id: 's1',
+      startedAt: '2026-10-18T18:00:00Z',
+      endedAt: '2026-10-18T21:00:00Z',
+    },
     duration: 10_800,
     bits: { total: 500, top: [{ name: 'TestCheerer', count: 500 }] },
     topChatters: [{ name: 'TestChatter', count: 12 }],
@@ -29,7 +33,12 @@ const recap = {
 let wrapper: VueWrapper | undefined;
 
 async function draw(settings: Record<string, unknown>): Promise<VueWrapper> {
-  wrapper = mount(RecapPreview, { props: { recap, size: { width: 1920, height: 1080 }, settings } });
+  wrapper = mount(RecapPreview, { props: {
+    recap,
+    size: { width: 1920, height: 1080 },
+    settings,
+  } });
+
   await flushPromises();
 
   return wrapper;
@@ -57,7 +66,11 @@ describe('the recap preview draws with the saved settings of the overlay', () =>
   });
 
   it('draws the credits as one still, whatever roll the overlay saved', async () => {
-    const drawn = await draw({ layout: 'credits', roll: true, holdSeconds: 1 });
+    const drawn = await draw({
+      layout: 'credits',
+      roll: true,
+      holdSeconds: 1,
+    });
 
     expect(drawn.get('.recap').attributes('data-motion')).toBe('fit');
     expect(drawn.findAll('.track')).toHaveLength(1);

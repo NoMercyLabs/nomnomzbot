@@ -69,7 +69,7 @@ const lookStyle = computed(() =>
     : {});
 
 // A preview and its PNG are a still: the credits layout is scaled to hold every section instead of rolling.
-const host: Host = {
+const host = {
   ...widgetSettingsHost({
     ...props.settings,
     holdSeconds: HOLD_SECONDS,
@@ -85,7 +85,7 @@ const host: Host = {
   data: { streamStats: async () => props.recap.stats },
   // The overlay's image optimizer needs an overlay token; the signed-in page loads each image as it is.
   image: (url) => url,
-};
+} as const satisfies Host;
 
 scope.NomNomz = host;
 
@@ -101,7 +101,9 @@ onMounted(() => handlers['raid_recap.show']?.({ stream: { id: props.recap.stream
 
 // After the widget is gone, because it still uses the host to stop. A newer preview keeps its own host.
 onUnmounted(() => {
-  if (scope.NomNomz === host) scope.NomNomz = previous;
+  if (scope.NomNomz === host) {
+    scope.NomNomz = previous;
+  }
 });
 
 defineExpose({ frame });

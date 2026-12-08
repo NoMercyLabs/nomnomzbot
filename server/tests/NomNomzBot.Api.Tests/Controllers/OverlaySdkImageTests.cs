@@ -107,7 +107,7 @@ public sealed class OverlaySdkImageTests
     /// <summary>Guard: every system widget image binding draws through <c>sized(...)</c>, never the raw URL.</summary>
     [Theory]
     [InlineData("alerts", ":src=\"sized(current.imageUrl, 240)\"")]
-    [InlineData("chat_box", ":src=\"sized(l.avatarUrl, cfg.fontSize * 1.9)\"")]
+    [InlineData("chat_box", ":src=\"sized(l.avatarUrl, fontSize * 1.9)\"")]
     [InlineData("chat_box", ":src=\"badgeSrc(b)\"")]
     [InlineData("chat_box", ":src=\"sized(l.card.imageUrl, 40)\"")]
     [InlineData("chat_box", ":src=\"emoteSrc(fr)\"")]
@@ -115,8 +115,8 @@ public sealed class OverlaySdkImageTests
     [InlineData("chat_box", ":src=\"sized(gifUrl(fr), 420)\"")]
     [InlineData("chat_box", ":src=\"sized(fr.linkPreview.imageUrl, 40)\"")]
     [InlineData("chat_box", "v-html=\"htmlWithSizedImages(fr.text)\"")]
-    [InlineData("drop_game", ":src=\"sized(f.image.src, slots.payload.size.w)\"")]
-    [InlineData("emote_wall", ":src=\"sized(e.url, e.size)\"")]
+    [InlineData("drop_game", ":src=\"sized(flight.frame.image.src, slots.payload.size.w)\"")]
+    [InlineData("emote_wall", ":src=\"sized(emote.url, emote.width)\"")]
     [InlineData("lucky_feather", ":src=\"sized(holder.avatarUrl, 32)\"")]
     [InlineData("now_playing", ":src=\"sized(artUrl, 96)\"")]
     [InlineData("raid_recap", ":src=\"sized(avatarUrl, 128)\"")]
@@ -130,7 +130,7 @@ public sealed class OverlaySdkImageTests
         string source = File.ReadAllText(Hubs.WidgetAssetPaths.VueFile(widget));
 
         source.Should().Contain(binding);
-        source.Should().Contain("NomNomz.image(url, cssPx)");
+        source.Should().MatchRegex(@"NomNomz\.image\(url, (cssPx|width)\)");
     }
 
     [Fact]
