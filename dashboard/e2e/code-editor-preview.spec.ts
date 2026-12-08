@@ -15,6 +15,7 @@
 // preview action host stands in for the API. Every request to another host is refused, so the preview must
 // run from the npm packages the dev server serves.
 import { expect, test, type Page } from '@playwright/test';
+import type { EditorLibrary } from '@/components/code-editor/library-files';
 import type { EditorFiles, PreviewActionRequest } from '@/composables/useEditorBridge';
 import type { JsonObject } from '@/lib/json';
 import { serveLikeTheBot, widgetFrame } from './preview-frame';
@@ -27,6 +28,7 @@ type WidgetPayload = {
   files: EditorFiles;
   entry: string;
   language: string;
+  libraries?: EditorLibrary[];
   widget?: {
     id: string;
     name: string;
@@ -78,6 +80,13 @@ const SHELL_INDEX = [
 ].join('\n');
 
 const BANNER = '<script setup lang="ts">\ndefineProps<{ who: string }>()\n</script>\n<template><h1 class="banner">Hello {{ who }}</h1></template>';
+
+const LIBRARY_INDEX = [
+  '<script setup lang="ts">',
+  'import { greet } from \'@lib/greetings\'',
+  '</script>',
+  '<template><p id="greeting">{{ greet(\'kitte\') }}</p></template>',
+].join('\n');
 
 const BADGE = [
   '<script setup lang="ts">',
@@ -256,6 +265,39 @@ test.describe('Code editor widget preview', () => {
     // The scoped style reached the badge: the SFC's <style scoped> was compiled and injected.
     await expect(frame(page).locator('.badge')).toHaveCSS('color', 'rgb(255, 0, 0)');
     await expect(overlay(page)).toBeHidden();
+  });
+
+  test('a vue widget runs the code of a library, and of the library that one uses', async ({ page }) => {
+    await openWidget(page, {
+      files: { 'index.vue': LIBRARY_INDEX },
+      entry: 'index.vue',
+      language: 'vue',
+      libraries: [
+        {
+          slug: 'greetings',
+          entry: 'index.ts',
+          files: {
+            'index.ts': 'import { loud } from \'@lib/loud\';\nimport { hello } from \'./words\';\nexport const greet = (name: string): string => loud(`${hello} ${name}`);\n',
+            'words.ts': 'export const hello = \'hello\';\n',
+          },
+        },
+        {
+          slug: 'loud',
+          entry: 'index.ts',
+          files: { 'index.ts': 'export const loud = (text: string): string => `${text.toUpperCase()}!`;\n' },
+        },
+      ],
+    });
+
+    await expect(frame(page).locator('#greeting')).toHaveText('HELLO KITTE!', BUILD_TIMEOUT);
+    await expect(overlay(page)).toBeHidden();
+  });
+
+  test('an import of a library that does not exist is a build error on its line', async ({ page }) => {
+    await openVue(page, LIBRARY_INDEX);
+
+    await expect(overlay(page)).toContainText('@lib/greetings', BUILD_TIMEOUT);
+    await expect(overlay(page).locator('[data-preview-error-where]')).toHaveText('index.vue:2');
   });
 
   for (const [shape, logo] of Object.entries(SFC_SCRIPT_SHAPES)) {

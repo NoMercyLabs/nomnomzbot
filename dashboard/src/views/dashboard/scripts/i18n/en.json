@@ -184,10 +184,31 @@
       "new": {
         "button": "New script",
         "title": "New script",
-        "description": "It starts with a small example. It stays off until you switch it on.",
-        "action": "Create script",
-        "name": "Name",
-        "namePlaceholder": "My script"
+        "kind": "Kind",
+        "kinds": {
+          "script": {
+            "label": "Script",
+            "description": "It starts with a small example. It stays off until you switch it on.",
+            "action": "Create script",
+            "placeholder": "My script"
+          },
+          "library": {
+            "label": "Library",
+            "description": "Shared code. Write a function once, and use it in all your scripts and Vue widgets.",
+            "action": "Create library",
+            "placeholder": "My functions"
+          }
+        },
+        "name": "Name"
+      },
+      "library": {
+        "title": "Library",
+        "row": "Library, {path}",
+        "import": "Use it in your code",
+        "usedBy": "Used by",
+        "unused": "Nothing uses this library yet.",
+        "updated": "Saved. These now use the new code: {names}.",
+        "broken": "{name} does not work with the new code, so it keeps the old code: {message}"
       }
     }
   }

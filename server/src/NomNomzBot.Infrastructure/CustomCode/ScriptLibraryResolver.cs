@@ -12,6 +12,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.DevPlatform.Projects;
 using NomNomzBot.Domain.CustomCode.Entities;
@@ -56,6 +57,29 @@ public static partial class ScriptLibraryResolver
     /// </summary>
     public static string Slug(string name) =>
         NonSlugRun().Replace(name.ToLowerInvariant(), "-").Trim('-');
+
+    /// <summary>Why a new library cannot have this name, or null when it can: every library needs its own import name.</summary>
+    public static async Task<Result?> RefuseNameAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        string name,
+        CancellationToken ct
+    )
+    {
+        string slug = Slug(name);
+        if (slug.Length == 0)
+            return Result.Failure(
+                "A library name needs at least one letter (a-z) or digit, because code imports it by name.",
+                "VALIDATION_FAILED"
+            );
+        Dictionary<string, CodeScript> libraries = await LoadLibrariesAsync(db, broadcasterId, ct);
+        return libraries.TryGetValue(slug, out CodeScript? taken)
+            ? Result.Failure(
+                $"The library \"{taken.Name}\" already uses the import name '{LibraryPrefix}{slug}'. Pick another name.",
+                "ALREADY_EXISTS"
+            )
+            : null;
+    }
 
     /// <param name="ownLibraryName">The name of the library being built, so importing itself is a cycle; null for a
     /// script, which may share a slug with a library it imports.</param>

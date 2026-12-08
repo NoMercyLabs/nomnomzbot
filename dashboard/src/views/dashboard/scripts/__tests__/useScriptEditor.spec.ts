@@ -11,13 +11,14 @@
 
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
 
 import type { TestRunRequest } from '@/composables/useEditorBridge';
 import { i18n } from '@/i18n';
 
 import { useScriptEditor } from '../components/useScriptEditor';
+import en from '../i18n/en.json';
 
 type Posted = {
   path: string;
@@ -29,7 +30,23 @@ type PostOptions = { params: { path: { id: string } }; body: Record<string, unkn
 const state = vi.hoisted(() => ({
   posted: [] as Posted[],
   status: 200,
+  rebuilt: [
+    {
+      id: 'w1',
+      name: 'Banner',
+      kind: 'widget',
+      error: null,
+    },
+    {
+      id: 's1',
+      name: 'Welcome',
+      kind: 'script',
+      error: 'No matching export "greet".',
+    },
+  ],
 }));
+
+const BROKEN = 'Welcome does not work with the new code, so it keeps the old code: No matching export "greet".';
 
 const PROJECT = {
   files: { 'index.ts': 'bot.send("saved");' },
@@ -52,7 +69,18 @@ vi.mock('@/api/client', () => ({
 
       return { data: { data: [], hasMore: false }, response: { status: 200, ok: true } };
     },
+    PUT: async () => ({
+      data: { data: { rebuilt: state.rebuilt } },
+      response: {
+        status: 200,
+        ok: true,
+        statusText: 'OK',
+      },
+    }),
     POST: async (path: string, options: PostOptions) => {
+      if (path.endsWith('/publish'))
+        return { data: { data: { rebuilt: state.rebuilt } }, response: { status: 200, ok: true } };
+
       state.posted.push({
         path,
         id: options.params.path.id,
@@ -151,6 +179,25 @@ const REQUEST = {
   trigger: 'chat',
   role: 'Moderator',
 } as const satisfies TestRunRequest;
+
+describe('useScriptEditor on a library', () => {
+  beforeEach(() => i18n.global.mergeLocaleMessage('en', en));
+
+  it('says after a save what has the new code and what keeps the old code', async () => {
+    const editor = await openEditor();
+
+    expect(await editor.save({ 'index.ts': 'export const a = 1;' })).toEqual({
+      ok: true,
+      message: `Saved. These now use the new code: Banner. ${BROKEN}`,
+    });
+  });
+
+  it('says what does not work with an older version that is made live', async () => {
+    const editor = await openEditor();
+
+    expect(await editor.history.rollback('v1')).toEqual({ ok: false, message: BROKEN });
+  });
+});
 
 describe('useScriptEditor test run', () => {
   it('runs the unsaved files of the editor, with its arguments, variables, trigger and role', async () => {

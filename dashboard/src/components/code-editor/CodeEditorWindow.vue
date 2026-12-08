@@ -43,6 +43,7 @@ import EditorTestRunResult from './EditorTestRunResult.vue';
 import { contextOf } from './editor-languages';
 import { joinSampleFiles, splitSampleFiles } from './fire/event-sample-files';
 import { useEventTabs } from './fire/useEventTabs';
+import type { EditorLibrary } from './library-files';
 import type { FileLine } from './preview/stack-location';
 import WidgetPreviewPane from './preview/WidgetPreviewPane.vue';
 import { readInputs, type ScriptInputs } from './script-inputs';
@@ -50,7 +51,6 @@ import type { UploadMedia } from './useAddFiles';
 import { useEditorConsole } from './useEditorConsole';
 import { useTestRun } from './useTestRun';
 import { useUnsavedChanges } from './useUnsavedChanges';
-import type { EditorLibrary } from './workspace-language';
 
 const props = withDefaults(
   defineProps<{
@@ -356,6 +356,7 @@ defineExpose({ log: output.add, fire });
           :entry="props.entry"
           :language="props.language"
           :snapshot="codeFiles"
+          :libraries="props.libraries"
           :log="output.add"
           :clear-console="output.clear"
           :widget="shownWidget"

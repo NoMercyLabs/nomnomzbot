@@ -120,7 +120,7 @@ public sealed class CodeScriptService(
     )
     {
         (Dictionary<string, string> files, ProjectManifest manifest) = ProjectScaffold.SingleFile(
-            "script",
+            CodeScriptKinds.FromManifestKind(request.Kind),
             "typescript",
             request.SourceCode
         );
@@ -187,6 +187,16 @@ public sealed class CodeScriptService(
             return Result.Failure<CodeScriptDetailDto>(
                 "A script with that name exists.",
                 "ALREADY_EXISTS"
+            );
+
+        if (
+            CodeScriptKinds.IsLibrary(manifest.Kind)
+            && await ScriptLibraryResolver.RefuseNameAsync(db, bid, name, cancellationToken)
+                is { } nameRefusal
+        )
+            return Result.Failure<CodeScriptDetailDto>(
+                nameRefusal.ErrorMessage,
+                nameRefusal.ErrorCode
             );
 
         DateTime now = clock.GetUtcNow().UtcDateTime;
@@ -580,6 +590,17 @@ public sealed class CodeScriptService(
         if (script is null)
             return Result.Failure("Script not found.", "NOT_FOUND");
 
+        // Code that imports a deleted library keeps its last build, but can never be saved again.
+        IReadOnlyList<ScriptLibraryDependent> importers = await ImportersAsync(
+            script,
+            cancellationToken
+        );
+        if (importers.Count > 0)
+            return Result.Failure(
+                $"This library is used by: {string.Join(", ", importers.Select(i => i.Name))}. Remove its import there first.",
+                "CODE_SCRIPT_IN_USE"
+            );
+
         // A command that runs this script directly would fail at run time with "Script not found", so the delete
         // is refused and names the commands to move off it first.
         List<string> usedBy = await db
@@ -602,6 +623,24 @@ public sealed class CodeScriptService(
         return Result.Success();
     }
 
+    private async Task<IReadOnlyList<ScriptLibraryDependent>> ImportersAsync(
+        CodeScript script,
+        CancellationToken ct
+    ) =>
+        CodeScriptKinds.IsLibrary(script.Kind)
+            ? await ScriptLibraryDependents.FindAsync(db, script, ct)
+            : [];
+
+    private static void AddImporters(
+        List<BlastRadiusCategoryDto> categories,
+        string categoryKey,
+        List<string> names
+    )
+    {
+        if (names.Count > 0)
+            categories.Add(new(categoryKey, names.Count, [.. names.Take(5)]));
+    }
+
     private async Task<CodeScript?> LoadAsync(Guid id, CancellationToken ct) =>
         tenant.BroadcasterId is { } bid
             ? await db.CodeScripts.FirstOrDefaultAsync(
@@ -620,7 +659,7 @@ public sealed class CodeScriptService(
         // Single-file authoring is a one-file project (dev-platform.md §4.2) — an `index.ts` FilesJson entry whose
         // content IS the authored source — built through the shared project core so both authoring paths agree.
         (Dictionary<string, string> files, ProjectManifest manifest) = ProjectScaffold.SingleFile(
-            "script",
+            script.Kind,
             "typescript",
             sourceCode
         );
@@ -941,6 +980,11 @@ public sealed class CodeScriptService(
                     pipelineNames
                 )
             );
+        ILookup<bool, string> importers = (
+            await ImportersAsync(script, cancellationToken)
+        ).ToLookup(i => i.Kind == LibraryRebuildDto.WidgetKind, i => i.Name);
+        AddImporters(categories, BlastRadiusCategoryKeys.Widgets, [.. importers[true]]);
+        AddImporters(categories, BlastRadiusCategoryKeys.CodeScripts, [.. importers[false]]);
         if (versions > 0)
             categories.Add(
                 new BlastRadiusCategoryDto(BlastRadiusCategoryKeys.CodeScriptVersions, versions, [])

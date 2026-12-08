@@ -17,3 +17,13 @@ const sides: number = Number(bot.args[0]) || 6;
 // Pick a whole number from 1 to sides. Add nnz.api.chat.send(...) to post it in chat.
 const roll: number = nnz.random.int(1, sides);
 `;
+
+// The code a new library starts with: one function that is ready to import.
+export const LIBRARY_STARTER_SOURCE: string = `// Everything you export here can be used in your scripts and your Vue widgets.
+// When you save this library, they all get the new code.
+
+/** Turns a name into a greeting. */
+export function greet(name: string): string {
+  return \`Hello \${name}!\`;
+}
+`;

@@ -15,6 +15,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
+import type * as CodeScriptsApi from '@/api/codeScripts';
 import type { Widget } from '@/api/widgets';
 import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import type { CompileFeedback, EditorHistoryRunner } from '@/composables/useEditorBridge';
@@ -47,6 +48,13 @@ const widget = {
 const manifest = { entry: 'src/App.vue', dependencies: {} };
 const files = { 'src/App.vue': '<template><p>hi</p></template>' };
 
+const greetings = {
+  slug: 'greetings',
+  name: 'Greetings',
+  entry: 'index.ts',
+  files: { 'index.ts': 'export const hello = 1;' },
+};
+
 const held = vi.hoisted(() => ({ keys: [] as string[] }));
 const calls = vi.hoisted(() => ({
   save: [] as unknown[][],
@@ -77,6 +85,7 @@ vi.mock('@/components/code-editor/CodeEditorWindow.vue', async () => {
         'language',
         'sdkTypes',
         'sdkTypesUnavailable',
+        'libraries',
         'widget',
         'fireSamples',
         'fireSamplesError',
@@ -91,6 +100,11 @@ vi.mock('@/components/code-editor/CodeEditorWindow.vue', async () => {
     }),
   };
 });
+
+vi.mock('@/api/codeScripts', async (original) => ({
+  ...(await original<typeof CodeScriptsApi>()),
+  fetchScriptLibraries: async () => [greetings],
+}));
 
 vi.mock('@/api/widgetCode', () => ({
   fetchWidgetProject: async () => ({ files, manifest }),
@@ -186,6 +200,7 @@ describe('the overlay page opens the code editor', () => {
     expect(editor.props('title')).toBe('Feather Alert');
     expect(editor.props('language')).toBe('vue');
     expect(editor.props('sdkTypes')).toBe('declare const nnz: unknown;');
+    expect(editor.props('libraries')).toEqual([greetings]);
 
     expect(editor.props('widget')).toEqual({
       id: 'w1',

@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Domain.CustomCode.Enums;
+
 namespace NomNomzBot.Application.DevPlatform.Projects;
 
 /// <summary>
@@ -26,7 +28,10 @@ public static class ProjectScaffold
     /// </summary>
     public static string EntryFileName(string kind, string framework)
     {
-        if (string.Equals(kind, "script", StringComparison.OrdinalIgnoreCase))
+        if (
+            string.Equals(kind, CodeScriptKinds.Script, StringComparison.OrdinalIgnoreCase)
+            || CodeScriptKinds.IsLibrary(kind)
+        )
             return "index.ts";
 
         return framework.Trim().ToLowerInvariant() switch

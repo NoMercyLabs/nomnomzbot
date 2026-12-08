@@ -24,6 +24,7 @@ import {
   type WidgetProject,
 } from '@/api/widgetCode';
 import { useUploadAsset } from '@/api/assets';
+import { fetchScriptLibraries, type ScriptLibrary } from '@/api/codeScripts';
 import { widgetsKey, type Widget } from '@/api/widgets';
 import type { UploadMedia } from '@/components/code-editor/useAddFiles';
 import type {
@@ -48,6 +49,7 @@ export type OverlayEditorSession = {
   sdkTypes: string | null;
   samples: JsonObject;
   samplesError: string | undefined;
+  libraries: ScriptLibrary[];
   versions: VersionsPage;
 };
 
@@ -100,6 +102,10 @@ export function useOverlayEditor(widget: () => Widget) {
       const project = await fetchWidgetProject(channel(), current.id);
       const sdkTypes = await fetchWidgetSdkTypes(current.id);
       const samples = await samplesOf();
+      // Only a Vue widget has the build step that an `@lib/<slug>` import needs.
+      const libraries = current.framework === 'vue'
+        ? await fetchScriptLibraries()
+        : null;
 
       loaded = first.versions;
       page = 1;
@@ -110,6 +116,7 @@ export function useOverlayEditor(widget: () => Widget) {
         sdkTypes,
         samples: samples.table,
         samplesError: samples.error,
+        libraries: libraries ?? [],
         versions: shown(),
       };
     } catch (error) {

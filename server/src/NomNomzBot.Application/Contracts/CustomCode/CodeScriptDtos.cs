@@ -14,8 +14,16 @@ using NomNomzBot.Domain.CustomCode.ValueObjects;
 
 namespace NomNomzBot.Application.Contracts.CustomCode;
 
-/// <summary>Create a named script + its Version 1 (custom-code.md §4). No BroadcasterId (broker invariant).</summary>
-public sealed record CreateCodeScriptRequest(string Name, string? Description, string SourceCode);
+/// <summary>
+/// Create a named script + its Version 1 (custom-code.md §4). No BroadcasterId (broker invariant). <c>Kind</c> is
+/// <c>script</c> (the default) or <c>library</c>.
+/// </summary>
+public sealed record CreateCodeScriptRequest(
+    string Name,
+    string? Description,
+    string SourceCode,
+    string? Kind = null
+);
 
 /// <summary>Append a new immutable version; <c>Publish</c> = save-and-swap on valid (custom-code.md §4).</summary>
 public sealed record CreateCodeScriptVersionRequest(string SourceCode, bool Publish);
@@ -61,7 +69,11 @@ public sealed record CodeScriptDetailDto(
     IReadOnlyList<WidgetSettingsField> SettingsFields,
     IReadOnlyDictionary<string, object?> SettingsValues,
     string Kind
-);
+)
+{
+    /// <summary>What was built again because this library was published just now; empty on a plain read.</summary>
+    public IReadOnlyList<LibraryRebuildDto> Rebuilt { get; init; } = [];
+}
 
 /// <summary>The values PUT of a script's generated settings form: <c>key → value</c>, checked against the published schema.</summary>
 public sealed record SaveCodeScriptSettingsRequest(IReadOnlyDictionary<string, object?> Values);
@@ -77,4 +89,8 @@ public sealed record CodeScriptVersionDto(
     IReadOnlyList<string> DeclaredCapabilities,
     DateTime? PublishedAt,
     DateTime CreatedAt
-);
+)
+{
+    /// <summary>What was built again because this library was published just now; empty on a plain read.</summary>
+    public IReadOnlyList<LibraryRebuildDto> Rebuilt { get; init; } = [];
+}

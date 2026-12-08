@@ -60,6 +60,7 @@ import ToolStripe from './ToolStripe.vue';
 import ToolWindow from './ToolWindow.vue';
 import MediaFileView from './MediaFileView.vue';
 import { CODE_ACCEPT, contextOf } from './editor-languages';
+import type { EditorLibrary } from './library-files';
 import { MEDIA_ACCEPT, mediaKindOf, mediaLink } from './media-file';
 import { useAddFiles, type UploadMedia } from './useAddFiles';
 import { TEST_RUN_MARKER_OWNER, useCompileMarkers } from './useCompileMarkers';
@@ -79,7 +80,6 @@ import {
   languageSetupKey,
   libraryDeclarations,
   sdkDeclarations,
-  type EditorLibrary,
 } from './workspace-language';
 
 const props = defineProps<{
