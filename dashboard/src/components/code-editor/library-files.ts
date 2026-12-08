@@ -30,11 +30,18 @@ function withoutExtension(path: string): string {
   return path.replace(/\.[^./]+$/, '');
 }
 
+/** A comment or a quoted text, the same rule as ScriptLibraryResolver.NotCode. */
+const NOT_CODE = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g;
+
+function hasDefaultExport(source: string): boolean {
+  return /\bexport\s+default\b/.test(source.replace(NOT_CODE, ' '));
+}
+
 function libraryShim(library: EditorLibrary): string {
   const module = `./__lib/${withoutExtension(library.entry)}`;
   const reexport = `export * from '${module}';\n`;
 
-  return /\bexport\s+default\b/.test(library.files[library.entry] ?? '')
+  return hasDefaultExport(library.files[library.entry] ?? '')
     ? `${reexport}export { default } from '${module}';\n`
     : reexport;
 }

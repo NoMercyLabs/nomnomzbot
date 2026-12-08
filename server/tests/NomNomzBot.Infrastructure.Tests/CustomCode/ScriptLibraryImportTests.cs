@@ -240,6 +240,56 @@ public sealed class ScriptLibraryImportTests
         error.Message.Should().Contain("cycle");
     }
 
+    [Theory]
+    [InlineData("/** Use it with: import { greet } from '@lib/greetings'; */\n")]
+    [InlineData("// import { greet } from '@lib/greetings';\n")]
+    [InlineData("export const tip = \"import { greet } from '@lib/greetings';\";\n")]
+    public async Task AnImportInACommentOrAText_IsNotAnImport(string line)
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+
+        await CreateLibraryAsync(ServiceFor(db, Channel), "Greetings", line + GreetingsSource);
+    }
+
+    [Fact]
+    public async Task ADefaultExportInAComment_DoesNotBreakTheWidgetsThatImportTheLibrary()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        CodeScriptService sut = ServiceFor(db, Channel);
+        await CreateLibraryAsync(
+            sut,
+            "Greetings",
+            "// No export default here.\n" + GreetingsSource
+        );
+
+        Result<CodeScriptDetailDto> created = await sut.CreateProjectAsync(
+            "welcome",
+            null,
+            Project(
+                "script",
+                new()
+                {
+                    ["index.ts"] =
+                        "import { greet } from '@lib/greetings';\nbot.send(greet('chat'));\n",
+                }
+            )
+        );
+
+        created.IsSuccess.Should().BeTrue(created.ErrorMessage);
+    }
+
+    [Theory]
+    [InlineData("const site ='https://nomnomz.bot'; import { greet } from '@lib/greetings';\n")]
+    [InlineData("const images = 'image/*';\nimport { greet } from '@lib/greetings';\n")]
+    [InlineData("/* don't */ import { greet } from '@lib/greetings';\n")]
+    public void ARealImportAfterATextOrAComment_IsStillFound(string source)
+    {
+        ScriptLibraryResolver
+            .ImportsALibrary(new Dictionary<string, string> { ["index.ts"] = source })
+            .Should()
+            .BeTrue();
+    }
+
     [Fact]
     public async Task ListLibraries_GivesTheEditorEachPublishedLibraryOfTheChannelWithItsFiles()
     {

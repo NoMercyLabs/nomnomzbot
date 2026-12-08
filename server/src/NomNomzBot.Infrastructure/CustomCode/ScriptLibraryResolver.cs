@@ -38,8 +38,12 @@ public static partial class ScriptLibraryResolver
     public const string LibraryPrefix = "@lib/";
     public const string EntryShimFile = "__entry.ts";
 
+    // A comment or a quoted text. As the last choice of a pattern it is matched whole, so nothing inside it counts.
+    private const string NotCode =
+        @"|//[^\n]*|/\*[\s\S]*?\*/|<!--[\s\S]*?-->|'(?:\\.|[^'\\\n])*'|""(?:\\.|[^""\\\n])*""";
+
     // `from '@lib/x'`, `import '@lib/x'` and `import('@lib/x')`; the name is whatever follows the prefix.
-    [GeneratedRegex(@"(?:\bfrom\s*|\bimport\s*\(?\s*)['""]@lib/(?<name>[^'""]*)['""]")]
+    [GeneratedRegex(@"(?:\bfrom\s*|\bimport\s*\(?\s*)['""]@lib/(?<name>[^'""]*)['""]" + NotCode)]
     private static partial Regex LibraryImport();
 
     [GeneratedRegex("[^a-z0-9]+")]
@@ -48,8 +52,11 @@ public static partial class ScriptLibraryResolver
     [GeneratedRegex("^[a-z0-9]+(?:-[a-z0-9]+)*$")]
     private static partial Regex ValidSlug();
 
-    [GeneratedRegex(@"\bexport\s+default\b")]
+    [GeneratedRegex(@"(?<name>\bexport\s+default\b)" + NotCode)]
     private static partial Regex DefaultExport();
+
+    private static IEnumerable<Match> InCode(Regex pattern, string source) =>
+        pattern.Matches(source).Where(match => match.Groups["name"].Success);
 
     /// <summary>
     /// The import name of a script: lower case, every run of characters outside a-z and 0-9 becomes one dash,
@@ -104,7 +111,7 @@ public static partial class ScriptLibraryResolver
 
     /// <summary>True when any file imports <c>@lib/&lt;name&gt;</c>.</summary>
     public static bool ImportsALibrary(IReadOnlyDictionary<string, string> files) =>
-        files.Values.Any(source => LibraryImport().IsMatch(source));
+        files.Values.Any(source => InCode(LibraryImport(), source).Any());
 
     /// <summary>
     /// One esbuild <c>--alias</c> per library the resolver added: <c>@lib/&lt;slug&gt;</c> points at the shim that
@@ -170,7 +177,7 @@ public static partial class ScriptLibraryResolver
     )
     {
         foreach ((string path, string source) in fileSet)
-        foreach (Match import in LibraryImport().Matches(source))
+        foreach (Match import in InCode(LibraryImport(), source))
         {
             string name = import.Groups["name"].Value;
             (int line, int column) = Position(
@@ -253,7 +260,7 @@ public static partial class ScriptLibraryResolver
 
         string module = "./" + StripExtension(published.Entry.Replace('\\', '/').TrimStart('/'));
         string shim = $"export * from '{module}';\n";
-        if (DefaultExport().IsMatch(files[published.Entry]))
+        if (InCode(DefaultExport(), files[published.Entry]).Any())
             shim += $"export {{ default }} from '{module}';\n";
         merged[root + EntryShimFile] = shim;
         return files.ToDictionary(
