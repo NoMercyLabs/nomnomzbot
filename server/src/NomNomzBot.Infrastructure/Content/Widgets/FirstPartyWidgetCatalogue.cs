@@ -259,17 +259,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Alerts",
             Description: "A one-at-a-time queue of animated alert cards for follows, subs, resubs, gift subs, cheers, "
                 + "raids, and supporter events, with per-type amount thresholds and a custom text template.",
-            DefaultSettings: new()
-            {
-                ["events"] = new List<string>(SupporterAndTwitchEvents),
-                ["textTemplate"] = "",
-                ["durationMs"] = 6000,
-                ["stickerDurationMs"] = 6000,
-                ["minBits"] = 0,
-                ["minGiftCount"] = 0,
-                ["minAmount"] = 0,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("alerts"),
             DefaultEventSubscriptions: [.. SupporterAndTwitchEvents]
         ),
         new(
@@ -279,16 +269,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Goal Bar",
             Description: "An animated progress bar toward a follower, sub, or bits goal. Reads the authoritative total from "
                 + "goal events and live-increments on matching follows, subs, gifts, and cheers.",
-            DefaultSettings: new()
-            {
-                ["metric"] = "followers",
-                ["target"] = 100,
-                ["start"] = 0,
-                ["startDate"] = "",
-                ["resetCadence"] = "",
-                ["colors"] = new Dictionary<string, object>(),
-                ["labels"] = new Dictionary<string, object>(),
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("goal_bar"),
             DefaultEventSubscriptions: ["goal", "follow", "subscription", "gift", "cheer"]
         ),
         new(
@@ -298,12 +279,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Labels",
             Description: "A single live stat rendered as styled text — latest follower, latest sub, top cheerer, follower "
                 + "count, or sub count — with an optional format string.",
-            DefaultSettings: new()
-            {
-                ["label"] = "latest_follower",
-                ["formatString"] = "",
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("labels"),
             DefaultEventSubscriptions:
             [
                 "follow",
@@ -322,14 +298,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Drop Game",
             Description: "The live drop-game round on a horizontal track: the target zone and every chatter's landing "
                 + "marker as they type !drop. Pick the game type: Coding Garden (seedlings) or PixelPlush (parachutes).",
-            DefaultSettings: new()
-            {
-                ["gameType"] = "parachute",
-                ["accentColor"] = "",
-                ["hideAfterMs"] = 12000,
-                ["pack_id"] = FirstPartyDropPacks.DefaultId,
-                ["seedlingdrop_pack_id"] = FirstPartyDropPacks.SeedlingDropId,
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("drop_game"),
             DefaultEventSubscriptions: ["game.lobby", "game.running", "game.resolved"]
         ),
         new(
@@ -339,7 +308,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Raffle",
             Description: "The live raffle round: the entrant roster and climbing pot as chatters type !raffle, and "
                 + "the winner reveal + payout board when one entrant takes the whole pot.",
-            DefaultSettings: new() { ["accentColor"] = "", ["hideAfterMs"] = 12000 },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("raffle"),
             DefaultEventSubscriptions: ["game.lobby", "game.running", "game.resolved"]
         ),
         new(
@@ -349,15 +318,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Event Ticker",
             Description: "A horizontal scrolling ticker of recent channel events as compact chips, newest appended and the "
                 + "oldest retired past a retained count, at a configurable speed.",
-            DefaultSettings: new()
-            {
-                ["events"] = new List<string>(SupporterAndTwitchEvents),
-                ["speed"] = 60,
-                ["count"] = 20,
-                ["fullWidth"] = true,
-                ["width"] = 800,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("event_ticker"),
             DefaultEventSubscriptions: [.. SupporterAndTwitchEvents]
         ),
         new(
@@ -368,30 +329,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Chat Box",
             Description: "Live chat rendered from the decorated message feed — resolved emotes, badges, name colours, "
                 + "and pronouns — with theming, font/size/background controls, timestamps, command/bot filtering, and optional per-message fade.",
-            DefaultSettings: new()
-            {
-                ["fontFamily"] = "",
-                ["fontSize"] = 24,
-                ["background"] = "",
-                ["backgroundOpacity"] = 0.95,
-                ["showTimestamps"] = false,
-                ["maxMessages"] = 5,
-                ["fadeAfterMs"] = 0,
-                ["flow"] = "up",
-                ["chatWidth"] = 630,
-                ["lineWidth"] = "theme",
-                ["showAvatar"] = true,
-                ["showBadges"] = true,
-                ["showRoleBadge"] = false,
-                ["showEmotes"] = true,
-                // Default true — matches the always-on behaviour before this toggle existed, so shipping it is
-                // never a silent regression for a channel already relying on painted names.
-                ["showSevenTvPaints"] = true,
-                ["paintStyle"] = "name",
-                ["hideCommands"] = true,
-                ["hideBots"] = true,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("chat_box"),
             DefaultEventSubscriptions:
             [
                 "ChatMessage",
@@ -409,14 +347,7 @@ public static class FirstPartyWidgetCatalogue
             Description: "A standing display of the current track — pill or card layout, optional album art and an "
                 + "animated progress sweep — that hides itself while nothing plays. Adapts to whichever provider is "
                 + "playing. Spotify and YouTube audio plays from the Music Player widget.",
-            DefaultSettings: new()
-            {
-                ["layout"] = "pill",
-                ["showArt"] = true,
-                ["showProgressBar"] = true,
-                ["provider"] = "",
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("now_playing"),
             DefaultEventSubscriptions: ["music.nowPlaying", "track_saved_changed"]
         ),
         new(
@@ -426,15 +357,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "SR Queue",
             Description: "The upcoming song-request queue as a compact list — position, title, and optional requester "
                 + "and duration — fed by sr_queue snapshot events and hidden while the queue is empty.",
-            DefaultSettings: new()
-            {
-                ["count"] = 5,
-                ["showPosition"] = true,
-                ["showCode"] = true,
-                ["showRequester"] = true,
-                ["showDuration"] = true,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("sr_queue"),
             DefaultEventSubscriptions: ["sr_queue"]
         ),
         new(
@@ -445,7 +368,7 @@ public static class FirstPartyWidgetCatalogue
             Description: "Plays the approved viewer-shared Twitch clips and YouTube videos on stream. The server sends "
                 + "load, play, pause, stop, seek and volume commands and this overlay reports its player state back, "
                 + "so an ended item moves the queue on. Hidden while nothing plays.",
-            DefaultSettings: new() { ["showTitle"] = true, ["accentColor"] = "" },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("media_share"),
             DefaultEventSubscriptions: ["media_share_command"]
         ),
         new(
@@ -456,7 +379,7 @@ public static class FirstPartyWidgetCatalogue
                 + "play only from the TTS Caption source. Add it once, size it 1x1, and leave it — keep "
                 + "\"Control audio via OBS\" ON or the stream will not hear it. Renders nothing; the optional "
                 + "indicator is only for confirming the source is alive during setup. Music plays from the Music Player widget.",
-            DefaultSettings: new() { ["showIndicator"] = false, ["accentColor"] = "" },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf(WidgetKeyAliases.Audio),
             DefaultEventSubscriptions: ["tts_speak"]
         ),
         new(
@@ -467,14 +390,7 @@ public static class FirstPartyWidgetCatalogue
                 + "\"Control audio via OBS\" ON or the stream will not hear it. Renders nothing; the optional "
                 + "indicator is only for confirming the source is alive during setup. "
                 + "To hear music at a different level, set the Music source to Monitor and Output in OBS.",
-            DefaultSettings: new()
-            {
-                ["volume"] = 100,
-                ["muted"] = false,
-                ["showIndicator"] = false,
-                ["accentColor"] = "",
-                ["enableAudio"] = true,
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf(WidgetKeyAliases.MusicPlayer),
             DefaultEventSubscriptions: ["now_playing"]
         ),
         new(
@@ -485,12 +401,7 @@ public static class FirstPartyWidgetCatalogue
             Description: "Spoken messages (TTS) play from this browser source — keep \"Control audio via OBS\" ON. "
                 + "Shows a speaking indicator with a live caption — animated voice bars, the "
                 + "speaker's name, optional voice label, top or bottom placement — hidden while nothing speaks.",
-            DefaultSettings: new()
-            {
-                ["showText"] = true,
-                ["voiceLabel"] = false,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("tts_caption"),
             DefaultEventSubscriptions: ["tts_speak"]
         ),
         new(
@@ -501,7 +412,7 @@ public static class FirstPartyWidgetCatalogue
             Description: "A transparent full-screen layer for one-off effects a command or pipeline triggers — a text or "
                 + "emoji running across the screen, confetti, a shake, a flash. Add it once at the full canvas size; "
                 + "it draws nothing while idle.",
-            DefaultSettings: new() { ["intensity"] = 5, ["accentColor"] = "" },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf(StageSurface.WidgetKey),
             DefaultEventSubscriptions: [StageSurface.EventType]
         ),
         new(
@@ -511,11 +422,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Poll / Prediction",
             Description: "Live poll and prediction bars — choices with vote percentages, lock state, and the winning "
                 + "outcome highlighted on resolve — shown only while a round runs.",
-            DefaultSettings: new()
-            {
-                ["colors"] = new Dictionary<string, object>(),
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("poll_prediction"),
             DefaultEventSubscriptions:
             [
                 "poll_begin",
@@ -534,14 +441,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Redemption Alert",
             Description: "A channel-point redemption popup — one card at a time with the redeemer, reward, cost, and "
                 + "their input — filterable per reward and templatable.",
-            DefaultSettings: new()
-            {
-                ["rewards"] = new List<string>(),
-                ["textTemplate"] = "",
-                ["durationMs"] = 6000,
-                ["soundClipId"] = "",
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("redemption_alert"),
             DefaultEventSubscriptions: ["reward_redeemed"]
         ),
         new(
@@ -551,14 +451,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Countdown / Timer",
             Description: "A countdown to a wall-clock target or for a fixed duration (BRB / starting soon) with a "
                 + "label and completion text — dashboard-controlled live through its widget settings.",
-            DefaultSettings: new()
-            {
-                ["target"] = "",
-                ["durationMs"] = 0,
-                ["label"] = "Starting soon",
-                ["onCompleteText"] = "",
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("countdown_timer"),
             DefaultEventSubscriptions: []
         ),
         new(
@@ -568,13 +461,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Emote Wall",
             Description: "Emotes from chat float or rain across the screen — harvested from the decorated message "
                 + "feed's emote and cheermote fragments, with density, size, and provider filters.",
-            DefaultSettings: new()
-            {
-                ["density"] = 30,
-                ["size"] = 48,
-                ["animation"] = "float",
-                ["providers"] = new List<string>(),
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("emote_wall"),
             DefaultEventSubscriptions: ["ChatMessage"]
         ),
         new(
@@ -584,16 +471,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Custom Data",
             Description: "The live value of a custom data source rendered as a number, gauge, or text — a heart-rate "
                 + "gauge is this widget bound to heartrate.bpm — re-binding live when the source changes.",
-            DefaultSettings: new()
-            {
-                ["source"] = "heartrate",
-                ["field"] = "bpm",
-                ["render"] = "number",
-                ["label"] = "",
-                ["min"] = 0,
-                ["max"] = 200,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("custom_data"),
             DefaultEventSubscriptions: ["custom.heartrate"]
         ),
         new(
@@ -603,12 +481,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Recent Followers",
             Description: "A persistent standings panel of the most recent followers, newest on top — an always-on "
                 + "list rather than a one-at-a-time alert, with a configurable count and title.",
-            DefaultSettings: new()
-            {
-                ["count"] = 5,
-                ["title"] = "Recent followers",
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("recent_followers"),
             DefaultEventSubscriptions: ["follow"]
         ),
         new(
@@ -618,7 +491,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Sub Train",
             Description: "A hype counter that spikes on rapid subs and gift subs and cools down on its own — the "
                 + "count of subs still inside a rolling window (a gift of N counts as N), hidden when the train stops.",
-            DefaultSettings: new() { ["windowMs"] = 300000, ["accentColor"] = "" },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("sub_train"),
             DefaultEventSubscriptions: ["subscription", "resub", "gift"]
         ),
         new(
@@ -628,12 +501,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Socials",
             Description: "A config-only rotating handles bar — the streamer's social accounts cross-faded through at "
                 + "a configurable interval. No event feed; the handles come from the widget settings.",
-            DefaultSettings: new()
-            {
-                ["handles"] = new List<object>(),
-                ["rotateMs"] = 8000,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("socials"),
             DefaultEventSubscriptions: []
         ),
         new(
@@ -643,14 +511,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Top Cheerers",
             Description: "A ranked board of the session's biggest cheerers by bits — the full leaderboard the labels "
                 + "widget only hints at with its single top cheerer, with a configurable depth and title.",
-            DefaultSettings: new()
-            {
-                ["count"] = 5,
-                ["title"] = "Top cheerers",
-                ["range"] = "stream",
-                ["resetAt"] = "",
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("top_cheerers"),
             DefaultEventSubscriptions: ["cheer"]
         ),
         new(
@@ -662,72 +523,7 @@ public static class FirstPartyWidgetCatalogue
                 + "the stream's numbers (the metrics setting) when the bot shows it. By default it rolls a credits list "
                 + "up the screen and loops; the card grid is the other layout. Sections with no data are left out. "
                 + "Holds for a configurable time, then fades.",
-            DefaultSettings: new()
-            {
-                ["layout"] = "credits",
-                ["holdSeconds"] = 60,
-                ["hueByDay"] = false,
-                ["accentColor"] = "",
-                ["timeZone"] = "",
-                ["rollSeconds"] = 40,
-                ["roll"] = true,
-                ["showSubs"] = true,
-                ["showRaids"] = true,
-                ["showChatters"] = true,
-                ["showSongs"] = true,
-                ["showBits"] = true,
-                ["showFollowers"] = true,
-                ["showRedemptions"] = true,
-                ["showTopCommands"] = true,
-                ["metrics"] = new List<string>
-                {
-                    "duration",
-                    "peakViewers",
-                    "followers",
-                    "newFollowers",
-                    "subs",
-                    "gifters",
-                    "selfSubs",
-                    "bits",
-                    "raidsIn",
-                    "redemptions",
-                    "songRequesters",
-                    "chat",
-                    "topChatters",
-                    "commandsRun",
-                },
-                ["labels"] = new Dictionary<string, object>
-                {
-                    ["title"] = "Stream recap",
-                    ["kpi.duration"] = "Time live",
-                    ["kpi.peak"] = "Peak viewers",
-                    ["kpi.messages"] = "Chat messages",
-                    ["kpi.commands"] = "Commands run",
-                    ["block.subs"] = "Subscriptions",
-                    ["block.raids"] = "Raids in",
-                    ["block.chatters"] = "Top chatters",
-                    ["block.songs"] = "Song requests",
-                    ["block.bits"] = "Bits",
-                    ["block.followers"] = "New followers",
-                    ["block.redemptions"] = "Redemptions",
-                    ["block.topCommands"] = "Top commands",
-                    ["subs.gifted"] = "Gifted",
-                    ["subs.own"] = "Subscribed",
-                    ["raids.unit.one"] = "raid",
-                    ["raids.unit.other"] = "raids",
-                    ["viewers.unit.one"] = "viewer",
-                    ["viewers.unit.other"] = "viewers",
-                    ["chatters.unit.one"] = "chatter",
-                    ["chatters.unit.other"] = "chatters",
-                    ["songs.unit.one"] = "request",
-                    ["songs.unit.other"] = "requests",
-                    ["redemptions.unit"] = "redeemed",
-                    ["thanks"] = "Thanks for watching! You spent {duration} with us.",
-                    ["hours.unit.one"] = "hour",
-                    ["hours.unit.other"] = "hours",
-                    ["hypeTrain"] = "Hype train reached level {level}.",
-                },
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("raid_recap"),
             DefaultEventSubscriptions: ["raid_recap.show"]
         ),
         new(
@@ -736,13 +532,7 @@ public static class FirstPartyWidgetCatalogue
             ObsSetup: Overlay(760, 200),
             Name: "Lucky Feather",
             Description: "Shows who holds the Lucky Feather and announces every steal.",
-            DefaultSettings: new()
-            {
-                ["idleText"] = "The feather is hidden…",
-                ["stolenTemplate"] = "",
-                ["bannerDurationMs"] = 5000,
-                ["accentColor"] = "",
-            },
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("lucky_feather"),
             DefaultEventSubscriptions: []
         ),
     ];
@@ -784,6 +574,28 @@ public static class FirstPartyWidgetCatalogue
         }
         return settings;
     }
+
+    /// <summary>
+    /// Fills in where a sized overlay sits when the saved settings do not say: the old <c>position</c> setting, else
+    /// the place the widget starts with.
+    /// </summary>
+    public static void FillPlace(string? naturalKey, IDictionary<string, object> settings)
+    {
+        if (
+            Find(naturalKey) is not { } widget
+            || !DefaultAnchors.TryGetValue(widget.Key, out string? place)
+            || TextOf(settings, AnchorSettingKey) is not null
+        )
+            return;
+
+        settings[AnchorSettingKey] = TextOf(settings, "position") ?? place;
+    }
+
+    // A saved value comes back from the database as a JSON element.
+    private static string? TextOf(IDictionary<string, object> settings, string key) =>
+        settings.TryGetValue(key, out object? value) && value?.ToString() is { Length: > 0 } text
+            ? text
+            : null;
 
     /// <summary>
     /// The entry for a gallery natural key; a retired key resolves to its canonical entry, and a key the catalogue

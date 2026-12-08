@@ -1,120 +1,132 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!--
+  Goal bar
+  Shows how close you are to your follower, sub or bits goal.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .nnz-goal and change width from 520px to 900px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
-// The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
-// (NnzWidgetSettings) and the payload of each event come from this widget's own SDK types.
+const settings = NomNomz.defineSettings({
+  metric: field.select('followers', ['followers', 'subs', 'bits'], { section: 'content' }),
+  target: field.number(100, { section: 'content', min: 0 }),
+  start: field.number(0, { section: 'content', min: 0 }),
+  startDate: field.text('', { section: 'content' }),
+  resetCadence: field.text('', { section: 'content' }),
+  colors: field.json<{
+    bar?: string;
+    track?: string;
+    text?: string;
+  }>({}, { section: 'appearance' }),
+  labels: field.json<{ title?: string }>({}, { section: 'appearance' }),
+});
+const shared = NomNomz.settings;
 
-interface GoalColors { bar?: string; track?: string; text?: string }
-interface GoalLabels { title?: string }
-interface GoalConfig {
-  metric: string
-  target: number
-  start: number
-  resetCadence: string
-  colors: GoalColors
-  labels: GoalLabels
-  anchor: string
+const TITLES = {
+  followers: 'Follower Goal',
+  subs: 'Sub Goal',
+  bits: 'Bits Goal',
+} as const satisfies Record<typeof settings.metric, string>;
+
+// A goal event brings its own target, so the target is kept here and not read from the settings.
+const target = ref(settings.target);
+const value = ref(settings.start);
+
+const title = computed(() => settings.labels.title || TITLES[settings.metric]);
+
+const percent = computed(() => {
+  const span = target.value - settings.start;
+
+  if (span <= 0)
+    return 0;
+
+  const reached = Math.round(((value.value - settings.start) / span) * 100);
+
+  return Math.max(0, Math.min(100, reached));
+});
+
+const barColors = computed(() => ({
+  '--bar': settings.colors.bar || 'var(--nnz-fill)',
+  '--track': settings.colors.track || 'var(--nnz-track)',
+  '--text': settings.colors.text || 'var(--nnz-text)',
+}));
+
+/** A test from the dashboard never moves the real goal. */
+function add(metric: typeof settings.metric, amount: number, meta?: NnzEventMeta): void {
+  if (!meta?.test && settings.metric === metric) {
+    value.value += amount;
+  }
 }
 
-// The colors and labels settings are free-form JSON (typed unknown); this narrows one to its object shape.
-function isObject<T extends object>(v: unknown): v is T {
-  return !!v && typeof v === 'object'
+function onGoal(goal: NnzWidgetEventMap['goal']): void {
+  if (goal.metric !== settings.metric) return;
+
+  if (Number.isFinite(goal.value)) {
+    value.value = goal.value;
+  }
+
+  if (goal.target > 0) {
+    target.value = goal.target;
+  }
 }
 
-const cfg = reactive<GoalConfig>({
-  metric: 'followers',
-  target: 100,
-  start: 0,
-  resetCadence: '',
-  colors: {},
-  labels: {},
-  anchor: 'bottom',
-})
-
-const value = ref<number>(0)
-
-const pct = computed<number>(() => {
-  const span: number = cfg.target - cfg.start
-  if (span <= 0) return 0
-  const p: number = ((value.value - cfg.start) / span) * 100
-  return Math.max(0, Math.min(100, Math.round(p)))
-})
-
-function defaultTitle(metric: string): string {
-  if (metric === 'subs') return 'Sub Goal'
-  if (metric === 'bits') return 'Bits Goal'
-  return 'Follower Goal'
+function onFollow(_follow: NnzWidgetEventMap['follow'], _type: string, meta?: NnzEventMeta): void {
+  add('followers', 1, meta);
 }
-const title = computed<string>(() => cfg.labels.title || defaultTitle(cfg.metric))
 
-// A goal event carrying our metric is the authoritative value; matching count events live-increment between them.
-function onGoal(d: NnzWidgetEventMap['goal']): void {
-  if (!d || d.metric !== cfg.metric) return
-  if (isFinite(Number(d.value))) value.value = Number(d.value)
-  if (isFinite(Number(d.target)) && Number(d.target) > 0) cfg.target = Number(d.target)
+function onSub(_sub: NnzWidgetEventMap['subscription'], _type: string, meta?: NnzEventMeta): void {
+  add('subs', 1, meta);
 }
-// A dashboard test fire (meta.test) never moves the real goal.
-function isTest(meta?: NnzEventMeta): boolean { return !!meta && !!meta.test }
-function onFollow(_d?: unknown, _type?: string, meta?: NnzEventMeta): void { if (!isTest(meta) && cfg.metric === 'followers') value.value += 1 }
-function onSub(_d?: unknown, _type?: string, meta?: NnzEventMeta): void { if (!isTest(meta) && cfg.metric === 'subs') value.value += 1 }
-// GiftSubAlertDto — camelCase on the wire: count, not amount.
-function onGift(d: NnzWidgetEventMap['gift'], _type?: string, meta?: NnzEventMeta): void { if (!isTest(meta) && cfg.metric === 'subs') value.value += Math.max(1, Number(d && d.count) || 1) }
-// CheerAlertDto — camelCase on the wire: bits, not amount.
-function onCheer(d: NnzWidgetEventMap['cheer'], _type?: string, meta?: NnzEventMeta): void { if (!isTest(meta) && cfg.metric === 'bits') value.value += Math.max(0, Number(d && d.bits) || 0) }
+
+function onGift(gift: NnzWidgetEventMap['gift'], _type: string, meta?: NnzEventMeta): void {
+  add('subs', Math.max(1, gift.count || 1), meta);
+}
+
+function onCheer(cheer: NnzWidgetEventMap['cheer'], _type: string, meta?: NnzEventMeta): void {
+  add('bits', Math.max(0, cheer.bits || 0), meta);
+}
+
+watch(() => settings.target, (next) => {
+  target.value = next;
+});
+
+watch(() => settings.start, (next) => {
+  value.value = Math.max(value.value, next);
+});
 
 onMounted(() => {
-  value.value = cfg.start
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.onSettings((s: NnzWidgetSettings) => {
-    if (!s || typeof s !== 'object') return
-    if (typeof s.metric === 'string' && s.metric) cfg.metric = s.metric
-    if (typeof s.anchor === 'string' && s.anchor) cfg.anchor = s.anchor
-    if (isFinite(Number(s.target))) cfg.target = Number(s.target)
-    if (isFinite(Number(s.start))) {
-      cfg.start = Number(s.start)
-      if (value.value < cfg.start) value.value = cfg.start
-    }
-    if (typeof s.resetCadence === 'string') cfg.resetCadence = s.resetCadence
-    if (isObject<GoalColors>(s.colors)) cfg.colors = s.colors
-    if (isObject<GoalLabels>(s.labels)) cfg.labels = s.labels
-  })
-  NomNomz.on('goal', onGoal)
-  NomNomz.on('follow', onFollow)
-  NomNomz.on('subscription', onSub)
-  NomNomz.on('gift', onGift)
-  NomNomz.on('cheer', onCheer)
-})
+  NomNomz.on('goal', onGoal);
+  NomNomz.on('follow', onFollow);
+  NomNomz.on('subscription', onSub);
+  NomNomz.on('gift', onGift);
+  NomNomz.on('cheer', onCheer);
+});
 
 onUnmounted(() => {
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.off('goal', onGoal)
-  NomNomz.off('follow', onFollow)
-  NomNomz.off('subscription', onSub)
-  NomNomz.off('gift', onGift)
-  NomNomz.off('cheer', onCheer)
-})
+  NomNomz.off('goal', onGoal);
+  NomNomz.off('follow', onFollow);
+  NomNomz.off('subscription', onSub);
+  NomNomz.off('gift', onGift);
+  NomNomz.off('cheer', onCheer);
+});
 </script>
 
 <template>
-  <!-- The look comes from /overlay/theme.css; the colors setting still wins over the theme when it is set. -->
-  <div
-    class="nnz-widget nnz-card nnz-placed nnz-goal"
-    :data-anchor="cfg.anchor"
-    :style="{
-      '--bar': cfg.colors.bar || 'var(--nnz-fill)',
-      '--track': cfg.colors.track || 'var(--nnz-track)',
-      '--text': cfg.colors.text || 'var(--nnz-text)',
-    }"
-  >
+  <div class="nnz-widget nnz-card nnz-placed nnz-goal" :data-anchor="shared.anchor" :style="barColors">
     <div class="row">
       <span class="nnz-title title">{{ title }}</span>
-      <span class="nnz-num count">{{ value }} / {{ cfg.target }}</span>
+      <span class="nnz-num count">{{ value }} / {{ target }}</span>
     </div>
-    <div class="nnz-track bar"><div class="nnz-fill fill" :style="{ width: pct + '%' }"></div></div>
+    <div class="nnz-track bar"><div class="nnz-fill fill" :style="{ width: `${percent}%` }" /></div>
     <div class="foot nnz-sub">
-      <span class="pct">{{ pct }}%</span>
-      <span v-if="cfg.resetCadence" class="cadence">{{ cfg.resetCadence }}</span>
+      <span class="pct">{{ percent }}%</span>
+      <span v-if="settings.resetCadence" class="cadence">{{ settings.resetCadence }}</span>
     </div>
   </div>
 </template>

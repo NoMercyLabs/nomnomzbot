@@ -99,6 +99,12 @@ internal static class SdkSettingsDeclaration
         }
     }
 
+    /// <summary>The fields one parsed <c>defineSettings</c> call declares.</summary>
+    public static Result<IReadOnlyList<WidgetSettingsField>> ReadCall(
+        string path,
+        CallExpression call
+    ) => Read(new(path, call, null)).Fields;
+
     // Classic scripts first (inline <script>); a file with import/export only parses as a module.
     private static Node ParseScriptOrModule(string javaScript)
     {

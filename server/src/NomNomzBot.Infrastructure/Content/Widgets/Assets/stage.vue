@@ -1,143 +1,147 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!--
+  Stage
+  One-off effects over the whole screen: a runner, confetti, a shake or a flash. Empty until one plays.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: find CONFETTI_COLORS near the top and put your own colors in the list.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-// The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
-// (NnzWidgetSettings) and the payload of each event come from this widget's own SDK types.
-
-// The stage: a full-canvas, transparent layer for one-off effects. Driven by the "stage_effect" widget event —
-// { preset, text, durationMs, intensity, color }. Presets: run_across, confetti, shake, flash. The widget renders
-// nothing while idle; each effect removes its own elements when its duration ends. Everything is CSS animation:
-// no external script, no external host. The text only ever goes through a text node ({{ }}), never innerHTML,
-// so a viewer's words cannot inject markup.
-const cfg = reactive<NnzWidgetSettings>({
-  intensity: 5,
-  accentColor: '#9146ff',
-})
-
-interface Piece {
-  x: number
-  size: number
-  drift: number
-  spin: number
-  delay: number
-  dur: number
-  color: string
-}
+const settings = NomNomz.defineSettings({
+  intensity: field.number(5, {
+    section: 'behaviour',
+    min: 1,
+    max: 10,
+    step: 1,
+  }),
+  accentColor: field.color('', { section: 'appearance' }),
+});
 
 interface Effect {
-  id: number
-  preset: string
-  text: string
-  color: string
-  intensity: number
-  durationMs: number
-  pieces: Piece[]
+  id: number;
+  preset: string;
+  text: string;
+  color: string;
+  intensity: number;
+  durationMs: number;
+  /** The style of each piece of confetti. */
+  pieces: Record<string, string>[];
 }
 
-const HEX_COLOR = /^#[0-9a-fA-F]{3,8}$/
-const CONFETTI_COLORS: string[] = ['#ffffff', '#ffd23f', '#3bceac', '#ee4266']
-// What a run_across shows when it carries no text: a running person emoji.
-const RUNNER_EMOJI: string = '\u{1F3C3}'
+const HEX_COLOR = /^#[0-9a-f]{3,8}$/i;
+const CONFETTI_COLORS = ['#ffffff', '#ffd23f', '#3bceac', '#ee4266'] as const;
+const DEFAULT_COLOR = '#9146ff';
+const DEFAULT_DURATION_MS = 3000;
+const RUNNER_EMOJI = '\u{1F3C3}';
 
-const effects = ref<Effect[]>([])
-const timers = new Map<number, number>()
-let nextId = 0
+const effects = ref<Effect[]>([]);
+const timers = new Set<number>();
+let lastId = 0;
 
-function clampIntensity(value: unknown): number {
-  const n: number = Number(value)
-  return isFinite(n) && n >= 1 ? Math.min(10, Math.round(n)) : cfg.intensity
+/** A shake moves the whole layer with every effect on it, never the stream under it. */
+const shake = computed(() => effects.value.find((effect) => effect.preset === 'shake'));
+
+function between(lowest: number, highest: number): number {
+  return lowest + Math.random() * (highest - lowest);
 }
 
-// An effect that names no color wears the theme's accent, which already holds the streamer's own accent if set.
-function themeAccent(): string {
-  const accent: string = getComputedStyle(document.documentElement).getPropertyValue('--nnz-accent').trim()
-  return HEX_COLOR.test(accent) ? accent : cfg.accentColor
+function intensityOf(asked: number): number {
+  return asked >= 1
+    ? Math.min(10, Math.round(asked))
+    : Math.max(1, settings.intensity);
 }
 
-function pickColor(value: unknown): string {
-  return typeof value === 'string' && HEX_COLOR.test(value) ? value : themeAccent()
+/** The color of the effect, else the theme's main color, else the streamer's own. */
+function colorOf(asked: string): string {
+  const theme = getComputedStyle(document.documentElement).getPropertyValue('--nnz-accent');
+  const colors = [asked, theme.trim(), settings.accentColor];
+
+  return colors.find((color) => HEX_COLOR.test(color)) ?? DEFAULT_COLOR;
 }
 
-function makePieces(color: string, intensity: number): Piece[] {
-  const palette: string[] = [color, ...CONFETTI_COLORS]
-  const count: number = 20 + intensity * 10
-  const pieces: Piece[] = []
-  for (let i = 0; i < count; i++) {
-    pieces.push({
-      x: Math.random() * 100,
-      size: 6 + Math.random() * 7,
-      drift: (Math.random() - 0.5) * 24,
-      spin: 180 + Math.random() * 540,
-      // Delay 0-40% and run 40-60% of the duration, so every piece is gone when the effect ends.
-      delay: Math.random() * 0.4,
-      dur: 0.4 + Math.random() * 0.2,
-      color: palette[i % palette.length],
-    })
-  }
-  return pieces
+/** A piece waits up to 40% of the time and falls for at most 60%, so it is gone at the end. */
+function pieceStyle(color: string, durationMs: number): Record<string, string> {
+  const size = between(6, 13);
+
+  return {
+    left: `${between(0, 100)}%`,
+    width: `${size}px`,
+    height: `${size * 1.6}px`,
+    background: color,
+    animationDelay: `${between(0, 0.4) * durationMs}ms`,
+    animationDuration: `${between(0.4, 0.6) * durationMs}ms`,
+    '--drift': `${between(-12, 12)}vw`,
+    '--spin': `${between(180, 720)}deg`,
+  };
+}
+
+function confetti(color: string, intensity: number, durationMs: number): Effect['pieces'] {
+  const colors = [color, ...CONFETTI_COLORS];
+
+  return Array.from({ length: 20 + intensity * 10 }, (_piece, i) =>
+    pieceStyle(colors[i % colors.length] ?? color, durationMs));
 }
 
 function remove(id: number): void {
-  timers.delete(id)
-  effects.value = effects.value.filter((e: Effect) => e.id !== id)
+  effects.value = effects.value.filter((effect) => effect.id !== id);
 }
 
-function onEffect(d: NnzWidgetEventMap['stage_effect'] | null | undefined): void {
-  const data: Partial<NnzWidgetEventMap['stage_effect']> = d || {}
-  const preset: string = typeof data.preset === 'string' ? data.preset : ''
-  if (!preset) return
-  const durationMs: number = isFinite(Number(data.durationMs)) && Number(data.durationMs) > 0
-    ? Number(data.durationMs)
-    : 3000
-  const color: string = pickColor(data.color)
-  const intensity: number = clampIntensity(data.intensity)
-  const id: number = nextId++
-  effects.value = [
-    ...effects.value,
-    {
-      id,
-      preset,
-      text: typeof data.text === 'string' ? data.text : '',
-      color,
-      intensity,
-      durationMs,
-      pieces: preset === 'confetti' ? makePieces(color, intensity) : [],
-    },
-  ]
-  timers.set(id, window.setTimeout(() => remove(id), durationMs))
+function play(effect: Effect): void {
+  effects.value.push(effect);
+
+  const timer = window.setTimeout(() => {
+    timers.delete(timer);
+    remove(effect.id);
+  }, effect.durationMs);
+
+  timers.add(timer);
 }
 
-// The shake moves the whole stage layer (and so every effect on it), never the stream underneath. The rumble
-// frame is the visible part: an empty transparent layer would shake unseen.
-const shaking = computed<Effect | undefined>(() =>
-  effects.value.find((e: Effect) => e.preset === 'shake'),
-)
+function onEffect(event: NnzWidgetEventMap['stage_effect']): void {
+  if (!event.preset) return;
+
+  const color = colorOf(event.color ?? '');
+  const intensity = intensityOf(event.intensity ?? 0);
+
+  const durationMs = event.durationMs > 0
+    ? event.durationMs
+    : DEFAULT_DURATION_MS;
+
+  play({
+    id: ++lastId,
+    preset: event.preset,
+    text: event.text || RUNNER_EMOJI,
+    color,
+    intensity,
+    durationMs,
+    pieces: event.preset === 'confetti'
+      ? confetti(color, intensity, durationMs)
+      : [],
+  });
+}
 
 onMounted(() => {
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.onSettings((s: NnzWidgetSettings) => {
-    if (!s || typeof s !== 'object') return
-    if (typeof s.intensity === 'number' && s.intensity >= 1) cfg.intensity = s.intensity
-    if (typeof s.accentColor === 'string' && HEX_COLOR.test(s.accentColor)) cfg.accentColor = s.accentColor
-  })
-  NomNomz.on('stage_effect', onEffect)
-})
+  NomNomz.on('stage_effect', onEffect);
+});
 
 onUnmounted(() => {
-  timers.forEach((handle: number) => window.clearTimeout(handle))
-  timers.clear()
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.off('stage_effect', onEffect)
-})
+  timers.forEach((timer) => window.clearTimeout(timer));
+  NomNomz.off('stage_effect', onEffect);
+});
 </script>
 
 <template>
   <div
     v-if="effects.length > 0"
     class="nnz-widget nnz-stage"
-    :class="{ shaking: !!shaking }"
-    :style="{ '--amp': shaking ? shaking.intensity * 2 : 0 }"
+    :class="{ shaking: shake }"
+    :style="{ '--amp': (shake?.intensity ?? 0) * 2 }"
   >
     <template v-for="fx in effects" :key="fx.id">
       <div
@@ -149,25 +153,11 @@ onUnmounted(() => {
           animationDuration: fx.durationMs + 'ms',
         }"
       >
-        <span>{{ fx.text || RUNNER_EMOJI }}</span>
+        <span>{{ fx.text }}</span>
       </div>
 
       <div v-else-if="fx.preset === 'confetti'" class="confetti">
-        <span
-          v-for="(p, i) in fx.pieces"
-          :key="i"
-          class="piece"
-          :style="{
-            left: p.x + '%',
-            width: p.size + 'px',
-            height: p.size * 1.6 + 'px',
-            background: p.color,
-            animationDelay: p.delay * fx.durationMs + 'ms',
-            animationDuration: p.dur * fx.durationMs + 'ms',
-            '--drift': p.drift + 'vw',
-            '--spin': p.spin + 'deg',
-          }"
-        ></span>
+        <span v-for="(piece, i) in fx.pieces" :key="i" class="piece" :style="piece" />
       </div>
 
       <div

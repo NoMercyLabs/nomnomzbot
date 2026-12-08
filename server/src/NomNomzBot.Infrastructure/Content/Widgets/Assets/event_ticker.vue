@@ -1,284 +1,402 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!--
+  Event ticker
+  The latest follows, subs, cheers, raids and tips as chips that scroll by in an endless row.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .chip and change font-size from 15px to 28px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
-import { ref, shallowRef, reactive, computed, onMounted, onUnmounted } from 'vue'
+import {
+  computed,
+  onMounted,
+  onUnmounted,
+  shallowRef,
+  useTemplateRef,
+} from 'vue';
 
-// The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
-// (NnzWidgetSettings) comes from this widget's own SDK types. An event payload is read as a loose record: one
-// handler serves several event types, so each field is narrowed where it is read.
-type Payload = Record<string, unknown>
+const settings = NomNomz.defineSettings({
+  events: field.multiselect([
+    'follow',
+    'subscription',
+    'resub',
+    'gift',
+    'cheer',
+    'raid',
+    'supporter.tip',
+    'supporter.membership',
+    'supporter.merch',
+    'supporter.charity',
+  ], [
+    'follow',
+    'subscription',
+    'resub',
+    'gift',
+    'cheer',
+    'raid',
+    'supporter.tip',
+    'supporter.membership',
+    'supporter.merch',
+    'supporter.charity',
+    'voice_trigger',
+  ], { section: 'content' }),
+  speed: field.number(60, { section: 'behaviour', min: 0 }),
+  count: field.number(20, {
+    section: 'behaviour',
+    min: 1,
+    max: 50,
+    step: 1,
+  }),
+  fullWidth: field.toggle(true, { section: 'layout' }),
+  width: field.number(800, {
+    section: 'layout',
+    min: 100,
+    max: 3840,
+    step: 1,
+  }),
+  accentColor: field.color('', { section: 'appearance' }),
+});
+const shared = NomNomz.settings;
 
-function asPayload(data: unknown): Payload {
-  return data !== null && typeof data === 'object' ? (data as Payload) : {}
+interface Payload {
+  [key: string]: NnzJsonValue;
 }
 
-const ALL_EVENTS: string[] = [
-  'follow', 'subscription', 'resub', 'gift', 'cheer', 'raid',
-  'supporter.tip', 'supporter.membership', 'supporter.merch', 'supporter.charity',
-]
-
-interface TickerConfig {
-  events: string[]; speed: number; count: number; accentColor: string; anchor: string; fullWidth: boolean; width: number
+interface Chip {
+  icon: string;
+  text: string;
 }
-const cfg = reactive<TickerConfig>({
-  events: ALL_EVENTS.slice(),
-  speed: 60,
-  count: 20,
-  accentColor: '#9146ff',
-  anchor: 'center',
-  fullWidth: true,
-  width: 800,
-})
 
-// Each side's distance to the source edge: its own margin (set by the overlay runtime), else the edge offset.
+/** One chip on the belt. Its place lives outside Vue, so a frame never draws the list again. */
+interface Slot {
+  key: number;
+  chip: Chip;
+  x: number;
+  width: number;
+  /** Rides across one time and does not come back: a test, or a chip that is too old. */
+  once: boolean;
+  /** New, and not on screen yet. */
+  fresh: boolean;
+  element?: HTMLElement;
+}
+
+/** The least room between two chips, in pixels. */
+const GAP = 18;
+const LONGEST_FRAME_MS = 100;
+const DEFAULT_SPEED = 60;
+
+/** The distance to each side: its own margin, else the distance of the whole overlay. */
 const MARGIN = {
   top: 'var(--nnz-m-top, var(--nnz-edge))',
   right: 'var(--nnz-m-right, var(--nnz-edge))',
   bottom: 'var(--nnz-m-bottom, var(--nnz-edge))',
   left: 'var(--nnz-m-left, var(--nnz-edge))',
+} as const;
+
+const CHIPS: Readonly<Record<string, ((user: string, event: Payload) => Chip) | undefined>> = {
+  follow: (user) => ({ icon: '★', text: `${user} followed` }),
+  subscription: (user) => ({ icon: '✦', text: `${user} subscribed` }),
+  resub: (user, event) => ({ icon: '✦', text: `${user} resubbed ${event.months || 0}mo` }),
+  gift: (user, event) => ({ icon: '✚', text: `${user} gifted ${event.count || 1}` }),
+  cheer: (user, event) => ({ icon: '◆', text: `${user} cheered ${event.bits || 0}` }),
+  raid: (user, event) => ({ icon: '⚑', text: `${user} raided ${event.viewerCount || 0}` }),
+  'supporter.tip': (user, event) => ({ icon: '♥', text: `${user} tipped ${money(event)}` }),
+  'supporter.membership': (user, event) => ({
+    icon: '♥',
+    text: event.quantity
+      ? `${user} became a member (${event.quantity}mo)`
+      : `${user} became a member`,
+  }),
+  'supporter.merch': (user, event) => ({
+    icon: '♥',
+    text: event.quantity
+      ? `${user} bought merch x${event.quantity}`
+      : `${user} bought merch`,
+  }),
+  'supporter.charity': (user, event) => ({
+    icon: '♥',
+    text: `${user} donated ${money(event)} to charity`,
+  }),
+};
+
+const EVENT_TYPES = Object.keys(CHIPS);
+
+const band = useTemplateRef('band');
+const slots = shallowRef<Slot[]>([]);
+/** The same chips from left to right. */
+let belt: Slot[] = [];
+let bandWidth = 0;
+/** The room between two chips now. A short row spreads out, so it fills the band. */
+let spacing = GAP;
+let lastKey = 0;
+let lastFrame = 0;
+let frameRequest = 0;
+const resize = new ResizeObserver(measureBand);
+
+const anchor = computed(() => String(shared.anchor || 'center'));
+
+const verticalStyle = computed(() => {
+  if (anchor.value.startsWith('top'))
+    return {
+      top: MARGIN.top,
+      bottom: 'auto',
+      '--ty': '0',
+    };
+
+  return anchor.value.startsWith('bottom')
+    ? {
+        top: 'auto',
+        bottom: MARGIN.bottom,
+        '--ty': '0',
+      }
+    : {
+        top: '50%',
+        bottom: 'auto',
+        '--ty': `calc(-50% + (${MARGIN.top} - ${MARGIN.bottom}) / 2)`,
+      };
+});
+
+/** A band with its own width sits left, right or in the middle, and never passes the side margins. */
+const horizontalStyle = computed(() => {
+  if (settings.fullWidth)
+    return {
+      left: '0',
+      right: '0',
+      '--tx': '0',
+    };
+
+  const width = `min(${settings.width}px, calc(100% - ${MARGIN.left} - ${MARGIN.right}))`;
+
+  if (anchor.value.endsWith('left'))
+    return {
+      width,
+      left: MARGIN.left,
+      '--tx': '0',
+    };
+
+  return anchor.value.endsWith('right')
+    ? {
+        width,
+        right: MARGIN.right,
+        '--tx': '0',
+      }
+    : {
+        width,
+        left: '50%',
+        '--tx': `calc(-50% + (${MARGIN.left} - ${MARGIN.right}) / 2)`,
+      };
+});
+
+/** The amount of a tip comes in cents. */
+function money(event: Payload): string {
+  const amount = (Number(event.amountMinor) || 0) / 100;
+
+  return `${amount.toFixed(2)} ${event.currency || ''}`.trim();
 }
 
-// The size hook: full width spans the whole source; otherwise the band is `width` px wide (never wider than the
-// room the side margins leave) and the anchor's horizontal side places it, with that side's margin as the gap.
-function useBandSize(c: TickerConfig) {
-  return computed<Record<string, string>>(() => {
-    const parts: string[] = c.anchor.split('-')
-    const vertical: string = parts[0] === 'top' || parts[0] === 'bottom' ? parts[0] : 'center'
-    const horizontal: string = parts.includes('left') ? 'left' : parts.includes('right') ? 'right' : 'center'
-    const style: Record<string, string> = {
-      top: vertical === 'top' ? MARGIN.top : vertical === 'bottom' ? 'auto' : '50%',
-      bottom: vertical === 'bottom' ? MARGIN.bottom : 'auto',
-      '--ty': vertical === 'center' ? 'calc(-50% + (' + MARGIN.top + ' - ' + MARGIN.bottom + ') / 2)' : '0',
-    }
-    if (c.fullWidth) return { ...style, left: '0', right: '0', '--tx': '0' }
-    const width: string = 'min(' + c.width + 'px, calc(100% - ' + MARGIN.left + ' - ' + MARGIN.right + '))'
-    if (horizontal === 'left') return { ...style, width, left: MARGIN.left, '--tx': '0' }
-    if (horizontal === 'right') return { ...style, width, right: MARGIN.right, '--tx': '0' }
-    return { ...style, width, left: '50%', '--tx': 'calc(-50% + (' + MARGIN.left + ' - ' + MARGIN.right + ') / 2)' }
-  })
-}
-const bandStyle = useBandSize(cfg)
+function nameIn(event: Payload): string {
+  const name = event.gifterDisplayName ||
+    event.fromDisplayName ||
+    event.supporterDisplayName ||
+    event.displayName ||
+    event.user;
 
-const GAP = 18 // the least room between two chips
-
-interface Chip { id: number; icon: string; text: string }
-
-// The conveyor: every chip is on the belt exactly once. A chip that leaves on the left is put back behind the last
-// chip, so the row always scrolls, loops without a hole and never shows a chip twice. Positions live outside Vue
-// state, so a frame never re-renders. `fresh`: a new chip that has not come on screen yet.
-interface Slot { key: number; chip: Chip; x: number; w: number; once: boolean; fresh: boolean; el: HTMLElement | null }
-const slots = shallowRef<Slot[]>([]) // what is rendered (order does not matter)
-let belt: Slot[] = [] // left to right, the order the conveyor runs in
-let spacing = GAP // the room between two chips now; wider on a short loop, so the loop has no seam
-let keySeq = 0
-let seq = 0
-let raf = 0
-let last = 0
-
-function setEl(slot: Slot, el: unknown): void {
-  slot.el = el instanceof HTMLElement ? el : null
+  return String(name || 'Someone');
 }
 
-function rightOf(s: Slot): number {
-  return s.x + s.w
+function setElement(slot: Slot, element: object | null): void {
+  slot.element = element instanceof HTMLElement
+    ? element
+    : undefined;
 }
 
-function isOffscreen(s: Slot): boolean {
-  return s.x >= bandWidth.value
+function isOffscreen(slot: Slot): boolean {
+  return slot.x >= bandWidth;
 }
 
-// The room in front of a chip. A one-off chip (a test fire, a chip riding out) is not part of the loop, so it keeps
-// the least room: the wide loop gap would hold a test chip off screen for many seconds.
-function gapBefore(prev: Slot, s: Slot): number {
-  return prev.once || s.once ? GAP : spacing
+/** Where the next chip may start. A chip that rides once keeps the least room, so it shows soon. */
+function endOf(slot: Slot, next: Slot): number {
+  const gap = slot.once || next.once
+    ? GAP
+    : spacing;
+
+  return slot.x + slot.width + gap;
 }
 
-// A new chip joins behind the other new chips that wait off screen, so a burst shows in the order it came. It goes
-// before the chips that come round again, so it shows up next, not after a full loop. A test fire goes before every
-// waiting chip, right behind the chip on screen, so it comes on screen at once.
-function addSlot(chip: Chip, once: boolean): Slot {
-  const slot: Slot = { key: ++keySeq, chip, x: bandWidth.value, w: 0, once, fresh: true, el: null }
-  let at: number = belt.findIndex((s: Slot) => isOffscreen(s) && (once || !s.fresh))
-  if (at === -1) at = belt.length
-  const before: Slot | undefined = belt[at - 1]
-  slot.x = Math.max(bandWidth.value, before ? rightOf(before) + gapBefore(before, slot) : 0)
-  belt.splice(at, 0, slot)
-  slots.value = slots.value.concat([slot])
+function startBehind(slot: Slot | undefined, next: Slot): number {
   return slot
+    ? Math.max(bandWidth, endOf(slot, next))
+    : bandWidth;
 }
 
-function dropSlot(slot: Slot): void {
-  belt = belt.filter((s: Slot) => s !== slot)
-  slots.value = slots.value.filter((s: Slot) => s !== slot)
+/** A new chip goes before the chips that come round again; a test goes before every waiting chip. */
+function add(chip: Chip, once: boolean): void {
+  const slot: Slot = {
+    key: ++lastKey,
+    chip,
+    x: bandWidth,
+    width: 0,
+    once,
+    fresh: true,
+  };
+
+  const waiting = belt.findIndex((other) => isOffscreen(other) && (once || !other.fresh));
+
+  const place = waiting < 0
+    ? belt.length
+    : waiting;
+
+  slot.x = startBehind(belt[place - 1], slot);
+  belt.splice(place, 0, slot);
+  slots.value = [...slots.value, slot];
 }
 
-// Off screen: gone at once. On screen: it rides out and is not put back.
+function drop(slot: Slot): void {
+  belt = belt.filter((other) => other !== slot);
+  slots.value = slots.value.filter((other) => other !== slot);
+}
+
+/** A chip on screen rides out first. */
 function retire(slot: Slot): void {
-  if (isOffscreen(slot)) return dropSlot(slot)
-  slot.once = true
-}
-
-// Supporter events carry the amount in minor units (SupporterAlertPayload.amountMinor, cents).
-function money(d: Payload): string {
-  const amount: number = (Number(d.amountMinor) || 0) / 100
-  return d.currency ? amount.toFixed(2) + ' ' + String(d.currency) : amount.toFixed(2)
-}
-
-// The wire DTOs (AlertDtos.cs, camelCase) name their subject field differently per event type: FollowAlertDto/
-// SubscriptionAlertDto/ResubAlertDto/CheerAlertDto use `displayName`; GiftSubAlertDto uses `gifterDisplayName`
-// (no subscriber identity, only the gifter); RaidAlertDto uses `fromDisplayName`. The real supporter.* payload
-// (SupporterWidgetEventHandler: SupporterAlertPayload) uses `supporterDisplayName`.
-function nameOf(type: string, d: Payload): string {
-  if (type === 'gift') return String(d.gifterDisplayName || 'Someone')
-  if (type === 'raid') return String(d.fromDisplayName || 'Someone')
-  if (type.indexOf('supporter.') === 0) return String(d.supporterDisplayName || 'Someone')
-  return String(d.displayName || d.user || 'Someone')
-}
-
-function chipFor(type: string, data: unknown): Chip | null {
-  const d: Payload = asPayload(data)
-  const user: string = nameOf(type, d)
-  switch (type) {
-    case 'follow': return { id: ++seq, icon: '★', text: user + ' followed' }
-    case 'subscription': return { id: ++seq, icon: '✦', text: user + ' subscribed' }
-    case 'resub': return { id: ++seq, icon: '✦', text: user + ' resubbed ' + String(d.months || 0) + 'mo' }
-    case 'gift': return { id: ++seq, icon: '✚', text: user + ' gifted ' + String(d.count || 1) }
-    case 'cheer': return { id: ++seq, icon: '◆', text: user + ' cheered ' + String(d.bits || 0) }
-    case 'raid': return { id: ++seq, icon: '⚑', text: user + ' raided ' + String(d.viewerCount || 0) }
-    case 'supporter.tip': return { id: ++seq, icon: '♥', text: user + ' tipped ' + money(d) }
-    case 'supporter.membership': return { id: ++seq, icon: '♥', text: user + ' became a member' + (d.quantity ? ' (' + String(d.quantity) + 'mo)' : '') }
-    case 'supporter.merch': return { id: ++seq, icon: '♥', text: user + ' bought merch' + (d.quantity ? ' x' + String(d.quantity) : '') }
-    case 'supporter.charity': return { id: ++seq, icon: '♥', text: user + ' donated ' + money(d) + ' to charity' }
-    default: return null
+  if (isOffscreen(slot)) {
+    drop(slot);
+  } else {
+    slot.once = true;
   }
 }
 
-function handle(type: string, data: unknown, meta?: NnzEventMeta): void {
-  if (cfg.events.indexOf(type) === -1) return
-  const chip: Chip | null = chipFor(type, data)
-  if (!chip) return
-  if (meta && meta.test) {
-    // A dashboard test fire rides across once and never stays in the real ticker.
-    addSlot(chip, true)
-    return
+function retireOldest(): void {
+  const kept = slots.value.filter((slot) => !slot.once);
+
+  kept.slice(0, -Math.max(1, settings.count)).forEach(retire);
+}
+
+function measureBand(): void {
+  bandWidth = band.value?.clientWidth ?? 0;
+}
+
+function measureChips(): void {
+  for (const slot of belt) {
+    slot.width = slot.element?.offsetWidth ?? slot.width;
   }
-  addSlot(chip, false)
-  // Retire the oldest real chips past the retained count.
-  const kept: Slot[] = belt.filter((s: Slot) => !s.once).sort((a: Slot, b: Slot) => a.chip.id - b.chip.id)
-  kept.slice(0, Math.max(0, kept.length - Math.max(1, cfg.count))).forEach(retire)
 }
 
-const bandEl = ref<HTMLElement | null>(null)
-const bandWidth = ref(0)
-let resize: ResizeObserver | null = null
-function measure(): void {
-  belt.forEach((s: Slot) => { if (s.el) s.w = s.el.offsetWidth })
-}
-
-// The room between two chips. A loop must be at least the band plus its widest chip, or the chip that comes
-// round leaves a hole at the right. A short row always scrolls too: its spare room goes evenly into every gap.
+/** The loop is at least the band plus its widest chip, or a hole would show at the right. */
 function loopSpacing(): number {
-  const kept: Slot[] = belt.filter((s: Slot) => !s.once)
-  if (kept.length === 0) return GAP
-  const sum: number = kept.reduce((t: number, s: Slot) => t + s.w, 0)
-  const widest: number = kept.reduce((m: number, s: Slot) => Math.max(m, s.w), 0)
-  const loop: number = Math.max(sum + kept.length * GAP, bandWidth.value + widest + GAP)
-  return (loop - sum) / kept.length
+  const widths = belt.filter((slot) => !slot.once).map((slot) => slot.width);
+
+  if (widths.length === 0)
+    return GAP;
+
+  const chips = widths.reduce((sum, width) => sum + width, 0);
+  const shortest = bandWidth + Math.max(...widths) + GAP;
+
+  return (Math.max(chips + widths.length * GAP, shortest) - chips) / widths.length;
 }
 
-// Move every chip left. A chip off screen closes up behind the chip in front. A chip on screen never jumps: when
-// it is too close, it waits until there is room.
-function advance(step: number): void {
-  const band: number = bandWidth.value
-  belt.forEach((s: Slot, i: number) => {
-    const from: number = s.x
-    s.x -= step
-    const prev: Slot | undefined = belt[i - 1]
-    if (prev) {
-      const behind: number = rightOf(prev) + gapBefore(prev, s)
-      if (s.x > band) s.x = Math.max(behind, band)
-      else if (s.x < behind) s.x = Math.min(behind, from)
-    }
-    if (s.x < band) s.fresh = false
-  })
-}
+/** A chip off screen closes up. A chip on screen never jumps: when it is too close, it waits. */
+function move(slot: Slot, previous: Slot | undefined, step: number): void {
+  const from = slot.x;
 
-// A chip that has fully left on the left goes back behind the last chip, unless it was a one-off.
-function recycle(): void {
-  const head: Slot | undefined = belt[0]
-  if (!head || rightOf(head) >= 0) return
-  belt.shift()
-  if (head.once) {
-    slots.value = slots.value.filter((s: Slot) => s !== head)
-    return
+  slot.x -= step;
+
+  if (previous && slot.x > bandWidth) {
+    slot.x = startBehind(previous, slot);
+  } else if (previous && slot.x < endOf(previous, slot)) {
+    slot.x = Math.min(endOf(previous, slot), from);
   }
-  const tail: Slot | undefined = belt[belt.length - 1]
-  head.x = Math.max(bandWidth.value, tail ? rightOf(tail) + gapBefore(tail, head) : 0)
-  belt.push(head)
+
+  if (slot.x < bandWidth) {
+    slot.fresh = false;
+  }
 }
 
-function frame(t: number): void {
-  if (!last) last = t
-  const dt: number = Math.min(t - last, 100)
-  last = t
-  measure()
-  spacing = loopSpacing()
-  advance((cfg.speed * dt) / 1000)
-  recycle()
-  belt.forEach((s: Slot) => { if (s.el) s.el.style.transform = 'translateX(' + s.x + 'px)' })
-  raf = requestAnimationFrame(frame)
+/** A chip that left on the left goes to the end of the row. */
+function recycle(): void {
+  const [first] = belt;
+
+  if (!first || first.x + first.width >= 0) return;
+
+  if (first.once) {
+    drop(first);
+
+    return;
+  }
+
+  belt.shift();
+  first.x = startBehind(belt.at(-1), first);
+  belt.push(first);
 }
 
-const handlers: Record<string, (d: unknown, t?: string, meta?: NnzEventMeta) => void> = {}
+function draw(): void {
+  for (const slot of belt) {
+    slot.element?.style.setProperty('transform', `translateX(${slot.x}px)`);
+  }
+}
+
+function frame(time: number): void {
+  const passed = Math.min(time - (lastFrame || time), LONGEST_FRAME_MS);
+  const step = ((settings.speed || DEFAULT_SPEED) * passed) / 1000;
+
+  lastFrame = time;
+  measureChips();
+  spacing = loopSpacing();
+  belt.forEach((slot, i) => move(slot, belt[i - 1], step));
+  recycle();
+  draw();
+  frameRequest = requestAnimationFrame(frame);
+}
+
+/** A test from the dashboard rides across one time and never joins the real row. */
+function onEvent(data: NnzJsonValue, type: string, meta?: NnzEventMeta): void {
+  if (!settings.events.some((chosen) => chosen === type)) return;
+
+  const event = typeof data === 'object' && data !== null && !Array.isArray(data)
+    ? data
+    : {};
+
+  const chip = CHIPS[type]?.(nameIn(event), event);
+
+  if (!chip) return;
+
+  add(chip, meta?.test === true);
+  retireOldest();
+}
 
 onMounted(() => {
-  if (bandEl.value) {
-    bandWidth.value = bandEl.value.clientWidth
-    if (typeof ResizeObserver !== 'undefined') {
-      resize = new ResizeObserver(() => { if (bandEl.value) bandWidth.value = bandEl.value.clientWidth })
-      resize.observe(bandEl.value)
-    }
+  measureBand();
+
+  if (band.value) {
+    resize.observe(band.value);
   }
-  raf = requestAnimationFrame(frame)
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.onSettings((s: NnzWidgetSettings) => {
-    if (!s || typeof s !== 'object') return
-    if (Array.isArray(s.events)) cfg.events = s.events.slice()
-    if (isFinite(Number(s.speed)) && Number(s.speed) > 0) cfg.speed = Number(s.speed)
-    if (isFinite(Number(s.count)) && Number(s.count) > 0) cfg.count = Number(s.count)
-    if (typeof s.accentColor === 'string' && s.accentColor) cfg.accentColor = s.accentColor
-    if (typeof s.anchor === 'string' && s.anchor) cfg.anchor = s.anchor
-    if (typeof s.fullWidth === 'boolean') cfg.fullWidth = s.fullWidth
-    if (isFinite(Number(s.width)) && Number(s.width) > 0) cfg.width = Number(s.width)
-  })
-  ALL_EVENTS.forEach((type: string) => {
-    const fn = (d: unknown, _t?: string, meta?: NnzEventMeta): void => handle(type, d, meta)
-    handlers[type] = fn
-    NomNomz.on(type, fn)
-  })
-})
+
+  frameRequest = requestAnimationFrame(frame);
+  EVENT_TYPES.forEach((type) => NomNomz.on(type, onEvent));
+});
 
 onUnmounted(() => {
-  if (raf) cancelAnimationFrame(raf)
-  if (resize) resize.disconnect()
-  if (typeof NomNomz === 'undefined') return
-  Object.entries(handlers).forEach(([type, fn]) => NomNomz.off(type, fn))
-})
+  cancelAnimationFrame(frameRequest);
+  resize.disconnect();
+  EVENT_TYPES.forEach((type) => NomNomz.off(type, onEvent));
+});
 </script>
 
 <template>
-  <!-- The look comes from /overlay/theme.css (.nnz-* parts, --nnz-* tokens); this file only places the bar. -->
-  <div ref="bandEl" class="nnz-widget nnz-ticker" :style="bandStyle">
-    <!-- The slot moves, the pill inside it is zoomed by the theme: a transform on the zoomed pill itself would be
-         zoomed too, and the chip would be drawn 1.45x further right than the belt thinks. -->
+  <div ref="band" class="nnz-widget nnz-ticker" :style="[verticalStyle, horizontalStyle]">
+    <!-- The slot moves and the pill inside it is zoomed by the theme. A moving pill would be zoomed off its place. -->
     <span
-      v-for="s in slots"
-      :key="s.key"
-      :ref="(el) => setEl(s, el)"
+      v-for="slot in slots"
+      :key="slot.key"
+      :ref="(element) => setElement(slot, element)"
       class="slot"
-      :style="{ transform: 'translateX(' + s.x + 'px)' }"
+      :style="{ transform: `translateX(${slot.x}px)` }"
     >
       <span class="nnz-pill chip">
-        <span class="icon nnz-accent-text">{{ s.chip.icon }}</span><span class="text">{{ s.chip.text }}</span>
+        <span class="icon nnz-accent-text">{{ slot.chip.icon }}</span><span class="text">{{ slot.chip.text }}</span>
       </span>
     </span>
   </div>

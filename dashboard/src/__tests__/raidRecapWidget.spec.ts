@@ -14,6 +14,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { widgetSettingsHost } from '@/lib/widgetSettingsHost';
+
 import streamRecap from './fixtures/streamRecap20261018.json';
 import RaidRecap from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/raid_recap.vue';
 
@@ -22,12 +24,9 @@ import RaidRecap from '../../../server/src/NomNomzBot.Infrastructure/Content/Wid
 type Handler = (data: unknown) => void;
 
 const handlers: Record<string, Handler> = {};
-let settingsHandler: Handler = () => {};
 
 const sdk = {
-  onSettings: (cb: Handler): void => {
-    settingsHandler = cb;
-  },
+  ...widgetSettingsHost(),
   on: (type: string, cb: Handler): void => {
     handlers[type] = cb;
   },
@@ -81,10 +80,10 @@ const wrappers: VueWrapper[] = [];
 // Shows the recap with exactly the given settings, so a test sees what a channel with those stored settings sees.
 function showWith(data: unknown, settings: Record<string, unknown> = {}): VueWrapper {
   sdk.data.streamStats.mockResolvedValue(data);
+  Object.assign(sdk, widgetSettingsHost({ ...settings }));
   const wrapper = mount(RaidRecap);
 
   wrappers.push(wrapper);
-  settingsHandler(settings);
   handlers['raid_recap.show']!({ stream: { id: 's1' } });
 
   return wrapper;
@@ -100,20 +99,19 @@ function show(data: unknown, settings: Record<string, unknown> = {}): VueWrapper
   });
 }
 
-const LABEL_PAIR = /^\s*(?:\["([^"]+)"\]|'([^']+)'|(\w+))\s*[=:]\s*["']([^"']*)["']/;
+const LABEL_PAIR = /^\s*(?:'([^']+)'|(\w+)):\s*'([^']*)'/;
 
-// The key/value lines of a label list in a source file: from `start` (searched after `after`) up to `end`.
-function readLabels(path: string, start: string, end: string, after = ''): Record<string, string> {
+// The words the widget falls back to, read from its source.
+function readDefaultLabels(): Record<string, string> {
+  const path = '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/raid_recap.vue';
   const text = readFileSync(resolve(__dirname, path), 'utf8');
-  const search = Math.max(0, text.indexOf(after));
-  const from = text.indexOf(start, search);
-  const stop = text.indexOf(end, from);
-  const block = text.slice(from, stop);
-  const lines = block.split('\n');
+  const from = text.indexOf('const DEFAULT_LABELS');
+  const stop = text.indexOf('};', from);
+  const lines = text.slice(from, stop).split('\n');
   const matches = lines.map((line) => LABEL_PAIR.exec(line));
   const pairs = matches.filter((m): m is RegExpExecArray => m !== null);
 
-  return Object.fromEntries(pairs.map((m) => [m[1] ?? m[2] ?? m[3], m[4]]));
+  return Object.fromEntries(pairs.map((m) => [m[1] ?? m[2], m[3]]));
 }
 
 // Each placed block as [columns spanned, rows spanned], read from its inline grid style.
@@ -599,19 +597,43 @@ describe('raid_recap widget', () => {
       expect(wrapper.text()).not.toContain('1.107');
     });
 
-    it('keeps DEFAULT_LABELS equal to the labels of the catalog', () => {
-      const root = '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets';
-      const widget = readLabels(`${root}/Assets/raid_recap.vue`, 'const DEFAULT_LABELS', '};');
-      const catalog = readLabels(
-        // cspell:disable-next-line -- the server file keeps its British name
-        `${root}/FirstPartyWidgetCatalogue.cs`,
-        '["labels"] = new Dictionary<string, object>',
-        '},',
-        'Key: "raid_recap"',
-      );
+    it('keeps DEFAULT_LABELS equal to the words of the labels setting', () => {
+      showWith(fixture);
+      const { labels: words } = sdk.settings;
 
-      expect(Object.keys(catalog).length).toBeGreaterThan(20);
-      expect(widget).toEqual(catalog);
+      expect(Object.keys(words as object).length).toBeGreaterThan(20);
+      expect(readDefaultLabels()).toEqual(words);
+    });
+
+    it.each([
+      ['an empty pick reads every metric', { metrics: [] }, []],
+      ['a pick keeps the channel and the hype train', { metrics: ['bits'] }, ['bits', 'channel', 'hypeTrain']],
+    ])('%s', (_name, settings, metrics) => {
+      showWith(fixture, settings);
+
+      expect(sdk.data.streamStats).toHaveBeenLastCalledWith({ stream: 's1', metrics });
+    });
+
+    it.each([
+      [1, '10s'],
+      [80, '80s'],
+      [900, '300s'],
+    ])('holds a roll of %i seconds to %s', async (rollSeconds, expected) => {
+      const wrapper = showWith(fixture, { rollSeconds });
+
+      await flushPromises();
+
+      expect(wrapper.find('.roll').attributes('style')).toContain(`--roll-seconds: ${expected}`);
+    });
+
+    it('holds for a minute when the saved hold is 0', async () => {
+      const wrapper = showWith(fixture, { holdSeconds: 0 });
+
+      await flushPromises();
+      await vi.advanceTimersByTimeAsync(59_000);
+      expect(wrapper.find('.recap').attributes('data-visible')).toBe('true');
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(wrapper.find('.recap').attributes('data-visible')).toBe('false');
     });
 
     it('names one hour in the singular', async () => {

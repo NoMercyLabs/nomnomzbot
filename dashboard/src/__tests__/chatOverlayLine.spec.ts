@@ -12,6 +12,8 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { widgetSettingsHost } from '@/lib/widgetSettingsHost';
+
 import ChatOverlay from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Bundles/chat_overlay/index.vue';
 import ChatBox from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/chat_box.vue';
 
@@ -104,9 +106,11 @@ function sendSettings(settings: Record<string, unknown>): void {
 }
 
 beforeEach(() => {
-  settingsListeners.splice(0);
+  const host = widgetSettingsHost();
+
+  settingsListeners.splice(0, Infinity, host.applySettings);
   vi.useFakeTimers();
-  vi.stubGlobal('NomNomz', sdk);
+  vi.stubGlobal('NomNomz', { ...sdk, ...host });
 });
 
 afterEach(() => {

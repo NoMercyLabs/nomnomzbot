@@ -41,18 +41,9 @@ public sealed class SocialsWidgetHelpTextTests
     {
         string vueSource = File.ReadAllText(WidgetAssetPaths.VueFile("socials"));
 
-        // Extract normalize()'s body and find the property it reads off each raw entry for the rotation text
-        // (`(h && h.<prop>)`), distinct from `label` which the parser also reads but is not in dispute.
-        string normalizeBody = ExtractFunctionBody(vueSource, "normalize");
-        Match handleKeyMatch = Regex.Match(
-            normalizeBody,
-            @"handle:\s*String\(\(h\s*&&\s*h\.(\w+)\)"
-        );
-        handleKeyMatch
-            .Success.Should()
-            .BeTrue(
-                "normalize() should read the handle off a `handle: String((h && h.<prop>) ...)` pattern"
-            );
+        // The property the widget reads from each saved account for the text it shows.
+        Match handleKeyMatch = Regex.Match(vueSource, @"handle: account\?\.(\w+)");
+        handleKeyMatch.Success.Should().BeTrue("the widget reads `handle: account?.<prop>`");
         string handleProperty = handleKeyMatch.Groups[1].Value;
         handleProperty
             .Should()
@@ -85,29 +76,5 @@ public sealed class SocialsWidgetHelpTextTests
                 "label + url",
                 "the old help text claimed a `url` field the parser never reads"
             );
-    }
-
-    // Brace-counting extraction (regex alone can't safely match nested braces): finds "function <name>(" then
-    // returns everything up to the matching closing brace.
-    private static string ExtractFunctionBody(string source, string functionName)
-    {
-        string marker = "function " + functionName + "(";
-        int start = source.IndexOf(marker, StringComparison.Ordinal);
-        start.Should().BeGreaterThanOrEqualTo(0, $"'{marker}' should exist in the widget source");
-        int braceOpen = source.IndexOf('{', start);
-        int depth = 0;
-        int i = braceOpen;
-        for (; i < source.Length; i++)
-        {
-            if (source[i] == '{')
-                depth++;
-            else if (source[i] == '}')
-            {
-                depth--;
-                if (depth == 0)
-                    break;
-            }
-        }
-        return source[braceOpen..(i + 1)];
     }
 }

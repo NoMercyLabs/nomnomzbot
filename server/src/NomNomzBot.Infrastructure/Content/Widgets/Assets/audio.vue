@@ -1,55 +1,53 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!--
+  Audio
+  The page where sound clips and redemption sounds play. The SDK plays them; the dot only shows that it is alive.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: turn on the indicator in the settings. Then find .dot in the style part at the bottom
+                  and change its width and height from 12px to 40px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue';
 
-// The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
-// (NnzWidgetSettings) and the payload of each event come from this widget's own SDK types.
+const settings = NomNomz.defineSettings({
+  showIndicator: field.toggle(false, { section: 'content' }),
+  accentColor: field.color('', { section: 'appearance' }),
+});
 
-// The BOT AUDIO widget: the page where sound clips, redemption sounds and spoken messages (TTS) play. The SDK
-// does the playing (it receives the dispatched utterance and plays the server-synthesised audioUrl through a
-// media element, which is the only kind of audio OBS captures from a browser source). This widget exists
-// so a channel has ONE well-known page for that, instead of every streamer hand-rolling a custom widget.
-// Music has its own page, the Music Player widget.
-//
-// It renders nothing by default — add it to OBS, size it 1x1, and leave it. "Control audio via OBS" must
-// be ON for the scene to hear it. The optional indicator is for setup: turn it on, speak once, confirm the
-// source is alive, turn it back off.
-const cfg = reactive<NnzWidgetSettings>({
-  showIndicator: false,
-})
+const SHORT_FLASH_MS = 1500;
 
-const speaking = ref<boolean>(false)
-let clearTimer: number | undefined
+const speaking = ref(false);
+let quietTimer: number | undefined;
 
-function onSpeak(payload: NnzWidgetEventMap['tts_speak']): void {
-  if (!cfg.showIndicator) return
-  speaking.value = true
-  if (clearTimer) window.clearTimeout(clearTimer)
-  // Fall back to a short flash when the utterance carries no duration, so the dot cannot stick on.
-  const ms: number = Number(payload?.durationMs) > 0 ? Number(payload.durationMs) : 1500
-  clearTimer = window.setTimeout(() => (speaking.value = false), ms)
+function stop(): void {
+  speaking.value = false;
 }
 
-function applySettings(next: Partial<NnzWidgetSettings> | undefined): void {
-  if (!next) return
-  Object.assign(cfg, next)
+function onSpeak(speech: NnzWidgetEventMap['tts_speak']): void {
+  if (!settings.showIndicator) return;
+
+  speaking.value = true;
+  window.clearTimeout(quietTimer);
+  quietTimer = window.setTimeout(stop, Number(speech.durationMs) || SHORT_FLASH_MS);
 }
 
 onMounted(() => {
-  if (typeof NomNomz === 'undefined') return
-  applySettings(NomNomz.settings)
-  NomNomz.onSettings(applySettings)
-  NomNomz.on('tts_speak', onSpeak)
-})
+  NomNomz.on('tts_speak', onSpeak);
+});
 
 onUnmounted(() => {
-  if (typeof NomNomz !== 'undefined') NomNomz.off('tts_speak', onSpeak)
-  if (clearTimer) window.clearTimeout(clearTimer)
-})
+  NomNomz.off('tts_speak', onSpeak);
+  window.clearTimeout(quietTimer);
+});
 </script>
 
 <template>
-  <div v-if="cfg.showIndicator" class="tts-audio" :class="{ speaking }">
+  <div v-if="settings.showIndicator" class="tts-audio" :class="{ speaking }">
     <span class="dot" />
   </div>
 </template>

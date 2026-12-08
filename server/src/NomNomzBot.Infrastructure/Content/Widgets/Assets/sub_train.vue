@@ -1,95 +1,120 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!--
+  Sub train
+  How many subs came in lately. It leaves by itself when no new sub arrives.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: find "All aboard." below and write your own text there.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-// The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
-// (NnzWidgetSettings) and the payload of each event come from this widget's own SDK types.
+const settings = NomNomz.defineSettings({
+  windowMs: field.number(300000, {
+    section: 'behaviour',
+    min: 0,
+    step: 1000,
+  }),
+  accentColor: field.color('', { section: 'appearance' }),
+});
+const shared = NomNomz.settings;
 
-const cfg = reactive({
-  windowMs: 300000,
-  accentColor: '#9146ff',
-  anchor: 'top',
-})
+const TEST_SHOW_MS = 10000;
 
-// Timestamps of recent sub contributions (a gift of N counts as N). The "train" is the count still
-// inside the rolling window; it hides once the window empties.
-const events = ref<number[]>([])
-const now = ref<number>(Date.now())
-let ticker: number | undefined
+const DEFAULT_WINDOW_MS = 300000;
 
-// A dashboard test fire is shown for a short time and never joins the real train.
-const TEST_SHOW_MS = 10000
-const testCount = ref<number>(0)
-let testTimer: number | undefined
+/** The time of each sub; a gift of five is five times. */
+const subTimes = ref<number[]>([]);
+const testCount = ref(0);
+const now = ref(Date.now());
+let ticker: number | undefined;
+let testTimer: number | undefined;
 
-function showTest(n: number): void {
-  testCount.value += Math.max(1, n)
-  if (testTimer) clearTimeout(testTimer)
-  testTimer = window.setTimeout(() => { testCount.value = 0 }, TEST_SHOW_MS)
+const count = computed(() => subTimes.value.filter(isRecent).length + testCount.value);
+
+function isRecent(time: number): boolean {
+  return time >= now.value - (settings.windowMs || DEFAULT_WINDOW_MS);
 }
 
-const count = computed<number>(() => {
-  const cutoff = now.value - cfg.windowMs
-  return events.value.filter((t) => t >= cutoff).length + testCount.value
-})
-const visible = computed<boolean>(() => count.value > 0)
+/** A test from the dashboard shows for a short time and never joins the real train. */
+function showTest(amount: number): void {
+  testCount.value += amount;
+  window.clearTimeout(testTimer);
 
-// A replayed event (seeded on join) keeps the time it really happened, so the train resumes with its true time left.
-function stamp(meta?: NnzEventMeta): number {
-  const at = meta && meta.replay && meta.occurredAt ? Date.parse(meta.occurredAt) : NaN
-  return isFinite(at) ? at : Date.now()
+  testTimer = window.setTimeout(() => {
+    testCount.value = 0;
+  }, TEST_SHOW_MS);
 }
-function add(n: number, t: number): void {
-  for (let i = 0; i < Math.max(1, n); i++) events.value.push(t)
-  now.value = Date.now()
+
+/** After a reload an older sub keeps its own time. */
+function timeOf(meta?: NnzEventMeta): number {
+  const replayed = meta?.replay && meta.occurredAt
+    ? Date.parse(meta.occurredAt)
+    : Number.NaN;
+
+  return replayed || Date.now();
 }
-function onSub(_d: unknown, _type: string, meta?: NnzEventMeta): void {
-  if (meta && meta.test) return showTest(1)
-  add(1, stamp(meta))
+
+function add(amount: number, meta?: NnzEventMeta): void {
+  if (meta?.test) {
+    showTest(amount);
+
+    return;
+  }
+
+  const time = timeOf(meta);
+
+  for (let i = 0; i < amount; i++) {
+    subTimes.value.push(time);
+  }
+
+  now.value = Date.now();
 }
-// GiftSubAlertDto (AlertDtos.cs) — camelCase on the wire: count, not amount. A gift of N counts as N.
-function onGift(d: NnzWidgetEventMap['gift'] | null | undefined, _type: string, meta?: NnzEventMeta): void {
-  if (meta && meta.test) return showTest(Number(d && d.count) || 1)
-  add(Math.max(1, Number(d && d.count) || 1), stamp(meta))
+
+function tick(): void {
+  now.value = Date.now();
+
+  if (!subTimes.value.every(isRecent)) {
+    subTimes.value = subTimes.value.filter(isRecent);
+  }
+}
+
+function onSub(
+  _sub: NnzWidgetEventMap['resub'] | NnzWidgetEventMap['subscription'],
+  _type: string,
+  meta?: NnzEventMeta,
+): void {
+  add(1, meta);
+}
+
+function onGift(gift: NnzWidgetEventMap['gift'], _type: string, meta?: NnzEventMeta): void {
+  add(Math.max(1, gift.count || 1), meta);
 }
 
 onMounted(() => {
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.onSettings((s: NnzWidgetSettings) => {
-    if (!s || typeof s !== 'object') return
-    if (isFinite(Number(s.windowMs)) && Number(s.windowMs) > 0) cfg.windowMs = Number(s.windowMs)
-    if (typeof s.accentColor === 'string' && s.accentColor) cfg.accentColor = s.accentColor
-    if (typeof s.anchor === 'string' && s.anchor) cfg.anchor = s.anchor
-  })
-  NomNomz.on('subscription', onSub)
-  NomNomz.on('resub', onSub)
-  NomNomz.on('gift', onGift)
-  // Re-evaluate the window each second so the train cools down on its own.
-  ticker = window.setInterval(() => {
-    now.value = Date.now()
-    const cutoff = now.value - cfg.windowMs
-    const oldest: number | undefined = events.value[0]
-    if (oldest !== undefined && oldest < cutoff) {
-      events.value = events.value.filter((t) => t >= cutoff)
-    }
-  }, 1000)
-})
+  NomNomz.on('subscription', onSub);
+  NomNomz.on('resub', onSub);
+  NomNomz.on('gift', onGift);
+  ticker = window.setInterval(tick, 1000);
+});
 
 onUnmounted(() => {
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.off('subscription', onSub)
-  NomNomz.off('resub', onSub)
-  NomNomz.off('gift', onGift)
-  if (ticker) clearInterval(ticker)
-  if (testTimer) clearTimeout(testTimer)
-})
+  NomNomz.off('subscription', onSub);
+  NomNomz.off('resub', onSub);
+  NomNomz.off('gift', onGift);
+  window.clearInterval(ticker);
+  window.clearTimeout(testTimer);
+});
 </script>
 
 <template>
-  <!-- The look comes from /overlay/theme.css (.nnz-* parts, --nnz-* tokens); this file only places the bar. -->
-  <div class="nnz-widget nnz-placed nnz-sub-train" :data-anchor="cfg.anchor">
+  <div class="nnz-widget nnz-placed nnz-sub-train" :data-anchor="shared.anchor">
     <Transition name="nnz">
-      <div v-if="visible" class="nnz-pill">
+      <div v-if="count > 0" class="nnz-pill">
         <span class="nnz-sub label">Sub train. All aboard.</span>
         <span class="nnz-title nnz-accent-text count">×{{ count }}</span>
       </div>

@@ -1,81 +1,70 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!--
+  Speech caption
+  Who speaks and what they say, while a spoken message plays. The SDK plays the sound on this same page.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .wave and change width from 4px to 12px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue';
 
-// The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
-// (NnzWidgetSettings) and the payload of each event come from this widget's own SDK types.
+const settings = NomNomz.defineSettings({
+  showText: field.toggle(true, { section: 'content' }),
+  voiceLabel: field.toggle(false, { section: 'content' }),
+  accentColor: field.color('', { section: 'appearance' }),
+});
+const shared = NomNomz.settings;
 
-// Speaking indicator + caption for TTS. Driven by the "tts_speak" widget event —
-// { text, voice, user, durationMs }. The TTS audio itself plays on this page: the server sends its raw
-// TtsSpeak here while this page is open, and the SDK plays it; this widget renders the caption.
-// Idle (hidden) until an event arrives; hides again when the utterance's duration elapses.
-const cfg = reactive<NnzWidgetSettings>({
-  showText: true,
-  voiceLabel: false,
-  anchor: 'bottom',
-  accentColor: '#9146ff',
-})
+const SHORTEST_READ_MS = 3000;
+const READ_MS_PER_LETTER = 55;
 
-// The anchor setting wins; a channel that saved only the old position ('top' or 'bottom') keeps its place.
-function anchorOf(s: NnzWidgetSettings): string | undefined {
-  if (typeof s.anchor === 'string' && s.anchor) return s.anchor
-  if (typeof s.position === 'string' && s.position) return s.position
-  return undefined
+const active = ref(false);
+const text = ref('');
+const voice = ref('');
+const user = ref('');
+let hideTimer: number | undefined;
+
+function hide(): void {
+  active.value = false;
 }
 
-const active = ref<boolean>(false)
-const text = ref<string>('')
-const voice = ref<string>('')
-const user = ref<string>('')
-let hideTimer: number | undefined
+function readTime(): number {
+  return Math.max(SHORTEST_READ_MS, text.value.length * READ_MS_PER_LETTER);
+}
 
-function onSpeak(d: NnzWidgetEventMap['tts_speak'] | null | undefined): void {
-  const data: Partial<NnzWidgetEventMap['tts_speak']> = d || {}
-  text.value = data.text || ''
-  voice.value = data.voice || ''
-  user.value = data.user || ''
-  active.value = true
-  if (hideTimer) window.clearTimeout(hideTimer)
-  // Fall back to a read-time estimate (~55ms/char, min 3s) when the payload carries no duration.
-  const ms: number = isFinite(Number(data.durationMs)) && Number(data.durationMs) > 0
-    ? Number(data.durationMs)
-    : Math.max(3000, text.value.length * 55)
-  hideTimer = window.setTimeout(() => { active.value = false }, ms)
+function onSpeak(speech: NnzWidgetEventMap['tts_speak']): void {
+  text.value = speech.text || '';
+  voice.value = speech.voice || '';
+  user.value = speech.user || '';
+  active.value = true;
+  window.clearTimeout(hideTimer);
+  hideTimer = window.setTimeout(hide, Number(speech.durationMs) || readTime());
 }
 
 onMounted(() => {
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.onSettings((s: NnzWidgetSettings) => {
-    if (!s || typeof s !== 'object') return
-    if (typeof s.showText === 'boolean') cfg.showText = s.showText
-    if (typeof s.voiceLabel === 'boolean') cfg.voiceLabel = s.voiceLabel
-    cfg.anchor = anchorOf(s) || cfg.anchor
-    if (typeof s.accentColor === 'string' && s.accentColor) cfg.accentColor = s.accentColor
-  })
-  NomNomz.on('tts_speak', onSpeak)
-})
+  NomNomz.on('tts_speak', onSpeak);
+});
 
 onUnmounted(() => {
-  if (hideTimer) window.clearTimeout(hideTimer)
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.off('tts_speak', onSpeak)
-})
+  window.clearTimeout(hideTimer);
+  NomNomz.off('tts_speak', onSpeak);
+});
 </script>
 
 <template>
-  <!-- The look comes from /overlay/theme.css (.nnz-* parts, --nnz-* tokens); this file only places the caption. -->
-  <div
-    v-if="active"
-    class="nnz-widget nnz-pill nnz-enter nnz-placed nnz-ttscaption"
-    :data-anchor="cfg.anchor"
-  >
+  <div v-if="active" class="nnz-widget nnz-pill nnz-enter nnz-placed nnz-ttscaption" :data-anchor="shared.anchor">
     <span class="indicator">
-      <span class="wave w1"></span><span class="wave w2"></span><span class="wave w3"></span>
+      <span class="wave w1" /><span class="wave w2" /><span class="wave w3" />
     </span>
     <span class="speaker">
-      {{ user || 'TTS' }}<span v-if="cfg.voiceLabel && voice" class="nnz-sub voice">({{ voice }})</span>
+      {{ user || 'TTS' }}<span v-if="settings.voiceLabel && voice" class="nnz-sub voice">({{ voice }})</span>
     </span>
-    <span v-if="cfg.showText && text" class="caption">{{ text }}</span>
+    <span v-if="settings.showText && text" class="caption">{{ text }}</span>
   </div>
 </template>
 

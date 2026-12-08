@@ -47,6 +47,7 @@ from zoneinfo import ZoneInfo
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DASHBOARD = ROOT / "dashboard"
 WIDGET = ROOT / "server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/raid_recap.vue"
+SETTINGS_HOST = DASHBOARD / "src/lib/widgetSettingsHost.ts"
 SAMPLES = ROOT / "server/src/NomNomzBot.Api/Hubs/Broadcasters/WidgetTestSamples.cs"
 FIXTURES = DASHBOARD / "src/__tests__/fixtures"
 
@@ -177,21 +178,21 @@ PAGE_HTML = """<!doctype html>
 
 # The widget reads its numbers through NomNomz.data.streamStats; this hands it the stored payload and nothing else.
 MAIN_TS = """import { createApp } from 'vue'
+import { widgetSettingsHost } from '__HOST__'
 import Recap from '__WIDGET__'
 import payload from './payload.json'
 
 const handlers: Record<string, (d: unknown) => void> = {}
-let settingsCb: (s: unknown) => void = () => {}
 
 ;(window as unknown as Record<string, unknown>).NomNomz = {
-  onSettings: (cb: (s: unknown) => void) => { settingsCb = cb },
+  ...widgetSettingsHost({ labels: payload.labels, holdSeconds: 600, layout: 'grid', hueByDay: true, timeZone: 'Europe/Amsterdam' }),
   on: (t: string, cb: (d: unknown) => void) => { handlers[t] = cb },
   off: () => {},
+  image: (url: string) => url,
   data: { streamStats: async () => payload.stats },
 }
 
 createApp(Recap).mount('#app')
-settingsCb({ labels: payload.labels, holdSeconds: 600, layout: 'grid', hueByDay: true, timeZone: 'Europe/Amsterdam' })
 handlers['raid_recap.show']({ stream: { id: payload.stats.stream.id } })
 """
 
@@ -397,7 +398,8 @@ def render(dto: dict, labels: dict, png: pathlib.Path) -> dict:
     work = pathlib.Path(tempfile.mkdtemp(prefix="render-recap-"))
     try:
         (work / "index.html").write_text(PAGE_HTML, encoding="utf-8")
-        (work / "main.ts").write_text(MAIN_TS.replace("__WIDGET__", "/@fs/" + WIDGET.as_posix()), encoding="utf-8")
+        main = MAIN_TS.replace("__WIDGET__", "/@fs/" + WIDGET.as_posix()).replace("__HOST__", "/@fs/" + SETTINGS_HOST.as_posix())
+        (work / "main.ts").write_text(main, encoding="utf-8")
         (work / "payload.json").write_text(json.dumps({"stats": dto["stats"], "labels": labels}), encoding="utf-8")
         (work / "driver.mjs").write_text(DRIVER, encoding="utf-8")
         shot = work / "shot.png"

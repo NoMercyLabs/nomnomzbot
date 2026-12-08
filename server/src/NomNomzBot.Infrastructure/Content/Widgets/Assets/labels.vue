@@ -1,154 +1,179 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!--
+  Label
+  One live fact as a line of text: the latest follower, the sub count or the top cheerer, for example.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .value and add a line under it: font-size: 48px;
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-// The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
-// (NnzWidgetSettings) and the payload of each event come from this widget's own SDK types.
+const settings = NomNomz.defineSettings({
+  label: field.select('latest_follower', [
+    'latest_follower',
+    'follower_count',
+    'latest_sub',
+    'sub_count',
+    'member_count',
+    'top_cheerer',
+  ], { section: 'content' }),
+  formatString: field.text('', { section: 'content' }),
+  accentColor: field.color('', { section: 'appearance' }),
+});
+const shared = NomNomz.settings;
 
-interface LabelConfig { label: string; formatString: string; accentColor: string; anchor: string }
-const cfg = reactive<LabelConfig>({
-  label: 'latest_follower',
-  formatString: '',
-  accentColor: '#9146ff',
-  anchor: 'bottom-left',
-})
+const TEST_SHOW_MS = 8000;
 
-const raw = ref<string>('') // the tracked value (a name, or a count rendered as a string)
-const cheerTotals: Record<string, number> = {}
-let followCount = 0
-let subCount = 0
+const COUNT_OF = {
+  followers: 'follower_count',
+  subs: 'sub_count',
+  members: 'member_count',
+} as const satisfies Record<string, typeof settings.label>;
 
-const display = computed<string>(() => {
-  if (!raw.value) return '—' // idle: never an error, just a placeholder until the first matching event
-  return cfg.formatString ? cfg.formatString.replace(/\{value\}/g, raw.value) : raw.value
-})
+const COUNT_LABELS: Readonly<Record<string, typeof settings.label | undefined>> = COUNT_OF;
 
-// A dashboard test fire (meta.test) is shown for a few seconds, then the real value comes back. It never
-// changes the tracked value, a count or a total.
-const PREVIEW_MS = 8000
-let previewTimer: ReturnType<typeof setTimeout> | undefined
-function preview(name: string): void {
-  if (previewTimer === undefined) previewBase = raw.value
-  raw.value = name
-  clearTimeout(previewTimer)
-  previewTimer = setTimeout(() => {
-    raw.value = previewBase
-    previewTimer = undefined
-  }, PREVIEW_MS)
-}
-let previewBase = ''
-function isTest(meta?: NnzEventMeta): boolean { return !!meta && !!meta.test }
+/** The tracked value: a name, or a count as text. */
+const value = ref('');
+const counts = { followers: 0, subs: 0 };
+const cheered = new Map<string, number>();
+let valueBeforeTest = '';
+let testTimer: number | undefined;
 
-function onFollow(d: NnzWidgetEventMap['follow'], _type?: string, meta?: NnzEventMeta): void {
-  if (isTest(meta)) {
-    if (cfg.label === 'latest_follower' && d && d.displayName) preview(d.displayName)
-    return
-  }
-  // FollowAlertDto — camelCase on the wire: displayName, not user.
-  followCount += 1
-  if (cfg.label === 'latest_follower') raw.value = (d && d.displayName) || raw.value
-  else if (cfg.label === 'follower_count') raw.value = String(followCount)
-}
-function onSub(d: NnzWidgetEventMap['subscription'], _type?: string, meta?: NnzEventMeta): void {
-  if (isTest(meta)) {
-    if (cfg.label === 'latest_sub' && d && d.displayName) preview(d.displayName)
-    return
-  }
-  // SubscriptionAlertDto — camelCase on the wire: displayName, not user.
-  subCount += 1
-  if (cfg.label === 'latest_sub') raw.value = (d && d.displayName) || raw.value
-  else if (cfg.label === 'sub_count') raw.value = String(subCount)
-}
-function onResub(d: NnzWidgetEventMap['resub'], _type?: string, meta?: NnzEventMeta): void {
-  if (isTest(meta)) {
-    if (cfg.label === 'latest_sub' && d && d.displayName) preview(d.displayName)
-    return
-  }
-  // ResubAlertDto — camelCase on the wire: displayName, not user.
-  if (cfg.label === 'latest_sub') raw.value = (d && d.displayName) || raw.value
-}
-function onGift(d: NnzWidgetEventMap['gift'], _type?: string, meta?: NnzEventMeta): void {
-  if (isTest(meta)) return
-  // GiftSubAlertDto — camelCase on the wire: count, not amount.
-  const n: number = Math.max(1, Number(d && d.count) || 1)
-  subCount += n
-  if (cfg.label === 'sub_count') raw.value = String(subCount)
-}
-function onCheer(d: NnzWidgetEventMap['cheer'], _type?: string, meta?: NnzEventMeta): void {
-  if (isTest(meta)) return
-  // CheerAlertDto — camelCase on the wire: displayName/bits, not user/amount.
-  if (cfg.label !== 'top_cheerer') return
-  const user: string = (d && d.displayName) || ''
-  if (!user) return
-  cheerTotals[user] = (cheerTotals[user] || 0) + (Number(d && d.bits) || 0)
-  let top = ''
-  let best = -1
-  Object.entries(cheerTotals).forEach(([u, total]) => {
-    if (total > best) { best = total; top = u }
-  })
-  raw.value = top
-}
-// A goal event seeds the absolute count so the label reflects the real total, not just live deltas.
-function onGoal(d: NnzWidgetEventMap['goal']): void {
-  if (!d) return
-  if (cfg.label === 'follower_count' && d.metric === 'followers' && isFinite(Number(d.value))) {
-    followCount = Number(d.value)
-    raw.value = String(followCount)
-  }
-  if (cfg.label === 'sub_count' && d.metric === 'subs' && isFinite(Number(d.value))) {
-    subCount = Number(d.value)
-    raw.value = String(subCount)
+const display = computed(() => {
+  if (!value.value)
+    return '—';
+
+  return settings.formatString
+    ? settings.formatString.replaceAll('{value}', value.value)
+    : value.value;
+});
+
+/** Sets the value when the streamer picked this label. */
+function show(label: typeof settings.label, text: string): void {
+  if (settings.label === label && text) {
+    value.value = text;
   }
 }
 
-// A count event carries the absolute total (the seed after an overlay reload); it is not a goal.
-function onCount(d: NnzWidgetEventMap['count']): void {
-  if (!d || !isFinite(Number(d.value))) return
-  if (cfg.label === 'follower_count' && d.metric === 'followers') {
-    followCount = Number(d.value)
-    raw.value = String(followCount)
+function endTest(): void {
+  value.value = valueBeforeTest;
+  testTimer = undefined;
+}
+
+/** A test from the dashboard shows its name for a short time, then the real value comes back. */
+function showTest(label: typeof settings.label, name: string): void {
+  if (settings.label !== label || !name) return;
+
+  if (testTimer === undefined) {
+    valueBeforeTest = value.value;
   }
-  if (cfg.label === 'sub_count' && d.metric === 'subs') {
-    subCount = Number(d.value)
-    raw.value = String(subCount)
+
+  value.value = name;
+  window.clearTimeout(testTimer);
+  testTimer = window.setTimeout(endTest, TEST_SHOW_MS);
+}
+
+function count(metric: keyof typeof counts, amount: number): void {
+  counts[metric] += amount;
+  show(COUNT_OF[metric], String(counts[metric]));
+}
+
+function topCheerer(): string {
+  const most = Math.max(...cheered.values());
+
+  return [...cheered.keys()].find((name) => cheered.get(name) === most) ?? '';
+}
+
+function onFollow(follow: NnzWidgetEventMap['follow'], _type: string, meta?: NnzEventMeta): void {
+  if (meta?.test) {
+    showTest('latest_follower', follow.displayName);
+
+    return;
   }
-  // YouTube members: the total comes on every overlay load; no live event changes it between loads.
-  if (cfg.label === 'member_count' && d.metric === 'members') raw.value = String(Number(d.value))
+
+  show('latest_follower', follow.displayName);
+  count('followers', 1);
+}
+
+function onSub(sub: NnzWidgetEventMap['subscription'], _type: string, meta?: NnzEventMeta): void {
+  if (meta?.test) {
+    showTest('latest_sub', sub.displayName);
+
+    return;
+  }
+
+  show('latest_sub', sub.displayName);
+  count('subs', 1);
+}
+
+function onResub(resub: NnzWidgetEventMap['resub'], _type: string, meta?: NnzEventMeta): void {
+  const showName = meta?.test
+    ? showTest
+    : show;
+
+  showName('latest_sub', resub.displayName);
+}
+
+function onGift(gift: NnzWidgetEventMap['gift'], _type: string, meta?: NnzEventMeta): void {
+  if (!meta?.test) {
+    count('subs', Math.max(1, gift.count || 1));
+  }
+}
+
+function onCheer(cheer: NnzWidgetEventMap['cheer'], _type: string, meta?: NnzEventMeta): void {
+  if (meta?.test || settings.label !== 'top_cheerer' || !cheer.displayName) return;
+
+  cheered.set(cheer.displayName, (cheered.get(cheer.displayName) ?? 0) + (cheer.bits || 0));
+  show('top_cheerer', topCheerer());
+}
+
+/** The real total, which also comes after a reload. The count goes on from there. */
+function onTotal(total: NnzWidgetEventMap['count'] | NnzWidgetEventMap['goal']): void {
+  if (COUNT_LABELS[total.metric] !== settings.label || !Number.isFinite(total.value)) return;
+
+  if (total.metric === 'followers' || total.metric === 'subs') {
+    counts[total.metric] = total.value;
+  }
+
+  value.value = String(total.value);
+}
+
+/** A goal never counts members; only a count event does. */
+function onGoal(goal: NnzWidgetEventMap['goal']): void {
+  if (goal.metric !== 'members') {
+    onTotal(goal);
+  }
 }
 
 onMounted(() => {
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.onSettings((s: NnzWidgetSettings) => {
-    if (!s || typeof s !== 'object') return
-    if (typeof s.label === 'string' && s.label) cfg.label = s.label
-    if (typeof s.formatString === 'string') cfg.formatString = s.formatString
-    if (typeof s.anchor === 'string' && s.anchor) cfg.anchor = s.anchor
-    if (typeof s.accentColor === 'string' && s.accentColor) cfg.accentColor = s.accentColor
-  })
-  NomNomz.on('follow', onFollow)
-  NomNomz.on('subscription', onSub)
-  NomNomz.on('resub', onResub)
-  NomNomz.on('gift', onGift)
-  NomNomz.on('cheer', onCheer)
-  NomNomz.on('goal', onGoal)
-  NomNomz.on('count', onCount)
-})
+  NomNomz.on('follow', onFollow);
+  NomNomz.on('subscription', onSub);
+  NomNomz.on('resub', onResub);
+  NomNomz.on('gift', onGift);
+  NomNomz.on('cheer', onCheer);
+  NomNomz.on('goal', onGoal);
+  NomNomz.on('count', onTotal);
+});
 
 onUnmounted(() => {
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.off('follow', onFollow)
-  NomNomz.off('subscription', onSub)
-  NomNomz.off('resub', onResub)
-  NomNomz.off('gift', onGift)
-  NomNomz.off('cheer', onCheer)
-  NomNomz.off('goal', onGoal)
-  NomNomz.off('count', onCount)
-})
+  window.clearTimeout(testTimer);
+  NomNomz.off('follow', onFollow);
+  NomNomz.off('subscription', onSub);
+  NomNomz.off('resub', onResub);
+  NomNomz.off('gift', onGift);
+  NomNomz.off('cheer', onCheer);
+  NomNomz.off('goal', onGoal);
+  NomNomz.off('count', onTotal);
+});
 </script>
 
 <template>
-  <!-- The look comes from /overlay/theme.css (.nnz-* parts, --nnz-* tokens); this file only places the label. -->
-  <div class="nnz-widget nnz-placed nnz-label" :data-anchor="cfg.anchor">
+  <div class="nnz-widget nnz-placed nnz-label" :data-anchor="shared.anchor">
     <span class="nnz-pill nnz-tilt nnz-enter"><span class="nnz-title value">{{ display }}</span></span>
   </div>
 </template>

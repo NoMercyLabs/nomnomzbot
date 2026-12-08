@@ -1,206 +1,186 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!--
+  Poll and prediction
+  The live bars of a poll or a prediction. The winner stands out at the end, then the card leaves.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .nnz-pollpred and change width from 340px to 600px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-// The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
-// (NnzWidgetSettings) and the payload of each event come from this widget's own SDK types.
+const settings = NomNomz.defineSettings({
+  colors: field.json<{ bar?: string; track?: string }>({}, { section: 'appearance' }),
+  accentColor: field.color('', { section: 'appearance' }),
+});
+const shared = NomNomz.settings;
 
-// Live poll / prediction bars. Binds the alert vocabulary the dashboard broadcasters use —
-// poll_begin/poll_progress/poll_end (PollBeganAlertDto: { pollId, title, choices: [{ id, title, votes,
-// channelPointsVotes }] }) and prediction_begin/progress/lock/end (PredictionBeganAlertDto: { predictionId,
-// title, outcomes: [{ id, title, channelPoints, users, color }] }). Idle until a round begins; the winner is
-// highlighted on end, then the panel hides.
-interface PollPredConfig {
-  anchor: string
-  colors: { bar?: string; track?: string }
-  accentColor: string
+type PollType = 'poll_begin' | 'poll_end' | 'poll_progress';
+type PredictionType =
+  | 'prediction_begin' |
+  'prediction_end' |
+  'prediction_lock' |
+  'prediction_progress';
+
+interface Bar {
+  id: string;
+  label: string;
+  value: number;
 }
 
-const cfg = reactive<PollPredConfig>({ anchor: 'left', colors: {}, accentColor: '#9146ff' })
-
-// The anchor setting wins; a channel that saved only the old position ('left' or 'right') keeps its place.
-function anchorOf(s: NnzWidgetSettings): string | undefined {
-  if (typeof s.anchor === 'string' && s.anchor) return s.anchor
-  if (typeof s.position === 'string' && s.position) return s.position
-  return undefined
+interface Round {
+  kind: 'Poll' | 'Prediction';
+  title: string;
+  bars: Bar[];
+  state: '' | 'LOCKED' | 'RESULT';
+  winner?: string | null;
 }
 
-type PollFrame = NnzWidgetEventMap['poll_begin'] | NnzWidgetEventMap['poll_progress'] | NnzWidgetEventMap['poll_end']
-type PredictionFrame =
-  | NnzWidgetEventMap['prediction_begin']
-  | NnzWidgetEventMap['prediction_progress']
-  | NnzWidgetEventMap['prediction_lock']
-  | NnzWidgetEventMap['prediction_end']
+const RESULT_SHOW_MS = 8000;
+const TEST_SHOW_MS = 8000;
 
-// The colors setting is free-form JSON (typed unknown); this narrows it to its object shape.
-function isObject<T extends object>(v: unknown): v is T {
-  return !!v && typeof v === 'object'
+const round = ref<Round>();
+const testRound = ref<Round>();
+let hideTimer: number | undefined;
+let testTimer: number | undefined;
+
+const shown = computed(() => testRound.value ?? round.value);
+
+const total = computed(() => shown.value?.bars.reduce((sum, bar) => sum + bar.value, 0) ?? 0);
+
+const barColors = computed(() => ({
+  '--bar': settings.colors.bar || 'var(--nnz-fill)',
+  '--track': settings.colors.track || 'var(--nnz-track)',
+}));
+
+function percent(bar: Bar): number {
+  return total.value > 0
+    ? Math.round((bar.value / total.value) * 100)
+    : 0;
 }
 
-interface Bar { id: string; label: string; value: number; won: boolean }
-
-const mode = ref<string>('')      // '' idle | 'poll' | 'prediction'
-const title = ref<string>('')
-const bars = ref<Bar[]>([])
-const locked = ref<boolean>(false)
-const ended = ref<boolean>(false)
-let hideTimer: number | undefined
-
-const total = computed<number>(() => bars.value.reduce((sum: number, b: Bar) => sum + b.value, 0))
-
-function pct(b: Bar): number {
-  return total.value > 0 ? Math.round((b.value / total.value) * 100) : 0
+function hide(): void {
+  round.value = undefined;
 }
 
-function show(kind: string, name: string, next: Bar[]): void {
-  if (hideTimer) { window.clearTimeout(hideTimer); hideTimer = undefined }
-  mode.value = kind
-  title.value = name
-  bars.value = next
-  locked.value = false
-  ended.value = false
+function endTest(): void {
+  testRound.value = undefined;
 }
 
-function pollBars(d: PollFrame, winningId: string): Bar[] {
-  const choices: PollFrame['choices'] = (d && Array.isArray(d.choices)) ? d.choices : []
-  return choices.map((c: PollFrame['choices'][number]) => ({
-    id: (c && c.id) || '',
-    label: (c && c.title) || '',
-    value: (Number(c && c.votes) || 0) + (Number(c && c.channelPointsVotes) || 0),
-    won: !!winningId && c && c.id === winningId,
-  }))
-}
+/** A test from the dashboard shows for a short time. A real event ends it at once. */
+function show(next: Round, meta?: NnzEventMeta): void {
+  next.title ||= shown.value?.title || next.kind;
+  window.clearTimeout(testTimer);
 
-function predictionBars(d: PredictionFrame, winningId: string): Bar[] {
-  const outcomes: PredictionFrame['outcomes'] = (d && Array.isArray(d.outcomes)) ? d.outcomes : []
-  return outcomes.map((o: PredictionFrame['outcomes'][number]) => ({
-    id: (o && o.id) || '',
-    label: (o && o.title) || '',
-    value: Number(o && o.channelPoints) || 0,
-    won: !!winningId && o && o.id === winningId,
-  }))
-}
+  if (meta?.test) {
+    testRound.value = next;
+    testTimer = window.setTimeout(endTest, TEST_SHOW_MS);
 
-function scheduleHide(): void {
-  ended.value = true
-  hideTimer = window.setTimeout(() => { mode.value = '' }, 8000)
-}
+    return;
+  }
 
-function onPollBegin(d: NnzWidgetEventMap['poll_begin']): void { show('poll', (d && d.title) || 'Poll', pollBars(d, '')) }
-function onPollProgress(d: NnzWidgetEventMap['poll_progress']): void { show('poll', (d && d.title) || title.value, pollBars(d, '')) }
-function onPollEnd(d: NnzWidgetEventMap['poll_end']): void {
-  show('poll', (d && d.title) || title.value, pollBars(d, (d && d.winningChoiceId) || ''))
-  scheduleHide()
-}
-function onPredBegin(d: NnzWidgetEventMap['prediction_begin']): void { show('prediction', (d && d.title) || 'Prediction', predictionBars(d, '')) }
-function onPredProgress(d: NnzWidgetEventMap['prediction_progress']): void { show('prediction', (d && d.title) || title.value, predictionBars(d, '')) }
-function onPredLock(d: NnzWidgetEventMap['prediction_lock']): void {
-  show('prediction', (d && d.title) || title.value, predictionBars(d, ''))
-  locked.value = true
-}
-function onPredEnd(d: NnzWidgetEventMap['prediction_end']): void {
-  show('prediction', (d && d.title) || title.value, predictionBars(d, (d && d.winningOutcomeId) || ''))
-  scheduleHide()
-}
+  endTest();
+  window.clearTimeout(hideTimer);
+  round.value = next;
 
-// A dashboard test fire (meta.test) is shown for a few seconds, then the real poll or prediction comes back
-// (or the widget hides again). A real event during the preview ends the preview at once.
-interface Snapshot { mode: string; title: string; bars: Bar[]; locked: boolean; ended: boolean }
-const PREVIEW_MS = 8000
-let previewTimer: number | undefined
-let saved: Snapshot | undefined
-
-function restore(): void {
-  previewTimer = undefined
-  if (hideTimer) { window.clearTimeout(hideTimer); hideTimer = undefined }
-  const s: Snapshot | undefined = saved
-  saved = undefined
-  if (!s) return
-  mode.value = s.mode
-  title.value = s.title
-  bars.value = s.bars
-  locked.value = s.locked
-  ended.value = s.ended
-}
-
-function guarded<T>(fn: (d: T) => void): (d: T, type?: string, meta?: NnzEventMeta) => void {
-  return (d: T, _type?: string, meta?: NnzEventMeta): void => {
-    if (!(meta && meta.test)) {
-      if (previewTimer) { window.clearTimeout(previewTimer); previewTimer = undefined }
-      saved = undefined
-      fn(d)
-      return
-    }
-    if (!saved) saved = { mode: mode.value, title: title.value, bars: bars.value, locked: locked.value, ended: ended.value }
-    fn(d)
-    if (previewTimer) window.clearTimeout(previewTimer)
-    previewTimer = window.setTimeout(restore, PREVIEW_MS)
+  if (next.state === 'RESULT') {
+    hideTimer = window.setTimeout(hide, RESULT_SHOW_MS);
   }
 }
 
-const handlePollBegin = guarded(onPollBegin)
-const handlePollProgress = guarded(onPollProgress)
-const handlePollEnd = guarded(onPollEnd)
-const handlePredBegin = guarded(onPredBegin)
-const handlePredProgress = guarded(onPredProgress)
-const handlePredLock = guarded(onPredLock)
-const handlePredEnd = guarded(onPredEnd)
+function onPoll(poll: NnzWidgetEventMap[PollType], type: PollType, meta?: NnzEventMeta): void {
+  show({
+    kind: 'Poll',
+    title: poll.title,
+    bars: poll.choices.map((choice) => ({
+      id: choice.id,
+      label: choice.title,
+      value: (choice.votes || 0) + (choice.channelPointsVotes || 0),
+    })),
+    state: type === 'poll_end'
+      ? 'RESULT'
+      : '',
+    winner: 'winningChoiceId' in poll
+      ? poll.winningChoiceId
+      : undefined,
+  }, meta);
+}
+
+function stateOf(type: PredictionType): Round['state'] {
+  if (type === 'prediction_end')
+    return 'RESULT';
+
+  return type === 'prediction_lock'
+    ? 'LOCKED'
+    : '';
+}
+
+function onPrediction(
+  prediction: NnzWidgetEventMap[PredictionType],
+  type: PredictionType,
+  meta?: NnzEventMeta,
+): void {
+  show({
+    kind: 'Prediction',
+    title: prediction.title,
+    bars: prediction.outcomes.map((outcome) => ({
+      id: outcome.id,
+      label: outcome.title,
+      value: outcome.channelPoints || 0,
+    })),
+    state: stateOf(type),
+    winner: 'winningOutcomeId' in prediction
+      ? prediction.winningOutcomeId
+      : undefined,
+  }, meta);
+}
 
 onMounted(() => {
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.onSettings((s: NnzWidgetSettings) => {
-    if (!s || typeof s !== 'object') return
-    cfg.anchor = anchorOf(s) || cfg.anchor
-    if (isObject<PollPredConfig['colors']>(s.colors)) cfg.colors = s.colors
-    if (typeof s.accentColor === 'string' && s.accentColor) cfg.accentColor = s.accentColor
-  })
-  NomNomz.on('poll_begin', handlePollBegin)
-  NomNomz.on('poll_progress', handlePollProgress)
-  NomNomz.on('poll_end', handlePollEnd)
-  NomNomz.on('prediction_begin', handlePredBegin)
-  NomNomz.on('prediction_progress', handlePredProgress)
-  NomNomz.on('prediction_lock', handlePredLock)
-  NomNomz.on('prediction_end', handlePredEnd)
-})
+  NomNomz.on('poll_begin', onPoll);
+  NomNomz.on('poll_progress', onPoll);
+  NomNomz.on('poll_end', onPoll);
+  NomNomz.on('prediction_begin', onPrediction);
+  NomNomz.on('prediction_progress', onPrediction);
+  NomNomz.on('prediction_lock', onPrediction);
+  NomNomz.on('prediction_end', onPrediction);
+});
 
 onUnmounted(() => {
-  if (hideTimer) window.clearTimeout(hideTimer)
-  if (previewTimer) window.clearTimeout(previewTimer)
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.off('poll_begin', handlePollBegin)
-  NomNomz.off('poll_progress', handlePollProgress)
-  NomNomz.off('poll_end', handlePollEnd)
-  NomNomz.off('prediction_begin', handlePredBegin)
-  NomNomz.off('prediction_progress', handlePredProgress)
-  NomNomz.off('prediction_lock', handlePredLock)
-  NomNomz.off('prediction_end', handlePredEnd)
-})
+  window.clearTimeout(hideTimer);
+  window.clearTimeout(testTimer);
+  NomNomz.off('poll_begin', onPoll);
+  NomNomz.off('poll_progress', onPoll);
+  NomNomz.off('poll_end', onPoll);
+  NomNomz.off('prediction_begin', onPrediction);
+  NomNomz.off('prediction_progress', onPrediction);
+  NomNomz.off('prediction_lock', onPrediction);
+  NomNomz.off('prediction_end', onPrediction);
+});
 </script>
 
 <template>
-  <!-- The look comes from /overlay/theme.css; the colors setting still wins over the theme when it is set. -->
   <Transition name="nnz">
     <div
-      v-if="mode"
+      v-if="shown"
       class="nnz-widget nnz-card nnz-placed nnz-pollpred"
-      :data-anchor="cfg.anchor"
-      :style="{
-        '--bar': cfg.colors.bar || 'var(--nnz-fill)',
-        '--track': cfg.colors.track || 'var(--nnz-track)',
-      }"
+      :data-anchor="shared.anchor"
+      :style="barColors"
     >
       <div class="head">
-        <span class="nnz-chip kind">{{ mode === 'poll' ? 'POLL' : 'PREDICTION' }}</span>
-        <span v-if="locked" class="nnz-sub state">LOCKED</span>
-        <span v-else-if="ended" class="nnz-sub state">RESULT</span>
+        <span class="nnz-chip kind">{{ shown.kind.toUpperCase() }}</span>
+        <span v-if="shown.state" class="nnz-sub state">{{ shown.state }}</span>
       </div>
-      <div class="nnz-title title">{{ title }}</div>
-      <div v-for="b in bars" :key="b.id" class="choice" :class="{ won: b.won }">
+      <div class="nnz-title title">{{ shown.title }}</div>
+      <div v-for="bar in shown.bars" :key="bar.id" class="choice" :class="{ won: shown.winner && bar.id === shown.winner }">
         <div class="row">
-          <span class="label">{{ b.label }}</span>
-          <span class="value">{{ pct(b) }}%</span>
+          <span class="label">{{ bar.label }}</span>
+          <span class="value">{{ percent(bar) }}%</span>
         </div>
-        <div class="nnz-track track"><div class="nnz-fill fill" :style="{ width: pct(b) + '%' }"></div></div>
+        <div class="nnz-track track"><div class="nnz-fill fill" :style="{ width: `${percent(bar)}%` }" /></div>
       </div>
     </div>
   </Transition>

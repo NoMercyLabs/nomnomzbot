@@ -82,10 +82,10 @@ public sealed class MusicPlayerYouTubeGuardTests
     {
         string source = Source();
 
-        source.Should().Contain("cfg.volume");
-        source.Should().Contain("cfg.muted");
+        source.Should().Contain("settings.volume");
+        source.Should().Contain("settings.muted");
         source.Should().Contain("ytPlayer?.setVolume(ytLevel())");
-        source.Should().Contain("cfg.volume / 100");
+        source.Should().Contain("settings.volume / 100");
         source.Should().NotContain("volume: 1.0");
     }
 
@@ -180,8 +180,8 @@ public sealed class MusicPlayerYouTubeGuardTests
         // onStateChange; without this the bot waits on a song that will never start.
         string source = Source();
 
-        source.Should().Contain("onError: (e) => reportYouTubeError(");
-        source.Should().Contain("NomNomz.reportYouTubePlayerState(videoId, 'ERROR'");
+        source.Should().Contain("onError: ({ target, data }) => reportYouTubeError(target, data)");
+        FunctionBody(source, "reportYouTubeError").Should().Contain("tellBot(videoId, 'ERROR', 0)");
     }
 
     [Fact]
@@ -190,12 +190,12 @@ public sealed class MusicPlayerYouTubeGuardTests
         // The IFrame player has no methods until onReady; a pause, stop or second play before then threw. A
         // resumed paused song arrives as play + seek + pause, and a pause during loading is ignored by YouTube,
         // so the song played instead of staying paused.
-        string source = Source();
+        string source = OneLine(Source());
 
-        source.Should().Contain("onReady: (e) => onYouTubeReady(e.target, startedWith)");
+        source.Should().Contain("onReady: ({ target }) => onYouTubeReady(target, startedWith)");
         source.Should().NotContain("ytPlayer = new YT.Player(");
-        source.Should().Contain("if (ytLoading || !ytPlayer) { ytPendingPause = true; return }");
-        source.Should().Contain("if (ytPendingPause) player.pauseVideo()");
+        source.Should().Contain("if (ytLoading || !ytPlayer) { ytPendingPause = true; return; }");
+        source.Should().Contain("if (ytPendingPause) { player.pauseVideo(); }");
     }
 
     [Fact]
@@ -220,14 +220,19 @@ public sealed class MusicPlayerYouTubeGuardTests
 
         source.Should().Contain("ensureYouTubeAudible(player)");
         source.Should().Contain("player.unMute()");
-        source.Should().Contain("if (!allowed || player.isMuted()) spotifyStatus.value = 'muted'");
+        OneLine(source)
+            .Should()
+            .Contain("if (!allowed || player.isMuted()) { spotifyStatus.value = 'muted'; }");
         source.Should().Contain("ytPlayer?.unMute()");
     }
 
     [Fact]
     public void The_report_carries_the_position_in_milliseconds()
     {
-        Source().Should().Contain("getCurrentTime() * 1000");
+        FunctionBody(Source(), "tellBot")
+            .Should()
+            .Contain("Math.round(seconds * 1000)")
+            .And.Contain("NomNomz.reportYouTubePlayerState(videoId, state, positionMs)");
     }
 
     [Fact]
@@ -241,10 +246,9 @@ public sealed class MusicPlayerYouTubeGuardTests
         source.Should().Contain("player.getDuration()");
         source
             .Should()
-            .Contain(
-                "Math.max(0, (durationSeconds - positionSeconds - YT_ENDING_LEAD_SECONDS) * 1000)"
-            );
-        source.Should().Contain("NomNomz.reportYouTubePlayerState(videoId, 'ENDING', Math.round(");
+            .Contain("secondsLeft = durationSeconds - positionSeconds - YT_ENDING_LEAD_SECONDS")
+            .And.Contain("delayMs = Math.max(0, secondsLeft * 1000)")
+            .And.Contain("tellBot(videoId, 'ENDING', player.getCurrentTime())");
         FunctionBody(source, "reportYouTubeState")
             .Should()
             .Contain("armYouTubeEnding(player, player.getCurrentTime())");
@@ -270,19 +274,22 @@ public sealed class MusicPlayerYouTubeGuardTests
         string source = Source();
 
         FunctionBody(source, "onYouTubePlay").Should().Contain("ytEndingReportedFor = null");
-        FunctionBody(source, "onYouTubeSeek")
+        OneLine(FunctionBody(source, "onYouTubeSeek"))
             .Should()
             .Contain(
-                "if (YT_STATE_NAMES[ytPlayer.getPlayerState()] === 'PLAYING') armYouTubeEnding(ytPlayer, seconds)"
+                "if (YT_STATE_NAMES[ytPlayer.getPlayerState()] === 'PLAYING') { armYouTubeEnding(ytPlayer, seconds); }"
             );
         // A page torn down with a timer armed must not report for a video it no longer plays.
-        source
-            .ReplaceLineEndings("\n")
+        OneLine(source)
             .Should()
             .Contain(
-                "window.clearInterval(ytHeartbeat)\n  clearYouTubeEnding()\n  disconnectSpotify()"
+                "window.clearInterval(ytHeartbeat); } clearYouTubeEnding(); disconnectSpotify(); });"
             );
     }
+
+    // Line breaks and indents become one space, so a check reads the code and not its layout.
+    private static string OneLine(string source) =>
+        string.Join(' ', source.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     // The text of a top-level function of the page, from its signature to the closing brace in column 0.
     private static string FunctionBody(string source, string name)

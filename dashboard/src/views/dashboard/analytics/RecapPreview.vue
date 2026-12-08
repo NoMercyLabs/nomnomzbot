@@ -15,10 +15,11 @@
 // The widget gets the channel's own recap overlay settings (layout, toggles, labels, colors) and the overlay theme
 // goes on the frame; `fit` makes the credits layout one still that holds every section.
 import { useElementSize } from '@vueuse/core';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 import type { StreamRecap } from '@/api/streamRecaps';
 import type { WidgetSettings } from '@/api/widgets';
+import { widgetSettingsHost } from '@/lib/widgetSettingsHost';
 
 import RaidRecap from '../../../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/raid_recap.vue';
 import { recapLook, type RecapSize } from './recapExport';
@@ -32,8 +33,7 @@ const props = defineProps<{
 type Handler = (data: { stream: { id: string } }) => void;
 
 // The part of the overlay host's `NomNomz` this widget uses.
-type Host = {
-  onSettings: (callback: (settings: WidgetSettings) => void) => void;
+type Host = ReturnType<typeof widgetSettingsHost> & {
   on: (type: string, callback: Handler) => void;
   off: (type: string) => void;
   data: { streamStats: () => Promise<StreamRecap['stats']> };
@@ -69,14 +69,13 @@ const lookStyle = computed(() =>
     : {});
 
 // A preview and its PNG are a still: the credits layout is scaled to hold every section instead of rolling.
-scope.NomNomz = {
-  onSettings: (callback) =>
-    callback({
-      ...props.settings,
-      holdSeconds: HOLD_SECONDS,
-      roll: false,
-      fit: true,
-    }),
+const host: Host = {
+  ...widgetSettingsHost({
+    ...props.settings,
+    holdSeconds: HOLD_SECONDS,
+    roll: false,
+    fit: true,
+  }),
   on: (type, callback) => {
     handlers[type] = callback;
   },
@@ -88,6 +87,8 @@ scope.NomNomz = {
   image: (url) => url,
 };
 
+scope.NomNomz = host;
+
 const frame = ref<HTMLElement | null>(null);
 const box = ref<HTMLElement | null>(null);
 const { width: boxWidth } = useElementSize(box);
@@ -98,8 +99,9 @@ const scale = computed(() =>
 
 onMounted(() => handlers['raid_recap.show']?.({ stream: { id: props.recap.streamId } }));
 
-onBeforeUnmount(() => {
-  scope.NomNomz = previous;
+// After the widget is gone, because it still uses the host to stop. A newer preview keeps its own host.
+onUnmounted(() => {
+  if (scope.NomNomz === host) scope.NomNomz = previous;
 });
 
 defineExpose({ frame });

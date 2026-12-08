@@ -43,19 +43,19 @@ public sealed class DropGameWidgetTargetGuardTests
         source
             .Should()
             .NotMatchRegex(
-                @"Number\(d\.target\)\s*\|\|",
+                @"\.target\)?\s*\|\|",
                 "`||` replaces a target of 0, a valid track position, with the default"
             );
         source
             .Should()
             .Contain(
-                "target.value = d.target ?? 50",
+                "target.value = round.target ?? DEFAULT_TARGET",
                 "`??` falls back to the default only when the typed frame carries no target at all"
             );
         source
             .Should()
             .Contain(
-                "if (d.target != null) target.value = d.target",
+                "target.value = frame.target ?? target.value",
                 "a results frame without a target leaves the drawn zone alone, and a target of 0 is kept"
             );
     }

@@ -1,65 +1,61 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!--
+  Socials
+  Your social accounts, one at a time.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .handle and change font-size from 20px to 40px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue';
 
-// The overlay SDK is the typed global `NomNomz`, injected before this bundle runs. Its settings type
-// (NnzWidgetSettings) and the payload of each event come from this widget's own SDK types.
+const settings = NomNomz.defineSettings({
+  handles: field.json<({ label?: string; handle?: string } | null)[]>([], { section: 'content' }),
+  rotateMs: field.number(8000, {
+    section: 'behaviour',
+    min: 0,
+    step: 500,
+  }),
+  accentColor: field.color('', { section: 'appearance' }),
+});
+const shared = NomNomz.settings;
 
-interface Social { label: string; handle: string }
+const SHORTEST_TURN_MS = 1500;
+const DEFAULT_TURN_MS = 8000;
 
-// A config-only rotating handles bar — no event feed. The streamer fills `handles` in the widget
-// settings; the bar cross-fades through them at `rotateMs`.
-const cfg = reactive<{ handles: Social[]; rotateMs: number; accentColor: string; anchor: string }>({
-  handles: [],
-  rotateMs: 8000,
-  accentColor: '#9146ff',
-  anchor: 'bottom-right',
-})
-const index = ref<number>(0)
-let rotator: number | undefined
+const turn = ref(0);
+let rotator: number | undefined;
 
-const current = computed<Social | null>(() =>
-  cfg.handles[index.value % cfg.handles.length] ?? null,
-)
+const accounts = computed(() => settings.handles
+  .map((account) => ({ label: account?.label ?? '', handle: account?.handle ?? '' }))
+  .filter((account) => account.handle));
+const current = computed(() => accounts.value[turn.value % accounts.value.length]);
 
-function restartRotation(): void {
-  if (rotator) clearInterval(rotator)
-  index.value = 0
-  if (cfg.handles.length > 1) {
-    rotator = window.setInterval(() => {
-      index.value = (index.value + 1) % cfg.handles.length
-    }, Math.max(1500, cfg.rotateMs))
-  }
+function next(): void {
+  turn.value += 1;
 }
 
-// The JSON setting arrives as `unknown`: it must be an array before any entry is read.
-function normalize(raw: unknown): Social[] {
-  if (!Array.isArray(raw)) return []
-  return raw
-    .map((h: Partial<Social> | null | undefined) => ({ label: String((h && h.label) || ''), handle: String((h && h.handle) || '') }))
-    .filter((h: Social) => h.handle.length > 0)
+function restart(): void {
+  const turnMs = settings.rotateMs || DEFAULT_TURN_MS;
+
+  window.clearInterval(rotator);
+  turn.value = 0;
+  rotator = window.setInterval(next, Math.max(SHORTEST_TURN_MS, turnMs));
 }
 
-onMounted(() => {
-  if (typeof NomNomz === 'undefined') return
-  NomNomz.onSettings((s: NnzWidgetSettings) => {
-    if (!s || typeof s !== 'object') return
-    if ('handles' in s) cfg.handles = normalize(s.handles)
-    if (isFinite(Number(s.rotateMs)) && Number(s.rotateMs) > 0) cfg.rotateMs = Number(s.rotateMs)
-    if (typeof s.accentColor === 'string' && s.accentColor) cfg.accentColor = s.accentColor
-    if (typeof s.anchor === 'string' && s.anchor) cfg.anchor = s.anchor
-    restartRotation()
-  })
-})
+watch([accounts, () => settings.rotateMs], restart, { immediate: true });
 
 onUnmounted(() => {
-  if (rotator) clearInterval(rotator)
-})
+  window.clearInterval(rotator);
+});
 </script>
 
 <template>
-  <!-- The look comes from /overlay/theme.css (.nnz-* parts, --nnz-* tokens); this file only places the pill. -->
-  <div class="nnz-widget nnz-placed nnz-socials" :data-anchor="cfg.anchor">
+  <div class="nnz-widget nnz-placed nnz-socials" :data-anchor="shared.anchor">
     <Transition name="nnz" mode="out-in">
       <div v-if="current" :key="current.label + current.handle" class="nnz-pill nnz-tilt">
         <span v-if="current.label" class="nnz-chip label">{{ current.label }}</span>

@@ -12,6 +12,8 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { widgetSettingsHost } from '@/lib/widgetSettingsHost';
+
 import NowPlaying from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/now_playing.vue';
 
 type Handler = (data: unknown) => void;
@@ -20,7 +22,7 @@ const handlers: Record<string, Handler> = {};
 const wrappers: VueWrapper[] = [];
 
 const sdk = {
-  onSettings: () => sdk,
+  ...widgetSettingsHost(),
   on: (type: string, cb: Handler) => {
     handlers[type] = cb;
 

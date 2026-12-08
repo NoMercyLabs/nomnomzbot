@@ -38,6 +38,7 @@ internal static partial class SettingsValuesJson
         ["group"] = "group",
         ["select"] = "select",
         ["multiselect"] = "multiselect",
+        ["json"] = "json",
         [Pick] = "text",
     };
 
@@ -154,12 +155,35 @@ internal static partial class SettingsValuesJson
         return ObjectExpressionJson.WriteValue(writer, call.Arguments[0]);
     }
 
+    // ['dark', 'light']: the words the streamer sees are made from the values.
+    private static ObjectExpressionJson.Problem? WriteChoiceList(
+        Utf8JsonWriter writer,
+        ArrayExpression choices
+    )
+    {
+        writer.WriteStartArray("options");
+        foreach (Node? choice in choices.Elements)
+        {
+            if (choice is not StringLiteral text)
+                return ObjectExpressionJson.NotLiteral(choice ?? choices);
+
+            writer.WriteStartObject();
+            writer.WriteString("value", text.Value);
+            writer.WriteString("label", Readable(text.Value));
+            writer.WriteEndObject();
+        }
+        writer.WriteEndArray();
+        return null;
+    }
+
     // { dark: 'Dark', light: 'Light' }: the saved value and the words the streamer sees.
     private static ObjectExpressionJson.Problem? WriteChoices(
         Utf8JsonWriter writer,
         CallExpression call
     )
     {
+        if (call.Arguments.Count >= 2 && call.Arguments[1] is ArrayExpression list)
+            return WriteChoiceList(writer, list);
         if (call.Arguments.Count < 2 || call.Arguments[1] is not ObjectExpression choices)
             return new(call, "The choices are written as { value: 'What the streamer sees' }.");
 

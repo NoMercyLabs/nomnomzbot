@@ -24,13 +24,13 @@ public sealed class RedemptionAlertUnmountTimerTests
     private static Engine CreateWidget()
     {
         string source = WidgetAssetSource.Load("redemption_alert.vue");
-        string showNext = WidgetAssetSource
-            .ExtractBlock(source, @"function\s+showNext\s*\(")
-            .Replace("function showNext(): void {", "function showNext() {")
-            .Replace(
-                "const next: RedemptionCard | undefined = queue.shift()",
-                "const next = queue.shift()"
-            );
+        string cardFunctions = string.Join(
+                "\n",
+                WidgetAssetSource.ExtractBlock(source, @"function\s+enter\s*\("),
+                WidgetAssetSource.ExtractBlock(source, @"function\s+leave\s*\("),
+                WidgetAssetSource.ExtractBlock(source, @"function\s+showNext\s*\(")
+            )
+            .Replace("(): void {", "() {");
         string unmountBody = WidgetAssetSource.ExtractCallbackBody(source, "onUnmounted");
 
         Engine engine = new();
@@ -40,7 +40,9 @@ public sealed class RedemptionAlertUnmountTimerTests
             function requestAnimationFrame(fn) { fn(); }
             var NomNomz = { off: function () {} };
             function onRedeemed() {}
-            var cfg = { durationMs: 1000 };
+            var settings = { durationMs: 1000 };
+            var SHORTEST_SHOW_MS = 1000;
+            var FADE_MS = 400;
             var queue = [];
             var current = { value: null };
             var visible = { value: false };
@@ -48,7 +50,7 @@ public sealed class RedemptionAlertUnmountTimerTests
             var timer = 0;
             """
         );
-        engine.Execute(showNext);
+        engine.Execute(cardFunctions);
         engine.Execute($"function unmount() {{ {unmountBody} }}");
         return engine;
     }
