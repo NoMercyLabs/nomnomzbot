@@ -43,9 +43,10 @@ onUnmounted(() => {
 
 <style scoped>
 .stage {
+  position: fixed;
+  inset: 0;
   display: grid;
   place-items: center;
-  height: 100vh;
   text-align: center;
   font-family: system-ui, -apple-system, sans-serif;
 }
