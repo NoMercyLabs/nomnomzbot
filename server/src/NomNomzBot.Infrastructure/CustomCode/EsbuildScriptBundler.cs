@@ -74,22 +74,9 @@ public sealed partial class EsbuildScriptBundler(
         }
     }
 
-    // Each library the resolver added (its shim file) becomes one alias: `@lib/<slug>` -> the shim that re-exports
-    // the library's entry. The library's own relative imports resolve inside its folder as usual.
-    private static IEnumerable<string> LibraryAliases(IEnumerable<string> paths) =>
-        paths
-            .Select(Normalize)
-            .Where(p =>
-                p.StartsWith(ScriptLibraryResolver.LibraryPrefix, StringComparison.Ordinal)
-                && p.EndsWith("/" + ScriptLibraryResolver.EntryShimFile, StringComparison.Ordinal)
-            )
-            .Select(shim =>
-                $"--alias:{shim[..^(ScriptLibraryResolver.EntryShimFile.Length + 1)]}=./{shim}"
-            );
-
     private static List<string> Arguments(string entry, IEnumerable<string> paths) =>
         [
-            .. LibraryAliases(paths),
+            .. ScriptLibraryResolver.EsbuildAliases(paths),
             .. EsbuildProjectOutput.Arguments,
             "--bundle",
             "--format=iife",

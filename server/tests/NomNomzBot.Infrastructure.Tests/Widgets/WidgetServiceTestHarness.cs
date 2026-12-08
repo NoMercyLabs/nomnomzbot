@@ -80,6 +80,14 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
 
         modelBuilder.ApplyConfiguration(new RenderedAlertCaptureConfiguration());
 
+        // A widget imports a channel's library script as `@lib/<slug>`; the build reads the library's published files.
+        modelBuilder.ApplyConfiguration(
+            new NomNomzBot.Infrastructure.Platform.Persistence.Configurations.CodeScriptConfiguration()
+        );
+        modelBuilder.ApplyConfiguration(
+            new NomNomzBot.Infrastructure.Platform.Persistence.Configurations.CodeScriptVersionConfiguration()
+        );
+
         // The per-channel Configuration rows: the overlay theme color reads its key from here.
         modelBuilder.ApplyConfiguration(
             new NomNomzBot.Infrastructure.Platform.Persistence.Configurations.ConfigurationEntityConfiguration()
@@ -139,6 +147,8 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
                 && t != typeof(RenderedAlertCapture)
                 && t != typeof(ChannelEvent)
                 && t != typeof(NomNomzBot.Domain.Platform.Entities.Configuration)
+                && t != typeof(NomNomzBot.Domain.CustomCode.Entities.CodeScript)
+                && t != typeof(NomNomzBot.Domain.CustomCode.Entities.CodeScriptVersion)
             ),
     ];
 
@@ -482,9 +492,9 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Platform.Entities.FeatureFlagOverride> FeatureFlagOverrides =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.CustomCode.Entities.CodeScript> CodeScripts =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.CustomCode.Entities.CodeScript>();
     public DbSet<NomNomzBot.Domain.CustomCode.Entities.CodeScriptVersion> CodeScriptVersions =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.CustomCode.Entities.CodeScriptVersion>();
     public DbSet<NomNomzBot.Domain.Sound.Entities.SoundClip> SoundClips =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Sound.Entities.ChannelAudioMix> ChannelAudioMixes =>

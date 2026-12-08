@@ -23,6 +23,7 @@ using NomNomzBot.Application.DevPlatform.Projects;
 using NomNomzBot.Application.Widgets;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Infrastructure.CustomCode;
 
 namespace NomNomzBot.Infrastructure.Widgets.Bundling;
 
@@ -323,6 +324,7 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
             MaterializeFiles(workDir, materialized);
             List<string> arguments =
             [
+                .. ScriptLibraryResolver.EsbuildAliases(materialized.Keys),
                 "--bundle",
                 "--format=iife",
                 "--minify",

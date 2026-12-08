@@ -78,6 +78,23 @@ public static partial class ScriptLibraryResolver
         return new(merged, errors);
     }
 
+    /// <summary>True when any file imports <c>@lib/&lt;name&gt;</c>.</summary>
+    public static bool ImportsALibrary(IReadOnlyDictionary<string, string> files) =>
+        files.Values.Any(source => LibraryImport().IsMatch(source));
+
+    /// <summary>
+    /// One esbuild <c>--alias</c> per library the resolver added: <c>@lib/&lt;slug&gt;</c> points at the shim that
+    /// re-exports the library's entry. The library's own relative imports resolve inside its folder as usual.
+    /// </summary>
+    public static IEnumerable<string> EsbuildAliases(IEnumerable<string> paths) =>
+        paths
+            .Select(path => path.Replace('\\', '/').TrimStart('/'))
+            .Where(p =>
+                p.StartsWith(LibraryPrefix, StringComparison.Ordinal)
+                && p.EndsWith("/" + EntryShimFile, StringComparison.Ordinal)
+            )
+            .Select(shim => $"--alias:{shim[..^(EntryShimFile.Length + 1)]}=./{shim}");
+
     /// <summary>The channel's libraries that have a published version, by slug, with their entry and files.</summary>
     public static async Task<IReadOnlyList<ScriptLibraryDto>> ListPublishedAsync(
         IApplicationDbContext db,
