@@ -15,7 +15,7 @@ import { fetchDraftWidgetSchema, type WidgetProject } from '@/api/widgetCode';
 import type { WidgetSettingsSchema } from '@/api/widgets';
 
 // A bot from before this read answers one of these; the form then follows a save, as it did.
-const NOT_OFFERED = [404, 405] as const satisfies readonly number[];
+const NOT_OFFERED = new Set<number | undefined>([404, 405]);
 
 // Only these files can declare the form, so typing anywhere else asks the bot nothing.
 function declares([path, content]: [string, string]): boolean {
@@ -67,7 +67,7 @@ export function useDraftSchema(
     } catch (error) {
       if (!isLatest || !(error instanceof ApiError)) return;
 
-      problem.value = NOT_OFFERED.includes(error.status ?? 0)
+      problem.value = NOT_OFFERED.has(error.status)
         ? ''
         : error.message;
     }
