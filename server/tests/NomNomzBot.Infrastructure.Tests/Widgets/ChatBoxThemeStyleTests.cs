@@ -62,10 +62,7 @@ public sealed class ChatBoxThemeStyleTests
     [Fact]
     public void The_avatar_is_drawn_only_when_show_avatar_is_on()
     {
-        Asset.Should().Contain("v-if=\"cfg.showAvatar && l.avatarUrl\"");
-        Asset
-            .Should()
-            .Contain("if (typeof s.showAvatar === 'boolean') cfg.showAvatar = s.showAvatar");
+        Asset.Should().Contain("v-if=\"settings.showAvatar && l.avatarUrl\"");
     }
 
     [Fact]
@@ -124,11 +121,12 @@ public sealed class ChatBoxThemeStyleTests
             .Should()
             .Be("up");
 
-        Asset.Should().Contain(":data-flow=\"cfg.flow\"");
-        Asset.Should().Contain("s.flow === 'down'");
+        Asset.Should().Contain(":data-flow=\"settings.flow\"");
         // Newest first for 'down' is drawn by reversing the lines (the list always runs top to bottom, so overflow
         // is measurable). The flow never moves the stack: no style rule depends on it.
-        Asset.Should().Contain("cfg.flow === 'down' ? lines.value.slice().reverse()");
+        Asset
+            .Should()
+            .MatchRegex(@"settings\.flow === 'down'\s+\? lines\.value\.slice\(\)\.reverse\(\)");
         Asset.Should().NotContain("column-reverse");
         Asset.Should().NotContain("[data-flow=");
     }

@@ -97,7 +97,7 @@ public sealed class ChatBoxHeaderPaintTests
         );
         return Regex.Replace(
             noReturn,
-            @"(?<=[\w\)])\s*:\s*(?:string\[\]|number\[\]|Record<string, string>|ChatLine|string|number|boolean|unknown)(?=[,\)=\s])",
+            @"(?<=[\w\)])\s*:\s*(?:string\[\]|number\[\]|Record<string, string>|ChatLine|MaybeText|string|number|boolean)(?=[,\)=\s])",
             ""
         );
     }
@@ -111,7 +111,7 @@ public sealed class ChatBoxHeaderPaintTests
         string source = LoadChatBoxAsset();
         Engine engine = new();
         engine.Execute(
-            $"var cfg = {{ overlayTheme: '{theme}', showSevenTvPaints: {(paintsOn ? "true" : "false")}, paintStyle: '{paintStyle}' }};"
+            $"var shared = {{ overlayTheme: '{theme}' }}; var settings = {{ showSevenTvPaints: {(paintsOn ? "true" : "false")}, paintStyle: '{paintStyle}' }};"
         );
         foreach (string name in Functions)
             engine.Execute(StripTypes(ExtractFunction(source, name)));

@@ -180,8 +180,8 @@ public sealed class ChatBoxRedesignTests
     [Fact]
     public void The_widget_no_longer_reads_a_second_theme_or_draws_a_theme_class_of_its_own()
     {
-        Asset.Should().NotContain("cfg.theme");
-        Asset.Should().NotContain("s.theme");
+        Asset.Should().NotContain("settings.theme");
+        Asset.Should().NotContain("shared.theme");
         Asset.Should().NotMatchRegex(@"\.theme-(dark|light|transparent)");
     }
 
@@ -215,7 +215,6 @@ public sealed class ChatBoxRedesignTests
             .Options!.Select(o => o.Value)
             .Should()
             .Equal("name", "tag");
-        Asset.Should().Contain("s.paintStyle === 'name' || s.paintStyle === 'tag'");
     }
 
     // Twitch's own badges show a chatter's role. A line gets no colored role edge, and Classic gets no colored border.
@@ -242,8 +241,7 @@ public sealed class ChatBoxRedesignTests
     {
         Chat.DefaultSettings["fontSize"].Should().Be((int)MinChatPx);
         Schema.Fields.Single(f => f.Key == "fontSize").Min.Should().Be(MinChatPx);
-        Asset.Should().Contain("fontSize: 24");
-        Asset.Should().Contain("Math.max(24,");
+        Asset.Should().Contain("Math.max(24, settings.fontSize)");
     }
 
     [Fact]
@@ -396,6 +394,6 @@ public sealed class ChatBoxRedesignTests
     public void A_background_the_streamer_picks_still_gets_black_or_white_text_by_contrast()
     {
         Asset.Should().Contain("readableTextColor([bg])");
-        Asset.Should().Contain("Math.max(0.92, cfg.backgroundOpacity)");
+        Asset.Should().Contain("Math.max(0.92, settings.backgroundOpacity)");
     }
 }

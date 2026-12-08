@@ -88,7 +88,7 @@ public sealed class OverlayLineFilterTests
         string source = LoadChatBoxAsset();
         Engine engine = new();
         engine.Execute(
-            $"var cfg = {{ hideCommands: {(hideCommands ? "true" : "false")}, hideBots: {(hideBots ? "true" : "false")} }};"
+            $"var settings = {{ hideCommands: {(hideCommands ? "true" : "false")}, hideBots: {(hideBots ? "true" : "false")} }};"
         );
         engine.Execute($"var KNOWN_BOTS = {KnownBotsLiteral(source)};");
         engine.Execute(StripTypes(ExtractFunction(source, "isFilteredOut")));

@@ -16,33 +16,19 @@ using NomNomzBot.Application.Widgets.Services;
 namespace NomNomzBot.Infrastructure.Content.Widgets;
 
 /// <summary>
-/// Authors the typed settings schema for every first-party widget in <see cref="FirstPartyWidgetCatalogue"/>. Each
-/// field's control type + options are hand-authored from the widget's Vue <c>cfg</c> shape, while its default value
-/// is read back from the catalogue's <c>DefaultSettings</c> — so a default can never drift from what the seeder
-/// ships. A structural map/list a form can't flatten (goal colours, socials handles, redemption reward filter) is
-/// exposed as a <c>json</c> field (raw-JSON textarea) so every settings key stays covered; <see cref="WidgetSettingsSchemaTests"/>
-/// fails the build if a type or a key is left un-schematised. Every field's <c>Label</c>/<c>Help</c> is a
-/// <see cref="LocalizedText"/> KEY ONLY (S-SCHEMA-I18N-redesign) — <see cref="LabelKey"/>/<see cref="HelpKey"/>
-/// derive it deterministically from <c>widget.{widgetKey}.{fieldKey}.{label|help}</c>; the English and Dutch text
-/// itself lives in <c>strings.xml</c>/<c>values-nl/strings.xml</c>, never inline in this file. A committed key
-/// manifest (<c>SchemaLocalizationManifestTests</c>) sweeps the REAL schema this class produces and fails the
-/// build if a key drifts from what the dashboard's translation files declare.
+/// The settings form of every first-party widget: the fields its own code declares, plus the shared theme and
+/// layout fields. The words are translation keys; the text lives in <c>strings.xml</c>.
 /// </summary>
 public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
 {
     // Control types the dashboard's generic form renders (kept in sync with the frontend field renderer). The
     // bool/text literals live inline in their factories; the rest are named here where they are reused.
     private const string Number = "number";
-    private const string Color = "color";
     private const string Select = "select";
-    private const string Multiselect = "multiselect";
-    private const string Json = "json";
 
     // Field groups the form sections by — each a LocalizedText KEY (S-SCHEMA-I18N-redesign); the display text
     // lives in strings.xml/values-nl/strings.xml under the same widget.group.* namespace.
-    private static readonly LocalizedText Content = new("widget.group.content");
     private static readonly LocalizedText Appearance = new("widget.group.appearance");
-    private static readonly LocalizedText Behaviour = new("widget.group.behaviour");
     private static readonly LocalizedText Layout = new("widget.group.layout");
 
     // The nine places an overlay can sit; the same words on every sized widget.
@@ -67,7 +53,7 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
             .. FirstPartyWidgetCatalogue.All.Select(definition => new WidgetSettingsSchema(
                 definition.Key,
                 definition.Name,
-                WithTheme(definition, FieldsFor(definition)),
+                WithTheme(definition, DeclaredFields(definition)),
                 definition.DefaultEventSubscriptions
             )),
         ];
@@ -160,203 +146,18 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
             ? schema
             : null;
 
-    // The authored field list per widget key. Every DefaultSettings key of the definition MUST appear exactly once
-    // (enforced by WidgetSettingsSchemaTests). The accent colour is the last field on every widget that has one.
-    private static IReadOnlyList<WidgetSettingsField> FieldsFor(FirstPartyWidgetDefinition d) =>
-        d.Key switch
-        {
-            // Still to convert: the two arms with a key in this switch.
-            "chat_box" =>
-            [
-                Text(d, "fontFamily", Appearance, help: true),
-                NumberField(d, "fontSize", Appearance, min: 24, max: 48, step: 1),
-                ColorField(d, "background", Appearance, help: true),
-                NumberField(d, "backgroundOpacity", Appearance, min: 0.92, max: 1, step: 0.01),
-                Bool(d, "showTimestamps", Content),
-                NumberField(d, "maxMessages", Behaviour, min: 1),
-                NumberField(d, "fadeAfterMs", Behaviour, min: 0, step: 100),
-                SelectField(d, "flow", Behaviour, Opts(d, "flow", "up", "down", "top")),
-                NumberField(d, "chatWidth", Layout, min: 360, max: 1920, step: 10, help: true),
-                SelectField(d, "lineWidth", Layout, Opts(d, "lineWidth", "theme", "equal", "fit")),
-                Bool(d, "showAvatar", Content),
-                Bool(d, "showBadges", Content),
-                Bool(d, "showRoleBadge", Content),
-                Bool(d, "showEmotes", Content),
-                Bool(d, "showSevenTvPaints", Content),
-                SelectField(d, "paintStyle", Content, Opts(d, "paintStyle", "name", "tag")),
-                Bool(d, "hideCommands", Content),
-                Bool(d, "hideBots", Content),
-                Accent(d),
-            ],
-            "raid_recap" =>
-            [
-                SelectField(
-                    d,
-                    "layout",
-                    Appearance,
-                    Opts(d, "layout", "credits", "grid"),
-                    help: true
-                ),
-                NumberField(d, "holdSeconds", Behaviour, min: 1, max: 600, step: 1),
-                NumberField(d, "rollSeconds", Behaviour, min: 10, max: 300, step: 1, help: true),
-                Bool(d, "roll", Behaviour, help: true),
-                Bool(d, "hueByDay", Appearance, help: true),
-                Text(d, "timeZone", Content, help: true),
-                Bool(d, "showSubs", Content),
-                Bool(d, "showRaids", Content),
-                Bool(d, "showChatters", Content),
-                Bool(d, "showSongs", Content),
-                Bool(d, "showBits", Content),
-                Bool(d, "showFollowers", Content),
-                Bool(d, "showRedemptions", Content),
-                Bool(d, "showTopCommands", Content),
-                Multi(
-                    d,
-                    "metrics",
-                    Content,
-                    Opts(
-                        d,
-                        "metrics",
-                        "duration",
-                        "peakViewers",
-                        "followers",
-                        "newFollowers",
-                        "subs",
-                        "gifters",
-                        "selfSubs",
-                        "bits",
-                        "raidsIn",
-                        "redemptions",
-                        "songRequesters",
-                        "chat",
-                        "topChatters",
-                        "commandsRun"
-                    )
-                ),
-                JsonField(d, "labels", Content, help: true),
-                Accent(d),
-            ],
-            _ =>
-            [
-                .. FirstPartyWidgetSettings
-                    .FieldsOf(d.Key)
-                    .Select(field => FirstPartyWidgetWords.Translate(d, field)),
-            ],
-        };
-
-    // ── Field factories (default value is always read back from the catalogue) ──────────────────────────────────
+    // The fields the widget's own code declares, with the translated words.
+    private static IReadOnlyList<WidgetSettingsField> DeclaredFields(
+        FirstPartyWidgetDefinition d
+    ) =>
+        [
+            .. FirstPartyWidgetSettings
+                .FieldsOf(d.Key)
+                .Select(field => FirstPartyWidgetWords.Translate(d, field)),
+        ];
 
     private static object? DefaultOf(FirstPartyWidgetDefinition d, string key) =>
         d.DefaultSettings.TryGetValue(key, out object? value) ? value : null;
-
-    // Deterministic translation-key convention (S-SCHEMA-I18N-redesign): `widget.{widgetKey}.{fieldKey}.label` /
-    // `.help`. No English/Dutch text is ever authored here — SchemaLocalizationManifestTests sweeps the REAL
-    // schema this class produces and fails the build if a key it emits has no matching entry in strings.xml /
-    // values-nl/strings.xml.
-    private static LocalizedText LabelKey(FirstPartyWidgetDefinition d, string fieldKey) =>
-        new($"widget.{d.Key}.{fieldKey}.label");
-
-    private static LocalizedText HelpKey(FirstPartyWidgetDefinition d, string fieldKey) =>
-        new($"widget.{d.Key}.{fieldKey}.help");
-
-    private static WidgetSettingsField Bool(
-        FirstPartyWidgetDefinition d,
-        string key,
-        LocalizedText group,
-        bool help = false
-    ) =>
-        new(key, LabelKey(d, key), "bool", group, DefaultOf(d, key), help ? HelpKey(d, key) : null);
-
-    private static WidgetSettingsField NumberField(
-        FirstPartyWidgetDefinition d,
-        string key,
-        LocalizedText group,
-        double? min = null,
-        double? max = null,
-        double? step = null,
-        bool help = false
-    ) =>
-        new(
-            key,
-            LabelKey(d, key),
-            Number,
-            group,
-            DefaultOf(d, key),
-            help ? HelpKey(d, key) : null,
-            null,
-            min,
-            max,
-            step
-        );
-
-    private static WidgetSettingsField Text(
-        FirstPartyWidgetDefinition d,
-        string key,
-        LocalizedText group,
-        bool help = false
-    ) =>
-        new(key, LabelKey(d, key), "text", group, DefaultOf(d, key), help ? HelpKey(d, key) : null);
-
-    private static WidgetSettingsField ColorField(
-        FirstPartyWidgetDefinition d,
-        string key,
-        LocalizedText group,
-        bool help = false
-    ) => new(key, LabelKey(d, key), Color, group, DefaultOf(d, key), help ? HelpKey(d, key) : null);
-
-    // The accent colour field is identical (key/no-help) on every widget that has one, but still gets its own
-    // per-widget translation key (widget.{widgetKey}.accentColor.label) so a future widget can override the copy.
-    private static WidgetSettingsField Accent(FirstPartyWidgetDefinition d) =>
-        new(
-            "accentColor",
-            LabelKey(d, "accentColor"),
-            Color,
-            Appearance,
-            DefaultOf(d, "accentColor")
-        );
-
-    private static WidgetSettingsField SelectField(
-        FirstPartyWidgetDefinition d,
-        string key,
-        LocalizedText group,
-        IReadOnlyList<WidgetSettingsFieldOption> options,
-        bool help = false
-    ) =>
-        new(
-            key,
-            LabelKey(d, key),
-            Select,
-            group,
-            DefaultOf(d, key),
-            help ? HelpKey(d, key) : null,
-            options
-        );
-
-    private static WidgetSettingsField Multi(
-        FirstPartyWidgetDefinition d,
-        string key,
-        LocalizedText group,
-        IReadOnlyList<WidgetSettingsFieldOption> options
-    ) => new(key, LabelKey(d, key), Multiselect, group, DefaultOf(d, key), null, options);
-
-    private static WidgetSettingsField JsonField(
-        FirstPartyWidgetDefinition d,
-        string key,
-        LocalizedText group,
-        bool help = false
-    ) => new(key, LabelKey(d, key), Json, group, DefaultOf(d, key), help ? HelpKey(d, key) : null);
-
-    private static IReadOnlyList<WidgetSettingsFieldOption> Opts(
-        FirstPartyWidgetDefinition d,
-        string fieldKey,
-        params string[] values
-    ) => [.. values.Select(value => Option(d, fieldKey, value))];
-
-    private static WidgetSettingsFieldOption Option(
-        FirstPartyWidgetDefinition d,
-        string fieldKey,
-        string value
-    ) => new(value, new($"widget.{d.Key}.{fieldKey}.option.{value}"));
 
     private static WidgetSettingsFieldOption SharedOption(string @namespace, string value) =>
         new(value, new($"widget.option.{@namespace}.{value.Replace('-', '_')}"));
