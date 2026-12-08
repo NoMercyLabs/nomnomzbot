@@ -10,7 +10,9 @@
 // -----------------------------------------------------------------------------
 
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { widgetSettingsHost } from '@/lib/widgetSettingsHost';
 
 import RecentFollowers from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/recent_followers.vue';
 import SrQueue from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/sr_queue.vue';
@@ -23,15 +25,9 @@ import TopCheerers from '../../../server/src/NomNomzBot.Infrastructure/Content/W
 type Handler = (data: unknown) => void;
 
 const handlers: Record<string, Handler> = {};
-const settingsListeners: ((settings: Record<string, unknown>) => void)[] = [];
 const wrappers: VueWrapper[] = [];
 
 const sdk = {
-  onSettings: (cb: (settings: Record<string, unknown>) => void) => {
-    settingsListeners.push(cb);
-
-    return sdk;
-  },
   on: (type: string, cb: Handler) => {
     handlers[type] = cb;
 
@@ -45,10 +41,11 @@ const sdk = {
 };
 
 function mountWithCount(widget: typeof SrQueue, count: number): VueWrapper {
+  vi.stubGlobal('NomNomz', { ...widgetSettingsHost({ count }), ...sdk });
+
   const wrapper = mount(widget);
 
   wrappers.push(wrapper);
-  settingsListeners.forEach((cb) => cb({ count }));
 
   return wrapper;
 }
@@ -69,11 +66,6 @@ function song(n: number): Record<string, unknown> {
     code: '',
   };
 }
-
-beforeEach(() => {
-  settingsListeners.splice(0);
-  vi.stubGlobal('NomNomz', sdk);
-});
 
 afterEach(() => {
   wrappers.splice(0).forEach((w) => w.unmount());
