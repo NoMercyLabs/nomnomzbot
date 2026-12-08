@@ -68,7 +68,7 @@ function Wait-GhBudget {
     Start-Sleep -Seconds ([Math]::Max(5, [int]($reset - (Get-Date)).TotalSeconds + 5))
 }
 
-# One status read a minute, judged only on a completed run: an unreadable status is never a verdict.
+# Three status reads a minute, judged only on a completed run: an unreadable status is never a verdict.
 function Wait-Run {
     param([Parameter(Mandatory = $true)][string]$RunId)
     [DateTime]$deadline = (Get-Date).AddMinutes(90)
@@ -83,7 +83,7 @@ function Wait-Run {
             }
             Write-Host "run $RunId $($run.status)"
         }
-        Start-Sleep -Seconds 60
+        Start-Sleep -Seconds 20
     }
     throw "push-and-watch: run $RunId did not finish within 90 minutes."
 }

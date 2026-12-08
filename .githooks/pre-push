@@ -39,8 +39,13 @@ done
 
 [ -z "$touched" ] && exit 0
 
-root=$(git rev-parse --show-toplevel)
+# One gate for every worktree, in the main tree: a gate inside the pushing worktree started cold each time (npm ci,
+# no lint or type-check cache), and one push waited 14 minutes for it (2026-12-08).
+root=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
 gate="$root/.claude/worktrees/prepush-gate"
+# A hook run from a linked worktree can carry that worktree's GIT_DIR, which beats `git -C`.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+cd "$root" || exit 1
 echo "pre-push: dashboard/ changed, running the full lint and the type-check on $pushed"
 
 if [ -d "$gate" ]; then
@@ -61,7 +66,11 @@ fi
 # The type-check of the whole dashboard needs more than Node's default heap (2026-11-24: it ran out of
 # memory, dumped core and blocked a push). A value the caller set stays.
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}"
-npm --prefix "$gate/dashboard" run lint || { echo "pre-push: lint failed, push blocked"; exit 1; }
-npm --prefix "$gate/dashboard" run type-check || { echo "pre-push: type-check failed, push blocked"; exit 1; }
+npm --prefix "$gate/dashboard" run type-check &
+types=$!
+npm --prefix "$gate/dashboard" run lint
+lint=$?
+wait "$types" || { echo "pre-push: type-check failed, push blocked"; exit 1; }
+[ "$lint" = 0 ] || { echo "pre-push: lint failed, push blocked"; exit 1; }
 
 exit 0

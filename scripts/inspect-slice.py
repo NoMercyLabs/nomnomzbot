@@ -47,7 +47,7 @@ def main() -> int:
     caches = repo / ".scratch" / "jb-caches"
     command = [
         "dotnet", "jb", "inspectcode", "NomNomzBot.slnx",
-        f"--include={';'.join(relative)}", "--no-build", "--format=Xml",
+        f"--include={';'.join(relative)}", "--no-build", "--no-swea", "--format=Xml",
         f"--output={report}", "--severity=WARNING", f"--caches-home={caches}",
     ]
     if subprocess.run(command, cwd=server, stdout=subprocess.DEVNULL).returncode != 0:

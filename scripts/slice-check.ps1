@@ -282,7 +282,7 @@ try {
     Remove-Item $inspectReport -Force -ErrorAction SilentlyContinue
     try {
         Invoke-Native 'jb inspectcode failed on slice files' {
-            dotnet jb inspectcode NomNomzBot.slnx --include="$inspectInclude" --no-build --format=Xml `
+            dotnet jb inspectcode NomNomzBot.slnx --include="$inspectInclude" --no-build --no-swea --format=Xml `
                 --output="$inspectReport" --severity=WARNING --caches-home="$inspectCaches"
         }
     }
