@@ -12,14 +12,21 @@
 // The widget bundled in the browser with esbuild-wasm over an in-memory file system (server preview.js
 // vfsPlugin and buildBundle). `vue` resolves to the overlay runtime's window.Vue, as the server build does
 // (EsbuildWidgetBuildService: vue is the one allowed external). `@lib/<slug>` is a library among the files
-// (libraryFiles). Any other package is a build error.
-import type { Loader, Location, OnLoadResult, OnResolveResult, Plugin } from 'esbuild-wasm/esm/browser.js';
+// (libraryFiles). `@vueuse/core` is the bot's own copy (server VueUseLibrary). Any other package is a build error.
+import type {
+  Loader,
+  Location,
+  OnLoadResult,
+  OnResolveArgs,
+  OnResolveResult,
+  Plugin,
+} from 'esbuild-wasm/esm/browser.js';
 import type { EditorFiles } from '@/composables/useEditorBridge';
 import { LIBRARY_PREFIX } from '../library-files';
 import { mediaKindOf, mediaLink } from '../media-file';
 import { compileVueFile, SfcCompileError } from './sfc-compile';
 import { createSourceMap, type SourceMap } from './source-map';
-import type { EsbuildApi, VueSfcApi } from './toolchain';
+import { loadVueUse, type EsbuildApi, type VueSfcApi } from './toolchain';
 
 export type PreviewLabel =
   | 'previewCannotResolve' |
@@ -53,6 +60,9 @@ type BundleInput = {
 const VUE_ENTRY = '__nnz_vue_main__.js';
 const VUE_NAMESPACE = 'nnzvue';
 const VFS_NAMESPACE = 'nnzvfs';
+const VUEUSE = '@vueuse/core';
+const VUEUSE_SHARED = '@vueuse/shared';
+const VUEUSE_NAMESPACE = 'nnzvueuse';
 const ANY = /.*/;
 
 const LOADER_BY_EXTENSION = {
@@ -148,9 +158,26 @@ function vueEntrySource(entry: string, translate: Translate): string {
     `catch (e) { window.NomNomz.reportError(e); var d = document.getElementById("app"); if (d) { d.textContent = ${mountError}.replace("{message}", (e && e.message) || e); } }`;
 }
 
-function resolveImport(input: BundleInput, path: string, importer: string): OnResolveResult {
+// Only VueUse itself imports its shared half.
+function isVueUse(path: string, importerNamespace: string): boolean {
+  return path === VUEUSE || (path === VUEUSE_SHARED && importerNamespace === VUEUSE_NAMESPACE);
+}
+
+function resolveImport(
+  input: BundleInput,
+  { path, importer, namespace }: OnResolveArgs,
+): OnResolveResult {
   if (path === 'vue' && !input.html)
     return { path, namespace: VUE_NAMESPACE };
+
+  // Without side effects esbuild leaves out every function the widget does not use.
+  if (isVueUse(path, namespace) && !input.html) {
+    return {
+      path,
+      namespace: VUEUSE_NAMESPACE,
+      sideEffects: false,
+    };
+  }
 
   const library = `${path}/index.ts`;
 
@@ -234,7 +261,14 @@ function vfsPlugin(input: BundleInput, maps: Map<string, SourceMap>): Plugin {
       build.onResolve({ filter: ANY }, (args) =>
         args.kind === 'entry-point'
           ? { path: args.path, namespace: VFS_NAMESPACE }
-          : resolveImport(input, args.path, args.importer));
+          : resolveImport(input, args));
+
+      build.onLoad({ filter: ANY, namespace: VUEUSE_NAMESPACE }, async (args) => ({
+        contents: await loadVueUse(args.path === VUEUSE
+          ? 'core'
+          : 'shared'),
+        loader: 'js',
+      }));
 
       // The overlay host defines window.Vue before the widget runs (/overlay/vue.js); the import reads it.
       build.onLoad({ filter: ANY, namespace: VUE_NAMESPACE }, () => ({ contents: 'module.exports = window.Vue;', loader: 'js' }));

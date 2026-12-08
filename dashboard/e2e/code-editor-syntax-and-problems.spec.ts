@@ -133,7 +133,7 @@ test.describe('Code editor workspace problems', () => {
 export const score: number = 'high';`,
     }, 'index.ts');
 
-    const problem = page.locator('[data-editor-problem]', { hasText: 'lib/score.ts:2:' });
+    const problem = page.locator('[data-editor-problem]', { hasText: /not assignable.*lib\/score\.ts:2:/ });
 
     await expect(problem).toBeVisible({ timeout: LANGUAGE_SERVICE_TIMEOUT });
     await expect(page.locator('[data-editor-file]', { hasText: 'index.ts' })).toHaveAttribute('aria-current', 'page');

@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import * as monaco from 'monaco-editor/editor/editor.api.js';
+import { smallEdits } from './small-edits';
 import StrictWorker from './strict-lint.worker?worker';
 
 /** The marker owner of the strict rules, apart from the type checks. */
@@ -118,19 +119,28 @@ export function startStrictRules(
     timer = setTimeout(() => void checkAll(), DEBOUNCE_MS);
   }
 
-  /** Applies every automatic fix in one step, so one undo takes it back. */
-  async function fixFile(model: Model): Promise<void> {
+  async function fixesOf(model: Model): Promise<ReturnType<typeof smallEdits>> {
     const version = model.getVersionId();
     const service = await worker.withSyncedResources([model.uri]);
     const text = await service.fixedText(model.uri.toString());
 
     // Typing went on while the fix was made: the newer text wins.
-    if (disposed || model.isDisposed() || model.getVersionId() !== version) return;
+    if (disposed || model.isDisposed() || model.getVersionId() !== version)
+      return [];
 
-    if (text === undefined || text === model.getValue()) return;
+    return text === undefined
+      ? []
+      : smallEdits(model.getValue(), text);
+  }
+
+  /** Applies every automatic fix in one step, so one undo takes it back. */
+  async function fixFile(model: Model): Promise<void> {
+    const edits = await fixesOf(model);
+
+    if (edits.length === 0) return;
 
     model.pushStackElement();
-    model.pushEditOperations([], [{ range: model.getFullModelRange(), text }], () => null);
+    model.pushEditOperations([], edits, () => null);
     model.pushStackElement();
   }
 
@@ -202,6 +212,15 @@ export function startStrictRules(
     }),
   });
 
+  // Format Document gives the same layout as a save.
+  const formatter = monaco.languages.registerDocumentFormattingEditProvider([...LANGUAGES], {
+    provideDocumentFormattingEdits: async (model) => {
+      const edits = await fixesOf(model);
+
+      return edits.map(({ range, text }) => ({ range, text: text ?? '' }));
+    },
+  });
+
   void checkAll();
 
   return {
@@ -211,6 +230,7 @@ export function startStrictRules(
       disposed = true;
       clearTimeout(timer);
       actions.dispose();
+      formatter.dispose();
       command.dispose();
       worker.dispose();
 

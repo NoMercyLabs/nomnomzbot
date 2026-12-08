@@ -25,8 +25,8 @@ defineProps<{
     <h4 class="text-xs font-medium text-muted-foreground">{{ heading }}</h4>
     <ul class="flex flex-col gap-2">
       <li v-for="field in fields" :key="field.name" class="text-sm" data-sdk-field>
-        <p class="font-mono text-xs wrap-anywhere">
-          {{ field.name }}
+        <p class="flex flex-wrap gap-x-2 font-mono text-xs wrap-anywhere">
+          <span>{{ field.name }}</span>
           <span class="text-(--syntax-type)">{{ field.type }}</span>
           <span v-if="showOptional && !field.required" class="font-sans text-muted-foreground">
             {{ $t('codeEditor.sdk.optional') }}

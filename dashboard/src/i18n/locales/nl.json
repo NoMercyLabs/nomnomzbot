@@ -1821,7 +1821,7 @@
       "previewUnavailableHint": "Opslaan & compileren bouwt nog steeds op de server.",
       "previewCannotResolve": "{path} is niet te vinden vanuit {importer}",
       "previewOwnFilesOnly": "{path} kan niet worden gebruikt: een widget kan alleen zijn eigen bestanden gebruiken.",
-      "previewUnsupportedImport":"{path} kan niet worden geïmporteerd: een widget kan alleen vue, zijn eigen bestanden en jouw bibliotheken importeren.",
+      "previewUnsupportedImport":"{path} kan niet worden geïmporteerd: een widget kan alleen vue, VueUse ({'@'}vueuse/core), zijn eigen bestanden en jouw bibliotheken importeren.",
       "previewErrorBuildTitle": "Het voorbeeld kon niet worden gebouwd",
       "previewErrorRunTitle": "De widget is gestopt met een fout",
       "previewErrorDetails": "Details",

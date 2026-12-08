@@ -19,6 +19,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 import { botProxy } from './vite-plugins/botRoots';
 import { designerIcons } from './vite-plugins/designerIcons';
+import { esmInsteadOfUmd } from './vite-plugins/esmInsteadOfUmd';
 import { hmrPageHost } from './vite-plugins/hmrPageHost';
 import { legalPages } from './vite-plugins/legalPages';
 import { strictLint } from './vite-plugins/strictLint';
@@ -77,6 +78,7 @@ const isPage = ({ request }: { request: Request }): boolean => request.mode === 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
+    esmInsteadOfUmd(),
     vue(),
     hmrPageHost(),
     vueDevTools(),
@@ -155,7 +157,7 @@ export default defineConfig({
     }),
   ],
   // A worker is built apart from the page, with its own plugins.
-  worker: { plugins: () => [strictLint()] },
+  worker: { plugins: () => [esmInsteadOfUmd(), strictLint()] },
   // 5090 is the registered OAuth origin; the proxy keeps the refresh cookie same-origin.
   // xfwd tells the bot the address the browser used (a phone on the network is not localhost), so its
   // sign-in callback and its refresh origin check match that address.

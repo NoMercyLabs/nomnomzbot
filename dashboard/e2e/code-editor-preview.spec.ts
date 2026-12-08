@@ -230,6 +230,49 @@ test.describe('Code editor widget preview', () => {
     await expect.poll(() => cursorOf(page)).toEqual({ path: '/components/Boom.vue', line: 4 });
   });
 
+  test('a widget that uses VueUse runs in the preview', async ({ page }) => {
+    await openVue(page, `<script setup lang="ts">
+import { toRef, useCounter } from '@vueuse/core';
+
+const { count, inc } = useCounter(1);
+const shown = toRef(() => count.value);
+
+inc(4);
+</script>
+
+<template>
+  <p id="count">
+    {{ shown }}
+  </p>
+</template>
+`);
+
+    await expect(frame(page).locator('#count')).toHaveText('5', BUILD_TIMEOUT);
+  });
+
+  // Stoney 2026-12-08: "line 138 does not contain an array..." (it named the closing tag).
+  test('a v-for over a number that is not whole names the line of that v-for', async ({ page }) => {
+    await openVue(page, `<script setup lang="ts">
+const height = 1080;
+</script>
+
+<template>
+  <div>
+    <div
+      v-for="r in (height / 70 + 1)"
+      :key="r"
+    >
+      {{ r }}
+    </div>
+  </div>
+</template>
+`);
+
+    await expect(overlay(page)).toBeVisible(BUILD_TIMEOUT);
+    await expect(overlay(page)).toContainText('Invalid array length');
+    await expect(overlay(page).locator('[data-preview-error-where]')).toHaveText('index.vue:8');
+  });
+
   test('a build error shows over the preview, jumps to its line and clears on the next good build', async ({ page }) => {
     await openVue(page, MISSING_IMPORT);
 

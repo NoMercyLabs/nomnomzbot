@@ -27,6 +27,8 @@ export type SourcePosition = {
 export type SourceMap = {
   /** `line` is 1-based and `column` 0-based, as an error stack reports them. */
   lookup: (line: number, column: number) => SourcePosition | null;
+  /** Only an entry at exactly this column counts. */
+  lookupExact: (line: number, column: number) => SourcePosition | null;
 };
 
 type Segment = {
@@ -112,6 +114,22 @@ export function createSourceMap(map: RawSourceMap | null | undefined): SourceMap
 
   const lines = decodeLines(map.mappings);
 
+  function positionOf(segment: Segment) {
+    return {
+      source: map?.sources?.[segment.source] ?? '',
+      line: segment.line + 1,
+      column: segment.sourceColumn,
+    } as const satisfies SourcePosition;
+  }
+
+  function lookupExact(line: number, column: number): SourcePosition | null {
+    const exact = lines[line - 1]?.find((segment) => segment.column === column);
+
+    return exact
+      ? positionOf(exact)
+      : null;
+  }
+
   function lookup(line: number, column: number): SourcePosition | null {
     const segments = lines[line - 1];
     let best = segments?.[0];
@@ -125,12 +143,8 @@ export function createSourceMap(map: RawSourceMap | null | undefined): SourceMap
       best = segment;
     }
 
-    return {
-      source: map?.sources?.[best.source] ?? '',
-      line: best.line + 1,
-      column: best.sourceColumn,
-    };
+    return positionOf(best);
   }
 
-  return { lookup };
+  return { lookup, lookupExact };
 }

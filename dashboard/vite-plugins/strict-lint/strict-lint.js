@@ -20,9 +20,18 @@ import unusedImports from 'eslint-plugin-unused-imports';
 import vue from 'eslint-plugin-vue';
 import * as vueParser from 'vue-eslint-parser';
 import blocks from 'strict-lint:blocks';
+import { splitStatements } from './split-statements.js';
+import { addParentheses, replaceTabs } from './tabs-and-operators.js';
+
+// Rules that only warn, with the fix they lack.
+const WITH_OWN_FIX = {
+  'max-statements-per-line': splitStatements(stylistic.rules['max-statements-per-line']),
+  'no-mixed-operators': addParentheses(stylistic.rules['no-mixed-operators']),
+  'no-tabs': replaceTabs(stylistic.rules['no-tabs']),
+};
 
 const PLUGINS = {
-  '@stylistic': stylistic,
+  '@stylistic': { ...stylistic, rules: { ...stylistic.rules, ...WITH_OWN_FIX } },
   '@typescript-eslint': typescriptPlugin,
   'strict': strictPlugin,
   'unused-imports': unusedImports,

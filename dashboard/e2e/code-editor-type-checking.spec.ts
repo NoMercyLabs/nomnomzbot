@@ -234,6 +234,24 @@ document.title;`,
     expect(codes).toContain('2584');
   });
 
+  // Stoney, 2026-12-08: "i want to make vueuse available"
+  test('a widget imports VueUse with its types, and a wrong argument is flagged', async ({ page }) => {
+    await openWorkspace(page, {
+      language: 'vue',
+      entry: 'App.vue',
+      source: `<script setup lang="ts">
+import { useIntervalFn, useNow } from '@vueuse/core';
+const year: number = useNow().value.getFullYear();
+useIntervalFn(() => year, 1000);
+useIntervalFn('wrong', 1000);
+</script>`,
+      sdkTypes: WIDGET_SDK,
+    });
+
+    expect(await diagnosticCodes(page, 'App.vue', 1)).toEqual(['2345']);
+    expect(await diagnosticLines(page, 'App.vue')).toEqual([5]);
+  });
+
   // Stoney, 2026-12-04: "get a library for importing scripts from other scripts" — nothing goes untyped.
   test('a @lib import is typed from the library\'s own code, and a wrong argument is flagged', async ({ page }) => {
     await openWorkspace(page, {
@@ -592,6 +610,182 @@ function greet(): string {
       .locator('.codicon-folding-expanded')).toHaveCount(1);
   });
 
+  // Stoney 2026-12-08: "lots of inputs mentioned on the left but no autocomplete to match it".
+  for (const [name, entry, pause, keys] of [
+    ['asked for after the comma', 'index.ts', 300, [',', ' ', 'Control+Space']],
+    ['asked for after the comma in JavaScript', 'index.js', 300, [',', ' ', 'Control+Space']],
+    ['asked for right after fast typing', 'index.ts', 0, [',', ' ', 'Control+Space']],
+    ['asked for in the text before it, and again after the comma', 'index.ts', 300, [
+      'ArrowLeft',
+      'Control+Space',
+      'ArrowRight',
+      ',',
+      ' ',
+      'Control+Space',
+    ]],
+    ['typing the first letters of one', 'index.ts', 300, [',', ' ', 'p', 'r', 'o']],
+  ] as const) {
+    test(`the other inputs of an action are listed, ${name}`, async ({ page }) => {
+      await openWorkspace(page, {
+        language: entry === 'index.js'
+          ? 'javascript'
+          : 'typescript',
+        entry,
+        source: 'nnz.api.actions.invoke(\'playlist_add\', { playlist_id: \'\' });\n',
+        sdkTypes: SCRIPT_SDK,
+      });
+
+      await settle(page, entry);
+      await page.locator('[data-editor-host] .view-line').first().click();
+      await page.keyboard.press('End');
+
+      for (let i = 0; i < ' });'.length; i += 1) {
+        await page.keyboard.press('ArrowLeft');
+      }
+
+      for (const key of keys) {
+        await page.keyboard.press(key);
+        await page.waitForTimeout(pause);
+      }
+
+      await expect(page.locator('.suggest-widget.visible .monaco-list-row', { hasText: 'provider' }))
+        .toBeVisible({ timeout: LANGUAGE_SERVICE_TIMEOUT });
+    });
+  }
+
+  // Stoney 2026-12-08: "pasting the end tag caused this madness..."
+  test('a pasted closing tag changes nothing else in the file', async ({ page }) => {
+    const source = `<script setup lang="ts">
+const one = 1;
+</script>
+
+<template>
+\t<div
+\t\tid="a"
+\t\tclass="b"
+\t>
+\t\t<p>
+\t\t\t{{ one }}
+\t\t
+\t</div>
+</template>
+`;
+
+    await openWorkspace(page, {
+      language: 'vue',
+      entry: 'index.vue',
+      source,
+      sdkTypes: '',
+    });
+
+    await settle(page, 'index.vue');
+
+    await page.evaluate(() => {
+      const editor = window.monaco.editor.getEditors()[0]!;
+
+      editor.setPosition({ lineNumber: 12, column: 3 });
+      editor.focus();
+      editor.trigger('keyboard', 'paste', { text: '</p>' });
+    });
+
+    // A formatter answers after the paste, not with it.
+    await page.waitForTimeout(SETTLE_MS);
+
+    const text = await page.evaluate(() =>
+      window.monaco.editor.getEditors()[0]?.getModel()?.getValue());
+
+    expect(text).toBe(source.replace('\t\t\n\t</div>', '\t\t</p>\n\t</div>'));
+  });
+
+  // Stoney 2026-12-08: "also not getting any tab complete for this"
+  for (const [entry, lineNumber, typed, written, source] of [
+    ['index.vue', 2, 'template', '  <template></template>', '<template>\n  \n</template>\n'],
+    ['index.vue', 2, 'p.row>b', '  <p class="row"><b></b></p>', '<template>\n  \n</template>\n'],
+    ['index.vue', 3, 'm10', '  margin: 10px;', '<style>\n.a {\n  \n}\n</style>\n'],
+    ['index.html', 2, 'template', '  <template></template>', '<body>\n  \n</body>\n'],
+    ['style.css', 2, 'm10', '  margin: 10px;', '.a {\n  \n}\n'],
+  ] as const) {
+    test(`Tab after ${typed} in ${entry} writes it out`, async ({ page }) => {
+      await openWorkspace(page, {
+        language: 'vue',
+        entry,
+        source,
+        sdkTypes: '',
+      });
+
+      await page.evaluate((line) => {
+        const editor = window.monaco.editor.getEditors()[0]!;
+
+        editor.setPosition({ lineNumber: line, column: 3 });
+        editor.focus();
+      }, lineNumber);
+
+      await page.keyboard.type(typed, { delay: 40 });
+
+      const chosen = page
+        .locator('.suggest-widget.visible .monaco-list-row.focused')
+        .filter({ hasText: typed });
+
+      await expect(chosen).toBeVisible({ timeout: LANGUAGE_SERVICE_TIMEOUT });
+      await page.keyboard.press('Tab');
+
+      const writtenLine = () => page.evaluate((line) =>
+        window.monaco.editor.getEditors()[0]?.getModel()?.getLineContent(line), lineNumber);
+
+      await expect.poll(writtenLine).toBe(written);
+    });
+  }
+
+  // Stoney 2026-12-08: "no auto complete", in a text that is not closed yet.
+  for (const [typed, offered] of [
+    ['import useWindow from \'./useW', 'useWindow'],
+    ['import { useNow } from \'@vueuse/c', 'core'],
+    ['import { useNo } from \'@vueuse/core\';', 'useNow'],
+  ] as const) {
+    test(`an import in a Vue file lists ${offered}`, async ({ page }) => {
+      await openWorkspace(page, {
+        language: 'vue',
+        entry: 'index.vue',
+        source: `<script setup lang="ts">
+import { ref } from 'vue';
+
+const delay = ref(0);
+</script>
+
+<template>
+  <p>{{ delay }}</p>
+</template>
+`,
+        sdkTypes: WIDGET_SDK,
+        extraFiles: { 'useWindow.ts': 'export default function useWindow(): number {\n  return 1;\n}\n' },
+      });
+
+      await settle(page, 'index.vue');
+
+      // Written in one go: Monaco closes a quote by itself while a key is typed.
+      await page.evaluate((text) => {
+        const editor = window.monaco.editor.getEditors()[0]!;
+        const name = text.indexOf('useNo }');
+
+        editor.executeEdits('test', [{ range: new window.monaco.Range(3, 1, 3, 1), text }]);
+
+        editor.setPosition({
+          lineNumber: 3,
+          column: text.endsWith(';')
+            ? name + 'useNo'.length + 1
+            : text.length + 1,
+        });
+
+        editor.focus();
+      }, typed);
+
+      await page.keyboard.press('Control+Space');
+
+      await expect(page.locator('.suggest-widget.visible .monaco-list-row', { hasText: offered }).first())
+        .toBeVisible({ timeout: LANGUAGE_SERVICE_TIMEOUT });
+    });
+  }
+
   test('a template text lists the helpers the bot really has and flags an unknown one', async ({ page }) => {
     await page.route('**/api/v1/templates/helpers**', (route) =>
       route.fulfill({ json: {
@@ -701,6 +895,27 @@ console.log(window.WIDGET_EVENT_SUBSCRIPTIONS.lenght);`,
 
     codes.forEach((code) => expect(PROPERTY_CODES).toContain(code));
     expect(await diagnosticLines(page, 'index.js')).toEqual([2, 4]);
+  });
+
+  test('Control+Shift+O lists the functions of the file', async ({ page }) => {
+    await openWorkspace(page, {
+      language: 'vanilla-js',
+      entry: 'index.js',
+      source: 'function hello() {\n  return 1;\n}\nhello();\n',
+      sdkTypes: WIDGET_SDK,
+    });
+
+    await page.locator('[data-editor-host] .view-line').first().click();
+
+    const list = page.locator('.quick-input-widget');
+
+    // The type checker starts after the code is on screen.
+    await expect(async () => {
+      await page.keyboard.press('Control+Shift+O');
+      await expect(list).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: LANGUAGE_SERVICE_TIMEOUT });
+
+    await expect(list.locator('.monaco-list-row', { hasText: 'hello' })).toBeVisible();
   });
 
   test('a widget event handler flags a misspelled payload field', async ({ page }) => {

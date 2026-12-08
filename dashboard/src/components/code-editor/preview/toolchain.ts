@@ -57,6 +57,18 @@ export function loadVueSfc(): Promise<VueSfcApi> {
   return vueSfc;
 }
 
+const VUEUSE_FILES = {
+  core: () => import('../../../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Vendor/vueuse-core.js?raw'),
+  shared: () => import('../../../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Vendor/vueuse-shared.js?raw'),
+} as const satisfies Record<string, () => Promise<{ default: string }>>;
+
+/** The bot's own copy of VueUse, the one it builds a saved widget with. */
+export async function loadVueUse(part: keyof typeof VUEUSE_FILES): Promise<string> {
+  const file = await VUEUSE_FILES[part]();
+
+  return file.default;
+}
+
 // The overlay's own Vue runtime (OverlayVueRuntimeController serves this file at /overlay/vue.js), inlined
 // into the frame, so a widget previews on the Vue version it runs on in the stream.
 export function loadVueRuntime(): Promise<string> {

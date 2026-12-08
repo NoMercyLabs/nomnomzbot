@@ -255,6 +255,15 @@ html[data-density='touch'] {
   --syntax-attribute: oklch(0.5 0.1 85);
 }
 
+/* Monaco's own styles count on the browser's box model. With Tailwind's, the buttons of its find bar shrank and sat
+   off center (owner 2026-12-08). */
+@layer base {
+  .monaco-editor,
+  .monaco-editor * {
+    box-sizing: content-box;
+  }
+}
+
 /* One scrollbar for every scroll area, so no OS default ever shows (owner 2026-10-12). A touch screen keeps
    the phone's own thin bar that fades after a scroll: a fixed 10px bar there took width from every page. */
 :root {

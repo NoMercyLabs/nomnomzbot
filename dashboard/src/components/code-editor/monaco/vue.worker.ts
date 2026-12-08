@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 import { createTypeScriptWorkerLanguageService } from '@volar/monaco/worker';
+// Adds `project.typescript` to the type of `setup`.
+import type {} from '@volar/typescript';
 import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
 import { createVueLanguageServicePlugins } from '@vue/language-service';
 import type { worker } from 'monaco-editor/editor/editor.api.js';
@@ -18,18 +20,22 @@ import ts from 'typescript';
 import { create as createTypeScriptSemanticPlugin } from 'volar-service-typescript/lib/plugins/semantic.js';
 import { URI } from 'vscode-uri';
 import { compilerOptionsFor } from './compiler-options';
+import { listOpenFiles } from './import-folders';
 import { sdkTextsOf, type SdkTextReader } from './sdk-texts';
 import { decodeTemplateTextWithoutPage } from './vue-template-text';
 import { vueTypeFiles } from './vue-type-files';
 import { createMemoryFileSystem } from './vue-worker-fs';
 
 // The page names the worker after the editor context (register-vue-language.ts).
-const compilerOptions = compilerOptionsFor(self.name === 'script'
+const context = self.name === 'script'
   ? 'script'
-  : 'widget');
+  : 'widget';
+const compilerOptions = compilerOptionsFor(context);
 
 // Pug has no web build, and the rest need requests to a TypeScript server plugin that does not run here.
+// Emmet needs a Node module; emmet.ts does its work.
 const UNSUPPORTED_PLUGINS: ReadonlySet<string> = new Set([
+  'emmet',
   'pug-beautify',
   'vue-template (jade)',
   'vue-extract-file',
@@ -66,6 +72,12 @@ function createVueLanguageService(ctx: worker.IWorkerContext) {
       createVueLanguagePlugin(ts, compilerOptions, vueCompilerOptions, uriToFileName),
     ],
     languageServicePlugins: [createTypeScriptSemanticPlugin(ts), ...getVueServicePlugins()],
+    setup({ project }) {
+      if (project.typescript) {
+        listOpenFiles(project.typescript.languageServiceHost, context, () =>
+          ctx.getMirrorModels().map((model) => model.uri.path));
+      }
+    },
   });
 
   return Object.assign(service, {

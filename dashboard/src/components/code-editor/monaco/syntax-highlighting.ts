@@ -9,8 +9,10 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import type { ThemeRegistration } from '@shikijs/core';
+import type { LanguageRegistration, ThemeRegistration } from '@shikijs/core';
 import * as monaco from 'monaco-editor/editor/editor.api.js';
+import { registerEmmet } from './emmet';
+import { registerLanguageRules } from './language-rules';
 import { SYNTAX_KINDS } from './syntax-scopes';
 
 // Every file kind the editor opens. The Vue grammar brings the other five grammars with it.
@@ -23,6 +25,8 @@ const LANGUAGES = [
   { id: 'json', extensions: ['.json'] },
 ] as const satisfies ReadonlyArray<{ id: string; extensions: readonly string[] }>;
 
+const OLD_VUE_SCOPE = 'source.vue';
+const VUE_SCOPE = 'text.html.vue';
 const HEX = 16;
 const HEX_DIGITS = 6;
 
@@ -56,6 +60,15 @@ function registerLanguages(): void {
     }));
 }
 
+// The grammars for `:style="…"`, `{{ … }}` and `v-bind()` still ask for the Vue grammar by its old name, so
+// without this their code has no colors.
+function withVueParts(grammars: { default: LanguageRegistration[] }): LanguageRegistration[] {
+  return grammars.default.map((grammar) =>
+    grammar.injectTo?.includes(OLD_VUE_SCOPE)
+      ? { ...grammar, injectTo: [...grammar.injectTo, VUE_SCOPE] }
+      : grammar);
+}
+
 async function tokenize(themeName: string): Promise<void> {
   const [core, engine, adapter] = await Promise.all([
     import('@shikijs/core'),
@@ -67,7 +80,7 @@ async function tokenize(themeName: string): Promise<void> {
   const { shikiToMonaco } = adapter;
   const highlighter = await createHighlighterCore({
     themes: [scopeTheme(themeName)],
-    langs: [import('@shikijs/langs/vue')],
+    langs: [import('@shikijs/langs/vue').then(withVueParts)],
     engine: createJavaScriptRegexEngine(),
   });
 
@@ -85,6 +98,8 @@ let loading: Promise<void> | undefined;
 export function loadSyntaxHighlighting(themeName: string): Promise<void> {
   if (!loading) {
     registerLanguages();
+    registerLanguageRules();
+    registerEmmet();
     loading = tokenize(themeName);
   }
 

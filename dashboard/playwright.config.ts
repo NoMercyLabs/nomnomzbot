@@ -110,11 +110,13 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: {
-    // The dev server, on CI too: the test fixtures under e2e/fixtures are not part of the production build.
-    // Playwright reuses a dev server that is already running, except on CI.
-    command: 'npm run dev -- --port 5173 --strictPort',
+    // The dev server, which Playwright reuses when it already runs, except on CI. With E2E_BUILT the pages are built
+    // and minified as in a release (vite.e2e.config.ts): CI runs the code editor tests that way.
+    command: process.env.E2E_BUILT
+      ? 'npx vite build --config vite.e2e.config.ts --logLevel warn && npx vite preview --config vite.e2e.config.ts --port 5173 --strictPort'
+      : 'npm run dev -- --port 5173 --strictPort',
     port: 5173,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
+    reuseExistingServer: !process.env.CI && !process.env.E2E_BUILT,
+    timeout: 300_000,
   },
 });

@@ -26,8 +26,9 @@ export const SYNTAX_KINDS = [
       'punctuation.definition.template-expression',
     ],
   },
-  // Operators are keywords to the grammars; they read as plain code.
-  { token: '--card-foreground', scopes: ['keyword.operator'] },
+  // Operators are keywords to the grammars; they read as plain code. So does the code in `${}`, which is part of a
+  // string to them.
+  { token: '--card-foreground', scopes: ['keyword.operator', 'meta.template.expression'] },
   { token: '--syntax-string', scopes: ['string', 'punctuation.definition.string'] },
   { token: '--syntax-number', scopes: ['constant.numeric', 'constant.language', 'constant.character'] },
   {

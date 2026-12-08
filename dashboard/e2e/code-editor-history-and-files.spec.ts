@@ -59,8 +59,10 @@ function fileRow(page: Page, path: string): Locator {
 }
 
 async function savedFiles(page: Page): Promise<Record<string, string>> {
+  const before = await page.evaluate(() => window.savedFiles.length);
+
   await page.locator('[data-editor-save]').click();
-  await expect(page.locator('[data-compile-result]')).toHaveText('Compiled');
+  await expect.poll(() => page.evaluate(() => window.savedFiles.length)).toBe(before + 1);
 
   return page.evaluate(() => window.savedFiles.at(-1) ?? {});
 }

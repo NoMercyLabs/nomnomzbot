@@ -72,6 +72,19 @@ test.describe('Code editor widget settings', () => {
     await expect(title(page)).toHaveText('after');
   });
 
+  // Stoney 2026-12-08: "the refresh button does not work"
+  test('Refresh runs the widget again when nothing changed', async ({ page }) => {
+    const started = await run(page).textContent();
+
+    await page.locator('[data-preview-refresh]').click();
+    await expect(run(page)).not.toHaveText(started!);
+
+    const again = await run(page).textContent();
+
+    await page.locator('[data-preview-refresh]').click();
+    await expect(run(page)).not.toHaveText(again!);
+  });
+
   test('Close asks first while a setting is not saved, and not after the save', async ({ page }) => {
     await page.locator('#change-settings').click();
     await page.locator('[data-editor-close]').click();

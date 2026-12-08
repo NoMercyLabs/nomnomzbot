@@ -127,6 +127,8 @@ function consoleTimeline(lines: readonly string[]): TestRunResult['timeline'] {
 }
 
 async function openScript(page: Page, theme = 'dark'): Promise<void> {
+  // These tests are about the run; code-editor-strict-rules.spec.ts covers the strict rules.
+  await page.addInitScript(() => localStorage.setItem('nnz.editor.strictRules', 'false'));
   await page.goto(`${PAGE_URL}?theme=${theme}`);
   await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
 

@@ -27,6 +27,9 @@ vi.mock('monaco-editor/editor/editor.api.js', () => {
       create: vi.fn<() => void>(),
     },
     languages: {
+      IndentAction: {},
+      setLanguageConfiguration: vi.fn<() => void>(),
+      registerCompletionItemProvider: vi.fn<() => void>(),
       getLanguages: () => known,
       register: (language: { id: string }) => known.push(language),
       setTokensProvider: (id: string, provider: Provider) => providers.set(id, provider),
@@ -59,5 +62,35 @@ describe('code colors', () => {
     expect(kindOf('import')).toBe('keyword');
     expect(kindOf('from')).toBe('keyword');
     expect(kindOf('vue')).toBe('string');
+  });
+
+  // Stoney 2026-12-08: "what happened to the syntax highlighting here?"
+  it.each([
+    ['in the ${} of a text', '<script setup lang="ts">', 'const a = `wide ${size / b}px`;', 'size'],
+    ['in a bound attribute', '<template>', '<p :style="{ left: size }" />', 'size'],
+    ['in a v-if', '<template>', '<p v-if="size" />', 'size'],
+    ['in {{ }}', '<template>', '<p>{{ size + \'px\' }}</p>', 'size'],
+  ])('colors a name %s as code, not as text', async (_name, tag, code, word) => {
+    await loadSyntaxHighlighting('test-theme');
+    const vue = providers.get('vue')!;
+    const { endState } = vue.tokenize(tag, vue.getInitialState());
+    const { tokens } = vue.tokenize(code, endState);
+    const at = code.indexOf(word);
+
+    expect(tokens.filter((token) => token.startIndex <= at).at(-1)?.scopes).not.toBe('string');
+  });
+
+  it.each([
+    ['a text in {{ }}', '<p>{{ size + \'px\' }}</p>', 'px', 'string'],
+    ['a call in @click', '<p @click="go(one)" />', 'go', 'entity.name.function'],
+    ['a plain attribute', '<p title="hey" />', 'hey', 'string'],
+  ])('gives %s its own color', async (_name, code, word, kind) => {
+    await loadSyntaxHighlighting('test-theme');
+    const vue = providers.get('vue')!;
+    const { endState } = vue.tokenize('<template>', vue.getInitialState());
+    const { tokens } = vue.tokenize(code, endState);
+    const at = code.indexOf(word);
+
+    expect(tokens.filter((token) => token.startIndex <= at).at(-1)?.scopes).toBe(kind);
   });
 });

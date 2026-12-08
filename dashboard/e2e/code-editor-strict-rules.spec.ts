@@ -106,6 +106,27 @@ test('one click fixes every file, and one undo takes it back', async ({ page }) 
   await expect.poll(() => textOf(page, 'index.vue')).toBe(LOOSE);
 });
 
+test('one click gives every statement of a one-line if its own line', async ({ page }) => {
+  await openWorkspace(page, {
+    'one.js': 'if (known !== null) { pool = SCENES; targetName = known.displayName; } else { pool = UNKNOWN; }\n',
+  }, 'one.js');
+
+  const fixAll = page.locator('[data-fix-all]');
+
+  await expect(fixAll).toBeVisible({ timeout: FIRST_CHECK_TIMEOUT });
+  await fixAll.click();
+
+  await expect.poll(() => textOf(page, 'one.js')).toBe([
+    'if (known !== null) {',
+    '  pool = SCENES;',
+    '  targetName = known.displayName;',
+    '} else {',
+    '  pool = UNKNOWN;',
+    '}',
+    '',
+  ].join('\n'));
+});
+
 test('the light bulb offers a fix for this place and one for the whole file', async ({ page }) => {
   await openWorkspace(page, { 'one.ts': 'export const one = 1\nexport const two = 2\n' }, 'one.ts');
   await expect.poll(() => brokenRules(page), { timeout: FIRST_CHECK_TIMEOUT }).toHaveLength(2);
@@ -120,6 +141,25 @@ test('the light bulb offers a fix for this place and one for the whole file', as
 
   await menu.filter({ hasText: 'Fix this: @stylistic/semi' }).click();
   await expect.poll(() => textOf(page, 'one.ts')).toBe('export const one = 1;\nexport const two = 2\n');
+});
+
+test('the box over a warning shows its links without a scrollbar', async ({ page }) => {
+  await openWorkspace(page, { 'one.js': 'var something = 1;\n\nuse(something);\n' }, 'one.js');
+  await expect.poll(() => brokenRules(page), { timeout: FIRST_CHECK_TIMEOUT }).not.toEqual([]);
+
+  await page.locator('[data-editor-host] .view-line').first().getByText('var').hover();
+
+  const box = page.locator('.monaco-hover:visible').filter({ hasText: 'Quick Fix' });
+
+  await expect(box).toBeVisible();
+  await page.screenshot({ path: 'test-results/hover-box.png' });
+
+  const tooWide = await box.locator('.monaco-hover-content').first().evaluate((content) =>
+    content.scrollWidth - content.clientWidth,
+  );
+
+  expect(tooWide).toBe(0);
+  await expect(box.locator('.scrollbar.horizontal.visible')).toHaveCount(0);
 });
 
 test('the Strict rules switch takes the warnings away and brings them back', async ({ page }) => {

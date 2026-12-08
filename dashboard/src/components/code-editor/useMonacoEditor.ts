@@ -13,6 +13,8 @@ import * as monaco from 'monaco-editor/editor/editor.api.js';
 import { onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from 'vue';
 
 import { useViewStates } from './editor-view-states';
+import { followVueBlock } from './monaco/language-rules';
+import { keepToWholeWords } from './monaco/whole-word-cursors';
 
 // The editor options of the server editor (editor.js createEditor), the text at the dashboard's text-sm size.
 const EDITOR_OPTIONS = {
@@ -33,7 +35,6 @@ const EDITOR_OPTIONS = {
   stickyScroll: { enabled: true },
   folding: true,
   linkedEditing: true,
-  formatOnPaste: true,
   suggestOnTriggerCharacters: true,
   // Only what the language services know; the loose words of the file are noise.
   wordBasedSuggestions: 'off',
@@ -46,6 +47,8 @@ const EDITOR_OPTIONS = {
   inlayHints: { enabled: 'on' },
   occurrencesHighlight: 'singleFile',
   multiCursorModifier: 'ctrlCmd',
+  // `interval` and `Interval` are two names.
+  selectedTextMatchMode: 'caseSensitive',
   tabSize: 2,
   padding: { top: 8, bottom: 8 },
 } as const satisfies monaco.editor.IStandaloneEditorConstructionOptions;
@@ -67,6 +70,7 @@ export function useMonacoEditor(
   const editor = shallowRef<monaco.editor.IStandaloneCodeEditor>();
 
   let unmounted = false;
+  let vueRules: monaco.IDisposable | undefined;
 
   onMounted(async () => {
     const fontFamily = codeFont();
@@ -84,6 +88,8 @@ export function useMonacoEditor(
     });
 
     editor.value.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, onSave);
+    keepToWholeWords(editor.value);
+    vueRules = followVueBlock(editor.value);
   });
 
   const views = useViewStates<monaco.editor.ITextModel, monaco.editor.ICodeEditorViewState>();
@@ -97,6 +103,7 @@ export function useMonacoEditor(
 
   onBeforeUnmount(() => {
     unmounted = true;
+    vueRules?.dispose();
     editor.value?.dispose();
   });
 

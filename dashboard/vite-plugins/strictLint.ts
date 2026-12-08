@@ -144,15 +144,18 @@ async function bundleRules(): Promise<string> {
 let rules: Promise<string> | undefined;
 
 // `virtual:strict-lint`: ESLint with the published strict rules, as one module that runs in a browser worker.
+// A test imports strict-lint/strict-lint.js itself, which then only needs the rule list.
 export function strictLint(): Plugin {
   return {
     name: 'nnz:strict-lint',
     resolveId(source) {
-      return source === MODULE
-        ? `\0${MODULE}`
+      return source === MODULE || source === BLOCKS
+        ? `\0${source}`
         : undefined;
     },
     async load(id) {
+      if (id === `\0${BLOCKS}`) return `export default ${ruleBlocks()};`;
+
       if (id !== `\0${MODULE}`) return undefined;
 
       rules ??= bundleRules();

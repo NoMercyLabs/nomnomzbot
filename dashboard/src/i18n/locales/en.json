@@ -1821,7 +1821,7 @@
       "previewUnavailableHint": "Save & Compile still builds on the server.",
       "previewCannotResolve": "Cannot resolve {path} from {importer}",
       "previewOwnFilesOnly": "{path} cannot be used: a widget can only use its own files.",
-      "previewUnsupportedImport":"{path} cannot be imported: a widget can import only vue, its own files and your libraries.",
+      "previewUnsupportedImport":"{path} cannot be imported: a widget can import only vue, VueUse ({'@'}vueuse/core), its own files and your libraries.",
       "previewErrorBuildTitle": "The preview could not be built",
       "previewErrorRunTitle": "The widget stopped with an error",
       "previewErrorDetails": "Details",

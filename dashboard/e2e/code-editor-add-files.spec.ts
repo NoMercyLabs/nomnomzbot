@@ -87,8 +87,10 @@ async function drop(page: Page, target: string, name: string, text = 'x'): Promi
 const file = (page: Page, path: string) => page.locator(`[data-editor-file][title="${path}"]`);
 
 async function savedFiles(page: Page): Promise<Record<string, string>> {
+  const before = await page.evaluate(() => window.savedFiles.length);
+
   await page.locator('[data-editor-save]').click();
-  await expect(page.locator('[data-compile-result]')).toHaveText('Compiled');
+  await expect.poll(() => page.evaluate(() => window.savedFiles.length)).toBe(before + 1);
 
   return page.evaluate(() => window.savedFiles.at(-1) ?? {});
 }
@@ -188,7 +190,8 @@ test.describe('Code editor add files', () => {
 
     const saved = await savedFiles(page);
 
-    expect(saved['helper.ts']).toBe('export const two = 2;');
+    // The save adds the last line break: Strict rules are on.
+    expect(saved['helper.ts']).toBe('export const two = 2;\n');
     expect(saved['assets/ding.mp3']).toBe(POINTER);
   });
 

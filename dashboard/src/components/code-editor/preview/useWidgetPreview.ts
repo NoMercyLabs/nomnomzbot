@@ -108,6 +108,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
     vueMaps: new Map(),
   };
   let nextLogId = 0;
+  let runs = 0;
   // A slow build that finishes after a newer one never replaces the newer result.
   let generation = 0;
 
@@ -158,7 +159,9 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
       vueMaps: bundle?.vueMaps ?? new Map(),
     };
 
-    srcdoc.value = document.srcdoc;
+    // Refresh on unchanged code gives the same document, and only a changed one restarts the widget.
+    runs += 1;
+    srcdoc.value = `${document.srcdoc}\n<!-- run ${runs} -->`;
   }
 
   async function ensureVueCompiler(): Promise<boolean> {
@@ -362,6 +365,17 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
     }
   }
 
+  /** The Refresh button: runs the widget again, or tries the start again when that failed. */
+  function refresh(): void {
+    if (sdk === null && note.value?.error) {
+      void start();
+
+      return;
+    }
+
+    rebuildNow();
+  }
+
   onMounted(() => {
     void start();
   });
@@ -374,7 +388,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
     log,
     events,
     schedule,
-    rebuildNow,
+    refresh,
     fire,
     applySettings,
   } as const;

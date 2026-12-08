@@ -113,12 +113,12 @@ function fireSample(type: string): void {
   preview.fire(type, props.eventTabs.sampleToFire(type));
 }
 
-// The Preview tool window's header holds Refresh; it rebuilds through rebuildNow.
+// The Preview tool window's header holds the Refresh button.
 defineExpose({
   schedule: preview.schedule,
   applySettings: preview.applySettings,
   fire,
-  rebuildNow: preview.rebuildNow,
+  refresh: preview.refresh,
 });
 </script>
 

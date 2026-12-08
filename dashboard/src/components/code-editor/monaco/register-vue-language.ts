@@ -23,6 +23,17 @@ import { activateWorkspaceMarkers } from './workspace-markers';
 const LANGUAGE_IDS = ['vue', 'typescript', 'javascript'];
 const MARKERS_OWNER = 'vue';
 
+const nothing = { dispose: () => undefined } as const satisfies monaco.IDisposable;
+
+// The strict rules are the one layout (strict-rules.ts). Vue's own formatter put every attribute back on one line,
+// with tabs, when a closing tag was pasted (Stoney 2026-12-08: "pasting the end tag caused this madness...").
+const WITHOUT_FORMATTER = {
+  ...monaco.languages,
+  registerDocumentFormattingEditProvider: () => nothing,
+  registerDocumentRangeFormattingEditProvider: () => nothing,
+  registerOnTypeFormattingEditProvider: () => nothing,
+} as const satisfies typeof monaco.languages;
+
 /** Virtual files for the Vue language worker, by absolute path (for example `/sdk/nnz.d.ts`). */
 export type VirtualFiles = Readonly<Record<string, string>>;
 
@@ -59,7 +70,7 @@ export async function registerVueLanguage(
     editor: monaco.editor,
   });
   const autoInsertion = activateAutoInsertion(worker, LANGUAGE_IDS, getSyncUris, monaco.editor);
-  const providers = await registerProviders(worker, LANGUAGE_IDS, getSyncUris, monaco.languages);
+  const providers = await registerProviders(worker, LANGUAGE_IDS, getSyncUris, WITHOUT_FORMATTER);
 
   return {
     async sdkTexts(uri) {

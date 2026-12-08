@@ -34,6 +34,7 @@ type Compile = {
 };
 
 const RENDER_EXPORT = /\bexport (?=function render\b)/;
+const HELPER_CALL = /^_[a-z]\w*\(+/i;
 
 function messageOf(problem: CompilerError | SyntaxError): string {
   return problem.message;
@@ -55,9 +56,29 @@ function scopeIdOf(path: string): string {
   return Math.abs(hash).toString(36);
 }
 
+// Vue maps what the author wrote, not the calls it puts around it. So an error in `_renderList(` of a v-for got the
+// place before it, which is the closing tag. The place of the call's first value is the line to show.
+function helperAwareMap(compiled: SFCScriptBlock): SourceMap | null {
+  const map = createSourceMap(compiled.map);
+
+  if (!map)
+    return null;
+
+  const lines = compiled.content.split('\n');
+
+  return {
+    lookup(line, column) {
+      const call = HELPER_CALL.exec(lines[line - 1]?.slice(column) ?? '')?.[0] ?? '';
+
+      return map.lookupExact(line, column + call.length) ?? map.lookup(line, column);
+    },
+    lookupExact: map.lookupExact,
+  } as const satisfies SourceMap;
+}
+
 // The compiled script rewritten so the component is bound to __sfc_main.
 function boundScript(compile: Compile, compiled: SFCScriptBlock): string {
-  const map = createSourceMap(compiled.map);
+  const map = helperAwareMap(compiled);
 
   if (map) {
     compile.maps.set(compile.path, map);

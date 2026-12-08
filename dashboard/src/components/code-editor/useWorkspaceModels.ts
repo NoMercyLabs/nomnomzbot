@@ -62,6 +62,11 @@ export function useWorkspaceModels(
   function add(path: string, text: string): void {
     const model = api.editor.createModel(text, monacoLanguageOf(path), uriOf(api, path));
 
+    // A text without a line break gets the line ending of the computer, so on Windows a new line became \r\n.
+    if (!text.includes('\n')) {
+      model.setEOL(api.editor.EndOfLineSequence.LF);
+    }
+
     model.updateOptions({ tabSize: TAB_SIZE, insertSpaces: true });
     model.onDidChangeContent(onEdit);
     models.set(path, model);

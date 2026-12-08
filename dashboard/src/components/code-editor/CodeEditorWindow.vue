@@ -97,6 +97,8 @@ defineSlots<{
 const FORM_FIELD = 'input, textarea, select, [contenteditable="true"]';
 const CODE_EDITOR = '.monaco-editor';
 
+const FIX_LIMIT_MS = 5_000;
+
 const { t } = useI18n();
 const workspace = useTemplateRef<InstanceType<typeof CodeEditorWorkspace>>('workspace');
 const root = useTemplateRef<HTMLElement>('root');
@@ -143,6 +145,15 @@ function runTest(): void {
   testRun?.start();
 }
 
+// With "Strict rules" on, a save fixes the code first. Fixes that fail or take too long never hold up a save.
+async function applyFixes(): Promise<void> {
+  const tooLong = new Promise<void>((resolve) => {
+    setTimeout(resolve, FIX_LIMIT_MS);
+  });
+
+  await Promise.race([workspace.value?.fixAll(), tooLong]).catch(console.error);
+}
+
 // Only a compile the host accepted makes the sent files the saved ones; a failed compile leaves them unsaved.
 async function saveFiles(): Promise<void> {
   if (saving.value) return;
@@ -157,9 +168,11 @@ async function saveFiles(): Promise<void> {
   }
 
   saving.value = true;
-  const files = currentFiles();
 
   try {
+    await applyFixes();
+    const files = currentFiles();
+
     feedback.value = await props.save(files);
 
     if (feedback.value.ok) {
@@ -339,7 +352,7 @@ defineExpose({ log: output.add, fire });
         <EditorConsole :rows="output.rows.value" />
       </template>
       <template v-if="isWidget" #aside-actions>
-        <Button variant="ghost" size="xs" data-preview-refresh @click="preview?.rebuildNow()">
+        <Button variant="ghost" size="xs" data-preview-refresh @click="preview?.refresh()">
           <RefreshIcon aria-hidden="true" />
           {{ $t('codeEditor.labels.refresh') }}
         </Button>

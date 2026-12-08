@@ -356,7 +356,20 @@ const SHORTCUTS = {
     : 'aside',
 } as const satisfies Record<string, ToolId>;
 
+// Alt+Z, as in VS Code. The key's place and not its letter: Option+Z types another letter on a Mac.
+function isWrapKey(event: KeyboardEvent): boolean {
+  return event.altKey && event.code === 'KeyZ' &&
+    !event.ctrlKey && !event.metaKey && !event.shiftKey;
+}
+
 function onShortcut(event: KeyboardEvent): void {
+  if (isWrapKey(event)) {
+    event.preventDefault();
+    settings.wrap.value = !settings.wrap.value;
+
+    return;
+  }
+
   if (!(event.ctrlKey || event.metaKey) || !event.shiftKey) return;
 
   const key = oneOf(keysOf(SHORTCUTS), event.key.toUpperCase());
@@ -604,6 +617,7 @@ defineExpose({
   snapshot: models.snapshot,
   reveal: revealAt,
   showConsole,
+  fixAll: strictRules.fixAll,
 });
 </script>
 

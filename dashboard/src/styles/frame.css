@@ -345,7 +345,8 @@ a:not([data-slot]):hover {
   [role='switch'],
   [role='tab'],
   [role='option']
-)::before {
+  /* The code editor draws its icons in ::before, and wider links gave its hover box a scrollbar. */
+):where(:not([class*='monaco-'] *))::before {
   content: '';
   position: absolute;
   inset-block: min(0px, calc((100% - var(--_hit)) / 2));

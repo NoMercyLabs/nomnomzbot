@@ -64,6 +64,8 @@ type BuildMarker = {
 };
 
 async function openWindow(page: Page, files: Record<string, string>, theme = 'dark'): Promise<void> {
+  // These tests are about the window; a save with the strict rules on has its own test below.
+  await page.addInitScript(() => localStorage.setItem('nnz.editor.strictRules', 'false'));
   await page.goto(`${PAGE_URL}?theme=${theme}`);
   await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
 
@@ -311,6 +313,39 @@ test.describe('Code editor window save shortcut', () => {
     await expect(page.locator('[data-compile-result]')).toHaveText('Compiled');
     expect(await page.evaluate(() => window.savedFiles.at(-1)?.['index.js'])).toContain(EDIT);
   });
+
+  // Stoney 2026-12-08: "strict mode is on so it should apply all fixes on save"
+  for (const [strict, outcome] of [
+    [true, 'on a save fixes the code first and keeps the cursor in its place'],
+    [false, 'off a save leaves the code as it is'],
+  ] as const) {
+    test(`with Strict rules ${outcome}`, async ({ page }) => {
+      await page.addInitScript((on) =>
+        localStorage.setItem('nnz.editor.strictRules', String(on)), strict);
+
+      await page.goto(PAGE_URL);
+      await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
+
+      await page.evaluate((payload) => window.prepareWindow(payload), {
+        title: 'Chat greeter',
+        files: { 'index.js': 'const one = 1\n\nuse(one)\n\tuse(two)\n' },
+        entry: 'index.js',
+      });
+
+      await page.locator('#opener').click();
+      await page.locator('[data-editor-host] .view-line').nth(2).click();
+      await page.keyboard.press('Home');
+      await page.keyboard.press('Control+s');
+      await expect(page.locator('[data-compile-result]')).toHaveText('Compiled');
+
+      expect(await page.evaluate(() => window.savedFiles.at(-1)?.['index.js'])).toBe(strict
+        ? 'const one = 1;\n\nuse(one);\nuse(two);\n'
+        : 'const one = 1\n\nuse(one)\n\tuse(two)\n');
+
+      await page.keyboard.type('x');
+      await expect(page.locator('[data-editor-host] .view-line').nth(2)).toContainText('xuse(one)');
+    });
+  }
 });
 
 test.describe('Code editor window back button', () => {

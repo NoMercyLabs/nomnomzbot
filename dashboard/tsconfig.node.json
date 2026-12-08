@@ -3,6 +3,7 @@
   "extends": "@tsconfig/node24/tsconfig.json",
   "include": [
     "vite.config.*",
+    "vite.e2e.config.*",
     "vite.site.config.*",
     "vite.overlay-player.config.*",
     "vitest.config.*",
