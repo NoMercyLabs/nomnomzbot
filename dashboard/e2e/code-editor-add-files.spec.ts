@@ -226,7 +226,7 @@ test.describe('Code editor add files', () => {
     const alert = page.getByRole('navigation', { name: 'Explorer' }).getByRole('alert');
 
     await drop(page, '[data-editor-files]', 'qr.png');
-    await expect(alert).toHaveText('qr.png: You cannot add pictures and sounds here.');
+    await expect(alert).toHaveText('qr.png: You cannot add pictures, sounds and fonts here.');
     await drop(page, '[data-editor-files]', 'setup.exe');
     await expect(alert).toHaveText('setup.exe: This kind of file cannot be used.');
     await expect(page.locator('[data-editor-file]')).toHaveCount(2);

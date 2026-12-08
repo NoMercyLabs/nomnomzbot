@@ -117,7 +117,7 @@ internal sealed partial class ChannelAssetService : IChannelAssetService
         string? sniffedMime = MediaSniffer.Sniff(sample, sampleLength);
         if (sniffedMime is null)
             return Result<ChannelAssetDto>.Failure(
-                "File content is not a supported asset format (png, jpeg, gif, webp, svg, mp3, ogg, wav).",
+                "File content is not a supported asset format (png, jpeg, gif, webp, svg, mp3, ogg, wav, woff2, woff, ttf, otf).",
                 "INVALID_FORMAT"
             );
 

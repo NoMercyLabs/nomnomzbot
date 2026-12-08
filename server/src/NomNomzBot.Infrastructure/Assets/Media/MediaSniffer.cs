@@ -16,8 +16,8 @@ namespace NomNomzBot.Infrastructure.Assets.Media;
 
 /// <summary>
 /// Content-sniffs asset uploads from their leading bytes — the request's declared content type is never
-/// trusted. Covers the asset-library allowlist: png / jpeg / gif / webp / svg+xml for images, and the
-/// mp3 / ogg / wav formats via the existing <see cref="AudioSniffer"/>. Zero external dependencies.
+/// trusted. Covers the asset-library allowlist: png / jpeg / gif / webp / svg+xml for images, woff2 / woff / otf / ttf
+/// for fonts, and the mp3 / ogg / wav formats via the existing <see cref="AudioSniffer"/>. Zero external dependencies.
 /// </summary>
 internal static class MediaSniffer
 {
@@ -30,6 +30,15 @@ internal static class MediaSniffer
     private static readonly byte[] Gif89Magic = [.. "GIF89a"u8];
     private static readonly byte[] RiffMagic = [.. "RIFF"u8];
     private static readonly byte[] WebpTag = [.. "WEBP"u8];
+
+    private static readonly (byte[] Magic, string MimeType)[] FontMagics =
+    [
+        ([.. "wOF2"u8], "font/woff2"),
+        ([.. "wOFF"u8], "font/woff"),
+        ([.. "OTTO"u8], "font/otf"),
+        ([0x00, 0x01, 0x00, 0x00], "font/ttf"),
+        ([.. "true"u8], "font/ttf"),
+    ];
 
     /// <summary>The sniffed MIME type, or null when the content matches no allowlisted format.</summary>
     public static string? Sniff(byte[] sample, int length)
@@ -55,15 +64,18 @@ internal static class MediaSniffer
         if (LooksLikeSvg(sample, length))
             return "image/svg+xml";
 
+        foreach ((byte[] magic, string mimeType) in FontMagics)
+            if (StartsWith(sample, length, magic))
+                return mimeType;
+
         // Audio formats (mp3 / ogg / wav) — the sound library's sniffer, unchanged.
         byte[] audioHeader = new byte[Math.Min(length, 12)];
         Array.Copy(sample, audioHeader, audioHeader.Length);
         return AudioSniffer.Sniff(audioHeader);
     }
 
-    /// <summary><c>image</c> or <c>audio</c> for an allowlisted MIME type.</summary>
-    public static string KindOf(string mimeType) =>
-        mimeType.StartsWith("image/", StringComparison.Ordinal) ? "image" : "audio";
+    /// <summary><c>image</c>, <c>audio</c> or <c>font</c> for an allowlisted MIME type.</summary>
+    public static string KindOf(string mimeType) => mimeType[..mimeType.IndexOf('/')];
 
     private static bool LooksLikeSvg(byte[] sample, int length)
     {

@@ -19,8 +19,9 @@ import { sdkDeclarations } from '../workspace-language';
 const LINK = '/api/v1/assets/file/01234567-89ab-cdef-0123-456789abcdef/qr-1';
 
 describe('media files in a project', () => {
-  it('knows images and sounds by their ending', () => {
-    expect(['a/QR.PNG', 'ding.mp3', 'App.vue', 'png'].map(mediaKindOf)).toEqual(['image', 'audio', null, null]);
+  it('knows images, sounds and fonts by their ending', () => {
+    expect(['a/QR.PNG', 'ding.mp3', 'Bangers.woff2', 'App.vue', 'png'].map(mediaKindOf))
+      .toEqual(['image', 'audio', 'font', null, null]);
   });
 
   it('keeps the plain link and reads it back', () => {

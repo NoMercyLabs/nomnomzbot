@@ -84,6 +84,10 @@ internal static class BundleConventions
             "image/gif" => ".gif",
             "image/webp" => ".webp",
             "image/svg+xml" => ".svg",
+            "font/woff2" => ".woff2",
+            "font/woff" => ".woff",
+            "font/otf" => ".otf",
+            "font/ttf" => ".ttf",
             _ => AudioExtension(mimeType),
         };
 

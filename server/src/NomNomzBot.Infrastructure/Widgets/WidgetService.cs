@@ -666,6 +666,11 @@ public class WidgetService : IWidgetService
             .Select(g => new { WidgetId = g.Key, Latest = g.Max(v => v.VersionNumber) })
             .ToDictionaryAsync(x => x.WidgetId, x => x.Latest, cancellationToken);
 
+        Dictionary<Guid, ObsBrowserSource> canvases = await CanvasesAsync(
+            widgets,
+            cancellationToken
+        );
+
         List<WidgetDetail> items =
         [
             .. widgets.Select(w =>
@@ -678,7 +683,8 @@ public class WidgetService : IWidgetService
                     w.GalleryItemId is { } linkedId
                     && galleryNaturalKeys.TryGetValue(linkedId, out string? naturalKey)
                         ? naturalKey
-                        : null
+                        : null,
+                    canvases.GetValueOrDefault(w.Id)
                 )
             ),
         ];
@@ -893,7 +899,8 @@ public class WidgetService : IWidgetService
         FirstPartyWidgetCatalogue.FillPlace(gallery?.NaturalKey, effective);
 
         // The size the overlay is drawn for; the page zooms to fill a browser source of any other size.
-        if (ObsSetupFor(gallery?.NaturalKey, widget.Settings) is { } design)
+        ObsBrowserSource? canvas = WidgetCanvasDeclaration.FromStored(filesJson);
+        if (ObsSetupFor(gallery?.NaturalKey, widget.Settings, canvas) is { } design)
         {
             effective[FirstPartyWidgetCatalogue.DesignWidthSettingKey] = design.Width;
             effective[FirstPartyWidgetCatalogue.DesignHeightSettingKey] = design.Height;
@@ -1167,6 +1174,14 @@ public class WidgetService : IWidgetService
                 errorData: declared.ErrorData
             );
 
+        Result<ObsBrowserSource?> canvas = WidgetCanvasDeclaration.Read(project.Files);
+        if (canvas.IsFailure)
+            return Result.Failure<WidgetVersionDetail>(
+                canvas.ErrorMessage,
+                canvas.ErrorCode,
+                errorData: canvas.ErrorData
+            );
+
         Result samples = WidgetEventSampleFiles.Validate(project.Files);
         if (samples.IsFailure)
             return Result.Failure<WidgetVersionDetail>(samples.ErrorMessage, samples.ErrorCode);
@@ -1249,6 +1264,7 @@ public class WidgetService : IWidgetService
             cancellationToken
         );
         await PublishConfigChangedAsync(broadcasterGuid, widget.Id, "updated", cancellationToken);
+        await PublishCanvasAsync(widget, version.FilesJson, cancellationToken);
 
         return Result.Success(ToVersionDetail(version));
     }
@@ -1369,6 +1385,7 @@ public class WidgetService : IWidgetService
             },
             cancellationToken
         );
+        await PublishCanvasAsync(widget, target.FilesJson, cancellationToken);
 
         return Result.Success(await ToDetailAsync(widget, cancellationToken));
     }
@@ -2106,14 +2123,66 @@ public class WidgetService : IWidgetService
             .WidgetVersions.Where(v => v.WidgetId == widget.Id)
             .Select(v => (int?)v.VersionNumber)
             .MaxAsync(ct);
-        return ToDetail(widget, gallery?.Revision, latestVersionNumber, gallery?.NaturalKey);
+        Dictionary<Guid, ObsBrowserSource> canvases = await CanvasesAsync([widget], ct);
+        return ToDetail(
+            widget,
+            gallery?.Revision,
+            latestVersionNumber,
+            gallery?.NaturalKey,
+            canvases.GetValueOrDefault(widget.Id)
+        );
+    }
+
+    // The size each widget's own code declares, by widget id. Only versions that name the call are read.
+    private async Task<Dictionary<Guid, ObsBrowserSource>> CanvasesAsync(
+        IReadOnlyList<Widget> widgets,
+        CancellationToken ct
+    )
+    {
+        List<Guid> versionIds = [.. widgets.Select(w => w.ActiveVersionId).OfType<Guid>()];
+        List<WidgetVersion> versions = await _db
+            .WidgetVersions.AsNoTracking()
+            .Where(v =>
+                versionIds.Contains(v.Id)
+                && v.FilesJson != null
+                && v.FilesJson.Contains(WidgetCanvasDeclaration.CallName)
+            )
+            .ToListAsync(ct);
+
+        Dictionary<Guid, ObsBrowserSource> canvases = [];
+        foreach (WidgetVersion version in versions)
+            if (WidgetCanvasDeclaration.FromStored(version.FilesJson) is { } canvas)
+                canvases[version.WidgetId] = canvas;
+        return canvases;
+    }
+
+    // A declared canvas sizes the browser source in OBS, so a save of the code sends the size along.
+    private async Task PublishCanvasAsync(
+        Widget widget,
+        string? filesJson,
+        CancellationToken cancellationToken
+    )
+    {
+        if (WidgetCanvasDeclaration.FromStored(filesJson) is null)
+            return;
+
+        await _eventBus.PublishAsync(
+            new WidgetSettingsChangedEvent
+            {
+                BroadcasterId = widget.BroadcasterId,
+                WidgetId = widget.Id,
+                Settings = await EffectiveSettingsAsync(widget, cancellationToken),
+            },
+            cancellationToken
+        );
     }
 
     private WidgetDetail ToDetail(
         Widget w,
         int? currentGalleryRevision,
         int? latestVersionNumber,
-        string? galleryNaturalKey = null
+        string? galleryNaturalKey,
+        ObsBrowserSource? canvas
     )
     {
         return new(
@@ -2137,19 +2206,24 @@ public class WidgetService : IWidgetService
                 && rev > (w.InstalledSourceRevision ?? 0),
             _presence.IsWidgetAttached(w.BroadcasterId, w.Id),
             w.IsSourceCustomized(latestVersionNumber),
-            ObsSetupFor(galleryNaturalKey, w.Settings)
+            ObsSetupFor(galleryNaturalKey, w.Settings, canvas)
         );
     }
 
     // The browser source size follows the saved settings (scale, message count, row count), so it is computed per read.
+    // The size the widget's own code declares wins.
     private static ObsBrowserSource? ObsSetupFor(
         string? galleryNaturalKey,
-        Dictionary<string, object> settings
+        Dictionary<string, object> settings,
+        ObsBrowserSource? canvas
     )
     {
         FirstPartyWidgetDefinition? definition = FirstPartyWidgetCatalogue.Find(galleryNaturalKey);
+        if (definition is null)
+            return canvas;
 
-        return definition is null ? null : FirstPartyWidgetObsSizing.For(definition, settings);
+        ObsBrowserSource setup = FirstPartyWidgetObsSizing.For(definition, settings);
+        return canvas is null ? setup : setup with { Width = canvas.Width, Height = canvas.Height };
     }
 
     /// <summary>

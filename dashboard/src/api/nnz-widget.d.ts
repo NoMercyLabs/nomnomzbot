@@ -2301,11 +2301,17 @@ interface NnzOverlaySdk {
    *  and give it a start value, or a field call for limits, choices and labels. Write values, not variables.
    *  The values work like Vue props: a change on the dashboard shows in your template at once. */
   defineSettings<const F extends NnzSettingsForm>(form: F): NnzDeclaredSettings<F>;
+  /** The size of this widget in pixels: defineCanvas({ width: 800, height: 300 }). The browser source in OBS and the
+   *  preview get this size when you save. Write numbers, not variables. */
+  defineCanvas(size: { width: number; height: number }): void;
   /** Logs the message and reports it to the server as a widget runtime error. */
   reportError(message: string): void;
   /** The link of an image or sound in this widget's own files, by its path: asset('assets/qr.png').
    *  A file the widget does not have gives an empty text and a widget runtime error. */
   asset(path: string): string;
+  /** Loads a font from Bunny Fonts (fonts.bunny.net) by its name and gives the font-family value for your style: font('Open Sans').
+   *  A font file in this widget's own files needs no call: Bangers.woff2 is font-family: 'Bangers'. */
+  font(family: string): string;
   /** The address of an image through the overlay image endpoint: a WebP at twice cssPx, the width the element is drawn at.
    *  Returns url unchanged when it is empty, data:, blob:, an .svg, not https, or already optimized. Use it for every img src. */
   image(url: string | null | undefined, cssPx: number): string;

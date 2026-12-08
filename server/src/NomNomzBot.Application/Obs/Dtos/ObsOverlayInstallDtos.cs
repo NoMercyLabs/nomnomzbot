@@ -16,7 +16,8 @@ namespace NomNomzBot.Application.Obs.Dtos;
 /// <summary>
 /// One OBS browser source to create or update (OBS-WS <c>CreateInput</c> / <c>SetInputSettings</c> with input kind
 /// <c>browser_source</c>). <see cref="SceneName"/> is the scene a new source is created in; an existing source
-/// keeps its place and only has its settings rewritten.
+/// keeps its place and only has its settings rewritten. With <see cref="KeepExistingSize"/> the width and height are
+/// only for a new source.
 /// </summary>
 public sealed record ObsBrowserSourceSpec(
     string SceneName,
@@ -25,7 +26,8 @@ public sealed record ObsBrowserSourceSpec(
     int Width,
     int Height,
     bool RerouteAudio,
-    bool ShutdownWhenHidden
+    bool ShutdownWhenHidden,
+    bool KeepExistingSize = false
 );
 
 /// <summary>What a browser-source write did.</summary>

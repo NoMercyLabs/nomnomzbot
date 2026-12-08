@@ -231,7 +231,8 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
                 setup.Width,
                 setup.Height,
                 setup.ControlAudioViaObs,
-                setup.ShutdownWhenHidden
+                setup.ShutdownWhenHidden,
+                KeepExistingSize: widget.Value.ObsSetup is null
             ),
             ct
         );

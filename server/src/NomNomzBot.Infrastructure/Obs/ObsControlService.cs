@@ -1224,6 +1224,12 @@ public class ObsControlService : IObsControlService
         };
 
         bool exists = InputNames(listed.Value).Contains(spec.InputName);
+        if (exists && spec.KeepExistingSize)
+        {
+            settings.Remove("width");
+            settings.Remove("height");
+        }
+
         Result written = exists
             ? await SendStatusAsync(
                 broadcasterId,

@@ -130,7 +130,8 @@ public sealed class ObsOverlayInstallServiceTests
 
     private static (ObsOverlayInstallService Service, FakeObs Obs) Build(
         bool connected = true,
-        FakeObs? obs = null
+        FakeObs? obs = null,
+        bool chatBoxHasSize = true
     )
     {
         FakeObs fake = obs ?? new FakeObs();
@@ -213,7 +214,7 @@ public sealed class ObsOverlayInstallServiceTests
                             false,
                             false,
                             false,
-                            new ObsBrowserSource(400, 600, false, false)
+                            chatBoxHasSize ? new ObsBrowserSource(400, 600, false, false) : null
                         )
                     )
                 )
@@ -225,6 +226,20 @@ public sealed class ObsOverlayInstallServiceTests
     private static readonly Guid ChatBoxId = Guid.Parse("0192a000-0000-7000-8000-00000000c0b0");
 
     private static string Type(ObsRequest r) => r.RequestType;
+
+    [Fact]
+    public async Task A_widget_without_a_size_keeps_the_size_its_source_has_when_it_is_added_again()
+    {
+        (ObsOverlayInstallService service, FakeObs obs) = Build(chatBoxHasSize: false);
+        ObsOverlayPlacement placement = new(ChatBoxId.ToString(), "Main", null);
+
+        await service.PlaceAsync(Channel, [placement], Origin);
+        obs.Inputs["Chat Box"]["width"].Should().Be(1920);
+        await service.PlaceAsync(Channel, [placement], Origin);
+
+        // The second write is a merge (overwrite = false): what it does not name, OBS keeps.
+        obs.Inputs["Chat Box"].Keys.Should().BeEquivalentTo("url", "reroute_audio", "shutdown");
+    }
 
     [Fact]
     public async Task First_install_creates_the_nested_scene_one_source_per_picked_overlay_and_adds_it_to_the_scene()

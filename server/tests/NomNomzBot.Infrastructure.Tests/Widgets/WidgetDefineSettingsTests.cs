@@ -21,6 +21,7 @@ using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Domain.Widgets.Events;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Content.Widgets;
 using NomNomzBot.Infrastructure.Widgets;
@@ -70,11 +71,65 @@ public sealed class WidgetDefineSettingsTests : IClassFixture<VueSfcCompilerFixt
             NullLogger<EsbuildWidgetBuildService>.Instance
         );
 
-    private WidgetService NewService(WidgetTestDbContext db) =>
+    [Fact]
+    public async Task SaveProject_DefineCanvas_GivesObsAndTheListThatSize()
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        (Guid channel, Guid widget) = await SeedAsync(database);
+        await using WidgetTestDbContext db = database.NewContext();
+        IEventBus events = Substitute.For<IEventBus>();
+        WidgetService service = NewService(db, events);
+
+        Result<WidgetVersionDetail> saved = await service.SaveProjectAsync(
+            channel.ToString(),
+            widget.ToString(),
+            Project("<script>nnz.defineCanvas({ width: 800, height: 300 });</script>")
+        );
+
+        saved.IsSuccess.Should().BeTrue(saved.ErrorMessage);
+        await events
+            .Received(1)
+            .PublishAsync(
+                Arg.Is<WidgetSettingsChangedEvent>(e =>
+                    e.WidgetId == widget
+                    && Equals(e.Settings["designWidth"], 800)
+                    && Equals(e.Settings["designHeight"], 300)
+                ),
+                Arg.Any<CancellationToken>()
+            );
+        ObsBrowserSource size = new(800, 300, false, false);
+        (await service.GetAsync(channel.ToString(), widget.ToString()))
+            .Value.ObsSetup.Should()
+            .Be(size);
+        (await service.ListAsync(channel.ToString(), new()))
+            .Value.Items.Single()
+            .ObsSetup.Should()
+            .Be(size);
+    }
+
+    [Fact]
+    public async Task SaveProject_DefineCanvasWithAVariable_StoresNoVersion()
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        (Guid channel, Guid widget) = await SeedAsync(database);
+        await using WidgetTestDbContext db = database.NewContext();
+
+        Result<WidgetVersionDetail> saved = await NewService(db)
+            .SaveProjectAsync(
+                channel.ToString(),
+                widget.ToString(),
+                Project("<script>nnz.defineCanvas({ width: size, height: 300 });</script>")
+            );
+
+        saved.ErrorCode.Should().Be(WidgetCanvasDeclaration.InvalidCode);
+        db.WidgetVersions.Count(v => v.WidgetId == widget).Should().Be(0);
+    }
+
+    private WidgetService NewService(WidgetTestDbContext db, IEventBus? events = null) =>
         new(
             db,
             new ConfigurationBuilder().Build(),
-            Substitute.For<IEventBus>(),
+            events ?? Substitute.For<IEventBus>(),
             NewBuildService(),
             new WidgetSettingsSchemaProvider(),
             Clock,

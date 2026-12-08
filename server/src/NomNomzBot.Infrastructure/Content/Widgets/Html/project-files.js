@@ -85,6 +85,78 @@
       });
     }).observe(window.document, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] });
   }
+  // A font file needs no @font-face: fonts/Bangers-Regular.woff2 is font-family: 'Bangers'. The editor shows the same
+  // name (dashboard font-file.ts).
+  var WEIGHTS = {
+    thin: "100", extralight: "200", light: "300", regular: "400", medium: "500",
+    semibold: "600", bold: "700", extrabold: "800", black: "900",
+  };
+  function fontOf(path) {
+    var file = /([^/]+)\.(woff2?|ttf|otf)$/i.exec(path);
+    if (!file) return null;
+    // The names Bunny Fonts and Fontsource give their files: open-sans-latin-700-italic.woff2.
+    var bunny = /^(.+?)-(?:arabic|bengali|chinese-[a-z]+|cyrillic|devanagari|greek|gujarati|gurmukhi|hebrew|japanese|kannada|khmer|korean|latin|malayalam|sinhala|tamil|telugu|thai|vietnamese)(?:-ext)?-(\d{3}|wght)-(normal|italic)$/i.exec(file[1]);
+    if (bunny) {
+      return {
+        family: bunny[1].replace(/-/g, " "),
+        weight: bunny[2].toLowerCase() === "wght" ? "100 900" : bunny[2],
+        style: bunny[3].toLowerCase(),
+      };
+    }
+    var variable = /^(.+?)(-Italic)?-VariableFont_.*$/i.exec(file[1]);
+    if (variable) return { family: variable[1], weight: "100 900", style: variable[2] ? "italic" : "normal" };
+    var cut = /^(.+)[-_](thin|extralight|light|regular|medium|semibold|bold|extrabold|black)?(italic)?$/i.exec(file[1]);
+    if (!cut || !(cut[2] || cut[3])) return { family: file[1], weight: "400", style: "normal" };
+    return { family: cut[1], weight: WEIGHTS[(cut[2] || "regular").toLowerCase()], style: cut[3] ? "italic" : "normal" };
+  }
+  function addFonts(links) {
+    if (!links || !window.FontFace || !window.document || !window.document.fonts) return;
+    Object.keys(links).forEach(function (path) {
+      var font = fontOf(path);
+      if (!font) return;
+      var source = "url(" + JSON.stringify(links[path]) + ")";
+      window.document.fonts.add(new window.FontFace(font.family, source, { weight: font.weight, style: font.style }));
+    });
+  }
+  // NomNomz.font('Open Sans'): any font of Bunny Fonts. A browser loads only the weights and letters the page draws.
+  // A font file of the widget with that name is used in its place.
+  var BUNNY = "https://fonts.bunny.net/css?display=swap&family=";
+  var BUNNY_WEIGHTS = "100,200,300,400,500,600,700,800,900,100i,200i,300i,400i,500i,600i,700i,800i,900i";
+  var asked = {};
+  function isOwnFont(family) {
+    return Object.keys(window.WIDGET_ASSETS || {}).some(function (path) {
+      var font = fontOf(path);
+      return font !== null && font.family.toLowerCase() === family.toLowerCase();
+    });
+  }
+  window.__nnzFont = function (name) {
+    var family = String(name == null ? "" : name).replace(/["'\\\n;{}]/g, "").trim();
+    var slug = family.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (!slug) return "inherit";
+    if (!asked["$" + slug] && window.document && window.document.head && !isOwnFont(family)) {
+      asked["$" + slug] = true;
+      var sheet = window.document.createElement("link");
+      sheet.rel = "stylesheet";
+      sheet.crossOrigin = "anonymous";
+      sheet.href = BUNNY + slug + ":" + BUNNY_WEIGHTS;
+      // Bunny answers an unknown font with an empty sheet.
+      sheet.onload = function () {
+        if (!sheet.sheet.cssRules.length) window.NomNomz.reportError("font: Bunny Fonts has no font '" + family + "'.");
+      };
+      sheet.onerror = function () { window.NomNomz.reportError("font: '" + family + "' could not be loaded."); };
+      window.document.head.appendChild(sheet);
+    }
+    return '"' + family + '"';
+  };
+  // The preview sets the list before this script runs, the live page's bundle after it.
+  var files = window.WIDGET_ASSETS;
+  addFonts(files);
+  Object.defineProperty(window, "WIDGET_ASSETS", {
+    configurable: true,
+    enumerable: true,
+    get: function () { return files; },
+    set: function (links) { files = links; addFonts(links); },
+  });
   // An element written as text (innerHTML) sets no property, so its file is looked up when the path fails to load.
   if (window.document && window.document.addEventListener) {
     window.document.addEventListener("error", function (e) {

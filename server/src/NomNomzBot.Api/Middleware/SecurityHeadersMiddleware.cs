@@ -58,11 +58,12 @@ public sealed class SecurityHeadersMiddleware
     // inline scripts judged against this header. A nonce cannot help (the frame is a static file) and neither
     // can a hash (the bundle changes on every keystroke). The relaxation is contained: the inline script runs
     // inside `sandbox="allow-scripts"`, an opaque origin with no same-origin access, storage or cookies.
-    // No CDN host is listed: the dashboard bundles its own toolchain.
+    // No script CDN is listed: the dashboard bundles its own toolchain. Bunny Fonts is there for the styles only,
+    // as on the live overlay page.
     private const string EditorContentSecurityPolicy =
         "default-src 'self'; "
         + "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; "
-        + "style-src 'self' 'unsafe-inline'; "
+        + "style-src 'self' 'unsafe-inline' https://fonts.bunny.net; "
         + "img-src 'self' https: data: blob:; "
         + "media-src 'self' https: blob: data:; "
         + "font-src 'self' https: data:; "

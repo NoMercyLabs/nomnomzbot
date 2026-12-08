@@ -9,10 +9,10 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-// An image or sound in a widget project: one line, `nnz-asset:<link>`, that points at the channel's stored file.
+// An image, sound or font in a widget project: one line, `nnz-asset:<link>`, that points at the channel's stored file.
 // An import of it gives the link. The bot's build reads the same line (server ProjectMediaFile.cs).
 
-export type MediaKind = 'image' | 'audio';
+export type MediaKind = 'image' | 'audio' | 'font';
 
 const KIND_BY_EXTENSION = {
   png: 'image',
@@ -24,6 +24,10 @@ const KIND_BY_EXTENSION = {
   mp3: 'audio',
   ogg: 'audio',
   wav: 'audio',
+  woff2: 'font',
+  woff: 'font',
+  ttf: 'font',
+  otf: 'font',
 } as const satisfies Record<string, MediaKind>;
 
 const PREFIX = 'nnz-asset:';

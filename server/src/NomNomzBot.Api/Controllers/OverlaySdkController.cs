@@ -706,12 +706,15 @@ public sealed class OverlaySdkController : ControllerBase
 
           var api = {
             asset: asset,
+            font: function (family) { return window.__nnzFont(family); },
             image: image,
             on: on,
             off: off,
             onAny: onAny,
             onSettings: onSettings,
             defineSettings: defineSettings,
+            // The server reads the size from the code (WidgetCanvasDeclaration).
+            defineCanvas: function () {},
             reportError: report,
             actions: {
               invoke: invokeAction,

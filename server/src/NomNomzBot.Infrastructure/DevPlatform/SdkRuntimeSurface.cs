@@ -350,6 +350,13 @@ internal static class SdkRuntimeSurface
             "  defineSettings<const F extends NnzSettingsForm>(form: F): NnzDeclaredSettings<F>;"
         );
         sb.AppendLine(
+            "  /** The size of this widget in pixels: defineCanvas({ width: 800, height: 300 }). The browser source in OBS and the"
+        );
+        sb.AppendLine(
+            "   *  preview get this size when you save. Write numbers, not variables. */"
+        );
+        sb.AppendLine("  defineCanvas(size: { width: number; height: number }): void;");
+        sb.AppendLine(
             "  /** Logs the message and reports it to the server as a widget runtime error. */"
         );
         sb.AppendLine("  reportError(message: string): void;");
@@ -360,6 +367,13 @@ internal static class SdkRuntimeSurface
             "   *  A file the widget does not have gives an empty text and a widget runtime error. */"
         );
         sb.AppendLine("  asset(path: string): string;");
+        sb.AppendLine(
+            "  /** Loads a font from Bunny Fonts (fonts.bunny.net) by its name and gives the font-family value for your style: font('Open Sans')."
+        );
+        sb.AppendLine(
+            "   *  A font file in this widget's own files needs no call: Bangers.woff2 is font-family: 'Bangers'. */"
+        );
+        sb.AppendLine("  font(family: string): string;");
         sb.AppendLine(
             "  /** The address of an image through the overlay image endpoint: a WebP at twice cssPx, the width the element is drawn at."
         );

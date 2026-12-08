@@ -21,6 +21,7 @@ import EditIcon from '~icons/nnz/edit';
 import FileIcon from '~icons/nnz/file-lines';
 import FolderIcon from '~icons/nnz/folder';
 import FolderOpenIcon from '~icons/nnz/folder-open';
+import FontIcon from '~icons/nnz/font-increase';
 import PictureIcon from '~icons/nnz/picture';
 import TrashIcon from '~icons/nnz/trash';
 import SoundIcon from '~icons/nnz/volume-two';
@@ -32,7 +33,11 @@ import { Input } from '@/components/ui/input';
 import { fileTreeRows, foldersOf } from './file-tree';
 import { mediaKindOf } from './media-file';
 
-const MEDIA_ICONS = { image: PictureIcon, audio: SoundIcon } as const;
+const MEDIA_ICONS = {
+  image: PictureIcon,
+  audio: SoundIcon,
+  font: FontIcon,
+} as const;
 
 function iconOf(path: string) {
   const kind = mediaKindOf(path);

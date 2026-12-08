@@ -102,6 +102,7 @@ public sealed class AssetsControllerServingTests
 
         IActionResult result = await controller.ServeFile(Channel, "feather", default);
 
+        controller.Response.Headers.AccessControlAllowOrigin.ToString().Should().BeEmpty();
         FileStreamResult file = result.Should().BeOfType<FileStreamResult>().Subject;
         file.ContentType.Should().Be("image/svg+xml");
         string csp = controller.Response.Headers.ContentSecurityPolicy.ToString();
@@ -112,6 +113,27 @@ public sealed class AssetsControllerServingTests
             .Response.Headers.ContentDisposition.ToString()
             .Should()
             .StartWith("inline; filename=");
+    }
+
+    // A browser loads a font only with CORS, and the preview frame's origin is "null".
+    [Theory]
+    [InlineData("wOF2", "font/woff2")]
+    [InlineData("wOFF", "font/woff")]
+    [InlineData("OTTO", "font/otf")]
+    [InlineData("\0\u0001\0\0", "font/ttf")]
+    public async Task A_font_serves_with_its_sniffed_type_to_every_origin(
+        string start,
+        string mimeType
+    )
+    {
+        (AssetsController controller, IChannelAssetService service) = Build();
+        ServeReturns(service, System.Text.Encoding.Latin1.GetBytes(start + "rest of the font"));
+
+        IActionResult result = await controller.ServeFile(Channel, "bangers", default);
+
+        result.Should().BeOfType<FileStreamResult>().Which.ContentType.Should().Be(mimeType);
+        MediaSniffer.KindOf(mimeType).Should().Be("font");
+        controller.Response.Headers.AccessControlAllowOrigin.ToString().Should().Be("*");
     }
 
     [Fact]

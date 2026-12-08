@@ -166,7 +166,8 @@ public sealed class OverlayHostController : ControllerBase
         "default-src 'none'; "
         + $"script-src 'self' 'nonce-{nonce}'"
         + (allowSpotifyPlayback ? $" {AudioPlayerOrigins}; " : "; ")
-        + "style-src 'self' 'unsafe-inline'; "
+        // Bunny Fonts: NomNomz.font('Open Sans') loads its style sheet (owner, 2026-12-08).
+        + "style-src 'self' 'unsafe-inline' https://fonts.bunny.net; "
         // 'self' — same-origin at any scheme — matters on plain-http LAN/self-host origins where a
         // scheme-source of https: matches nothing; blob:/data: on media only, for client-synthesized
         // TTS audio (the legacy audioBase64 path and client_edge synthesis) — media can't script.

@@ -21,7 +21,7 @@ const EDITOR_ASSETS = fileURLToPath(new URL('../../server/src/NomNomzBot.Api/Ass
 const EDITOR_POLICY = [
   'default-src \'self\'',
   'script-src \'self\' \'unsafe-inline\' \'unsafe-eval\' \'wasm-unsafe-eval\'',
-  'style-src \'self\' \'unsafe-inline\'',
+  'style-src \'self\' \'unsafe-inline\' https://fonts.bunny.net',
   'img-src \'self\' https: data: blob:',
   'media-src \'self\' https: blob: data:',
   'font-src \'self\' https: data:',

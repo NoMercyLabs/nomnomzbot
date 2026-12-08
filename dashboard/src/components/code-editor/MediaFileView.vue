@@ -9,7 +9,8 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// An image or sound of the project, opened in the editor: seen or heard instead of its one line of text.
+// An image, sound or font of the project, opened in the editor: seen or heard instead of its one line of text.
+import FontFileView from './FontFileView.vue';
 import type { MediaKind } from './media-file';
 
 defineProps<{
@@ -31,6 +32,7 @@ defineProps<{
       :alt="path"
       class="max-h-full min-h-0 max-w-full object-contain"
     >
+    <FontFileView v-else-if="kind === 'font'" :path="path" :link="link" />
     <audio
       v-else
       :key="link"

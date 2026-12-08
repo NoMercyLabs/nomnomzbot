@@ -15,7 +15,7 @@ using System.Text.RegularExpressions;
 namespace NomNomzBot.Infrastructure.Widgets.Bundling;
 
 /// <summary>
-/// An image or sound in a widget project. The project holds one line, <c>nnz-asset:&lt;link&gt;</c>, that points at the
+/// An image, sound or font in a widget project. The project holds one line, <c>nnz-asset:&lt;link&gt;</c>, that points at the
 /// channel's media store, so a version never carries the bytes. <c>import qr from './assets/qr.png'</c> gives the link.
 /// The editor preview reads the same line (<c>dashboard/src/components/code-editor/media-file.ts</c>).
 /// </summary>
@@ -32,6 +32,10 @@ internal static partial class ProjectMediaFile
         ".mp3",
         ".ogg",
         ".wav",
+        ".woff2",
+        ".woff",
+        ".ttf",
+        ".otf",
     };
 
     [GeneratedRegex(

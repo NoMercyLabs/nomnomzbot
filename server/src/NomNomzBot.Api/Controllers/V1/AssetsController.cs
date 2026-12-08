@@ -231,6 +231,10 @@ public sealed class AssetsController : BaseController
             Response.Headers.ContentDisposition = $"inline; filename=\"{name}.svg\"";
         }
 
+        // A browser loads a font only with CORS, and the editor's preview frame has no origin of its own.
+        if (result.Value.MimeType.StartsWith("font/", StringComparison.Ordinal))
+            Response.Headers.AccessControlAllowOrigin = "*";
+
         return File(result.Value.Content, result.Value.MimeType, enableRangeProcessing: true);
     }
 
