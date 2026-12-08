@@ -1,4 +1,15 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
+<!--
+  Chat box
+  Your live chat on screen, with badges and emotes.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .line and change padding from 12px 18px to 24px 36px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <!-- nnz-fixed-overlay: this version pins itself to its anchor and never needs the page zoomed to the source. -->
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';

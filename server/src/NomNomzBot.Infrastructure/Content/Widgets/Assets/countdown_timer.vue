@@ -1,5 +1,15 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- A countdown to a date and time, or for a fixed length. A target wins over a length. -->
+<!--
+  Countdown timer
+  A countdown to a date and time, or for a fixed length. A target wins over a length.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .time and change font-size from 52px to 96px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 

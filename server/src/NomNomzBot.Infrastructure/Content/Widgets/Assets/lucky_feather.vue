@@ -1,5 +1,15 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- Who holds the Lucky Feather, with a banner each time somebody steals it. -->
+<!--
+  Lucky Feather
+  Who holds the Lucky Feather, with a banner each time somebody steals it.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .avatar and change width and height from 32px to 64px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 

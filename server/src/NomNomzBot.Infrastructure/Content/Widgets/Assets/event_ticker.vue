@@ -1,5 +1,15 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- The latest follows, subs, cheers, raids and tips as chips that scroll by in an endless row. -->
+<!--
+  Event ticker
+  The latest follows, subs, cheers, raids and tips as chips that scroll by in an endless row.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .chip and change font-size from 15px to 28px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import {
   computed,

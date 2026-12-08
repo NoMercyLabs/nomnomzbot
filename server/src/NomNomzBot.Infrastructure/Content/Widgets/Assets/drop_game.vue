@@ -1,5 +1,15 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- The drop game: every viewer who types !drop falls from the sky and tries to land on the target. -->
+<!--
+  Drop game
+  Every viewer who types !drop falls from the sky and tries to land on the target.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .sway and change 1s to 0.2s. Now they wobble!
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import type { ComponentPublicInstance } from 'vue';
 import { computed, onMounted, onUnmounted, reactive, ref, useTemplateRef, watch } from 'vue';

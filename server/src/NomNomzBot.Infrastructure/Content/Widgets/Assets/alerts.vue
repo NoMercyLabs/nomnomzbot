@@ -1,5 +1,15 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- One card at a time for each follow, sub, cheer, raid, tip and more. A sticker lands at a random spot. -->
+<!--
+  Alerts
+  One card at a time for each follow, sub, cheer, raid, tip and more. A sticker lands at a random spot.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .card and change min-width from 280px to 480px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import {
   computed,

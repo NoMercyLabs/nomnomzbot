@@ -1,5 +1,15 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- A card for each channel point redemption, one at a time. The bot plays the chosen sound itself. -->
+<!--
+  Redemption alert
+  A card for each channel point redemption, one at a time. The bot plays the chosen sound itself.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .card and change min-width from 280px to 480px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 

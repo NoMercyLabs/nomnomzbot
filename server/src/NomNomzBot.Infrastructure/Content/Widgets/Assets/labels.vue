@@ -1,5 +1,15 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- One live fact as a line of text: the latest follower, the sub count or the top cheerer, for example. -->
+<!--
+  Label
+  One live fact as a line of text: the latest follower, the sub count or the top cheerer, for example.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .value and add a line under it: font-size: 48px;
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 

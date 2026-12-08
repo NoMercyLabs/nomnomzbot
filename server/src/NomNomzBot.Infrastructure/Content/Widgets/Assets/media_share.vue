@@ -1,5 +1,15 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- Plays the Twitch clips and YouTube videos your viewers shared and you approved. Hidden while nothing plays. -->
+<!--
+  Media share
+  Plays the Twitch clips and YouTube videos your viewers shared and you approved. Hidden while nothing plays.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .nnz-mediashare and change gap from 8px to 40px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 

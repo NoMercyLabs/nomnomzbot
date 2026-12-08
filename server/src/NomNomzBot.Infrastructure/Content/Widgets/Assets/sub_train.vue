@@ -1,5 +1,15 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- The sub train: how many subs came in lately. It leaves by itself when no new sub arrives. -->
+<!--
+  Sub train
+  How many subs came in lately. It leaves by itself when no new sub arrives.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: find "All aboard." below and write your own text there.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 

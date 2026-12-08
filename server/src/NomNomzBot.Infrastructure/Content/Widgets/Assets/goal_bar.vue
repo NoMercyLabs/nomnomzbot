@@ -1,5 +1,15 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- A progress bar toward a follower, sub or bits goal. -->
+<!--
+  Goal bar
+  Shows how close you are to your follower, sub or bits goal.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .nnz-goal and change width from 520px to 900px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 

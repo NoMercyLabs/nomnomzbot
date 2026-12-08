@@ -1,5 +1,15 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- One-off effects over the whole screen: a runner, confetti, a shake or a flash. Empty until one plays. -->
+<!--
+  Stage
+  One-off effects over the whole screen: a runner, confetti, a shake or a flash. Empty until one plays.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: find CONFETTI_COLORS near the top and put your own colors in the list.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 

@@ -1,5 +1,16 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- Plays the bot's Spotify and YouTube music. Keep "Control audio via OBS" on, or the stream does not hear it. -->
+<!--
+  Music player
+  Plays the bot's Spotify and YouTube music. Keep "Control audio via OBS" on, or the stream does not hear it.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: turn on the indicator in the settings. Then find .dot in the style part at the bottom
+                  and change its width and height from 12px to 40px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 

@@ -1,5 +1,16 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- The numbers of the stream as its ending scene: rolling credits, or a grid of cards. -->
+<!--
+  Stream recap
+  The numbers of the stream as its ending scene: rolling credits, or a grid of cards.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: pick the credits layout in the settings. Then find the title-size line in the style part
+                  at the bottom and change 64px to 120px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 

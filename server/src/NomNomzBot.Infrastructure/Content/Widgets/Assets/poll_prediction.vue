@@ -1,5 +1,15 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- The live bars of a poll or a prediction. The winner stands out at the end, then the card leaves. -->
+<!--
+  Poll and prediction
+  The live bars of a poll or a prediction. The winner stands out at the end, then the card leaves.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .nnz-pollpred and change width from 340px to 600px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 

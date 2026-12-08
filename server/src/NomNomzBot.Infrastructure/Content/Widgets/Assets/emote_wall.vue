@@ -1,5 +1,16 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- The emotes from chat fly across the screen. -->
+<!--
+  Emote wall
+  The emotes from chat fly across the screen.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: pick the pop animation in the settings. Then find nnz-pop in the style part at the bottom
+                  and change scale(1.3) to scale(3).
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 

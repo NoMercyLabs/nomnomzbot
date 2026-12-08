@@ -1,5 +1,15 @@
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0  (c) NoMercy Labs -->
-<!-- Who speaks and what they say, while a spoken message plays. The SDK plays the sound on this same page. -->
+<!--
+  Speech caption
+  Who speaks and what they say, while a spoken message plays. The SDK plays the sound on this same page.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .wave and change width from 4px to 12px.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 
