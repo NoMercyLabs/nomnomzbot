@@ -15,15 +15,16 @@ namespace NomNomzBot.Infrastructure.Widgets.Bundling;
 
 /// <summary>
 /// The default (self-host) dependency allowlist (dev-platform.md §4.2). Deny-by-default: only the modules the bot
-/// vendors/injects may be depended on, and each is kept an esbuild external (never bundled from a registry). Seed set
-/// = <c>vue</c> (host-injected as <c>window.Vue</c>). Grows only by owner decision; extend <see cref="Allowed"/> to add
-/// a vetted library and wire its esbuild resolution (external or vendored).
+/// vendors/injects may be depended on (never bundled from a registry): <c>vue</c>, host-injected as <c>window.Vue</c>,
+/// and VueUse, built in from the bot's own copy. Grows only by owner decision; extend <see cref="Allowed"/> to add a
+/// vetted library and wire its esbuild resolution (external or vendored).
 /// </summary>
 public sealed class WidgetDependencyAllowlist : IWidgetDependencyAllowlist
 {
     private static readonly HashSet<string> Allowed = new(StringComparer.OrdinalIgnoreCase)
     {
         "vue",
+        VueUseLibrary.ModuleName,
     };
 
     public bool IsAllowed(string dependency) =>

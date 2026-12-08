@@ -207,4 +207,30 @@ public sealed class EsbuildWidgetBuildServiceVueTests : IClassFixture<VueSfcComp
         bundle.Should().Contain(".counter"); // the scoped CSS is injected as a <style>
         result.Value.ContentHash.Should().MatchRegex("^[0-9a-f]{64}$");
     }
+
+    // Stoney 2026-12-08: "i want to make vueuse available"
+    [Fact]
+    public async Task A_widget_can_import_vueuse_and_carries_only_what_it_uses()
+    {
+        const string sfc = """
+            <script setup lang="ts">
+            import { useNow, useStorage } from '@vueuse/core';
+
+            const now = useNow();
+            const best = useStorage<number>('best', 0);
+            </script>
+            <template><p>{{ now }} {{ best }}</p></template>
+            """;
+        IConfiguration configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
+
+        Result<WidgetBuildOutput> result = await Build(new ProcessRunner(), configuration)
+            .BuildAsync(WidgetBuildInput.SingleFile("vue", sfc));
+
+        if (result.ErrorCode == "WIDGET_BUILD_TOOL_UNAVAILABLE")
+            return;
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result.Value.CompiledBundle.Should().Contain("localStorage");
+        result.Value.CompiledBundle.Should().NotContain("getUserMedia", "useUserMedia is not used");
+        result.Value.CompiledBundle.Length.Should().BeLessThan(40_000);
+    }
 }

@@ -48,6 +48,14 @@ public sealed class WidgetServiceCreateFrameworkTests
                     "WIDGET_BUILD_TOOL_UNAVAILABLE"
                 )
             );
+        build
+            .StripTypesAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Failure<string>(
+                    "The widget build tool is not installed.",
+                    "WIDGET_BUILD_TOOL_UNAVAILABLE"
+                )
+            );
         return build;
     }
 

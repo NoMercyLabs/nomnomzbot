@@ -1,0 +1,60 @@
+<!doctype html>
+<!--
+  Your new widget
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in defineSettings, change 'Your widget is live 🎉' to your own text and save.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+-->
+<html>
+  <head>
+    <meta charset="utf-8">
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        font-family: system-ui, -apple-system, sans-serif;
+        color: #fff;
+      }
+
+      #app {
+        display: grid;
+        place-items: center;
+        height: 100vh;
+        text-align: center;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 42px;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <h1 id="line"></h1>
+    </div>
+    <script>
+      const settings = NomNomz.defineSettings({
+        welcome: 'Your widget is live 🎉',
+      });
+
+      const line = document.getElementById('line');
+
+      // Runs at the start, and again each time you save the settings.
+      NomNomz.onSettings(() => {
+        line.textContent = settings.welcome;
+      });
+
+      NomNomz.on('follow', (follow) => {
+        line.textContent = `💜 ${follow.displayName} followed!`;
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<!--
+  Stat label
+  A small label in the corner with your newest follower.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part, find #label and change left to right. The label moves to the other corner.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+-->
+<html>
+  <head>
+    <meta charset="utf-8">
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        font-family: system-ui, sans-serif;
+        color: #fff;
+      }
+
+      #label {
+        position: fixed;
+        left: 16px;
+        bottom: 16px;
+        padding: 8px 18px;
+        border: 1px solid var(--accent);
+        border-radius: 999px;
+        background: rgba(12, 12, 18, 0.85);
+        font-size: 16px;
+        white-space: nowrap;
+      }
+
+      #value {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="label">
+      <span id="text"></span>
+      <b id="value">-</b>
+    </div>
+    <script>
+      const settings = NomNomz.defineSettings({
+        label: 'Latest follower:',
+        accentColor: field.color('#9146ff'),
+      });
+
+      const text = document.getElementById('text');
+      const value = document.getElementById('value');
+
+      NomNomz.onSettings(() => {
+        text.textContent = settings.label;
+        document.documentElement.style.setProperty('--accent', settings.accentColor);
+      });
+
+      // Listen to another event here to show something else.
+      NomNomz.on('follow', (follow) => {
+        value.textContent = follow.displayName;
+      });
+    </script>
+  </body>
+</html>

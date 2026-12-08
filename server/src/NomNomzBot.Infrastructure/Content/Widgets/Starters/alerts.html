@@ -1,0 +1,143 @@
+<!doctype html>
+<!--
+  Alert box
+  Shows a card for follows, Twitch subs, gifts, cheers and raids, one after another.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the script part at the bottom, change ' followed!' to your own words and save.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+-->
+<html>
+  <head>
+    <meta charset="utf-8">
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        font-family: system-ui, sans-serif;
+      }
+
+      #alert {
+        position: fixed;
+        top: 14%;
+        left: 50%;
+        min-width: 280px;
+        max-width: 70vw;
+        padding: 22px 40px;
+        border: 2px solid var(--accent);
+        border-radius: 16px;
+        background: rgba(12, 12, 18, 0.9);
+        box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+        color: #fff;
+        text-align: center;
+        opacity: 0;
+        transform: translate(-50%, -20px) scale(0.96);
+        transition: opacity 0.35s ease, transform 0.35s ease;
+      }
+
+      #alert.show {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+
+      .title {
+        font-size: 28px;
+        font-weight: 800;
+        color: var(--accent);
+      }
+
+      .detail {
+        margin-top: 6px;
+        font-size: 18px;
+        opacity: 0.85;
+      }
+
+      .detail:empty {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="alert">
+      <div class="title"></div>
+      <div class="detail"></div>
+    </div>
+    <script>
+      const settings = NomNomz.defineSettings({
+        accentColor: field.color('#9146ff'),
+        seconds: field.number(6, {
+          min: 1,
+          max: 60,
+          step: 1,
+        }),
+      });
+
+      const FADE_MS = 450;
+      const box = document.getElementById('alert');
+      const title = box.querySelector('.title');
+      const detail = box.querySelector('.detail');
+      const waiting = [];
+
+      let busy = false;
+
+      NomNomz.onSettings(() => {
+        document.documentElement.style.setProperty('--accent', settings.accentColor);
+      });
+
+      function hide() {
+        box.classList.remove('show');
+        setTimeout(showNext, FADE_MS);
+      }
+
+      function showNext() {
+        const alert = waiting.shift();
+
+        busy = alert !== undefined;
+
+        if (!alert) return;
+
+        title.textContent = alert.title;
+        detail.textContent = alert.detail;
+        box.classList.add('show');
+        setTimeout(hide, settings.seconds * 1000);
+      }
+
+      function show(titleText, detailText = '') {
+        waiting.push({ title: titleText, detail: detailText });
+
+        if (!busy) {
+          showNext();
+        }
+      }
+
+      NomNomz.on('follow', (follow) => {
+        show(`${follow.displayName} followed!`);
+      });
+
+      NomNomz.on('subscription', (sub) => {
+        show(`${sub.displayName} subscribed!`);
+      });
+
+      NomNomz.on('resub', (resub) => {
+        show(`${resub.displayName} resubscribed!`, `${resub.months} months`);
+      });
+
+      NomNomz.on('gift', (gift) => {
+        show(`${gift.gifterDisplayName} gifted ${gift.count} subs!`);
+      });
+
+      NomNomz.on('cheer', (cheer) => {
+        show(`${cheer.displayName} cheered ${cheer.bits} bits!`, cheer.message);
+      });
+
+      NomNomz.on('raid', (raid) => {
+        show(`${raid.fromDisplayName} is raiding!`, `${raid.viewerCount} viewers`);
+      });
+    </script>
+  </body>
+</html>

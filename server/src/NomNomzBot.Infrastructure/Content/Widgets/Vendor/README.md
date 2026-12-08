@@ -58,3 +58,20 @@ cp node_modules/vue/dist/vue.runtime.global.prod.js .
 ```
 
 Do NOT hand-edit; only re-copy the dist file.
+
+## `vueuse-core.js` and `vueuse-shared.js` (vendored, third-party)
+
+**`@vueuse/core@15.0.0`** and its `@vueuse/shared` (MIT, see `vueuse-LICENSE.txt`). `VueUseLibrary` puts them next to
+the files of a Vue widget that imports `@vueuse/core`, and esbuild takes in only the functions that widget uses.
+
+The editor reads the types from the dashboard's npm package, so the two versions must be the same
+(`vueuse-copy.spec.ts` checks it). After an update of `@vueuse/core` in `dashboard/`, run from the repository root:
+
+```bash
+cd server/src/NomNomzBot.Infrastructure/Content/Widgets/Vendor
+cp ../../../../../../dashboard/node_modules/@vueuse/core/dist/index.js vueuse-core.js
+cp ../../../../../../dashboard/node_modules/@vueuse/core/node_modules/@vueuse/shared/dist/index.js vueuse-shared.js
+```
+
+Then take the browser speech function out again: its `//#region` block and its name in the export list at the end.
+Bot speech is server audio only (`scripts/check-no-speech-synthesis.py`). Change nothing else by hand.

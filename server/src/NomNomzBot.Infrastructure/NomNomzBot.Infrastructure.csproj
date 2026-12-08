@@ -42,6 +42,15 @@
     />
   </ItemGroup>
 
+  <!-- VueUse, built into the Vue widgets that import it (VueUseLibrary). -->
+  <ItemGroup>
+    <None Remove="Content\Widgets\Vendor\vueuse-*.js" />
+    <EmbeddedResource
+      Include="Content\Widgets\Vendor\vueuse-*.js"
+      LogicalName="NomNomzBot.Infrastructure.Widgets.Vendor.%(Filename)%(Extension)"
+    />
+  </ItemGroup>
+
   <!-- The four first-party widget SFCs, embedded so FirstPartyWidgetCatalogueSeeder can read each one's source
        (manifest name NomNomzBot.Infrastructure.Content.Widgets.Assets.<key>.vue) at seed time. The default manifest
        derivation already yields that name; the files otherwise fall into the SDK's default None glob, so remove
@@ -49,6 +58,15 @@
   <ItemGroup>
     <None Remove="Content\Widgets\Assets\*.vue" />
     <EmbeddedResource Include="Content\Widgets\Assets\*.vue" />
+  </ItemGroup>
+
+  <!-- The code a new widget starts with, read by WidgetTemplateCatalogue. -->
+  <ItemGroup>
+    <None Remove="Content\Widgets\Starters\*" />
+    <EmbeddedResource
+      Include="Content\Widgets\Starters\*"
+      LogicalName="NomNomzBot.Infrastructure.Widgets.Starters.%(Filename)%(Extension)"
+    />
   </ItemGroup>
 
   <!-- The overlay theme: the stylesheet every default widget is drawn from, and its typeface (Plus Jakarta Sans,

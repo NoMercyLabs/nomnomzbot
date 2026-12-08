@@ -317,6 +317,7 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
             mount = $"import \"./{VueMediaListName}\";\n{mount}";
         }
         materialized[VueMountModuleName] = mount;
+        VueUseLibrary.AddWhenUsed(materialized);
 
         string workDir = CreateTempDir();
         try
