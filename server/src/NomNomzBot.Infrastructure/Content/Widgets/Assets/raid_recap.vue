@@ -158,6 +158,8 @@ const shared = NomNomz.settings;
 const DEFAULT_HOLD_SECONDS = 60;
 const ROLL_SECONDS_MIN = 10;
 const ROLL_SECONDS_MAX = 300;
+/** The accent color the form starts with. It means: use the color of the theme or of the day. */
+const START_COLOR = '#ff2d6f';
 /** The hue when hueByDay is off. */
 const NEUTRAL_HUE = 262;
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
@@ -361,7 +363,7 @@ const motion = computed<Motion>(() => {
 const rootStyle = computed(() => {
   const style: Style = { '--base': `${baseHue.value}deg` };
 
-  if (settings.accentColor) {
+  if (settings.accentColor && settings.accentColor !== START_COLOR) {
     style['--nnz-accent'] = settings.accentColor;
   }
 

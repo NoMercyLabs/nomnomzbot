@@ -76,7 +76,13 @@ describe('NomNomz.defineSettings', () => {
   it('takes a setting written like a Vue prop, with the type its default and options give', () => {
     const values = overlay.__nnzSettingsValues({ mode: 'gone', delay: '8' });
     const settings = values.define({
-      delay: { default: 0, label: 'Delay', min: 0, max: 60, step: 1 },
+      delay: {
+        default: 0,
+        label: 'Delay',
+        min: 0,
+        max: 60,
+        step: 1,
+      },
       loud: { default: true, showWhen: { mode: 'dark' } },
       accent: { default: '#ff0066', type: 'color' },
       mode: { default: 'dark', options: { dark: 'Dark', light: 'Light' } },
@@ -112,16 +118,29 @@ describe('NomNomz.defineSettings', () => {
   });
 
   it('reads null for a number that is empty, and the number once it is filled in', () => {
-    const values = overlay.__nnzSettingsValues({ top: '', left: 16, right: '8' });
+    const values = overlay.__nnzSettingsValues({
+      top: '',
+      left: 16,
+      right: '8',
+    });
     const settings = values.define({
-      top: { default: null, type: 'number', min: 0 },
+      top: {
+        default: null,
+        type: 'number',
+        min: 0,
+      },
       left: { default: null, type: 'number' },
       right: field.number(null, { min: 0 }),
     });
 
     expectTypeOf(settings.top).toEqualTypeOf<number | null>();
     expectTypeOf(settings.right).toEqualTypeOf<number | null>();
-    expect(settings).toEqual({ top: null, left: 16, right: 8 });
+
+    expect(settings).toEqual({
+      top: null,
+      left: 16,
+      right: 8,
+    });
   });
 
   it('refuses a misspelled option and a default that is not one of the options', () => {

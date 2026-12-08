@@ -87,7 +87,8 @@ const rawKeys = computed<KeyValueItem[]>(() =>
 // The bot answers 404 when an overlay declares no settings schema: that is an answer, not a failure,
 // so it shows at once instead of after the retries. The form of the typed code needs no saved one.
 const noSchema = computed<boolean>(() => {
-  if (typedForm.schema.value) return true;
+  if (typedForm.schema.value)
+    return true;
 
   const reason = schema.error.value ?? schema.failureReason.value;
 

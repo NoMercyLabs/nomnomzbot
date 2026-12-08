@@ -79,7 +79,12 @@ describe('the settings form draft', () => {
     await form.setProps({ fields: [...fields, speed(8)], unsaved: { title: 'Mine', speed: 5 } });
 
     expect(titleInput(form).element.value).toBe('Mine');
-    expect(form.emitted('change')?.at(-1)).toEqual([{ title: 'Mine', hidden: 5, speed: 8 }, true]);
+
+    expect(form.emitted('change')?.at(-1)).toEqual([{
+      title: 'Mine',
+      hidden: 5,
+      speed: 8,
+    }, true]);
   });
 
   it('starts with the unsaved changes, also when the fields load later', async () => {

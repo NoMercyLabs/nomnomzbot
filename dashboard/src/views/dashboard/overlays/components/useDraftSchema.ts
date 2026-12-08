@@ -15,7 +15,7 @@ import { fetchDraftWidgetSchema, type WidgetProject } from '@/api/widgetCode';
 import type { WidgetSettingsSchema } from '@/api/widgets';
 
 // A bot from before this read answers one of these; the form then follows a save, as it did.
-const NOT_OFFERED: readonly number[] = [404, 405];
+const NOT_OFFERED = [404, 405] as const satisfies readonly number[];
 
 // Only these files can declare the form, so typing anywhere else asks the bot nothing.
 function declares([path, content]: [string, string]): boolean {

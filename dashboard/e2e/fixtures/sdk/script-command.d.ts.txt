@@ -6837,10 +6837,7 @@ type NnzSetting =
   | NnzListSetting
   | NnzGroupSetting;
 
-/**
- * Makes a setting with a call: field.number(5, { min: 1 }) is the same as { default: 5, min: 1 }.
- * Use it inside defineSettings.
- */
+/** Makes a setting with limits, choices or a label: field.number(5, { min: 1 }). Use it inside defineSettings. */
 declare const field: {
   /** A switch. */
   toggle(value: boolean, options?: NnzFieldOptions): NnzField<boolean>;
@@ -6924,11 +6921,13 @@ type NnzDeclaredSettings<F> = { readonly [K in keyof F]: NnzFormValue<F[K]> };
 
 /** A setting with this default does not have this option. */
 interface NnzNoSuchOption {
+  /** Nothing fits here, so the option gets a red line. */
   new (option: never): never;
 }
 
 /** The default must be one of the options. */
 interface NnzNotOneOf<C> {
+  /** No text fits here, so the default gets a red line that names the options. */
   new (choice: C): never;
 }
 
@@ -6965,7 +6964,7 @@ declare const nnz: {
   /** The settings the streamer chose in this script's generated form, over the defaults it declares. Read only. */
   readonly settings: Readonly<Record<string, NnzOpenSettingValue>>;
   /** The settings of this script: the form the streamer fills in, and the values your code reads. Name each setting
-   *  and give it a start value. For limits, choices and labels: { default: 5, min: 1 }. Write values, not variables. */
+   *  and give it a start value, or a field call for limits, choices and labels. Write values, not variables. */
   defineSettings<const F extends NnzSettingsForm>(form: F & NnzCheckedForm<F>): NnzDeclaredSettings<F>;
   /** The error of this script's last failed host call. null when it did not fail. Needs no grant. */
   readonly lastError: NnzApiError | null;

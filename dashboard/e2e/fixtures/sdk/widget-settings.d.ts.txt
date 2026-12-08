@@ -3636,12 +3636,15 @@ interface NnzSettingGroup {
   readonly [name: string]: NnzSettingPlain;
 }
 
-/** A setting made with a field call. T is the value your code reads. */
+/**
+ * A setting made with a field call. T is the value your code reads.
+ * It has no members of its own, so the editor suggests none where you write a setting.
+ */
 interface NnzField<T> {
-  readonly __nnzField: T;
+  new (): T;
 }
 
-/** What every field call takes as its last input. */
+/** What every setting can have. */
 interface NnzFieldOptions {
   /** The name the streamer sees. Left out, it is made from the setting's own name. */
   label?: string;
@@ -3663,15 +3666,86 @@ interface NnzNumberFieldOptions extends NnzFieldOptions {
   step?: number;
 }
 
-/**
- * Makes a setting that needs more than a plain value: a label, limits, choices, a color or a picker.
- * Use it inside defineSettings.
- */
+/** The choices of a setting: ['dark', 'light'], or { dark: 'Dark', light: 'Light' } with your own words. */
+type NnzSettingChoices = readonly string[] | { readonly [value: string]: string };
+
+/** A switch: { default: true }. */
+interface NnzToggleSetting extends NnzFieldOptions {
+  /** The value it starts with. */
+  default: boolean;
+}
+
+/** A number: { default: 5, min: 1, max: 10 }. */
+interface NnzNumberSetting extends NnzNumberFieldOptions {
+  /** The value it starts with. */
+  default: number;
+}
+
+/** A number that can be empty: { default: null, type: 'number' }. Your code reads null while it is empty. */
+interface NnzEmptyNumberSetting extends NnzNumberFieldOptions {
+  /** It starts empty. */
+  default: null;
+  /** What the streamer fills in. */
+  type: 'number';
+}
+
+/** A text: { default: 'Hello' }, or a color: { default: '#ff0066', type: 'color' }. */
+interface NnzTextSetting extends NnzFieldOptions {
+  /** The value it starts with. */
+  default: string;
+  /** A text box, or a color picker. */
+  type?: 'text' | 'color';
+}
+
+/** Something the channel has, picked from a list: { default: '', pick: 'reward' }. */
+interface NnzPickSetting extends NnzFieldOptions {
+  /** Empty until the streamer picks one. */
+  default: '';
+  /** What the streamer picks from. */
+  pick: NnzSettingPicker;
+}
+
+/** One choice: { default: 'dark', options: ['dark', 'light'] }. */
+interface NnzSelectSetting extends NnzFieldOptions {
+  /** The value it starts with. */
+  default: string;
+  /** The choices. */
+  options: NnzSettingChoices;
+}
+
+/** A list of texts: { default: [] }. With options, any number of choices. */
+interface NnzListSetting extends NnzFieldOptions {
+  /** The values it starts with. */
+  default: readonly string[];
+  /** The choices. */
+  options?: NnzSettingChoices;
+}
+
+/** A group with a label: { default: { fadeIn: 500 }, label: 'Timing' }. */
+interface NnzGroupSetting extends NnzFieldOptions {
+  /** The values it starts with. */
+  default: NnzSettingGroup;
+}
+
+/** A setting written like a Vue prop. */
+type NnzSetting =
+  | NnzToggleSetting
+  | NnzNumberSetting
+  | NnzEmptyNumberSetting
+  | NnzTextSetting
+  | NnzPickSetting
+  | NnzSelectSetting
+  | NnzListSetting
+  | NnzGroupSetting;
+
+/** Makes a setting with limits, choices or a label: field.number(5, { min: 1 }). Use it inside defineSettings. */
 declare const field: {
   /** A switch. */
   toggle(value: boolean, options?: NnzFieldOptions): NnzField<boolean>;
   /** A number, with limits if you want. */
   number(value: number, options?: NnzNumberFieldOptions): NnzField<number>;
+  /** A number that starts empty: field.number(null). Your code reads null while it is empty. */
+  number(value: null, options?: NnzNumberFieldOptions): NnzField<number | null>;
   /** A text box. */
   text(value: string, options?: NnzFieldOptions): NnzField<string>;
   /** A color picker. */
@@ -3710,14 +3784,15 @@ declare const field: {
   pick(kind: NnzSettingPicker, options?: NnzFieldOptions): NnzField<string>;
 };
 
-/** What defineSettings takes: each setting by name, as a plain value or a field call. */
+/** What defineSettings takes: each setting by name, as a plain value, as { default: ... } or as a field call. */
 interface NnzSettingsForm {
   readonly [name: string]:
     | boolean
     | number
     | string
     | readonly string[]
-    | NnzSettingGroup
+    | NnzSetting
+    | (NnzSettingGroup & { readonly default?: never })
     | NnzField<NnzJsonValue | object>;
 }
 
@@ -3731,8 +3806,60 @@ type NnzSettingValue<V> =
   : V extends readonly (infer I)[] ? NnzSettingValue<I>[]
   : { -readonly [K in keyof V]: NnzSettingValue<V[K]> };
 
+/** One of the choices. */
+type NnzSettingChoice<O> = O extends readonly (infer C)[] ? C : keyof O & string;
+
+/** The type of one setting of the form. */
+type NnzFormValue<V> =
+  V extends { readonly default: infer D; readonly options: infer O }
+    ? D extends readonly string[] ? NnzSettingChoice<O>[] : NnzSettingChoice<O>
+  : V extends { readonly default: null } ? number | null
+  : V extends { readonly default: infer D } ? NnzSettingValue<D>
+  : NnzSettingValue<V>;
+
 /** The settings your code reads, typed from the form it declares. */
-type NnzDeclaredSettings<F> = { readonly [K in keyof F]: NnzSettingValue<F[K]> };
+type NnzDeclaredSettings<F> = { readonly [K in keyof F]: NnzFormValue<F[K]> };
+
+/** A setting with this default does not have this option. */
+interface NnzNoSuchOption {
+  /** Nothing fits here, so the option gets a red line. */
+  new (option: never): never;
+}
+
+/** The default must be one of the options. */
+interface NnzNotOneOf<C> {
+  /** No text fits here, so the default gets a red line that names the options. */
+  new (choice: C): never;
+}
+
+/** The options a setting with this default can have. */
+type NnzOptionName<V> =
+  V extends { readonly default: null } ? keyof NnzEmptyNumberSetting
+  : V extends { readonly default: number } ? keyof NnzNumberSetting
+  : V extends { readonly default: boolean } ? keyof NnzToggleSetting
+  : V extends { readonly default: string; readonly options: NnzSettingChoices } ? keyof NnzSelectSetting
+  : V extends { readonly default: string; readonly pick: string } ? keyof NnzPickSetting
+  : V extends { readonly default: string } ? keyof NnzTextSetting
+  : V extends { readonly default: readonly string[] } ? keyof NnzListSetting
+  : keyof NnzGroupSetting;
+
+type NnzCheckedDefault<V> =
+  V extends { readonly default: infer D; readonly options: infer O }
+    ? D extends NnzSettingChoice<O> | readonly NnzSettingChoice<O>[] ? D : NnzNotOneOf<NnzSettingChoice<O>>
+  : V extends { readonly default: infer D } ? D
+  : never;
+
+/** Marks a misspelled option, and a default that is not one of the options. */
+type NnzCheckedForm<F> = {
+  readonly [K in keyof F]: F[K] extends { readonly default: NnzSettingPlain | null }
+    ? {
+        readonly [P in keyof F[K]]:
+          P extends 'default' ? NnzCheckedDefault<F[K]>
+          : P extends NnzOptionName<F[K]> ? F[K][P]
+          : NnzNoSuchOption;
+      }
+    : F[K];
+};
 
 interface NnzOverlaySdk {
   /** Runs the handler each time the event happens. */
@@ -3750,7 +3877,7 @@ interface NnzOverlaySdk {
   /** The settings of this widget: the form the streamer fills in, and the values your code reads. Name each setting
    *  and give it a start value, or a field call for limits, choices and labels. Write values, not variables.
    *  The values work like Vue props: a change on the dashboard shows in your template at once. */
-  defineSettings<const F extends NnzSettingsForm>(form: F): NnzDeclaredSettings<F>;
+  defineSettings<const F extends NnzSettingsForm>(form: F & NnzCheckedForm<F>): NnzDeclaredSettings<F>;
   /** The size of this widget in pixels: defineCanvas({ width: 800, height: 300 }). The browser source in OBS and the
    *  preview get this size when you save. Write numbers, not variables. */
   defineCanvas(size: { width: number; height: number }): void;

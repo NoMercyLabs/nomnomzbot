@@ -973,14 +973,16 @@ describe('raid_recap widget', () => {
       expect(base(rainbowFirst)).not.toBe(base(first));
     });
 
-    it('colors the accent from accentColor and leaves the neutral accent when it is empty', async () => {
+    it('colors the accent from accentColor and leaves the theme accent when it is empty or unchanged', async () => {
       const own = showWith(fixture, { accentColor: '#22aa66' });
-      const neutral = showWith(fixture);
+      const unchanged = showWith(fixture);
+      const empty = showWith(fixture, { accentColor: '' });
 
       await flushPromises();
 
       expect(own.find('.recap').attributes('style')).toContain('--nnz-accent: #22aa66');
-      expect(neutral.find('.recap').attributes('style')).not.toContain('--nnz-accent');
+      expect(unchanged.find('.recap').attributes('style')).not.toContain('--nnz-accent');
+      expect(empty.find('.recap').attributes('style')).not.toContain('--nnz-accent');
     });
 
     it('reads the date in the time zone of the setting', async () => {
@@ -1033,7 +1035,9 @@ describe('raid_recap widget', () => {
         'utf8',
       );
 
-      expect(source).not.toContain('Europe/Amsterdam');
+      // The help text may name the zone as an example.
+      expect(source).toContain('timeZone: field.text(\'\', {');
+      expect(source.replaceAll(/^\s*help: .*$/gm, '')).not.toContain('Europe/Amsterdam');
     });
   });
 

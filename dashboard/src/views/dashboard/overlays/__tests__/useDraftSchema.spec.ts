@@ -58,7 +58,8 @@ function follow(first?: WidgetProject) {
   const project = shallowRef<WidgetProject | undefined>(first);
   const draft = scope.run(() => useDraftSchema('c1', 'w1', project));
 
-  if (!draft) throw new Error('the scope is stopped');
+  if (!draft)
+    throw new Error('the scope is stopped');
 
   return { project, draft };
 }
