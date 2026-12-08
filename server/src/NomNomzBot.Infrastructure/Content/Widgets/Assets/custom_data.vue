@@ -13,16 +13,116 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
 const settings = NomNomz.defineSettings({
-  source: field.text('heartrate', { section: 'data' }),
-  field: field.text('bpm', { section: 'data' }),
-  render: field.select('number', ['number', 'gauge', 'text'], { section: 'appearance' }),
-  label: field.text('', { section: 'content' }),
-  min: field.number(0, { section: 'data' }),
-  max: field.number(200, { section: 'data' }),
-  accentColor: field.color('', { section: 'appearance' }),
+  overlayTheme: field.select('sticker', {
+    sticker: 'Sticker (white card, bold outline)',
+    ink: 'Ink (black pills, quiet)',
+    print: 'Print (lime poster, halftone dots)',
+    classic: 'Classic (dark see-through panel)',
+  }, {
+    label: 'Theme',
+    help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
+    section: 'Appearance',
+  }),
+  anchor: field.select('bottom-right', {
+    'top-left': 'Top left',
+    top: 'Top',
+    'top-right': 'Top right',
+    left: 'Left',
+    center: 'Center',
+    right: 'Right',
+    'bottom-left': 'Bottom left',
+    bottom: 'Bottom',
+    'bottom-right': 'Bottom right',
+  }, {
+    label: 'Position on screen',
+    help: 'Which edge or corner of the browser source this overlay sticks to.',
+    section: 'Layout',
+  }),
+  edgeOffset: field.number(4, {
+    label: 'Distance from the edge (px)',
+    help: 'The gap between the overlay and the edge it sticks to.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  scale: field.number(100, {
+    label: 'Size (%)',
+    help: 'Makes the whole overlay smaller or bigger. 100 is the normal size.',
+    section: 'Layout',
+    min: 50,
+    max: 200,
+    step: 5,
+  }),
+  marginTop: field.number(null, {
+    label: 'Top margin (px)',
+    help: 'The gap to the top edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginRight: field.number(null, {
+    label: 'Right margin (px)',
+    help: 'The gap to the right edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginBottom: field.number(null, {
+    label: 'Bottom margin (px)',
+    help: 'The gap to the bottom edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginLeft: field.number(null, {
+    label: 'Left margin (px)',
+    help: 'The gap to the left edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  source: field.text('heartrate', {
+    label: 'Source',
+    help: 'The custom data source key, e.g. heartrate.',
+    section: 'Data',
+  }),
+  field: field.text('bpm', {
+    label: 'Field',
+    help: 'The field within the source, e.g. bpm.',
+    section: 'Data',
+  }),
+  render: field.select('number', {
+    number: 'Number',
+    gauge: 'Gauge',
+    text: 'Text',
+  }, {
+    label: 'Render as',
+    section: 'Appearance',
+  }),
+  label: field.text('', {
+    label: 'Label',
+    section: 'Content',
+  }),
+  min: field.number(0, {
+    label: 'Gauge minimum',
+    section: 'Data',
+  }),
+  max: field.number(200, {
+    label: 'Gauge maximum',
+    section: 'Data',
+  }),
+  accentColor: field.color('#ff2d6f', {
+    label: 'Accent color',
+    section: 'Appearance',
+  }),
 });
-const shared = NomNomz.settings;
 
 const raw = ref('');
 let boundEvent = '';
@@ -89,7 +189,7 @@ onUnmounted(unbind);
 </script>
 
 <template>
-  <div class="nnz-widget nnz-card nnz-placed nnz-customdata" :data-anchor="shared.anchor">
+  <div class="nnz-widget nnz-card nnz-placed nnz-customdata" :data-anchor="settings.anchor">
     <div v-if="settings.label" class="nnz-chip">{{ settings.label }}</div>
     <div v-if="settings.render === 'gauge'" class="gauge">
       <div class="nnz-title value">{{ display }}</div>

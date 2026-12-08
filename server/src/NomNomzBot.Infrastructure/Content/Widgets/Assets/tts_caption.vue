@@ -13,12 +13,94 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
 const settings = NomNomz.defineSettings({
-  showText: field.toggle(true, { section: 'content' }),
-  voiceLabel: field.toggle(false, { section: 'content' }),
-  accentColor: field.color('', { section: 'appearance' }),
+  overlayTheme: field.select('sticker', {
+    sticker: 'Sticker (white card, bold outline)',
+    ink: 'Ink (black pills, quiet)',
+    print: 'Print (lime poster, halftone dots)',
+    classic: 'Classic (dark see-through panel)',
+  }, {
+    label: 'Theme',
+    help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
+    section: 'Appearance',
+  }),
+  anchor: field.select('bottom', {
+    'top-left': 'Top left',
+    top: 'Top',
+    'top-right': 'Top right',
+    left: 'Left',
+    center: 'Center',
+    right: 'Right',
+    'bottom-left': 'Bottom left',
+    bottom: 'Bottom',
+    'bottom-right': 'Bottom right',
+  }, {
+    label: 'Position on screen',
+    help: 'Which edge or corner of the browser source this overlay sticks to.',
+    section: 'Layout',
+  }),
+  edgeOffset: field.number(4, {
+    label: 'Distance from the edge (px)',
+    help: 'The gap between the overlay and the edge it sticks to.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  scale: field.number(100, {
+    label: 'Size (%)',
+    help: 'Makes the whole overlay smaller or bigger. 100 is the normal size.',
+    section: 'Layout',
+    min: 50,
+    max: 200,
+    step: 5,
+  }),
+  marginTop: field.number(null, {
+    label: 'Top margin (px)',
+    help: 'The gap to the top edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginRight: field.number(null, {
+    label: 'Right margin (px)',
+    help: 'The gap to the right edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginBottom: field.number(null, {
+    label: 'Bottom margin (px)',
+    help: 'The gap to the bottom edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginLeft: field.number(null, {
+    label: 'Left margin (px)',
+    help: 'The gap to the left edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  showText: field.toggle(true, {
+    label: 'Show caption text',
+    section: 'Content',
+  }),
+  voiceLabel: field.toggle(false, {
+    label: 'Show voice label',
+    section: 'Content',
+  }),
+  accentColor: field.color('#ff2d6f', {
+    label: 'Accent color',
+    section: 'Appearance',
+  }),
 });
-const shared = NomNomz.settings;
 
 const SHORTEST_READ_MS = 3000;
 const READ_MS_PER_LETTER = 55;
@@ -57,7 +139,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div v-if="active" class="nnz-widget nnz-pill nnz-enter nnz-placed nnz-ttscaption" :data-anchor="shared.anchor">
+  <div v-if="active" class="nnz-widget nnz-pill nnz-enter nnz-placed nnz-ttscaption" :data-anchor="settings.anchor">
     <span class="indicator">
       <span class="wave w1" /><span class="wave w2" /><span class="wave w3" />
     </span>

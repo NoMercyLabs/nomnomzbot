@@ -73,6 +73,67 @@ describe('NomNomz.defineSettings', () => {
     });
   });
 
+  it('takes a setting written like a Vue prop, with the type its default and options give', () => {
+    const values = overlay.__nnzSettingsValues({ mode: 'gone', delay: '8' });
+    const settings = values.define({
+      delay: { default: 0, label: 'Delay', min: 0, max: 60, step: 1 },
+      loud: { default: true, showWhen: { mode: 'dark' } },
+      accent: { default: '#ff0066', type: 'color' },
+      mode: { default: 'dark', options: { dark: 'Dark', light: 'Light' } },
+      style: { default: 'wave', options: ['wave', 'rain'] },
+      events: { default: ['sub'], options: ['sub', 'raid'] },
+      words: { default: [] },
+      reward: { default: '', pick: 'reward' },
+      timings: { default: { fadeIn: 500 }, label: 'Timing' },
+    });
+
+    expectTypeOf(settings.delay).toEqualTypeOf<number>();
+    expectTypeOf(settings.loud).toEqualTypeOf<boolean>();
+    expectTypeOf(settings.accent).toEqualTypeOf<string>();
+    expectTypeOf(settings.mode).toEqualTypeOf<'dark' | 'light'>();
+    expectTypeOf(settings.style).toEqualTypeOf<'wave' | 'rain'>();
+    expectTypeOf(settings.events).toEqualTypeOf<('sub' | 'raid')[]>();
+    expectTypeOf(settings.words).toEqualTypeOf<string[]>();
+    expectTypeOf(settings.reward).toEqualTypeOf<string>();
+    expectTypeOf(settings.timings.fadeIn).toEqualTypeOf<number>();
+
+    // A saved choice that no longer exists falls back, and a saved "8" is the number 8.
+    expect(settings).toEqual({
+      delay: 8,
+      loud: true,
+      accent: '#ff0066',
+      mode: 'dark',
+      style: 'wave',
+      events: ['sub'],
+      words: [],
+      reward: '',
+      timings: { fadeIn: 500 },
+    });
+  });
+
+  it('reads null for a number that is empty, and the number once it is filled in', () => {
+    const values = overlay.__nnzSettingsValues({ top: '', left: 16, right: '8' });
+    const settings = values.define({
+      top: { default: null, type: 'number', min: 0 },
+      left: { default: null, type: 'number' },
+      right: field.number(null, { min: 0 }),
+    });
+
+    expectTypeOf(settings.top).toEqualTypeOf<number | null>();
+    expectTypeOf(settings.right).toEqualTypeOf<number | null>();
+    expect(settings).toEqual({ top: null, left: 16, right: 8 });
+  });
+
+  it('refuses a misspelled option and a default that is not one of the options', () => {
+    const { define } = overlay.__nnzSettingsValues({});
+
+    // @ts-expect-error mim is not an option (the name is min)
+    expect(define({ delay: { default: 0, mim: 1 } })).toEqual({ delay: 0 });
+
+    // @ts-expect-error snow is not one of the options
+    define({ style: { default: 'snow', options: ['wave', 'rain'] } });
+  });
+
   it('keeps what the streamer saved, also when that is off, zero or empty', () => {
     const saved = {
       loud: false,

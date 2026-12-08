@@ -210,7 +210,34 @@ public class WidgetsController : BaseController
             Decode(widgetId),
             ct
         );
+        return SchemaResponse(widgetId, result);
+    }
 
+    /// <summary>
+    /// The settings schema of a project that is not saved yet, so the form in the code editor follows the code as it
+    /// is typed. Nothing is stored.
+    /// </summary>
+    [RequireAction("widget:write")]
+    [HttpPost("{widgetId}/settings-schema")]
+    [ProducesResponseType<StatusResponseDto<WidgetSettingsSchema>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetDraftWidgetSettingsSchema(
+        string channelId,
+        string widgetId,
+        [FromBody] ProjectDto project,
+        CancellationToken ct
+    )
+    {
+        Result<WidgetSettingsSchema> result = await _widgetService.GetDraftSettingsSchemaAsync(
+            channelId,
+            Decode(widgetId),
+            project.Files,
+            ct
+        );
+        return SchemaResponse(widgetId, result);
+    }
+
+    private IActionResult SchemaResponse(string widgetId, Result<WidgetSettingsSchema> result)
+    {
         // A widget that declares no settings is an answer for the settings panel, not an error: no fields.
         if (result is { IsFailure: true, ErrorCode: "WIDGET_NO_SETTINGS_SCHEMA" })
             return Ok(

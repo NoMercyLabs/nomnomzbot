@@ -323,6 +323,8 @@ public static partial class CustomWidgetSettingsDeclaration
                 return present && value.ValueKind is JsonValueKind.True or JsonValueKind.False
                     ? Result.Success<object?>(value.GetBoolean())
                     : Result.Failure<object?>("default must be true or false for a bool field.");
+            case "number" when value.ValueKind == JsonValueKind.Null:
+                return Result.Success<object?>(null);
             case "number":
                 return present && value.ValueKind == JsonValueKind.Number
                     ? Result.Success<object?>(value.GetDouble())

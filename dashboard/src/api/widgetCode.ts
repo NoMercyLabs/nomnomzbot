@@ -24,6 +24,7 @@ import { numberOrNull } from '@/lib/number';
 import { refusal } from './channelQuery';
 import { client } from './client';
 import type { components } from './schema';
+import type { WidgetSettingsSchema } from './widgets';
 
 export type WidgetProject = components['schemas']['Project'];
 
@@ -45,6 +46,30 @@ export async function fetchWidgetProject(
 
   if (error !== undefined || !data?.data)
     throw refusal('widget project', error, response.status);
+
+  return data.data;
+}
+
+// The settings form of a project that is not saved yet; the bot stores nothing.
+export async function fetchDraftWidgetSchema(
+  channelId: string,
+  widgetId: string,
+  project: WidgetProject,
+): Promise<WidgetSettingsSchema> {
+  const { data, error, response } = await client.POST(
+    '/api/v{version}/channels/{channelId}/widgets/{widgetId}/settings-schema',
+    {
+      params: { path: {
+        version,
+        channelId,
+        widgetId,
+      } },
+      body: project,
+    },
+  );
+
+  if (error !== undefined || !data?.data)
+    throw refusal('widget settings', error, response.status);
 
   return data.data;
 }

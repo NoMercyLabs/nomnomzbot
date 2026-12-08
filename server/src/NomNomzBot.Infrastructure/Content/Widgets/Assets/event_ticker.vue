@@ -19,48 +19,127 @@ import {
   useTemplateRef,
 } from 'vue';
 
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
 const settings = NomNomz.defineSettings({
-  events: field.multiselect([
-    'follow',
-    'subscription',
-    'resub',
-    'gift',
-    'cheer',
-    'raid',
-    'supporter.tip',
-    'supporter.membership',
-    'supporter.merch',
-    'supporter.charity',
-  ], [
-    'follow',
-    'subscription',
-    'resub',
-    'gift',
-    'cheer',
-    'raid',
-    'supporter.tip',
-    'supporter.membership',
-    'supporter.merch',
-    'supporter.charity',
-    'voice_trigger',
-  ], { section: 'content' }),
-  speed: field.number(60, { section: 'behaviour', min: 0 }),
+  overlayTheme: field.select('sticker', {
+    sticker: 'Sticker (white card, bold outline)',
+    ink: 'Ink (black pills, quiet)',
+    print: 'Print (lime poster, halftone dots)',
+    classic: 'Classic (dark see-through panel)',
+  }, {
+    label: 'Theme',
+    help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
+    section: 'Appearance',
+  }),
+  anchor: field.select('center', {
+    'top-left': 'Top left',
+    top: 'Top',
+    'top-right': 'Top right',
+    left: 'Left',
+    center: 'Center',
+    right: 'Right',
+    'bottom-left': 'Bottom left',
+    bottom: 'Bottom',
+    'bottom-right': 'Bottom right',
+  }, {
+    label: 'Position on screen',
+    help: 'Which edge or corner of the browser source this overlay sticks to.',
+    section: 'Layout',
+  }),
+  edgeOffset: field.number(4, {
+    label: 'Distance from the edge (px)',
+    help: 'The gap between the overlay and the edge it sticks to.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  scale: field.number(100, {
+    label: 'Size (%)',
+    help: 'Makes the whole overlay smaller or bigger. 100 is the normal size.',
+    section: 'Layout',
+    min: 50,
+    max: 200,
+    step: 5,
+  }),
+  marginTop: field.number(null, {
+    label: 'Top margin (px)',
+    help: 'The gap to the top edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginRight: field.number(null, {
+    label: 'Right margin (px)',
+    help: 'The gap to the right edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginBottom: field.number(null, {
+    label: 'Bottom margin (px)',
+    help: 'The gap to the bottom edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginLeft: field.number(null, {
+    label: 'Left margin (px)',
+    help: 'The gap to the left edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  events: field.multiselect(['follow', 'subscription', 'resub', 'gift', 'cheer', 'raid', 'supporter.tip', 'supporter.membership', 'supporter.merch', 'supporter.charity'], {
+    follow: 'Follow',
+    subscription: 'Subscription',
+    resub: 'Resub',
+    gift: 'Gift sub',
+    cheer: 'Cheer',
+    raid: 'Raid',
+    'supporter.tip': 'Tip',
+    'supporter.membership': 'Membership',
+    'supporter.merch': 'Merch',
+    'supporter.charity': 'Charity',
+    voice_trigger: 'Voice trigger',
+  }, {
+    label: 'Event types',
+    section: 'Content',
+  }),
+  speed: field.number(60, {
+    label: 'Scroll speed',
+    section: 'Behavior',
+    min: 0,
+  }),
   count: field.number(20, {
-    section: 'behaviour',
+    label: 'Items kept',
+    section: 'Behavior',
     min: 1,
     max: 50,
     step: 1,
   }),
-  fullWidth: field.toggle(true, { section: 'layout' }),
+  fullWidth: field.toggle(true, {
+    label: 'Full width',
+    help: 'The bar spans the whole browser source. Turn it off to set your own width.',
+    section: 'Layout',
+  }),
   width: field.number(800, {
-    section: 'layout',
+    label: 'Width (px)',
+    help: 'The bar width when full width is off. It never gets wider than the browser source.',
+    section: 'Layout',
     min: 100,
     max: 3840,
     step: 1,
   }),
-  accentColor: field.color('', { section: 'appearance' }),
+  accentColor: field.color('#ff2d6f', {
+    label: 'Accent color',
+    section: 'Appearance',
+  }),
 });
-const shared = NomNomz.settings;
 
 interface Payload {
   [key: string]: NnzJsonValue;
@@ -137,7 +216,7 @@ let lastFrame = 0;
 let frameRequest = 0;
 const resize = new ResizeObserver(measureBand);
 
-const anchor = computed(() => String(shared.anchor || 'center'));
+const anchor = computed(() => settings.anchor);
 
 const verticalStyle = computed(() => {
   if (anchor.value.startsWith('top'))

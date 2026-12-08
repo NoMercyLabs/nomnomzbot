@@ -13,20 +13,124 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
 const settings = NomNomz.defineSettings({
-  metric: field.select('followers', ['followers', 'subs', 'bits'], { section: 'content' }),
-  target: field.number(100, { section: 'content', min: 0 }),
-  start: field.number(0, { section: 'content', min: 0 }),
-  startDate: field.text('', { section: 'content' }),
-  resetCadence: field.text('', { section: 'content' }),
+  overlayTheme: field.select('sticker', {
+    sticker: 'Sticker (white card, bold outline)',
+    ink: 'Ink (black pills, quiet)',
+    print: 'Print (lime poster, halftone dots)',
+    classic: 'Classic (dark see-through panel)',
+  }, {
+    label: 'Theme',
+    help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
+    section: 'Appearance',
+  }),
+  anchor: field.select('bottom', {
+    'top-left': 'Top left',
+    top: 'Top',
+    'top-right': 'Top right',
+    left: 'Left',
+    center: 'Center',
+    right: 'Right',
+    'bottom-left': 'Bottom left',
+    bottom: 'Bottom',
+    'bottom-right': 'Bottom right',
+  }, {
+    label: 'Position on screen',
+    help: 'Which edge or corner of the browser source this overlay sticks to.',
+    section: 'Layout',
+  }),
+  edgeOffset: field.number(4, {
+    label: 'Distance from the edge (px)',
+    help: 'The gap between the overlay and the edge it sticks to.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  scale: field.number(100, {
+    label: 'Size (%)',
+    help: 'Makes the whole overlay smaller or bigger. 100 is the normal size.',
+    section: 'Layout',
+    min: 50,
+    max: 200,
+    step: 5,
+  }),
+  marginTop: field.number(null, {
+    label: 'Top margin (px)',
+    help: 'The gap to the top edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginRight: field.number(null, {
+    label: 'Right margin (px)',
+    help: 'The gap to the right edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginBottom: field.number(null, {
+    label: 'Bottom margin (px)',
+    help: 'The gap to the bottom edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginLeft: field.number(null, {
+    label: 'Left margin (px)',
+    help: 'The gap to the left edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  metric: field.select('followers', {
+    followers: 'Followers',
+    subs: 'Subscribers',
+    bits: 'Bits',
+  }, {
+    label: 'Metric',
+    section: 'Content',
+  }),
+  target: field.number(100, {
+    label: 'Target',
+    section: 'Content',
+    min: 0,
+  }),
+  start: field.number(0, {
+    label: 'Starting value',
+    section: 'Content',
+    min: 0,
+  }),
+  startDate: field.text('', {
+    label: 'Goal start date',
+    help: 'A bits goal counts the cheers stored for this channel from this date (for example 2026-10-01). Leave it empty and the bar shows no bits total.',
+    section: 'Content',
+  }),
+  resetCadence: field.text('', {
+    label: 'Reset cadence label',
+    help: 'Shown beside the bar, e.g. "this month".',
+    section: 'Content',
+  }),
   colors: field.json<{
     bar?: string;
     track?: string;
     text?: string;
-  }>({}, { section: 'appearance' }),
-  labels: field.json<{ title?: string }>({}, { section: 'appearance' }),
+  }>({}, {
+    label: 'Colors',
+    help: 'Optional color overrides as a JSON object.',
+    section: 'Appearance',
+  }),
+  labels: field.json<{ title?: string }>({}, {
+    label: 'Labels',
+    help: 'Optional label overrides (e.g. a custom title) as a JSON object.',
+    section: 'Appearance',
+  }),
 });
-const shared = NomNomz.settings;
 
 const TITLES = {
   followers: 'Follower Goal',
@@ -118,7 +222,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="nnz-widget nnz-card nnz-placed nnz-goal" :data-anchor="shared.anchor" :style="barColors">
+  <div class="nnz-widget nnz-card nnz-placed nnz-goal" :data-anchor="settings.anchor" :style="barColors">
     <div class="row">
       <span class="nnz-title title">{{ title }}</span>
       <span class="nnz-num count">{{ value }} / {{ target }}</span>

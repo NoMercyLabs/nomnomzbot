@@ -16,23 +16,39 @@ import { onMounted, onUnmounted, ref } from 'vue';
 
 const settings = NomNomz.defineSettings({
   density: field.number(30, {
-    section: 'behaviour',
+    label: 'Density',
+    section: 'Behavior',
     min: 1,
     max: 100,
     step: 1,
   }),
   size: field.number(48, {
-    section: 'appearance',
+    label: 'Emote size (px)',
+    section: 'Appearance',
     min: 8,
     max: 128,
     step: 1,
   }),
-  animation: field.select(
-    'float',
-    ['float', 'rain', 'pop', 'burst', 'bounce', 'wave'],
-    { section: 'appearance' },
-  ),
-  providers: field.multiselect([], ['twitch', 'bttv', 'ffz', '7tv'], { section: 'content' }),
+  animation: field.select('float', {
+    float: 'Float up',
+    rain: 'Rain down',
+    pop: 'Pop up',
+    burst: 'Burst from the middle',
+    bounce: 'Bounce',
+    wave: 'Wave across',
+  }, {
+    label: 'Animation',
+    section: 'Appearance',
+  }),
+  providers: field.multiselect([], {
+    twitch: 'Twitch',
+    bttv: 'BetterTTV',
+    ffz: 'FrankerFaceZ',
+    '7tv': '7TV',
+  }, {
+    label: 'Emote providers',
+    section: 'Content',
+  }),
 });
 
 interface FlyingEmote {

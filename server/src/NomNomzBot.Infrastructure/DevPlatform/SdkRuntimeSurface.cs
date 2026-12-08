@@ -259,7 +259,7 @@ internal static class SdkRuntimeSurface
             "   *  and give it a start value, or a field call for limits, choices and labels. Write values, not variables. */"
         );
         sb.AppendLine(
-            "  defineSettings<const F extends NnzSettingsForm>(form: F): NnzDeclaredSettings<F>;"
+            "  defineSettings<const F extends NnzSettingsForm>(form: F & NnzCheckedForm<F>): NnzDeclaredSettings<F>;"
         );
         sb.AppendLine(
             "  /** The error of this script's last failed host call. null when it did not fail. Needs no grant. */"
@@ -347,7 +347,7 @@ internal static class SdkRuntimeSurface
             "   *  The values work like Vue props: a change on the dashboard shows in your template at once. */"
         );
         sb.AppendLine(
-            "  defineSettings<const F extends NnzSettingsForm>(form: F): NnzDeclaredSettings<F>;"
+            "  defineSettings<const F extends NnzSettingsForm>(form: F & NnzCheckedForm<F>): NnzDeclaredSettings<F>;"
         );
         sb.AppendLine(
             "  /** The size of this widget in pixels: defineCanvas({ width: 800, height: 300 }). The browser source in OBS and the"

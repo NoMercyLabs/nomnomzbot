@@ -13,18 +13,105 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
 const settings = NomNomz.defineSettings({
-  target: field.text('', { section: 'content' }),
+  overlayTheme: field.select('sticker', {
+    sticker: 'Sticker (white card, bold outline)',
+    ink: 'Ink (black pills, quiet)',
+    print: 'Print (lime poster, halftone dots)',
+    classic: 'Classic (dark see-through panel)',
+  }, {
+    label: 'Theme',
+    help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
+    section: 'Appearance',
+  }),
+  anchor: field.select('center', {
+    'top-left': 'Top left',
+    top: 'Top',
+    'top-right': 'Top right',
+    left: 'Left',
+    center: 'Center',
+    right: 'Right',
+    'bottom-left': 'Bottom left',
+    bottom: 'Bottom',
+    'bottom-right': 'Bottom right',
+  }, {
+    label: 'Position on screen',
+    help: 'Which edge or corner of the browser source this overlay sticks to.',
+    section: 'Layout',
+  }),
+  edgeOffset: field.number(4, {
+    label: 'Distance from the edge (px)',
+    help: 'The gap between the overlay and the edge it sticks to.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  scale: field.number(100, {
+    label: 'Size (%)',
+    help: 'Makes the whole overlay smaller or bigger. 100 is the normal size.',
+    section: 'Layout',
+    min: 50,
+    max: 200,
+    step: 5,
+  }),
+  marginTop: field.number(null, {
+    label: 'Top margin (px)',
+    help: 'The gap to the top edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginRight: field.number(null, {
+    label: 'Right margin (px)',
+    help: 'The gap to the right edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginBottom: field.number(null, {
+    label: 'Bottom margin (px)',
+    help: 'The gap to the bottom edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginLeft: field.number(null, {
+    label: 'Left margin (px)',
+    help: 'The gap to the left edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  target: field.text('', {
+    label: 'Target time',
+    help: 'ISO date-time to count down to; blank uses the duration.',
+    section: 'Content',
+  }),
   durationMs: field.number(0, {
-    section: 'content',
+    label: 'Duration (ms)',
+    section: 'Content',
     min: 0,
     step: 1000,
   }),
-  label: field.text('Starting soon', { section: 'content' }),
-  onCompleteText: field.text('', { section: 'content' }),
-  accentColor: field.color('', { section: 'appearance' }),
+  label: field.text('Starting soon', {
+    label: 'Label',
+    section: 'Content',
+  }),
+  onCompleteText: field.text('', {
+    label: 'On-complete text',
+    section: 'Content',
+  }),
+  accentColor: field.color('#ff2d6f', {
+    label: 'Accent color',
+    section: 'Appearance',
+  }),
 });
-const shared = NomNomz.settings;
 
 const TICK_MS = 250;
 const IDLE = -1;
@@ -81,7 +168,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div v-if="remainingMs >= 0" class="nnz-widget nnz-card nnz-enter nnz-placed nnz-countdown" :data-anchor="shared.anchor">
+  <div v-if="remainingMs >= 0" class="nnz-widget nnz-card nnz-enter nnz-placed nnz-countdown" :data-anchor="settings.anchor">
     <div v-if="settings.label" class="nnz-chip">{{ settings.label }}</div>
     <div v-if="remainingMs > 0" class="nnz-title time">{{ clockText(remainingMs) }}</div>
     <div v-else class="nnz-title nnz-accent-text done">{{ settings.onCompleteText || '00:00' }}</div>

@@ -39,7 +39,7 @@ internal static class FirstPartyWidgetSettings
 
     /// <summary>The start value of each declared setting. A whole number is an int, as the stored settings have it.</summary>
     public static Dictionary<string, object> DefaultsOf(string widgetKey) =>
-        FieldsOf(widgetKey).ToDictionary(field => field.Key, field => Stored(field.Default!));
+        FieldsOf(widgetKey).ToDictionary(field => field.Key, field => Stored(field.Default));
 
     /// <summary>The embedded source of a shipped widget.</summary>
     public static string SourceOf(string widgetKey)
@@ -124,8 +124,9 @@ internal static class FirstPartyWidgetSettings
             _ => 0,
         };
 
-    private static object Stored(object value) =>
-        value is double number && number == Math.Truncate(number) ? (int)number : value;
+    // A number that starts empty is stored as an empty text, as the form sends it.
+    private static object Stored(object? value) =>
+        value is double number && number == Math.Truncate(number) ? (int)number : value ?? "";
 
     private static InvalidOperationException Unreadable(string widgetKey, string why) =>
         new($"The settings of first-party widget '{widgetKey}' cannot be read: {why}");

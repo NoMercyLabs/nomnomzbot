@@ -89,7 +89,30 @@ function start(): void {
   draft.value = { ...draft.value, ...Object.fromEntries(kept) };
 }
 
-watch([() => props.owner, () => props.fields], start, { immediate: true });
+// The code editor changes the fields while its form is open: a value the person changed stays, every other field
+// takes its saved value or the new default.
+function follow(before: readonly WidgetSettingsField[]): void {
+  const kept = before
+    .filter((old) => !sameValue(draft.value[old.key], savedValue(old)))
+    .filter((old) => props.fields.some((field) => field.key === old.key && field.type === old.type))
+    .map((old) => [old.key, draft.value[old.key]]);
+
+  takeSaved();
+  draft.value = { ...draft.value, ...Object.fromEntries(kept) };
+
+  // The preview was told the old values, defaults included.
+  if (props.unsaved) {
+    tellChange();
+  }
+}
+
+watch([() => props.owner, () => props.fields], ([owner], [ownerBefore, fieldsBefore]) => {
+  if (owner === ownerBefore && fieldsBefore?.length) {
+    follow(fieldsBefore);
+  } else {
+    start();
+  }
+}, { immediate: true });
 
 watch(
   () => props.owner,

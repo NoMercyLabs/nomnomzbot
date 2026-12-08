@@ -210,6 +210,7 @@
           "none": "This overlay has no settings.",
           "raw": "This overlay has no settings form. These are its saved values.",
           "error": "The settings could not load.",
+          "notRead": "This form does not follow your code yet. {reason}",
           "reset": "Reset {name} to default",
           "save": "Save settings",
           "inCode": "Set in the overlay's code.",

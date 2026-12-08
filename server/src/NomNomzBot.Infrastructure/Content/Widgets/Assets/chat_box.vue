@@ -14,47 +14,184 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
 const settings = NomNomz.defineSettings({
-  fontFamily: field.text('', { section: 'appearance' }),
+  overlayTheme: field.select('sticker', {
+    sticker: 'Sticker (white card, bold outline)',
+    ink: 'Ink (black pills, quiet)',
+    print: 'Print (lime poster, halftone dots)',
+    classic: 'Classic (dark see-through panel)',
+  }, {
+    label: 'Theme',
+    help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
+    section: 'Appearance',
+  }),
+  anchor: field.select('bottom-left', {
+    'top-left': 'Top left',
+    top: 'Top',
+    'top-right': 'Top right',
+    left: 'Left',
+    center: 'Center',
+    right: 'Right',
+    'bottom-left': 'Bottom left',
+    bottom: 'Bottom',
+    'bottom-right': 'Bottom right',
+  }, {
+    label: 'Position on screen',
+    help: 'Which edge or corner of the browser source this overlay sticks to.',
+    section: 'Layout',
+  }),
+  edgeOffset: field.number(4, {
+    label: 'Distance from the edge (px)',
+    help: 'The gap between the overlay and the edge it sticks to.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  scale: field.number(100, {
+    label: 'Size (%)',
+    help: 'Makes the whole overlay smaller or bigger. 100 is the normal size.',
+    section: 'Layout',
+    min: 50,
+    max: 200,
+    step: 5,
+  }),
+  marginTop: field.number(null, {
+    label: 'Top margin (px)',
+    help: 'The gap to the top edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginRight: field.number(null, {
+    label: 'Right margin (px)',
+    help: 'The gap to the right edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginBottom: field.number(null, {
+    label: 'Bottom margin (px)',
+    help: 'The gap to the bottom edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginLeft: field.number(null, {
+    label: 'Left margin (px)',
+    help: 'The gap to the left edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  fontFamily: field.text('', {
+    label: 'Font family',
+    help: 'Blank uses the overlay default.',
+    section: 'Appearance',
+  }),
   fontSize: field.number(24, {
-    section: 'appearance',
+    label: 'Font size',
+    section: 'Appearance',
     min: 24,
     max: 48,
     step: 1,
   }),
-  background: field.color('', { section: 'appearance' }),
+  background: field.color('', {
+    label: 'Background',
+    help: 'Blank uses the theme background.',
+    section: 'Appearance',
+  }),
   backgroundOpacity: field.number(0.95, {
-    section: 'appearance',
+    label: 'Background opacity',
+    section: 'Appearance',
     min: 0.92,
     max: 1,
     step: 0.01,
   }),
-  showTimestamps: field.toggle(false, { section: 'content' }),
-  maxMessages: field.number(5, { section: 'behaviour', min: 1 }),
+  showTimestamps: field.toggle(false, {
+    label: 'Show timestamps',
+    section: 'Content',
+  }),
+  maxMessages: field.number(5, {
+    label: 'Max messages',
+    section: 'Behavior',
+    min: 1,
+  }),
   fadeAfterMs: field.number(0, {
-    section: 'behaviour',
+    label: 'Fade after (ms, 0 = never)',
+    section: 'Behavior',
     min: 0,
     step: 100,
   }),
-  flow: field.select('up', ['up', 'down', 'top'], { section: 'behaviour' }),
+  flow: field.select('up', {
+    up: 'Newest at the bottom',
+    down: 'Newest on top',
+    top: 'Newest at the bottom (older choice)',
+  }, {
+    label: 'Message flow',
+    section: 'Behavior',
+  }),
   chatWidth: field.number(630, {
-    section: 'layout',
+    label: 'Chat width',
+    help: 'The widest the chat may be, in pixels. A smaller browser source makes it narrower.',
+    section: 'Layout',
     min: 360,
     max: 1920,
     step: 10,
   }),
-  lineWidth: field.select('theme', ['theme', 'equal', 'fit'], { section: 'layout' }),
-  showAvatar: field.toggle(true, { section: 'content' }),
-  showBadges: field.toggle(true, { section: 'content' }),
-  showRoleBadge: field.toggle(false, { section: 'content' }),
-  showEmotes: field.toggle(true, { section: 'content' }),
-  showSevenTvPaints: field.toggle(true, { section: 'content' }),
-  paintStyle: field.select('name', ['name', 'tag'], { section: 'content' }),
-  hideCommands: field.toggle(true, { section: 'content' }),
-  hideBots: field.toggle(true, { section: 'content' }),
-  accentColor: field.color('', { section: 'appearance' }),
+  lineWidth: field.select('theme', {
+    theme: 'Follow the theme',
+    equal: 'All lines equally wide',
+    fit: 'Fit each line to its text',
+  }, {
+    label: 'Line width',
+    section: 'Layout',
+  }),
+  showAvatar: field.toggle(true, {
+    label: 'Show profile picture',
+    section: 'Content',
+  }),
+  showBadges: field.toggle(true, {
+    label: 'Show badges',
+    section: 'Content',
+  }),
+  showRoleBadge: field.toggle(false, {
+    label: 'Show role badge',
+    section: 'Content',
+  }),
+  showEmotes: field.toggle(true, {
+    label: 'Show emotes',
+    section: 'Content',
+  }),
+  showSevenTvPaints: field.toggle(true, {
+    label: 'Show 7TV name colors',
+    section: 'Content',
+  }),
+  paintStyle: field.select('name', {
+    name: 'On the name, with its glow',
+    tag: 'Fill the name tag',
+  }, {
+    label: '7TV paint style',
+    section: 'Content',
+  }),
+  hideCommands: field.toggle(true, {
+    label: 'Hide command messages',
+    section: 'Content',
+  }),
+  hideBots: field.toggle(true, {
+    label: 'Hide bot messages',
+    section: 'Content',
+  }),
+  accentColor: field.color('#ff2d6f', {
+    label: 'Accent color',
+    section: 'Appearance',
+  }),
 });
-const shared = NomNomz.settings;
 
 type MaybeText = string | null | undefined;
 type ImageUrls = Record<string, string> | null | undefined;
@@ -204,7 +341,7 @@ function mapStops(image: string, lift: boolean): string {
 
 // The gradient or picture of the chatter's 7TV paint. Empty with paints off, and in classic, which uses one colour.
 function paintImage(line: ChatLine): string {
-  if (shared.overlayTheme === 'classic' || !settings.showSevenTvPaints)
+  if (settings.overlayTheme === 'classic' || !settings.showSevenTvPaints)
     return '';
 
   return line.paint?.backgroundImage || '';
@@ -225,7 +362,7 @@ function paintGlow(line: ChatLine): string {
 // takes black or white text by contrast, or white with a shadow when it has no known colour. A flat colour is
 // corrected by tagColor and takes white text. No colour leaves the theme's own tag.
 function headStyle(line: ChatLine): Record<string, string> {
-  if (shared.overlayTheme === 'classic')
+  if (settings.overlayTheme === 'classic')
     return {};
 
   const image: string = paintImage(line);
@@ -302,7 +439,7 @@ function inkStyle(line: ChatLine): Record<string, string> {
 // Painted letters carry their glow on the name, outside the clip. Classic is the first chat box: no tag fill, the name
 // itself wears the colour, mixed 70/30 toward the theme's text colour so a dark chat colour still reads on the panel.
 function nameStyle(line: ChatLine): Record<string, string> {
-  if (shared.overlayTheme !== 'classic') {
+  if (settings.overlayTheme !== 'classic') {
     const glow: string = paintImage(line) && settings.paintStyle !== 'tag'
       ? paintGlow(line)
       : '';
@@ -333,7 +470,7 @@ const rootStyle = computed<Record<string, string>>(() => {
   return style;
 });
 // The classic theme is the first chat box: lines of one width. That is a choice in every theme.
-const isClassic = computed<boolean>(() => shared.overlayTheme === 'classic');
+const isClassic = computed<boolean>(() => settings.overlayTheme === 'classic');
 const equalLines = computed<boolean>(() => settings.lineWidth === 'equal' || (settings.lineWidth === 'theme' && isClassic.value));
 
 // An explicit background hex overrides the theme's line surface (inline styles beat the theme class). The chosen
@@ -901,9 +1038,9 @@ onUnmounted(() => {
                    name="nnz"
                    ref="list"
                    class="nnz-widget nnz-placed nnz-chatbox"
-                   :data-anchor="shared.anchor"
+                   :data-anchor="settings.anchor"
                    :data-flow="settings.flow"
-                   :data-look="shared.overlayTheme"
+                   :data-look="settings.overlayTheme"
                    :data-equal="equalLines ? 'true' : undefined"
                    :style="rootStyle"
   >

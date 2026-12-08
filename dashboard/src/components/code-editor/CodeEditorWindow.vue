@@ -12,7 +12,7 @@
 // The code editor window: a top bar (title, Close, Save & Compile) over the workspace. It takes the props of
 // CodeEditor.vue so it can replace the frame in one line; the props it does not use yet are later steps.
 // Close, Esc and the back button ask first when edits are unsaved (server editor.js requestClose).
-import { useEventListener } from '@vueuse/core';
+import { useDebounceFn, useEventListener } from '@vueuse/core';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch, type VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -95,15 +95,20 @@ const props = withDefaults(
 const emit = defineEmits<{ close: [] }>();
 
 // `settings` is the page's own settings form for the widget. `preview` shows the form's values in the preview at
-// once; `edited` says they are not saved yet, so Close asks first.
+// once; `edited` says they are not saved yet, so Close asks first. `typed` is the code after the first edit, shortly
+// after each pause in the typing.
 defineSlots<{
-  settings?: (props: { preview: (values: JsonObject, edited: boolean) => void }) => VNode[];
+  settings?: (props: {
+    preview: (values: JsonObject, edited: boolean) => void;
+    typed: EditorFiles | undefined;
+  }) => VNode[];
 }>();
 
 const FORM_FIELD = 'input, textarea, select, [contenteditable="true"]';
 const CODE_EDITOR = '.monaco-editor';
 
 const FIX_LIMIT_MS = 5_000;
+const TYPING_PAUSE_MS = 400;
 
 const { t } = useI18n();
 const workspace = useTemplateRef<InstanceType<typeof CodeEditorWorkspace>>('workspace');
@@ -287,11 +292,17 @@ function inputsOf(files: EditorFiles): ScriptInputs {
   return readInputs(Object.values(files).join('\n'));
 }
 
+const typed = shallowRef<EditorFiles>();
+const followTyping = useDebounceFn(() => {
+  typed.value = codeFiles();
+}, TYPING_PAUSE_MS);
+
 function onEdit(): void {
   draft.follow();
 
   if (isWidget) {
     preview.value?.schedule();
+    void followTyping();
 
     return;
   }
@@ -400,7 +411,7 @@ defineExpose({ log: output.add, fire });
         />
       </template>
       <template v-if="isWidget && $slots.settings" #settings>
-        <slot name="settings" :preview="previewSettings" />
+        <slot name="settings" :preview="previewSettings" :typed="typed" />
       </template>
       <template v-if="testRun || isWidget" #output>
         <EditorConsole :rows="output.rows.value" />

@@ -34,7 +34,7 @@ public sealed class SdkDefineSettingsTypesTests
 
         dts.Should()
             .Contain(
-                "  defineSettings<const F extends NnzSettingsForm>(form: F): NnzDeclaredSettings<F>;"
+                "  defineSettings<const F extends NnzSettingsForm>(form: F & NnzCheckedForm<F>): NnzDeclaredSettings<F>;"
             );
         dts.Split("\ndeclare const field: {\n").Length.Should().Be(2);
         dts.Split("\ninterface NnzSettingsForm {\n").Length.Should().Be(2);

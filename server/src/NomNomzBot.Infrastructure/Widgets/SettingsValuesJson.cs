@@ -19,13 +19,38 @@ namespace NomNomzBot.Infrastructure.Widgets;
 /// <summary>
 /// Turns the values an author writes in <c>defineSettings({ rainbow: true, speed: field.number(5) })</c> into the
 /// field list <see cref="CustomWidgetSettingsDeclaration.Parse"/> checks, without running the code. The property name
-/// is the key. A plain value decides the type and the default; a <c>field.kind(...)</c> call adds the rest.
+/// is the key. A plain value decides the type and the default; <c>{ default: 5, min: 1 }</c> or a
+/// <c>field.kind(...)</c> call adds the rest.
 /// </summary>
 internal static partial class SettingsValuesJson
 {
     private const string FieldObject = "field";
 
     private const string Pick = "pick";
+
+    private const string Default = "default";
+
+    private const string Options = "options";
+
+    private const string Type = "type";
+
+    private const string Number = "number";
+
+    // What { default: ... } may hold, in the order the error names them.
+    private static readonly string[] SettingOptions =
+    [
+        Default,
+        "label",
+        "help",
+        "section",
+        "showWhen",
+        "min",
+        "max",
+        "step",
+        Options,
+        Type,
+        Pick,
+    ];
 
     // The name of each field call and the field type it makes; pick is a text with a picker.
     private static readonly Dictionary<string, string> FieldTypes = new(StringComparer.Ordinal)
@@ -74,21 +99,24 @@ internal static partial class SettingsValuesJson
 
         writer.WriteStartObject();
         writer.WriteString("key", entry.Key);
-        ObjectExpressionJson.Problem? problem = entry.Value is CallExpression call
-            ? WriteCall(writer, entry.Key, call)
-            : WritePlain(writer, entry.Key, entry.Value);
+        ObjectExpressionJson.Problem? problem = entry.Value switch
+        {
+            CallExpression call => WriteCall(writer, entry.Key, call),
+            ObjectExpression setting when ValueOf(setting, Default) is { } start => WriteSetting(
+                writer,
+                entry.Key,
+                setting,
+                start
+            ),
+            _ => WritePlain(writer, entry.Key, entry.Value),
+        };
         if (problem is null)
             writer.WriteEndObject();
         return problem;
     }
 
-    private static ObjectExpressionJson.Problem? WritePlain(
-        Utf8JsonWriter writer,
-        string key,
-        Node value
-    )
-    {
-        string? type = value switch
+    private static string? TypeOf(Node value) =>
+        value switch
         {
             BooleanLiteral => "bool",
             NumericLiteral or UnaryExpression => "number",
@@ -97,12 +125,106 @@ internal static partial class SettingsValuesJson
             ObjectExpression => "group",
             _ => null,
         };
-        if (type is null)
+
+    private static ObjectExpressionJson.Problem? WritePlain(
+        Utf8JsonWriter writer,
+        string key,
+        Node value
+    )
+    {
+        if (TypeOf(value) is not { } type)
             return ObjectExpressionJson.NotLiteral(value);
 
         writer.WriteString("type", type);
         writer.WriteString("label", Readable(key));
         return WriteDefault(writer, value);
+    }
+
+    private static Node? ValueOf(ObjectExpression setting, string name)
+    {
+        foreach (Node member in setting.Properties)
+            if (ObjectExpressionJson.EntryOf(member) is { } entry && entry.Key == name)
+                return entry.Value;
+        return null;
+    }
+
+    // { default: 5, min: 1, max: 10 }, written like a Vue prop. An object without a default is a group.
+    private static ObjectExpressionJson.Problem? WriteSetting(
+        Utf8JsonWriter writer,
+        string key,
+        ObjectExpression setting,
+        Node start
+    )
+    {
+        Node? named = ValueOf(setting, Type);
+        if (start is NullLiteral && named is not StringLiteral { Value: Number })
+            return new(start, "Only a number can start empty: { default: null, type: 'number' }.");
+        if ((start is NullLiteral ? Number : TypeOf(start)) is not { } type)
+            return ObjectExpressionJson.NotLiteral(start);
+
+        Node? choices = ValueOf(setting, Options);
+        if (choices is not null)
+            type = type == "list" ? "multiselect" : "select";
+        else if (named is not null)
+        {
+            if (named is not StringLiteral { Value: "text" or "color" or Number } chosen)
+                return new(named, "The type of a setting is 'text', 'color' or 'number'.");
+            type = chosen.Value;
+        }
+
+        writer.WriteString("type", type);
+        ObjectExpressionJson.Problem? problem =
+            WriteDefault(writer, start)
+            ?? (choices is null ? null : WriteChoices(writer, choices, choices));
+        return problem ?? WriteSettingOptions(writer, key, setting);
+    }
+
+    private static ObjectExpressionJson.Problem? WriteSettingOptions(
+        Utf8JsonWriter writer,
+        string key,
+        ObjectExpression setting
+    )
+    {
+        bool labeled = false;
+        foreach (Node member in setting.Properties)
+        {
+            if (ObjectExpressionJson.EntryOf(member) is not { } option)
+                return ObjectExpressionJson.NotLiteral(member);
+            if (!SettingOptions.Contains(option.Key))
+                return new(
+                    member,
+                    $"'{option.Key}' is not an option of a setting. Use one of: {string.Join(", ", SettingOptions)}."
+                );
+            if (option.Key is Default or Options or Type)
+                continue;
+
+            labeled |= option.Key == "label";
+            ObjectExpressionJson.Problem? problem = WriteOption(writer, option.Key, option.Value);
+            if (problem is not null)
+                return problem;
+        }
+
+        if (!labeled)
+            writer.WriteString("label", Readable(key));
+        return null;
+    }
+
+    private static ObjectExpressionJson.Problem? WriteOption(
+        Utf8JsonWriter writer,
+        string name,
+        Node value
+    )
+    {
+        // The form's own words: a section is a group, and pick is a picker.
+        writer.WritePropertyName(
+            name switch
+            {
+                "section" => "group",
+                Pick => "picker",
+                _ => name,
+            }
+        );
+        return ObjectExpressionJson.WriteValue(writer, value);
     }
 
     private static ObjectExpressionJson.Problem? WriteCall(
@@ -123,7 +245,9 @@ internal static partial class SettingsValuesJson
         bool hasChoices = type is "select" or "multiselect";
         ObjectExpressionJson.Problem? problem =
             (kind == Pick ? WritePicker(writer, call) : WriteDefault(writer, call.Arguments[0]))
-            ?? (hasChoices ? WriteChoices(writer, call) : null);
+            ?? (
+                hasChoices ? WriteChoices(writer, call.Arguments.ElementAtOrDefault(1), call) : null
+            );
         return problem ?? WriteOptions(writer, key, call, hasChoices ? 2 : 1);
     }
 
@@ -179,13 +303,14 @@ internal static partial class SettingsValuesJson
     // { dark: 'Dark', light: 'Light' }: the saved value and the words the streamer sees.
     private static ObjectExpressionJson.Problem? WriteChoices(
         Utf8JsonWriter writer,
-        CallExpression call
+        Node? written,
+        Node place
     )
     {
-        if (call.Arguments is [_, ArrayExpression list, ..])
+        if (written is ArrayExpression list)
             return WriteChoiceList(writer, list);
-        if (call.Arguments is not [_, ObjectExpression choices, ..])
-            return new(call, "The choices are written as { value: 'What the streamer sees' }.");
+        if (written is not ObjectExpression choices)
+            return new(place, "The choices are written as { value: 'What the streamer sees' }.");
 
         writer.WriteStartArray("options");
         foreach (Node member in choices.Properties)
@@ -227,10 +352,9 @@ internal static partial class SettingsValuesJson
                     return ObjectExpressionJson.NotLiteral(member);
 
                 labeled |= option.Key == "label";
-                // The form's own word for a section is group.
-                writer.WritePropertyName(option.Key == "section" ? "group" : option.Key);
-                ObjectExpressionJson.Problem? problem = ObjectExpressionJson.WriteValue(
+                ObjectExpressionJson.Problem? problem = WriteOption(
                     writer,
+                    option.Key,
                     option.Value
                 );
                 if (problem is not null)
@@ -243,8 +367,8 @@ internal static partial class SettingsValuesJson
         return null;
     }
 
-    // showNextSong reads as "Show next song".
-    private static string Readable(string key)
+    /// <summary>The words made from a name: <c>showNextSong</c> reads as "Show next song".</summary>
+    internal static string Readable(string key)
     {
         string words = WordBreak().Replace(key, " ").Trim().ToLowerInvariant();
         return words.Length == 0 ? key : char.ToUpperInvariant(words[0]) + words[1..];

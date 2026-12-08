@@ -13,20 +13,109 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
 const settings = NomNomz.defineSettings({
+  overlayTheme: field.select('sticker', {
+    sticker: 'Sticker (white card, bold outline)',
+    ink: 'Ink (black pills, quiet)',
+    print: 'Print (lime poster, halftone dots)',
+    classic: 'Classic (dark see-through panel)',
+  }, {
+    label: 'Theme',
+    help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
+    section: 'Appearance',
+  }),
+  anchor: field.select('top-right', {
+    'top-left': 'Top left',
+    top: 'Top',
+    'top-right': 'Top right',
+    left: 'Left',
+    center: 'Center',
+    right: 'Right',
+    'bottom-left': 'Bottom left',
+    bottom: 'Bottom',
+    'bottom-right': 'Bottom right',
+  }, {
+    label: 'Position on screen',
+    help: 'Which edge or corner of the browser source this overlay sticks to.',
+    section: 'Layout',
+  }),
+  edgeOffset: field.number(4, {
+    label: 'Distance from the edge (px)',
+    help: 'The gap between the overlay and the edge it sticks to.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  scale: field.number(100, {
+    label: 'Size (%)',
+    help: 'Makes the whole overlay smaller or bigger. 100 is the normal size.',
+    section: 'Layout',
+    min: 50,
+    max: 200,
+    step: 5,
+  }),
+  marginTop: field.number(null, {
+    label: 'Top margin (px)',
+    help: 'The gap to the top edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginRight: field.number(null, {
+    label: 'Right margin (px)',
+    help: 'The gap to the right edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginBottom: field.number(null, {
+    label: 'Bottom margin (px)',
+    help: 'The gap to the bottom edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginLeft: field.number(null, {
+    label: 'Left margin (px)',
+    help: 'The gap to the left edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
   count: field.number(5, {
-    section: 'content',
+    label: 'Items shown',
+    section: 'Content',
     min: 1,
     max: 50,
     step: 1,
   }),
-  showPosition: field.toggle(true, { section: 'content' }),
-  showCode: field.toggle(true, { section: 'content' }),
-  showRequester: field.toggle(true, { section: 'content' }),
-  showDuration: field.toggle(true, { section: 'content' }),
-  accentColor: field.color('', { section: 'appearance' }),
+  showPosition: field.toggle(true, {
+    label: 'Show the place in line (#1)',
+    section: 'Content',
+  }),
+  showCode: field.toggle(true, {
+    label: 'Show the request code',
+    section: 'Content',
+  }),
+  showRequester: field.toggle(true, {
+    label: 'Show requester',
+    section: 'Content',
+  }),
+  showDuration: field.toggle(true, {
+    label: 'Show duration',
+    section: 'Content',
+  }),
+  accentColor: field.color('#ff2d6f', {
+    label: 'Accent color',
+    section: 'Appearance',
+  }),
 });
-const shared = NomNomz.settings;
 
 const TEST_SHOW_MS = 8000;
 
@@ -77,7 +166,7 @@ onUnmounted(() => {
 
 <template>
   <Transition name="nnz">
-    <div v-if="shown.length" class="nnz-widget nnz-card nnz-placed nnz-srqueue" :data-anchor="shared.anchor">
+    <div v-if="shown.length" class="nnz-widget nnz-card nnz-placed nnz-srqueue" :data-anchor="settings.anchor">
       <div class="nnz-chip">Up Next</div>
       <div v-for="(song, i) in shown.slice(0, settings.count)" :key="i" class="nnz-row" :class="{ 'is-first': i === 0 }">
         <span v-if="settings.showPosition" class="nnz-num">#{{ song.number || 0 }}</span>

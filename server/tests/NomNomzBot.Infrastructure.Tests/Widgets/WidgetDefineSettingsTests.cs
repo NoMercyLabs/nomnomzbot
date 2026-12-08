@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
@@ -208,6 +209,47 @@ public sealed class WidgetDefineSettingsTests : IClassFixture<VueSfcCompilerFixt
                 ("mode", "select", "dark", "Mode")
             );
         schema.Value.Fields[2].Options!.Select(o => o.Value).Should().Equal("dark", "light");
+    }
+
+    [Fact]
+    public async Task GetDraftSettingsSchema_ReadsTheTypedCodeAndStoresNothing()
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        (Guid channel, Guid widget) = await SeedAsync(database);
+        await using WidgetTestDbContext db = database.NewContext();
+        WidgetService service = NewService(db);
+        (await service.SaveProjectAsync(channel.ToString(), widget.ToString(), Project(Declared)))
+            .IsSuccess.Should()
+            .BeTrue();
+
+        Task<Result<WidgetSettingsSchema>> DraftAsync(string code) =>
+            service.GetDraftSettingsSchemaAsync(
+                channel.ToString(),
+                widget.ToString(),
+                Project($"<script>{code}</script>").Files
+            );
+
+        Result<WidgetSettingsSchema> typed = await DraftAsync(
+            "NomNomz.defineSettings({ delay: { default: 3, max: 60 } });"
+        );
+        Result<WidgetSettingsSchema> halfTyped = await DraftAsync(
+            "NomNomz.defineSettings({ delay: { default: 3, ma"
+        );
+        Result<WidgetSettingsSchema> none = await DraftAsync("const delay = 3;");
+        Result<WidgetSettingsSchema> saved = await service.GetSettingsSchemaAsync(
+            channel.ToString(),
+            widget.ToString()
+        );
+
+        typed.IsSuccess.Should().BeTrue(typed.ErrorMessage);
+        typed
+            .Value.Fields.Select(f => (f.Key, f.Default, f.Max))
+            .Should()
+            .Equal(("delay", 3d, 60d));
+        halfTyped.ErrorCode.Should().Be("WIDGET_SETTINGS_INVALID");
+        none.ErrorCode.Should().Be("WIDGET_NO_SETTINGS_SCHEMA");
+        saved.Value.Fields.Select(f => f.Key).Should().Equal("fontSize", "accent", "mode");
+        (await db.WidgetVersions.CountAsync()).Should().Be(1);
     }
 
     [Fact]

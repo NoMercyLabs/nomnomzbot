@@ -98,7 +98,90 @@ public sealed class SettingsValuesDeclarationTests
             .Be(("text", "reward", ""));
     }
 
+    [Fact]
+    public async Task A_setting_written_like_a_Vue_prop_gives_the_same_form_as_a_field_call()
+    {
+        Result<IReadOnlyList<WidgetSettingsField>> props = await ReadAsync(
+            """
+            {
+              delay: { default: -1, label: 'Wait', help: 'In seconds.', section: 'Time', min: -5, max: 60, step: 0.5 },
+              loud: { default: true, showWhen: { mode: 'dark' } },
+              title: { default: 'Hi' },
+              accent: { default: '#ff0066', type: 'color' },
+              mode: { default: 'dark', options: { dark: 'Night', light: 'Day' } },
+              style: { options: ['softWave', 'rain'], default: 'rain' },
+              events: { default: ['sub'], options: ['sub', 'raid'] },
+              words: { default: [] },
+              reward: { default: '', pick: 'reward' },
+              timings: { default: { fadeIn: 500 }, label: 'Times' },
+            }
+            """
+        );
+        Result<IReadOnlyList<WidgetSettingsField>> calls = await ReadAsync(
+            """
+            {
+              delay: field.number(-1, { label: 'Wait', help: 'In seconds.', section: 'Time', min: -5, max: 60, step: 0.5 }),
+              loud: field.toggle(true, { showWhen: { mode: 'dark' } }),
+              title: field.text('Hi'),
+              accent: field.color('#ff0066'),
+              mode: field.select('dark', { dark: 'Night', light: 'Day' }),
+              style: field.select('rain', ['softWave', 'rain']),
+              events: field.multiselect(['sub'], ['sub', 'raid']),
+              words: field.list([]),
+              reward: field.pick('reward'),
+              timings: field.group({ fadeIn: 500 }, { label: 'Times' }),
+            }
+            """
+        );
+
+        props.IsSuccess.Should().BeTrue(props.ErrorMessage);
+        props.Value.Should().BeEquivalentTo(calls.Value, o => o.WithStrictOrdering());
+        props
+            .Value.Select(f => f.Type)
+            .Should()
+            .Equal(
+                "number",
+                "bool",
+                "text",
+                "color",
+                "select",
+                "select",
+                "multiselect",
+                "list",
+                "text",
+                "group"
+            );
+    }
+
     [Theory]
+    [InlineData("{ marginTop: field.number(null, { min: 0 }) }")]
+    [InlineData("{ marginTop: { default: null, type: 'number', min: 0 } }")]
+    public async Task A_number_can_start_empty(string form)
+    {
+        Result<IReadOnlyList<WidgetSettingsField>> read = await ReadAsync(form);
+
+        read.IsSuccess.Should().BeTrue(read.ErrorMessage);
+        WidgetSettingsField field = read.Value.Single();
+        (field.Type, field.Default, field.Min).Should().Be(("number", null, 0d));
+    }
+
+    [Fact]
+    public async Task A_group_may_hold_a_value_named_default_deeper_down()
+    {
+        Result<IReadOnlyList<WidgetSettingsField>> read = await ReadAsync(
+            "{ colors: { title: { default: 'red', hover: 'blue' } } }"
+        );
+
+        read.IsSuccess.Should().BeTrue(read.ErrorMessage);
+        read.Value.Single().Type.Should().Be("group");
+    }
+
+    [Theory]
+    [InlineData("{\n  size: {\n    default: 5,\n    mim: 1,\n  },\n}", 5, "mim")]
+    [InlineData("{\n  size: {\n    default: 'x',\n    type: 'colour',\n  },\n}", 5, "color")]
+    [InlineData("{\n  size: {\n    default: 'a',\n    options: 5,\n  },\n}", 5, "choices")]
+    [InlineData("{\n  size: {\n    default: null,\n  },\n}", 4, "type: 'number'")]
+    [InlineData("{\n  size: {\n    default: start,\n  },\n}", 4, "start")]
     [InlineData("{\n  ok: true,\n  size: start,\n}", 4, "start")]
     [InlineData("{\n  size: field.nummer(5),\n}", 3, "nummer")]
     [InlineData("{\n  size: field.number(),\n}", 3, "number")]

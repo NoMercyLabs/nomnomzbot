@@ -14,13 +14,27 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 const settings = NomNomz.defineSettings({
+  overlayTheme: field.select('sticker', {
+    sticker: 'Sticker (white card, bold outline)',
+    ink: 'Ink (black pills, quiet)',
+    print: 'Print (lime poster, halftone dots)',
+    classic: 'Classic (dark see-through panel)',
+  }, {
+    label: 'Theme',
+    help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
+    section: 'Appearance',
+  }),
   intensity: field.number(5, {
-    section: 'behaviour',
+    label: 'Default intensity',
+    section: 'Behavior',
     min: 1,
     max: 10,
     step: 1,
   }),
-  accentColor: field.color('', { section: 'appearance' }),
+  accentColor: field.color('#ff2d6f', {
+    label: 'Accent color',
+    section: 'Appearance',
+  }),
 });
 
 interface Effect {

@@ -1894,6 +1894,11 @@ Ranked first (order of `benchmarks/code-editor.md` ## Ranking), then the rest.
 - **S-EDITOR-FIELDS-TAB** A Fields tab defines the widget's settings (text, number, boolean, color) and
   shows the generated form, wired live into the preview. R9, R13. Done-when: E2E change a field and the
   preview reads the new `WIDGET_SETTINGS` value.
+- **S-WIDGET-CANVAS-SIZE** Stoney, 2026-12-08: "how and where do i define the canvas size required?". An own
+  widget has no place for it: Add to scene always writes 1920 x 1080 (ObsOverlayInstallService), also over a
+  size set by hand in OBS. The code declares it: `NomNomz.defineCanvas({ width: 800, height: 200 })`.
+  Done-when: the setup dialog, Add to scene, the OBS resize on save and the preview all use that size, and a
+  widget without it keeps the size its source has in OBS when it is added again.
 - **S-EDITOR-PREVIEW-SIZES** Preview size presets (1080p, 720p, vertical, custom) and a background
   toggle (transparent, stream frame, chroma). R13. Done-when: E2E switches presets and the iframe size
   matches; the backdrop changes.

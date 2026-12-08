@@ -14,7 +14,7 @@
 // settings.speed follows a change on the dashboard by itself.
 (function () {
   "use strict";
-  function Field(value, choices) { this.__nnzField = value; this.choices = choices; }
+  function Field(value, choices) { this.value = value; this.choices = choices; }
   function startingAt(value) { return new Field(value); }
   function choosing(value, choices) {
     return new Field(value, Array.isArray(choices) ? choices : Object.keys(choices || {}));
@@ -32,6 +32,13 @@
     pick: function () { return new Field(""); },
   };
 
+  // { default: 5, min: 1 }, written like a Vue prop, is the same setting as field.number(5, { min: 1 }).
+  function settingOf(one) {
+    if (one instanceof Field) return one;
+    if (kindOf(one) !== "object" || !("default" in one)) return new Field(one);
+    return one.options && !Array.isArray(one.default) ? choosing(one.default, one.options) : new Field(one.default);
+  }
+
   // The older form, { fields: [{ key, type, default }] }, holds no values by name.
   function isFieldList(form) {
     return Array.isArray(form.fields) && form.fields.every(function (one) { return one && typeof one === "object"; });
@@ -47,7 +54,8 @@
   function fit(value, start, choices) {
     if (value === undefined || value === null) return copy(start);
     if (choices) return choices.indexOf(value) < 0 ? start : value;
-    var wanted = kindOf(start);
+    // Only a number can start empty.
+    var wanted = start === null ? "number" : kindOf(start);
     if (kindOf(value) === wanted) return value;
     if (wanted === "number" && typeof value === "string" && value.trim() && isFinite(value)) return Number(value);
     if (wanted === "boolean" && (value === "true" || value === "false")) return value === "true";
@@ -77,10 +85,9 @@
       define: function (form) {
         if (form && typeof form === "object" && !isFieldList(form)) {
           Object.keys(form).forEach(function (key) {
-            var one = form[key];
-            var value = one instanceof Field ? one.__nnzField : one;
-            if (value !== undefined) defaults[key] = value;
-            choices[key] = one instanceof Field ? one.choices : undefined;
+            var setting = settingOf(form[key]);
+            if (setting.value !== undefined) defaults[key] = setting.value;
+            choices[key] = setting.choices;
           });
           fillIn();
         }

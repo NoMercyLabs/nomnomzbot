@@ -13,19 +13,102 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
 const settings = NomNomz.defineSettings({
-  label: field.select('latest_follower', [
-    'latest_follower',
-    'follower_count',
-    'latest_sub',
-    'sub_count',
-    'member_count',
-    'top_cheerer',
-  ], { section: 'content' }),
-  formatString: field.text('', { section: 'content' }),
-  accentColor: field.color('', { section: 'appearance' }),
+  overlayTheme: field.select('sticker', {
+    sticker: 'Sticker (white card, bold outline)',
+    ink: 'Ink (black pills, quiet)',
+    print: 'Print (lime poster, halftone dots)',
+    classic: 'Classic (dark see-through panel)',
+  }, {
+    label: 'Theme',
+    help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
+    section: 'Appearance',
+  }),
+  anchor: field.select('bottom-left', {
+    'top-left': 'Top left',
+    top: 'Top',
+    'top-right': 'Top right',
+    left: 'Left',
+    center: 'Center',
+    right: 'Right',
+    'bottom-left': 'Bottom left',
+    bottom: 'Bottom',
+    'bottom-right': 'Bottom right',
+  }, {
+    label: 'Position on screen',
+    help: 'Which edge or corner of the browser source this overlay sticks to.',
+    section: 'Layout',
+  }),
+  edgeOffset: field.number(4, {
+    label: 'Distance from the edge (px)',
+    help: 'The gap between the overlay and the edge it sticks to.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  scale: field.number(100, {
+    label: 'Size (%)',
+    help: 'Makes the whole overlay smaller or bigger. 100 is the normal size.',
+    section: 'Layout',
+    min: 50,
+    max: 200,
+    step: 5,
+  }),
+  marginTop: field.number(null, {
+    label: 'Top margin (px)',
+    help: 'The gap to the top edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginRight: field.number(null, {
+    label: 'Right margin (px)',
+    help: 'The gap to the right edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginBottom: field.number(null, {
+    label: 'Bottom margin (px)',
+    help: 'The gap to the bottom edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  marginLeft: field.number(null, {
+    label: 'Left margin (px)',
+    help: 'The gap to the left edge. Leave it empty to use the distance from the edge.',
+    section: 'Layout',
+    min: 0,
+    max: 2000,
+    step: 1,
+  }),
+  label: field.select('latest_follower', {
+    latest_follower: 'Latest follower',
+    follower_count: 'Follower count',
+    latest_sub: 'Latest subscriber',
+    sub_count: 'Subscriber count',
+    member_count: 'YouTube member count',
+    top_cheerer: 'Top cheerer',
+  }, {
+    label: 'Stat',
+    section: 'Content',
+  }),
+  formatString: field.text('', {
+    label: 'Format string',
+    help: 'Optional; use {value} as the placeholder.',
+    section: 'Content',
+  }),
+  accentColor: field.color('#ff2d6f', {
+    label: 'Accent color',
+    section: 'Appearance',
+  }),
 });
-const shared = NomNomz.settings;
 
 const TEST_SHOW_MS = 8000;
 
@@ -173,7 +256,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="nnz-widget nnz-placed nnz-label" :data-anchor="shared.anchor">
+  <div class="nnz-widget nnz-placed nnz-label" :data-anchor="settings.anchor">
     <span class="nnz-pill nnz-tilt nnz-enter"><span class="nnz-title value">{{ display }}</span></span>
   </div>
 </template>

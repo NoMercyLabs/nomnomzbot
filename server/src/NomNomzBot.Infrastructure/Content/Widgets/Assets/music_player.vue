@@ -17,15 +17,28 @@ import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 // The volume and the mute work on both players. The level of !volume comes on top of it for YouTube.
 const settings = NomNomz.defineSettings({
   volume: field.number(100, {
-    section: 'behaviour',
+    label: 'Volume (0-100)',
+    section: 'Behavior',
     min: 0,
     max: 100,
     step: 1,
   }),
-  muted: field.toggle(false, { section: 'behaviour' }),
-  showIndicator: field.toggle(false, { section: 'content' }),
-  enableAudio: field.toggle(true, { section: 'behaviour' }),
-  accentColor: field.color('', { section: 'appearance' }),
+  muted: field.toggle(false, {
+    label: 'Mute the music on this page',
+    section: 'Behavior',
+  }),
+  showIndicator: field.toggle(false, {
+    label: 'Show a status dot (setup only)',
+    section: 'Content',
+  }),
+  enableAudio: field.toggle(true, {
+    label: 'Play audio on this page',
+    section: 'Behavior',
+  }),
+  accentColor: field.color('', {
+    label: 'Accent color',
+    section: 'Appearance',
+  }),
 });
 
 const spotifyStatus = ref<string>('');

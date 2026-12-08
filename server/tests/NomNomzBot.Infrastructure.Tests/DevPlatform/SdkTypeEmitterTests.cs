@@ -230,7 +230,7 @@ public sealed class SdkTypeEmitterTests
                   readonly settings: Readonly<Record<string, NnzOpenSettingValue>>;
                   /** The settings of this script: the form the streamer fills in, and the values your code reads. Name each setting
                    *  and give it a start value, or a field call for limits, choices and labels. Write values, not variables. */
-                  defineSettings<const F extends NnzSettingsForm>(form: F): NnzDeclaredSettings<F>;
+                  defineSettings<const F extends NnzSettingsForm>(form: F & NnzCheckedForm<F>): NnzDeclaredSettings<F>;
                   /** The error of this script's last failed host call. null when it did not fail. Needs no grant. */
                   readonly lastError: NnzApiError | null;
                   /** Unit conversion. */

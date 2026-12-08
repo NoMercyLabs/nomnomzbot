@@ -15,8 +15,14 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 
 const settings = NomNomz.defineSettings({
-  showIndicator: field.toggle(false, { section: 'content' }),
-  accentColor: field.color('', { section: 'appearance' }),
+  showIndicator: field.toggle(false, {
+    label: 'Show a speaking dot (setup only)',
+    section: 'Content',
+  }),
+  accentColor: field.color('', {
+    label: 'Accent color',
+    section: 'Appearance',
+  }),
 });
 
 const SHORT_FLASH_MS = 1500;

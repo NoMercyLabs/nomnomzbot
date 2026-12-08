@@ -17,12 +17,14 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { ApiError } from '@/api/errors';
+import type { WidgetProject } from '@/api/widgetCode';
 import {
   useSaveWidgetSettings,
   useWidgetSchema,
   type Widget,
   type WidgetSettingsField,
 } from '@/api/widgets';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import KeyValueList from '@/components/layout/KeyValueList.vue';
 import type { KeyValueItem } from '@/components/layout/keyValueItem';
 import type { PanelState } from '@/composables/usePanelState';
@@ -32,13 +34,19 @@ import { humanize } from '@/lib/text';
 
 import SettingsForm from './SettingsForm.vue';
 import type { SettingsFormLabels } from './settingsFormLabels';
+import { useDraftSchema } from './useDraftSchema';
 
 type Values = JsonObject;
+
+// The notice above the form makes two roots; a class from the page belongs to the form.
+defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
   widget: Widget;
   unsaved?: Values;
   embedded?: boolean;
+  // The project as it is typed in the code editor; the form follows it before a save.
+  typed?: WidgetProject;
 }>();
 const emit = defineEmits<{ change: [values: Values, edited: boolean] }>();
 
@@ -46,9 +54,11 @@ const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const schema = useWidgetSchema(channelId, () => props.widget.id);
+const typedForm = useDraftSchema(channelId, () => props.widget.id, () => props.typed);
 const save = useSaveWidgetSettings(channelId);
 
-const fields = computed<WidgetSettingsField[]>(() => schema.data.value?.fields ?? []);
+const fields = computed<WidgetSettingsField[]>(() =>
+  (typedForm.schema.value ?? schema.data.value)?.fields ?? []);
 const saved = computed<Values>(() => (props.widget.settings ?? {}) as Values);
 
 const labels = computed(() => ({
@@ -75,8 +85,10 @@ const rawKeys = computed<KeyValueItem[]>(() =>
 );
 
 // The bot answers 404 when an overlay declares no settings schema: that is an answer, not a failure,
-// so it shows at once instead of after the retries.
+// so it shows at once instead of after the retries. The form of the typed code needs no saved one.
 const noSchema = computed<boolean>(() => {
+  if (typedForm.schema.value) return true;
+
   const reason = schema.error.value ?? schema.failureReason.value;
 
   return reason instanceof ApiError && reason.status === 404;
@@ -101,7 +113,11 @@ async function submit(settings: Values): Promise<void> {
 </script>
 
 <template>
+  <InlineNotice v-if="typedForm.problem.value" data-typed-form-problem tone="warning" compact>
+    {{ $t('dashboard.overlays.detail.settings.notRead', { reason: typedForm.problem.value }) }}
+  </InlineNotice>
   <SettingsForm
+    v-bind="$attrs"
     data-slot="overlay-settings"
     :fields="fields"
     :saved="saved"

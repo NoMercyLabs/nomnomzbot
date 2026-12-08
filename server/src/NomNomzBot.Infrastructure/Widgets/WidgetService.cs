@@ -719,10 +719,25 @@ public class WidgetService : IWidgetService
         return Result.Success(await ToDetailAsync(widget, cancellationToken));
     }
 
-    public async Task<Result<WidgetSettingsSchema>> GetSettingsSchemaAsync(
+    public Task<Result<WidgetSettingsSchema>> GetSettingsSchemaAsync(
         string broadcasterId,
         string widgetId,
         CancellationToken cancellationToken = default
+    ) => SettingsSchemaAsync(broadcasterId, widgetId, null, cancellationToken);
+
+    public Task<Result<WidgetSettingsSchema>> GetDraftSettingsSchemaAsync(
+        string broadcasterId,
+        string widgetId,
+        IReadOnlyDictionary<string, string> files,
+        CancellationToken cancellationToken = default
+    ) => SettingsSchemaAsync(broadcasterId, widgetId, files, cancellationToken);
+
+    // The form of the saved code, or of the files in the editor when they are given.
+    private async Task<Result<WidgetSettingsSchema>> SettingsSchemaAsync(
+        string broadcasterId,
+        string widgetId,
+        IReadOnlyDictionary<string, string>? draft,
+        CancellationToken cancellationToken
     )
     {
         if (
@@ -751,11 +766,15 @@ public class WidgetService : IWidgetService
         WidgetSettingsSchema? schema = naturalKey is not null
             ? _settingsSchemas.GetByKey(naturalKey)
             : null;
-        CustomWidgetSettingsDeclaration.ProjectSettings? declared = await ReadDeclaredSettingsAsync(
-            widget,
-            cancellationToken
-        );
-        if (schema is null)
+        CustomWidgetSettingsDeclaration.ProjectSettings? declared = draft is null
+            ? await ReadDeclaredSettingsAsync(widget, cancellationToken)
+            : await CustomWidgetSettingsDeclaration.ReadProjectAsync(
+                draft,
+                _buildService,
+                cancellationToken
+            );
+        // Half-typed code says what is wrong, so the editor keeps the form it shows.
+        if (schema is null || (draft is not null && declared is { Fields.IsFailure: true }))
             return DeclaredSchema(widget, declared?.Fields);
 
         // A system widget whose code declares settings shows them too: the code wins per key, a new key is added
@@ -768,21 +787,29 @@ public class WidgetService : IWidgetService
         );
     }
 
-    // The settings the shipped widget has and the author took out of the code of this copy.
+    // The settings the shipped widget has and the author took out of the code of this copy. An older copy never had
+    // the theme and layout settings in its code, so there they are not taken out.
     private static HashSet<string> RemovedSettings(
         string? widgetKey,
         CustomWidgetSettingsDeclaration.ProjectSettings? declared
-    ) =>
-        declared is { IsWholeForm: true, Fields.IsSuccess: true }
-        && FirstPartyWidgetCatalogue.Find(widgetKey) is { } shipped
-            ?
-            [
-                .. FirstPartyWidgetSettings
-                    .FieldsOf(shipped.Key)
-                    .Select(f => f.Key)
-                    .Except(declared.Fields.Value.Select(f => f.Key)),
-            ]
-            : [];
+    )
+    {
+        if (
+            declared is not { IsWholeForm: true, Fields.IsSuccess: true }
+            || FirstPartyWidgetCatalogue.Find(widgetKey) is not { } shipped
+        )
+            return [];
+
+        bool isOlder = declared.Fields.Value.Any(FirstPartyWidgetWords.IsWordless);
+        return
+        [
+            .. FirstPartyWidgetSettings
+                .FieldsOf(shipped.Key)
+                .Select(f => f.Key)
+                .Where(key => !isOlder || !FirstPartyWidgetWords.IsShared(key))
+                .Except(declared.Fields.Value.Select(f => f.Key)),
+        ];
+    }
 
     private static WidgetSettingsSchema Merge(
         WidgetSettingsSchema catalogue,
@@ -896,7 +923,7 @@ public class WidgetService : IWidgetService
             filesJson,
             cancellationToken
         );
-        FirstPartyWidgetCatalogue.FillPlace(gallery?.NaturalKey, effective);
+        FirstPartyWidgetCatalogue.KeepPlace(gallery?.NaturalKey, widget.Settings, effective);
 
         // The size the overlay is drawn for; the page zooms to fill a browser source of any other size.
         ObsBrowserSource? canvas = WidgetCanvasDeclaration.FromStored(filesJson);
@@ -1583,7 +1610,7 @@ public class WidgetService : IWidgetService
                 version.FilesJson,
                 cancellationToken
             );
-            FirstPartyWidgetCatalogue.FillPlace(galleryKey, settings);
+            FirstPartyWidgetCatalogue.KeepPlace(galleryKey, widget.Settings, settings);
             entries.Add(
                 new(
                     widget.Id,

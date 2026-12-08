@@ -58,10 +58,7 @@ public sealed class DropGameIdleBoardTests
 
         source
             .Should()
-            .Contain(
-                "gameType: field.select('parachute', ['seedlingdrop', 'parachute']",
-                "missing means parachute"
-            );
+            .Contain("gameType: field.select('parachute', {", "missing means parachute");
         source
             .Should()
             .MatchRegex(

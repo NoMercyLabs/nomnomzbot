@@ -476,9 +476,10 @@ async function sendTest(eventType: string): Promise<void> {
       :upload-media="can('sounds:write') ? editor.uploadMedia : undefined"
       @close="editorLink.close"
     >
-      <template #settings="{ preview }">
+      <template #settings="{ preview, typed }">
         <OverlaySettings
           :widget="widget"
+          :typed="typed && { ...editor.session.value.project, files: typed }"
           :unsaved="editorSettings"
           embedded
           @change="(values, edited) => {

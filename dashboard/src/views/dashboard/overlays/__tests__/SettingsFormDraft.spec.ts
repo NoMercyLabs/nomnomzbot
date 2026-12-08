@@ -65,6 +65,23 @@ describe('the settings form draft', () => {
     expect(form.emitted('change')?.at(-1)).toEqual([{ title: 'New', hidden: 5 }, true]);
   });
 
+  it('keeps a changed value when the code changes the fields, and shows a new default', async () => {
+    const speed = (start: number) => ({
+      ...fields[0],
+      key: 'speed',
+      type: 'number',
+      default: start,
+    }) as WidgetSettingsField;
+    const form = mountForm({ fields: [...fields, speed(5)] });
+
+    await titleInput(form).setValue('Mine');
+    await titleInput(form).trigger('change');
+    await form.setProps({ fields: [...fields, speed(8)], unsaved: { title: 'Mine', speed: 5 } });
+
+    expect(titleInput(form).element.value).toBe('Mine');
+    expect(form.emitted('change')?.at(-1)).toEqual([{ title: 'Mine', hidden: 5, speed: 8 }, true]);
+  });
+
   it('starts with the unsaved changes, also when the fields load later', async () => {
     const form = mountForm({ fields: [], unsaved: { title: 'Kept', hidden: 5 } });
 

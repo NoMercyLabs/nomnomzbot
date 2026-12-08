@@ -110,9 +110,6 @@ public static class FirstPartyWidgetCatalogue
     /// </summary>
     private static readonly ObsBrowserSource SoundOnly = new(1, 1, true, false);
 
-    /// <summary>Widgets that draw only their content (the emote wall's emotes): no theme parts, so no look to pick.</summary>
-    private static readonly HashSet<string> Unthemed = new(StringComparer.Ordinal) { "emote_wall" };
-
     /// <summary>
     /// The overlays that draw and play sound: the TTS Caption shows the words and plays the spoken message itself,
     /// and Media Share plays the video's own sound, so OBS audio control is ticked. Shutdown stays off for the same
@@ -214,43 +211,8 @@ public static class FirstPartyWidgetCatalogue
     public const int MinScale = 50;
     public const int MaxScale = 200;
 
-    /// <summary>
-    /// The 21 sized overlays and the place each one sits today, which is the default of its anchor. The four
-    /// full-screen overlays and the two sound-only ones are not here: they have no place to choose.
-    /// </summary>
-    public static readonly IReadOnlyDictionary<string, string> DefaultAnchors = new Dictionary<
-        string,
-        string
-    >
-    {
-        ["alerts"] = "top",
-        ["goal_bar"] = "bottom",
-        ["labels"] = "bottom-left",
-        ["raffle"] = "bottom",
-        ["event_ticker"] = "center",
-        ["chat_box"] = "bottom-left",
-        ["now_playing"] = "bottom-left",
-        ["sr_queue"] = "top-right",
-        ["media_share"] = "center",
-        ["tts_caption"] = "bottom",
-        ["poll_prediction"] = "left",
-        ["redemption_alert"] = "top",
-        ["countdown_timer"] = "center",
-        ["custom_data"] = "bottom-right",
-        ["recent_followers"] = "top-left",
-        ["sub_train"] = "top",
-        ["socials"] = "bottom-right",
-        ["top_cheerers"] = "top-right",
-        ["lucky_feather"] = "bottom",
-    };
-
-    /// <summary>
-    /// The alert card sat 12% (86 px of 720) below the top, not 4 px, so its edge offset starts there and the card
-    /// does not move for a channel that never touches the setting.
-    /// </summary>
-    private const int AlertsDefaultEdgeOffset = 86;
-
-    private static readonly FirstPartyWidgetDefinition[] Authored =
+    /// <summary>Every shipped widget. Its settings, theme and layout included, are the ones its own code declares.</summary>
+    public static readonly IReadOnlyList<FirstPartyWidgetDefinition> All =
     [
         new(
             Key: "alerts",
@@ -537,58 +499,32 @@ public static class FirstPartyWidgetCatalogue
         ),
     ];
 
-    /// <summary>Every shipped widget. One that draws gets the theme choice; a sound-only one has no look.</summary>
-    public static readonly IReadOnlyList<FirstPartyWidgetDefinition> All =
-    [
-        .. Authored.Select(widget =>
-            widget.ObsSetup == SoundOnly || Unthemed.Contains(widget.Key)
-                ? widget
-                : widget with
-                {
-                    DefaultSettings = Themed(widget),
-                }
-        ),
-    ];
-
     /// <summary>
-    /// The settings a widget that draws starts with: the default look, the main color of that look in place of an
-    /// empty color, and (for a sized overlay, one whose authored settings name an anchor) the distance from the
-    /// edge and the scale.
+    /// Keeps an overlay where it is when its saved settings are older than the layout settings. Without a saved anchor
+    /// it sits at its old <c>position</c> setting, else at the place the widget starts with. Without a saved edge
+    /// distance it keeps <see cref="DefaultEdgeOffset"/>, also when the shipped code now starts with another one.
     /// </summary>
-    private static Dictionary<string, object> Themed(FirstPartyWidgetDefinition widget)
-    {
-        Dictionary<string, object> settings = new(widget.DefaultSettings)
-        {
-            [ThemeSettingKey] = Themes[0],
-        };
-        if (settings.ContainsKey(AccentSettingKey))
-            settings[AccentSettingKey] = ThemeMainColors[Themes[0]];
-        if (DefaultAnchors.TryGetValue(widget.Key, out string? anchor))
-        {
-            settings[AnchorSettingKey] = anchor;
-            settings[EdgeOffsetSettingKey] =
-                widget.Key == "alerts" ? AlertsDefaultEdgeOffset : DefaultEdgeOffset;
-            settings[ScaleSettingKey] = DefaultScale;
-            foreach (string key in MarginSettingKeys)
-                settings[key] = "";
-        }
-        return settings;
-    }
-
-    /// <summary>
-    /// Fills in where a sized overlay sits when the saved settings do not say: the old <c>position</c> setting, else
-    /// the place the widget starts with.
-    /// </summary>
-    public static void FillPlace(string? naturalKey, IDictionary<string, object> settings)
+    public static void KeepPlace(
+        string? naturalKey,
+        IDictionary<string, object> saved,
+        IDictionary<string, object> effective
+    )
     {
         if (
             Find(naturalKey) is not { } widget
-            || !DefaultAnchors.TryGetValue(widget.Key, out string? place)
-            || TextOf(settings, AnchorSettingKey) is not null
+            || TextOf(widget.DefaultSettings, AnchorSettingKey) is not { } place
         )
             return;
 
-        settings[AnchorSettingKey] = TextOf(settings, "position") ?? place;
+        if (TextOf(saved, AnchorSettingKey) is null)
+            effective[AnchorSettingKey] =
+                TextOf(saved, "position") ?? TextOf(effective, AnchorSettingKey) ?? place;
+        if (
+            TextOf(saved, EdgeOffsetSettingKey) is null
+            && TextOf(effective, EdgeOffsetSettingKey)
+                == TextOf(widget.DefaultSettings, EdgeOffsetSettingKey)
+        )
+            effective[EdgeOffsetSettingKey] = DefaultEdgeOffset;
     }
 
     // A saved value comes back from the database as a JSON element; a saved null gives an empty text.

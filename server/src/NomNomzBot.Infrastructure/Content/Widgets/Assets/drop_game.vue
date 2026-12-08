@@ -15,20 +15,50 @@ import type { ComponentPublicInstance } from 'vue';
 import { computed, onMounted, onUnmounted, reactive, ref, useTemplateRef, watch } from 'vue';
 
 const settings = NomNomz.defineSettings({
-  gameType: field.select('parachute', ['seedlingdrop', 'parachute'], { section: 'content' }),
-  hideAfterMs: field.number(12_000, {
-    section: 'behaviour',
+  overlayTheme: field.select('sticker', {
+    sticker: 'Sticker (white card, bold outline)',
+    ink: 'Ink (black pills, quiet)',
+    print: 'Print (lime poster, halftone dots)',
+    classic: 'Classic (dark see-through panel)',
+  }, {
+    label: 'Theme',
+    help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
+    section: 'Appearance',
+  }),
+  gameType: field.select('parachute', {
+    seedlingdrop: 'Coding Garden',
+    parachute: 'PixelPlush',
+  }, {
+    label: 'Game type',
+    help: 'Coding Garden drops seeds that grow into seedlings. PixelPlush drops parachutes. A change during a round applies after that round, and each type keeps its own settings.',
+    section: 'Content',
+  }),
+  hideAfterMs: field.number(12000, {
+    label: 'Hide after (ms)',
+    section: 'Behavior',
     min: 0,
     step: 100,
   }),
-  accentColor: field.color('', { section: 'appearance' }),
-  // Each game type keeps its own pack: the pictures and sounds of the game.
-  seedlingdrop_pack_id: field.select('seedlingdrop', ['parachute', 'seedlingdrop'], {
-    section: 'appearance',
+  accentColor: field.color('#ff2d6f', {
+    label: 'Accent color',
+    section: 'Appearance',
+  }),
+  seedlingdrop_pack_id: field.select('seedlingdrop', {
+    parachute: 'Parachute',
+    seedlingdrop: 'Coding Garden',
+  }, {
+    label: 'Coding Garden theme',
+    help: 'The art of the Coding Garden game: what falls, where it lands and what grows there.',
+    section: 'Appearance',
     showWhen: { gameType: 'seedlingdrop' },
   }),
-  pack_id: field.select('parachute', ['parachute', 'seedlingdrop'], {
-    section: 'appearance',
+  pack_id: field.select('parachute', {
+    parachute: 'Parachute',
+    seedlingdrop: 'Coding Garden',
+  }, {
+    label: 'Theme pack',
+    help: 'The art of the game: what falls, where it lands and what grows there.',
+    section: 'Appearance',
     showWhen: { gameType: 'parachute' },
   }),
 });

@@ -77,7 +77,6 @@ public sealed class RemovedLiveGamesTests
             .All.Select(w => w.Key)
             .Should()
             .NotContain(Removed, "a removed game has no overlay to install");
-        FirstPartyWidgetCatalogue.DefaultAnchors.Keys.Should().NotContain(Removed);
     }
 
     [Fact]

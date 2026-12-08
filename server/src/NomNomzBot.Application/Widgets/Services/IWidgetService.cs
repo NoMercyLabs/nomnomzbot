@@ -84,6 +84,17 @@ public interface IWidgetService
     );
 
     /// <summary>
+    /// The same schema for <paramref name="files"/> that are not saved yet, so the form in the code editor follows the
+    /// code as it is typed. Stores nothing. Fails with WIDGET_SETTINGS_INVALID while the declaration cannot be read.
+    /// </summary>
+    Task<Result<WidgetSettingsSchema>> GetDraftSettingsSchemaAsync(
+        string broadcasterId,
+        string widgetId,
+        IReadOnlyDictionary<string, string> files,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// The settings a widget page actually receives: the defaults its current version's <c>settings.json</c>
     /// declares, overlaid by the values the streamer saved. A field the streamer never saved still carries its
     /// declared default, so the generated settings type holds at run time. A widget with no declaration (a

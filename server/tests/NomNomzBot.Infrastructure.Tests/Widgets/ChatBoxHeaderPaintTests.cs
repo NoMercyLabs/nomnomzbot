@@ -111,7 +111,7 @@ public sealed class ChatBoxHeaderPaintTests
         string source = LoadChatBoxAsset();
         Engine engine = new();
         engine.Execute(
-            $"var shared = {{ overlayTheme: '{theme}' }}; var settings = {{ showSevenTvPaints: {(paintsOn ? "true" : "false")}, paintStyle: '{paintStyle}' }};"
+            $"var settings = {{ overlayTheme: '{theme}', showSevenTvPaints: {(paintsOn ? "true" : "false")}, paintStyle: '{paintStyle}' }};"
         );
         foreach (string name in Functions)
             engine.Execute(StripTypes(ExtractFunction(source, name)));

@@ -10,8 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Infrastructure.Content.Widgets;
+using NomNomzBot.Infrastructure.Localization;
 
 namespace NomNomzBot.Infrastructure.Tests.Widgets;
 
@@ -72,15 +74,106 @@ public sealed class FirstPartyWidgetSettingsTests
         string expected
     )
     {
-        Dictionary<string, object> settings = [];
+        Dictionary<string, object> saved = [];
         if (anchor is not null)
-            settings["anchor"] = anchor;
+            saved["anchor"] = anchor;
         if (position is not null)
-            settings["position"] = position;
+            saved["position"] = position;
+        Dictionary<string, object> effective = Effective(key, saved);
 
-        FirstPartyWidgetCatalogue.FillPlace(key, settings);
+        FirstPartyWidgetCatalogue.KeepPlace(key, saved, effective);
 
-        settings["anchor"].Should().Be(expected);
+        effective["anchor"].Should().Be(expected);
+    }
+
+    // 47 of the 49 live alert widgets had no saved edge distance on 2026-12-08, and sat 4 px from the edge.
+    [Theory]
+    [InlineData(null, 86, 4)]
+    [InlineData(86, 86, 86)]
+    [InlineData(null, 40, 40)]
+    public void Alerts_without_a_saved_edge_distance_do_not_move(int? saved, int code, int expected)
+    {
+        Dictionary<string, object> settings = [];
+        if (saved is { } distance)
+            settings["edgeOffset"] = distance;
+        Dictionary<string, object> effective = new(settings) { ["edgeOffset"] = code };
+
+        FirstPartyWidgetCatalogue.KeepPlace("alerts", settings, effective);
+
+        effective["edgeOffset"].Should().Be(expected);
+    }
+
+    // Owner, 2026-12-08: "all these settings should be exposed as real code, nothing should be obfuscated or excluded".
+    [Fact]
+    public void The_code_of_every_shipped_widget_holds_the_words_the_form_shows()
+    {
+        List<string> differences = [];
+        foreach (WidgetSettingsSchema schema in new WidgetSettingsSchemaProvider().GetAll())
+        {
+            List<WidgetSettingsField> code =
+            [
+                .. FirstPartyWidgetSettings.FieldsOf(schema.WidgetKey),
+            ];
+            for (int i = 0; i < code.Count; i++)
+            {
+                string place = $"{schema.WidgetKey}.{code[i].Key}";
+                WidgetSettingsField form = schema.Fields[i];
+                Compare(place, code[i].Label, form.Label);
+                Compare(place, code[i].Help, form.Help);
+                Compare(place, code[i].Group, form.Group);
+                foreach (
+                    (WidgetSettingsFieldOption written, WidgetSettingsFieldOption shown) in (
+                        code[i].Options ?? []
+                    ).Zip(form.Options ?? [])
+                )
+                    Compare($"{place}.{written.Value}", written.Label, shown.Label);
+            }
+        }
+
+        differences.Should().BeEmpty();
+
+        void Compare(string place, LocalizedText? written, LocalizedText? shown)
+        {
+            string? text = shown is null ? null : EnglishStrings.Find(shown.Key);
+            if (written?.Text != text)
+                differences.Add(
+                    $"{place}: the code says '{written?.Text}', the form says '{text}'"
+                );
+        }
+    }
+
+    private static Dictionary<string, object> Effective(
+        string key,
+        Dictionary<string, object> saved
+    )
+    {
+        Dictionary<string, object> effective = FirstPartyWidgetSettings.DefaultsOf(key);
+        foreach ((string name, object value) in saved)
+            effective[name] = value;
+        return effective;
+    }
+
+    [Fact]
+    public void An_older_copy_without_words_in_its_code_shows_the_shipped_words()
+    {
+        WidgetSettingsField form = new WidgetSettingsSchemaProvider()
+            .GetByKey("now_playing")!
+            .Fields.Single(f => f.Key == "layout");
+        WidgetSettingsField shipped = FirstPartyWidgetSettings
+            .FieldsOf("now_playing")
+            .Single(f => f.Key == "layout");
+        WidgetSettingsField older = FirstPartyWidgetSettings
+            .Read(
+                "now_playing",
+                "NomNomz.defineSettings({ layout: field.select('pill', ['pill', 'card'], { section: 'appearance' }) })"
+            )
+            .Single();
+
+        WidgetSettingsField shown = FirstPartyWidgetWords.Installed(form, shipped, older);
+
+        shown.Should().BeEquivalentTo(form);
+        FirstPartyWidgetWords.IsWordless(older).Should().BeTrue();
+        FirstPartyWidgetWords.IsWordless(shipped).Should().BeFalse();
     }
 
     [Fact]
