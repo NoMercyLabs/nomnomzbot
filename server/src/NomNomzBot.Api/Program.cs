@@ -743,18 +743,8 @@ try
     // Suppress browser-generated favicon requests from producing 500 errors
     app.MapGet("/favicon.ico", () => Results.NotFound()).ExcludeFromDescription();
 
-    // Landing page (owner report 2026-09-09: the root path forced every anonymous visitor to download and boot
-    // the whole dashboard bundle just to see marketing copy — "loads in an instant, no
-    // excuses"). A genuinely separate, instant-loading static page — no Wasm, committed source (not the
-    // gitignored wwwroot build output), same pattern as the /editor assets below. Only the EXACT root path is
-    // intercepted; every deep dashboard link (and this page's own "Get started", which points at /app) still
-    // falls through to MapFallbackToFile untouched. A session already signed in skips straight past the landing
-    // page into the real app, exactly as hitting / always has — checked via the "nnz_session" marker cookie,
-    // NOT "nnz_refresh_token": that cookie is deliberately scoped Path=/api/v1/auth (it's a bearer credential),
-    // so the browser never attaches it to a request for "/" at all — checking for it here always came back
-    // false for a genuinely signed-in visitor, bouncing them to the marketing page and reading as a lost
-    // session (owner report 2026-09-10). "nnz_session" mirrors its lifetime but is scoped Path=/ and carries no
-    // secret, only presence, purely so this routing check can see it (AuthController.SetSessionMarkerCookie).
+    // The root path: the app shell, whose home route is the public homepage for everyone. The committed static
+    // landing page (Assets/landing) answers only when the dashboard build is missing.
     string landingAssets = Path.Combine(app.Environment.ContentRootPath, "Assets", "landing");
     string landingFile = Path.Combine(landingAssets, "index.html");
     if (File.Exists(landingFile))
@@ -763,15 +753,16 @@ try
                 "/",
                 (HttpContext context) =>
                 {
-                    if (!context.Request.Cookies.ContainsKey("nnz_session"))
+                    // The Vue homepage (dashboard src/views/site/home) is the main website for every visitor
+                    // (owner, 2026-12-09: "deploy this to the main website"). The static page is the fallback
+                    // for a box without the dashboard build.
+                    string shell = Path.Combine(app.Environment.WebRootPath, "index.html");
+                    if (!File.Exists(shell))
                     {
                         context.Response.Headers.CacheControl = "no-cache, must-revalidate";
                         return Results.File(landingFile, "text/html; charset=utf-8");
                     }
 
-                    string shell = Path.Combine(app.Environment.WebRootPath, "index.html");
-                    if (!File.Exists(shell))
-                        return Results.NotFound();
                     context.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
                     return Results.File(shell, "text/html; charset=utf-8");
                 }
