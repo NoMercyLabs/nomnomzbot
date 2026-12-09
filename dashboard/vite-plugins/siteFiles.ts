@@ -53,8 +53,11 @@ function metaTags(origin: string): string {
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${origin}/" />`,
-    `<meta property="og:image" content="${origin}/showcase/commands-page.webp" />`,
-    `<meta property="og:image:alt" content="The NomNomzBot commands page" />`,
+    // The homepage hero (scripts/capture-og-image.mjs).
+    `<meta property="og:image" content="${origin}/og-image.png" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="NomNomzBot: Run your stream. Skip the busywork." />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<script type="application/ld+json">${structuredData(origin, words.site.home.description)}</script>`,
   ].join('\n    ');
