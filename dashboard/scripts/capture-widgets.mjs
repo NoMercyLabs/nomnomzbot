@@ -196,7 +196,9 @@ const basePictures = {
   },
   event_ticker: {
     file: 'event_ticker.vue',
-    settings: { fullWidth: false, width: 900 },
+    settings: { fullWidth: false, width: 1500 },
+    // The strip scrolls, so its ends always cut a card in half; the still keeps only the cards wholly inside it.
+    wholeCardsIn: '.nnz-ticker',
     events: [
       ['follow', { displayName: 'pixel_fox' }, 150],
       ['subscription', { displayName: 'crumb_tv_fan' }, 150],
@@ -325,17 +327,40 @@ async function open(page, name, picture, extraSettings = {}) {
   await page.evaluate(renderInPage, {
     source: readFileSync(join(assets, picture.file), 'utf8'),
     entry: picture.file,
-    settings: { overlayTheme: 'sticker', ...picture.settings, ...extraSettings },
+    // A widget sits 60px in from its edge, so its outline and shadow stay inside the window the picture is cut from.
+    settings: { overlayTheme: 'sticker', edgeOffset: 60, ...picture.settings, ...extraSettings },
     stats: picture.stats ?? null,
   });
   // The widget builds and mounts; fonts and images load.
   await wait(2500);
 }
 
+// Stops the widget's animation frame loop and hides every child of the clipping box that sticks out of it.
+async function keepWholeCards(page, selector) {
+  for (const frame of page.frames()) {
+    await frame.evaluate((boxSelector) => {
+      const box = document.querySelector(boxSelector);
+
+      if (!box) return;
+
+      window.requestAnimationFrame = () => 0;
+      const edge = box.getBoundingClientRect();
+
+      for (const card of box.children) {
+        const own = card.getBoundingClientRect();
+
+        if (own.left < edge.left || own.right > edge.right) card.style.visibility = 'hidden';
+      }
+    }, selector);
+  }
+}
+
 async function takeStill(page, name, picture) {
   await open(page, name, picture);
   await playEvents(page, picture.events);
   await wait(picture.stillAfter);
+
+  if (picture.wholeCardsIn) await keepWholeCards(page, picture.wholeCardsIn);
 
   const full = await page.screenshot({ omitBackground: true });
   const box = await visibleBox(full);
