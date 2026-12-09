@@ -77,7 +77,7 @@ public sealed class FirstPartyWidgetObsSetupTests
         FirstPartyWidgetDefinition caption = FirstPartyWidgetCatalogue.Find("tts_caption")!;
 
         caption.ObsSetup.Should().Be(new ObsBrowserSource(1040, 200, true, false));
-        caption.Description.Should().Contain("keep \"Control audio via OBS\" ON");
+        caption.Description.Should().Contain("Keep \"Control audio via OBS\" on.");
     }
 
     [Fact]
