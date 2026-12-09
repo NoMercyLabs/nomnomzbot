@@ -21,6 +21,7 @@ import { installedStartGuard, setupGuard, signInGuard } from './guard';
 import { popoutRoutes } from './popout';
 import { rungGuard } from './rungGuard';
 import { siteRoutes } from './site';
+import { followAppTitle } from './siteTitle';
 import { viewerRoutes } from './viewer';
 
 const router = createRouter({
@@ -44,5 +45,6 @@ router.beforeEach(ownChannelGuard);
 router.beforeEach(rungGuard());
 router.beforeEach(channelScopeGuard);
 router.beforeEach(accessGuard(router));
+followAppTitle(router);
 
 export default router;

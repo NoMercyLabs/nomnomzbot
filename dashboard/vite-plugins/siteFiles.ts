@@ -21,8 +21,22 @@ function escapeAttribute(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 }
 
-// The title, description and Open Graph tags, read from the English home words so the page and its link
-// preview say the same thing.
+// What search engines read about the product: free, runs on the web and on your own machine.
+function structuredData(origin: string, description: string): string {
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    'name': 'NomNomzBot',
+    'url': `${origin}/`,
+    'applicationCategory': 'MultimediaApplication',
+    'operatingSystem': 'Web, Windows, macOS, Linux',
+    description,
+    'offers': { '@type': 'Offer', 'price': '0', 'priceCurrency': 'USD' },
+  }).replaceAll('<', '\\u003c');
+}
+
+// The title, description, canonical link, Open Graph and structured data, read from the English home words so
+// the page, its search result and its link preview say the same thing.
 function metaTags(origin: string): string {
   const words = JSON.parse(
     readFileSync('./src/views/site/home/i18n/en.json', 'utf8'),
@@ -33,14 +47,25 @@ function metaTags(origin: string): string {
   return [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
+    `<link rel="canonical" href="${origin}/" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="NomNomzBot" />`,
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${origin}/" />`,
-    `<meta property="og:image" content="${origin}/pwa-512x512.png" />`,
-    `<meta name="twitter:card" content="summary" />`,
+    `<meta property="og:image" content="${origin}/showcase/commands-page.webp" />`,
+    `<meta property="og:image:alt" content="The NomNomzBot commands page" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<script type="application/ld+json">${structuredData(origin, words.site.home.description)}</script>`,
   ].join('\n    ');
+}
+
+// The same tags in the app's own page (index.html), which the bot's server sends for the homepage.
+export function siteMeta(domain: string): Plugin {
+  return {
+    name: 'nnz:site-meta',
+    transformIndexHtml: (html: string): string => html.replace(metaMarker, metaTags(`https://${domain}`)),
+  };
 }
 
 // What static hosting needs next to the page: the page under its two names (index.html for the root,

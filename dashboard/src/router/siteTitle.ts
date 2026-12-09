@@ -28,3 +28,17 @@ export function followSiteTitle(router: Router): void {
   router.afterEach(setTitle);
   watch(i18n.global.locale, setTitle);
 }
+
+// The app shares one HTML page, whose title is the homepage's: every other page is plain "NomNomzBot".
+export function followAppTitle(router: Router): void {
+  const apply = (): void => {
+    if (router.currentRoute.value.name === 'home') {
+      setTitle();
+    } else {
+      document.title = 'NomNomzBot';
+    }
+  };
+
+  router.afterEach(apply);
+  watch(i18n.global.locale, apply);
+}

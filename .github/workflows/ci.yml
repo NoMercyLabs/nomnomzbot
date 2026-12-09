@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   # Which halves of the tree the push touched (Stoney, 2026-12-09: "a full ci fleet run for just the front page
-  # change?"). A dashboard-only push skips the backend tests; a server-only push skips the dashboard tests. The
+  # change?"). A dashboard-only push skips the backend tests and the SQLite check. The
   # image always builds: the site and the dashboard are served from it. CI and root build files count as both.
   changes:
     name: Changed paths
@@ -44,7 +44,9 @@ jobs:
           files="$(git diff --name-only "$BEFORE" HEAD)"
           both="$(echo "$files" | grep -cE '^(\.github/|Dockerfile|docker-compose)' || true)"
           server="$(echo "$files" | grep -c '^server/' || true)"
-          dashboard="$(echo "$files" | grep -c '^dashboard/' || true)"
+          # The dashboard tests read server files too (the widget assets, the SDK, the route list), so a server
+          # change runs them: only a dashboard-only push skips a half.
+          dashboard="$(echo "$files" | grep -cE '^(dashboard|server)/' || true)"
           echo "server=$([ "$server$both" != 00 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "dashboard=$([ "$dashboard$both" != 00 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "$files"
