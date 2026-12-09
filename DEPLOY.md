@@ -168,7 +168,7 @@ declared here and updates must go through `switchover.ps1` instead.
 
 > **⚠ Restricted: NoMercy Labs only.** You may not earn money with NomNomzBot: no selling it, and
 > no paid hosting or paid service built on it. That right is reserved to **NoMercy Labs** (the
-> official cloud offering). Running it for yourself, your friends and your community — desktop or
+> official cloud offering). Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community — desktop or
 > docker — is always free. This section documents the mode for the official cloud deployment.
 
 The same Docker stack switched to `saas` mode (`DEPLOYMENT_MODE=saas`) — multi-tenant, built to sit

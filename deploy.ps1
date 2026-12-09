@@ -44,8 +44,9 @@ NomNomzBot deploy - pick a scenario (full guide: DEPLOY.md)
                          YOUR HTTPS reverse proxy.
                          RESTRICTED: you may not earn money with NomNomzBot (no
                          selling it, no paid hosting or paid service built on it).
-                         That right is reserved to NoMercy Labs. Running it for
-                         yourself, your friends and your community is always free.
+                         That right is reserved to NoMercy Labs. Overlay widgets,
+                         assets and designs you make are yours to sell. Running it
+                         for yourself, your friends and your community is always free.
 
 Dashboard (every scenario):
   The Vue dashboard is built into the bot's image or binary. Nothing extra to
@@ -254,7 +255,8 @@ function Invoke-SaasScenario {
     }
 
     Write-Host 'RESTRICTED: you may not earn money with NomNomzBot: no selling it, and no paid hosting or'
-    Write-Host 'paid service built on it. That right is reserved to NoMercy Labs. Running it for yourself,'
+    Write-Host 'paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and'
+    Write-Host 'designs you make are yours to sell. Running it for yourself,'
     Write-Host 'your friends and your community is always free. See DEPLOY.md (SaaS).'
     Write-Host ''
     Write-Host 'SaaS mode: TLS terminates at YOUR reverse proxy; set TRUSTED_PROXY_NETWORKS in .env if the'

@@ -8,7 +8,7 @@ To run the whole bot, use the deploy script at the repo root (full guide: [DEPLO
 - **Windows (PowerShell):** `.\deploy.ps1 <desktop|docker|saas>`
 
 `saas` is for NoMercy Labs only. You may not earn money with NomNomzBot: no selling it, and no
-paid hosting or paid service built on it. That right is reserved to NoMercy Labs. See [DEPLOY.md](../DEPLOY.md).
+paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. See [DEPLOY.md](../DEPLOY.md).
 
 ## Manual development
 

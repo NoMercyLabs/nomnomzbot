@@ -293,7 +293,7 @@
           "lastActive": "Laatst actief",
           "created": "Aangemaakt"
         },
-        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
+        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
         "justification": "Onderbouwing",
         "justificationRequired": "Vul een onderbouwing in. Die staat in het auditlog.",
         "result": "Klaar: {value}",
@@ -487,7 +487,7 @@
       "spamDefaults": {
         "title": "Spam-standaarden",
         "crumb": "Beheer",
-        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
+        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
         "save": "Standaarden opslaan",
         "saving": "Opslaan",
         "saved": "Spam-standaarden opgeslagen.",
@@ -700,7 +700,7 @@
       "errorBudget": {
         "title": "Foutbudget",
         "count": "{count} kanalen",
-        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
+        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
         "noAttempts": "Geen pogingen",
         "exhausted": "Budget op",
         "left": "{share} over",
@@ -722,7 +722,7 @@
       },
       "billing": {
         "title": "Facturatie",
-        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
+        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
         "tiers": {
           "title": "Niveaus",
           "empty": "Er bestaan nog geen niveaus.",
@@ -816,7 +816,7 @@
       "tenantUsage": {
         "title": "Kanaalgebruik",
         "count": "{count} kanalen",
-        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
+        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
         "noUsage": "Geen gebruik vastgelegd",
         "noCost": "Geen prijs",
         "unpriced": "Nog geen prijs: {units}",
@@ -843,7 +843,7 @@
         "pick": "Kies een persoon om de status te lezen.",
         "forbidden": "Je mag de supportdesk niet gebruiken.",
         "error": "Deze persoon kon niet laden.",
-        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
+        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
         "list": {
           "title": "Mensen",
           "empty": "Niemand komt overeen met deze zoekopdracht.",
@@ -1481,7 +1481,7 @@
         "title": "Functievlaggen",
         "crumb": "Beheer",
         "explain": "Een vlag zet een functie aan of uit voor elk kanaal. Het uitrolpercentage bereikt maar een deel ervan. Een kanaaloverride wint van de vlag voor dat ene kanaal.",
-        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
+        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
         "newFlag": "Nieuwe vlag",
         "create": "Vlag maken",
         "search": "Zoek vlaggen",
@@ -1535,7 +1535,7 @@
         "title": "Providers",
         "crumb": "Beheer",
         "explain": "Elke provider heeft een OAuth-app nodig. Een secret dat je hier typt wordt versleuteld opgeslagen en nooit meer getoond. Een leeg veld laat die waarde ongemoeid.",
-        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
+        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
         "listTitle": "OAuth-apps",
         "empty": "Er zijn geen providers bekend.",
         "loadError": "De providers konden niet laden.",
@@ -1598,7 +1598,7 @@
           "degraded": "Verminderd",
           "unhealthy": "Ongezond"
         },
-        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Voor jezelf, je vrienden en je community draaien is altijd gratis."
+        "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is altijd gratis."
       }
     }
   }

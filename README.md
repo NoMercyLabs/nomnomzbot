@@ -5,7 +5,7 @@ You run it on your own computer or server, and you control it from a web dashboa
 One channel can connect Twitch, Kick, YouTube and X Live at the same time.
 
 The code is public. You may use, change and share NomNomzBot for free, and run it for yourself, your friends and your community.
-You may not earn money with it: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs.
+You may not earn money with it: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell.
 
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE) [![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange.svg)](#where-to-get-help)
 
@@ -140,7 +140,7 @@ Self-hosting your own bot is always free.
 - **One container, no Postgres or Redis:** read [Install with Docker, without Postgres or Redis](docs/install-docker-lite.md).
 - **One file, no Docker:** run `./deploy.sh desktop`. Read [DEPLOY.md](DEPLOY.md).
 - **Public access with HTTPS:** read [DEPLOY.md](DEPLOY.md).
-- **SaaS mode:** for NoMercy Labs only. You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Read [DEPLOY.md](DEPLOY.md).
+- **SaaS mode:** for NoMercy Labs only. You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Read [DEPLOY.md](DEPLOY.md).
 
 ## Where to get help
 
@@ -160,7 +160,7 @@ NomNomzBot is pre-release software. Expect changes.
 ## License
 
 The code is public. You may use, change and share NomNomzBot for free, and run it for yourself, your friends and your community.
-You may not earn money with it: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs.
+You may not earn money with it: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell.
 
 The legal text is the [PolyForm Noncommercial License 1.0.0](LICENSE). Copyright © NoMercy Labs.
 The names and logos are covered in [TRADEMARKS.md](TRADEMARKS.md).

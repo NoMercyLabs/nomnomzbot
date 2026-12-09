@@ -293,7 +293,7 @@
           "lastActive": "Last active",
           "created": "Created"
         },
-        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Running it for yourself, your friends and your community is always free.",
+        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is always free.",
         "justification": "Justification",
         "justificationRequired": "Enter a justification. It is kept in the audit log.",
         "result": "Done: {value}",
@@ -487,7 +487,7 @@
       "spamDefaults": {
         "title": "Spam defaults",
         "crumb": "Admin",
-        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Running it for yourself, your friends and your community is always free.",
+        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is always free.",
         "save": "Save defaults",
         "saving": "Saving",
         "saved": "Spam defaults saved.",
@@ -700,7 +700,7 @@
       "errorBudget": {
         "title": "Error budget",
         "count": "{count} channels",
-        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Running it for yourself, your friends and your community is always free.",
+        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is always free.",
         "noAttempts": "No attempts",
         "exhausted": "Budget spent",
         "left": "{share} left",
@@ -722,7 +722,7 @@
       },
       "billing": {
         "title": "Billing",
-        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Running it for yourself, your friends and your community is always free.",
+        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is always free.",
         "tiers": {
           "title": "Tiers",
           "empty": "No tiers exist yet.",
@@ -816,7 +816,7 @@
       "tenantUsage": {
         "title": "Channel usage",
         "count": "{count} channels",
-        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Running it for yourself, your friends and your community is always free.",
+        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is always free.",
         "noUsage": "No usage recorded",
         "noCost": "Not priced",
         "unpriced": "No price yet: {units}",
@@ -843,7 +843,7 @@
         "pick": "Pick a person to read their state.",
         "forbidden": "You may not use the support desk.",
         "error": "This person could not load.",
-        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Running it for yourself, your friends and your community is always free.",
+        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is always free.",
         "list": {
           "title": "People",
           "empty": "Nobody matches this search.",
@@ -1481,7 +1481,7 @@
         "title": "Feature flags",
         "crumb": "Admin",
         "explain": "A flag switches a feature on or off for every channel. The rollout share lets it reach only part of them. A channel override beats the flag for that one channel.",
-        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Running it for yourself, your friends and your community is always free.",
+        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is always free.",
         "newFlag": "New flag",
         "create": "Create flag",
         "search": "Search flags",
@@ -1535,7 +1535,7 @@
         "title": "Providers",
         "crumb": "Admin",
         "explain": "Each provider needs an OAuth app. A secret you type here is stored sealed and is never shown again. An empty box leaves that value as it is.",
-        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Running it for yourself, your friends and your community is always free.",
+        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is always free.",
         "listTitle": "OAuth apps",
         "empty": "No providers are known.",
         "loadError": "The providers could not load.",
@@ -1598,7 +1598,7 @@
           "degraded": "Degraded",
           "unhealthy": "Unhealthy"
         },
-        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Running it for yourself, your friends and your community is always free."
+        "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is always free."
       }
     }
   }

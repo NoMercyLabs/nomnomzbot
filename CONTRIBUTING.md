@@ -146,5 +146,5 @@ accepted. Ask yourself: if this behavior broke, would this test fail?
 NomNomzBot is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 You may use, change and share NomNomzBot for free. You may not earn money with it.
 By contributing, you agree that your contribution is licensed under the same terms.
-You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs.
+You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell.
 The names and logos are covered in [TRADEMARKS.md](TRADEMARKS.md).

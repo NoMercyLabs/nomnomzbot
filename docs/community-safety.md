@@ -759,7 +759,7 @@ Each way puts your keys in a different place.
 
 **Running NomNomzBot for yourself, your friends and your community is always free.**
 You may not earn money with it: no selling it, and no paid hosting or paid service built on it.
-That right is reserved to NoMercy Labs.
+That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell.
 
 The more viewers a channel has, the more an attacker gains from its key.
 Weigh this when you choose how to run the bot.

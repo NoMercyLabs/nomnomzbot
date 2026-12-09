@@ -14,7 +14,7 @@ domain table) — it wins over any older sentence in this file or any spec.
 *this* repo are internal design/planning notes, not the published docs — never confuse the two. Any ask
 about "the docs" / "the documentation site" means `nomnomzbot-docs`; check that repo first.
 
-Licensed under the **PolyForm Noncommercial License 1.0.0** (`LICENSE`). Copyright (C) NoMercy Labs. The code is public. You may use, change and share NomNomzBot for free, and run it for yourself, your friends and your community. You may not earn money with it: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. The names and logos are covered in `TRADEMARKS.md`.
+Licensed under the **PolyForm Noncommercial License 1.0.0** (`LICENSE`). Copyright (C) NoMercy Labs. The code is public. You may use, change and share NomNomzBot for free, and run it for yourself, your friends and your community. You may not earn money with it: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. The names and logos are covered in `TRADEMARKS.md`.
 
 ---
 
@@ -39,7 +39,7 @@ Licensed under the **PolyForm Noncommercial License 1.0.0** (`LICENSE`). Copyrig
 - **Track split + handoff inboxes — SUSPENDED (not allowed to be used) during the remediation campaign (2026-08-22, D7).** Claude works backend + frontend; the work queue is `.claude/docs/design/SHORTCOMINGS-EXECUTION-PLAN.md`; the design bar is the Sleak skill + the shadcn catalogue. The original rule ("Check your handoff inbox at session start — `handoff/for-backend.md` / `handoff/for-frontend.md`; open items are picked up automatically") stays on the books below and resumes when the campaign ends.
 - **CI green before sign-off** — run the full test suite before EVERY commit; after EVERY push, `gh run watch <run-id> --exit-status` and fix failures immediately. See *CI Gate*.
 - **Work queue = `.claude/docs/design/SHORTCOMINGS-EXECUTION-PLAN.md`, top to bottom** (D8: stabilize before adding; new feature ideas go to the tracker as ideas).
-- **`saas` mode is RESTRICTED** — you may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Running it for yourself, your friends and your community is always free. Every doc/script surface that shows saas instructions must carry this restriction marker — never drop it.
+- **`saas` mode is RESTRICTED** — you may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is always free. Every doc/script surface that shows saas instructions must carry this restriction marker — never drop it.
 
 ---
 
