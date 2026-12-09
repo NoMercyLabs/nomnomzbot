@@ -21,9 +21,7 @@ import { siteRoutes } from '@/router/site';
 
 import words from '../i18n/en.json';
 import {
-  groupPages,
   previewAreas,
-  showcaseImage,
   type PreviewArea,
 } from '../preview/previewAreas';
 
@@ -127,43 +125,20 @@ describe('the site root', () => {
     );
   });
 
-  it('switches the picture in the hero when another tab is chosen', async () => {
+  it('shows every area as its real dashboard page, one photograph each, named by its caption', async () => {
     const { wrapper } = await openRoot();
-    const hero = wrapper.find('[data-testid="hero-shot"]');
-    const tabs = hero.findAll('[role="tab"]');
+    const images = wrapper.findAll('img[data-testid="showcase-image"]');
+    const pageOf = (area: PreviewArea) => `/showcase/${area}-page.webp`;
 
-    const shown = () => {
-      const image = hero.find('img[data-testid="showcase-image"]');
+    expect(images.map((image) => image.attributes('src')).sort()).toEqual(previewAreas.map(pageOf).sort());
 
-      return {
-        src: image.attributes('src'),
-        alt: image.attributes('alt'),
-        loading: image.attributes('loading'),
-      } as const satisfies {
-        src?: string;
-        alt?: string;
-        loading?: string;
-      };
-    };
+    for (const image of images) {
+      const area = previewAreas.find((name) => image.attributes('src') === pageOf(name))!;
 
-    expect(tabs).toHaveLength(previewAreas.length);
-    expect(tabs[0]!.attributes('aria-selected')).toBe('true');
-    expect(shown().src).toBe('/showcase/editor-hero.webp');
-    expect(shown().src).toBe(showcaseImage('editor', 'hero'));
-    // The picture the visitor sees first is not held back.
-    expect(shown().loading).toBe('eager');
-    expect(shown().alt).toBe(words.site.home.areas.editor.caption);
-
-    const moderation = tabs.find((tab) => tab.text() === 'Moderation')!;
-
-    await moderation.trigger('mousedown');
-    await flushPromises();
-
-    expect(moderation.attributes('aria-selected')).toBe('true');
-    expect(tabs[0]!.attributes('aria-selected')).toBe('false');
-    expect(shown().src).toBe('/showcase/moderation-hero.webp');
-    expect(shown().alt).toBe(words.site.home.areas.moderation.caption);
-    expect(hero.text()).toContain(words.site.home.areas.moderation.caption);
+      expect(image.attributes('alt')).toBe(words.site.home.areas[area].caption);
+      // Below the fold, so each loads as it nears the screen.
+      expect(image.attributes('loading')).toBe('lazy');
+    }
   });
 });
 
@@ -180,36 +155,22 @@ describe('the network', () => {
 });
 
 describe('the feature groups', () => {
-  it('give each area a title, a text, one outline link to the page source and a wide picture', async () => {
+  it('tell every area once, each with its headline, its pitch and no button of its own', async () => {
     const { wrapper } = await openRoot();
     const groups = wrapper.findAll('[data-feature-group]');
+    const areas = groups.map((group) => group.attributes('data-feature-group'));
 
-    expect(groups.map((group) => group.attributes('data-feature-group'))).toEqual([
-      ...previewAreas,
-    ]);
+    // Each area once, in whatever order the sections are built.
+    expect([...areas].sort()).toEqual([...previewAreas].sort());
 
     for (const group of groups) {
       const area = group.attributes('data-feature-group') as PreviewArea;
       const copy = words.site.home.areas[area];
-      const actions = group.findAll('a, button');
 
-      expect(group.find('h3').text()).toBe(copy.title);
-      expect(group.text()).toContain(copy.text);
-      expect(group.text()).toContain(copy.caption);
-      expect(actions).toHaveLength(1);
-
-      expect(actions[0]!.attributes('href')).toBe(
-        `${words.site.home.githubUrl}/tree/master/dashboard/src/views/dashboard/${groupPages[area].source}`,
-      );
-
-      const image = group.find('img[data-testid="showcase-image"]');
-
-      // 1920x1080 sets the box before the file arrives, and a group below the fold loads when it nears the screen.
-      expect(image.attributes('src')).toBe(`/showcase/${area}-group.webp`);
-      expect(image.attributes('width')).toBe('1920');
-      expect(image.attributes('height')).toBe('1080');
-      expect(image.attributes('loading')).toBe('lazy');
-      expect(image.attributes('alt')).toBe(copy.caption);
+      expect(group.text()).toContain(copy.headline);
+      expect(group.text()).toContain(copy.pitch);
+      // The page has one loud action, the sign-in; a section never adds its own.
+      expect(group.findAll('a, button')).toHaveLength(0);
     }
   });
 
@@ -235,7 +196,6 @@ describe.each([false, true])('with sign-in open = %s', (open) => {
 
     expect(isSignInOpen()).toBe(open);
     expect(wrapper.find('h1').text()).toBe(words.site.home.hero.title);
-    expect(wrapper.find('[data-testid="hero-shot"]').exists()).toBe(true);
     expect(wrapper.findAll('[data-feature-group]')).toHaveLength(previewAreas.length);
   });
 

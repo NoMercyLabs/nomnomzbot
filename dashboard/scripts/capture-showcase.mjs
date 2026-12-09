@@ -225,6 +225,27 @@ await page.addInitScript(() => {
 });
 
 
+// The page part on its own, at its own shape, with no staged backdrop: the home page shows it as it is, since the
+// page is its own frame (Stoney, 2026-12-09: "They don't need another frame").
+async function writePage(area, main) {
+  const width = Math.round(main.width);
+  const height = Math.round(main.width / main.ratio);
+
+  await stage.setViewportSize({ width, height });
+  await stage.setContent(`<!doctype html><body style="margin:0;background:#000"><img style="display:block;width:${width}px;height:${height}px" src="${main.src}"></body>`);
+  await stage.waitForFunction(() => [...document.images].every((image) => image.complete));
+  const session = await stage.context().newCDPSession(stage);
+  const { data } = await session.send('Page.captureScreenshot', {
+    format: 'webp',
+    quality: 90,
+    clip: { x: 0, y: 0, width, height, scale: 2 },
+  });
+
+  writeFileSync(join(output, `${area}-page.webp`), Buffer.from(data, 'base64'));
+  await stage.setViewportSize({ width: 1920, height: 1080 });
+  console.log('taken', area, 'page', `${width}x${height}`);
+}
+
 async function open() {
   // A fresh dev server prepares its packages on the first load, which can take minutes.
   await page.goto(`${address}/capture.html`, { timeout: 300_000 });
@@ -300,6 +321,16 @@ for (const { area, kind } of pages) {
 
   writeFileSync(join(output, `${area}-${kind}.webp`), Buffer.from(data, 'base64'));
   console.log('taken', area, kind);
+
+  // The page picture is the group view, except music: its group view is the TTS page, and the home page shows the
+  // music player, which is its hero view.
+  const pageKind = area === 'music'
+    ? 'hero'
+    : 'group';
+
+  if (kind === pageKind) {
+    await writePage(area, main);
+  }
 }
 
 await browser.close();

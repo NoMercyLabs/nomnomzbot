@@ -23,6 +23,9 @@
       },
       "hero": {
         "title": "Run your stream. Skip the busywork.",
+        "titleLead": "Run your",
+        "titleAccent": "stream.",
+        "titleTail": "Skip the busywork.",
         "subtitle": "NomNomzBot answers chat, plays your overlays, and keeps the spam out. It runs Twitch, Kick, YouTube, and X from one dashboard.",
         "finePrint": "Free and self-hosted. The code is public (PolyForm Noncommercial). No credit card, no seat limits."
       },
@@ -31,55 +34,125 @@
           "tab": "Code editor",
           "title": "Code your own overlays",
           "text": "Write an overlay in Vue, TypeScript, or plain HTML, with autocomplete for everything the bot knows. The settings you declare in code become a form on the dashboard.",
-          "caption": "A code editor with a live preview that runs while you type, and test events to fire into it."
+          "caption": "A code editor with a live preview that runs while you type, and test events to fire into it.",
+          "headline": "Make an overlay that is yours",
+          "pitch": "Write it in Vue, TypeScript, or plain HTML. Everything the bot knows has autocomplete, and the settings you declare become a form on your dashboard.",
+          "scene": { "kind": "code", "rows": [] }
         },
         "pipelines": {
           "tab": "Pipelines",
           "title": "Pipelines",
           "text": "Build a reply once as a flow of steps. Branch on a condition, loop, catch a failure, and test the run before it goes live.",
-          "caption": "Branching flows with conditions, loops, and test runs, using 90+ template variables."
+          "caption": "Branching flows with conditions, loops, and test runs, using 90+ template variables.",
+          "headline": "Build the reply once. It runs itself.",
+          "pitch": "Chain steps into a flow: check a condition, give a shoutout, welcome the raiders. Test the run before it goes live.",
+          "scene": { "kind": "list", "rows": [
+            { "text": "pixel_fox raids with 38 viewers", "sub": "When: a raid comes in", "action": "Start" },
+            { "text": "More than 10 viewers?", "sub": "Check a condition", "action": "Yes" },
+            { "text": "Shout out pixel_fox", "sub": "Send a shoutout", "action": "Done" },
+            { "text": "“Welcome, raiders!”", "sub": "Read it aloud", "action": "Done" }
+          ] }
         },
         "moderation": {
           "tab": "Moderation",
           "title": "Moderation and spam defense",
           "text": "Layered spam defense with trust tiers and a dry-run mode. Filters, blocked terms, and an escalation ladder keep the chat clean.",
-          "caption": "Layered spam defense with trust tiers, filters, and a dry-run default."
+          "caption": "Layered spam defense with trust tiers, filters, and a dry-run default.",
+          "headline": "Moderate without babysitting the chat",
+          "pitch": "Spam defense that learns who to trust, a watch-only mode to try it safely, and a ladder that steps from a warning to a ban on its own.",
+          "scene": { "kind": "list", "rows": [
+            { "text": "viewer_204", "sub": "Posted the same link 6 times", "action": "Timeout", "tone": "danger" },
+            { "text": "nite_owl22", "sub": "New account, first message", "action": "Watch" },
+            { "text": "chat_fan99", "sub": "Trusted regular", "action": "Allowed" },
+            { "text": "spam_bot_7", "sub": "Third strike on the ladder", "action": "Ban", "tone": "danger" }
+          ] }
         },
         "widgets": {
           "tab": "Overlays",
           "title": "Overlays that are ready to use",
           "text": "Install Now Playing, a chat box, a raid recap, and more. Add one to an OBS scene from the dashboard, and give them all one theme color.",
-          "caption": "Ready-made overlays with their own settings, added to your OBS scene from the dashboard."
+          "caption": "Ready-made overlays with their own settings, added to your OBS scene from the dashboard.",
+          "headline": "Overlays on stream in one click",
+          "pitch": "Now Playing, a chat box, alerts, a raid recap, and more. Set one up with plain settings, then paste its address in OBS.",
+          "scene": { "kind": "list", "rows": [
+            { "text": "Now Playing", "sub": "Lofi Hours · asked by pixel_fox", "action": "Live" },
+            { "text": "crumb_tv subscribed on Twitch", "sub": "Alert played · read aloud", "action": "Live" },
+            { "text": "Raid recap", "sub": "38 raiders, top chatter nite_owl22", "action": "Live" },
+            { "text": "Chat box", "sub": "Theme: Ink, bottom right", "action": "Live" }
+          ] }
         },
         "analytics": {
           "tab": "Analytics",
           "title": "Analytics and recaps",
           "text": "Every stream gets its own numbers, with daily trends, top viewers, and a recap you can share when the stream ends.",
-          "caption": "Per-stream stats, daily trends, top viewers, and a recap after each stream."
+          "caption": "Per-stream stats, daily trends, top viewers, and a recap after each stream.",
+          "headline": "Know when your chat comes alive",
+          "pitch": "See your busiest days and hours, who chats the most, and a recap of every stream.",
+          "scene": { "kind": "bars", "rows": [
+            { "text": "18:00", "value": "35", "sub": "212" },
+            { "text": "19:00", "value": "58", "sub": "348" },
+            { "text": "20:00", "value": "92", "sub": "551", "tone": "bot" },
+            { "text": "21:00", "value": "74", "sub": "443" },
+            { "text": "22:00", "value": "41", "sub": "246" }
+          ] }
         },
         "commands": {
           "tab": "Commands",
           "title": "Chat and commands",
           "text": "A command can answer in chat, read its reply out loud, or start a whole flow. Put a variable in any reply and the bot fills it in for each viewer.",
-          "caption": "Custom and built-in commands with cooldowns and 90+ template variables in every reply."
+          "caption": "Custom and built-in commands with cooldowns and 90+ template variables in every reply.",
+          "headline": "Chat gets answered before you can type",
+          "pitch": "A command answers in chat, reads its reply aloud, or starts a whole flow. The bot fills in each viewer’s name, a dice roll, or a quote.",
+          "scene": { "kind": "chat", "rows": [
+            { "who": "viewer_87", "text": "!socials" },
+            { "who": "NomNomzBot", "text": "Follow on X and Kick, links in the panel below.", "tone": "bot" },
+            { "who": "nite_owl22", "text": "!roll" },
+            { "who": "NomNomzBot", "text": "nite_owl22 rolls a 17.", "tone": "bot" },
+            { "who": "viewer_42", "text": "!uptime" },
+            { "who": "NomNomzBot", "text": "Live for 2 hours 14 minutes.", "tone": "bot" }
+          ] }
         },
         "loyalty": {
           "tab": "Rewards",
           "title": "Rewards and loyalty",
           "text": "Let viewers steal the Lucky Feather, swap voices, or request a song with channel points. Add your own currency, a store, and chat games when you want more.",
-          "caption": "Channel point rewards, plus a channel currency with a store, leaderboards, and chat games."
+          "caption": "Channel point rewards, plus a channel currency with a store, leaderboards, and chat games.",
+          "headline": "Give your viewers something to spend",
+          "pitch": "Channel points, your own currency, a store, and chat games. Viewers steal the Lucky Feather or buy their way onto the stream.",
+          "scene": { "kind": "chat", "rows": [
+            { "who": "pixel_fox", "text": "redeemed Steal the Lucky Feather" },
+            { "who": "NomNomzBot", "text": "pixel_fox stole the feather from nite_owl22!", "tone": "bot" },
+            { "who": "chat_fan99", "text": "!buy hydrate" },
+            { "who": "NomNomzBot", "text": "chat_fan99 bought Hydrate for 200 crumbs.", "tone": "bot" }
+          ] }
         },
         "music": {
           "tab": "Music and TTS",
           "title": "Music and TTS",
           "text": "Spotify and YouTube song requests with a fair queue, and text-to-speech where each viewer can have a voice of their own.",
-          "caption": "The song playing with who asked for it, the request queue, and chat read aloud with a voice for each viewer."
+          "caption": "The song playing with who asked for it, the request queue, and chat read aloud with a voice for each viewer.",
+          "headline": "Every viewer gets a voice",
+          "pitch": "Song requests from Spotify and YouTube in a fair queue, and chat read aloud, each viewer in a voice of their own.",
+          "scene": { "kind": "list", "rows": [
+            { "text": "Lofi Hours", "sub": "Playing now · asked by pixel_fox", "action": "Spotify" },
+            { "text": "Night Drive", "sub": "Next · asked by nite_owl22", "action": "YouTube" },
+            { "text": "Coffee Shop Rain", "sub": "Then · asked by chat_fan99", "action": "Spotify" },
+            { "text": "viewer_42: “hello from Berlin!”", "sub": "Read aloud in their own voice", "action": "TTS" }
+          ] }
         },
         "platforms": {
           "tab": "Connections",
           "title": "Multi-platform connections",
           "text": "Connect your platforms and tools once. Every connection shows its status and what it can do, in one place.",
-          "caption": "Every platform and tool connection, with its status, in one place."
+          "caption": "Every platform and tool connection, with its status, in one place.",
+          "headline": "Run OBS from the same dashboard",
+          "pitch": "Switch scenes, mix the audio, and show or hide sources, right next to your chat and your bot.",
+          "scene": { "kind": "list", "rows": [
+            { "text": "Scene: Just Chatting", "sub": "Switched from the dashboard", "action": "Live" },
+            { "text": "Mic", "sub": "Muted while the alert plays", "action": "Muted" },
+            { "text": "Webcam", "sub": "Hidden for the break", "action": "Hidden" },
+            { "text": "Twitch, Kick, YouTube", "sub": "One chat, one bot, one dashboard", "action": "3 live" }
+          ] }
         }
       },
       "demo": {
@@ -88,11 +161,38 @@
       },
       "features": {
         "title": "What the dashboard gives you",
-        "sampleNote": "Every preview below uses a made-up sample channel and invented viewers. It shows the real dashboard pages, not a real community.",
+        "sampleNote": "All names below are made up. No real viewers, no real community.",
         "source": "Read the source of this page"
       },
       "audience": {
         "line": "Built for the streamer running the show and the mods keeping the chat clean."
+      },
+      "ticker": [
+        "!socials answered",
+        "pixel_fox raided with 38",
+        "Lucky Feather stolen",
+        "Song request queued",
+        "Spam link timed out",
+        "crumb_tv subscribed on Twitch",
+        "!roll → 17",
+        "Scene switched",
+        "Chat read aloud",
+        "Raid recap on screen"
+      ],
+      "shout": ["Chat.", "Commands.", "Replies.", "Done."],
+      "stage": {
+        "label": "OBS Studio with a made-up stream: a game, a backdrop and NomNomzBot overlays as browser sources",
+        "title": "OBS 31.0.2 - Profile: crumb_tv - Scenes: Stream",
+        "menu": ["File", "Edit", "View", "Docks", "Profile", "Scene Collection", "Tools", "Help"],
+        "scenes": "Scenes",
+        "sceneList": ["Starting soon", "Just chatting", "Gaming", "Be right back", "Ending"],
+        "sources": "Sources",
+        "sourceList": ["NomNomzBot · Chat Box", "NomNomzBot · Alerts", "NomNomzBot · Goal Bar", "NomNomzBot · Now Playing", "Game Capture", "Background"],
+        "mixer": "Audio Mixer",
+        "mixerList": ["Desktop Audio", "Mic/Aux", "NomNomzBot · Bot Audio"],
+        "controls": "Controls",
+        "controlList": ["Stop Streaming", "Start Recording", "Studio Mode", "Settings"],
+        "status": "LIVE 01:24:13  ·  CPU 3.1%  ·  60.00 / 60.00 FPS"
       },
       "deploy": {
         "title": "Run it your way",

@@ -1,0 +1,9 @@
+<!-- Copyright (c) NoMercy Labs. Part of NomNomzBot, PolyForm-Noncommercial-1.0.0. Pretend album cover for sample data. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <rect width="400" height="400" fill="#ffd23f"/>
+  <path d="M230 0 L120 210 H200 L150 400 L330 160 H240 L300 0Z" fill="#111"/>
+  <rect x="70" y="210" width="170" height="150" rx="34" fill="#e9a35c" stroke="#111" stroke-width="10"/>
+  <rect x="96" y="236" width="118" height="98" rx="20" fill="#f6c98a"/>
+  <text x="26" y="70" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="46" fill="#111">TOAST</text>
+  <text x="26" y="108" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="26" fill="#ff2d6f">&amp; THUNDER</text>
+</svg>

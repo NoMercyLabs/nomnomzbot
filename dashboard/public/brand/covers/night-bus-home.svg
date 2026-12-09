@@ -1,0 +1,16 @@
+<!-- Copyright (c) NoMercy Labs. Part of NomNomzBot, PolyForm-Noncommercial-1.0.0. Pretend album cover for sample data. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <rect width="400" height="400" fill="#14123a"/>
+  <circle cx="320" cy="80" r="34" fill="#ffd23f"/>
+  <rect x="0" y="250" width="400" height="150" fill="#2a2670"/>
+  <rect x="0" y="290" width="400" height="14" fill="#ff2d6f" opacity=".5"/>
+  <rect x="60" y="190" width="250" height="90" rx="18" fill="#ff7a3d"/>
+  <rect x="80" y="206" width="48" height="36" rx="6" fill="#ffe9a8"/>
+  <rect x="140" y="206" width="48" height="36" rx="6" fill="#ffe9a8"/>
+  <rect x="200" y="206" width="48" height="36" rx="6" fill="#ffe9a8"/>
+  <rect x="260" y="206" width="36" height="60" rx="6" fill="#ffe9a8"/>
+  <circle cx="110" cy="284" r="20" fill="#0b0a24"/><circle cx="110" cy="284" r="8" fill="#ccc"/>
+  <circle cx="260" cy="284" r="20" fill="#0b0a24"/><circle cx="260" cy="284" r="8" fill="#ccc"/>
+  <text x="28" y="76" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="48" fill="#fff">NIGHT</text>
+  <text x="28" y="124" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="34" fill="#ff7a3d">BUS HOME</text>
+</svg>

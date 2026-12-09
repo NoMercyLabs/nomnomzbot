@@ -1,0 +1,176 @@
+/*
+ * -----------------------------------------------------------------------------
+ *  Copyright (c) NoMercy Labs.
+ *
+ *  This file is part of NomNomzBot. You may use, change and share it for free,
+ *  for any noncommercial purpose, under the PolyForm Noncommercial License
+ *  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+ *  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+ *
+ *  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * -----------------------------------------------------------------------------
+ *
+ * The homepage wears the bot's own overlay looks, so a streamer sees the brand they will put on stream. The values
+ * are the Sticker and Print tokens of the overlay theme
+ * (server/src/NomNomzBot.Infrastructure/Content/Widgets/Theme/overlay-theme.css). Stoney, 2026-12-09, chose
+ * "Loud streamer brand" after five quiet dashboard-style tries.
+ */
+
+.brand {
+  --brand-ink: #121212;
+  --brand-paper: #ffffff;
+  --brand-pink: #ff2d6f;
+  --brand-lime: #d4ff3a;
+  --brand-ease: cubic-bezier(0.2, 0.9, 0.3, 1.25);
+  --brand-violet: #7b3fe4;
+  /* Roles that slide between the modes (Sleak: slide, don't invert). Dark first: deep ink-violet surfaces with
+     dark outlines, so a dark-mode visitor never gets a flash of bright white card. */
+  --brand-bg: #0e0a1a;
+  --brand-fg: #f4f1ff;
+  --brand-muted: rgba(244, 241, 255, 0.68);
+  --brand-card: #1b1530;
+  --brand-card-fg: #f4f1ff;
+  --brand-card-muted: rgba(244, 241, 255, 0.66);
+  --brand-outline: #05030b;
+  --brand-shadow: #2f2456;
+  --brand-hero: radial-gradient(ellipse 90% 70% at 50% 35%, #2a1260 0%, #160a33 45%, var(--brand-bg) 80%);
+  --brand-stroke: rgba(244, 241, 255, 0.35);
+  /* Lime as type: full lime reads on the dark, a deep olive of it on white (5:1). */
+  --brand-lime-text: var(--brand-lime);
+  background: var(--brand-bg);
+  color: var(--brand-fg);
+}
+:root.light .brand {
+  --brand-bg: #f7f5ff;
+  --brand-fg: #121212;
+  --brand-muted: rgba(18, 18, 18, 0.7);
+  --brand-card: #ffffff;
+  --brand-card-fg: #121212;
+  --brand-card-muted: rgba(18, 18, 18, 0.68);
+  --brand-outline: #121212;
+  --brand-shadow: var(--brand-lime);
+  --brand-hero: radial-gradient(ellipse 90% 70% at 50% 35%, #e6dcff 0%, #f1ecff 45%, var(--brand-bg) 80%);
+  --brand-stroke: rgba(18, 18, 18, 0.35);
+  --brand-lime-text: #4d7c0f;
+}
+
+/* Sticker: a card with a thick outline and a hard offset shadow. Paper-white in light mode, ink-violet in dark. */
+.brand-sticker {
+  background: var(--brand-card);
+  color: var(--brand-card-fg);
+  border: 4px solid var(--brand-outline);
+  border-radius: var(--radius-xl);
+  box-shadow: 6px 6px 0 var(--sticker-shadow, var(--brand-shadow)), 6px 6px 0 4px var(--brand-outline);
+  transition: transform 300ms var(--brand-ease), box-shadow 300ms var(--brand-ease);
+}
+/* Lime shows on hover only, as the "this one" cue; full pink stays for the one call to action. */
+.brand-sticker.is-lift:hover {
+  --sticker-shadow: var(--brand-lime);
+  transform: rotate(0deg) translate(-3px, -3px) !important;
+  box-shadow: 10px 10px 0 var(--sticker-shadow), 10px 10px 0 4px var(--brand-outline);
+}
+
+/* Print: the acid-lime poster with black type and halftone dots that fade in from one side. */
+/* In the components layer, under the utilities, so an `absolute` class on a Print card still wins. */
+@layer components {
+  .brand-print {
+    position: relative;
+  }
+}
+.brand-print {
+  background: var(--brand-lime);
+  color: var(--brand-ink);
+  border: 3px solid var(--brand-ink);
+  border-radius: 6px;
+  box-shadow: 8px 8px 0 var(--brand-ink);
+  isolation: isolate;
+}
+.brand-print::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(rgba(18, 18, 18, 0.34) 34%, transparent 36%) 0 0 / 8px 8px;
+  mask-image: linear-gradient(to left, black, transparent 70%);
+}
+
+/* The poster title: heavy, tight, with the pink offset Print gives its titles. */
+.brand-shout {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+/* The sticker button: the one loud action, pressed down on click. */
+.brand-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  /* height and size beat the Button's own h-10/text-sm, so the brand pill keeps its full size. */
+  height: auto;
+  padding: 0.85rem 1.75rem;
+  font-size: 1rem;
+  line-height: 1.2;
+  font-weight: 800;
+  background: var(--brand-pink);
+  color: var(--brand-paper);
+  border: 3px solid var(--brand-ink);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 var(--brand-ink);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.brand-button:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--brand-ink);
+}
+.brand-button:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--brand-ink);
+}
+/* The second action: an outline that never outshines the pink one. */
+.brand-button.is-quiet {
+  background: transparent;
+  color: var(--brand-fg);
+  border-color: var(--brand-stroke);
+  box-shadow: none;
+}
+.brand-button.is-quiet:hover {
+  border-color: var(--brand-fg);
+  box-shadow: none;
+}
+.brand-button:disabled {
+  cursor: not-allowed;
+}
+
+/* A sticker slapped on: it drops in from above, overshoots, and settles at its own tilt. */
+.brand-slap {
+  animation: brand-slap 700ms var(--brand-ease) both;
+}
+@keyframes brand-slap {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(1.3) rotate(var(--tilt, 0deg));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(var(--tilt, 0deg));
+  }
+}
+
+/* A slow bob, out of step per sticker, so the hero never stands still. */
+.brand-bob {
+  animation: brand-bob 6s ease-in-out infinite;
+}
+@keyframes brand-bob {
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-slap,
+  .brand-bob {
+    animation: none;
+  }
+}

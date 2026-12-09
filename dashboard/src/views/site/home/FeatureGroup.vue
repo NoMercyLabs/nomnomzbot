@@ -9,39 +9,42 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// One feature group: a short text column and a wide picture of the real dashboard page below it. The only
-// action is one outline link to the page's source, so the group has one thing to do and it is not the accent.
-import { computed } from 'vue';
+// One outcome in a pair: what the streamer gets, in one line, above the real dashboard page that does it. No card
+// around it, since the page is its own frame (Stoney, 2026-12-09). The page lifts and tilts toward the pointer.
 import { useI18n } from 'vue-i18n';
 
-import { Button } from '@/components/ui/button';
-
-import { groupPages } from './preview/previewAreas';
 import type { PreviewArea } from './preview/previewAreas';
-import SectionHeading from './SectionHeading.vue';
-import ShowcaseImage from './ShowcaseImage.vue';
+import RealScreen from './RealScreen.vue';
 
-const props = defineProps<{ area: PreviewArea }>();
+defineProps<{ area: PreviewArea; widgets: string[] }>();
 
 const { t } = useI18n();
-const page = computed(() => groupPages[props.area]);
-const sourceUrl = computed(() => `${t('site.home.githubUrl')}/tree/master/dashboard/src/views/dashboard/${page.value.source}`);
 </script>
 
 <template>
-  <article :data-feature-group="area" class="flex min-w-0 flex-col gap-4">
-    <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <SectionHeading
-        :level="3"
-        :title="t(`site.home.areas.${area}.title`)"
-        :description="t(`site.home.areas.${area}.text`)"
-        class="max-w-2xl"
-      />
-      <Button as-child variant="outline">
-        <a :href="sourceUrl" target="_blank" rel="noopener">{{ t('site.home.features.source') }}</a>
-      </Button>
+  <article :data-feature-group="area" class="group flex min-w-0 flex-col gap-6">
+    <div class="flex flex-col gap-2">
+      <h3 class="text-balance text-2xl/tight font-extrabold tracking-tight">
+        {{ t(`site.home.areas.${area}.headline`) }}
+      </h3>
+      <p class="text-pretty text-sm/relaxed text-(--brand-muted)">
+        {{ t(`site.home.areas.${area}.pitch`) }}
+      </p>
     </div>
-    <ShowcaseImage :area="area" kind="group" :label="t(`site.home.areas.${area}.caption`)" />
-    <p class="text-sm text-muted-foreground">{{ t(`site.home.areas.${area}.caption`) }}</p>
+    <RealScreen :area="area" :widgets="widgets" class="lift isolate" />
   </article>
 </template>
+
+<style scoped>
+.lift {
+  transition: transform 500ms var(--brand-ease);
+}
+.group:hover .lift {
+  transform: translateY(-6px) rotate(-0.5deg) scale(1.02);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lift {
+    transition: none;
+  }
+}
+</style>

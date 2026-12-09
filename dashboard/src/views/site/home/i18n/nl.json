@@ -23,6 +23,9 @@
       },
       "hero": {
         "title": "Run je stream. Sla het gedoe over.",
+        "titleLead": "Run je",
+        "titleAccent": "stream.",
+        "titleTail": "Sla het gedoe over.",
         "subtitle": "NomNomzBot beantwoordt de chat, speelt je overlays af en houdt spam buiten. Hij bedient Twitch, Kick, YouTube en X vanuit één dashboard.",
         "finePrint": "Gratis en zelf gehost. De code is openbaar (PolyForm Noncommercial). Geen creditcard, geen limiet op gebruikers."
       },
@@ -31,55 +34,125 @@
           "tab": "Code-editor",
           "title": "Programmeer je eigen overlays",
           "text": "Schrijf een overlay in Vue, TypeScript of gewone HTML, met automatisch aanvullen voor alles wat de bot kent. De instellingen in je code worden een formulier op het dashboard.",
-          "caption": "Een code-editor met een live voorbeeld dat meeloopt terwijl je typt, en testevents om af te vuren."
+          "caption": "Een code-editor met een live voorbeeld dat meeloopt terwijl je typt, en testevents om af te vuren.",
+          "headline": "Maak een overlay die van jou is",
+          "pitch": "Schrijf hem in Vue, TypeScript of gewone HTML. Alles wat de bot weet heeft autocomplete, en de instellingen in je code worden een formulier in je dashboard.",
+          "scene": { "kind": "code", "rows": [] }
         },
         "pipelines": {
           "tab": "Pipelines",
           "title": "Pipelines",
           "text": "Bouw een reactie één keer als een reeks stappen. Splits op een voorwaarde, herhaal, vang een fout op en test de run voordat hij live gaat.",
-          "caption": "Vertakte flows met voorwaarden, lussen en testruns, met meer dan 90 sjabloonvariabelen."
+          "caption": "Vertakte flows met voorwaarden, lussen en testruns, met meer dan 90 sjabloonvariabelen.",
+          "headline": "Bouw het antwoord één keer. Daarna loopt het vanzelf.",
+          "pitch": "Zet stappen achter elkaar: controleer een voorwaarde, geef een shoutout, verwelkom de raiders. Test de run voordat hij live gaat.",
+          "scene": { "kind": "list", "rows": [
+            { "text": "pixel_fox raidt met 38 kijkers", "sub": "Wanneer: er komt een raid binnen", "action": "Start" },
+            { "text": "Meer dan 10 kijkers?", "sub": "Controleer een voorwaarde", "action": "Ja" },
+            { "text": "Shoutout voor pixel_fox", "sub": "Stuur een shoutout", "action": "Klaar" },
+            { "text": "“Welkom, raiders!”", "sub": "Lees het voor", "action": "Klaar" }
+          ] }
         },
         "moderation": {
           "tab": "Moderatie",
           "title": "Moderatie en spamverdediging",
           "text": "Gelaagde spamverdediging met vertrouwensniveaus en een proefmodus. Filters, geblokkeerde termen en een escalatieladder houden de chat schoon.",
-          "caption": "Gelaagde spamverdediging met vertrouwensniveaus, filters en standaard een proefmodus."
+          "caption": "Gelaagde spamverdediging met vertrouwensniveaus, filters en standaard een proefmodus.",
+          "headline": "Modereer zonder op de chat te passen",
+          "pitch": "Spambescherming die leert wie te vertrouwen is, een kijkmodus om het veilig te proberen, en een ladder die zelf van waarschuwing naar ban gaat.",
+          "scene": { "kind": "list", "rows": [
+            { "text": "viewer_204", "sub": "Plaatste 6 keer dezelfde link", "action": "Timeout", "tone": "danger" },
+            { "text": "nite_owl22", "sub": "Nieuw account, eerste bericht", "action": "Volgen" },
+            { "text": "chat_fan99", "sub": "Vertrouwde vaste kijker", "action": "Toegestaan" },
+            { "text": "spam_bot_7", "sub": "Derde stap op de ladder", "action": "Ban", "tone": "danger" }
+          ] }
         },
         "widgets": {
           "tab": "Overlays",
           "title": "Overlays die meteen klaar zijn",
           "text": "Installeer Now Playing, een chatvenster, een raid-samenvatting en meer. Zet er een in een OBS-scène vanuit het dashboard en geef ze allemaal één themakleur.",
-          "caption": "Kant-en-klare overlays met eigen instellingen, vanuit het dashboard in je OBS-scène gezet."
+          "caption": "Kant-en-klare overlays met eigen instellingen, vanuit het dashboard in je OBS-scène gezet.",
+          "headline": "Overlays op je stream in één klik",
+          "pitch": "Now Playing, een chatbox, meldingen, een raid-terugblik en meer. Stel er een in met gewone instellingen en plak het adres in OBS.",
+          "scene": { "kind": "list", "rows": [
+            { "text": "Now Playing", "sub": "Lofi Hours · gevraagd door pixel_fox", "action": "Live" },
+            { "text": "crumb_tv heeft een sub op Twitch", "sub": "Melding gespeeld · voorgelezen", "action": "Live" },
+            { "text": "Raid-terugblik", "sub": "38 raiders, topchatter nite_owl22", "action": "Live" },
+            { "text": "Chatbox", "sub": "Thema: Ink, rechtsonder", "action": "Live" }
+          ] }
         },
         "analytics": {
           "tab": "Statistieken",
           "title": "Statistieken en samenvattingen",
           "text": "Elke stream krijgt zijn eigen cijfers, met dagelijkse trends, topkijkers en een samenvatting die je na de stream kunt delen.",
-          "caption": "Cijfers per stream, dagelijkse trends, topkijkers en een samenvatting na elke stream."
+          "caption": "Cijfers per stream, dagelijkse trends, topkijkers en een samenvatting na elke stream.",
+          "headline": "Weet wanneer je chat tot leven komt",
+          "pitch": "Zie je drukste dagen en uren, wie het meest chat, en een terugblik op elke stream.",
+          "scene": { "kind": "bars", "rows": [
+            { "text": "18:00", "value": "35", "sub": "212" },
+            { "text": "19:00", "value": "58", "sub": "348" },
+            { "text": "20:00", "value": "92", "sub": "551", "tone": "bot" },
+            { "text": "21:00", "value": "74", "sub": "443" },
+            { "text": "22:00", "value": "41", "sub": "246" }
+          ] }
         },
         "commands": {
           "tab": "Commando's",
           "title": "Chat en commando's",
           "text": "Een commando kan in de chat antwoorden, zijn antwoord voorlezen of een hele flow starten. Zet een variabele in een antwoord en de bot vult hem per kijker in.",
-          "caption": "Eigen en ingebouwde commando's met cooldowns en meer dan 90 sjabloonvariabelen in elk antwoord."
+          "caption": "Eigen en ingebouwde commando's met cooldowns en meer dan 90 sjabloonvariabelen in elk antwoord.",
+          "headline": "De chat krijgt antwoord voordat jij kunt typen",
+          "pitch": "Een commando antwoordt in de chat, leest zijn antwoord voor of start een hele flow. De bot vult de naam van elke kijker in, een dobbelsteenworp of een quote.",
+          "scene": { "kind": "chat", "rows": [
+            { "who": "viewer_87", "text": "!socials" },
+            { "who": "NomNomzBot", "text": "Volg ons op X en Kick, links in het paneel hieronder.", "tone": "bot" },
+            { "who": "nite_owl22", "text": "!roll" },
+            { "who": "NomNomzBot", "text": "nite_owl22 gooit een 17.", "tone": "bot" },
+            { "who": "viewer_42", "text": "!uptime" },
+            { "who": "NomNomzBot", "text": "Live sinds 2 uur en 14 minuten.", "tone": "bot" }
+          ] }
         },
         "loyalty": {
           "tab": "Beloningen",
           "title": "Beloningen en loyaliteit",
           "text": "Laat kijkers met kanaalpunten de Lucky Feather stelen, van stem wisselen of een nummer aanvragen. Voeg je eigen valuta, een winkel en chatspellen toe als je meer wilt.",
-          "caption": "Beloningen voor kanaalpunten, plus een eigen valuta met een winkel, ranglijsten en chatspellen."
+          "caption": "Beloningen voor kanaalpunten, plus een eigen valuta met een winkel, ranglijsten en chatspellen.",
+          "headline": "Geef je kijkers iets om uit te geven",
+          "pitch": "Kanaalpunten, je eigen munt, een winkel en chatspellen. Kijkers stelen de Lucky Feather of kopen een plek op je stream.",
+          "scene": { "kind": "chat", "rows": [
+            { "who": "pixel_fox", "text": "wisselde in: Steel de Lucky Feather" },
+            { "who": "NomNomzBot", "text": "pixel_fox steelt de veer van nite_owl22!", "tone": "bot" },
+            { "who": "chat_fan99", "text": "!buy hydrate" },
+            { "who": "NomNomzBot", "text": "chat_fan99 kocht Hydrate voor 200 crumbs.", "tone": "bot" }
+          ] }
         },
         "music": {
           "tab": "Muziek en TTS",
           "title": "Muziek en TTS",
           "text": "Verzoeknummers via Spotify en YouTube met een eerlijke wachtrij, en tekst-naar-spraak waarbij elke kijker een eigen stem kan hebben.",
-          "caption": "Het nummer dat speelt en wie erom vroeg, de wachtrij met verzoeken, en chat die wordt voorgelezen met een stem per kijker."
+          "caption": "Het nummer dat speelt en wie erom vroeg, de wachtrij met verzoeken, en chat die wordt voorgelezen met een stem per kijker.",
+          "headline": "Elke kijker krijgt een stem",
+          "pitch": "Verzoeknummers van Spotify en YouTube in een eerlijke wachtrij, en de chat voorgelezen, elke kijker met een eigen stem.",
+          "scene": { "kind": "list", "rows": [
+            { "text": "Lofi Hours", "sub": "Speelt nu · gevraagd door pixel_fox", "action": "Spotify" },
+            { "text": "Night Drive", "sub": "Hierna · gevraagd door nite_owl22", "action": "YouTube" },
+            { "text": "Coffee Shop Rain", "sub": "Daarna · gevraagd door chat_fan99", "action": "Spotify" },
+            { "text": "viewer_42: “hallo uit Berlijn!”", "sub": "Voorgelezen met een eigen stem", "action": "TTS" }
+          ] }
         },
         "platforms": {
           "tab": "Koppelingen",
           "title": "Koppelingen met meerdere platforms",
           "text": "Koppel je platforms en tools één keer. Elke koppeling toont zijn status en wat hij kan, op één plek.",
-          "caption": "Elke platform- en toolkoppeling, met zijn status, op één plek."
+          "caption": "Elke platform- en toolkoppeling, met zijn status, op één plek.",
+          "headline": "Bedien OBS vanuit hetzelfde dashboard",
+          "pitch": "Wissel van scène, meng het geluid en toon of verberg bronnen, naast je chat en je bot.",
+          "scene": { "kind": "list", "rows": [
+            { "text": "Scène: Just Chatting", "sub": "Gewisseld vanuit het dashboard", "action": "Live" },
+            { "text": "Microfoon", "sub": "Gedempt tijdens de melding", "action": "Gedempt" },
+            { "text": "Webcam", "sub": "Verborgen voor de pauze", "action": "Verborgen" },
+            { "text": "Twitch, Kick, YouTube", "sub": "Eén chat, één bot, één dashboard", "action": "3 live" }
+          ] }
         }
       },
       "demo": {
@@ -88,11 +161,38 @@
       },
       "features": {
         "title": "Wat het dashboard je geeft",
-        "sampleNote": "Elk voorbeeld hieronder gebruikt een verzonnen kanaal met verzonnen kijkers. Het toont de echte pagina's van het dashboard, geen echte community.",
+        "sampleNote": "Alle namen hieronder zijn verzonnen. Geen echte kijkers, geen echte community.",
         "source": "Lees de broncode van deze pagina"
       },
       "audience": {
         "line": "Gemaakt voor de streamer die de show runt en de mods die de chat schoon houden."
+      },
+      "ticker": [
+        "!socials beantwoord",
+        "pixel_fox raidt met 38",
+        "Lucky Feather gestolen",
+        "Verzoeknummer in de rij",
+        "Spamlink krijgt timeout",
+        "crumb_tv heeft een sub op Twitch",
+        "!roll → 17",
+        "Scène gewisseld",
+        "Chat voorgelezen",
+        "Raid-terugblik in beeld"
+      ],
+      "shout": ["Chat.", "Commando's.", "Antwoorden.", "Klaar."],
+      "stage": {
+        "label": "OBS Studio met een verzonnen stream: een game, een achtergrond en NomNomzBot-overlays als browserbronnen",
+        "title": "OBS 31.0.2 - Profiel: crumb_tv - Scènes: Stream",
+        "menu": ["Bestand", "Bewerken", "Beeld", "Docks", "Profiel", "Scèneverzameling", "Extra", "Help"],
+        "scenes": "Scènes",
+        "sceneList": ["Begint zo", "Gewoon kletsen", "Gamen", "Zo terug", "Einde"],
+        "sources": "Bronnen",
+        "sourceList": ["NomNomzBot · Chatbox", "NomNomzBot · Meldingen", "NomNomzBot · Doelbalk", "NomNomzBot · Nu speelt", "Game-opname", "Achtergrond"],
+        "mixer": "Audiomixer",
+        "mixerList": ["Bureaubladaudio", "Mic/Aux", "NomNomzBot · Botaudio"],
+        "controls": "Bediening",
+        "controlList": ["Streamen stoppen", "Opname starten", "Studiomodus", "Instellingen"],
+        "status": "LIVE 01:24:13  ·  CPU 3,1%  ·  60,00 / 60,00 FPS"
       },
       "deploy": {
         "title": "Draai het op jouw manier",

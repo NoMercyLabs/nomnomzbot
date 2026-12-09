@@ -14,11 +14,6 @@
 import { useI18n } from 'vue-i18n';
 import Check from '~icons/nnz/check';
 
-import InlineNotice from '@/components/layout/InlineNotice.vue';
-import PanelCard from '@/components/layout/PanelCard.vue';
-import { Badge } from '@/components/ui/badge';
-
-import HomeSignIn from './HomeSignIn.vue';
 import SectionHeading from './SectionHeading.vue';
 
 type Option = { id: 'self' | 'hosted'; connect: boolean };
@@ -37,28 +32,31 @@ const { t } = useI18n();
       :title="t('site.home.deploy.title')"
       :description="t('site.home.deploy.subtitle')"
     />
-    <div class="grid gap-4 md:grid-cols-2">
-      <PanelCard
+    <!-- Self-host is the lead: a solid sticker. Hosted is not ready yet, so it stays a dashed outline. -->
+    <div class="grid items-start gap-8 md:grid-cols-2">
+      <article
         v-for="option in options"
         :key="option.id"
-        :title="t(`site.home.deploy.${option.id}.title`)"
-        :tier="option.connect ? 'lead' : 'quiet'"
-        pad
+        class="flex flex-col gap-4 p-6"
+        :class="option.connect
+          ? 'brand-sticker -rotate-1'
+          : 'rounded-xl border-4 border-dashed border-(--brand-stroke)'"
       >
-        <template #actions>
-          <Badge variant="secondary">{{ t(`site.home.deploy.${option.id}.tag`) }}</Badge>
-        </template>
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="text-2xl font-extrabold tracking-tight">{{ t(`site.home.deploy.${option.id}.title`) }}</h3>
+          <span
+            class="rounded-full border-[3px] border-(--brand-outline) px-3 py-0.5 text-xs font-extrabold uppercase"
+            :class="option.connect ? 'bg-(--brand-lime) text-(--brand-ink)' : 'text-(--brand-muted)'"
+          >{{ t(`site.home.deploy.${option.id}.tag`) }}</span>
+        </div>
         <ul class="flex flex-col gap-2">
           <li v-for="point in points" :key="point" class="flex items-start gap-2 text-sm">
-            <Check class="mt-0.5 size-4 flex-none text-muted-foreground" aria-hidden="true" />
+            <Check class="mt-0.5 size-4 flex-none text-(--brand-lime-text)" aria-hidden="true" />
             {{ t(`site.home.deploy.${option.id}.${point}`) }}
           </li>
         </ul>
-        <template v-if="option.connect" #footer>
-          <HomeSignIn variant="outline" />
-        </template>
-      </PanelCard>
+      </article>
     </div>
-    <InlineNotice tone="info">{{ t('site.home.deploy.note') }}</InlineNotice>
+    <p class="max-w-3xl text-sm text-(--brand-muted)">{{ t('site.home.deploy.note') }}</p>
   </section>
 </template>

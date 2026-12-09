@@ -1,0 +1,12 @@
+<!-- Copyright (c) NoMercy Labs. Part of NomNomzBot, PolyForm-Noncommercial-1.0.0. Pretend album cover for sample data. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b3a2f"/><stop offset="1" stop-color="#5fbf7f"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#sky)"/>
+  <circle cx="290" cy="110" r="60" fill="#f4f1c9"/>
+  <path d="M0 300 Q100 210 200 280 T400 250 V400 H0Z" fill="#0f2a21"/>
+  <path d="M0 345 Q120 290 240 335 T400 315 V400 H0Z" fill="#7ad39a"/>
+  <text x="28" y="72" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="52" fill="#f4f1c9">MOSS</text>
+  <text x="28" y="124" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="30" fill="#f4f1c9" opacity=".85">LULLABY</text>
+</svg>
