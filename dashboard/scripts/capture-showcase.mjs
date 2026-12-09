@@ -86,16 +86,47 @@ const editors = {
 
 const types = readFileSync(join(dashboard, 'src', 'api', 'nnz-widget.d.ts'), 'utf8');
 
-// Each picture is a close-up: a smaller window, the part that shows the feature, scaled up to 1920x1080 so the
-// text stays sharp. `window` is the browser size, `focus` the part (the page without the sidebar when left
-// out, the whole window when null), `act` what a person does before the picture (a menu they open).
+// Each picture is a staged close-up: the page body tells the story without the app frame around it, and a peek
+// card beside it shows one more thing the feature can do. `window` is the browser size, `main` the part shown
+// ('body' is the page under its header, null the whole window, else a selector), `act` what a person does first,
+// `peek` a second part shown as a floating card (`open` brings it up, `part` is its selector).
+// One desktop window for every picture, so each page draws the layout a streamer sees on a desktop. Below about
+// 1640 px the music board, among others, falls back to its narrow layout (Stoney, 2026-12-09: "can you get some
+// consistency please").
+const desktop = [1640, 922];
 const views = {
-  'editor-hero': { window: [1760, 990], focus: null, act: suggestSettings },
-  'editor-group': { window: [1600, 900], focus: null },
-  // The music page as a streamer sees it on a desktop: the song playing, the queue, the history and the thanks.
-  'music-hero': { window: [1640, 922], focus: 'main' },
+  'editor-hero': {
+    main: null,
+    act: showSettingsForm,
+    peek: { open: (page) => openTool(page, 'sdk'), part: '[data-tool-window="sdk"]' },
+  },
+  'editor-group': { main: null, act: (page) => openTool(page, 'settings') },
+  'music-hero': {
+    main: 'body',
+    peek: { open: openRequestRules, part: '[data-slot="side-panel"]' },
+  },
+  // One card on a tall page: show the card, not the empty page under it.
+  'platforms-hero': { main: 'main [data-slot="panel-card"]' },
 };
-const defaultView = { window: [1440, 810], focus: 'main' };
+const defaultView = { main: 'body' };
+
+async function openTool(page, tool) {
+  await page.locator(`[data-tool="${tool}"]`).first().click();
+  await page.locator(`[data-tool-window="${tool}"]`).waitFor();
+  await page.waitForTimeout(800);
+}
+
+// The settings form the editor builds from the code, beside the code that declares it.
+async function showSettingsForm(page) {
+  await openTool(page, 'settings');
+  await suggestSettings(page);
+}
+
+async function openRequestRules(page) {
+  await page.getByRole('button', { name: 'Request rules' }).click();
+  await page.locator('[data-slot="side-panel"]').waitFor();
+  await page.waitForTimeout(800);
+}
 
 // The editor's own suggestion list, opened on a line that compiles, so the preview keeps running.
 async function suggestSettings(page) {
@@ -110,21 +141,66 @@ async function suggestSettings(page) {
   await page.waitForTimeout(1500);
 }
 
-// The smallest 16:9 box around the focus that stays inside the window.
-async function clipOf(page, focus, [width, height]) {
-  const box = focus === null
-    ? { x: 0, y: 0, width, height }
-    : await page.locator(focus).first().boundingBox();
-  const wide = Math.min(width, Math.max(box.width, box.height * 16 / 9));
-  const tall = wide * 9 / 16;
-  const x = Math.min(Math.max(0, box.x + box.width - wide), width - wide);
-  const y = Math.min(box.y, height - tall);
+// The box of a part: the whole window, the page under its header, or one element.
+async function boxOf(page, main, [width, height]) {
+  if (main === null) return { x: 0, y: 0, width, height };
 
-  return { x, y, width: wide, height: tall, scale: 1920 / wide };
+  if (main === 'body') {
+    return page.locator('main').first().evaluate((element) => {
+      const whole = element.getBoundingClientRect();
+      const header = element.firstElementChild.getBoundingClientRect();
+
+      return { x: whole.x, y: header.bottom, width: whole.width, height: whole.bottom - header.bottom };
+    });
+  }
+
+  return page.locator(main).first().boundingBox();
+}
+
+async function shot(page, box) {
+  const png = await page.screenshot({ clip: box, type: 'png' });
+
+  return { src: `data:image/png;base64,${png.toString('base64')}`, ratio: box.width / box.height, width: box.width };
+}
+
+// The stage: a quiet dark backdrop with one soft glow of the brand color, the main part as a large card and the
+// peek as a smaller card over its lower right corner. One radius per layer, the inner card smaller (concentric).
+function stageHtml(main, peek) {
+  const card = 'position:absolute;overflow:hidden;border:1px solid rgb(255 255 255 / .09);background:#111113;';
+  // The main card keeps the shape of its part, as large as the stage allows.
+  const room = peek
+    ? [1500, 936]
+    : [1680, 936];
+  const mainWidth = Math.min(room[0], room[1] * main.ratio);
+  const mainHeight = mainWidth / main.ratio;
+  const mainLeft = peek
+    ? 72
+    : (1920 - mainWidth) / 2;
+  const mainBox = `left:${mainLeft}px;top:${(1080 - mainHeight) / 2}px;width:${mainWidth}px;height:${mainHeight}px;`
+    + 'border-radius:20px;box-shadow:0 40px 120px rgb(0 0 0 / .55)';
+  // The peek uses the main card's scale, lifted a little, so its text never looks twice as large as the page.
+  const scale = mainWidth / main.width;
+  const peekWidth = Math.min(560, (peek?.width ?? 0) * scale * 1.2);
+  const peekFull = peekWidth / (peek?.ratio ?? 1);
+  const peekHeight = Math.min(700, peekFull);
+  const peekBox = `right:72px;bottom:72px;width:${peekWidth}px;height:${peekHeight}px;border-radius:16px;`
+    + 'box-shadow:0 30px 90px rgb(0 0 0 / .7),0 0 0 1px rgb(0 0 0 / .4)';
+  const image = 'width:100%;height:100%;object-fit:cover;object-position:left top;display:block';
+  // A peek taller than its card fades out, so the cut reads as "there is more", not as a broken picture.
+  const fade = peekFull > peekHeight
+    ? ';mask-image:linear-gradient(#000 78%,transparent)'
+    : '';
+
+  return `<!doctype html><html><body style="margin:0;width:1920px;height:1080px;overflow:hidden;
+    background:radial-gradient(1200px 700px at 12% 0%,rgb(255 45 111 / .16),transparent 70%),#09090b">
+    <div style="${card}${mainBox}"><img style="${image}" src="${main.src}"></div>
+    ${peek ? `<div style="${card}${peekBox}"><img style="${image}${fade}" src="${peek.src}"></div>` : ''}
+  </body></html>`;
 }
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, colorScheme: 'dark' });
+const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2, colorScheme: 'dark' });
+const stage = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 
 page.on('console', (message) => {
   if (message.text().includes('[preview]') || message.type() === 'error') console.log(message.text().slice(0, 300));
@@ -148,10 +224,10 @@ await page.addInitScript(() => {
   localStorage.setItem('nnz.editor.preview.backdrop', 'game');
 });
 
-const devtools =await page.context().newCDPSession(page);
 
 async function open() {
-  await page.goto(`${address}/capture.html`);
+  // A fresh dev server prepares its packages on the first load, which can take minutes.
+  await page.goto(`${address}/capture.html`, { timeout: 300_000 });
   await page.locator('html[data-capture-ready="true"]').waitFor({ state: 'attached', timeout: 120_000 });
 }
 
@@ -164,7 +240,7 @@ for (const { area, kind } of pages) {
 
   const view = views[`${area}-${kind}`] ?? defaultView;
 
-  await page.setViewportSize({ width: view.window[0], height: view.window[1] });
+  await page.setViewportSize({ width: desktop[0], height: desktop[1] });
   await open();
 
   const editor = area === 'editor'
@@ -208,8 +284,19 @@ for (const { area, kind } of pages) {
     }, address);
   }
 
-  const clip = await clipOf(page, view.focus, view.window);
-  const { data } = await devtools.send('Page.captureScreenshot', { format: 'webp', quality: 90, clip });
+  const main = await shot(page, await boxOf(page, view.main, desktop));
+  let peek = null;
+
+  if (view.peek) {
+    await page.keyboard.press('Escape');
+    await view.peek.open(page);
+    peek = await shot(page, await page.locator(view.peek.part).first().boundingBox());
+  }
+
+  await stage.setContent(stageHtml(main, peek));
+  await stage.waitForFunction(() => [...document.images].every((image) => image.complete));
+  const staged = await stage.context().newCDPSession(stage);
+  const { data } = await staged.send('Page.captureScreenshot', { format: 'webp', quality: 90 });
 
   writeFileSync(join(output, `${area}-${kind}.webp`), Buffer.from(data, 'base64'));
   console.log('taken', area, kind);
