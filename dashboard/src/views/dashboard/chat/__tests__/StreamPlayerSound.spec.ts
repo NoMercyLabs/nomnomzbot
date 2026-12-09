@@ -13,6 +13,8 @@ import nmplayer from '@nomercy-entertainment/nomercy-video-player';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { i18n } from '@/i18n';
+
 import StreamPlayer from '../components/StreamPlayer.vue';
 
 // Stoney 2026-11-19: "my player embed in the chat page does not produce audio".
@@ -30,6 +32,7 @@ function player(): ReturnType<typeof nmplayer> {
 async function open(): Promise<void> {
   mounted = mount(StreamPlayer, {
     attachTo: document.body,
+    global: { plugins: [i18n] },
     props: {
       login: 'stoney_eagle',
       title: 'Building the bot live',

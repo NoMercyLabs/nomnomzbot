@@ -13,6 +13,7 @@ import nmplayer from '@nomercy-entertainment/nomercy-video-player';
 import { DesktopUiPlugin } from '@nomercy-entertainment/nomercy-video-player/plugins/desktop-ui';
 import { TwitchPlugin } from '@nomercy-entertainment/nomercy-video-player/plugins/twitch';
 import { onBeforeUnmount, onMounted, useId, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { servedOrigin } from '@/lib/botAddress';
 
@@ -24,10 +25,19 @@ const props = defineProps<{
   offlineLabel: string;
 }>();
 
+const { t } = useI18n();
 const containerId = `nnz-stream-player-${useId()}`;
 const proxyUrl = `${servedOrigin}/api/v1/stream/playlist`;
 
 let player: ReturnType<typeof nmplayer> | null = null;
+
+// Twitch's own player is the way out when this one cannot play the stream. The plugin remembers the choice.
+const twitchPlayerSwitch = {
+  id: 'twitch-player',
+  label: () => t('dashboard.chat.player.twitchPlayer'),
+  get: () => player?.getPlugin(TwitchPlugin)?.usesTwitchPlayer() ?? false,
+  set: (chosen: boolean) => player?.getPlugin(TwitchPlugin)?.useTwitchPlayer(chosen),
+};
 
 function build(): void {
   const stream = {
@@ -36,9 +46,12 @@ function build(): void {
     url: `https://www.twitch.tv/${props.login}`,
   };
 
-  player = nmplayer(containerId)
+  // Set before the plugins start: the menu reads the Twitch player choice while it is built.
+  player = nmplayer(containerId);
+
+  player
     .addPlugin(TwitchPlugin, { proxyUrl })
-    .addPlugin(DesktopUiPlugin)
+    .addPlugin(DesktopUiPlugin, { settingsItems: [twitchPlayerSwitch] })
     .setup({
       muted: true,
       autoPlay: true,
@@ -80,3 +93,21 @@ onBeforeUnmount(dispose);
     </div>
   </div>
 </template>
+
+<!-- The player caps its menus against the window, not against its own box, so a small player cut them off with no
+     way to scroll. Its message also drew over an open menu. -->
+<style>
+[data-stream-player] .nomercyplayer .main-menu,
+[data-stream-player] .nomercyplayer .sub-menu-content {
+  max-height: 100%;
+}
+
+[data-stream-player] .nomercyplayer .main-scroll-container {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+
+[data-stream-player] .nomercyplayer:has(.menu-frame.open) .player-message {
+  opacity: 0;
+}
+</style>

@@ -28,7 +28,8 @@
         "hide": "Verberg de stream",
         "toggle": "Stream",
         "offline": "{name} is offline",
-        "title": "{name} live"
+        "title": "{name} live",
+        "twitchPlayer": "Gebruik de Twitch-speler"
       },
       "identity": {
         "title": "Chat-identiteit",
