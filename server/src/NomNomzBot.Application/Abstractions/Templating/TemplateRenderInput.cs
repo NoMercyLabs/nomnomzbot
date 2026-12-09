@@ -15,7 +15,7 @@ using NomNomzBot.Application.Common.Models;
 namespace NomNomzBot.Application.Abstractions.Templating;
 
 /// <summary>
-/// The input of the one SDK template call (<c>nnz.template.render</c> in scripts, <c>NomNomz.template.render</c> in
+/// The input of the one SDK template call (<c>NomNomz.template.render</c> in scripts and in
 /// widgets): a template of at most <see cref="MaxTemplateLength"/> characters and a flat object of text, number and
 /// boolean values that seed the render. Both surfaces read it here, so they accept and refuse the same input.
 /// </summary>

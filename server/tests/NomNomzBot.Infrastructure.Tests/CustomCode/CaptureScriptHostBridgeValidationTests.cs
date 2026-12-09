@@ -35,7 +35,7 @@ using NSubstitute;
 namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 
 /// <summary>
-/// A test run reports the same <c>nnz.lastError</c> as a live run for every captured write: the same bad call on
+/// A test run reports the same <c>NomNomz.lastError</c> as a live run for every captured write: the same bad call on
 /// the live bridge and on the capture bridge gives the same return and the same error, and the sink records
 /// nothing for a call the live bridge refuses.
 /// </summary>

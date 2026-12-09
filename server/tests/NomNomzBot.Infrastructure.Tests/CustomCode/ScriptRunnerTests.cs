@@ -208,7 +208,7 @@ public sealed class ScriptRunnerTests
             db,
             enabled: true,
             withValidVersion: true,
-            js: "nnz.api.chat.reply('thanks!');"
+            js: "NomNomz.api.chat.reply('thanks!');"
         );
 
         ScriptRunResult r = (
@@ -259,7 +259,7 @@ public sealed class ScriptRunnerTests
             db,
             enabled: true,
             withValidVersion: true,
-            js: "nnz.api.chat.reply('thanks!');"
+            js: "NomNomz.api.chat.reply('thanks!');"
         );
         ScriptInvocation invocation = Invocation() with
         {

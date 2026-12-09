@@ -53,8 +53,8 @@ export type SdkEntry = {
   snippet: string;
 };
 
-const SETTINGS_PATH = /^(?:NomNomz|nnz)\.(?:settings\b|defineSettings$|onSettings$)/;
-const BOT_ROOT = /^(?:NomNomz|nnz|bot)\b/;
+const SETTINGS_PATH = /^NomNomz\.(?:settings\b|defineSettings$|onSettings$)/;
+const BOT_ROOT = /^(?:NomNomz|bot)\b/;
 const MAP_ROW = /^ {2}'([^']+)': (.+);$/;
 const ACTION_OPEN = /^ {2}'([^']+)': \{$/;
 const ACTION_FIELD = /^ {4}(\w+)(\??): (.+);$/;
@@ -224,7 +224,7 @@ function actionEntries(dts: string, blocks: SdkBlocks): SdkEntry[] {
   const isWidget = blocks.has('NnzOverlaySdk');
   const invoke = isWidget
     ? 'NomNomz.actions.invoke'
-    : 'nnz.api.actions.invoke';
+    : 'NomNomz.api.actions.invoke';
   const result = isWidget
     ? 'Promise<NnzActionResult>'
     : 'NnzApiActionResult';
@@ -330,9 +330,6 @@ function nodeEntry(node: SdkNode, blocks: SdkBlocks): SdkEntry {
 // A helper is only text until the template resolver fills it in, so its code is the resolver call around it.
 function helperEntry(node: SdkNode, blocks: SdkBlocks): SdkEntry {
   const isWidget = blocks.has('NnzOverlaySdk');
-  const render = isWidget
-    ? 'NomNomz.template.render'
-    : 'nnz.template.render';
 
   return {
     id: `helper:${node.path}`,
@@ -344,7 +341,7 @@ function helperEntry(node: SdkNode, blocks: SdkBlocks): SdkEntry {
       ? 'Promise<string>'
       : 'string',
     resultFields: [],
-    snippet: `${render}('{${node.path}}')`,
+    snippet: `NomNomz.template.render('{${node.path}}')`,
   };
 }
 

@@ -15,7 +15,7 @@ namespace NomNomzBot.Infrastructure.CustomCode.Jint;
 
 /// <summary>
 /// The clock of one script run. It splits the wall time into the script's own run time (statements, bootstrap,
-/// nnz.time.sleep) and the time spent waiting inside host calls. Only the script's own time counts against the
+/// NomNomz.time.sleep) and the time spent waiting inside host calls. Only the script's own time counts against the
 /// run budget: <see cref="Token"/> is cancelled when that budget is spent, and the timer is paused for as long
 /// as a host call runs (<see cref="WaitOnHost{T}"/>). The external token still cancels the run at any time.
 /// </summary>

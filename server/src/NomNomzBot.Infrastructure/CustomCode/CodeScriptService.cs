@@ -747,7 +747,7 @@ public sealed class CodeScriptService(
         return version;
     }
 
-    // The settings form the project declares (nnz.defineSettings or settings.json, the same reader widgets use) is
+    // The settings form the project declares (NomNomz.defineSettings or settings.json, the same reader widgets use) is
     // stored on the version. A declaration the reader cannot read rejects the version, with the file and line.
     private async Task RecordSettingsDeclarationAsync(
         CodeScriptVersion version,

@@ -39,7 +39,7 @@ const sdk = {
   },
 };
 
-// The answer of nnz.data.streamStats: the stream window plus the metric keys (StreamStatsDto).
+// The answer of NomNomz.data.streamStats: the stream window plus the metric keys (StreamStatsDto).
 const fixture = {
   stream: {
     id: 's1',

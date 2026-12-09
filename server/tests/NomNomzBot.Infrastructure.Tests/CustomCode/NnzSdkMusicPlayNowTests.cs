@@ -26,7 +26,7 @@ using NSubstitute;
 namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 
 /// <summary>
-/// <c>nnz.api.music.playNow(uri)</c> plays a song now and skips the song-request queue. It is a wrapper over the
+/// <c>NomNomz.api.music.playNow(uri)</c> plays a song now and skips the song-request queue. It is a wrapper over the
 /// generic <c>play_track_once</c> action, so it carries the action's resume bookkeeping: the interrupted track
 /// is remembered and comes back afterwards.
 /// </summary>
@@ -151,7 +151,7 @@ public sealed class NnzSdkMusicPlayNowTests
         ActionBridge bridge = new(ActionsOver(music, tracker));
 
         ScriptExecutionOutcomeResult r = await Run(
-            $"bot.setVar('ok', String(nnz.api.music.playNow('{Uri}')));",
+            $"bot.setVar('ok', String(NomNomz.api.music.playNow('{Uri}')));",
             Grant(ActionKey),
             bridge
         );
@@ -183,7 +183,7 @@ public sealed class NnzSdkMusicPlayNowTests
         ActionBridge bridge = new(ActionsOver(music, new PlayOnceResumeTracker()));
 
         ScriptExecutionOutcomeResult r = await Run(
-            $"bot.setVar('ok', String(nnz.api.music.playNow('{Uri}')));",
+            $"bot.setVar('ok', String(NomNomz.api.music.playNow('{Uri}')));",
             Grant(ActionKey),
             bridge
         );
@@ -199,7 +199,7 @@ public sealed class NnzSdkMusicPlayNowTests
         ActionBridge bridge = new(ActionsOver(music, new PlayOnceResumeTracker()));
 
         ScriptExecutionOutcomeResult r = await Run(
-            $"nnz.api.music.playNow('{Uri}');",
+            $"NomNomz.api.music.playNow('{Uri}');",
             Grant("music.queue"),
             bridge
         );
@@ -213,7 +213,7 @@ public sealed class NnzSdkMusicPlayNowTests
     public async Task Compile_declares_the_play_track_once_grant_for_playNow()
     {
         ScriptCompilation compilation = (
-            await new JintScriptExecutor().CompileAsync($"nnz.api.music.playNow('{Uri}');")
+            await new JintScriptExecutor().CompileAsync($"NomNomz.api.music.playNow('{Uri}');")
         ).Value;
 
         compilation.DeclaredCapabilities.Should().BeEquivalentTo(ActionKey);

@@ -30,7 +30,8 @@ describe('buildSdkReference', () => {
   it('lists every global the declarations name, functions and classes too', () => {
     const names = tree.map((node) => node.name);
 
-    for (const global of ['bot', 'console', 'nnz', 'crypto', 'performance', 'setTimeout', 'setInterval', 'clearTimeout',
+    for (const global of ['bot', 'console', 'NomNomz', 'crypto', 'performance', 'setTimeout', 'setInterval',
+      'clearTimeout',
       'clearInterval', 'queueMicrotask', 'URL', 'URLSearchParams', 'TextEncoder', 'TextDecoder', 'btoa', 'atob',
       'structuredClone', 'AbortSignal', 'AbortController', 'Headers', 'Response', 'fetch']) {
       expect(names).toContain(global);
@@ -65,9 +66,9 @@ describe('buildSdkReference', () => {
   });
 
   it('keeps the namespaces of a const root nested as before', () => {
-    const nnz = root('nnz');
+    const sdk = root('NomNomz');
 
-    expect(nnz.kind).toBe('namespace');
-    expect(nnz.children.find((child) => child.name === 'random')?.children.map((child) => child.name)).toContain('pick');
+    expect(sdk.kind).toBe('namespace');
+    expect(sdk.children.find((child) => child.name === 'random')?.children.map((child) => child.name)).toContain('pick');
   });
 });

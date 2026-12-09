@@ -105,7 +105,7 @@ vi.mock('@/api/client', () => ({
             currentVersion: {
               version: 1,
               declaredCapabilities: [],
-              sourceCode: 'nnz.chat.send("hi")',
+              sourceCode: 'NomNomz.chat.send("hi")',
               validationStatus: 'Valid',
               validationErrors: [],
             },

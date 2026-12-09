@@ -22,7 +22,7 @@ using NomNomzBot.Infrastructure.Chat.Whispers;
 namespace NomNomzBot.Infrastructure.Chat.PipelineActions;
 
 /// <summary>
-/// Whispers a user from a pipeline step or a script (<c>nnz.api.actions.invoke('send_whisper', ...)</c>). The
+/// Whispers a user from a pipeline step or a script (<c>NomNomz.api.actions.invoke('send_whisper', ...)</c>). The
 /// recipient is a login, an @mention or a Twitch user id; both fields are templates, so <c>{user.name}</c> whispers
 /// the person who triggered the step. The send goes through the Twitch <see cref="IPlatformDirectMessageSender"/>
 /// (picked by provider, so a second platform is one more sender) and counts against Twitch's daily limit of new

@@ -28,7 +28,7 @@ Status words used below:
 | `TemplateHelperCoverageTests` scans the resolver source and the registry and fails when they differ. | `server/tests/NomNomzBot.Infrastructure.Tests/Platform/Templating/TemplateHelperCoverageTests.cs:228`, `:248` |
 | Help text keys are `template.helper.<key>` in code and `template_helper_<key>` in `server/i18n/strings/values/strings.xml:5375` and `values-nl/strings.xml:5359`. | strings files |
 | The i18n loader already reads several files per language (`strings_attention.xml`, `strings_builtin_replies_*.xml`). | `server/i18n/strings/values/` listing |
-| The SDK has `format(template, values)` only, a plain `{name}` fill. There is no `nnz.template.render` today. | `server/src/NomNomzBot.Infrastructure/DevPlatform/SdkRuntimeSurface.cs:665-667` |
+| The SDK has `format(template, values)` only, a plain `{name}` fill. There is no `NomNomz.template.render` today. | `server/src/NomNomzBot.Infrastructure/DevPlatform/SdkRuntimeSurface.cs:665-667` |
 | The precedent for "one call, typed from a registry" is `streamStats`: `StreamMetricTypeScript` reflects every `IStreamMetric` class into `NnzStreamMetricMap`. | `server/src/NomNomzBot.Infrastructure/DevPlatform/StreamMetricTypeScript.cs` |
 | `TemplatesController` serves `GET api/v1/templates/helpers`. | `server/src/NomNomzBot.Api/Controllers/V1/TemplatesController.cs:46` |
 | Spec §6.3.2 already designs `if.*` (boolean path and value predicate, depth 8, about 4 KB output, cycle detection). It writes `{{…}}`; the as-built engine uses `{…}`. | `.claude/docs/design/spec/commands-pipelines.md` §6.3.2 |
@@ -1665,7 +1665,7 @@ per item. Helpers are template forms. The 1,069 rows add **no** REST route and *
 `SdkRuntimeSurface.cs:665-667`). L1 adds
 
 ```ts
-nnz.template.render(template: string, values?: Partial<NnzTemplateValues>): Promise<string>
+NomNomz.template.render(template: string, values?: Partial<NnzTemplateValues>): Promise<string>
 ```
 
 `NnzTemplateKey` is a union written by a `TemplateHelperTypeScript` writer that reflects the registry (the
@@ -1690,8 +1690,8 @@ by searching `server/src` for `TemplateResolver` and `ITemplateResolver`.
 | Webhook body | `Webhooks/WebhookBodyTemplateRenderer.cs` | resolver | same |
 | Preview | `Platform/Templating/TemplateSampleRenderer.cs` | sample values | uses `Sample` from the registry (section 4) |
 | Save-time check | `Platform/Templating/TemplateHelperValidator.cs` | one-level regex | the new parser |
-| Scripts SDK | `CustomCode/ScriptHostBridge.cs`, `DevPlatform/SdkRuntimeSurface.cs` | `format` only | add `nnz.template.render` |
-| Overlay and widget SDK | `Api/Controllers/OverlaySdkController.cs` | not checked | add `nnz.template.render` (same typed call) |
+| Scripts SDK | `CustomCode/ScriptHostBridge.cs`, `DevPlatform/SdkRuntimeSurface.cs` | `format` only | add `NomNomz.template.render` |
+| Overlay and widget SDK | `Api/Controllers/OverlaySdkController.cs` | not checked | add `NomNomz.template.render` (same typed call) |
 | Automation API | `Api/Controllers/V1/TemplatesController.cs` | list only (no render route found by `grep -n render`) | add `POST templates/render` |
 | Dashboard | the template editors | helper list | grouped by namespace with search (shadcn `Command`); no UI is written in this lane |
 

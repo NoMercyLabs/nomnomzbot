@@ -515,7 +515,7 @@ public static class DependencyInjection
         // registered explicitly; IWidgetBuildService -> EsbuildWidgetBuildService is convention-bound.
         services.AddScoped<Widgets.Bundling.IProcessRunner, Widgets.Bundling.ProcessRunner>();
         // The narrow type-stripping seam the settings reader needs (a code script and a widget read their
-        // nnz.defineSettings call through it). It is the same scoped esbuild service, not a second instance.
+        // NomNomz.defineSettings call through it). It is the same scoped esbuild service, not a second instance.
         services.AddScoped<Application.Widgets.Services.ITypeScriptStripper>(sp =>
             sp.GetRequiredService<Application.Widgets.Services.IWidgetBuildService>()
         );

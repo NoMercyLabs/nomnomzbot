@@ -201,7 +201,7 @@ vi.mock('@/api/client', () => ({
         return {
           data: {
             data: {
-              files: { 'index.ts': 'nnz.chat.send("hi")' },
+              files: { 'index.ts': 'NomNomz.chat.send("hi")' },
               manifest: {
                 entry: 'index.ts',
                 kind: 'script',
@@ -666,7 +666,7 @@ describe('ScriptsView', () => {
 
     expect(body.name).toBe('Dice');
     expect(body.description).toBe('');
-    expect(String(body.sourceCode)).toContain('nnz.random.int');
+    expect(String(body.sourceCode)).toContain('NomNomz.random.int');
     expect(body.kind).toBe('script');
     expect(router.currentRoute.value.query.script).toBe('new1');
   });
@@ -732,7 +732,7 @@ describe('ScriptsView', () => {
       currentVersion: {
         version: 2,
         declaredCapabilities: [],
-        sourceCode: 'nnz.chat.send("hi")',
+        sourceCode: 'NomNomz.chat.send("hi")',
         validationStatus: 'Valid',
         validationErrors: [],
       },
@@ -748,7 +748,7 @@ describe('ScriptsView', () => {
 
     expect(posts[0]!.body).toMatchObject({
       name: expect.stringMatching(/ copy$/),
-      sourceCode: 'nnz.chat.send("hi")',
+      sourceCode: 'NomNomz.chat.send("hi")',
     });
 
     expect(router.currentRoute.value.query.script).toBe('new1');
@@ -838,7 +838,7 @@ describe('ScriptsView', () => {
       currentVersion: {
         version: 3,
         declaredCapabilities: [],
-        sourceCode: 'nnz.chat.send("hi")',
+        sourceCode: 'NomNomz.chat.send("hi")',
         validationStatus: 'Valid',
         validationErrors: [],
       },
@@ -873,7 +873,7 @@ describe('ScriptsView', () => {
       currentVersion: {
         version: 3,
         declaredCapabilities: [],
-        sourceCode: 'nnz.chat.send("hi")\nbroken(',
+        sourceCode: 'NomNomz.chat.send("hi")\nbroken(',
         validationStatus: 'Invalid',
         validationErrors: [{
           code: 'syntax',
@@ -1048,7 +1048,7 @@ describe('ScriptsView', () => {
       currentVersion: {
         version: 1,
         declaredCapabilities: [],
-        sourceCode: 'nnz.random.int(1, 6);',
+        sourceCode: 'NomNomz.random.int(1, 6);',
         validationStatus: 'Valid',
         validationErrors: [],
       },

@@ -3644,7 +3644,7 @@ interface NnzApiTrack {
   provider: string;
 }
 
-/** What nnz.api.tts.speak returns on a dispatched utterance. */
+/** What NomNomz.api.tts.speak returns on a dispatched utterance. */
 interface NnzApiTtsResult {
   /** The id of the voice that speaks the line. */
   voiceId: string;
@@ -3654,7 +3654,7 @@ interface NnzApiTtsResult {
   durationMs: number;
 }
 
-/** One part of nnz.api.tts.speakSequence. */
+/** One part of NomNomz.api.tts.speakSequence. */
 interface NnzApiTtsSegment {
   /** The words to speak. Required. */
   text: string;
@@ -3672,13 +3672,13 @@ interface NnzApiTtsSegment {
   stress?: boolean;
 }
 
-/** A pause block of nnz.api.tts.speakSequence: silence after the block before it. */
+/** A pause block of NomNomz.api.tts.speakSequence: silence after the block before it. */
 interface NnzApiTtsPause {
   /** The silence, 0 to 10000 ms. */
   pause: number;
 }
 
-/** A channel-point reward as nnz.api.reward.get returns it. */
+/** A channel-point reward as NomNomz.api.reward.get returns it. */
 interface NnzApiReward {
   /** The reward's id. */
   id: string;
@@ -3694,7 +3694,7 @@ interface NnzApiReward {
   isPaused: boolean;
 }
 
-/** The patch nnz.api.reward.update applies — only the fields you set change. */
+/** The patch NomNomz.api.reward.update applies — only the fields you set change. */
 interface NnzApiRewardPatch {
   /** A new title. Leave it out to keep the current one. */
   title?: string;
@@ -3708,7 +3708,7 @@ interface NnzApiRewardPatch {
   isPaused?: boolean;
 }
 
-/** A viewer's channel stats as nnz.api.stats.viewer returns them (zeros for a never-seen viewer). */
+/** A viewer's channel stats as NomNomz.api.stats.viewer returns them (zeros for a never-seen viewer). */
 interface NnzApiViewerStats {
   /** How many chat messages the viewer sent. 0 for a viewer never seen. */
   messages: number;
@@ -3724,7 +3724,7 @@ interface NnzApiViewerStats {
   commands: number;
 }
 
-/** A viewer's assigned TTS voice as nnz.api.tts.getVoice returns it. */
+/** A viewer's assigned TTS voice as NomNomz.api.tts.getVoice returns it. */
 interface NnzApiTtsVoice {
   /** The id of the viewer's assigned voice. */
   voiceId: string;
@@ -3732,7 +3732,7 @@ interface NnzApiTtsVoice {
   displayName: string;
 }
 
-/** A Twitch account as nnz.api.user.lookup returns it. */
+/** A Twitch account as NomNomz.api.user.lookup returns it. */
 interface NnzApiTwitchUser {
   /** The Twitch user id. */
   id: string;
@@ -3742,7 +3742,7 @@ interface NnzApiTwitchUser {
   displayName: string;
 }
 
-/** One voice of the TTS catalogue as nnz.api.tts.listVoices returns it. */
+/** One voice of the TTS catalogue as NomNomz.api.tts.listVoices returns it. */
 interface NnzApiTtsVoiceOption {
   /** The id to give to tts.speak or tts.setVoice. */
   voiceId: string;
@@ -6214,7 +6214,7 @@ declare const bot: {
   send(message: string): void;
   /** Stops the actions after this one in the same pipeline. */
   stopPipeline(): void;
-  /** The raw capability bridge every nnz.api.* wrapper goes through; an ungranted key is denied. */
+  /** The raw capability bridge every NomNomz.api.* wrapper goes through; an ungranted key is denied. */
   call(key: string, ...args: string[]): string | null;
 };
 
@@ -6513,8 +6513,8 @@ interface NnzTime {
   diff(a: string, b: string): number;
   /** Blocks up to 5000ms (clamped) before the script's NEXT statement runs — there is no 
    * event loop to resume a callback on, so this is a synchronous pause, not setTimeout. Counts 
-   * against the run's own wall-clock budget. Typical use: nnz.time.sleep(nnz.api.tts.speak(line).durationMs) 
-   * before nnz.api.chat.send(line), so the message lands once the line is actually spoken. */
+   * against the run's own wall-clock budget. Typical use: NomNomz.time.sleep(NomNomz.api.tts.speak(line).durationMs) 
+   * before NomNomz.api.chat.send(line), so the message lands once the line is actually spoken. */
   sleep(ms: number): void;
 }
 
@@ -6670,7 +6670,7 @@ interface NnzApiScheduleNamespace {
   pipeline(pipelineName: string, delaySeconds: number, variables?: Record<string, string>, dedupeKey?: string): boolean;
 }
 
-/** A failed host call, as nnz.lastError returns it. */
+/** A failed host call, as NomNomz.lastError returns it. */
 interface NnzApiError {
   /** Why the call failed. */
   code: 'invalid_argument' | 'not_found' | 'refused' | 'rate_limited' | 'limit_exceeded' | 'upstream_failed';
@@ -6678,7 +6678,7 @@ interface NnzApiError {
   message: string;
 }
 
-/** What nnz.api.actions.invoke returns for one run of a pipeline action. */
+/** What NomNomz.api.actions.invoke returns for one run of a pipeline action. */
 interface NnzApiActionResult {
   /** True when the action ran to completion. */
   success: boolean;
@@ -6960,7 +6960,7 @@ type NnzCheckedForm<F> = {
     : F[K];
 };
 
-declare const nnz: {
+declare const NomNomz: {
   /** The settings the streamer chose in this script's generated form, over the defaults it declares. Read only. */
   readonly settings: Readonly<Record<string, NnzOpenSettingValue>>;
   /** The settings of this script: the form the streamer fills in, and the values your code reads. Name each setting

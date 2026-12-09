@@ -76710,7 +76710,7 @@ export interface paths {
         };
         /**
          * The generated `nnz.d.ts` for the requested context, as `text/plain` — the `NnzEventMap`,
-         *     every payload interface, and the typed `nnz.on&lt;K&gt;` declaration. With `trigger` (an event
+         *     every payload interface, and the typed `NomNomz.on&lt;K&gt;` declaration. With `trigger` (an event
          *     response key or `command`, script context only) `bot.getVar` is typed to that trigger's variable
          *     keys. With `widget` (a widget id in the form the widget routes use, widget context only) the widget's
          *     own settings are typed from its settings schema; a widget of another channel is a `404`. `400` on

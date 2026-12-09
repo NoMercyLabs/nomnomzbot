@@ -33,7 +33,7 @@ using NSubstitute;
 namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 
 /// <summary>
-/// <c>nnz.api.actions.invoke('send_whisper', ...)</c> in a real script: the JS runs in the real executor, the call
+/// <c>NomNomz.api.actions.invoke('send_whisper', ...)</c> in a real script: the JS runs in the real executor, the call
 /// goes through the real <see cref="ScriptActionInvoker"/> and the real owner-gated <see cref="OwnerActionService"/>
 /// into the real <see cref="SendWhisperAction"/>. Only the owner's IAM, the rate limiter and the two Twitch API
 /// clients are faked. The proof is what reached Twitch.
@@ -180,7 +180,7 @@ public sealed class NnzSdkSendWhisperTests : IDisposable
         ).Value;
 
     private const string WhisperScript = """
-        var r = nnz.api.actions.invoke(
+        var r = NomNomz.api.actions.invoke(
             'send_whisper',
             { recipient: '{user.name}', message: 'Welcome {user.name}!' },
             { 'user.name': 'Viewer1' }
@@ -229,7 +229,7 @@ public sealed class NnzSdkSendWhisperTests : IDisposable
 
         ScriptExecutionOutcomeResult r = await Run(
             """
-            var r = nnz.api.actions.invoke('send_whisper', { recipient: 'ghostuser', message: 'hi' });
+            var r = NomNomz.api.actions.invoke('send_whisper', { recipient: 'ghostuser', message: 'hi' });
             bot.setVar('ok', String(r.success));
             bot.setVar('err', String(r.error));
             """,
@@ -247,7 +247,7 @@ public sealed class NnzSdkSendWhisperTests : IDisposable
     {
         ScriptCompilation compilation = (
             await new JintScriptExecutor().CompileAsync(
-                "nnz.api.actions.invoke('send_whisper', { recipient: 'viewer1', message: 'hi' });"
+                "NomNomz.api.actions.invoke('send_whisper', { recipient: 'viewer1', message: 'hi' });"
             )
         ).Value;
 

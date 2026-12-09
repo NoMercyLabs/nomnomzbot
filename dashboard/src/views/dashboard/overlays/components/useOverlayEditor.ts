@@ -65,7 +65,7 @@ export type OverlayEditor = {
   history: EditorHistoryRunner;
 };
 
-// Everything the code editor asks of one overlay: its files, save and compile, the typed `nnz` declarations,
+// Everything the code editor asks of one overlay: its files, save and compile, the typed `NomNomz` declarations,
 // the sample events and preview actions of its fire bar, and its saved versions (read, load more, roll back).
 export function useOverlayEditor(widget: () => Widget) {
   const { t } = useI18n();

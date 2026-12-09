@@ -18,7 +18,7 @@ using NomNomzBot.Infrastructure.DevPlatform;
 namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 
 /// <summary>
-/// <c>nnz.random.pick</c> always returns an item of the list, so its type is <c>T</c> and a script needs no
+/// <c>NomNomz.random.pick</c> always returns an item of the list, so its type is <c>T</c> and a script needs no
 /// <c>!</c>. An empty list is a script bug: the run stops with an error that names the call.
 /// </summary>
 public sealed class NnzSdkRandomPickTests
@@ -53,11 +53,13 @@ public sealed class NnzSdkRandomPickTests
     public async Task An_empty_list_stops_the_script_with_an_error_that_names_the_call()
     {
         ScriptExecutionOutcomeResult result = await Run(
-            "bot.setVar('r', String(nnz.random.pick([])));"
+            "bot.setVar('r', String(NomNomz.random.pick([])));"
         );
 
         result.Outcome.Should().Be(ScriptExecutionOutcome.Faulted);
-        result.ErrorMessage.Should().Contain("nnz.random.pick needs a list with at least one item");
+        result
+            .ErrorMessage.Should()
+            .Contain("NomNomz.random.pick needs a list with at least one item");
         result.VariablesOut.Should().NotContainKey("r");
     }
 
@@ -65,7 +67,7 @@ public sealed class NnzSdkRandomPickTests
     public async Task A_list_gives_one_of_its_own_items_and_every_item_can_come_up()
     {
         ScriptExecutionOutcomeResult result = await Run(
-            "var seen = {}; for (var i = 0; i < 600; i++) { seen[nnz.random.pick(['a', 'b', 'c'])] = true; }"
+            "var seen = {}; for (var i = 0; i < 600; i++) { seen[NomNomz.random.pick(['a', 'b', 'c'])] = true; }"
                 + "bot.setVar('seen', Object.keys(seen).sort().join(','));"
         );
 

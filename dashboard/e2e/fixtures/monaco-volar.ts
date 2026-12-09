@@ -25,7 +25,7 @@ const SOURCE = `<script setup lang="ts">
 `;
 
 const DECLARATIONS = {
-  '/nnz.d.ts': 'declare const nnz: { chat: { send(text: string): Promise<void> } };\n',
+  '/nnz.d.ts': 'declare const NomNomz: { chat: { send(text: string): Promise<void> } };\n',
 } as const satisfies Record<string, string>;
 
 declare global {

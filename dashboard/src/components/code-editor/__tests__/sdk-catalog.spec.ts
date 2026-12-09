@@ -63,7 +63,7 @@ describe('the SDK catalog', () => {
 
   it('runs an action the way a script does it in a script', () => {
     expect(plainCode(entry(script, 'action:announce').snippet))
-      .toBe('nnz.api.actions.invoke(\'announce\', { message: \'\' })');
+      .toBe('NomNomz.api.actions.invoke(\'announce\', { message: \'\' })');
 
     expect(script.some((one) => one.group === 'events')).toBe(false);
   });
@@ -122,7 +122,7 @@ describe('the SDK catalog', () => {
     expect(inWidget.doc).not.toBe('');
     expect(plainCode(inWidget.snippet)).toBe('NomNomz.template.render(\'{stream.title}\')');
     expect(inWidget.result).toBe('Promise<string>');
-    expect(plainCode(inScript.snippet)).toBe('nnz.template.render(\'{stream.title}\')');
+    expect(plainCode(inScript.snippet)).toBe('NomNomz.template.render(\'{stream.title}\')');
     expect(inScript.result).toBe('string');
   });
 

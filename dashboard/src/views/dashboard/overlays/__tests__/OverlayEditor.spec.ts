@@ -109,7 +109,7 @@ vi.mock('@/api/codeScripts', async (original) => ({
 
 vi.mock('@/api/widgetCode', () => ({
   fetchWidgetProject: async () => ({ files, manifest }),
-  fetchWidgetSdkTypes: async () => 'declare const nnz: unknown;',
+  fetchWidgetSdkTypes: async () => 'declare const NomNomz: unknown;',
   fetchWidgetSamples: async () => ({ follow: { userName: 'sample' } }),
   fetchWidgetVersions: async () => ({
     versions: [
@@ -246,7 +246,7 @@ describe('the overlay page opens the code editor', () => {
     expect(editor.props('entry')).toBe('src/App.vue');
     expect(editor.props('title')).toBe('Feather Alert');
     expect(editor.props('language')).toBe('vue');
-    expect(editor.props('sdkTypes')).toBe('declare const nnz: unknown;');
+    expect(editor.props('sdkTypes')).toBe('declare const NomNomz: unknown;');
     expect(editor.props('libraries')).toEqual([greetings]);
 
     expect(editor.props('widget')).toEqual({

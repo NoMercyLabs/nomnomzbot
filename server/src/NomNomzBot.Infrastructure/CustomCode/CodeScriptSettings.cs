@@ -20,7 +20,7 @@ namespace NomNomzBot.Infrastructure.CustomCode;
 /// The settings of a code script, on the two sides of the generated form. The schema is the field list a published
 /// version declared (stored on the version as JSON in the widget settings contract); the values are what the streamer
 /// chose (stored on the script as one JSON object). This type reads the schema, checks a values save against it, and
-/// merges defaults with saved values into the <c>nnz.settings</c> a run sees.
+/// merges defaults with saved values into the <c>NomNomz.settings</c> a run sees.
 /// </summary>
 internal static class CodeScriptSettings
 {
@@ -101,7 +101,7 @@ internal static class CodeScriptSettings
         return Result.Success(saved.ToJsonString());
     }
 
-    /// <summary>The <c>nnz.settings</c> of a run: each field's declared default, with the saved value on top.</summary>
+    /// <summary>The <c>NomNomz.settings</c> of a run: each field's declared default, with the saved value on top.</summary>
     public static string Effective(string? schemaJson, string? valuesJson)
     {
         JsonObject effective = [];

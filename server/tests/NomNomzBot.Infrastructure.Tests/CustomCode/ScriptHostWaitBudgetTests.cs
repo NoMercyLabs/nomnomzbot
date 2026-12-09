@@ -109,7 +109,7 @@ public sealed class ScriptHostWaitBudgetTests
                 Request(
                     "var r = bot.call('tts.speak', 'hi');"
                         + " bot.setVar('r', r === null ? 'null' : r);"
-                        + " var e = nnz.lastError; bot.setVar('code', e ? e.code : 'none');"
+                        + " var e = NomNomz.lastError; bot.setVar('code', e ? e.code : 'none');"
                         + " bot.send('went on');",
                     budget
                 ),
@@ -142,7 +142,7 @@ public sealed class ScriptHostWaitBudgetTests
             await sut.ExecuteAsync(
                 Request(
                     "bot.call('tts.speak', 'one'); var second = bot.call('tts.speak', 'two');"
-                        + " bot.setVar('second', second); bot.setVar('error', nnz.lastError === null ? 'none' : 'set');",
+                        + " bot.setVar('second', second); bot.setVar('error', NomNomz.lastError === null ? 'none' : 'set');",
                     budget
                 ),
                 Grant("tts.speak"),
@@ -163,7 +163,7 @@ public sealed class ScriptHostWaitBudgetTests
 
         ScriptExecutionOutcomeResult r = (
             await sut.ExecuteAsync(
-                Request("bot.call('tts.speak', 'hi'); nnz.time.sleep(300);", budget),
+                Request("bot.call('tts.speak', 'hi'); NomNomz.time.sleep(300);", budget),
                 Grant("tts.speak"),
                 new SlowBridge(5000)
             )

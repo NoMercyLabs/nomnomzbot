@@ -17,9 +17,9 @@ using NomNomzBot.Infrastructure.CustomCode.Jint;
 namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 
 /// <summary>
-/// Proves the <c>nnz</c> SDK looks names up by OWN key only: a name every JS object inherits
+/// Proves the <c>NomNomz</c> SDK looks names up by OWN key only: a name every JS object inherits
 /// (<c>constructor</c>, <c>toString</c>, <c>valueOf</c>, <c>__proto__</c>) is never a unit and never a
-/// <c>nnz.str.format</c> placeholder. The script runs in the real Jint engine with the real Bootstrap.
+/// <c>NomNomz.str.format</c> placeholder. The script runs in the real Jint engine with the real Bootstrap.
 /// </summary>
 public sealed class NnzSdkInheritedKeyTests
 {
@@ -62,21 +62,21 @@ public sealed class NnzSdkInheritedKeyTests
     [InlineData("1, 'm', '__proto__'")]
     public async Task Units_convert_treats_an_inherited_object_key_as_no_unit(string args)
     {
-        (await Eval($"nnz.units.convert({args})")).Should().Be("NaN");
+        (await Eval($"NomNomz.units.convert({args})")).Should().Be("NaN");
     }
 
     [Fact]
     public async Task Units_convert_still_converts_listed_units()
     {
-        (await Eval("nnz.units.convert(1, 'km', 'm')")).Should().Be("1000");
-        (await Eval("nnz.units.convert(100, 'c', 'f')")).Should().Be("212");
-        (await Eval("nnz.units.convert(1, 'Hour', 'min')")).Should().Be("60");
+        (await Eval("NomNomz.units.convert(1, 'km', 'm')")).Should().Be("1000");
+        (await Eval("NomNomz.units.convert(100, 'c', 'f')")).Should().Be("212");
+        (await Eval("NomNomz.units.convert(1, 'Hour', 'min')")).Should().Be("60");
     }
 
     [Fact]
     public async Task Str_format_leaves_an_inherited_key_placeholder_as_written()
     {
-        (await Eval("nnz.str.format('{constructor}-{name}', { name: 'x' })"))
+        (await Eval("NomNomz.str.format('{constructor}-{name}', { name: 'x' })"))
             .Should()
             .Be("{constructor}-x");
     }

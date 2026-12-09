@@ -426,7 +426,7 @@ export async function fetchScriptLibraries(): Promise<ScriptLibrary[] | null> {
     : null;
 }
 
-// The typed `nnz` declarations that make the editor complete and check the script. Null when they cannot load.
+// The typed `NomNomz` declarations that make the editor complete and check the script. Null when they cannot load.
 // Without an id they are the general script declarations, for a script that is not a channel's own yet.
 export async function fetchScriptSdkTypes(id?: string): Promise<string | null> {
   const { data, response } = await client.GET('/api/v{version}/sdk/types.d.ts', {

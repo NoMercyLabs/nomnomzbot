@@ -16,7 +16,7 @@ namespace NomNomzBot.Application.Widgets.Services;
 /// NO npm/registry fetch — supply-chain + SaaS isolation forbid it; a project may import only libraries the bot itself
 /// vendors/injects (each an esbuild external). A declared dependency outside this set fails the build up-front
 /// (deny-by-default); a bare import of an un-allowlisted module fails when esbuild cannot resolve it. The set grows
-/// only by owner decision — <c>nnz.*</c> batteries cover most needs, so deps stay rare.
+/// only by owner decision — <c>NomNomz.*</c> batteries cover most needs, so deps stay rare.
 /// </summary>
 public interface IWidgetDependencyAllowlist
 {

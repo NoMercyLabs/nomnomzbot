@@ -206,8 +206,8 @@ public sealed partial class OverlaySdkSurfaceDriftTests
 
         globalName.Should().Be("NomNomz");
         WidgetDts().Should().Contain($"declare const {globalName}: NnzOverlaySdk;");
-        // The Jint sandbox's `nnz` is server-side only; declaring it here is what sent widget authors hunting.
-        WidgetDts().Should().NotContain("declare const nnz");
+        // The script's `NomNomz` (batteries and api) is server-side only; declaring it here is what sent widget authors hunting.
+        WidgetDts().Should().NotContain("declare const NomNomz: {");
     }
 
     [Fact]

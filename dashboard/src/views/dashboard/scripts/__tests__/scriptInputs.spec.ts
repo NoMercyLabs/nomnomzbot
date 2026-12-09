@@ -45,7 +45,7 @@ describe('readInputs', () => {
   });
 
   it('reads nothing from a script that asks the trigger for nothing', () => {
-    expect(readInputs('nnz.random.int(1, 6);')).toEqual({ variables: [], usesArgs: false });
+    expect(readInputs('NomNomz.random.int(1, 6);')).toEqual({ variables: [], usesArgs: false });
   });
 });
 

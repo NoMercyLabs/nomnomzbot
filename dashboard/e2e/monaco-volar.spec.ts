@@ -50,10 +50,10 @@ test.describe('Monaco with the Volar Vue language service', () => {
     expect(await page.locator('#editor .view-line').count()).toBeGreaterThan(1);
   });
 
-  test('typing "nnz." in the script block suggests chat', async ({ page }) => {
+  test('typing "NomNomz." in the script block suggests chat', async ({ page }) => {
     await openEditor(page);
     await placeCursor(page, SCRIPT_BODY_LINE, 1);
-    await page.keyboard.type('nnz.');
+    await page.keyboard.type('NomNomz.');
 
     await expect(page.locator('.suggest-widget .monaco-list-row', { hasText: 'chat' })).toBeVisible({
       timeout: LANGUAGE_SERVICE_TIMEOUT,
@@ -87,7 +87,7 @@ test.describe('Monaco with the Volar Vue language service', () => {
     expect(severities).toContain(8);
   });
 
-  test('hovering nnz shows its declared type', async ({ page }) => {
+  test('hovering NomNomz shows its declared type', async ({ page }) => {
     await openEditor(page);
 
     await page.evaluate((line) => {
@@ -98,7 +98,7 @@ test.describe('Monaco with the Volar Vue language service', () => {
         endColumn: 1,
       };
 
-      window.proof.model.applyEdits([{ range, text: 'nnz.chat\n' }]);
+      window.proof.model.applyEdits([{ range, text: 'NomNomz.chat\n' }]);
     }, SCRIPT_BODY_LINE);
 
     const position = await page.evaluate(() => {

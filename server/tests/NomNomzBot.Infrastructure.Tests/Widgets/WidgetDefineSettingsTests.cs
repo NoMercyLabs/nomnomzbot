@@ -32,7 +32,7 @@ using NSubstitute;
 namespace NomNomzBot.Infrastructure.Tests.Widgets;
 
 /// <summary>
-/// A self-authored widget declares its settings form from its own code with <c>nnz.defineSettings({...})</c>: the
+/// A self-authored widget declares its settings form from its own code with <c>NomNomz.defineSettings({...})</c>: the
 /// build reads the object literal from the source (the server never runs overlay code), the schema read serves
 /// those fields, a literal that is not static fails the build with its line, and settings.json keeps working.
 /// </summary>
@@ -41,7 +41,7 @@ public sealed class WidgetDefineSettingsTests : IClassFixture<VueSfcCompilerFixt
     private const string Declared = """
         <div id="w"></div>
         <script>
-          const settings = nnz.defineSettings({
+          const settings = NomNomz.defineSettings({
             // The form the dashboard shows.
             fields: [
               { key: 'fontSize', label: 'Font size', type: 'number', default: 24, },
@@ -277,7 +277,7 @@ public sealed class WidgetDefineSettingsTests : IClassFixture<VueSfcCompilerFixt
     public async Task Build_DefineSettingsWithNonLiteralValue_FailsNamingTheLine()
     {
         const string html =
-            "<script>\n  const size = 24;\n  nnz.defineSettings({\n    fields: [\n      { key: 'a', label: 'A', type: 'number', default: size },\n    ],\n  });\n</script>";
+            "<script>\n  const size = 24;\n  NomNomz.defineSettings({\n    fields: [\n      { key: 'a', label: 'A', type: 'number', default: size },\n    ],\n  });\n</script>";
         ProjectDto project = Project(html);
 
         Result<WidgetBuildOutput> build = await NewBuildService()
@@ -295,7 +295,7 @@ public sealed class WidgetDefineSettingsTests : IClassFixture<VueSfcCompilerFixt
     public async Task Build_DefineSettingsWithVariableArgument_FailsNamingTheLine()
     {
         ProjectDto project = Project(
-            "<script>\nconst form = {};\nnnz.defineSettings(form);\n</script>"
+            "<script>\nconst form = {};\nNomNomz.defineSettings(form);\n</script>"
         );
 
         Result<WidgetBuildOutput> build = await NewBuildService()
@@ -309,7 +309,7 @@ public sealed class WidgetDefineSettingsTests : IClassFixture<VueSfcCompilerFixt
     public async Task Build_DefineSettingsMentionedInAComment_ReadsTheRealCall()
     {
         const string html =
-            "<script>\n// call nnz.defineSettings(form) once\nnnz.defineSettings({ fields: [ { key: 'a', label: 'A', type: 'bool', default: true } ] });\n</script>";
+            "<script>\n// call NomNomz.defineSettings(form) once\nNomNomz.defineSettings({ fields: [ { key: 'a', label: 'A', type: 'bool', default: true } ] });\n</script>";
         ProjectDto project = Project(html);
 
         Result<WidgetBuildOutput> build = await NewBuildService()
@@ -326,7 +326,7 @@ public sealed class WidgetDefineSettingsTests : IClassFixture<VueSfcCompilerFixt
         <template><div class="w">{{ settings.fontSize }}</div></template>
         <script setup lang="ts">
         interface Settings { fontSize: number }
-        const settings: Settings = nnz.defineSettings({
+        const settings: Settings = NomNomz.defineSettings({
           fields: [{ key: 'fontSize', label: 'Font size', type: 'number', default: 24 }],
         } as const) as unknown as Settings;
         </script>
@@ -370,7 +370,7 @@ public sealed class WidgetDefineSettingsTests : IClassFixture<VueSfcCompilerFixt
         WidgetService service = NewService(db);
         ProjectDto project = Project("<div></div>");
         project.Files["settings.ts"] =
-            "type Mode = 'dark' | 'light';\nexport const settings = nnz.defineSettings({\n  fields: [{ key: 'mode', label: 'Mode', type: 'text', default: 'dark' as Mode }],\n});";
+            "type Mode = 'dark' | 'light';\nexport const settings = NomNomz.defineSettings({\n  fields: [{ key: 'mode', label: 'Mode', type: 'text', default: 'dark' as Mode }],\n});";
         (await service.SaveProjectAsync(channel.ToString(), widget.ToString(), project))
             .IsSuccess.Should()
             .BeTrue();
@@ -392,7 +392,7 @@ public sealed class WidgetDefineSettingsTests : IClassFixture<VueSfcCompilerFixt
         await using WidgetTestDbContext db = database.NewContext();
         WidgetService service = NewService(db);
         const string sfc =
-            "<template><div/></template>\n<script setup lang=\"ts\">\nconst size: number = 24;\nnnz.defineSettings({\n  fields: [{ key: 'a', label: 'A', type: 'number', default: size }],\n});\n</script>";
+            "<template><div/></template>\n<script setup lang=\"ts\">\nconst size: number = 24;\nNomNomz.defineSettings({\n  fields: [{ key: 'a', label: 'A', type: 'number', default: size }],\n});\n</script>";
 
         Result<WidgetVersionDetail> saved = await service.SaveProjectAsync(
             channel.ToString(),
@@ -411,7 +411,7 @@ public sealed class WidgetDefineSettingsTests : IClassFixture<VueSfcCompilerFixt
     public async Task FromProject_NegativeNumberAndPlainTemplate_ReadAsLiterals()
     {
         ProjectDto project = Project(
-            "<script>\nnnz.defineSettings({ fields: [\n{ key: 'a', label: `A`, type: 'number', default: -5 } ] });\n</script>"
+            "<script>\nNomNomz.defineSettings({ fields: [\n{ key: 'a', label: `A`, type: 'number', default: -5 } ] });\n</script>"
         );
 
         IReadOnlyList<WidgetSettingsField> fields = (
@@ -425,7 +425,7 @@ public sealed class WidgetDefineSettingsTests : IClassFixture<VueSfcCompilerFixt
     public async Task Build_DefineSettingsWithTemplateExpression_FailsNamingTheLine()
     {
         ProjectDto project = Project(
-            "<script>\nconst x = 'a';\nnnz.defineSettings({ fields: [\n{ key: `${x}`, label: 'A', type: 'bool', default: true } ] });\n</script>"
+            "<script>\nconst x = 'a';\nNomNomz.defineSettings({ fields: [\n{ key: `${x}`, label: 'A', type: 'bool', default: true } ] });\n</script>"
         );
 
         Result<WidgetBuildOutput> build = await NewBuildService()
@@ -485,7 +485,7 @@ public sealed class WidgetDefineSettingsTests : IClassFixture<VueSfcCompilerFixt
         Result<WidgetVersionDetail> saved = await service.SaveProjectAsync(
             channel.ToString(),
             widget.ToString(),
-            Project("<script>nnz.defineSettings(load());</script>")
+            Project("<script>NomNomz.defineSettings(load());</script>")
         );
 
         saved.IsFailure.Should().BeTrue();

@@ -39,7 +39,7 @@ public class CodeScript : SoftDeletableEntity, ITenantScoped
 
     /// <summary>
     /// Raw JSON object of the values the streamer chose in the generated settings form (<c>key → value</c>). Null until
-    /// one is saved; a run reads these over the declared defaults as <c>nnz.settings</c>.
+    /// one is saved; a run reads these over the declared defaults as <c>NomNomz.settings</c>.
     /// </summary>
     public string? SettingsJson { get; set; }
     public Guid? AuthorUserId { get; set; }

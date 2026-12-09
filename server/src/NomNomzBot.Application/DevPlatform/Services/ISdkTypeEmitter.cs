@@ -24,7 +24,7 @@ public interface ISdkTypeEmitter
 {
     /// <summary>
     /// The generated TypeScript declaration file (<c>nnz.d.ts</c>) for <paramref name="context"/> — the
-    /// <c>NnzEventMap</c> interface, every payload interface, and the typed <c>nnz.on&lt;K&gt;</c> declaration
+    /// <c>NnzEventMap</c> interface, every payload interface, and the typed <c>NomNomz.on&lt;K&gt;</c> declaration
     /// (the <c>nomercy-player-core</c> shape, dev-platform.md §2.1). The tier set and PII handling follow the
     /// context.
     /// </summary>
@@ -45,7 +45,7 @@ public interface ISdkTypeEmitter
 
     /// <summary>
     /// The script <c>nnz.d.ts</c> for one script: the trigger narrowing of <see cref="EmitTypeScript(SdkContext, IReadOnlyList{string})"/>
-    /// (an empty list gives the plain surface) and, when <paramref name="settings"/> is given, <c>nnz.settings</c> typed
+    /// (an empty list gives the plain surface) and, when <paramref name="settings"/> is given, <c>NomNomz.settings</c> typed
     /// as <c>NnzScriptSettings</c>, one member per field of the script's published settings schema.
     /// </summary>
     Result<string> EmitScriptTypeScript(

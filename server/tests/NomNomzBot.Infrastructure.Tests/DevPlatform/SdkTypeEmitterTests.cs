@@ -213,7 +213,7 @@ public sealed class SdkTypeEmitterTests
             .ReplaceLineEndings(RawStringNewLine);
 
         // Batteries — the pure-JS floor, with real signatures (not just a name) — each its own named
-        // interface (not one sprawling inline object) so hovering `nnz.time` etc. shows a short, readable type.
+        // interface (not one sprawling inline object) so hovering `NomNomz.time` etc. shows a short, readable type.
         ts.Should().Contain("interface NnzUnits {");
         ts.Should().Contain("convert(value: number, from: string, to: string): number;");
         ts.Should().Contain("interface NnzTime {");
@@ -225,7 +225,7 @@ public sealed class SdkTypeEmitterTests
         ts.Should()
             .Contain(
                 """
-                declare const nnz: {
+                declare const NomNomz: {
                   /** The settings the streamer chose in this script's generated form, over the defaults it declares. Read only. */
                   readonly settings: Readonly<Record<string, NnzOpenSettingValue>>;
                   /** The settings of this script: the form the streamer fills in, and the values your code reads. Name each setting
@@ -455,8 +455,8 @@ public sealed class SdkTypeEmitterTests
                 """
             );
 
-        // There is no `nnz` in a browser — no capability broker, so neither the batteries nor ANY of the api.
-        ts.Should().NotContain("declare const nnz");
+        // A browser's `NomNomz` is the overlay SDK, not the script one — no capability broker, so neither the batteries nor ANY of the api.
+        ts.Should().NotContain("declare const NomNomz: {");
         ts.Should().NotContain("declare const bot");
         ts.Should().NotContain("convert(value: number, from: string, to: string): number;");
         ts.Should().NotContain("NnzApiUser");
@@ -482,6 +482,6 @@ public sealed class SdkTypeEmitterTests
 
         // …and the authored globals sit alongside them, untouched by the reflection pass.
         ts.Should().Contain("declare const bot: {");
-        ts.Should().Contain("declare const nnz: {");
+        ts.Should().Contain("declare const NomNomz: {");
     }
 }

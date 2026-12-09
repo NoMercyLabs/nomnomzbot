@@ -1792,7 +1792,7 @@
       "previewLogFired": "{type} afgevuurd",
       "previewFireSearch": "Zoek gebeurtenissen",
       "previewFireNoMatch": "Geen gebeurtenis komt overeen met je zoekopdracht.",
-      "previewFireNoEvents": "Deze widget luistert nog naar geen enkele gebeurtenis. Voeg nnz.on('follow', …) toe aan je code en de gebeurtenis verschijnt hier.",
+      "previewFireNoEvents": "Deze widget luistert nog naar geen enkele gebeurtenis. Voeg NomNomz.on('follow', …) toe aan je code en de gebeurtenis verschijnt hier.",
       "previewFireClose": "Sluiten",
       "eventFireShortcut": "Ctrl+Enter vuurt af",
       "previewFireSend": "Afvuren met deze data",

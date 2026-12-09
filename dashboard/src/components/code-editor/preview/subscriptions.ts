@@ -12,8 +12,8 @@
 import type { EditorFiles } from '@/composables/useEditorBridge';
 import { merge } from '@/lib/array';
 
-// Events a widget subscribes to, read from its own source: nnz.on('follow'), NomNomz.on("cheer"), and the
-// optional-chained nnz?.on?.('follow') (server preview.js SUBSCRIPTION_PATTERN).
+// Events a widget subscribes to, read from its own source: NomNomz.on('follow'), NomNomz.on("cheer"), and the
+// optional-chained NomNomz?.on?.('follow') (server preview.js SUBSCRIPTION_PATTERN).
 const SUBSCRIPTION_PATTERN = /\.on\??\.?\(\s*['"]([\w.:-]+)['"]/g;
 
 const NON_WIDGET_EVENTS: ReadonlySet<string> = new Set(['message', 'error']);

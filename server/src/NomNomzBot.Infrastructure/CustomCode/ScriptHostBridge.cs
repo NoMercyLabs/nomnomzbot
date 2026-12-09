@@ -373,7 +373,7 @@ public sealed partial class ScriptHostBridge(
                 "http.fetch needs an absolute https URL."
             );
 
-        // A second argument is the standard fetch's options; without it this is the plain GET of nnz.api.http.
+        // A second argument is the standard fetch's options; without it this is the plain GET of NomNomz.api.http.
         ScriptFetchRequest? options = null;
         if (args.Count > 1)
         {
@@ -754,7 +754,7 @@ public sealed partial class ScriptHostBridge(
                 // How long the utterance actually takes to play — a script pairing tts.speak with chat.send
                 // needs this to hold the message back until the line is spoken, not fire both in the same tick
                 // (owner report 2026-09-09: "it takes about 1.5 seconds for the tts to be ready and makes the
-                // typed action feel disconnected"). See nnz.time.sleep.
+                // typed action feel disconnected"). See NomNomz.time.sleep.
                 durationMs = outcome.Value.DurationMs,
             }
         );

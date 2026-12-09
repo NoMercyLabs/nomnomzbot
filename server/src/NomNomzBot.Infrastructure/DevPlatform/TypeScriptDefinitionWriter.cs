@@ -25,7 +25,7 @@ namespace NomNomzBot.Infrastructure.DevPlatform;
 /// <summary>
 /// Reflects a set of visible <see cref="EventDescriptor"/>s into the generated <c>nnz.d.ts</c> (dev-platform.md
 /// §2.1): one <c>interface</c> per event payload and per nested value object, plus the <c>NnzEventMap</c>. The
-/// context's fixed globals come from <see cref="SdkRuntimeSurface"/> — the script sandbox's <c>bot</c>/<c>nnz</c>,
+/// context's fixed globals come from <see cref="SdkRuntimeSurface"/> — the script sandbox's <c>bot</c>/<c>NomNomz</c>,
 /// or the widget page's <c>NomNomz</c>/<c>WIDGET_*</c>. One instance builds one context's output; it is not reused.
 /// </summary>
 internal sealed class TypeScriptDefinitionWriter
@@ -126,7 +126,7 @@ internal sealed class TypeScriptDefinitionWriter
             sb.AppendLine();
         }
 
-        // The fixed nnz.api.* payload interfaces — authored, not reflected (dev-platform.md §3.1), and script-only
+        // The fixed NomNomz.api.* payload interfaces — authored, not reflected (dev-platform.md §3.1), and script-only
         // because a widget page has no capability broker to return them.
         if (_context == SdkContext.Script)
         {

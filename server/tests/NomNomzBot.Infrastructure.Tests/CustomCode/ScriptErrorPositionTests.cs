@@ -109,7 +109,7 @@ public sealed class ScriptErrorPositionTests
     public async Task A_missing_argument_inside_the_sandbox_points_at_the_authors_call()
     {
         ScriptExecutionOutcomeResult outcome = await RunBundleAsync(
-            "const a = 1;\n// c\nnnz.api.chat.send();\n"
+            "const a = 1;\n// c\nNomNomz.api.chat.send();\n"
         );
 
         outcome.ErrorMessage.Should().Contain("chat.send needs a message");

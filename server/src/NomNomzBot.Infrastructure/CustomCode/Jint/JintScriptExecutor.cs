@@ -48,16 +48,16 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
 
     public ScriptRuntimeKind Runtime => ScriptRuntimeKind.Jint;
 
-    // The ceiling on a single nnz.time.sleep(ms) call — comfortably covers the going use case (holding a
+    // The ceiling on a single NomNomz.time.sleep(ms) call — comfortably covers the going use case (holding a
     // chat.send for TTS's own reported durationMs, typically 1-3s) without letting one call alone claim the
     // whole self-host baseline wall-clock budget (ScriptContracts.WallClockMs: 8000).
     private const double MaxSleepMs = 5000;
 
-    // Builds the `bot` facade and the batteries-included `nnz` SDK (dev-platform.md §3.1) from the host
+    // Builds the `bot` facade and the batteries-included `NomNomz` SDK (dev-platform.md §3.1) from the host
     // primitives. Host-driven Execute (not guest eval), so it is allowed under DisableStringCompilation:
-    // JSON.parse, Date, and regex literals are safe builtins (not code-from-string). The `nnz` global carries
-    // pure-JS batteries (no host call, no budget cost — nnz.units/time/math/str/json/random) and the typed
-    // `nnz.api.*` wrappers, each a thin call over the SAME `bot.call(key, …)` capability bridge (so an ungranted
+    // JSON.parse, Date, and regex literals are safe builtins (not code-from-string). The `NomNomz` global carries
+    // pure-JS batteries (no host call, no budget cost — NomNomz.units/time/math/str/json/random) and the typed
+    // `NomNomz.api.*` wrappers, each a thin call over the SAME `bot.call(key, …)` capability bridge (so an ungranted
     // key still denies at run time, unchanged). `bot` stays as-is so existing scripts and the executor tests keep
     // working.
     // internal (not private): SdkScriptSurfaceDriftTests executes THIS string in a real hardened engine and
@@ -103,7 +103,7 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
                     Promise.resolve().then(callback);
                 };
             })();
-            var bot, nnz;
+            var bot, NomNomz;
             (function () {
             // A left-out argument is never turned into the text "undefined" or "null": a required one is a
             // script error that names the call and the argument; an optional one is skipped by the caller.
@@ -139,7 +139,7 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
                 toggle: declared, number: declared, text: declared, color: declared, list: declared,
                 group: declared, json: declared, select: declared, multiselect: declared, pick: declared
             };
-            nnz = {
+            NomNomz = {
                 settings: settings,
                 // The call that declares the settings form. The bot reads the object literal when it saves the script; at
                 // run time it only hands back the same frozen settings, so declaring and reading stay one statement.
@@ -183,17 +183,17 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
                     // completion in one call with no event loop to invoke a callback afterward, so a script simply
                     // holds here (consuming its own wall-clock budget, request.Budget.WallClockMs — no separate
                     // timer, no extra thread) before its NEXT statement runs. Clamped host-side (__sleep) so one
-                    // call can never claim the whole budget. The going example: nnz.api.tts.speak(line) returns
-                    // { durationMs }, and nnz.time.sleep(result.durationMs) holds chat.send until the line is
+                    // call can never claim the whole budget. The going example: NomNomz.api.tts.speak(line) returns
+                    // { durationMs }, and NomNomz.time.sleep(result.durationMs) holds chat.send until the line is
                     // actually spoken.
-                    sleep: function (ms) { need('nnz.time.sleep', 'a number of milliseconds', ms); var n = Number(ms); if (n !== n) { throw new Error('nnz.time.sleep needs a number of milliseconds'); } __sleep(n); }
+                    sleep: function (ms) { need('NomNomz.time.sleep', 'a number of milliseconds', ms); var n = Number(ms); if (n !== n) { throw new Error('NomNomz.time.sleep needs a number of milliseconds'); } __sleep(n); }
                 },
                 math: {
                     clamp: function (value, min, max) { value = Number(value); min = Number(min); max = Number(max); return value < min ? min : (value > max ? max : value); },
                     round: function (value, digits) { var d = Math.pow(10, Number(digits) || 0); return Math.round(Number(value) * d) / d; },
                     lerp: function (a, b, t) { return Number(a) + (Number(b) - Number(a)) * Number(t); },
                     sum: function (values) { var s = 0; for (var i = 0; i < values.length; i++) { s += Number(values[i]); } return s; },
-                    avg: function (values) { return values.length ? nnz.math.sum(values) / values.length : 0; },
+                    avg: function (values) { return values.length ? NomNomz.math.sum(values) / values.length : 0; },
                     min: function (values) { return Math.min.apply(null, values.map(Number)); },
                     max: function (values) { return Math.max.apply(null, values.map(Number)); },
                     randomInt: function (min, max) { var a = Number(min), b = Number(max); var lo = Math.ceil(Math.min(a, b)); var hi = Math.floor(Math.max(a, b)); if (lo > hi) { return NaN; } return Math.floor(Math.random() * (hi - lo + 1)) + lo; }
@@ -216,13 +216,13 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
                     stringify: function (value) { try { var s = JSON.stringify(value); return typeof s === 'string' ? s : 'null'; } catch (e) { return 'null'; } }
                 },
                 random: {
-                    int: function (min, max) { return nnz.math.randomInt(min, max); },
-                    pick: function (items) { if (missing(items) || !(items.length > 0)) { throw new Error('nnz.random.pick needs a list with at least one item'); } return items[Math.floor(Math.random() * items.length)]; },
+                    int: function (min, max) { return NomNomz.math.randomInt(min, max); },
+                    pick: function (items) { if (missing(items) || !(items.length > 0)) { throw new Error('NomNomz.random.pick needs a list with at least one item'); } return items[Math.floor(Math.random() * items.length)]; },
                     shuffle: function (items) { var a = items.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = a[i]; a[i] = a[j]; a[j] = tmp; } return a; },
                     uuid: function () { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; var val = c === 'x' ? r : (r & 0x3 | 0x8); return val.toString(16); }); }
                 },
                 template: {
-                    render: function (template, values) { return bot.call('template.render', need('nnz.template.render', 'a template', template), missing(values) ? '{}' : JSON.stringify(values)); }
+                    render: function (template, values) { return bot.call('template.render', need('NomNomz.template.render', 'a template', template), missing(values) ? '{}' : JSON.stringify(values)); }
                 },
                 api: {
                     actions: {
@@ -248,7 +248,7 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
                     },
                     music: {
                         queue: function (uri) { return bot.call('music.queue', need('music.queue', 'a track uri', uri)) === 'true'; },
-                        playNow: function (uri) { return nnz.api.actions.invoke('play_track_once', { track_uri: need('music.playNow', 'a track uri', uri) }).success === true; },
+                        playNow: function (uri) { return NomNomz.api.actions.invoke('play_track_once', { track_uri: need('music.playNow', 'a track uri', uri) }).success === true; },
                         nowPlaying: function () { var r = bot.call('music.nowPlaying'); return r ? JSON.parse(r) : null; }
                     },
                     http: {
@@ -355,7 +355,7 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
         if (HasNonLiteralActionType(sourceCode))
             return Task.FromResult(
                 Result.Failure<ScriptCompilation>(
-                    "nnz.api.actions.invoke needs its action type as a string literal (for example 'tts_synthesize'): a grant is per action type, so a computed type can never be granted.",
+                    "NomNomz.api.actions.invoke needs its action type as a string literal (for example 'tts_synthesize'): a grant is per action type, so a computed type can never be granted.",
                     "VALIDATION_FAILED"
                 )
             );
@@ -373,27 +373,27 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
     [GeneratedRegex("""bot\.call\(\s*["']([a-zA-Z][a-zA-Z0-9.]*)["']""")]
     private static partial Regex HostCallPattern();
 
-    // The ergonomic `nnz.api.<group>.<method>(…)` wrappers (dev-platform.md §3.1) resolve to the SAME broker
-    // catalogue keys as `bot.call`, so a script that only ever reaches for `nnz.api.*` still declares (and thus
+    // The ergonomic `NomNomz.api.<group>.<method>(…)` wrappers (dev-platform.md §3.1) resolve to the SAME broker
+    // catalogue keys as `bot.call`, so a script that only ever reaches for `NomNomz.api.*` still declares (and thus
     // is granted / denied on) the right capabilities. Captures `<group>.<method>`; the map below is the 1:1
     // wrapper→key correspondence baked into the bootstrap.
-    [GeneratedRegex("""nnz\.api\.([a-zA-Z]+)\.([a-zA-Z]+)""")]
+    [GeneratedRegex("""NomNomz\.api\.([a-zA-Z]+)\.([a-zA-Z]+)""")]
     private static partial Regex ApiCallPattern();
 
-    // `nnz.template.render(...)` sits beside the batteries, not under nnz.api, but it is one host call, so the
+    // `NomNomz.template.render(...)` sits beside the batteries, not under NomNomz.api, but it is one host call, so the
     // save-time scan declares its capability the same way.
-    [GeneratedRegex("""nnz\.template\.render\b""")]
+    [GeneratedRegex("""NomNomz\.template\.render\b""")]
     private static partial Regex TemplateRenderPattern();
 
-    // `nnz.api.actions.invoke('<type>', ...)` is granted per action type (`actions.invoke:<type>`), so the type
+    // `NomNomz.api.actions.invoke('<type>', ...)` is granted per action type (`actions.invoke:<type>`), so the type
     // must be a string literal the save-time scan can read. Group 2 is the literal type; absent means computed.
     [GeneratedRegex(
-        """nnz\.api\.actions\.invoke\s*\(\s*(?:(["'])([A-Za-z][A-Za-z0-9_.-]*)\1\s*[,)])?"""
+        """NomNomz\.api\.actions\.invoke\s*\(\s*(?:(["'])([A-Za-z][A-Za-z0-9_.-]*)\1\s*[,)])?"""
     )]
     private static partial Regex ActionInvokePattern();
 
     // The standard `fetch(...)` (bare or `globalThis.fetch(...)`) goes out through the http.fetch grant, so the scan
-    // declares it like `nnz.api.http.fetch`. A method named fetch on another object is not the global.
+    // declares it like `NomNomz.api.http.fetch`. A method named fetch on another object is not the global.
     [GeneratedRegex("""(?<![\w$.])(?:globalThis\.)?fetch\s*\(""")]
     private static partial Regex GlobalFetchPattern();
 
@@ -586,7 +586,7 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
             engine.SetValue("__argsJson", JsonConvert.SerializeObject(request.Inputs.Args));
             engine.SetValue("__settingsJson", request.Inputs.SettingsJson);
             // Genuinely blocks the calling thread for up to MaxSleepMs — Jint has no event loop to resume a
-            // suspended script on, so this is the honest cost of nnz.time.sleep, not a Task.Delay a caller can
+            // suspended script on, so this is the honest cost of NomNomz.time.sleep, not a Task.Delay a caller can
             // await around it. Clamped so one call can never claim the whole per-execution wall-clock budget on
             // its own; Task.Delay (not Thread.Sleep) so the SAME run-clock token that bounds the rest of the
             // execution also cuts a sleep short the instant the script's own budget expires, surfacing as the
@@ -607,7 +607,7 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
 
             engine.Execute(Bootstrap, BootstrapSourceName);
             engine.Execute(request.CompiledJs, ScriptSourceName);
-            // A timer's wait is the script's own time, like nnz.time.sleep: the run clock cuts it short at the budget.
+            // A timer's wait is the script's own time, like NomNomz.time.sleep: the run clock cuts it short at the budget.
             timers.Drain(engine, until => Task.Delay(until, clock.Token).GetAwaiter().GetResult());
             outcome = ScriptExecutionOutcome.Success;
         }

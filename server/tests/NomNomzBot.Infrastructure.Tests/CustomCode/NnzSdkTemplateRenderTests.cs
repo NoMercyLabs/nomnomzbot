@@ -39,7 +39,7 @@ using NSubstitute;
 namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 
 /// <summary>
-/// <c>nnz.template.render(template, values?)</c> renders a template through the one resolver for the script's
+/// <c>NomNomz.template.render(template, values?)</c> renders a template through the one resolver for the script's
 /// channel. These tests run the real script engine, the real bridge dispatch and the real resolver with a fake
 /// channel, and assert the exact text.
 /// </summary>
@@ -117,7 +117,7 @@ public sealed class NnzSdkTemplateRenderTests
     public async Task A_helper_in_the_template_renders_to_its_text()
     {
         ScriptExecutionOutcomeResult result = await Run(
-            "bot.setVar('r', nnz.template.render('{text.upper:hi}'));"
+            "bot.setVar('r', NomNomz.template.render('{text.upper:hi}'));"
         );
 
         result.Outcome.Should().Be(ScriptExecutionOutcome.Success, result.ErrorMessage);
@@ -128,7 +128,7 @@ public sealed class NnzSdkTemplateRenderTests
     public async Task Values_fill_the_names_of_the_template_and_numbers_and_booleans_become_text()
     {
         ScriptExecutionOutcomeResult result = await Run(
-            "bot.setVar('r', nnz.template.render('{greeting} {text.upper:{name}} {count} {flag}',"
+            "bot.setVar('r', NomNomz.template.render('{greeting} {text.upper:{name}} {count} {flag}',"
                 + " { greeting: 'hey', name: 'bob', count: 3, flag: true }));"
         );
 
@@ -139,18 +139,18 @@ public sealed class NnzSdkTemplateRenderTests
     [Fact]
     public async Task A_template_with_no_text_stops_the_script_with_an_error_that_names_the_call()
     {
-        ScriptExecutionOutcomeResult result = await Run("nnz.template.render();");
+        ScriptExecutionOutcomeResult result = await Run("NomNomz.template.render();");
 
         result.Outcome.Should().Be(ScriptExecutionOutcome.Faulted);
-        result.ErrorMessage.Should().Contain("nnz.template.render needs a template");
+        result.ErrorMessage.Should().Contain("NomNomz.template.render needs a template");
     }
 
     [Fact]
     public async Task A_template_over_the_size_limit_gives_empty_text_and_sets_the_last_error()
     {
         ScriptExecutionOutcomeResult result = await Run(
-            "bot.setVar('r', nnz.template.render('x'.repeat(5000)));"
-                + "bot.setVar('code', nnz.lastError.code);"
+            "bot.setVar('r', NomNomz.template.render('x'.repeat(5000)));"
+                + "bot.setVar('code', NomNomz.lastError.code);"
         );
 
         result.Outcome.Should().Be(ScriptExecutionOutcome.Success, result.ErrorMessage);
@@ -162,7 +162,7 @@ public sealed class NnzSdkTemplateRenderTests
     public async Task The_call_is_declared_by_the_save_time_capability_scan()
     {
         Result<ScriptCompilation> compile = await new JintScriptExecutor().CompileAsync(
-            "nnz.template.render('{text.upper:a}');"
+            "NomNomz.template.render('{text.upper:a}');"
         );
 
         compile.Value.DeclaredCapabilities.Should().Contain(Capability);

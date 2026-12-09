@@ -209,7 +209,7 @@ Decision: this replaces the single-purpose recap endpoint. One endpoint `GET /ap
 
 Stoney, verbatim: "if we can fold this into the api and sdk as a single call with all the options that would be way cleaner than adding more and more endpoints and extra sdk calls"
 
-- SDK: one call, `nnz.data.streamStats({ stream?, metrics })` for widgets and the same shape as `nnz.api.stats.stream(...)` for scripts, both generated in `SdkRuntimeSurface.cs`. The return type is `Pick<NnzStreamMetricMap, K>` over the requested keys, so a wrong key is a type error. A new metric extends the map; it never adds an SDK method.
+- SDK: one call, `NomNomz.data.streamStats({ stream?, metrics })` for widgets and the same shape as `NomNomz.api.stats.stream(...)` for scripts, both generated in `SdkRuntimeSurface.cs`. The return type is `Pick<NnzStreamMetricMap, K>` over the requested keys, so a wrong key is a type error. A new metric extends the map; it never adds an SDK method.
 
 Contract rule: land the Kotlin DTO and `server/openapi/v1.json` change in the same commit as the endpoint (CLAUDE.md, KMP contract).
 

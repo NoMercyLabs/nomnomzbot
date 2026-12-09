@@ -114,7 +114,7 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
                 errorData: pathCheck.ErrorData
             );
 
-        // The settings form (settings.json or an nnz.defineSettings call) must be readable without running the code.
+        // The settings form (settings.json or a NomNomz.defineSettings call) must be readable without running the code.
         Result<IReadOnlyList<WidgetSettingsField>>? declared =
             await CustomWidgetSettingsDeclaration.FromProjectAsync(
                 input.Files,

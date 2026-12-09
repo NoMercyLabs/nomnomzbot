@@ -50,8 +50,8 @@ public static partial class CustomWidgetSettingsDeclaration
     private static partial Regex KeyPattern();
 
     /// <summary>
-    /// The settings a project declares, from its <c>settings.json</c> or from an <c>nnz.defineSettings</c> call in its
-    /// code; null when it declares none. Declaring both is an error, so the form has one source.
+    /// The settings a project declares, from its <c>settings.json</c> or from a <c>NomNomz.defineSettings</c> call in
+    /// its code; null when it declares none. Declaring both is an error, so the form has one source.
     /// </summary>
     public static async Task<Result<IReadOnlyList<WidgetSettingsField>>?> FromProjectAsync(
         IReadOnlyDictionary<string, string> files,
@@ -84,7 +84,7 @@ public static partial class CustomWidgetSettingsDeclaration
             return new(call.Fields, call.IsWholeForm);
 
         string message =
-            $"This widget declares its settings twice: {FileName} and nnz.{SdkSettingsDeclaration.CallName}() in "
+            $"This widget declares its settings twice: {FileName} and NomNomz.{SdkSettingsDeclaration.CallName}() in "
             + $"{call.Path}. Keep one of them.";
         Result<IReadOnlyList<WidgetSettingsField>> twice = Result.Failure<
             IReadOnlyList<WidgetSettingsField>

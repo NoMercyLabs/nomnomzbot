@@ -17,7 +17,7 @@ using NomNomzBot.Infrastructure.CustomCode.Jint;
 namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 
 /// <summary>
-/// Proves the range rules of <c>nnz.random.int</c> and <c>nnz.math.randomInt</c> in the real Jint engine with the
+/// Proves the range rules of <c>NomNomz.random.int</c> and <c>NomNomz.math.randomInt</c> in the real Jint engine with the
 /// real bootstrap: a reversed range reaches both ends, and a range with no whole number in it gives NaN.
 /// </summary>
 public sealed class NnzSdkRandomIntRangeTests
@@ -62,10 +62,10 @@ public sealed class NnzSdkRandomIntRangeTests
         + "bot.setVar('distinct', String(Object.keys(seen).length));";
 
     [Theory]
-    [InlineData("nnz.random.int(6, 1)")]
-    [InlineData("nnz.math.randomInt(6, 1)")]
-    [InlineData("nnz.random.int(1, 6)")]
-    [InlineData("nnz.random.int(6.7, 0.2)")]
+    [InlineData("NomNomz.random.int(6, 1)")]
+    [InlineData("NomNomz.math.randomInt(6, 1)")]
+    [InlineData("NomNomz.random.int(1, 6)")]
+    [InlineData("NomNomz.random.int(6.7, 0.2)")]
     public async Task A_range_with_the_ends_in_either_order_reaches_both_ends_and_nothing_outside(
         string call
     )
@@ -79,9 +79,9 @@ public sealed class NnzSdkRandomIntRangeTests
     }
 
     [Theory]
-    [InlineData("nnz.random.int(1.2, 1.8)")]
-    [InlineData("nnz.random.int(1.8, 1.2)")]
-    [InlineData("nnz.math.randomInt(1.2, 1.8)")]
+    [InlineData("NomNomz.random.int(1.2, 1.8)")]
+    [InlineData("NomNomz.random.int(1.8, 1.2)")]
+    [InlineData("NomNomz.math.randomInt(1.2, 1.8)")]
     public async Task A_range_with_no_whole_number_in_it_gives_NaN(string call)
     {
         IReadOnlyDictionary<string, string> vars = await Run(

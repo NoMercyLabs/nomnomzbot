@@ -27,10 +27,10 @@ using NSubstitute;
 namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 
 /// <summary>
-/// A code script declares its settings form in its own code with <c>nnz.defineSettings({ fields })</c>. Proves the
+/// A code script declares its settings form in its own code with <c>NomNomz.defineSettings({ fields })</c>. Proves the
 /// whole flow over the real esbuild, Jint and in-memory database: the save stores the three declared fields, the
 /// detail read returns them, a values PUT with a wrong type is refused and stores nothing, and a run reads the saved
-/// value (and a default for an untouched field) through <c>nnz.settings</c>.
+/// value (and a default for an untouched field) through <c>NomNomz.settings</c>.
 /// </summary>
 public sealed class CodeScriptSettingsTests
 {
@@ -38,14 +38,14 @@ public sealed class CodeScriptSettingsTests
     private static readonly DateTimeOffset Now = new(2026, 12, 4, 12, 0, 0, TimeSpan.Zero);
 
     private const string Code = """
-        nnz.defineSettings({
+        NomNomz.defineSettings({
           fields: [
             { key: 'greeting', label: 'Greeting', type: 'text', default: 'hi' },
             { key: 'times', label: 'Times', type: 'number', default: 2, min: 1, max: 5 },
             { key: 'loud', label: 'Loud', type: 'bool', default: false },
           ],
         });
-        bot.send(nnz.settings.greeting + ':' + nnz.settings.times + ':' + nnz.settings.loud);
+        bot.send(NomNomz.settings.greeting + ':' + NomNomz.settings.times + ':' + NomNomz.settings.loud);
         """;
 
     private static CodeScriptService ServiceFor(AuthDbContext db)

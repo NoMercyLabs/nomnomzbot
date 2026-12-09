@@ -15,7 +15,7 @@ using NomNomzBot.Application.Contracts.Tts;
 namespace NomNomzBot.Infrastructure.CustomCode;
 
 /// <summary>
-/// Turns the JSON a script hands <c>nnz.api.tts.speakSequence</c> into the ordered <see cref="TtsSpeakSegment"/>
+/// Turns the JSON a script hands <c>NomNomz.api.tts.speakSequence</c> into the ordered <see cref="TtsSpeakSegment"/>
 /// list one dispatch carries. Pure: a bad shape is a message, never an exception and never a partial list.
 /// </summary>
 internal static class ScriptTtsSegmentParser

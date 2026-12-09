@@ -99,7 +99,7 @@ vi.mock('@/api/client', () => ({
         return {
           data: {
             data: {
-              files: { 'index.ts': 'nnz.chat.send("hi")' },
+              files: { 'index.ts': 'NomNomz.chat.send("hi")' },
               manifest: {
                 entry: 'index.ts',
                 kind: 'script',
@@ -111,7 +111,7 @@ vi.mock('@/api/client', () => ({
         };
 
       if (path.endsWith('/sdk/types.d.ts'))
-        return { data: 'declare const nnz: unknown;', response: { status: 200, ok: true } };
+        return { data: 'declare const NomNomz: unknown;', response: { status: 200, ok: true } };
 
       if (path.endsWith('/code-scripts/libraries'))
         return { data: { data: [] }, response: { status: 200, ok: true } };
@@ -144,7 +144,7 @@ vi.mock('@/api/client', () => ({
             currentVersion: {
               version: 3,
               declaredCapabilities: [],
-              sourceCode: 'nnz.chat.send("hi")',
+              sourceCode: 'NomNomz.chat.send("hi")',
               validationStatus: 'Valid',
               validationErrors: [],
             },
@@ -395,7 +395,7 @@ describe('the script editor shows the saved versions', () => {
     const view = await openEditor();
     const editor = view.findComponent(CodeEditor);
 
-    await editor.props('save')({ 'index.ts': 'nnz.chat.send("changed")' });
+    await editor.props('save')({ 'index.ts': 'NomNomz.chat.send("changed")' });
 
     const history = editor.props('history') as EditorHistoryRunner;
     const refreshed = pageOf(await history.refresh());
@@ -406,7 +406,7 @@ describe('the script editor shows the saved versions', () => {
   it('shows a version saved from the editor in the list afterward', async () => {
     const view = await openEditor();
     const editor = view.findComponent(CodeEditor);
-    const feedback = await editor.props('save')({ 'index.ts': 'nnz.chat.send("changed")' });
+    const feedback = await editor.props('save')({ 'index.ts': 'NomNomz.chat.send("changed")' });
 
     expect(feedback.ok).toBe(true);
 

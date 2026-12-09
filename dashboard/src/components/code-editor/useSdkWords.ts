@@ -22,7 +22,7 @@ export type SdkItem = SdkEntry & {
   searchText: string;
 };
 
-const ROOT_PREFIX = /^(?:NomNomz|nnz\.api|nnz)\./;
+const ROOT_PREFIX = /^NomNomz\.(?:api\.)?/;
 // A helper name without arguments, such as stream.title.
 const PLAIN_HELPER = /^[\w.]+$/;
 

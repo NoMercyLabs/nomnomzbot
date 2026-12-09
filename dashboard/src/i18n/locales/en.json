@@ -1792,7 +1792,7 @@
       "previewLogFired": "Fired {type}",
       "previewFireSearch": "Search events",
       "previewFireNoMatch": "No event matches your search.",
-      "previewFireNoEvents": "This widget listens to no events yet. Add nnz.on('follow', …) to your code and the event shows up here.",
+      "previewFireNoEvents": "This widget listens to no events yet. Add NomNomz.on('follow', …) to your code and the event shows up here.",
       "previewFireClose": "Close",
       "eventFireShortcut": "Ctrl+Enter fires it",
       "previewFireSend": "Fire with this data",

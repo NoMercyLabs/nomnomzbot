@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 // What the code editor needs from the bot to edit one overlay widget: its files, save and compile,
-// the typed `nnz` declarations, the sample events, the preview actions and the saved versions.
+// the typed `NomNomz` declarations, the sample events, the preview actions and the saved versions.
 
 import type {
   CompileFeedback,
@@ -98,7 +98,7 @@ export async function saveWidgetProject(
   return { ok: false, message: refusal('save widget project', error, response.status).message };
 }
 
-// The widget's own `nnz` declarations; its settings are typed from its schema. Null when they cannot load.
+// The widget's own `NomNomz` declarations; its settings are typed from its schema. Null when they cannot load.
 export async function fetchWidgetSdkTypes(widgetId: string): Promise<string | null> {
   const { data, response } = await client.GET('/api/v{version}/sdk/types.d.ts', {
     params: { path: { version }, query: { context: 'widget', widget: widgetId } },

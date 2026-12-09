@@ -53,10 +53,10 @@ public static class LuckyFeatherBundle
     // schedules the expiry pipeline through the SAME generic scheduling primitive a voice-swap auto-revert
     // uses. A thief who already holds the feather is a no-op — stealing your own feather does nothing.
     private const string StealScriptSource = """
-        var previousRaw = nnz.api.storage.get('feather.holder');
+        var previousRaw = NomNomz.api.storage.get('feather.holder');
         var previousHolder = previousRaw ? JSON.parse(previousRaw) : null;
 
-        var thief = nnz.api.user.get();
+        var thief = NomNomz.api.user.get();
         if (thief && (!previousHolder || previousHolder.id !== thief.id)) {
             var newHolder = {
                 id: thief.id,
@@ -64,9 +64,9 @@ public static class LuckyFeatherBundle
                 avatarUrl: thief.avatarUrl,
                 paint: thief.paint || null
             };
-            nnz.api.storage.set('feather.holder', JSON.stringify(newHolder));
-            nnz.api.widget.emit('Lucky Feather', 'steal', { previousHolder: previousHolder, newHolder: newHolder });
-            nnz.api.schedule.pipeline('Lucky Feather Expiry', 120);
+            NomNomz.api.storage.set('feather.holder', JSON.stringify(newHolder));
+            NomNomz.api.widget.emit('Lucky Feather', 'steal', { previousHolder: previousHolder, newHolder: newHolder });
+            NomNomz.api.schedule.pipeline('Lucky Feather Expiry', 120);
         }
         """;
 
@@ -74,8 +74,8 @@ public static class LuckyFeatherBundle
     // overlay to drop the holder card — the "feather auto-hide" IScheduledPipelineService's own doc names as
     // its worked example.
     private const string ExpiryScriptSource = """
-        nnz.api.storage.delete('feather.holder');
-        nnz.api.widget.emit('Lucky Feather', 'hide', {});
+        NomNomz.api.storage.delete('feather.holder');
+        NomNomz.api.widget.emit('Lucky Feather', 'hide', {});
         """;
 
     /// <summary>Builds the portable bundle ZIP, byte-identical in shape to one <c>BundleExportService</c> would

@@ -221,9 +221,9 @@ public sealed class ScriptTestRunServiceTests
         (await storage.SetAsync(Channel, "seeded", "hello")).IsSuccess.Should().BeTrue();
 
         const string js = """
-            var v = nnz.api.storage.get('seeded');
-            nnz.api.chat.send('read=' + v);
-            nnz.api.storage.set('written', 'x');
+            var v = NomNomz.api.storage.get('seeded');
+            NomNomz.api.chat.send('read=' + v);
+            NomNomz.api.storage.set('written', 'x');
             """;
         Guid id = await SeedAsync(db, js, ["storage.get", "chat.send", "storage.set"]);
 
@@ -324,7 +324,7 @@ public sealed class ScriptTestRunServiceTests
     {
         (ScriptTestRunService sut, AuthDbContext db, _) = Build();
         // The script calls chat.send but declares nothing → the grant is empty → the executor denies at run time.
-        Guid id = await SeedAsync(db, "nnz.api.chat.send('hi');", []);
+        Guid id = await SeedAsync(db, "NomNomz.api.chat.send('hi');", []);
 
         await sut.RunAsync(id, Request()); // warm Jint
         TestRunResultDto result = (await sut.RunAsync(id, Request())).Value;
@@ -338,7 +338,7 @@ public sealed class ScriptTestRunServiceTests
     public async Task A_grant_forbidden_by_a_disabled_feature_flag_fails_closed()
     {
         (ScriptTestRunService sut, AuthDbContext db, _) = Build(flagsEnabled: false);
-        Guid id = await SeedAsync(db, "nnz.api.chat.send('hi');", ["chat.send"]);
+        Guid id = await SeedAsync(db, "NomNomz.api.chat.send('hi');", ["chat.send"]);
 
         TestRunResultDto result = (await sut.RunAsync(id, Request())).Value;
 
@@ -364,8 +364,8 @@ public sealed class ScriptTestRunServiceTests
             .Returns("en-GB-Sonia");
         (ScriptTestRunService sut, AuthDbContext db, _) = Build(tts: tts);
         const string js = """
-            var t = nnz.api.tts.speak('hello world');
-            nnz.api.chat.send(t.voiceId + '|' + t.characterCount + '|' + t.durationMs);
+            var t = NomNomz.api.tts.speak('hello world');
+            NomNomz.api.chat.send(t.voiceId + '|' + t.characterCount + '|' + t.durationMs);
             """;
         Guid id = await SeedAsync(db, js, ["tts.speak", "chat.send"]);
 
@@ -393,8 +393,8 @@ public sealed class ScriptTestRunServiceTests
             .Returns((string?)null);
         (ScriptTestRunService sut, AuthDbContext db, _) = Build(tts: tts);
         const string js = """
-            var t = nnz.api.tts.speak('hello', 'no-such-voice');
-            nnz.api.chat.send(t === null ? 'refused' : 'spoke');
+            var t = NomNomz.api.tts.speak('hello', 'no-such-voice');
+            NomNomz.api.chat.send(t === null ? 'refused' : 'spoke');
             """;
         Guid id = await SeedAsync(db, js, ["tts.speak", "chat.send"]);
 
@@ -405,7 +405,7 @@ public sealed class ScriptTestRunServiceTests
     }
 
     private const string ChatsUserAndRole = """
-        nnz.api.chat.send(bot.getVar('user') + '|' + bot.getVar('user.role') + '|' + bot.getVar('followed_at'));
+        NomNomz.api.chat.send(bot.getVar('user') + '|' + bot.getVar('user.role') + '|' + bot.getVar('followed_at'));
         """;
 
     [Fact]
@@ -414,7 +414,7 @@ public sealed class ScriptTestRunServiceTests
         (ScriptTestRunService sut, AuthDbContext db, _) = Build();
         Guid id = await SeedAsync(
             db,
-            "nnz.api.chat.send(bot.getVar('args.1') + '|' + bot.getVar('args.2') + '|' + bot.getVar('args.count') + '|' + bot.getVar('args') + '|' + bot.getVar('message'));",
+            "NomNomz.api.chat.send(bot.getVar('args.1') + '|' + bot.getVar('args.2') + '|' + bot.getVar('args.count') + '|' + bot.getVar('args') + '|' + bot.getVar('message'));",
             ["chat.send"]
         );
         ScriptTestRunRequest request = new(
@@ -528,7 +528,7 @@ public sealed class ScriptTestRunServiceTests
         (ScriptTestRunService sut, AuthDbContext db, _) = Build();
         Guid id = await SeedAsync(
             db,
-            "nnz.api.chat.send(bot.getVar('user') === null ? 'none' : 'some');",
+            "NomNomz.api.chat.send(bot.getVar('user') === null ? 'none' : 'some');",
             ["chat.send"]
         );
 
@@ -544,8 +544,8 @@ public sealed class ScriptTestRunServiceTests
         (ScriptTestRunService sut, AuthDbContext db, _) = Build();
         const string js = """
             console.log('a');
-            nnz.api.chat.send('b');
-            nnz.api.storage.set('k', 'c');
+            NomNomz.api.chat.send('b');
+            NomNomz.api.storage.set('k', 'c');
             console.log('d');
             """;
         Guid id = await SeedAsync(db, js, ["chat.send", "storage.set"]);
@@ -615,9 +615,9 @@ public sealed class ScriptTestRunServiceTests
             widgetService: widgetService
         );
         const string js = """
-            nnz.api.chat.send('Welcome ' + bot.getVar('user') + '!');
-            nnz.api.actions.invoke('obs_switch_scene', { scene: 'Follow Alert' });
-            nnz.api.widget.emit('alerts', 'follow', { who: bot.getVar('user') });
+            NomNomz.api.chat.send('Welcome ' + bot.getVar('user') + '!');
+            NomNomz.api.actions.invoke('obs_switch_scene', { scene: 'Follow Alert' });
+            NomNomz.api.widget.emit('alerts', 'follow', { who: bot.getVar('user') });
             """;
         Guid id = await SeedAsync(
             db,
@@ -655,7 +655,7 @@ public sealed class ScriptTestRunServiceTests
     public async Task A_chat_send_appears_once_in_the_timeline()
     {
         (ScriptTestRunService sut, AuthDbContext db, _) = Build();
-        Guid id = await SeedAsync(db, "nnz.api.chat.send('only');", ["chat.send"]);
+        Guid id = await SeedAsync(db, "NomNomz.api.chat.send('only');", ["chat.send"]);
 
         await sut.RunAsync(id, Request()); // warm Jint
         TestRunResultDto result = (await sut.RunAsync(id, Request())).Value;
@@ -669,7 +669,7 @@ public sealed class ScriptTestRunServiceTests
     {
         (ScriptTestRunService sut, AuthDbContext db, _) = Build();
         const string js = """
-            nnz.api.chat.send('first');
+            NomNomz.api.chat.send('first');
             console.log('middle');
             bot.send('last');
             """;
@@ -693,14 +693,14 @@ public sealed class ScriptTestRunServiceTests
     public async Task Given_project_files_the_run_executes_them_and_stores_nothing()
     {
         (ScriptTestRunService sut, AuthDbContext db, _) = Build();
-        Guid id = await SeedAsync(db, "nnz.api.chat.send('saved code');", ["chat.send"]);
+        Guid id = await SeedAsync(db, "NomNomz.api.chat.send('saved code');", ["chat.send"]);
         Guid? liveBefore = db.CodeScripts.Single(s => s.Id == id).CurrentVersionId;
 
         Result<TestRunResultDto> result = await sut.RunAsync(
             id,
             Request() with
             {
-                Project = EditorProject("nnz.api.chat.send('editor code');"),
+                Project = EditorProject("NomNomz.api.chat.send('editor code');"),
             }
         );
 
@@ -715,7 +715,7 @@ public sealed class ScriptTestRunServiceTests
     public async Task Project_files_with_a_syntax_error_fail_with_the_reason_and_line_and_store_nothing()
     {
         (ScriptTestRunService sut, AuthDbContext db, _) = Build();
-        Guid id = await SeedAsync(db, "nnz.api.chat.send('saved code');", ["chat.send"]);
+        Guid id = await SeedAsync(db, "NomNomz.api.chat.send('saved code');", ["chat.send"]);
         Guid? liveBefore = db.CodeScripts.Single(s => s.Id == id).CurrentVersionId;
 
         Result<TestRunResultDto> result = await sut.RunAsync(
@@ -744,7 +744,7 @@ public sealed class ScriptTestRunServiceTests
     public async Task Without_project_files_the_saved_version_runs()
     {
         (ScriptTestRunService sut, AuthDbContext db, _) = Build();
-        Guid id = await SeedAsync(db, "nnz.api.chat.send('saved code');", ["chat.send"]);
+        Guid id = await SeedAsync(db, "NomNomz.api.chat.send('saved code');", ["chat.send"]);
 
         Result<TestRunResultDto> result = await sut.RunAsync(id, Request());
 

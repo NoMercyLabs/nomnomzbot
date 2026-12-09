@@ -13,7 +13,7 @@ namespace NomNomzBot.Application.Contracts.CustomCode;
 
 /// <summary>
 /// The argument checks and lookups a write capability runs before it dispatches, without dispatching. A test run
-/// calls this instead of the write, so it reports the same <c>nnz.lastError</c> a live run would.
+/// calls this instead of the write, so it reports the same <c>NomNomz.lastError</c> a live run would.
 /// </summary>
 public interface IScriptWriteValidator
 {

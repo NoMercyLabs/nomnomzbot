@@ -19,11 +19,11 @@ using NomNomzBot.Infrastructure.CustomCode.Jint;
 namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 
 /// <summary>
-/// Proves the batteries-included <c>nnz</c> SDK (dev-platform.md §3.1) as it actually runs inside the real Jint
+/// Proves the batteries-included <c>NomNomz</c> SDK (dev-platform.md §3.1) as it actually runs inside the real Jint
 /// executor: the pure-JS batteries compute correct values with no host call or budget cost, and each
-/// <c>nnz.api.*</c> wrapper reaches the capability broker over the same <c>bot.call</c> bridge — granted calls hit
+/// <c>NomNomz.api.*</c> wrapper reaches the capability broker over the same <c>bot.call</c> bridge — granted calls hit
 /// the host with the right key + args, ungranted calls are denied. Also proves the save-time capability
-/// declaration discovers <c>nnz.api.*</c> usage so the broker can gate it.
+/// declaration discovers <c>NomNomz.api.*</c> usage so the broker can gate it.
 /// </summary>
 public sealed class NnzSdkBootstrapTests
 {
@@ -79,7 +79,7 @@ public sealed class NnzSdkBootstrapTests
     public async Task Units_convert_km_to_mi_returns_the_real_value()
     {
         ScriptExecutionOutcomeResult r = await Run(
-            "bot.setVar('r', String(nnz.units.convert(5, 'km', 'mi')));",
+            "bot.setVar('r', String(NomNomz.units.convert(5, 'km', 'mi')));",
             Grant(),
             NoBridge
         );
@@ -95,7 +95,7 @@ public sealed class NnzSdkBootstrapTests
     public async Task Units_convert_temperature_is_affine_not_linear()
     {
         ScriptExecutionOutcomeResult r = await Run(
-            "bot.setVar('r', String(nnz.units.convert(100, 'c', 'f')));",
+            "bot.setVar('r', String(NomNomz.units.convert(100, 'c', 'f')));",
             Grant(),
             NoBridge
         );
@@ -108,15 +108,15 @@ public sealed class NnzSdkBootstrapTests
     {
         ScriptExecutionOutcomeResult r = await Run(
             """
-            bot.setVar('upper', nnz.str.upper('hi'));
-            bot.setVar('slug', nnz.str.slugify('Hello World!'));
-            bot.setVar('trunc', nnz.str.truncate('hello world', 8, '...'));
-            bot.setVar('clamp', String(nnz.math.clamp(15, 0, 10)));
-            bot.setVar('sum', String(nnz.math.sum([1, 2, 3, 4])));
-            bot.setVar('avg', String(nnz.math.avg([2, 4, 6])));
-            bot.setVar('round', String(nnz.math.round(3.14159, 2)));
-            bot.setVar('diff', String(nnz.time.diff('2020-01-01T00:00:01Z', '2020-01-01T00:00:00Z')));
-            bot.setVar('json', nnz.json.stringify({ a: 1 }));
+            bot.setVar('upper', NomNomz.str.upper('hi'));
+            bot.setVar('slug', NomNomz.str.slugify('Hello World!'));
+            bot.setVar('trunc', NomNomz.str.truncate('hello world', 8, '...'));
+            bot.setVar('clamp', String(NomNomz.math.clamp(15, 0, 10)));
+            bot.setVar('sum', String(NomNomz.math.sum([1, 2, 3, 4])));
+            bot.setVar('avg', String(NomNomz.math.avg([2, 4, 6])));
+            bot.setVar('round', String(NomNomz.math.round(3.14159, 2)));
+            bot.setVar('diff', String(NomNomz.time.diff('2020-01-01T00:00:01Z', '2020-01-01T00:00:00Z')));
+            bot.setVar('json', NomNomz.json.stringify({ a: 1 }));
             """,
             Grant(),
             NoBridge
@@ -135,7 +135,7 @@ public sealed class NnzSdkBootstrapTests
         r.HostCallCount.Should().Be(0);
     }
 
-    // nnz.json.stringify is typed `string`. JSON.stringify returns undefined (it does not throw) for a value JSON
+    // NomNomz.json.stringify is typed `string`. JSON.stringify returns undefined (it does not throw) for a value JSON
     // cannot represent, so the script must see the text 'null', never undefined.
     [Theory]
     [InlineData("undefined")]
@@ -147,7 +147,7 @@ public sealed class NnzSdkBootstrapTests
     )
     {
         ScriptExecutionOutcomeResult r = await Run(
-            $"var s = nnz.json.stringify({valueJs}); bot.setVar('type', typeof s); bot.setVar('text', String(s));",
+            $"var s = NomNomz.json.stringify({valueJs}); bot.setVar('type', typeof s); bot.setVar('text', String(s));",
             Grant(),
             NoBridge
         );
@@ -163,7 +163,7 @@ public sealed class NnzSdkBootstrapTests
         RecordingBridge bridge = new((_, _) => null);
 
         ScriptExecutionOutcomeResult r = await Run(
-            "nnz.api.chat.send('hi chat');",
+            "NomNomz.api.chat.send('hi chat');",
             Grant("chat.send"),
             bridge
         );
@@ -181,7 +181,7 @@ public sealed class NnzSdkBootstrapTests
         RecordingBridge bridge = new((_, _) => null);
 
         ScriptExecutionOutcomeResult r = await Run(
-            "nnz.api.chat.send('hi chat');",
+            "NomNomz.api.chat.send('hi chat');",
             Grant(), // nothing granted
             bridge
         );
@@ -202,7 +202,7 @@ public sealed class NnzSdkBootstrapTests
         );
 
         ScriptExecutionOutcomeResult r = await Run(
-            "var u = nnz.api.user.get('u9'); bot.setVar('name', u.username); bot.setVar('id', u.id);",
+            "var u = NomNomz.api.user.get('u9'); bot.setVar('name', u.username); bot.setVar('id', u.id);",
             Grant("user.get"),
             bridge
         );
@@ -220,7 +220,7 @@ public sealed class NnzSdkBootstrapTests
         RecordingBridge bridge = new((key, _) => key == "music.queue" ? "true" : null);
 
         ScriptExecutionOutcomeResult r = await Run(
-            "bot.setVar('ok', String(nnz.api.music.queue('never gonna give you up')));",
+            "bot.setVar('ok', String(NomNomz.api.music.queue('never gonna give you up')));",
             Grant("music.queue"),
             bridge
         );
@@ -235,7 +235,7 @@ public sealed class NnzSdkBootstrapTests
     {
         ScriptCompilation compilation = (
             await new JintScriptExecutor().CompileAsync(
-                "nnz.api.chat.send('hi'); nnz.api.economy.balance(); nnz.api.music.nowPlaying();"
+                "NomNomz.api.chat.send('hi'); NomNomz.api.economy.balance(); NomNomz.api.music.nowPlaying();"
             )
         ).Value;
 
@@ -265,8 +265,8 @@ public sealed class NnzSdkBootstrapTests
 
         ScriptExecutionOutcomeResult r = await Run(
             """
-            bot.setVar('setOk', String(nnz.api.storage.set('feather', 'nomz')));
-            bot.setVar('got', String(nnz.api.storage.get('feather')));
+            bot.setVar('setOk', String(NomNomz.api.storage.set('feather', 'nomz')));
+            bot.setVar('got', String(NomNomz.api.storage.get('feather')));
             """,
             Grant("storage.set", "storage.get"),
             bridge
@@ -284,7 +284,7 @@ public sealed class NnzSdkBootstrapTests
         RecordingBridge bridge = new((key, _) => key == "widget.emit" ? "ok" : null);
 
         ScriptExecutionOutcomeResult r = await Run(
-            "bot.setVar('ok', String(nnz.api.widget.emit('Alert Box', 'confetti', { count: 5 })));",
+            "bot.setVar('ok', String(NomNomz.api.widget.emit('Alert Box', 'confetti', { count: 5 })));",
             Grant("widget.emit"),
             bridge
         );
@@ -303,7 +303,7 @@ public sealed class NnzSdkBootstrapTests
         RecordingBridge bridge = new((key, _) => key == "widget.emit" ? "ok" : null);
 
         ScriptExecutionOutcomeResult r = await Run(
-            "bot.setVar('ok', String(nnz.api.widget.emit('Alert Box', 'clear', null)));",
+            "bot.setVar('ok', String(NomNomz.api.widget.emit('Alert Box', 'clear', null)));",
             Grant("widget.emit"),
             bridge
         );
@@ -320,7 +320,7 @@ public sealed class NnzSdkBootstrapTests
         RecordingBridge bridge = new((key, _) => key == "schedule.pipeline" ? "ok" : null);
 
         ScriptExecutionOutcomeResult r = await Run(
-            "bot.setVar('ok', String(nnz.api.schedule.pipeline('Revert voice', 1.5)));",
+            "bot.setVar('ok', String(NomNomz.api.schedule.pipeline('Revert voice', 1.5)));",
             Grant("schedule.pipeline"),
             bridge
         );
@@ -338,7 +338,7 @@ public sealed class NnzSdkBootstrapTests
         );
 
         ScriptExecutionOutcomeResult r = await Run(
-            "var t = nnz.api.tts.speak('hello'); bot.setVar('voice', t.voiceId); bot.setVar('chars', String(t.characterCount));",
+            "var t = NomNomz.api.tts.speak('hello'); bot.setVar('voice', t.voiceId); bot.setVar('chars', String(t.characterCount));",
             Grant("tts.speak"),
             bridge
         );
@@ -361,7 +361,7 @@ public sealed class NnzSdkBootstrapTests
         );
 
         ScriptExecutionOutcomeResult r = await Run(
-            "nnz.api.tts.speak('Beware, mortal!', 'en-US-ChristopherNeural', -20, -15);",
+            "NomNomz.api.tts.speak('Beware, mortal!', 'en-US-ChristopherNeural', -20, -15);",
             Grant("tts.speak"),
             bridge
         );
@@ -382,7 +382,7 @@ public sealed class NnzSdkBootstrapTests
             (key, _) => key == "tts.speak" ? "{\"voiceId\":null,\"characterCount\":5}" : null
         );
         ScriptExecutionOutcomeResult oneArgResult = await Run(
-            "nnz.api.tts.speak('hello');",
+            "NomNomz.api.tts.speak('hello');",
             Grant("tts.speak"),
             oneArgBridge
         );
@@ -394,7 +394,7 @@ public sealed class NnzSdkBootstrapTests
                 key == "tts.speak" ? "{\"voiceId\":\"en-US-Aria\",\"characterCount\":5}" : null
         );
         ScriptExecutionOutcomeResult twoArgResult = await Run(
-            "nnz.api.tts.speak('hello', 'en-US-Aria');",
+            "NomNomz.api.tts.speak('hello', 'en-US-Aria');",
             Grant("tts.speak"),
             twoArgBridge
         );
@@ -413,7 +413,7 @@ public sealed class NnzSdkBootstrapTests
         );
 
         ScriptExecutionOutcomeResult r = await Run(
-            "nnz.api.tts.speak('hello', undefined, undefined, -15);",
+            "NomNomz.api.tts.speak('hello', undefined, undefined, -15);",
             Grant("tts.speak"),
             bridge
         );
@@ -431,7 +431,7 @@ public sealed class NnzSdkBootstrapTests
         );
 
         ScriptExecutionOutcomeResult r = await Run(
-            "nnz.api.tts.speak('hello', undefined, undefined, undefined, 'streamer');",
+            "NomNomz.api.tts.speak('hello', undefined, undefined, undefined, 'streamer');",
             Grant("tts.speak"),
             bridge
         );
@@ -446,11 +446,11 @@ public sealed class NnzSdkBootstrapTests
         ScriptCompilation compilation = (
             await new JintScriptExecutor().CompileAsync(
                 """
-                nnz.api.storage.set('k', 'v');
-                nnz.api.storage.list();
-                nnz.api.tts.speak('hi');
-                nnz.api.widget.emit('w', 'e');
-                nnz.api.reward.update('r', { cost: 1 });
+                NomNomz.api.storage.set('k', 'v');
+                NomNomz.api.storage.list();
+                NomNomz.api.tts.speak('hi');
+                NomNomz.api.widget.emit('w', 'e');
+                NomNomz.api.reward.update('r', { cost: 1 });
                 """
             )
         ).Value;
@@ -478,7 +478,7 @@ public sealed class NnzSdkBootstrapTests
 
         ScriptExecutionOutcomeResult r = await Run(
             """
-            var s = nnz.api.stats.viewer('bamo');
+            var s = NomNomz.api.stats.viewer('bamo');
             bot.setVar('msgs', String(s.messages));
             bot.setVar('watch', String(s.watchtimeSeconds));
             bot.setVar('first', s.firstSeen);
@@ -515,10 +515,10 @@ public sealed class NnzSdkBootstrapTests
 
         ScriptExecutionOutcomeResult r = await Run(
             """
-            var v = nnz.api.tts.getVoice('bamo');
+            var v = NomNomz.api.tts.getVoice('bamo');
             bot.setVar('voice', v.displayName);
-            bot.setVar('setOk', String(nnz.api.tts.setVoice('bamo', 'en-GB-Sonia')));
-            bot.setVar('clearOk', String(nnz.api.tts.setVoice('bamo')));
+            bot.setVar('setOk', String(NomNomz.api.tts.setVoice('bamo', 'en-GB-Sonia')));
+            bot.setVar('clearOk', String(NomNomz.api.tts.setVoice('bamo')));
             """,
             Grant("tts.voice.get", "tts.voice.set"),
             bridge
@@ -542,7 +542,7 @@ public sealed class NnzSdkBootstrapTests
         RecordingBridge bridge = new((_, _) => null);
 
         ScriptExecutionOutcomeResult r = await Run(
-            "nnz.api.stats.viewer();",
+            "NomNomz.api.stats.viewer();",
             Grant(), // nothing granted
             bridge
         );
@@ -557,9 +557,9 @@ public sealed class NnzSdkBootstrapTests
         ScriptCompilation compilation = (
             await new JintScriptExecutor().CompileAsync(
                 """
-                nnz.api.stats.viewer();
-                nnz.api.tts.getVoice('u');
-                nnz.api.tts.setVoice('u', 'v');
+                NomNomz.api.stats.viewer();
+                NomNomz.api.tts.getVoice('u');
+                NomNomz.api.tts.setVoice('u', 'v');
                 """
             )
         ).Value;
@@ -578,7 +578,7 @@ public sealed class NnzSdkBootstrapTests
         );
 
         ScriptExecutionOutcomeResult r = await Run(
-            "var e = nnz.lastError; bot.send(e.code + '|' + e.message);",
+            "var e = NomNomz.lastError; bot.send(e.code + '|' + e.message);",
             Grant(), // nothing granted
             bridge
         );
@@ -593,7 +593,7 @@ public sealed class NnzSdkBootstrapTests
     public async Task LastError_is_null_when_the_host_reports_no_error()
     {
         ScriptExecutionOutcomeResult r = await Run(
-            "bot.send(String(nnz.lastError === null));",
+            "bot.send(String(NomNomz.lastError === null));",
             Grant(),
             new RecordingBridge((_, _) => null)
         );
@@ -613,7 +613,7 @@ public sealed class NnzSdkBootstrapTests
         );
 
         ScriptExecutionOutcomeResult r = await Run(
-            "var res = nnz.api.actions.invoke('tts_synthesize', {text:'x'}, {a:1}); bot.send(res.success + '|' + res.output + '|' + res.variables.a);",
+            "var res = NomNomz.api.actions.invoke('tts_synthesize', {text:'x'}, {a:1}); bot.send(res.success + '|' + res.output + '|' + res.variables.a);",
             Grant("actions.invoke:tts_synthesize"),
             bridge
         );
@@ -630,7 +630,7 @@ public sealed class NnzSdkBootstrapTests
     {
         RecordingBridge bare = new((_, _) => "{\"success\":true}");
         await Run(
-            "nnz.api.actions.invoke('tts_synthesize');",
+            "NomNomz.api.actions.invoke('tts_synthesize');",
             Grant("actions.invoke:tts_synthesize"),
             bare
         );
@@ -638,7 +638,7 @@ public sealed class NnzSdkBootstrapTests
 
         RecordingBridge varsOnly = new((_, _) => "{\"success\":true}");
         await Run(
-            "nnz.api.actions.invoke('tts_synthesize', undefined, {a:1});",
+            "NomNomz.api.actions.invoke('tts_synthesize', undefined, {a:1});",
             Grant("actions.invoke:tts_synthesize"),
             varsOnly
         );
@@ -651,7 +651,7 @@ public sealed class NnzSdkBootstrapTests
         RecordingBridge bridge = new((_, _) => "{\"success\":true}");
 
         ScriptExecutionOutcomeResult r = await Run(
-            "nnz.api.actions.invoke('other_action');",
+            "NomNomz.api.actions.invoke('other_action');",
             Grant("actions.invoke:tts_synthesize"),
             bridge
         );
@@ -666,8 +666,8 @@ public sealed class NnzSdkBootstrapTests
         ScriptCompilation compilation = (
             await new JintScriptExecutor().CompileAsync(
                 """
-                nnz.api.actions.invoke('tts_synthesize', {text: 'x'});
-                nnz.api.actions.invoke( "send_message" );
+                NomNomz.api.actions.invoke('tts_synthesize', {text: 'x'});
+                NomNomz.api.actions.invoke( "send_message" );
                 """
             )
         ).Value;
@@ -678,9 +678,9 @@ public sealed class NnzSdkBootstrapTests
     }
 
     [Theory]
-    [InlineData("nnz.api.actions.invoke(kind);")]
-    [InlineData("nnz.api.actions.invoke('a' + x);")]
-    [InlineData("nnz.api.actions.invoke();")]
+    [InlineData("NomNomz.api.actions.invoke(kind);")]
+    [InlineData("NomNomz.api.actions.invoke('a' + x);")]
+    [InlineData("NomNomz.api.actions.invoke();")]
     public async Task Compile_rejects_an_action_type_that_is_not_a_string_literal(string js)
     {
         Result<ScriptCompilation> result = await new JintScriptExecutor().CompileAsync(js);

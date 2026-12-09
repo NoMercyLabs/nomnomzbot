@@ -391,12 +391,12 @@ function bump(): void {
     expect(await markers(page, 'App.vue')).toEqual([]);
   });
 
-  test('typing nnz. inside a vue script setup lists the SDK members', async ({ page }) => {
+  test('typing NomNomz. inside a vue script setup lists the SDK members', async ({ page }) => {
     await openWorkspace(page, {
       language: 'vue',
       entry: 'App.vue',
       source: `<script setup lang="ts">
-nnz
+NomNomz
 </script>
 
 <template>
@@ -406,7 +406,7 @@ nnz
     });
 
     await settle(page, 'App.vue');
-    await page.locator('[data-editor-host] .view-line', { hasText: 'nnz' }).first().click();
+    await page.locator('[data-editor-host] .view-line', { hasText: 'NomNomz' }).first().click();
     await page.keyboard.press('End');
     await page.keyboard.type('.');
     await page.keyboard.press('Control+Space');
@@ -677,7 +677,7 @@ function greet(): string {
           ? 'javascript'
           : 'typescript',
         entry,
-        source: 'nnz.api.actions.invoke(\'playlist_add\', { playlist_id: \'\' });\n',
+        source: 'NomNomz.api.actions.invoke(\'playlist_add\', { playlist_id: \'\' });\n',
         sdkTypes: SCRIPT_SDK,
       });
 
@@ -895,10 +895,10 @@ bot.getVar('args.2');`,
     await openWorkspace(page, {
       language: 'script',
       entry: 'index.ts',
-      source: `nnz.api.actions.invoke('obs_switch_scene', { scene: 'Main' });
-nnz.api.actions.invoke('obs_switch_scene', {});
-nnz.api.actions.invoke('obs_swich_scene', { scene: 'Main' });
-nnz.api.actions.invoke('music_next');`,
+      source: `NomNomz.api.actions.invoke('obs_switch_scene', { scene: 'Main' });
+NomNomz.api.actions.invoke('obs_switch_scene', {});
+NomNomz.api.actions.invoke('obs_swich_scene', { scene: 'Main' });
+NomNomz.api.actions.invoke('music_next');`,
       sdkTypes: SCRIPT_SDK,
     });
 

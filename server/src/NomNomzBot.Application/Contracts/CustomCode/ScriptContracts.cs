@@ -35,7 +35,7 @@ public sealed record ScriptResourceBudget(
 {
     /// <summary>
     /// The safety baseline applied to every tenant (sandbox §5.1, self-host/Jint column). WallClockMs bounds
-    /// the script's OWN run time: its statements, its bootstrap and its nnz.time.sleep pauses. The time spent
+    /// the script's OWN run time: its statements, its bootstrap and its NomNomz.time.sleep pauses. The time spent
     /// waiting inside a host call (tts.speak, chat.send, http.fetch) is not script time: it pauses that budget
     /// and is not metered, and each call is bounded by its own MaxHostCallMs deadline instead. On the box one
     /// tts.speak clip on the default voice waits 7-15 s, so a three-line hug script spent its whole 8 s inside

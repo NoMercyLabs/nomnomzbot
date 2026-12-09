@@ -1397,7 +1397,7 @@ A generic **deferred-execution** primitive: "run pipeline P **once**, T seconds 
 
 **Sweeper `ScheduledPipelineExpiryService`** (Infrastructure `Commands.Jobs`, `BackgroundService`, auto-registered by the hosted-worker scan): a **5-second** clock-driven tick calling `FireDueAsync` on a fresh DI scope (cross-tenant, mirroring `RedemptionTimerExpiryService`). The first tick after boot **is** the startup sweep — tasks that came due during downtime fire now (or expire if stale).
 
-**Surfaces.** Pipeline action **`schedule_pipeline`** (`ICommandAction`, category `flow`): params `pipeline` (name → tenant id; typed failure if unknown), `delay_seconds` (required, clamped), optional template-resolved `dedupe_key`; it captures the current context variables so the deferred run keeps its context. Script SDK capability **`schedule.pipeline`** (low tier, side-effecting, `custom_code` feature-gated): `nnz.api.schedule.pipeline(pipelineName, delaySeconds, variables?, dedupeKey?) → boolean`, routed through the host bridge to `ScheduleByNameAsync` for the caller's tenant — this is what a Voice-Swap script calls to schedule its own revert.
+**Surfaces.** Pipeline action **`schedule_pipeline`** (`ICommandAction`, category `flow`): params `pipeline` (name → tenant id; typed failure if unknown), `delay_seconds` (required, clamped), optional template-resolved `dedupe_key`; it captures the current context variables so the deferred run keeps its context. Script SDK capability **`schedule.pipeline`** (low tier, side-effecting, `custom_code` feature-gated): `NomNomz.api.schedule.pipeline(pipelineName, delaySeconds, variables?, dedupeKey?) → boolean`, routed through the host bridge to `ScheduleByNameAsync` for the caller's tenant — this is what a Voice-Swap script calls to schedule its own revert.
 
 **REST management.** There are **no** `pipelines/scheduled` routes on `PipelinesController`. The only HTTP surface for scheduled tasks is the platform-admin job queue on `AdminController` (`api/v{version:apiVersion}/admin`, policy `IamPermissionKeys.IamManage`):
 
@@ -1522,7 +1522,7 @@ Every place that says "what runs" holds ONE target: `{ kind: "command" | "pipeli
 | Stream Deck keys | one auto-made single-action pipeline per action type, named by the action type | `AutomationPairingService.cs:447-509` | n/a |
 | Voice trigger | runs nothing itself: it publishes `VoiceTriggerFiredEvent` to widgets | `VoiceTriggerService.cs:281`, `VoiceTriggerWidgetEventHandler.cs:28` | `voice-triggers/` |
 | Widget actions | any registered action directly (`NomNomz.actions.invoke`) | `WidgetActionService.cs` (per `action-reach.md`) | n/a |
-| Code scripts (SDK) | any registered action directly (`nnz.api.actions.invoke`) | `JintScriptExecutor.cs:172-181` (per `action-reach.md`) | n/a |
+| Code scripts (SDK) | any registered action directly (`NomNomz.api.actions.invoke`) | `JintScriptExecutor.cs:172-181` (per `action-reach.md`) | n/a |
 | Pipeline step "run command" | does not exist: no `run_command` action in the live `PipelineSteps` table or the action list | §6.1 | n/a |
 | Hotkeys | no hotkey binding in the domain or application layer (grep, 0 hits) | n/a | n/a |
 

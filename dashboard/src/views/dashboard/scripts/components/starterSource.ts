@@ -14,8 +14,8 @@ export const STARTER_SOURCE: string = `// Your script starts here. It stays off 
 // Pick a die size: the first word after the command, or 6.
 const sides: number = Number(bot.args[0]) || 6;
 
-// Pick a whole number from 1 to sides and show it in the Console. Use nnz.api.chat.send(...) to post it in chat.
-const roll: number = nnz.random.int(1, sides);
+// Pick a whole number from 1 to sides and show it in the Console. Use NomNomz.api.chat.send(...) to post it in chat.
+const roll: number = NomNomz.random.int(1, sides);
 
 console.log(roll);
 `;

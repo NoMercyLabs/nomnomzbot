@@ -19,7 +19,7 @@ using NomNomzBot.Infrastructure.Commands;
 namespace NomNomzBot.Infrastructure.CustomCode;
 
 /// <summary>
-/// The host side of <c>nnz.api.actions.invoke</c>: runs one pipeline action for a script through the SAME
+/// The host side of <c>NomNomz.api.actions.invoke</c>: runs one pipeline action for a script through the SAME
 /// owner-gated executor the widget invoke uses (<see cref="IOwnerActionService"/>). The gate key is one per
 /// action type, <c>actions.invoke:&lt;type&gt;</c>, so a script is granted exactly the action types it names.
 /// The guest always gets the widget result shape <c>{success, output, error, variables}</c>; a refusal or failure

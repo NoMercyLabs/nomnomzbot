@@ -83,5 +83,5 @@ test('an action shows its plain name, explains its inputs and goes into the code
   expect(await code(page)).not.toContain('set_stream_info');
 
   await page.locator('[data-sdk-insert]').click();
-  expect(await code(page)).toContain('nnz.api.actions.invoke(\'set_stream_info\')');
+  expect(await code(page)).toContain('NomNomz.api.actions.invoke(\'set_stream_info\')');
 });

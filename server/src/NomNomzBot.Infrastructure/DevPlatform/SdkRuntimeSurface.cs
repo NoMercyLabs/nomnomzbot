@@ -16,14 +16,14 @@ namespace NomNomzBot.Infrastructure.DevPlatform;
 
 /// <summary>
 /// The single authored source-of-truth for the SDK's <b>fixed</b> runtime surface (dev-platform.md §3.1) — the
-/// globals each context actually has. Script: the <c>bot</c> facade plus the <c>nnz</c> batteries and
-/// <c>nnz.api.*</c> wrappers that <c>JintScriptExecutor</c>'s bootstrap builds. Widget: <c>window.NomNomz</c> from
+/// globals each context actually has. Script: the <c>bot</c> facade plus <c>NomNomz</c>, the batteries and
+/// <c>NomNomz.api.*</c> wrappers that <c>JintScriptExecutor</c>'s bootstrap builds. Widget: <c>window.NomNomz</c> from
 /// <c>OverlaySdkController</c>'s served SDK plus the <c>WIDGET_*</c> config globals <c>OverlayHostController</c>
 /// injects into the page. Unlike the event map (100%-reflected from the C# event records) there is nothing here to
 /// reflect — the JS is the contract — so this surface is declared by hand.
 /// <para>
 /// Hand-authoring is only drift-free when it is <b>enforced</b>, and for a long time it was not: the script context
-/// declared an <c>nnz.on/once/off</c> that never existed and omitted the <c>bot</c> global entirely. Two tests now
+/// declared an <c>on/once/off</c> that never existed and omitted the <c>bot</c> global entirely. Two tests now
 /// hold the claim up. <c>SdkScriptSurfaceDriftTests</c> runs the real bootstrap in the real hardened Jint engine and
 /// fails on any global or top-level member this file declares-but-the-runtime-lacks, or the runtime-has-but-this-file
 /// omits. <c>OverlaySdkSurfaceDriftTests</c> (Api.Tests) does the same against the served overlay SDK and the
@@ -31,12 +31,12 @@ namespace NomNomzBot.Infrastructure.DevPlatform;
 /// </para>
 /// The event codegen is untouched by this class. The write/privileged api (<c>chat</c>, <c>http</c>,
 /// <c>music.queue</c>, <c>storage</c>, <c>tts</c>, <c>widget</c>, <c>reward</c>, <c>schedule</c>) exists only in the
-/// script sandbox; a widget has no host bridge at all, so it gets no <c>nnz</c>.
+/// script sandbox; a widget has no host bridge at all, so its <c>NomNomz</c> has no <c>api</c>.
 /// </summary>
 internal static class SdkRuntimeSurface
 {
     /// <summary>
-    /// The supporting payload interfaces the <c>nnz.api.*</c> methods return (the public projections the host
+    /// The supporting payload interfaces the <c>NomNomz.api.*</c> methods return (the public projections the host
     /// bridge emits — no PII). Script-only, like the api itself. Named <c>NnzApi*</c> so they never collide with a
     /// reflected event payload interface.
     /// </summary>
@@ -93,7 +93,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("  provider: string;");
         sb.AppendLine("}");
         sb.AppendLine();
-        sb.AppendLine("/** What nnz.api.tts.speak returns on a dispatched utterance. */");
+        sb.AppendLine("/** What NomNomz.api.tts.speak returns on a dispatched utterance. */");
         sb.AppendLine("interface NnzApiTtsResult {");
         sb.AppendLine("  /** The id of the voice that speaks the line. */");
         sb.AppendLine("  voiceId: string;");
@@ -105,7 +105,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("  durationMs: number;");
         sb.AppendLine("}");
         sb.AppendLine();
-        sb.AppendLine("/** One part of nnz.api.tts.speakSequence. */");
+        sb.AppendLine("/** One part of NomNomz.api.tts.speakSequence. */");
         sb.AppendLine("interface NnzApiTtsSegment {");
         sb.AppendLine("  /** The words to speak. Required. */");
         sb.AppendLine("  text: string;");
@@ -128,14 +128,14 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("}");
         sb.AppendLine();
         sb.AppendLine(
-            "/** A pause block of nnz.api.tts.speakSequence: silence after the block before it. */"
+            "/** A pause block of NomNomz.api.tts.speakSequence: silence after the block before it. */"
         );
         sb.AppendLine("interface NnzApiTtsPause {");
         sb.AppendLine("  /** The silence, 0 to 10000 ms. */");
         sb.AppendLine("  pause: number;");
         sb.AppendLine("}");
         sb.AppendLine();
-        sb.AppendLine("/** A channel-point reward as nnz.api.reward.get returns it. */");
+        sb.AppendLine("/** A channel-point reward as NomNomz.api.reward.get returns it. */");
         sb.AppendLine("interface NnzApiReward {");
         sb.AppendLine("  /** The reward's id. */");
         sb.AppendLine("  id: string;");
@@ -154,7 +154,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("}");
         sb.AppendLine();
         sb.AppendLine(
-            "/** The patch nnz.api.reward.update applies — only the fields you set change. */"
+            "/** The patch NomNomz.api.reward.update applies — only the fields you set change. */"
         );
         sb.AppendLine("interface NnzApiRewardPatch {");
         sb.AppendLine("  /** A new title. Leave it out to keep the current one. */");
@@ -174,7 +174,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("}");
         sb.AppendLine();
         sb.AppendLine(
-            "/** A viewer's channel stats as nnz.api.stats.viewer returns them (zeros for a never-seen viewer). */"
+            "/** A viewer's channel stats as NomNomz.api.stats.viewer returns them (zeros for a never-seen viewer). */"
         );
         sb.AppendLine("interface NnzApiViewerStats {");
         sb.AppendLine(
@@ -197,7 +197,9 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("  commands: number;");
         sb.AppendLine("}");
         sb.AppendLine();
-        sb.AppendLine("/** A viewer's assigned TTS voice as nnz.api.tts.getVoice returns it. */");
+        sb.AppendLine(
+            "/** A viewer's assigned TTS voice as NomNomz.api.tts.getVoice returns it. */"
+        );
         sb.AppendLine("interface NnzApiTtsVoice {");
         sb.AppendLine("  /** The id of the viewer's assigned voice. */");
         sb.AppendLine("  voiceId: string;");
@@ -205,7 +207,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("  displayName: string;");
         sb.AppendLine("}");
         sb.AppendLine();
-        sb.AppendLine("/** A Twitch account as nnz.api.user.lookup returns it. */");
+        sb.AppendLine("/** A Twitch account as NomNomz.api.user.lookup returns it. */");
         sb.AppendLine("interface NnzApiTwitchUser {");
         sb.AppendLine("  /** The Twitch user id. */");
         sb.AppendLine("  id: string;");
@@ -216,7 +218,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("}");
         sb.AppendLine();
         sb.AppendLine(
-            "/** One voice of the TTS catalogue as nnz.api.tts.listVoices returns it. */"
+            "/** One voice of the TTS catalogue as NomNomz.api.tts.listVoices returns it. */"
         );
         sb.AppendLine("interface NnzApiTtsVoiceOption {");
         sb.AppendLine("  /** The id to give to tts.speak or tts.setVoice. */");
@@ -232,7 +234,7 @@ internal static class SdkRuntimeSurface
     }
 
     /// <summary>
-    /// Every global the Jint sandbox actually exposes to a user script: the <c>bot</c> facade and the <c>nnz</c>
+    /// Every global the Jint sandbox actually exposes to a user script: the <c>bot</c> facade and the <c>NomNomz</c>
     /// SDK, in the order the bootstrap defines them. There is no event bus in the sandbox — a script is invoked by
     /// the <c>run_code</c> pipeline action with args + variables — so no <c>on/once/off</c> is declared.
     /// </summary>
@@ -247,7 +249,7 @@ internal static class SdkRuntimeSurface
         AppendBatteryInterfaces(sb);
         AppendApiInterfaces(sb);
         AppendSettingsDeclarationTypes(sb);
-        sb.AppendLine("declare const nnz: {");
+        sb.AppendLine("declare const NomNomz: {");
         sb.AppendLine(
             "  /** The settings the streamer chose in this script's generated form, over the defaults it declares. Read only. */"
         );
@@ -294,7 +296,7 @@ internal static class SdkRuntimeSurface
     /// <c>WIDGET_SETTINGS</c> and <c>WIDGET_EVENT_SUBSCRIPTIONS</c> values the host page injects before the bundle
     /// runs. The widget's id, name and token are the SDK's: <c>NomNomz.widget</c> and the SDK's own requests, so
     /// the token is never declared to widget code. A widget has no capability broker, so
-    /// none of the <c>nnz</c> batteries or <c>nnz.api.*</c> wrappers exist here.
+    /// none of the script batteries or <c>NomNomz.api.*</c> wrappers exist here.
     /// </summary>
     public static string WidgetGlobals(
         string? customPayloadName = null,
@@ -766,7 +768,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("  /** Stops the actions after this one in the same pipeline. */");
         sb.AppendLine("  stopPipeline(): void;");
         sb.AppendLine(
-            "  /** The raw capability bridge every nnz.api.* wrapper goes through; an ungranted key is denied. */"
+            "  /** The raw capability bridge every NomNomz.api.* wrapper goes through; an ungranted key is denied. */"
         );
         sb.AppendLine("  call(key: string, ...args: string[]): string | null;");
         sb.AppendLine("};");
@@ -812,9 +814,9 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("declare function queueMicrotask(callback: () => void): void;");
     }
 
-    // One named interface per nnz.<namespace> — hovering `nnz` itself now shows six short type references
+    // One named interface per NomNomz.<namespace> — hovering `NomNomz` itself now shows six short type references
     // instead of the whole batteries tree inline (owner: "a better type definition than it being a big
-    // object"), and hovering e.g. `nnz.time` shows the named NnzTime signature directly.
+    // object"), and hovering e.g. `NomNomz.time` shows the named NnzTime signature directly.
     private static void AppendBatteryInterfaces(StringBuilder sb)
     {
         sb.AppendLine("interface NnzUnits {");
@@ -848,10 +850,10 @@ internal static class SdkRuntimeSurface
             "   * event loop to resume a callback on, so this is a synchronous pause, not setTimeout. Counts "
         );
         sb.AppendLine(
-            "   * against the run's own wall-clock budget. Typical use: nnz.time.sleep(nnz.api.tts.speak(line).durationMs) "
+            "   * against the run's own wall-clock budget. Typical use: NomNomz.time.sleep(NomNomz.api.tts.speak(line).durationMs) "
         );
         sb.AppendLine(
-            "   * before nnz.api.chat.send(line), so the message lands once the line is actually spoken. */"
+            "   * before NomNomz.api.chat.send(line), so the message lands once the line is actually spoken. */"
         );
         sb.AppendLine("  sleep(ms: number): void;");
         sb.AppendLine("}");
@@ -950,7 +952,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine();
     }
 
-    // One named interface per nnz.api.<namespace>, plus the NnzApi interface that groups them — same
+    // One named interface per NomNomz.api.<namespace>, plus the NnzApi interface that groups them — same
     // readability goal as AppendBatteryInterfaces, one level deeper.
     private static void AppendApiInterfaces(StringBuilder sb)
     {
@@ -1108,7 +1110,7 @@ internal static class SdkRuntimeSurface
         );
         sb.AppendLine("}");
         sb.AppendLine();
-        sb.AppendLine("/** A failed host call, as nnz.lastError returns it. */");
+        sb.AppendLine("/** A failed host call, as NomNomz.lastError returns it. */");
         sb.AppendLine("interface NnzApiError {");
         sb.AppendLine("  /** Why the call failed. */");
         sb.AppendLine(
@@ -1119,7 +1121,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("}");
         sb.AppendLine();
         sb.AppendLine(
-            "/** What nnz.api.actions.invoke returns for one run of a pipeline action. */"
+            "/** What NomNomz.api.actions.invoke returns for one run of a pipeline action. */"
         );
         sb.AppendLine("interface NnzApiActionResult {");
         sb.AppendLine("  /** True when the action ran to completion. */");

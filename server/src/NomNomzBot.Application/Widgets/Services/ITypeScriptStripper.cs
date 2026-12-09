@@ -15,7 +15,7 @@ namespace NomNomzBot.Application.Widgets.Services;
 
 /// <summary>
 /// Turns one TypeScript source into plain JavaScript without bundling it. The settings reader needs only this, so a
-/// widget project and a code script project read their <c>nnz.defineSettings</c> call through the same stripper.
+/// widget project and a code script project read their <c>NomNomz.defineSettings</c> call through the same stripper.
 /// </summary>
 public interface ITypeScriptStripper
 {

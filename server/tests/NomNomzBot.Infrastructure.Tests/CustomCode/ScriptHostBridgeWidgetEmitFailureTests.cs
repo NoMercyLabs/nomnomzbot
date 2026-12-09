@@ -36,8 +36,8 @@ using NSubstitute.ExceptionExtensions;
 namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 
 /// <summary>
-/// Proves the SDK promise "nnz.api.widget.emit returns false when the send fails": a throwing overlay notifier
-/// does not fault the script, it returns false and fills <c>nnz.lastError</c> — while the run's own cancellation
+/// Proves the SDK promise "NomNomz.api.widget.emit returns false when the send fails": a throwing overlay notifier
+/// does not fault the script, it returns false and fills <c>NomNomz.lastError</c> — while the run's own cancellation
 /// still stops the script.
 /// </summary>
 public sealed class ScriptHostBridgeWidgetEmitFailureTests
@@ -116,8 +116,8 @@ public sealed class ScriptHostBridgeWidgetEmitFailureTests
         ScriptExecutionRequest request = new(
             "exec-1",
             $$"""
-            var sent = nnz.api.widget.emit('{{WidgetId}}', 'confetti');
-            var e = nnz.lastError;
+            var sent = NomNomz.api.widget.emit('{{WidgetId}}', 'confetti');
+            var e = NomNomz.lastError;
             bot.setVar('sent', String(sent));
             bot.setVar('code', e ? e.code : 'none');
             bot.setVar('after', 'ran');

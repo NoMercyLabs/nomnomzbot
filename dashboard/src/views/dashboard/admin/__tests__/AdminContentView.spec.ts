@@ -132,7 +132,7 @@ const pipelineStep = {
 const pipelinePayload = JSON.stringify({ steps: [pipelineStep] });
 
 // One line: the stand-in editor holds the file in a one-line input.
-const scriptSource = 'const roll = nnz.random.int(1, Number(bot.args[0]) || 6);';
+const scriptSource = 'const roll = NomNomz.random.int(1, Number(bot.args[0]) || 6);';
 const scriptPayload = JSON.stringify({ sourceCode: scriptSource });
 
 const hugBuiltin = {
@@ -798,10 +798,10 @@ describe('AdminContentView', () => {
 
       expect(first('[data-code-editor]').dataset.codeEditor).toBe('index.ts');
 
-      await type('[data-editor-source]', 'nnz.api.chat.send("hi");');
+      await type('[data-editor-source]', 'NomNomz.api.chat.send("hi");');
       await click(first('[data-editor-save]'));
 
-      expect(await createdPayload()).toEqual({ sourceCode: 'nnz.api.chat.send("hi");' });
+      expect(await createdPayload()).toEqual({ sourceCode: 'NomNomz.api.chat.send("hi");' });
     });
 
     it('opens the widget form for a widget and creates with the added event', async () => {
@@ -1076,7 +1076,7 @@ describe('AdminContentView', () => {
     draftPayload = scriptPayload;
     await pickDraftVersion();
     await click(byText('button', 'Draft new version')!);
-    await type('[data-editor-source]', 'nnz.api.chat.send("hello");');
+    await type('[data-editor-source]', 'NomNomz.api.chat.send("hello");');
     await click(first('[data-editor-save]'));
 
     const post = calls.find((call) => call.method === 'POST')!;
@@ -1086,7 +1086,7 @@ describe('AdminContentView', () => {
 
     const body = post.options?.body as { payloadJson: string };
 
-    expect(JSON.parse(body.payloadJson)).toEqual({ sourceCode: 'nnz.api.chat.send("hello");' });
+    expect(JSON.parse(body.payloadJson)).toEqual({ sourceCode: 'NomNomz.api.chat.send("hello");' });
     expect(first('[data-editor-message]').textContent).toBe('The draft is saved as a new version.');
   });
 

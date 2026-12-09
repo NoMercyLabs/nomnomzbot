@@ -95,7 +95,7 @@ public sealed class NnzSdkLeftOutArgumentTests
     public async Task GetVoice_with_no_argument_asks_the_host_for_the_triggering_viewer()
     {
         (ScriptExecutionOutcomeResult outcome, RecordingBridge bridge, _) = await Run(
-            "nnz.api.tts.getVoice();"
+            "NomNomz.api.tts.getVoice();"
         );
 
         outcome.Outcome.Should().Be(ScriptExecutionOutcome.Success);
@@ -105,29 +105,38 @@ public sealed class NnzSdkLeftOutArgumentTests
     }
 
     [Theory]
-    [InlineData("nnz.api.chat.send();", "chat.send needs a message")]
-    [InlineData("nnz.api.chat.reply();", "chat.reply needs a message")]
-    [InlineData("nnz.api.music.queue();", "music.queue needs a track uri")]
-    [InlineData("nnz.api.http.fetch();", "http.fetch needs a url")]
-    [InlineData("nnz.api.storage.get();", "storage.get needs a key")]
-    [InlineData("nnz.api.storage.set('k');", "storage.set needs a value")]
-    [InlineData("nnz.api.storage.set(undefined, 'v');", "storage.set needs a key")]
-    [InlineData("nnz.api.storage.delete();", "storage.delete needs a key")]
-    [InlineData("nnz.api.tts.speak();", "tts.speak needs the text to say")]
-    [InlineData("nnz.api.tts.setVoice();", "tts.setVoice needs a user id or login")]
-    [InlineData("nnz.api.widget.emit('w');", "widget.emit needs an event type")]
-    [InlineData("nnz.api.widget.emit(undefined, 'e');", "widget.emit needs a widget id or name")]
-    [InlineData("nnz.api.reward.get();", "reward.get needs a reward id or title")]
-    [InlineData("nnz.api.reward.update('r');", "reward.update needs a patch")]
-    [InlineData("nnz.api.schedule.pipeline('p');", "schedule.pipeline needs a delay in seconds")]
+    [InlineData("NomNomz.api.chat.send();", "chat.send needs a message")]
+    [InlineData("NomNomz.api.chat.reply();", "chat.reply needs a message")]
+    [InlineData("NomNomz.api.music.queue();", "music.queue needs a track uri")]
+    [InlineData("NomNomz.api.http.fetch();", "http.fetch needs a url")]
+    [InlineData("NomNomz.api.storage.get();", "storage.get needs a key")]
+    [InlineData("NomNomz.api.storage.set('k');", "storage.set needs a value")]
+    [InlineData("NomNomz.api.storage.set(undefined, 'v');", "storage.set needs a key")]
+    [InlineData("NomNomz.api.storage.delete();", "storage.delete needs a key")]
+    [InlineData("NomNomz.api.tts.speak();", "tts.speak needs the text to say")]
+    [InlineData("NomNomz.api.tts.setVoice();", "tts.setVoice needs a user id or login")]
+    [InlineData("NomNomz.api.widget.emit('w');", "widget.emit needs an event type")]
     [InlineData(
-        "nnz.api.schedule.pipeline(undefined, 5);",
+        "NomNomz.api.widget.emit(undefined, 'e');",
+        "widget.emit needs a widget id or name"
+    )]
+    [InlineData("NomNomz.api.reward.get();", "reward.get needs a reward id or title")]
+    [InlineData("NomNomz.api.reward.update('r');", "reward.update needs a patch")]
+    [InlineData(
+        "NomNomz.api.schedule.pipeline('p');",
+        "schedule.pipeline needs a delay in seconds"
+    )]
+    [InlineData(
+        "NomNomz.api.schedule.pipeline(undefined, 5);",
         "schedule.pipeline needs a pipeline name"
     )]
-    [InlineData("nnz.api.actions.invoke();", "actions.invoke needs an action type")]
-    [InlineData("nnz.time.sleep();", "nnz.time.sleep needs a number of milliseconds")]
-    [InlineData("nnz.time.sleep(undefined);", "nnz.time.sleep needs a number of milliseconds")]
-    [InlineData("nnz.time.sleep('soon');", "nnz.time.sleep needs a number of milliseconds")]
+    [InlineData("NomNomz.api.actions.invoke();", "actions.invoke needs an action type")]
+    [InlineData("NomNomz.time.sleep();", "NomNomz.time.sleep needs a number of milliseconds")]
+    [InlineData(
+        "NomNomz.time.sleep(undefined);",
+        "NomNomz.time.sleep needs a number of milliseconds"
+    )]
+    [InlineData("NomNomz.time.sleep('soon');", "NomNomz.time.sleep needs a number of milliseconds")]
     [InlineData("bot.send();", "bot.send needs a message")]
     [InlineData("bot.getVar();", "bot.getVar needs a key")]
     [InlineData("bot.setVar('k');", "bot.setVar needs a value")]
@@ -153,10 +162,10 @@ public sealed class NnzSdkLeftOutArgumentTests
     {
         (ScriptExecutionOutcomeResult outcome, RecordingBridge bridge, _) = await Run(
             """
-            nnz.api.widget.emit('w', 'e');
-            nnz.api.schedule.pipeline('p', 5);
-            nnz.api.tts.setVoice('viewer');
-            nnz.api.tts.speak('hi');
+            NomNomz.api.widget.emit('w', 'e');
+            NomNomz.api.schedule.pipeline('p', 5);
+            NomNomz.api.tts.setVoice('viewer');
+            NomNomz.api.tts.speak('hi');
             """
         );
 

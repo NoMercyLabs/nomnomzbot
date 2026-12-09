@@ -62,7 +62,7 @@ public class SdkController : BaseController
 
     /// <summary>
     /// The generated <c>nnz.d.ts</c> for the requested context, as <c>text/plain</c> — the <c>NnzEventMap</c>,
-    /// every payload interface, and the typed <c>nnz.on&lt;K&gt;</c> declaration. With <c>trigger</c> (an event
+    /// every payload interface, and the typed <c>NomNomz.on&lt;K&gt;</c> declaration. With <c>trigger</c> (an event
     /// response key or <c>command</c>, script context only) <c>bot.getVar</c> is typed to that trigger's variable
     /// keys. With <c>widget</c> (a widget id in the form the widget routes use, widget context only) the widget's
     /// own settings are typed from its settings schema; a widget of another channel is a <c>404</c>. <c>400</c> on

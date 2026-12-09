@@ -24,7 +24,7 @@ namespace NomNomzBot.Infrastructure.Tests.DevPlatform;
 /// The drift guard for the script context's authored globals (<see cref="SdkRuntimeSurface"/>). It runs the REAL
 /// <c>JintScriptExecutor.Bootstrap</c> in the REAL hardened engine, enumerates the globals it creates and their
 /// top-level members, and holds the generated <c>nnz.d.ts</c> to exactly that set — in both directions. Without
-/// this the hand-authored surface silently rotted: it declared an <c>nnz.on/once/off</c> event API the sandbox has
+/// this the hand-authored surface silently rotted: it declared an <c>NomNomz.on/once/off</c> event API the sandbox has
 /// never had (calling it throws) and omitted the <c>bot</c> facade every real script is written against.
 /// </summary>
 public sealed partial class SdkScriptSurfaceDriftTests
@@ -166,6 +166,7 @@ public sealed partial class SdkScriptSurfaceDriftTests
                 "AbortController",
                 "AbortSignal",
                 "Headers",
+                "NomNomz",
                 "Response",
                 "TextDecoder",
                 "TextEncoder",
@@ -180,7 +181,6 @@ public sealed partial class SdkScriptSurfaceDriftTests
                 "crypto",
                 "fetch",
                 "field",
-                "nnz",
                 "performance",
                 "queueMicrotask",
                 "setInterval",
@@ -255,7 +255,7 @@ public sealed partial class SdkScriptSurfaceDriftTests
         engine.Execute(JintScriptExecutor.Bootstrap);
 
         engine
-            .Evaluate("nnz.defineSettings({ speed: field.number(5, { min: 1 }) }).speed")
+            .Evaluate("NomNomz.defineSettings({ speed: field.number(5, { min: 1 }) }).speed")
             .AsNumber()
             .Should()
             .Be(7);
@@ -291,11 +291,11 @@ public sealed partial class SdkScriptSurfaceDriftTests
         Engine engine = SandboxEngine();
         engine.Execute(JintScriptExecutor.Bootstrap);
 
-        // Ground truth first: nnz.on/once/off do not exist, so a script the editor's autocomplete leads someone
+        // Ground truth first: NomNomz.on/once/off do not exist, so a script the editor's autocomplete leads someone
         // to write against them dies with a TypeError.
-        engine.Evaluate("typeof nnz.on").AsString().Should().Be("undefined");
-        engine.Evaluate("typeof nnz.once").AsString().Should().Be("undefined");
-        engine.Evaluate("typeof nnz.off").AsString().Should().Be("undefined");
+        engine.Evaluate("typeof NomNomz.on").AsString().Should().Be("undefined");
+        engine.Evaluate("typeof NomNomz.once").AsString().Should().Be("undefined");
+        engine.Evaluate("typeof NomNomz.off").AsString().Should().Be("undefined");
 
         string dts = ScriptDts();
         dts.Should().NotContain("once<K extends keyof NnzEventMap>");
@@ -306,7 +306,7 @@ public sealed partial class SdkScriptSurfaceDriftTests
             );
     }
 
-    /// <summary>Every function anywhere under <c>nnz</c>, as <c>path=parameterCount</c>, read from the bootstrap.</summary>
+    /// <summary>Every function anywhere under <c>NomNomz</c>, as <c>path=parameterCount</c>, read from the bootstrap.</summary>
     private static List<string> RuntimeNnzFunctions()
     {
         Engine engine = SandboxEngine();
@@ -321,17 +321,17 @@ public sealed partial class SdkScriptSurfaceDriftTests
                 else if (v && typeof v === 'object') walk(v, p + k + '.', out);
               });
               return out;
-            })(nnz, '', [])
+            })(NomNomz, '', [])
             """
         );
     }
 
-    /// <summary>The same list read from the d.ts: <c>declare const nnz</c>, following each <c>Nnz*</c> member type.</summary>
+    /// <summary>The same list read from the d.ts: <c>declare const NomNomz</c>, following each <c>Nnz*</c> member type.</summary>
     private static List<string> DeclaredNnzFunctions(string dts)
     {
         Dictionary<string, List<string>> blocks = TypeBlocks(dts);
         List<string> functions = [];
-        Walk("nnz", string.Empty);
+        Walk("NomNomz", string.Empty);
         // An overloaded method is one runtime function: count its signatures once.
         return [.. functions.Distinct(StringComparer.Ordinal)];
 
@@ -436,7 +436,7 @@ public sealed partial class SdkScriptSurfaceDriftTests
             .Should()
             .BeEquivalentTo(
                 runtime,
-                "each nnz function's d.ts signature must take the parameters the bootstrap reads"
+                "each NomNomz function's d.ts signature must take the parameters the bootstrap reads"
             );
     }
 
@@ -569,12 +569,12 @@ public sealed partial class SdkScriptSurfaceDriftTests
         return parameters;
     }
 
-    /// <summary>Every nnz method as <c>path</c> to its d.ts member line, following each <c>Nnz*</c> member type.</summary>
+    /// <summary>Every NomNomz method as <c>path</c> to its d.ts member line, following each <c>Nnz*</c> member type.</summary>
     private static Dictionary<string, string> DeclaredNnzMethodLines(string dts)
     {
         Dictionary<string, List<string>> blocks = TypeBlocks(dts);
         Dictionary<string, string> methods = new(StringComparer.Ordinal);
-        Walk("nnz", string.Empty);
+        Walk("NomNomz", string.Empty);
         return methods;
 
         void Walk(string block, string prefix)
@@ -656,7 +656,7 @@ public sealed partial class SdkScriptSurfaceDriftTests
             optionalCalls++;
             try
             {
-                engine.Evaluate($"nnz.{path}({arguments})");
+                engine.Evaluate($"NomNomz.{path}({arguments})");
             }
             catch (Exception)
             {
@@ -703,7 +703,7 @@ public sealed partial class SdkScriptSurfaceDriftTests
                 else if (v && typeof v === 'object') walk(v, p + k + '.', out);
               });
               return out;
-            })(nnz, '', [])
+            })(NomNomz, '', [])
             """
         );
         Dictionary<string, string> runtime = sources.ToDictionary(
@@ -753,7 +753,7 @@ public sealed partial class SdkScriptSurfaceDriftTests
             hostArguments.Clear();
             try
             {
-                engine.Evaluate($"nnz.{path}({arguments})");
+                engine.Evaluate($"NomNomz.{path}({arguments})");
             }
             catch (Exception)
             {

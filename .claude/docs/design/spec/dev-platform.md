@@ -11,7 +11,7 @@ The four pillars the owner named, plus the keystone they all depend on:
 
 - **Keystone — one Event Catalog** (§1): a single descriptor per event replacing the six ad-hoc
   catalogs that exist today.
-- **Pillar 1 — Type-safe event system** (§2): `nnz.on<K>(event, handler)` with a generated
+- **Pillar 1 — Type-safe event system** (§2): `NomNomz.on<K>(event, handler)` with a generated
   `NnzEventMap`, following the `nomercy-player-core` pattern.
 - **Pillar 2 — Type-safe API SDK in every editor** (§3): a generated `.d.ts` + a TS-capable editor,
   in the widget, game, and script editors alike.
@@ -37,7 +37,7 @@ There are **six unreconciled event surfaces**, keyed three different ways:
 | Custom-data (`custom.<source>`) | dotted **string** | dynamic | `CustomDataIngestService.cs` |
 | Outbound webhooks | reuses overlay filter | — | `OutboundWebhookEventCatalogue.cs` |
 
-**Status by phase (see §10):** phases 1-4 are **built** (event catalog + reflection codegen, `nnz.api.*` over the broker,
+**Status by phase (see §10):** phases 1-4 are **built** (event catalog + reflection codegen, `NomNomz.api.*` over the broker,
 multi-file model + build, typed editor); phases 5-6 (scripted games + unified fork flow, SaaS QuickJS-in-WASM) are **open**.
 The table above describes the surfaces the catalog unifies; the automation stream is the one still on descriptors.
 
@@ -120,7 +120,7 @@ interface IEventBus<E extends Record<string, any>> {
 }
 ```
 
-Our `nnz.on` already has this *shape* but is deliberately `any` (`crash.vue`:
+Our `NomNomz.on` already has this *shape* but is deliberately `any` (`crash.vue`:
 `(window as any).NomNomz`). We make it typed by generating the map:
 
 ```ts
@@ -132,7 +132,7 @@ interface NnzEventMap {
   'custom.<source>': NnzCustomPayload;   // widened bucket for dynamic sources
   // ... one entry per Public/Moderator/Broadcaster descriptor
 }
-declare const nnz: {
+declare const NomNomz: {
   on<K extends keyof NnzEventMap>(event: K, fn: (data: NnzEventMap[K]) => void): void;
   // once / off / onAny mirror this
 };
@@ -149,25 +149,25 @@ declare const nnz: {
 
 No runtime change to delivery: widgets keep the null-origin iframe **postMessage bridge**
 (`OverlaySdkController` SDK), scripts keep the **capability-broker host bridge**. We are adding a
-generated type layer over both, not re-plumbing transport. `nnz.on` in a widget still receives
+generated type layer over both, not re-plumbing transport. `NomNomz.on` in a widget still receives
 postMessage frames; the map just makes the frame typed.
 
 ---
 
 ## 3. Pillar 2 — Type-safe API SDK in every editor
 
-### 3.1 Decision — `nnz.api.*`, two capability profiles, one generator
+### 3.1 Decision — `NomNomz.api.*`, two capability profiles, one generator
 
 Beyond events, the SDK exposes the bot's **actions** — the thing SB users hack around missing:
 
 ```ts
-nnz.api.chat.send(text): Promise<void>
-nnz.api.user.get(id): Promise<NnzUser>
-nnz.api.currency.add(userId, amount): Promise<NnzBalance>
-nnz.api.http.get(url): Promise<T>          // routed through the SSRF egress allowlist (already built)
-nnz.api.music.nowPlaying(): Promise<NnzTrack>
-nnz.units.convert(5, 'km', 'mi')           // the literal thing Bamo's example shelled npm for
-nnz.time, nnz.math, nnz.random, nnz.str, nnz.json, nnz.store   // pure-JS batteries, no host call
+NomNomz.api.chat.send(text): Promise<void>
+NomNomz.api.user.get(id): Promise<NnzUser>
+NomNomz.api.currency.add(userId, amount): Promise<NnzBalance>
+NomNomz.api.http.get(url): Promise<T>          // routed through the SSRF egress allowlist (already built)
+NomNomz.api.music.nowPlaying(): Promise<NnzTrack>
+NomNomz.units.convert(5, 'km', 'mi')           // the literal thing Bamo's example shelled npm for
+NomNomz.time, NomNomz.math, NomNomz.random, NomNomz.str, NomNomz.json, NomNomz.store   // pure-JS batteries, no host call
 ```
 
 - **Two contexts, one type pipeline.** The **widget** profile is read-mostly (events, settings,
@@ -176,7 +176,7 @@ nnz.time, nnz.math, nnz.random, nnz.str, nnz.json, nnz.store   // pure-JS batter
   emits `?context=widget` vs `?context=script` `.d.ts` from the **same** catalog + the capability
   catalogue — a method appears in a context's types **only if** that context can be granted it. Types
   and runtime gating come from one source, so they can never disagree.
-- **Batteries (`nnz.units`/`math`/`time`/`str`/`json`/`random`) are pure JS** shipped inside the
+- **Batteries (`NomNomz.units`/`math`/`time`/`str`/`json`/`random`) are pure JS** shipped inside the
   sandbox bootstrap — no host call, no budget cost, always available. This is the "never reach for
   npm" surface. Seed set = the **top pain points from Bamo's list** (owner to supply; unit
   conversion, date math, string/format, number format are the confirmed floor).
@@ -191,8 +191,8 @@ nnz.time, nnz.math, nnz.random, nnz.str, nnz.json, nnz.store   // pure-JS batter
 `custom_code` feature-flag gate, and validates declared keys **deny-by-default** (unknown/ungated →
 whole grant `FORBIDDEN`, fail-closed), with the per-run host-call budget enforced in the executor.
 Every catalogued binding is wired in the host bridge (`ScriptHostBridge`) **except `vars.read`, `vars.write` and
-`args.get`**, which are still unwired (`user.get` is public-profile-only, email withheld). So the `nnz.api.*` work is **not** unblocking a stub — it is
-building the typed, ergonomic layer (§3.1) over an existing, gated broker: each `nnz.api.*` method
+`args.get`**, which are still unwired (`user.get` is public-profile-only, email withheld). So the `NomNomz.api.*` work is **not** unblocking a stub — it is
+building the typed, ergonomic layer (§3.1) over an existing, gated broker: each `NomNomz.api.*` method
 maps 1:1 to a catalogue key, and new keys extend the catalogue (deny-by-default preserved).
 
 ---
@@ -238,7 +238,7 @@ nnz.manifest.json // { entry, kind: widget|game|script, framework, dependencies:
     handling (`vanilla`/`vue`/`react`) now resolves cross-file imports.
 - **Dependencies** are an **allowlist**, not npm. A curated set of vetted libraries (the bot ships
   them, esbuild resolves them as externals/vendored) — never arbitrary registry fetch (supply-chain
-  + SaaS isolation). The allowlist grows by owner decision; `nnz.*` covers most needs so deps stay
+  + SaaS isolation). The allowlist grows by owner decision; `NomNomz.*` covers most needs so deps stay
   rare.
 - **Compile still parse-checks at save** (as today) so syntax/type errors are caught before publish;
   now it also runs the TS diagnostics (§5) across the whole project.
@@ -296,7 +296,7 @@ implementing a game contract, running in the existing sandbox — not compiled C
 
 ```ts
 // a user game project (forkable), typed against nnz.d.ts
-export default nnz.game({
+export default NomNomz.game({
   key: 'my-heist', displayName: 'Custom Heist', inputKeywords: ['!heist'],
   onJoin(player, stake) { ... },          // called on chat input
   onTick(ctx) { ... },                    // 1s runner tick (existing LiveGameRunner drives it)
@@ -336,7 +336,7 @@ The isolation boundary is **done and hardened** — do not touch it:
 - **Visibility tiers** (§1.2) gate which events/APIs even *appear* in a given context's types, so an
   untrusted widget can't subscribe to a `Broadcaster` event or call a privileged API — enforced at
   grant time, not just hidden in types.
-- **`nnz.api.http`** routes through the existing SSRF egress allowlist + hardened client. Multi-file
+- **`NomNomz.api.http`** routes through the existing SSRF egress allowlist + hardened client. Multi-file
   **dependencies are an allowlist**, never arbitrary npm.
 
 ---
@@ -378,7 +378,7 @@ The single-source endpoints were migrated in place (no back-compat needed — no
    JSON Schema, live via `/sdk/types.d.ts`. Records-as-source means C#, TS, schema, and projection
    cannot drift.
 3. **Copy `nomercy-player-core`'s typed-emitter shape** (`on<K extends keyof NnzEventMap>`,
-   single generated map, `BeforeEvent<T>`) — proven, and already the shape of our `nnz.on`.
+   single generated map, `BeforeEvent<T>`) — proven, and already the shape of our `NomNomz.on`.
 4. **CodeMirror 6 + `@typescript/vfs`, worker served same-origin** — keeps CM6 (Monaco's Wasm worker
    CORS is why it was reverted) while gaining real TS completion/diagnostics; same-origin worker
    sidesteps the CORS wall.
@@ -388,13 +388,13 @@ The single-source endpoints were migrated in place (no back-compat needed — no
    engine/runner/economy; first-party games get forkable JS twins; unified fork flow for
    widget | game | script.
 7. **The capability broker already exists** (catalogue + deny-by-default + tier/flag gating +
-   budgets) — corrected 2026-07-18; it was misreported as an empty stub. The `nnz.api.*` work is the
+   budgets) — corrected 2026-07-18; it was misreported as an empty stub. The `NomNomz.api.*` work is the
    typed ergonomic layer over it, extending the catalogue key-by-key (deny-by-default preserved).
 
 ## 10. Phasing (suggested build order — each a settled sub-slice)
 
 1. **Event Catalog + reflection codegen** (`/sdk/types.d.ts`, `/sdk/event-catalog`) — the keystone. **Built.**
-2. **`nnz.api.*` typed SDK + batteries** over the EXISTING broker (catalogue extended key-by-key;
+2. **`NomNomz.api.*` typed SDK + batteries** over the EXISTING broker (catalogue extended key-by-key;
    the broker itself is already built + gated). **Built** — only `vars.read`, `vars.write` and `args.get` are unwired (§3.2).
 3. **Multi-file model + esbuild temp-dir build** (`FilesJson`+`ManifestJson`, migrations ×2). **Built.**
 4. **Typed editor** (dashboard side: CM6 + `@typescript/vfs`, project explorer) consuming 1–3. **Built.**

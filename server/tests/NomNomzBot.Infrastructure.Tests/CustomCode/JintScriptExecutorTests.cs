@@ -208,7 +208,7 @@ public sealed class JintScriptExecutorTests
 
         ScriptExecutionOutcomeResult r = (
             await sut.ExecuteAsync(
-                Request("nnz.time.sleep(200); bot.send('done');"),
+                Request("NomNomz.time.sleep(200); bot.send('done');"),
                 Grant(),
                 NoBridge
             )
@@ -222,7 +222,7 @@ public sealed class JintScriptExecutorTests
     }
 
     /// <summary>
-    /// nnz.time.sleep(ms) is clamped host-side (JintScriptExecutor.MaxSleepMs) so one call can never claim the
+    /// NomNomz.time.sleep(ms) is clamped host-side (JintScriptExecutor.MaxSleepMs) so one call can never claim the
     /// whole per-execution wall-clock budget. Proven the same way as the wall-clock timeout case below: a script
     /// asking to sleep far longer than the budget allows must still finish successfully inside a budget that is
     /// generous relative to the clamp but nowhere near enough for the UNCLAMPED request — if the clamp were not
@@ -232,7 +232,9 @@ public sealed class JintScriptExecutorTests
     public async Task Nnz_time_sleep_is_clamped_so_it_cannot_consume_the_whole_wall_clock_budget()
     {
         JintScriptExecutor sut = new();
-        ScriptExecutionRequest request = Request("nnz.time.sleep(999999); bot.send('done');") with
+        ScriptExecutionRequest request = Request(
+            "NomNomz.time.sleep(999999); bot.send('done');"
+        ) with
         {
             // 10 s of headroom over the 5 s clamp: engine start-up under full-suite load used up a 1 s margin.
             Budget = ScriptResourceBudget.Baseline with
