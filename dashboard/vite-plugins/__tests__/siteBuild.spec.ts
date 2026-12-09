@@ -44,7 +44,9 @@ describe('the public site build', () => {
 
   it('writes to dist-site from the site page and carries no service worker or manifest', () => {
     expect(config.build?.outDir).toBe('dist-site');
-    expect(String(config.build?.rollupOptions?.input)).toMatch(/site\.html$/);
+    const input = config.build?.rollupOptions?.input as Record<string, string>;
+    expect(input.site).toMatch(/site\.html$/);
+    expect(input['widget-demo']).toMatch(/widget-demo\.html$/);
     expect(pluginNames.some((name) => name.includes('pwa'))).toBe(false);
     expect(pluginNames).toContain('nnz:site-files');
   });
