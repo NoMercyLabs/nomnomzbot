@@ -86,6 +86,43 @@ const editors = {
 
 const types = readFileSync(join(dashboard, 'src', 'api', 'nnz-widget.d.ts'), 'utf8');
 
+// Each picture is a close-up: a smaller window, the part that shows the feature, scaled up to 1920x1080 so the
+// text stays sharp. `window` is the browser size, `focus` the part (the page without the sidebar when left
+// out, the whole window when null), `act` what a person does before the picture (a menu they open).
+const views = {
+  'editor-hero': { window: [1760, 990], focus: null, act: suggestSettings },
+  'editor-group': { window: [1600, 900], focus: null },
+  // The music page as a streamer sees it on a desktop: the song playing, the queue, the history and the thanks.
+  'music-hero': { window: [1640, 922], focus: 'main' },
+};
+const defaultView = { window: [1440, 810], focus: 'main' };
+
+// The editor's own suggestion list, opened on a line that compiles, so the preview keeps running.
+async function suggestSettings(page) {
+  const line = page.locator('.monaco-editor .view-line').filter({ hasText: /const\s+settings/ }).first();
+
+  await line.click({ position: { x: 100, y: 8 } });
+  await page.keyboard.press('Home');
+
+  for (const _ of 'const settings = NomNomz.') await page.keyboard.press('ArrowRight');
+
+  await page.keyboard.press('Control+Space');
+  await page.waitForTimeout(1500);
+}
+
+// The smallest 16:9 box around the focus that stays inside the window.
+async function clipOf(page, focus, [width, height]) {
+  const box = focus === null
+    ? { x: 0, y: 0, width, height }
+    : await page.locator(focus).first().boundingBox();
+  const wide = Math.min(width, Math.max(box.width, box.height * 16 / 9));
+  const tall = wide * 9 / 16;
+  const x = Math.min(Math.max(0, box.x + box.width - wide), width - wide);
+  const y = Math.min(box.y, height - tall);
+
+  return { x, y, width: wide, height: tall, scale: 1920 / wide };
+}
+
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, colorScheme: 'dark' });
 
@@ -103,12 +140,11 @@ await page.route('**/overlay/drop-packs/**', (route) =>
     headers: { 'Access-Control-Allow-Origin': '*' },
   }));
 
-// The code beside a wide preview; the file list, the problems and the minimap are closed.
+// The whole editor: the files, the code and the preview; the problems and the minimap are closed.
 await page.addInitScript(() => {
-  localStorage.setItem('nnz.editor.tool.left', 'none');
   localStorage.setItem('nnz.editor.tool.bottom', 'none');
   localStorage.setItem('nnz.editor.minimap', 'false');
-  localStorage.setItem('nnz.editor.asideWidth', '1040');
+  localStorage.setItem('nnz.editor.asideWidth', '560');
   localStorage.setItem('nnz.editor.preview.backdrop', 'game');
 });
 
@@ -121,11 +157,14 @@ async function open() {
 
 await open();
 
-const views = await page.evaluate(() => window.showcase.views);
+const pages = await page.evaluate(() => window.showcase.views);
 
-for (const { area, kind } of views) {
+for (const { area, kind } of pages) {
   if (areas.length > 0 && !areas.includes(area)) continue;
 
+  const view = views[`${area}-${kind}`] ?? defaultView;
+
+  await page.setViewportSize({ width: view.window[0], height: view.window[1] });
   await open();
 
   const editor = area === 'editor'
@@ -147,10 +186,6 @@ for (const { area, kind } of views) {
     // The first build of the widget and the type check of its code.
     await page.waitForTimeout(20_000);
 
-    // Past the opening comment, to the settings in code.
-    await page.mouse.move(430, 500);
-    await page.mouse.wheel(0, 240);
-
     for (const [type, data, waitMs = 700] of editor.events) {
       // The message the editor's own fire button sends (useWidgetPreview.fire).
       await page.locator('iframe[data-preview-frame]').evaluate(
@@ -159,7 +194,11 @@ for (const { area, kind } of views) {
       );
       await page.waitForTimeout(waitMs);
     }
+  }
 
+  await view.act?.(page);
+
+  if (editor) {
     // The log of the preview names the address the overlay reads from; a streamer sees the bot's.
     await page.evaluate((local) => {
       const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -169,7 +208,8 @@ for (const { area, kind } of views) {
     }, address);
   }
 
-  const { data } = await devtools.send('Page.captureScreenshot', { format: 'webp', quality: 88 });
+  const clip = await clipOf(page, view.focus, view.window);
+  const { data } = await devtools.send('Page.captureScreenshot', { format: 'webp', quality: 90, clip });
 
   writeFileSync(join(output, `${area}-${kind}.webp`), Buffer.from(data, 'base64'));
   console.log('taken', area, kind);

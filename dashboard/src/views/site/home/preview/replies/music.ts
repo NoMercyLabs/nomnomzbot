@@ -13,6 +13,7 @@ import { merge } from '@/lib/array';
 
 import type { FakeReply } from '../fakeApi';
 import musicConfig from '../fixtures/music-config.json';
+import { sampleColor } from '../../sampleChannel';
 import { channelPath, fixture, get, one, minutesAgo } from './shape';
 
 const music = `${channelPath}/music`;
@@ -71,7 +72,7 @@ const queue = tracks.map((track, index) => ({
   requestedBy: track.by,
   cost: 400,
   requesterId: `sample-viewer-${index}`,
-  requesterColor: null,
+  requesterColor: sampleColor(track.by),
   waitsForMusicPlayer: false,
 }));
 
@@ -96,7 +97,7 @@ const nowPlaying = {
   canPause: true,
   canResume: true,
   requesterId: 'sample-viewer-9',
-  requesterColor: null,
+  requesterColor: sampleColor('mod_kris'),
   trackUri: null,
   engine: null,
   itemId: null,
@@ -141,14 +142,14 @@ const history = merge(tracks, tracks).map((track, index) => ({
   requesterId: `sample-viewer-${index % 4}`,
   requesterName: track.by,
   requestedAt: minutesAgo(8 + index * 14),
-  requesterColor: null,
+  requesterColor: sampleColor(track.by),
 }));
 
 const requesters = tracks.map((track, index) => ({
   userId: `sample-viewer-${index}`,
   displayName: track.by,
   count: 48 - index * 11,
-  color: null,
+  color: sampleColor(track.by),
 }));
 
 export const musicReplies: FakeReply[] = [

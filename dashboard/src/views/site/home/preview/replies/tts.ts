@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { sampleColor } from '../../sampleChannel';
 import type { FakeReply } from '../fakeApi';
 import voiceOptions from '../fixtures/options-voice.json';
 import { channelPath, get, list, minutesAgo, one } from './shape';
@@ -110,7 +111,7 @@ const history = spoken.map((line, index) => ({
   requestedByUserId: `sample-viewer-${index}`,
   occurredAt: minutesAgo(20 + index * 35),
   requestedByName: line.by,
-  requestedByColor: null,
+  requestedByColor: sampleColor(line.by),
 }));
 
 const tts = `${channelPath}/tts`;

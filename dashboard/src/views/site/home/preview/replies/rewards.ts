@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { sampleColor } from '../../sampleChannel';
 import type { FakeReply } from '../fakeApi';
 import { channelPath, get, list, minutesAgo, one } from './shape';
 
@@ -145,7 +146,7 @@ const redemptions = redeemed.map((entry, index) => ({
   cost: rewards[entry.reward]?.cost ?? 0,
   status: 'unfulfilled',
   redeemedAt: minutesAgo(entry.ago),
-  userColor: null,
+  userColor: sampleColor(entry.by),
 }));
 
 export const rewardReplies: FakeReply[] = [

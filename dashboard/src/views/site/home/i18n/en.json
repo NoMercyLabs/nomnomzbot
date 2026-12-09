@@ -73,7 +73,7 @@
           "tab": "Music and TTS",
           "title": "Music and TTS",
           "text": "Spotify and YouTube song requests with a fair queue, and text-to-speech where each viewer can have a voice of their own.",
-          "caption": "Song requests with a fair queue, and text-to-speech with a voice for each viewer."
+          "caption": "The song playing with who asked for it, the request queue, and chat read aloud with a voice for each viewer."
         },
         "platforms": {
           "tab": "Connections",
