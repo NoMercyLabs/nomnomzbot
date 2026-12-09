@@ -740,9 +740,6 @@ try
         )
         .ExcludeFromDescription();
 
-    // Suppress browser-generated favicon requests from producing 500 errors
-    app.MapGet("/favicon.ico", () => Results.NotFound()).ExcludeFromDescription();
-
     // The root path: the app shell, whose home route is the public homepage for everyone. The committed static
     // landing page (Assets/landing) answers only when the dashboard build is missing.
     string landingAssets = Path.Combine(app.Environment.ContentRootPath, "Assets", "landing");
