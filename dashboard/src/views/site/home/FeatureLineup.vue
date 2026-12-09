@@ -93,7 +93,8 @@ function fanOf(index: number): Record<string, string> {
     </div>
 
     <!-- The hand: the first card sets the size, the other two lie on top of it, fanned. -->
-    <div class="relative flex flex-col gap-10 md:mt-16 md:block lg:mt-24">
+    <!-- The back cards shift up to 12% right; below xl there is no window margin to take it, so the hand keeps room. -->
+    <div class="relative flex flex-col gap-10 md:mr-[12%] md:mt-16 md:block lg:mt-24 xl:mr-0">
       <div
         v-for="(can, index) in cans"
         :key="can.area"

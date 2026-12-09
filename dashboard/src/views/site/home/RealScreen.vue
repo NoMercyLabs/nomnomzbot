@@ -24,12 +24,13 @@ withDefaults(defineProps<{ area: PreviewArea; widgets?: string[] }>(), { widgets
 const { t } = useI18n();
 
 // Spots around the page edge, each with its own tilt and size, taken in order. On a phone they stay inside the
-// swipe strip, so its edge never cuts one off; from md up they hang over the page edge.
+// swipe strip, so its edge never cuts one off. From md they stay inside the page, as the column fills the window;
+// from xl they hang over its edges, where the window's margins have room for them.
 const spots = [
-  '-rotate-6 left-[2%] top-[-10%] w-[30%] md:left-[-7%] md:top-[-9%] md:w-[34%]',
-  'rotate-[5deg] right-[2%] top-[4%] w-[24%] md:right-[-6%] md:top-[12%] md:w-[30%]',
-  'rotate-[4deg] left-[28%] bottom-[-14%] w-[26%] md:left-[-9%] md:bottom-[8%] md:w-[32%]',
-  '-rotate-3 right-[4%] bottom-[-16%] w-[28%] md:right-[-8%] md:bottom-[-10%] md:w-[36%]',
+  '-rotate-6 left-[2%] top-[-10%] w-[30%] md:left-[1%] md:top-[-9%] md:w-[30%] xl:left-[-7%] xl:w-[34%]',
+  'rotate-[5deg] right-[2%] top-[4%] w-[24%] md:right-[1%] md:top-[12%] md:w-[28%] xl:right-[-6%] xl:w-[30%]',
+  'rotate-[4deg] left-[28%] bottom-[-14%] w-[26%] md:left-[1%] md:bottom-[8%] md:w-[30%] xl:left-[-9%] xl:w-[32%]',
+  '-rotate-3 right-[4%] bottom-[-16%] w-[28%] md:right-[1%] md:bottom-[-10%] md:w-[32%] xl:right-[-8%] xl:w-[36%]',
   'rotate-2 left-[60%] top-[-12%] w-[22%] md:left-[30%] md:top-auto md:bottom-[-14%] md:w-[28%]',
   '-rotate-2 left-[36%] top-[-13%] w-[20%] md:left-[38%] md:top-[-12%] md:w-[26%]',
 ];

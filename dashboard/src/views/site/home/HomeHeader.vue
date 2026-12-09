@@ -62,7 +62,7 @@ const links: Link[] = [
 
     <nav
       :aria-label="t('site.home.nav.label')"
-      class="hidden flex-1 items-center gap-1 text-sm md:flex"
+      class="hidden flex-1 items-center gap-1 text-sm lg:flex"
     >
       <Button v-for="link in links"
               :key="link.key"
@@ -77,7 +77,8 @@ const links: Link[] = [
         >{{ t(link.key) }}</a>
       </Button>
     </nav>
-    <div class="hidden items-center gap-2 md:flex">
+    <!-- The full row needs about 950px; narrower, the menu button opens the same links in a sheet. -->
+    <div class="hidden items-center gap-2 lg:flex">
       <LanguagePicker />
       <HomeSignIn variant="outline" />
     </div>
@@ -87,7 +88,7 @@ const links: Link[] = [
         <Button
           variant="outline"
           size="icon"
-          class="ml-auto md:hidden"
+          class="ml-auto lg:hidden"
           :aria-label="t('site.home.nav.open')"
         >
           <MenuBurger aria-hidden="true" />

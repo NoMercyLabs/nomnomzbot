@@ -16,6 +16,8 @@
 import { useI18n } from 'vue-i18n';
 import { ref } from 'vue';
 
+import { useScreenFrom } from '@/composables/useLayout';
+
 import HomeSignIn from './HomeSignIn.vue';
 
 type Floater = {
@@ -28,6 +30,13 @@ type Floater = {
   // 1 is the front; smaller is further back (smaller, softer).
   depth: number;
   tilt: number;
+  // Below xl there is no room beside the text, so the card sits in the empty band above or below it instead: x in
+  // percent as above, and px from the hero's top (under the header) or from its bottom.
+  band: {
+    x: number;
+    top?: number;
+    bottom?: number;
+  };
 };
 
 const { t } = useI18n();
@@ -40,6 +49,7 @@ const floaters: Floater[] = [
     y: 16,
     depth: 1,
     tilt: -6,
+    band: { x: 4, top: 100 },
   },
   {
     widget: 'alerts-print',
@@ -48,6 +58,7 @@ const floaters: Floater[] = [
     y: 14,
     depth: 0.9,
     tilt: 5,
+    band: { x: 96, top: 92 },
   },
   {
     widget: 'lucky_feather',
@@ -56,6 +67,7 @@ const floaters: Floater[] = [
     y: 40,
     depth: 0.6,
     tilt: 3,
+    band: { x: 3, bottom: 120 },
   },
   {
     widget: 'now_playing-ink',
@@ -64,6 +76,7 @@ const floaters: Floater[] = [
     y: 58,
     depth: 1,
     tilt: -4,
+    band: { x: 97, bottom: 140 },
   },
   {
     widget: 'sr_queue',
@@ -72,9 +85,11 @@ const floaters: Floater[] = [
     y: 64,
     depth: 0.75,
     tilt: 4,
+    band: { x: 38, bottom: 110 },
   },
 ];
 
+const wide = useScreenFrom('wide');
 const lean = ref({ x: 0, y: 0 });
 
 function follow(event: PointerEvent): void {
@@ -86,17 +101,30 @@ function follow(event: PointerEvent): void {
   };
 }
 
+function heightOf(floater: Floater): Record<string, string> {
+  if (wide.value) {
+    return { top: `${floater.y}%` };
+  }
+
+  return floater.band.top === undefined
+    ? { bottom: `${floater.band.bottom ?? 0}px` }
+    : { top: `${floater.band.top}px` };
+}
+
 function placeOf(floater: Floater, index: number): Record<string, string> {
   const shift = 40 * floater.depth;
+  const x = wide.value
+    ? floater.x
+    : floater.band.x;
 
   // A card on the right half hangs from its right edge, so a long text grows inward and never off the screen.
-  const side: Record<string, string> = floater.x > 50
-    ? { right: `${100 - floater.x}%` }
-    : { left: `${floater.x}%` };
+  const side: Record<string, string> = x > 50
+    ? { right: `${100 - x}%` }
+    : { left: `${x}%` };
 
   return {
     ...side,
-    top: `${floater.y}%`,
+    ...heightOf(floater),
     '--tilt': `${floater.tilt}deg`,
     transform: `translate3d(${lean.value.x * shift}px, ${lean.value.y * shift}px, 0) scale(${0.6 + floater.depth * 0.4}) rotateY(${lean.value.x * 20}deg) rotateX(${-lean.value.y * 20}deg)`,
     filter: floater.depth < 0.6
@@ -137,7 +165,7 @@ function placeOf(floater: Floater, index: number): Record<string, string> {
       </div>
     </div>
 
-    <div class="relative z-20 mx-auto flex min-h-[88vh] max-w-4xl flex-col items-center justify-center gap-8 px-6 py-24 text-center">
+    <div class="relative z-20 mx-auto flex min-h-[88vh] max-w-4xl flex-col items-center justify-center gap-8 px-6 py-24 text-center md:pb-64 md:pt-48 xl:py-24">
       <!-- The designer's app icon from the brand Figma. It already carries the mouth, so no second mouth goes beside it. -->
       <div aria-hidden="true" class="mascot brand-bob relative">
         <img src="/brand/appicon.webp"
@@ -191,6 +219,14 @@ function placeOf(floater: Floater, index: number): Record<string, string> {
 /* The widget pictures are the real overlays; only a violet glow is added, so they float in the hero's light. */
 .widget {
   height: auto;
+  /* Below xl a card sits in a band above or below the text, a quarter of the window wide at most. From xl it never
+     grows past the space beside the 56rem text column, less its own 5% inset and a little air. */
+  max-width: 26vw;
+}
+@media (min-width: 1280px) {
+  .widget {
+    max-width: calc((100vw - 56rem) / 2 - 5vw - 1rem);
+  }
   filter: drop-shadow(0 0 40px color-mix(in srgb, #7b3fe4 55%, transparent));
 }
 .mascot img:first-child {

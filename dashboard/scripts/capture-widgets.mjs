@@ -382,6 +382,8 @@ async function takeStill(page, name, picture) {
 }
 
 // A loop: clip screenshots with their own time stamps, joined by their real durations into a VP9 video with alpha.
+const SLOW = 6;
+
 async function takeLoop(page, name, picture, clip) {
   const { loop } = picture;
   const folder = mkdtempSync(join(tmpdir(), `capture-${name}-`));
@@ -389,12 +391,27 @@ async function takeLoop(page, name, picture, clip) {
   try {
     await open(page, name, picture, loop.settings);
 
+    // A screenshot takes about 300ms, so in real time a loop gets 3 frames a second and plays choppy. The loop is
+    // recorded in slow motion instead: animations at 1/SLOW speed, events SLOW times further apart, and each
+    // frame's stamp divided by SLOW again, so the video plays at real speed with SLOW times the frames.
+    const cdp = await page.context().newCDPSession(page);
+
+    await cdp.send('Animation.enable');
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 / SLOW });
+    // Timers slow down with the animations: Vue ends a transition on a timer as well as on its end event, and the
+    // widget fades lines out on timers, so a real-speed timer would cut a slowed animation short.
+    await Promise.all(page.frames().map((frame) => frame.evaluate((factor) => {
+      const real = window.setTimeout.bind(window);
+
+      window.setTimeout = (handler, delay = 0, ...rest) => real(handler, delay * factor, ...rest);
+    }, SLOW)));
+
     const frames = [];
     const started = Date.now();
-    const playing = playEvents(page, loop.events);
+    const playing = playEvents(page, loop.events.map(([type, data, after = 0]) => [type, data, after * SLOW]));
 
-    while (Date.now() - started < loop.seconds * 1000) {
-      const at = Date.now() - started;
+    while (Date.now() - started < loop.seconds * 1000 * SLOW) {
+      const at = (Date.now() - started) / SLOW;
       const png = await page.screenshot({ omitBackground: true, clip });
 
       writeFileSync(join(folder, `f${String(frames.length).padStart(4, '0')}.png`), png);
@@ -402,6 +419,8 @@ async function takeLoop(page, name, picture, clip) {
     }
 
     await playing;
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
+    await cdp.detach();
 
     const list = frames.map((at, index) => `file 'f${String(index).padStart(4, '0')}.png'\nduration ${(((frames[index + 1] ?? loop.seconds * 1000) - at) / 1000).toFixed(4)}`).join('\n');
 
