@@ -136,7 +136,8 @@ const nextRepeat = computed<RepeatMode>(() => {
         >
           <Music class="size-16" aria-hidden="true" />
         </div>
-        <div class="grid min-w-0 flex-[1_1_16rem] gap-3">
+        <!-- The 16rem base is a width only beside the cover; stacked under it, it was a height that spread the lines. -->
+        <div class="grid min-w-0 flex-none content-start gap-3 @xl:flex-[1_1_16rem]">
           <p
             data-player-title
             class="line-clamp-2 text-2xl/tight font-bold wrap-break-word @xl:text-4xl"
