@@ -16,7 +16,7 @@ import type { RedemptionActivityPayload, RewardRedeemedPayload } from './payload
 // What every redemption line has in common: a chat line from a viewer who sent no message of their own.
 function redemptionLine(
   id: string,
-  who: Pick<ChatLine, 'userId' | 'displayName' | 'username' | 'channelId' | 'timestamp' | 'message'>,
+  who: Pick<ChatLine, 'userId' | 'displayName' | 'username' | 'channelId' | 'timestamp' | 'message' | 'color'>,
   redemption: ChatLineRedemption['redemption'],
 ): ChatLine {
   return {
@@ -33,7 +33,6 @@ function redemptionLine(
     isCommand: false,
     badges: [],
     bitsAmount: 0,
-    color: null,
     messageType: 'redemption',
     provider: 'twitch',
     redemption,
@@ -51,6 +50,7 @@ export function rewardLine(reward: RewardRedeemedPayload): ChatLine {
       channelId: reward.broadcasterId,
       timestamp: reward.timestamp,
       message: reward.userInput ?? '',
+      color: reward.userColor ?? null,
     },
     {
       kind: 'reward',
@@ -72,6 +72,7 @@ export function activityLine(activity: RedemptionActivityPayload): ChatLine {
       channelId: activity.broadcasterId,
       timestamp: activity.timestamp,
       message: activity.userInput ?? '',
+      color: activity.userColor ?? null,
     },
     {
       kind: activity.kind,

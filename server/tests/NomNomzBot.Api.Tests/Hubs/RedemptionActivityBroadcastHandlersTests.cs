@@ -143,6 +143,66 @@ public sealed class RedemptionActivityBroadcastHandlersTests
     }
 
     [Fact]
+    public async Task Activity_lines_carry_the_viewers_chat_color()
+    {
+        IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
+        IHubUserEnricher enricher = Substitute.For<IHubUserEnricher>();
+        Guid channel = Guid.CreateVersion7();
+        enricher
+            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .Returns(new HubUserEnrichment("Viewer", null, null, null, "#1E90FF"));
+        enricher
+            .EnrichAsync(channel, "u2", Arg.Any<CancellationToken>())
+            .Returns((HubUserEnrichment?)null);
+
+        await new AutomaticRewardBroadcastHandler(notifier, null, enricher).HandleAsync(
+            new AutomaticRewardRedeemedEvent
+            {
+                BroadcasterId = channel,
+                RedemptionId = "auto-1",
+                UserId = "u1",
+                UserLogin = "viewer",
+                UserDisplayName = "Viewer",
+                RewardType = "send_highlighted_message",
+                Cost = 50,
+            }
+        );
+        await new CustomPowerUpBroadcastHandler(notifier, null, enricher).HandleAsync(
+            new CustomPowerUpRedeemedEvent
+            {
+                BroadcasterId = channel,
+                RedemptionId = "pu-1",
+                UserId = "u2",
+                UserLogin = "stranger",
+                UserDisplayName = "Stranger",
+                PowerUpId = "p1",
+                PowerUpTitle = "Hydrate",
+                Bits = 100,
+                Status = "unfulfilled",
+            }
+        );
+
+        await notifier
+            .Received(1)
+            .SendRedemptionActivityAsync(
+                channel.ToString(),
+                Arg.Is<RedemptionActivityDto>(dto =>
+                    dto.RedemptionId == "auto-1" && dto.UserColor == "#1E90FF"
+                ),
+                Arg.Any<CancellationToken>()
+            );
+        await notifier
+            .Received(1)
+            .SendRedemptionActivityAsync(
+                channel.ToString(),
+                Arg.Is<RedemptionActivityDto>(dto =>
+                    dto.RedemptionId == "pu-1" && dto.UserColor == null
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
     public async Task Custom_power_up_is_forwarded_with_its_title_and_cost_in_bits()
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();

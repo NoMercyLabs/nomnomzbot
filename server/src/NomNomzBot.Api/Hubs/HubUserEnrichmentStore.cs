@@ -52,7 +52,8 @@ public sealed class HubUserEnrichmentStore(IApplicationDbContext db) : IHubUserE
             user.DisplayName,
             user.ProfileImageUrl,
             UserPronounDisplay.Format(user.Pronoun, user.AltPronoun),
-            standing?.ToString()
+            standing?.ToString(),
+            user.Color
         );
     }
 }

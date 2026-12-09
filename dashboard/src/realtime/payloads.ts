@@ -251,6 +251,7 @@ export type RewardRedeemedPayload = {
   pronouns?: string | null;
   communityStanding?: string | null;
   eventId?: string | null;
+  userColor?: string | null;
 };
 
 // HubResponseDtos.cs: RedemptionActivityDto. An automatic reward (title is Twitch's reward type, channel points)
@@ -267,6 +268,7 @@ export type RedemptionActivityPayload = {
   costUnit: 'channel_points' | 'bits';
   userInput: string | null;
   timestamp: string;
+  userColor?: string | null;
 };
 
 // HubResponseDtos.cs: RedemptionStatusChangedDto

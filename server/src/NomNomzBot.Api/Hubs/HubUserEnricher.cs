@@ -24,7 +24,9 @@ public sealed record HubUserEnrichment(
     string? DisplayName,
     string? AvatarUrl,
     string? Pronouns,
-    string? CommunityStanding
+    string? CommunityStanding,
+    // The viewer's Twitch chat color, or null when never seen in chat.
+    string? Color = null
 );
 
 /// <summary>

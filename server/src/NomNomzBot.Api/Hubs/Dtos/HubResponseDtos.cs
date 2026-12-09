@@ -104,7 +104,9 @@ public record RewardRedeemedDto(
     // The domain EventId (== the ChannelEvent.Id the activity feed and DashboardController.ReplayActivity
     // both key by) — distinct from RedemptionId (Twitch's own redemption GUID). The live-pushed dashboard
     // row must use THIS as its Replay-button id; RedemptionId never matches a RenderedAlertCapture row.
-    string? EventId = null
+    string? EventId = null,
+    // The redeemer's Twitch chat color, or null when never seen in chat.
+    string? UserColor = null
 );
 
 /// <summary>
@@ -125,7 +127,9 @@ public record RedemptionActivityDto(
     int Cost,
     string CostUnit,
     string? UserInput,
-    string Timestamp
+    string Timestamp,
+    // The viewer's Twitch chat color, or null when never seen in chat.
+    string? UserColor = null
 );
 
 /// <summary>

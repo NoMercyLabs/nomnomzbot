@@ -24,14 +24,17 @@ public sealed class AutomaticRewardBroadcastHandler : IEventHandler<AutomaticRew
 {
     private readonly IDashboardNotifier _notifier;
     private readonly IHeldTextService? _heldText;
+    private readonly IHubUserEnricher? _enricher;
 
     public AutomaticRewardBroadcastHandler(
         IDashboardNotifier notifier,
-        IHeldTextService? heldText = null
+        IHeldTextService? heldText = null,
+        IHubUserEnricher? enricher = null
     )
     {
         _notifier = notifier;
         _heldText = heldText;
+        _enricher = enricher;
     }
 
     public async Task HandleAsync(
@@ -62,7 +65,13 @@ public sealed class AutomaticRewardBroadcastHandler : IEventHandler<AutomaticRew
             Cost: @event.Cost,
             CostUnit: "channel_points",
             UserInput: message,
-            Timestamp: @event.OccurredAt.ToString("O")
+            Timestamp: @event.OccurredAt.ToString("O"),
+            UserColor: await RedemptionActivityText.ColorAsync(
+                _enricher,
+                @event.BroadcasterId,
+                @event.UserId,
+                ct
+            )
         );
 
         await _notifier.SendRedemptionActivityAsync(@event.BroadcasterId.ToString(), dto, ct);
@@ -85,11 +94,17 @@ public sealed class PowerUpBroadcastHandler : IEventHandler<BitsUsedEvent>
 
     private readonly IDashboardNotifier _notifier;
     private readonly IHeldTextService? _heldText;
+    private readonly IHubUserEnricher? _enricher;
 
-    public PowerUpBroadcastHandler(IDashboardNotifier notifier, IHeldTextService? heldText = null)
+    public PowerUpBroadcastHandler(
+        IDashboardNotifier notifier,
+        IHeldTextService? heldText = null,
+        IHubUserEnricher? enricher = null
+    )
     {
         _notifier = notifier;
         _heldText = heldText;
+        _enricher = enricher;
     }
 
     public async Task HandleAsync(BitsUsedEvent @event, CancellationToken ct = default)
@@ -121,7 +136,13 @@ public sealed class PowerUpBroadcastHandler : IEventHandler<BitsUsedEvent>
             Cost: @event.Bits,
             CostUnit: "bits",
             UserInput: message,
-            Timestamp: @event.OccurredAt.ToString("O")
+            Timestamp: @event.OccurredAt.ToString("O"),
+            UserColor: await RedemptionActivityText.ColorAsync(
+                _enricher,
+                @event.BroadcasterId,
+                @event.UserId,
+                ct
+            )
         );
 
         await _notifier.SendRedemptionActivityAsync(@event.BroadcasterId.ToString(), dto, ct);
@@ -136,14 +157,17 @@ public sealed class CustomPowerUpBroadcastHandler : IEventHandler<CustomPowerUpR
 {
     private readonly IDashboardNotifier _notifier;
     private readonly IHeldTextService? _heldText;
+    private readonly IHubUserEnricher? _enricher;
 
     public CustomPowerUpBroadcastHandler(
         IDashboardNotifier notifier,
-        IHeldTextService? heldText = null
+        IHeldTextService? heldText = null,
+        IHubUserEnricher? enricher = null
     )
     {
         _notifier = notifier;
         _heldText = heldText;
+        _enricher = enricher;
     }
 
     public async Task HandleAsync(CustomPowerUpRedeemedEvent @event, CancellationToken ct = default)
@@ -171,7 +195,13 @@ public sealed class CustomPowerUpBroadcastHandler : IEventHandler<CustomPowerUpR
             Cost: @event.Bits,
             CostUnit: "bits",
             UserInput: input,
-            Timestamp: @event.OccurredAt.ToString("O")
+            Timestamp: @event.OccurredAt.ToString("O"),
+            UserColor: await RedemptionActivityText.ColorAsync(
+                _enricher,
+                @event.BroadcasterId,
+                @event.UserId,
+                ct
+            )
         );
 
         await _notifier.SendRedemptionActivityAsync(@event.BroadcasterId.ToString(), dto, ct);
@@ -193,4 +223,19 @@ internal static class RedemptionActivityText
         && await heldText.IsTextHeldAsync(broadcasterId, userId, text, ct, occurredAt)
             ? null
             : text;
+
+    // The viewer's chat color, or null when the viewer is unknown or no enricher is wired.
+    public static async Task<string?> ColorAsync(
+        IHubUserEnricher? enricher,
+        Guid broadcasterId,
+        string userId,
+        CancellationToken ct
+    )
+    {
+        if (enricher is null)
+            return null;
+
+        HubUserEnrichment? enrichment = await enricher.EnrichAsync(broadcasterId, userId, ct);
+        return enrichment?.Color;
+    }
 }

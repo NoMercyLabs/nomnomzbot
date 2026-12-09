@@ -94,7 +94,8 @@ public sealed class RewardRedeemedBroadcastHandler : IEventHandler<RewardRedeeme
             AvatarUrl: enrichment?.AvatarUrl,
             Pronouns: enrichment?.Pronouns,
             CommunityStanding: enrichment?.CommunityStanding,
-            EventId: @event.EventId.ToString()
+            EventId: @event.EventId.ToString(),
+            UserColor: enrichment?.Color
         );
 
         await _notifier.SendRewardRedeemedAsync(@event.BroadcasterId.ToString(), dto, ct);

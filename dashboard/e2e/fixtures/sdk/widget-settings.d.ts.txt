@@ -386,6 +386,7 @@ interface NnzRewardRedeemedDto {
   pronouns?: string | null;
   communityStanding?: string | null;
   eventId?: string | null;
+  userColor?: string | null;
 }
 
 /** Shared shape for moderator and VIP role grants/revocations (identical fields on all four events). AvatarUrl/Pronouns/CommunityStanding are additive hub-broadcast-layer enrichment (IHubUserEnricher). */

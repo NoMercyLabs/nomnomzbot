@@ -186,6 +186,22 @@ describe('redemptions in chat', () => {
     ]);
   });
 
+  it('a redemption line shows the viewer in their chat color, and an unknown color stays unset', async () => {
+    const [, queries, connection] = await started();
+
+    connection.receive('RewardRedeemed', { ...reward, userColor: '#FF4500' });
+    connection.receive('RedemptionActivity', { ...activity, userColor: '#1E90FF' });
+    connection.receive('RewardRedeemed', { ...reward, redemptionId: 'red2' });
+
+    const colors = Object.fromEntries((lines(queries) ?? []).map((line) => [line.id, line.color]));
+
+    expect(colors).toEqual({
+      'redemption:red1': '#FF4500',
+      'redemption:pu1': '#1E90FF',
+      'redemption:red2': null,
+    });
+  });
+
   it('the same redemption twice makes one line', async () => {
     const [, queries, connection] = await started();
 

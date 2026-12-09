@@ -111,7 +111,15 @@ public sealed class RewardRedeemedBroadcastHandlerTests
         Guid channel = Guid.CreateVersion7();
         enricher
             .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
-            .Returns(new HubUserEnrichment("Stoney", "https://cdn/avatar.png", "she/her", "Vip"));
+            .Returns(
+                new HubUserEnrichment(
+                    "Stoney",
+                    "https://cdn/avatar.png",
+                    "she/her",
+                    "Vip",
+                    "#FF4500"
+                )
+            );
         RewardRedeemedBroadcastHandler handler = new(
             notifier,
             enricher,
@@ -132,6 +140,7 @@ public sealed class RewardRedeemedBroadcastHandlerTests
                     dto.AvatarUrl == "https://cdn/avatar.png"
                     && dto.Pronouns == "she/her"
                     && dto.CommunityStanding == "Vip"
+                    && dto.UserColor == "#FF4500"
                 ),
                 Arg.Any<CancellationToken>()
             );
@@ -166,7 +175,10 @@ public sealed class RewardRedeemedBroadcastHandlerTests
             .SendRewardRedeemedAsync(
                 channel.ToString(),
                 Arg.Is<RewardRedeemedDto>(dto =>
-                    dto.AvatarUrl == null && dto.Pronouns == null && dto.CommunityStanding == null
+                    dto.AvatarUrl == null
+                    && dto.Pronouns == null
+                    && dto.CommunityStanding == null
+                    && dto.UserColor == null
                 ),
                 Arg.Any<CancellationToken>()
             );
