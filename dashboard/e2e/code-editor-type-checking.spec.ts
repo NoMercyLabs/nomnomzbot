@@ -12,7 +12,7 @@
 // The cases of server/tests/NomNomzBot.E2E.Tests/Editor/EditorTypeCheckingTests.cs, run against the dashboard
 // workspace: same sources, same declarations, same diagnostic codes and lines. The SDK declarations are the
 // server emitter's output (e2e/fixtures/sdk), so no API runs. The two React cases move to S-IDE-REAL-LIBS.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const PAGE_URL = '/e2e/fixtures/code-editor-workspace.html';
@@ -34,6 +34,11 @@ const readSdk = (name: string): string =>
 const SCRIPT_SDK = readSdk('script-command');
 const WIDGET_SDK = readSdk('widget-settings');
 const WIDGET_SETTING_KEY = 'accentLabel';
+const OVERLAY_SDK = readFileSync(new URL('../src/api/nnz-widget.d.ts', import.meta.url), 'utf8');
+const SYSTEM_OVERLAYS = new URL(
+  '../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/',
+  import.meta.url,
+);
 const SCRIPT_TYPES = 'declare const bot: { args: string[] };';
 
 test.use({ headless: true });
@@ -232,6 +237,47 @@ document.title;`,
     expect(codes).toContain('18048');
     expect(codes).toContain('7006');
     expect(codes).toContain('2584');
+  });
+
+  // A streamer who opens the code of a system overlay must not see errors that are not mistakes.
+  test('the code of every system overlay has no problems', async ({ page }) => {
+    test.setTimeout(240_000);
+
+    const names = readdirSync(SYSTEM_OVERLAYS).filter((name) => name.endsWith('.vue'));
+    const files = Object.fromEntries(names.map((name) =>
+      [name, readFileSync(new URL(name, SYSTEM_OVERLAYS), 'utf8')]));
+    const [entry = ''] = names;
+
+    expect(names.length).toBeGreaterThan(20);
+
+    await openWorkspace(page, {
+      language: 'vue',
+      entry,
+      source: files[entry] ?? '',
+      extraFiles: files,
+      sdkTypes: OVERLAY_SDK,
+    });
+
+    for (const name of names) {
+      await settle(page, name);
+    }
+
+    expect(await markers(page)).toEqual([]);
+  });
+
+  test('a plain HTML tag in a template is typed, and a wrong value is flagged', async ({ page }) => {
+    await openWorkspace(page, {
+      language: 'vue',
+      entry: 'App.vue',
+      source: `<template>
+  <input :maxlength="5" :ref="(element) => element?.toString()">
+  <input :disabled="{ wrong: true }">
+</template>`,
+      sdkTypes: WIDGET_SDK,
+    });
+
+    expect(await diagnosticCodes(page, 'App.vue', 1)).toEqual(['2322']);
+    expect(await diagnosticLines(page, 'App.vue')).toEqual([3]);
   });
 
   // Stoney, 2026-12-08: "i want to make vueuse available"

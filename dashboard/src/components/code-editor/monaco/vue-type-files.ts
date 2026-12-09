@@ -27,6 +27,8 @@ const vuePackages = import.meta.glob<string>(
   [
     '/node_modules/vue/package.json',
     '/node_modules/vue/dist/vue.d.{ts,mts}',
+    // The types of the plain HTML tags in a template.
+    '/node_modules/vue/jsx-runtime/{package.json,index.d.ts}',
     '/node_modules/@vue/{runtime-dom,runtime-core,reactivity,shared,compiler-dom,compiler-core}/package.json',
     '/node_modules/@vue/{runtime-dom,runtime-core,reactivity,shared,compiler-dom,compiler-core}/dist/*.d.ts',
     '/node_modules/csstype/{package.json,index.d.ts}',

@@ -34,7 +34,12 @@ const SHARED_OPTIONS = {
 // A script runs in the sandbox, which has no DOM; a widget is a web page and has one.
 const LIBS = {
   script: ['lib.esnext.d.ts'],
-  widget: ['lib.esnext.d.ts', 'lib.dom.d.ts'],
+  widget: [
+    'lib.esnext.d.ts',
+    'lib.dom.d.ts',
+    'lib.dom.iterable.d.ts',
+    'lib.dom.asynciterable.d.ts',
+  ],
 } as const satisfies Record<EditorContext, readonly string[]>;
 
 /** The compiler options of the server editor (editor.js configureLanguageServices), per context. */
