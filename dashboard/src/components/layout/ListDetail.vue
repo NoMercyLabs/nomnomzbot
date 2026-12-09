@@ -38,7 +38,7 @@ const asideOpen = defineModel<boolean>('asideOpen', { default: false });
   <section
     data-slot="list-detail"
     data-page-body
-    class="grid min-h-0 flex-1 gap-4 px-6 pt-4 pb-6 max-md:overflow-y-auto md:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]"
+    class="grid min-h-0 flex-1 gap-4 px-6 pt-4 pb-6 max-md:overflow-y-auto md:grid-cols-[clamp(16rem,38%,22rem)_minmax(0,1fr)]"
     :class="
       $slots.aside ? 'xl:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)_minmax(14rem,18rem)]' : ''
     "

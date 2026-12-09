@@ -240,7 +240,7 @@ function startWithBlock(kind: AddableBlock): Promise<void> {
 </script>
 
 <template>
-  <div data-reply-mode class="grid gap-3">
+  <div data-reply-mode class="grid grid-cols-1 gap-3">
     <h3 data-reply-mode-heading class="text-sm font-semibold">{{ $t('common.replyMode.label') }}</h3>
     <SegmentedControl
       v-model="choice"
@@ -253,7 +253,7 @@ function startWithBlock(kind: AddableBlock): Promise<void> {
       v-if="mode === 'simple'"
       ref="simpleBox"
       data-reply-simple
-      class="grid content-start gap-3"
+      class="grid grid-cols-1 content-start gap-3"
       :style="{ minHeight: `${reservedHeight}px` }"
     >
       <slot />
@@ -290,7 +290,7 @@ function startWithBlock(kind: AddableBlock): Promise<void> {
     <div
       v-else-if="flavor === 'code'"
       data-reply-code
-      class="grid content-start"
+      class="grid grid-cols-1 content-start"
       :style="{ minHeight: `${reservedHeight}px` }"
     >
       <!-- Drawn before its words arrive, the picker would keep showing their keys. -->

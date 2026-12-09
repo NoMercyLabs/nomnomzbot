@@ -31,8 +31,9 @@ const flags = ['isUserInputRequired', 'autoAccept', 'isPaused'] as const satisfi
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-x-4 gap-y-6 md:grid-cols-3">
-    <Field class="md:col-span-2">
+  <!-- The columns follow the width of the form, not of the window: beside the list it is narrow on a laptop too. -->
+  <div class="@container"><div class="grid grid-cols-1 gap-x-4 gap-y-6 @md:grid-cols-3">
+    <Field class="@md:col-span-2">
       <div class="flex items-center gap-1.5">
         <FieldLabel for="reward-title">
           {{ $t('dashboard.channelPoints.rewards.dialog.fields.title') }}
@@ -66,7 +67,7 @@ const flags = ['isUserInputRequired', 'autoAccept', 'isPaused'] as const satisfi
       />
     </Field>
 
-    <Field class="md:col-span-3">
+    <Field class="@md:col-span-3">
       <div class="flex items-center gap-1.5">
         <FieldLabel for="reward-prompt">
           {{ $t('dashboard.channelPoints.rewards.dialog.fields.prompt') }}
@@ -84,7 +85,7 @@ const flags = ['isUserInputRequired', 'autoAccept', 'isPaused'] as const satisfi
       />
     </Field>
 
-    <div class="md:col-span-3">
+    <div class="@md:col-span-3">
       <ReplyModeField
         v-model:mode="form.mode"
         v-model:target="form.target"
@@ -144,6 +145,6 @@ const flags = ['isUserInputRequired', 'autoAccept', 'isPaused'] as const satisfi
         :disabled="locked"
       />
     </Field>
-  </div>
+  </div></div>
   <RewardLimits v-model:form="form" :start-open="limitsOpen" />
 </template>

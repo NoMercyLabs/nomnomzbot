@@ -9,8 +9,8 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// One OBS output as one dense row: its name, its state, its timer, and the actions at the end.
-// The row is as tall as a button; nothing in it wraps, so a panel of four rows stays a short strip.
+// One OBS output as one dense row: its name with the state and timer under it, and the actions at the end.
+// The buttons move under the text only when the panel is too narrow for both.
 defineProps<{
   name: string;
   state: string;
@@ -21,23 +21,27 @@ defineProps<{
 </script>
 
 <template>
-  <div data-output-row class="flex min-h-12 items-center gap-3 px-3 py-1.5">
-    <span class="w-32 shrink-0 truncate text-sm font-medium">{{ name }}</span>
-    <span
-      data-output-state
-      class="min-w-0 flex-1 truncate text-sm"
-      :class="on ? 'text-foreground' : 'text-muted-foreground'"
-    >
-      {{ state }}
-    </span>
-    <span
-      v-if="timer"
-      data-output-timer
-      class="shrink-0 text-sm tabular-nums text-muted-foreground"
-    >
-      {{ timer }}
-    </span>
-    <div class="flex shrink-0 items-center gap-2">
+  <div data-output-row class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-1.5">
+    <div class="min-w-0 flex-1 basis-32">
+      <p class="truncate text-sm font-medium">{{ name }}</p>
+      <p class="flex gap-1.5 text-xs">
+        <span
+          data-output-state
+          class="min-w-0 truncate"
+          :class="on ? 'text-foreground' : 'text-muted-foreground'"
+        >
+          {{ state }}
+        </span>
+        <span
+          v-if="timer"
+          data-output-timer
+          class="shrink-0 tabular-nums text-muted-foreground"
+        >
+          {{ timer }}
+        </span>
+      </p>
+    </div>
+    <div class="ml-auto flex shrink-0 items-center gap-2">
       <slot />
     </div>
   </div>

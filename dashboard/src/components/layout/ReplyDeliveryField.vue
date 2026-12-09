@@ -86,7 +86,7 @@ const htmlLocked = computed<boolean>(() => props.disabled || !overlay.value);
 </script>
 
 <template>
-  <div data-reply-delivery class="grid gap-2">
+  <div data-reply-delivery class="grid grid-cols-1 gap-2">
     <Field>
       <div class="flex items-center gap-1.5">
         <FieldLabel>{{ $t('common.replyDelivery.label') }}</FieldLabel>
