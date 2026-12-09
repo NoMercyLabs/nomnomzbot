@@ -26,12 +26,13 @@ import { sampleChannel } from '../sampleChannel';
 // The text each real page shows once the sample has filled it. It comes from the sample records, so a page that
 // stopped reading them, or a record that stopped matching, fails here.
 const shown = {
+  editor: 'Coding Garden',
   pipelines: 'Raid response',
   moderation: 'Spam defense',
-  widgets: 'Goal Bar',
+  widgets: 'track saved changed',
   analytics: 'Peak viewers',
-  commands: 'compliment',
-  loyalty: 'Chat messages',
+  commands: '!narratorEnabled',
+  loyalty: 'Steal the Lucky Feather',
   music: 'Paper Lanterns',
   platforms: 'Connected services',
 } as const satisfies Record<PreviewArea, string>;
@@ -53,14 +54,15 @@ function stubObservers(): void {
 // The group view of a page can show another tab than the hero does.
 const shownInGroup = {
   ...shown,
+  editor: 'Reacts to 1 event',
   pipelines: 'Big raid welcome',
-  widgets: 'Now Playing',
-  commands: 'welcome',
+  widgets: 'Reacts to 10 events',
+  commands: '!trialEnabled',
   analytics: 'Busy days and hours',
-  loyalty: 'Hydrate!',
+  loyalty: 'Name a variable',
   moderation: 'Escalation ladder',
-  music: 'good luck on the boss',
-  platforms: 'Your channel\'s own bot',
+  music: 'it compiled on the first try',
+  platforms: 'Be Right Back',
 } as const satisfies Record<PreviewArea, string>;
 
 const fetched = vi.fn<(input: unknown) => Promise<Response>>(async () => Response.json({}));
@@ -204,7 +206,11 @@ describe('the owner of the sample channel', () => {
     expect(used.length).toBeGreaterThan(3);
 
     const unknown = used.filter((name) => {
-      const base = name.replace(/\.\d+$/, '.<n>').replace(/^count\..+$/, 'count.<key>');
+      const base = name
+        .replace(/\.\d+$/, '.<n>')
+        .replace(/^count\..+$/, 'count.<key>')
+        .replace(/^list\.pick\..+$/, 'list.pick.<name>')
+        .replace(/\.verb:.+$/, '.verb:<sing|plur>');
 
       return !known.includes(`"${base}"`);
     });

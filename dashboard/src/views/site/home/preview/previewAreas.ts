@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import { branchingPipelineId, pipelineIdOf, stepIdOf } from './replies/pipelines';
+import { featherRewardId } from './replies/rewards';
 import { widgetIdOf } from './replies/widgets';
 
 const raidPipelineId = pipelineIdOf('Raid response');
@@ -17,13 +18,14 @@ const raidPipelineId = pipelineIdOf('Raid response');
 // The product areas the home page shows, each as a real dashboard page. The hero has a tab for every area;
 // each feature group below it shows the same area again, on another view of the page and without the sidebar.
 export const previewAreas = [
-  'pipelines',
-  'moderation',
+  'editor',
   'widgets',
-  'analytics',
+  'pipelines',
   'commands',
   'loyalty',
   'music',
+  'analytics',
+  'moderation',
   'platforms',
 ] as const;
 
@@ -32,6 +34,8 @@ export type PreviewArea = (typeof previewAreas)[number];
 export type AreaPage = {
   // The dashboard path the capture page opens (dashboard/capture.html).
   path: string;
+  // The overlay file whose code editor is open on the picture (the capture script opens it on top of the page).
+  code?: string;
 };
 
 // The two pictures of an area: the hero tab (with the sidebar) and the feature group below it (without).
@@ -43,14 +47,18 @@ export function showcaseImage(area: PreviewArea, kind: ShowcaseKind): string {
 }
 
 export const areaPages = {
+  editor: {
+    path: `/app/overlays?id=${widgetIdOf('Drop Game')}`,
+    code: 'drop_game',
+  },
   pipelines: {
     path: `/app/pipelines/${raidPipelineId}?step=${stepIdOf('Raid response', 'play_tts')}`,
   },
   moderation: { path: '/app/settings/spam-defense' },
-  widgets: { path: `/app/overlays?id=${widgetIdOf('Goal Bar')}` },
+  widgets: { path: `/app/overlays?id=${widgetIdOf('Now Playing')}` },
   analytics: { path: '/app/analytics' },
-  commands: { path: '/app/commands?command=hug' },
-  loyalty: { path: '/app/economy?view=rules' },
+  commands: { path: '/app/commands?command=narrator' },
+  loyalty: { path: `/app/channel-points?reward=${featherRewardId}` },
   music: { path: '/app/music' },
   platforms: { path: '/app/settings/integrations' },
 } as const satisfies Record<PreviewArea, AreaPage>;
@@ -62,6 +70,11 @@ export type GroupPage = AreaPage & {
 
 // The wide preview of a feature group: another view of the same page than the hero shows.
 export const groupPages = {
+  editor: {
+    path: `/app/overlays?id=${widgetIdOf('Raid Recap')}`,
+    code: 'raid_recap',
+    source: 'overlays',
+  },
   pipelines: {
     path: `/app/pipelines/${branchingPipelineId}?step=big-raid-shoutout`,
     source: 'pipelines',
@@ -71,7 +84,7 @@ export const groupPages = {
     source: 'settings/escalation',
   },
   widgets: {
-    path: `/app/overlays?id=${widgetIdOf('Now Playing')}`,
+    path: `/app/overlays?id=${widgetIdOf('Event Ticker')}`,
     source: 'overlays',
   },
   analytics: {
@@ -79,11 +92,11 @@ export const groupPages = {
     source: 'analytics',
   },
   commands: {
-    path: '/app/commands?command=luck',
+    path: '/app/commands?command=trial',
     source: 'commands',
   },
   loyalty: {
-    path: '/app/economy?view=catalog',
+    path: '/app/economy?view=catalog&catalog=sample-item-0',
     source: 'economy',
   },
   music: {
@@ -91,7 +104,7 @@ export const groupPages = {
     source: 'tts',
   },
   platforms: {
-    path: '/app/settings/white-label-bot',
-    source: 'settings/white-label-bot',
+    path: '/app/obs',
+    source: 'obs',
   },
 } as const satisfies Record<PreviewArea, GroupPage>;

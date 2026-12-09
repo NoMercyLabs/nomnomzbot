@@ -9,9 +9,10 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { merge } from '@/lib/array';
+import { lookup, merge } from '@/lib/array';
 
 import type { FakeReply } from '../fakeApi';
+import overlayForms from '../fixtures/overlay-forms.json';
 import overlaysRequired from '../fixtures/overlays-required.json';
 import widgetGallery from '../fixtures/widget-gallery.json';
 import widgetSchemas from '../fixtures/widget-settings-schemas.json';
@@ -23,13 +24,19 @@ import { channelPath, fixture, get, minutesAgo } from './shape';
 const seeded = fixture(widgetsCapture).data;
 
 // A fresh install holds only the five first-party widgets. The sample channel also installed these from the
-// gallery; the names, descriptions and gallery ids are the server's own, and the install is the sample part.
-const installedFromGallery = ['Goal Bar', 'Chat Box', 'Now Playing', 'Event Ticker'];
+// gallery; the names, descriptions, gallery ids, events and settings forms are the server's own (overlay-forms.json
+// is read from the server's first-party-settings.snapshot.json), and the install is the sample part.
+type FormName = keyof typeof overlayForms;
+
+function hasForm(name: string): name is FormName {
+  return name in overlayForms;
+}
 
 const gallery = fixture(widgetGallery).data;
 
-const installed = gallery
-  .filter((item) => installedFromGallery.includes(item.name))
+const installed = Object.keys(overlayForms)
+  .map((name) => gallery.find((item) => item.name === name))
+  .filter((item) => item !== undefined)
   .map((item, index) => ({
     ...(seeded[0] as (typeof seeded)[number]),
     id: `sample-widget-${index}`,
@@ -37,8 +44,12 @@ const installed = gallery
     description: item.description,
     framework: item.framework,
     galleryItemId: item.id,
-    settings: {},
-    eventSubscriptions: [],
+    settings: item.name === 'Drop Game'
+      ? { gameType: 'seedlingdrop' }
+      : {},
+    eventSubscriptions: hasForm(item.name)
+      ? overlayForms[item.name].events
+      : [],
     isCustomized: false,
   }));
 
@@ -57,17 +68,20 @@ export function widgetIdOf(name: (typeof widgets)[number]['name']): string {
   return widgets.find((widget) => widget.name === name)?.id ?? '';
 }
 
-type SchemaName = keyof typeof widgetSchemas;
+function formOf(name: string): object {
+  if (hasForm(name))
+    return overlayForms[name].schema;
+
+  return lookup(widgetSchemas, name) ?? { fields: [] };
+}
 
 function schemaFor(url: URL) {
   const id = url.pathname.split('/').at(-2);
-  const name = widgets.find((widget) => widget.id === id)?.name as SchemaName | undefined;
+  const name = widgets.find((widget) => widget.id === id)?.name ?? '';
 
   return {
     status: 'ok',
-    data: name === undefined
-      ? { fields: [] }
-      : widgetSchemas[name],
+    data: formOf(name),
     args: [],
   };
 }
@@ -80,23 +94,6 @@ export const widgetReplies: FakeReply[] = [
   }),
   get('/api/v1/widget-gallery', fixture(widgetGallery)),
   get(`${channelPath}/overlays/required`, required),
-  // The sample channel has no OBS control: the overlay rows read this to decide whether to warn.
-  get(`${channelPath}/obs/connection`, {
-    status: 'ok',
-    data: {
-      mode: 'direct',
-      isEnabled: false,
-      lastConnectedAt: null,
-    },
-  }),
-  get(`${channelPath}/obs/bridge/status`, {
-    status: 'ok',
-    data: {
-      instanceCount: 0,
-      hasLeader: false,
-      leaderSince: null,
-    },
-  }),
   get(`${channelPath}/widgets/*/settings-schema`, (url) =>
     schemaFor(url)),
 ];

@@ -38,6 +38,9 @@ export type FakeReply = {
 // Paths the table did not know since the layer started; a spec reads it to prove a preview is complete.
 export const unmatched: string[] = [];
 
+// Answers only the capture page needs: the code editor's project, types and test events. They win over the sample.
+export const extraReplies: FakeReply[] = [];
+
 function toPattern(path: string): RegExp {
   const escaped = path.replace(/[.+?^${}()|[\]\\]/g, String.raw`\$&`);
 
@@ -45,6 +48,10 @@ function toPattern(path: string): RegExp {
 }
 
 function json(status: number, body: Json): Response {
+  // The type declarations are the one answer the bot sends as plain text.
+  if (typeof body === 'string')
+    return new Response(body, { status });
+
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'Content-Type': 'application/json' },
@@ -53,9 +60,9 @@ function json(status: number, body: Json): Response {
 
 // The first sample reply for a request, or null when none fits.
 export function answer(method: string, url: URL): Response | null {
-  const found = sampleReplies.find(
-    (reply) => reply.method === method && toPattern(reply.path).test(url.pathname),
-  );
+  const fits = (reply: FakeReply): boolean =>
+    reply.method === method && toPattern(reply.path).test(url.pathname);
+  const found = extraReplies.find(fits) ?? sampleReplies.find(fits);
 
   if (found)
     return json(200, found.body(url));

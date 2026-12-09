@@ -18,7 +18,9 @@ import { economyReplies } from './replies/economy';
 import { integrationReplies } from './replies/integrations';
 import { moderationReplies } from './replies/moderation';
 import { musicReplies } from './replies/music';
+import { obsReplies } from './replies/obs';
 import { pipelineReplies } from './replies/pipelines';
+import { rewardReplies } from './replies/rewards';
 import { ttsReplies } from './replies/tts';
 import { widgetReplies } from './replies/widgets';
 
@@ -30,8 +32,10 @@ export const sampleReplies = merge(
   pipelineReplies,
   moderationReplies,
   widgetReplies,
+  obsReplies,
   analyticsReplies,
   economyReplies,
+  rewardReplies,
   musicReplies,
   ttsReplies,
   integrationReplies,

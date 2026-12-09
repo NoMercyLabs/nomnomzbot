@@ -23,6 +23,7 @@ const linked = {
   kick: ['kick_chat'],
   youtube: ['youtube_readonly'],
   discord: [],
+  obs: [],
 } as const satisfies Record<string, readonly string[]>;
 
 function isLinked(provider: string): provider is keyof typeof linked {

@@ -14,7 +14,8 @@ import '@/styles/main.css';
 import { applyAccent, defaultAccent } from '@/lib/accent';
 import { startLocale } from '@/i18n';
 
-import { startFakeApi } from './fakeApi';
+import { extraReplies, startFakeApi, type FakeReply, type Json } from './fakeApi';
+import { channelPath, get, list, minutesAgo, one } from './replies/shape';
 import { createPreviewApp, type PreviewApp } from './previewApp';
 import { areaPages, groupPages, previewAreas, type PreviewArea, type ShowcaseKind } from './previewAreas';
 
@@ -25,6 +26,43 @@ export type CaptureKind = ShowcaseKind;
 
 const settleMs = 3500;
 let current: PreviewApp | null = null;
+
+// What the code editor reads for one overlay. The capture script reads these from the repository.
+export type EditorData = {
+  source: string;
+  types: string;
+  samples: Json;
+};
+
+function useEditorData({ source, types, samples }: EditorData): void {
+  const project = {
+    files: { 'index.vue': source },
+    manifest: {
+      entry: 'index.vue',
+      kind: 'widget',
+      framework: 'vue',
+    },
+  };
+  const version = {
+    id: 'sample-version',
+    versionNumber: 1,
+    buildStatus: 'succeeded',
+    createdAt: minutesAgo(90),
+  };
+  const replies: FakeReply[] = [
+    get(`${channelPath}/widgets/*/project`, one(project)),
+    get(`${channelPath}/widgets/*/versions`, list([version])),
+    get(`${channelPath}/widgets/test-event/samples`, { status: 'ok', data: samples }),
+    get('/api/v1/code-scripts/libraries', one([])),
+    {
+      method: 'GET',
+      path: '/api/v1/sdk/types.d.ts',
+      body: () => types,
+    },
+  ];
+
+  extraReplies.splice(0, extraReplies.length, ...replies);
+}
 
 async function draw(area: PreviewArea, kind: CaptureKind): Promise<string> {
   current?.app.unmount();
@@ -37,6 +75,10 @@ async function draw(area: PreviewArea, kind: CaptureKind): Promise<string> {
   current = createPreviewApp(page.path, kind === 'hero');
   current.app.mount('#capture');
   await current.router.isReady();
+
+  if ('code' in page) {
+    await current.router.push(`${page.path}&code=open`);
+  }
 
   // A page may focus its search box when it opens; a still picture has no blinking cursor.
   const blur = window.setInterval(() => {
@@ -60,5 +102,12 @@ const views = previewAreas.flatMap((area) => [
   { area, kind: 'group' as const },
 ]);
 
-Object.assign(window, { showcase: { draw, views } });
+Object.assign(window, {
+  showcase: {
+    draw,
+    views,
+    useEditorData,
+  },
+});
+
 document.documentElement.dataset.captureReady = 'true';

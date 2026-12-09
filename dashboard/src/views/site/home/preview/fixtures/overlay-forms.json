@@ -1,0 +1,3044 @@
+{
+  "Drop Game": {
+    "events": [
+      "game.lobby",
+      "game.running",
+      "game.resolved"
+    ],
+    "schema": {
+      "widgetKey": "drop_game",
+      "name": "Drop Game",
+      "fields": [
+        {
+          "key": "overlayTheme",
+          "label": {
+            "key": "widget.shared.theme.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.shared.theme.help"
+          },
+          "options": [
+            {
+              "value": "sticker",
+              "label": {
+                "key": "widget.option.theme.sticker"
+              }
+            },
+            {
+              "value": "ink",
+              "label": {
+                "key": "widget.option.theme.ink"
+              }
+            },
+            {
+              "value": "print",
+              "label": {
+                "key": "widget.option.theme.print"
+              }
+            },
+            {
+              "value": "classic",
+              "label": {
+                "key": "widget.option.theme.classic"
+              }
+            }
+          ],
+          "default": "sticker"
+        },
+        {
+          "key": "gameType",
+          "label": {
+            "key": "widget.drop_game.gameType.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "help": {
+            "key": "widget.drop_game.gameType.help"
+          },
+          "options": [
+            {
+              "value": "seedlingdrop",
+              "label": {
+                "key": "widget.drop_game.gameType.option.seedlingdrop"
+              }
+            },
+            {
+              "value": "parachute",
+              "label": {
+                "key": "widget.drop_game.gameType.option.parachute"
+              }
+            }
+          ],
+          "default": "parachute"
+        },
+        {
+          "key": "hideAfterMs",
+          "label": {
+            "key": "widget.drop_game.hideAfterMs.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.behaviour"
+          },
+          "min": 0,
+          "step": 100,
+          "default": 12000
+        },
+        {
+          "key": "accentColor",
+          "label": {
+            "key": "widget.drop_game.accentColor.label"
+          },
+          "type": "color",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "default": "#ff2d6f"
+        },
+        {
+          "key": "seedlingdrop_pack_id",
+          "label": {
+            "key": "widget.drop_game.seedlingdrop_pack_id.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.drop_game.seedlingdrop_pack_id.help"
+          },
+          "options": [
+            {
+              "value": "parachute",
+              "label": {
+                "key": "widget.drop_game.seedlingdrop_pack_id.option.parachute"
+              }
+            },
+            {
+              "value": "seedlingdrop",
+              "label": {
+                "key": "widget.drop_game.seedlingdrop_pack_id.option.seedlingdrop"
+              }
+            }
+          ],
+          "showWhenKey": "gameType",
+          "showWhenValue": "seedlingdrop",
+          "default": "seedlingdrop"
+        },
+        {
+          "key": "pack_id",
+          "label": {
+            "key": "widget.drop_game.pack_id.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.drop_game.pack_id.help"
+          },
+          "options": [
+            {
+              "value": "parachute",
+              "label": {
+                "key": "widget.drop_game.pack_id.option.parachute"
+              }
+            },
+            {
+              "value": "seedlingdrop",
+              "label": {
+                "key": "widget.drop_game.pack_id.option.seedlingdrop"
+              }
+            }
+          ],
+          "showWhenKey": "gameType",
+          "showWhenValue": "parachute",
+          "default": "parachute"
+        }
+      ]
+    }
+  },
+  "Raid Recap": {
+    "events": [
+      "raid_recap.show"
+    ],
+    "schema": {
+      "widgetKey": "raid_recap",
+      "name": "Raid Recap",
+      "fields": [
+        {
+          "key": "overlayTheme",
+          "label": {
+            "key": "widget.shared.theme.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.shared.theme.help"
+          },
+          "options": [
+            {
+              "value": "sticker",
+              "label": {
+                "key": "widget.option.theme.sticker"
+              }
+            },
+            {
+              "value": "ink",
+              "label": {
+                "key": "widget.option.theme.ink"
+              }
+            },
+            {
+              "value": "print",
+              "label": {
+                "key": "widget.option.theme.print"
+              }
+            },
+            {
+              "value": "classic",
+              "label": {
+                "key": "widget.option.theme.classic"
+              }
+            }
+          ],
+          "default": "sticker"
+        },
+        {
+          "key": "layout",
+          "label": {
+            "key": "widget.raid_recap.layout.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.raid_recap.layout.help"
+          },
+          "options": [
+            {
+              "value": "credits",
+              "label": {
+                "key": "widget.raid_recap.layout.option.credits"
+              }
+            },
+            {
+              "value": "grid",
+              "label": {
+                "key": "widget.raid_recap.layout.option.grid"
+              }
+            }
+          ],
+          "default": "credits"
+        },
+        {
+          "key": "holdSeconds",
+          "label": {
+            "key": "widget.raid_recap.holdSeconds.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.behaviour"
+          },
+          "min": 1,
+          "max": 600,
+          "step": 1,
+          "default": 60
+        },
+        {
+          "key": "rollSeconds",
+          "label": {
+            "key": "widget.raid_recap.rollSeconds.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.behaviour"
+          },
+          "help": {
+            "key": "widget.raid_recap.rollSeconds.help"
+          },
+          "min": 10,
+          "max": 300,
+          "step": 1,
+          "default": 40
+        },
+        {
+          "key": "roll",
+          "label": {
+            "key": "widget.raid_recap.roll.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.behaviour"
+          },
+          "help": {
+            "key": "widget.raid_recap.roll.help"
+          },
+          "default": true
+        },
+        {
+          "key": "hueByDay",
+          "label": {
+            "key": "widget.raid_recap.hueByDay.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.raid_recap.hueByDay.help"
+          },
+          "default": false
+        },
+        {
+          "key": "timeZone",
+          "label": {
+            "key": "widget.raid_recap.timeZone.label"
+          },
+          "type": "text",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "help": {
+            "key": "widget.raid_recap.timeZone.help"
+          },
+          "default": ""
+        },
+        {
+          "key": "showSubs",
+          "label": {
+            "key": "widget.raid_recap.showSubs.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "showRaids",
+          "label": {
+            "key": "widget.raid_recap.showRaids.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "showChatters",
+          "label": {
+            "key": "widget.raid_recap.showChatters.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "showSongs",
+          "label": {
+            "key": "widget.raid_recap.showSongs.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "showBits",
+          "label": {
+            "key": "widget.raid_recap.showBits.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "showFollowers",
+          "label": {
+            "key": "widget.raid_recap.showFollowers.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "showRedemptions",
+          "label": {
+            "key": "widget.raid_recap.showRedemptions.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "showTopCommands",
+          "label": {
+            "key": "widget.raid_recap.showTopCommands.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "metrics",
+          "label": {
+            "key": "widget.raid_recap.metrics.label"
+          },
+          "type": "multiselect",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "options": [
+            {
+              "value": "duration",
+              "label": {
+                "key": "widget.raid_recap.metrics.option.duration"
+              }
+            },
+            {
+              "value": "peakViewers",
+              "label": {
+                "key": "widget.raid_recap.metrics.option.peakViewers"
+              }
+            },
+            {
+              "value": "followers",
+              "label": {
+                "key": "widget.raid_recap.metrics.option.followers"
+              }
+            },
+            {
+              "value": "newFollowers",
+              "label": {
+                "key": "widget.raid_recap.metrics.option.newFollowers"
+              }
+            },
+            {
+              "value": "subs",
+              "label": {
+                "key": "widget.raid_recap.metrics.option.subs"
+              }
+            },
+            {
+              "value": "gifters",
+              "label": {
+                "key": "widget.raid_recap.metrics.option.gifters"
+              }
+            },
+            {
+              "value": "selfSubs",
+              "label": {
+                "key": "widget.raid_recap.metrics.option.selfSubs"
+              }
+            },
+            {
+              "value": "bits",
+              "label": {
+                "key": "widget.raid_recap.metrics.option.bits"
+              }
+            },
+            {
+              "value": "raidsIn",
+              "label": {
+                "key": "widget.raid_recap.metrics.option.raidsIn"
+              }
+            },
+            {
+              "value": "redemptions",
+              "label": {
+                "key": "widget.raid_recap.metrics.option.redemptions"
+              }
+            },
+            {
+              "value": "songRequesters",
+              "label": {
+                "key": "widget.raid_recap.metrics.option.songRequesters"
+              }
+            },
+            {
+              "value": "chat",
+              "label": {
+                "key": "widget.raid_recap.metrics.option.chat"
+              }
+            },
+            {
+              "value": "topChatters",
+              "label": {
+                "key": "widget.raid_recap.metrics.option.topChatters"
+              }
+            },
+            {
+              "value": "commandsRun",
+              "label": {
+                "key": "widget.raid_recap.metrics.option.commandsRun"
+              }
+            }
+          ],
+          "default": [
+            "duration",
+            "peakViewers",
+            "followers",
+            "newFollowers",
+            "subs",
+            "gifters",
+            "selfSubs",
+            "bits",
+            "raidsIn",
+            "redemptions",
+            "songRequesters",
+            "chat",
+            "topChatters",
+            "commandsRun"
+          ]
+        },
+        {
+          "key": "labels",
+          "label": {
+            "key": "widget.raid_recap.labels.label"
+          },
+          "type": "json",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "help": {
+            "key": "widget.raid_recap.labels.help"
+          },
+          "default": {
+            "title": "Stream recap",
+            "kpi.duration": "Time live",
+            "kpi.peak": "Peak viewers",
+            "kpi.messages": "Chat messages",
+            "kpi.commands": "Commands run",
+            "block.subs": "Subscriptions",
+            "block.raids": "Raids in",
+            "block.chatters": "Top chatters",
+            "block.songs": "Song requests",
+            "block.bits": "Bits",
+            "block.followers": "New followers",
+            "block.redemptions": "Redemptions",
+            "block.topCommands": "Top commands",
+            "subs.gifted": "Gifted",
+            "subs.own": "Subscribed",
+            "raids.unit.one": "raid",
+            "raids.unit.other": "raids",
+            "viewers.unit.one": "viewer",
+            "viewers.unit.other": "viewers",
+            "chatters.unit.one": "chatter",
+            "chatters.unit.other": "chatters",
+            "songs.unit.one": "request",
+            "songs.unit.other": "requests",
+            "redemptions.unit": "redeemed",
+            "thanks": "Thanks for watching! You spent {duration} with us.",
+            "hours.unit.one": "hour",
+            "hours.unit.other": "hours",
+            "hypeTrain": "Hype train reached level {level}."
+          }
+        },
+        {
+          "key": "accentColor",
+          "label": {
+            "key": "widget.raid_recap.accentColor.label"
+          },
+          "type": "color",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "default": "#ff2d6f"
+        }
+      ]
+    }
+  },
+  "Lucky Feather": {
+    "events": [],
+    "schema": {
+      "widgetKey": "lucky_feather",
+      "name": "Lucky Feather",
+      "fields": [
+        {
+          "key": "overlayTheme",
+          "label": {
+            "key": "widget.shared.theme.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.shared.theme.help"
+          },
+          "options": [
+            {
+              "value": "sticker",
+              "label": {
+                "key": "widget.option.theme.sticker"
+              }
+            },
+            {
+              "value": "ink",
+              "label": {
+                "key": "widget.option.theme.ink"
+              }
+            },
+            {
+              "value": "print",
+              "label": {
+                "key": "widget.option.theme.print"
+              }
+            },
+            {
+              "value": "classic",
+              "label": {
+                "key": "widget.option.theme.classic"
+              }
+            }
+          ],
+          "default": "sticker"
+        },
+        {
+          "key": "anchor",
+          "label": {
+            "key": "widget.shared.anchor.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.anchor.help"
+          },
+          "options": [
+            {
+              "value": "top-left",
+              "label": {
+                "key": "widget.option.anchor.top_left"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "key": "widget.option.anchor.top"
+              }
+            },
+            {
+              "value": "top-right",
+              "label": {
+                "key": "widget.option.anchor.top_right"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "key": "widget.option.anchor.left"
+              }
+            },
+            {
+              "value": "center",
+              "label": {
+                "key": "widget.option.anchor.center"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "key": "widget.option.anchor.right"
+              }
+            },
+            {
+              "value": "bottom-left",
+              "label": {
+                "key": "widget.option.anchor.bottom_left"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "key": "widget.option.anchor.bottom"
+              }
+            },
+            {
+              "value": "bottom-right",
+              "label": {
+                "key": "widget.option.anchor.bottom_right"
+              }
+            }
+          ],
+          "default": "bottom"
+        },
+        {
+          "key": "edgeOffset",
+          "label": {
+            "key": "widget.shared.edgeOffset.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.edgeOffset.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": 4
+        },
+        {
+          "key": "scale",
+          "label": {
+            "key": "widget.shared.scale.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.scale.help"
+          },
+          "min": 50,
+          "max": 200,
+          "step": 5,
+          "default": 100
+        },
+        {
+          "key": "marginTop",
+          "label": {
+            "key": "widget.shared.marginTop.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginTop.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginRight",
+          "label": {
+            "key": "widget.shared.marginRight.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginRight.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginBottom",
+          "label": {
+            "key": "widget.shared.marginBottom.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginBottom.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginLeft",
+          "label": {
+            "key": "widget.shared.marginLeft.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginLeft.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "idleText",
+          "label": {
+            "key": "widget.lucky_feather.idleText.label"
+          },
+          "type": "text",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": "The feather is hidden…"
+        },
+        {
+          "key": "stolenTemplate",
+          "label": {
+            "key": "widget.lucky_feather.stolenTemplate.label"
+          },
+          "type": "text",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "help": {
+            "key": "widget.lucky_feather.stolenTemplate.help"
+          },
+          "default": ""
+        },
+        {
+          "key": "bannerDurationMs",
+          "label": {
+            "key": "widget.lucky_feather.bannerDurationMs.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.behaviour"
+          },
+          "min": 0,
+          "step": 100,
+          "default": 5000
+        },
+        {
+          "key": "accentColor",
+          "label": {
+            "key": "widget.lucky_feather.accentColor.label"
+          },
+          "type": "color",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "default": "#ff2d6f"
+        }
+      ]
+    }
+  },
+  "Now Playing": {
+    "events": [
+      "music.nowPlaying",
+      "track_saved_changed"
+    ],
+    "schema": {
+      "widgetKey": "now_playing",
+      "name": "Now Playing",
+      "fields": [
+        {
+          "key": "overlayTheme",
+          "label": {
+            "key": "widget.shared.theme.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.shared.theme.help"
+          },
+          "options": [
+            {
+              "value": "sticker",
+              "label": {
+                "key": "widget.option.theme.sticker"
+              }
+            },
+            {
+              "value": "ink",
+              "label": {
+                "key": "widget.option.theme.ink"
+              }
+            },
+            {
+              "value": "print",
+              "label": {
+                "key": "widget.option.theme.print"
+              }
+            },
+            {
+              "value": "classic",
+              "label": {
+                "key": "widget.option.theme.classic"
+              }
+            }
+          ],
+          "default": "sticker"
+        },
+        {
+          "key": "anchor",
+          "label": {
+            "key": "widget.shared.anchor.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.anchor.help"
+          },
+          "options": [
+            {
+              "value": "top-left",
+              "label": {
+                "key": "widget.option.anchor.top_left"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "key": "widget.option.anchor.top"
+              }
+            },
+            {
+              "value": "top-right",
+              "label": {
+                "key": "widget.option.anchor.top_right"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "key": "widget.option.anchor.left"
+              }
+            },
+            {
+              "value": "center",
+              "label": {
+                "key": "widget.option.anchor.center"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "key": "widget.option.anchor.right"
+              }
+            },
+            {
+              "value": "bottom-left",
+              "label": {
+                "key": "widget.option.anchor.bottom_left"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "key": "widget.option.anchor.bottom"
+              }
+            },
+            {
+              "value": "bottom-right",
+              "label": {
+                "key": "widget.option.anchor.bottom_right"
+              }
+            }
+          ],
+          "default": "bottom-left"
+        },
+        {
+          "key": "edgeOffset",
+          "label": {
+            "key": "widget.shared.edgeOffset.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.edgeOffset.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": 4
+        },
+        {
+          "key": "scale",
+          "label": {
+            "key": "widget.shared.scale.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.scale.help"
+          },
+          "min": 50,
+          "max": 200,
+          "step": 5,
+          "default": 100
+        },
+        {
+          "key": "marginTop",
+          "label": {
+            "key": "widget.shared.marginTop.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginTop.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginRight",
+          "label": {
+            "key": "widget.shared.marginRight.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginRight.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginBottom",
+          "label": {
+            "key": "widget.shared.marginBottom.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginBottom.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginLeft",
+          "label": {
+            "key": "widget.shared.marginLeft.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginLeft.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "layout",
+          "label": {
+            "key": "widget.now_playing.layout.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "options": [
+            {
+              "value": "pill",
+              "label": {
+                "key": "widget.now_playing.layout.option.pill"
+              }
+            },
+            {
+              "value": "card",
+              "label": {
+                "key": "widget.now_playing.layout.option.card"
+              }
+            }
+          ],
+          "default": "pill"
+        },
+        {
+          "key": "showArt",
+          "label": {
+            "key": "widget.now_playing.showArt.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "showProgressBar",
+          "label": {
+            "key": "widget.now_playing.showProgressBar.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "provider",
+          "label": {
+            "key": "widget.now_playing.provider.label"
+          },
+          "type": "text",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "help": {
+            "key": "widget.now_playing.provider.help"
+          },
+          "default": ""
+        },
+        {
+          "key": "accentColor",
+          "label": {
+            "key": "widget.now_playing.accentColor.label"
+          },
+          "type": "color",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "default": "#ff2d6f"
+        }
+      ]
+    }
+  },
+  "Chat Box": {
+    "events": [
+      "ChatMessage",
+      "ChatMessageEnriched",
+      "ChatCleared",
+      "MessageDeleted",
+      "UserMessagesCleared"
+    ],
+    "schema": {
+      "widgetKey": "chat_box",
+      "name": "Chat Box",
+      "fields": [
+        {
+          "key": "overlayTheme",
+          "label": {
+            "key": "widget.shared.theme.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.shared.theme.help"
+          },
+          "options": [
+            {
+              "value": "sticker",
+              "label": {
+                "key": "widget.option.theme.sticker"
+              }
+            },
+            {
+              "value": "ink",
+              "label": {
+                "key": "widget.option.theme.ink"
+              }
+            },
+            {
+              "value": "print",
+              "label": {
+                "key": "widget.option.theme.print"
+              }
+            },
+            {
+              "value": "classic",
+              "label": {
+                "key": "widget.option.theme.classic"
+              }
+            }
+          ],
+          "default": "sticker"
+        },
+        {
+          "key": "anchor",
+          "label": {
+            "key": "widget.shared.anchor.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.anchor.help"
+          },
+          "options": [
+            {
+              "value": "top-left",
+              "label": {
+                "key": "widget.option.anchor.top_left"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "key": "widget.option.anchor.top"
+              }
+            },
+            {
+              "value": "top-right",
+              "label": {
+                "key": "widget.option.anchor.top_right"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "key": "widget.option.anchor.left"
+              }
+            },
+            {
+              "value": "center",
+              "label": {
+                "key": "widget.option.anchor.center"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "key": "widget.option.anchor.right"
+              }
+            },
+            {
+              "value": "bottom-left",
+              "label": {
+                "key": "widget.option.anchor.bottom_left"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "key": "widget.option.anchor.bottom"
+              }
+            },
+            {
+              "value": "bottom-right",
+              "label": {
+                "key": "widget.option.anchor.bottom_right"
+              }
+            }
+          ],
+          "default": "bottom-left"
+        },
+        {
+          "key": "edgeOffset",
+          "label": {
+            "key": "widget.shared.edgeOffset.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.edgeOffset.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": 4
+        },
+        {
+          "key": "scale",
+          "label": {
+            "key": "widget.shared.scale.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.scale.help"
+          },
+          "min": 50,
+          "max": 200,
+          "step": 5,
+          "default": 100
+        },
+        {
+          "key": "marginTop",
+          "label": {
+            "key": "widget.shared.marginTop.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginTop.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginRight",
+          "label": {
+            "key": "widget.shared.marginRight.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginRight.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginBottom",
+          "label": {
+            "key": "widget.shared.marginBottom.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginBottom.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginLeft",
+          "label": {
+            "key": "widget.shared.marginLeft.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginLeft.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "fontFamily",
+          "label": {
+            "key": "widget.chat_box.fontFamily.label"
+          },
+          "type": "text",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.chat_box.fontFamily.help"
+          },
+          "default": ""
+        },
+        {
+          "key": "fontSize",
+          "label": {
+            "key": "widget.chat_box.fontSize.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "min": 24,
+          "max": 48,
+          "step": 1,
+          "default": 24
+        },
+        {
+          "key": "background",
+          "label": {
+            "key": "widget.chat_box.background.label"
+          },
+          "type": "color",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.chat_box.background.help"
+          },
+          "default": ""
+        },
+        {
+          "key": "backgroundOpacity",
+          "label": {
+            "key": "widget.chat_box.backgroundOpacity.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "min": 0.92,
+          "max": 1,
+          "step": 0.01,
+          "default": 0.95
+        },
+        {
+          "key": "showTimestamps",
+          "label": {
+            "key": "widget.chat_box.showTimestamps.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": false
+        },
+        {
+          "key": "maxMessages",
+          "label": {
+            "key": "widget.chat_box.maxMessages.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.behaviour"
+          },
+          "min": 1,
+          "default": 5
+        },
+        {
+          "key": "fadeAfterMs",
+          "label": {
+            "key": "widget.chat_box.fadeAfterMs.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.behaviour"
+          },
+          "min": 0,
+          "step": 100,
+          "default": 0
+        },
+        {
+          "key": "flow",
+          "label": {
+            "key": "widget.chat_box.flow.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.behaviour"
+          },
+          "options": [
+            {
+              "value": "up",
+              "label": {
+                "key": "widget.chat_box.flow.option.up"
+              }
+            },
+            {
+              "value": "down",
+              "label": {
+                "key": "widget.chat_box.flow.option.down"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "key": "widget.chat_box.flow.option.top"
+              }
+            }
+          ],
+          "default": "up"
+        },
+        {
+          "key": "chatWidth",
+          "label": {
+            "key": "widget.chat_box.chatWidth.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.chat_box.chatWidth.help"
+          },
+          "min": 360,
+          "max": 1920,
+          "step": 10,
+          "default": 630
+        },
+        {
+          "key": "lineWidth",
+          "label": {
+            "key": "widget.chat_box.lineWidth.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "options": [
+            {
+              "value": "theme",
+              "label": {
+                "key": "widget.chat_box.lineWidth.option.theme"
+              }
+            },
+            {
+              "value": "equal",
+              "label": {
+                "key": "widget.chat_box.lineWidth.option.equal"
+              }
+            },
+            {
+              "value": "fit",
+              "label": {
+                "key": "widget.chat_box.lineWidth.option.fit"
+              }
+            }
+          ],
+          "default": "theme"
+        },
+        {
+          "key": "showAvatar",
+          "label": {
+            "key": "widget.chat_box.showAvatar.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "showBadges",
+          "label": {
+            "key": "widget.chat_box.showBadges.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "showRoleBadge",
+          "label": {
+            "key": "widget.chat_box.showRoleBadge.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": false
+        },
+        {
+          "key": "showEmotes",
+          "label": {
+            "key": "widget.chat_box.showEmotes.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "showSevenTvPaints",
+          "label": {
+            "key": "widget.chat_box.showSevenTvPaints.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "paintStyle",
+          "label": {
+            "key": "widget.chat_box.paintStyle.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "options": [
+            {
+              "value": "name",
+              "label": {
+                "key": "widget.chat_box.paintStyle.option.name"
+              }
+            },
+            {
+              "value": "tag",
+              "label": {
+                "key": "widget.chat_box.paintStyle.option.tag"
+              }
+            }
+          ],
+          "default": "name"
+        },
+        {
+          "key": "hideCommands",
+          "label": {
+            "key": "widget.chat_box.hideCommands.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "hideBots",
+          "label": {
+            "key": "widget.chat_box.hideBots.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "accentColor",
+          "label": {
+            "key": "widget.chat_box.accentColor.label"
+          },
+          "type": "color",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "default": "#ff2d6f"
+        }
+      ]
+    }
+  },
+  "Event Ticker": {
+    "events": [
+      "follow",
+      "subscription",
+      "resub",
+      "gift",
+      "cheer",
+      "raid",
+      "supporter.tip",
+      "supporter.membership",
+      "supporter.merch",
+      "supporter.charity"
+    ],
+    "schema": {
+      "widgetKey": "event_ticker",
+      "name": "Event Ticker",
+      "fields": [
+        {
+          "key": "overlayTheme",
+          "label": {
+            "key": "widget.shared.theme.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.shared.theme.help"
+          },
+          "options": [
+            {
+              "value": "sticker",
+              "label": {
+                "key": "widget.option.theme.sticker"
+              }
+            },
+            {
+              "value": "ink",
+              "label": {
+                "key": "widget.option.theme.ink"
+              }
+            },
+            {
+              "value": "print",
+              "label": {
+                "key": "widget.option.theme.print"
+              }
+            },
+            {
+              "value": "classic",
+              "label": {
+                "key": "widget.option.theme.classic"
+              }
+            }
+          ],
+          "default": "sticker"
+        },
+        {
+          "key": "anchor",
+          "label": {
+            "key": "widget.shared.anchor.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.anchor.help"
+          },
+          "options": [
+            {
+              "value": "top-left",
+              "label": {
+                "key": "widget.option.anchor.top_left"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "key": "widget.option.anchor.top"
+              }
+            },
+            {
+              "value": "top-right",
+              "label": {
+                "key": "widget.option.anchor.top_right"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "key": "widget.option.anchor.left"
+              }
+            },
+            {
+              "value": "center",
+              "label": {
+                "key": "widget.option.anchor.center"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "key": "widget.option.anchor.right"
+              }
+            },
+            {
+              "value": "bottom-left",
+              "label": {
+                "key": "widget.option.anchor.bottom_left"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "key": "widget.option.anchor.bottom"
+              }
+            },
+            {
+              "value": "bottom-right",
+              "label": {
+                "key": "widget.option.anchor.bottom_right"
+              }
+            }
+          ],
+          "default": "center"
+        },
+        {
+          "key": "edgeOffset",
+          "label": {
+            "key": "widget.shared.edgeOffset.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.edgeOffset.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": 4
+        },
+        {
+          "key": "scale",
+          "label": {
+            "key": "widget.shared.scale.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.scale.help"
+          },
+          "min": 50,
+          "max": 200,
+          "step": 5,
+          "default": 100
+        },
+        {
+          "key": "marginTop",
+          "label": {
+            "key": "widget.shared.marginTop.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginTop.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginRight",
+          "label": {
+            "key": "widget.shared.marginRight.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginRight.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginBottom",
+          "label": {
+            "key": "widget.shared.marginBottom.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginBottom.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginLeft",
+          "label": {
+            "key": "widget.shared.marginLeft.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginLeft.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "events",
+          "label": {
+            "key": "widget.event_ticker.events.label"
+          },
+          "type": "multiselect",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "options": [
+            {
+              "value": "follow",
+              "label": {
+                "key": "widget.option.events.follow"
+              }
+            },
+            {
+              "value": "subscription",
+              "label": {
+                "key": "widget.option.events.subscription"
+              }
+            },
+            {
+              "value": "resub",
+              "label": {
+                "key": "widget.option.events.resub"
+              }
+            },
+            {
+              "value": "gift",
+              "label": {
+                "key": "widget.option.events.gift"
+              }
+            },
+            {
+              "value": "cheer",
+              "label": {
+                "key": "widget.option.events.cheer"
+              }
+            },
+            {
+              "value": "raid",
+              "label": {
+                "key": "widget.option.events.raid"
+              }
+            },
+            {
+              "value": "supporter.tip",
+              "label": {
+                "key": "widget.option.events.supporter.tip"
+              }
+            },
+            {
+              "value": "supporter.membership",
+              "label": {
+                "key": "widget.option.events.supporter.membership"
+              }
+            },
+            {
+              "value": "supporter.merch",
+              "label": {
+                "key": "widget.option.events.supporter.merch"
+              }
+            },
+            {
+              "value": "supporter.charity",
+              "label": {
+                "key": "widget.option.events.supporter.charity"
+              }
+            },
+            {
+              "value": "voice_trigger",
+              "label": {
+                "key": "widget.option.events.voice_trigger"
+              }
+            }
+          ],
+          "default": [
+            "follow",
+            "subscription",
+            "resub",
+            "gift",
+            "cheer",
+            "raid",
+            "supporter.tip",
+            "supporter.membership",
+            "supporter.merch",
+            "supporter.charity"
+          ]
+        },
+        {
+          "key": "speed",
+          "label": {
+            "key": "widget.event_ticker.speed.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.behaviour"
+          },
+          "min": 0,
+          "default": 60
+        },
+        {
+          "key": "count",
+          "label": {
+            "key": "widget.event_ticker.count.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.behaviour"
+          },
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "default": 20
+        },
+        {
+          "key": "fullWidth",
+          "label": {
+            "key": "widget.event_ticker.fullWidth.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.event_ticker.fullWidth.help"
+          },
+          "default": true
+        },
+        {
+          "key": "width",
+          "label": {
+            "key": "widget.event_ticker.width.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.event_ticker.width.help"
+          },
+          "min": 100,
+          "max": 3840,
+          "step": 1,
+          "default": 800
+        },
+        {
+          "key": "accentColor",
+          "label": {
+            "key": "widget.event_ticker.accentColor.label"
+          },
+          "type": "color",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "default": "#ff2d6f"
+        }
+      ]
+    }
+  },
+  "Goal Bar": {
+    "events": [
+      "goal",
+      "follow",
+      "subscription",
+      "gift",
+      "cheer"
+    ],
+    "schema": {
+      "widgetKey": "goal_bar",
+      "name": "Goal Bar",
+      "fields": [
+        {
+          "key": "overlayTheme",
+          "label": {
+            "key": "widget.shared.theme.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.shared.theme.help"
+          },
+          "options": [
+            {
+              "value": "sticker",
+              "label": {
+                "key": "widget.option.theme.sticker"
+              }
+            },
+            {
+              "value": "ink",
+              "label": {
+                "key": "widget.option.theme.ink"
+              }
+            },
+            {
+              "value": "print",
+              "label": {
+                "key": "widget.option.theme.print"
+              }
+            },
+            {
+              "value": "classic",
+              "label": {
+                "key": "widget.option.theme.classic"
+              }
+            }
+          ],
+          "default": "sticker"
+        },
+        {
+          "key": "anchor",
+          "label": {
+            "key": "widget.shared.anchor.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.anchor.help"
+          },
+          "options": [
+            {
+              "value": "top-left",
+              "label": {
+                "key": "widget.option.anchor.top_left"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "key": "widget.option.anchor.top"
+              }
+            },
+            {
+              "value": "top-right",
+              "label": {
+                "key": "widget.option.anchor.top_right"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "key": "widget.option.anchor.left"
+              }
+            },
+            {
+              "value": "center",
+              "label": {
+                "key": "widget.option.anchor.center"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "key": "widget.option.anchor.right"
+              }
+            },
+            {
+              "value": "bottom-left",
+              "label": {
+                "key": "widget.option.anchor.bottom_left"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "key": "widget.option.anchor.bottom"
+              }
+            },
+            {
+              "value": "bottom-right",
+              "label": {
+                "key": "widget.option.anchor.bottom_right"
+              }
+            }
+          ],
+          "default": "bottom"
+        },
+        {
+          "key": "edgeOffset",
+          "label": {
+            "key": "widget.shared.edgeOffset.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.edgeOffset.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": 4
+        },
+        {
+          "key": "scale",
+          "label": {
+            "key": "widget.shared.scale.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.scale.help"
+          },
+          "min": 50,
+          "max": 200,
+          "step": 5,
+          "default": 100
+        },
+        {
+          "key": "marginTop",
+          "label": {
+            "key": "widget.shared.marginTop.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginTop.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginRight",
+          "label": {
+            "key": "widget.shared.marginRight.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginRight.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginBottom",
+          "label": {
+            "key": "widget.shared.marginBottom.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginBottom.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginLeft",
+          "label": {
+            "key": "widget.shared.marginLeft.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginLeft.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "metric",
+          "label": {
+            "key": "widget.goal_bar.metric.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "options": [
+            {
+              "value": "followers",
+              "label": {
+                "key": "widget.goal_bar.metric.option.followers"
+              }
+            },
+            {
+              "value": "subs",
+              "label": {
+                "key": "widget.goal_bar.metric.option.subs"
+              }
+            },
+            {
+              "value": "bits",
+              "label": {
+                "key": "widget.goal_bar.metric.option.bits"
+              }
+            }
+          ],
+          "default": "followers"
+        },
+        {
+          "key": "target",
+          "label": {
+            "key": "widget.goal_bar.target.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "min": 0,
+          "default": 100
+        },
+        {
+          "key": "start",
+          "label": {
+            "key": "widget.goal_bar.start.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "min": 0,
+          "default": 0
+        },
+        {
+          "key": "startDate",
+          "label": {
+            "key": "widget.goal_bar.startDate.label"
+          },
+          "type": "text",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "help": {
+            "key": "widget.goal_bar.startDate.help"
+          },
+          "default": ""
+        },
+        {
+          "key": "resetCadence",
+          "label": {
+            "key": "widget.goal_bar.resetCadence.label"
+          },
+          "type": "text",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "help": {
+            "key": "widget.goal_bar.resetCadence.help"
+          },
+          "default": ""
+        },
+        {
+          "key": "colors",
+          "label": {
+            "key": "widget.goal_bar.colors.label"
+          },
+          "type": "json",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.goal_bar.colors.help"
+          },
+          "default": {}
+        },
+        {
+          "key": "labels",
+          "label": {
+            "key": "widget.goal_bar.labels.label"
+          },
+          "type": "json",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.goal_bar.labels.help"
+          },
+          "default": {}
+        }
+      ]
+    }
+  },
+  "SR Queue": {
+    "events": [
+      "sr_queue"
+    ],
+    "schema": {
+      "widgetKey": "sr_queue",
+      "name": "SR Queue",
+      "fields": [
+        {
+          "key": "overlayTheme",
+          "label": {
+            "key": "widget.shared.theme.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.shared.theme.help"
+          },
+          "options": [
+            {
+              "value": "sticker",
+              "label": {
+                "key": "widget.option.theme.sticker"
+              }
+            },
+            {
+              "value": "ink",
+              "label": {
+                "key": "widget.option.theme.ink"
+              }
+            },
+            {
+              "value": "print",
+              "label": {
+                "key": "widget.option.theme.print"
+              }
+            },
+            {
+              "value": "classic",
+              "label": {
+                "key": "widget.option.theme.classic"
+              }
+            }
+          ],
+          "default": "sticker"
+        },
+        {
+          "key": "anchor",
+          "label": {
+            "key": "widget.shared.anchor.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.anchor.help"
+          },
+          "options": [
+            {
+              "value": "top-left",
+              "label": {
+                "key": "widget.option.anchor.top_left"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "key": "widget.option.anchor.top"
+              }
+            },
+            {
+              "value": "top-right",
+              "label": {
+                "key": "widget.option.anchor.top_right"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "key": "widget.option.anchor.left"
+              }
+            },
+            {
+              "value": "center",
+              "label": {
+                "key": "widget.option.anchor.center"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "key": "widget.option.anchor.right"
+              }
+            },
+            {
+              "value": "bottom-left",
+              "label": {
+                "key": "widget.option.anchor.bottom_left"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "key": "widget.option.anchor.bottom"
+              }
+            },
+            {
+              "value": "bottom-right",
+              "label": {
+                "key": "widget.option.anchor.bottom_right"
+              }
+            }
+          ],
+          "default": "top-right"
+        },
+        {
+          "key": "edgeOffset",
+          "label": {
+            "key": "widget.shared.edgeOffset.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.edgeOffset.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": 4
+        },
+        {
+          "key": "scale",
+          "label": {
+            "key": "widget.shared.scale.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.scale.help"
+          },
+          "min": 50,
+          "max": 200,
+          "step": 5,
+          "default": 100
+        },
+        {
+          "key": "marginTop",
+          "label": {
+            "key": "widget.shared.marginTop.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginTop.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginRight",
+          "label": {
+            "key": "widget.shared.marginRight.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginRight.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginBottom",
+          "label": {
+            "key": "widget.shared.marginBottom.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginBottom.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginLeft",
+          "label": {
+            "key": "widget.shared.marginLeft.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginLeft.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "count",
+          "label": {
+            "key": "widget.sr_queue.count.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "default": 5
+        },
+        {
+          "key": "showPosition",
+          "label": {
+            "key": "widget.sr_queue.showPosition.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "showCode",
+          "label": {
+            "key": "widget.sr_queue.showCode.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "showRequester",
+          "label": {
+            "key": "widget.sr_queue.showRequester.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "showDuration",
+          "label": {
+            "key": "widget.sr_queue.showDuration.label"
+          },
+          "type": "bool",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "default": true
+        },
+        {
+          "key": "accentColor",
+          "label": {
+            "key": "widget.sr_queue.accentColor.label"
+          },
+          "type": "color",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "default": "#ff2d6f"
+        }
+      ]
+    }
+  },
+  "Emote Wall": {
+    "events": [
+      "ChatMessage"
+    ],
+    "schema": {
+      "widgetKey": "emote_wall",
+      "name": "Emote Wall",
+      "fields": [
+        {
+          "key": "density",
+          "label": {
+            "key": "widget.emote_wall.density.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.behaviour"
+          },
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "default": 30
+        },
+        {
+          "key": "size",
+          "label": {
+            "key": "widget.emote_wall.size.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "min": 8,
+          "max": 128,
+          "step": 1,
+          "default": 48
+        },
+        {
+          "key": "animation",
+          "label": {
+            "key": "widget.emote_wall.animation.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "options": [
+            {
+              "value": "float",
+              "label": {
+                "key": "widget.emote_wall.animation.option.float"
+              }
+            },
+            {
+              "value": "rain",
+              "label": {
+                "key": "widget.emote_wall.animation.option.rain"
+              }
+            },
+            {
+              "value": "pop",
+              "label": {
+                "key": "widget.emote_wall.animation.option.pop"
+              }
+            },
+            {
+              "value": "burst",
+              "label": {
+                "key": "widget.emote_wall.animation.option.burst"
+              }
+            },
+            {
+              "value": "bounce",
+              "label": {
+                "key": "widget.emote_wall.animation.option.bounce"
+              }
+            },
+            {
+              "value": "wave",
+              "label": {
+                "key": "widget.emote_wall.animation.option.wave"
+              }
+            }
+          ],
+          "default": "float"
+        },
+        {
+          "key": "providers",
+          "label": {
+            "key": "widget.emote_wall.providers.label"
+          },
+          "type": "multiselect",
+          "group": {
+            "key": "widget.group.content"
+          },
+          "options": [
+            {
+              "value": "twitch",
+              "label": {
+                "key": "widget.option.providers.twitch"
+              }
+            },
+            {
+              "value": "bttv",
+              "label": {
+                "key": "widget.option.providers.bttv"
+              }
+            },
+            {
+              "value": "ffz",
+              "label": {
+                "key": "widget.option.providers.ffz"
+              }
+            },
+            {
+              "value": "7tv",
+              "label": {
+                "key": "widget.option.providers.7tv"
+              }
+            }
+          ],
+          "default": []
+        }
+      ]
+    }
+  },
+  "Sub Train": {
+    "events": [
+      "subscription",
+      "resub",
+      "gift"
+    ],
+    "schema": {
+      "widgetKey": "sub_train",
+      "name": "Sub Train",
+      "fields": [
+        {
+          "key": "overlayTheme",
+          "label": {
+            "key": "widget.shared.theme.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "help": {
+            "key": "widget.shared.theme.help"
+          },
+          "options": [
+            {
+              "value": "sticker",
+              "label": {
+                "key": "widget.option.theme.sticker"
+              }
+            },
+            {
+              "value": "ink",
+              "label": {
+                "key": "widget.option.theme.ink"
+              }
+            },
+            {
+              "value": "print",
+              "label": {
+                "key": "widget.option.theme.print"
+              }
+            },
+            {
+              "value": "classic",
+              "label": {
+                "key": "widget.option.theme.classic"
+              }
+            }
+          ],
+          "default": "sticker"
+        },
+        {
+          "key": "anchor",
+          "label": {
+            "key": "widget.shared.anchor.label"
+          },
+          "type": "select",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.anchor.help"
+          },
+          "options": [
+            {
+              "value": "top-left",
+              "label": {
+                "key": "widget.option.anchor.top_left"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "key": "widget.option.anchor.top"
+              }
+            },
+            {
+              "value": "top-right",
+              "label": {
+                "key": "widget.option.anchor.top_right"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "key": "widget.option.anchor.left"
+              }
+            },
+            {
+              "value": "center",
+              "label": {
+                "key": "widget.option.anchor.center"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "key": "widget.option.anchor.right"
+              }
+            },
+            {
+              "value": "bottom-left",
+              "label": {
+                "key": "widget.option.anchor.bottom_left"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "key": "widget.option.anchor.bottom"
+              }
+            },
+            {
+              "value": "bottom-right",
+              "label": {
+                "key": "widget.option.anchor.bottom_right"
+              }
+            }
+          ],
+          "default": "top"
+        },
+        {
+          "key": "edgeOffset",
+          "label": {
+            "key": "widget.shared.edgeOffset.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.edgeOffset.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": 4
+        },
+        {
+          "key": "scale",
+          "label": {
+            "key": "widget.shared.scale.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.scale.help"
+          },
+          "min": 50,
+          "max": 200,
+          "step": 5,
+          "default": 100
+        },
+        {
+          "key": "marginTop",
+          "label": {
+            "key": "widget.shared.marginTop.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginTop.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginRight",
+          "label": {
+            "key": "widget.shared.marginRight.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginRight.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginBottom",
+          "label": {
+            "key": "widget.shared.marginBottom.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginBottom.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "marginLeft",
+          "label": {
+            "key": "widget.shared.marginLeft.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.layout"
+          },
+          "help": {
+            "key": "widget.shared.marginLeft.help"
+          },
+          "min": 0,
+          "max": 2000,
+          "step": 1,
+          "default": ""
+        },
+        {
+          "key": "windowMs",
+          "label": {
+            "key": "widget.sub_train.windowMs.label"
+          },
+          "type": "number",
+          "group": {
+            "key": "widget.group.behaviour"
+          },
+          "min": 0,
+          "step": 1000,
+          "default": 300000
+        },
+        {
+          "key": "accentColor",
+          "label": {
+            "key": "widget.sub_train.accentColor.label"
+          },
+          "type": "color",
+          "group": {
+            "key": "widget.group.appearance"
+          },
+          "default": "#ff2d6f"
+        }
+      ]
+    }
+  }
+}

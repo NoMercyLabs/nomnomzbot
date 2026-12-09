@@ -18,31 +18,46 @@ import { channelPath, fixture, get, one, minutesAgo } from './shape';
 const music = `${channelPath}/music`;
 const minute = 60_000;
 
+// A drawn record cover: a low sun over the sea, in the colors of the song.
+function cover(sky: string, sun: string, sea: string): string {
+  const drawing = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">
+    <path fill="${sky}" d="M0 0h60v60H0z"/>
+    <circle cx="30" cy="34" r="15" fill="${sun}"/>
+    <path fill="${sea}" d="M0 38q15-6 30 0t30 0v22H0z"/>
+  </svg>`;
+
+  return `data:image/svg+xml,${encodeURIComponent(drawing)}`;
+}
+
 // Invented tracks and artists; no real recording is named.
 const tracks = [
   {
     name: 'Paper Lanterns',
     artist: 'The Marlow Hours',
+    cover: cover('#7c2d12', '#fdba74', '#431407'),
     minutes: 3.4,
     by: 'daisy_plays',
   },
   {
     name: 'Low Tide Radio',
     artist: 'Velvet Static',
+    cover: cover('#0e7490', '#a5f3fc', '#083344'),
     minutes: 4.1,
     by: 'nite_owl22',
   },
   {
     name: 'Neon Orchard',
     artist: 'Kora Vale',
+    cover: cover('#86198f', '#bef264', '#3b0764'),
     minutes: 2.9,
-    by: 'viewer_87',
+    by: 'pixel_moth',
   },
   {
     name: 'Slow Orbit',
     artist: 'North of Eleven',
+    cover: cover('#1e1b4b', '#e0e7ff', '#312e81'),
     minutes: 3.7,
-    by: 'chat_fan99',
+    by: 'late_lurker',
   },
 ] as const;
 
@@ -51,7 +66,7 @@ const queue = tracks.map((track, index) => ({
   number: index + 1,
   trackName: track.name,
   artist: track.artist,
-  imageUrl: null,
+  imageUrl: track.cover,
   durationMs: Math.round(track.minutes * minute),
   requestedBy: track.by,
   cost: 400,
@@ -64,7 +79,7 @@ const nowPlaying = {
   trackName: 'Glass Harbor',
   artist: 'Juniper Lane',
   album: 'Small Hours',
-  imageUrl: null,
+  imageUrl: cover('#be123c', '#fde68a', '#4c0519'),
   durationMs: Math.round(3.6 * minute),
   progressMs: Math.round(1.2 * minute),
   isPlaying: true,
@@ -119,7 +134,7 @@ const buttons = [
 const history = merge(tracks, tracks).map((track, index) => ({
   trackName: track.name,
   artist: track.artist,
-  imageUrl: null,
+  imageUrl: track.cover,
   provider: index % 3 === 0
     ? 'youtube'
     : 'spotify',

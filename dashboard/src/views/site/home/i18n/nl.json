@@ -2,7 +2,7 @@
   "site": {
     "home": {
       "title": "NomNomzBot: run je stream, niet je administratie",
-      "description": "Een gratis streambot voor Twitch, Kick, YouTube en X. Moderatie, commando's, alerts en overlays in één dashboard. Host hem gratis zelf.",
+      "description": "Een gratis streambot voor Twitch, Kick, YouTube en X. Commando's, overlays, beloningen, muziek en moderatie in één dashboard. Host hem gratis zelf.",
       "brand": "NomNomzBot",
       "signIn": "Inloggen",
       "openDashboard": "Naar het dashboard",
@@ -23,10 +23,16 @@
       },
       "hero": {
         "title": "Run je stream. Sla het gedoe over.",
-        "subtitle": "NomNomzBot modereert de chat, beantwoordt kijkers en speelt alerts af zodra ze gebeuren. Hij bedient Twitch, Kick, YouTube en X vanuit één dashboard.",
+        "subtitle": "NomNomzBot beantwoordt de chat, speelt je overlays af en houdt spam buiten. Hij bedient Twitch, Kick, YouTube en X vanuit één dashboard.",
         "finePrint": "Gratis en zelf gehost. De code is openbaar (PolyForm Noncommercial). Geen creditcard, geen limiet op gebruikers."
       },
       "areas": {
+        "editor": {
+          "tab": "Code-editor",
+          "title": "Programmeer je eigen overlays",
+          "text": "Schrijf een overlay in Vue, TypeScript of gewone HTML, met automatisch aanvullen voor alles wat de bot kent. De instellingen in je code worden een formulier op het dashboard.",
+          "caption": "Een code-editor met een live voorbeeld dat meeloopt terwijl je typt, en testevents om af te vuren."
+        },
         "pipelines": {
           "tab": "Pipelines",
           "title": "Pipelines",
@@ -41,9 +47,9 @@
         },
         "widgets": {
           "tab": "Overlays",
-          "title": "Overlays en widgets",
-          "text": "Installeer overlays van ons als browserbron voor OBS. Open de code-editor als je een eigen widget wilt.",
-          "caption": "Een catalogus met eigen overlays, een widgetgalerij en een code-editor voor je eigen widgets."
+          "title": "Overlays die meteen klaar zijn",
+          "text": "Installeer Now Playing, een chatvenster, een raid-samenvatting en meer. Zet er een in een OBS-scène vanuit het dashboard en geef ze allemaal één themakleur.",
+          "caption": "Kant-en-klare overlays met eigen instellingen, vanuit het dashboard in je OBS-scène gezet."
         },
         "analytics": {
           "tab": "Statistieken",
@@ -54,14 +60,14 @@
         "commands": {
           "tab": "Commando's",
           "title": "Chat en commando's",
-          "text": "Eigen en ingebouwde commando's met cooldowns. Zet een variabele in een antwoord en de bot vult hem per kijker in.",
+          "text": "Een commando kan in de chat antwoorden, zijn antwoord voorlezen of een hele flow starten. Zet een variabele in een antwoord en de bot vult hem per kijker in.",
           "caption": "Eigen en ingebouwde commando's met cooldowns en meer dan 90 sjabloonvariabelen in elk antwoord."
         },
         "loyalty": {
-          "tab": "Loyaliteit",
-          "title": "Loyaliteit en economie",
-          "text": "Je eigen kanaalvaluta, portefeuilles, een winkel, ranglijsten en chatspellen. Kijkers kunnen zich afmelden, jij ook.",
-          "caption": "Kanaalvaluta, portefeuilles, een winkel, ranglijsten en chatspellen."
+          "tab": "Beloningen",
+          "title": "Beloningen en loyaliteit",
+          "text": "Laat kijkers met kanaalpunten de Lucky Feather stelen, van stem wisselen of een nummer aanvragen. Voeg je eigen valuta, een winkel en chatspellen toe als je meer wilt.",
+          "caption": "Beloningen voor kanaalpunten, plus een eigen valuta met een winkel, ranglijsten en chatspellen."
         },
         "music": {
           "tab": "Muziek en TTS",

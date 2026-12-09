@@ -54,10 +54,11 @@ type Item = {
 // "pipeline"), the sink the server runs for event responses and commands.
 const items: Item[] = [
   {
-    name: 'Hydrate!',
-    about: 'The streamer takes a sip of water, on stream.',
-    cost: 150,
-    cooldown: 120,
+    name: 'Name a variable',
+    about: 'The next variable in the code gets the name you pick. Keep it clean.',
+    cost: 1500,
+    cooldown: 600,
+    stock: 5,
   },
   {
     name: 'Pick the next song',
@@ -66,10 +67,22 @@ const items: Item[] = [
     cooldown: 300,
   },
   {
-    name: 'Name on the wall',
-    about: 'Your name on the end credits of the next stream.',
-    cost: 1500,
-    stock: 5,
+    name: 'Change the scene',
+    about: 'Switches OBS to the scene you name, for one minute.',
+    cost: 900,
+    cooldown: 300,
+  },
+  {
+    name: 'Emote storm',
+    about: 'Fills the emote wall with your favorite emote.',
+    cost: 600,
+    cooldown: 120,
+  },
+  {
+    name: 'Stretch break',
+    about: 'Everybody stands up, the streamer too.',
+    cost: 250,
+    cooldown: 900,
   },
 ];
 
@@ -110,7 +123,7 @@ const jars = [
   },
 ];
 
-const names = ['daisy_plays', 'nite_owl22', 'viewer_87', 'mod_kris', 'chat_fan99', 'viewer_204'];
+const names = ['daisy_plays', 'nite_owl22', 'pixel_moth', 'mod_kris', 'late_lurker', 'toast_goblin'];
 
 const accounts = names.map((name, index) => ({
   id: `sample-account-${index}`,

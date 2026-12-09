@@ -2,7 +2,7 @@
   "site": {
     "home": {
       "title": "NomNomzBot: run your stream, not your admin work",
-      "description": "A free stream bot for Twitch, Kick, YouTube, and X. Moderation, commands, alerts, and overlays in one dashboard. Self-host it for free.",
+      "description": "A free stream bot for Twitch, Kick, YouTube, and X. Commands, overlays, rewards, music, and moderation in one dashboard. Self-host it for free.",
       "brand": "NomNomzBot",
       "signIn": "Sign in",
       "openDashboard": "Open dashboard",
@@ -23,10 +23,16 @@
       },
       "hero": {
         "title": "Run your stream. Skip the busywork.",
-        "subtitle": "NomNomzBot moderates chat, answers viewers, and fires alerts the instant they happen. It runs Twitch, Kick, YouTube, and X from one dashboard.",
+        "subtitle": "NomNomzBot answers chat, plays your overlays, and keeps the spam out. It runs Twitch, Kick, YouTube, and X from one dashboard.",
         "finePrint": "Free and self-hosted. The code is public (PolyForm Noncommercial). No credit card, no seat limits."
       },
       "areas": {
+        "editor": {
+          "tab": "Code editor",
+          "title": "Code your own overlays",
+          "text": "Write an overlay in Vue, TypeScript, or plain HTML, with autocomplete for everything the bot knows. The settings you declare in code become a form on the dashboard.",
+          "caption": "A code editor with a live preview that runs while you type, and test events to fire into it."
+        },
         "pipelines": {
           "tab": "Pipelines",
           "title": "Pipelines",
@@ -41,9 +47,9 @@
         },
         "widgets": {
           "tab": "Overlays",
-          "title": "Overlays and widgets",
-          "text": "Install first-party overlays as browser sources for OBS. Open the code editor when you want a widget of your own.",
-          "caption": "A first-party overlay catalog, a widget gallery, and a code editor for your own widgets."
+          "title": "Overlays that are ready to use",
+          "text": "Install Now Playing, a chat box, a raid recap, and more. Add one to an OBS scene from the dashboard, and give them all one theme color.",
+          "caption": "Ready-made overlays with their own settings, added to your OBS scene from the dashboard."
         },
         "analytics": {
           "tab": "Analytics",
@@ -54,14 +60,14 @@
         "commands": {
           "tab": "Commands",
           "title": "Chat and commands",
-          "text": "Custom and built-in commands with cooldowns. Put a variable in any reply and the bot fills it in for each viewer.",
+          "text": "A command can answer in chat, read its reply out loud, or start a whole flow. Put a variable in any reply and the bot fills it in for each viewer.",
           "caption": "Custom and built-in commands with cooldowns and 90+ template variables in every reply."
         },
         "loyalty": {
-          "tab": "Loyalty",
-          "title": "Loyalty and economy",
-          "text": "Your own channel currency, wallets, a store, leaderboards, and chat games. Viewers can opt out, and so can you.",
-          "caption": "Channel currency, wallets, a store, leaderboards, and chat games."
+          "tab": "Rewards",
+          "title": "Rewards and loyalty",
+          "text": "Let viewers steal the Lucky Feather, swap voices, or request a song with channel points. Add your own currency, a store, and chat games when you want more.",
+          "caption": "Channel point rewards, plus a channel currency with a store, leaderboards, and chat games."
         },
         "music": {
           "tab": "Music and TTS",

@@ -60,23 +60,43 @@ const voices = voiceOptions.data.items.map((item) => {
 const spoken = [
   {
     by: 'daisy_plays',
-    text: 'good luck on the boss, you got this!',
+    text: 'it compiled on the first try, I do not trust it',
     voice: 0,
   },
   {
-    by: 'nite_owl22',
-    text: 'that clutch deserves a clip',
+    by: 'toast_goblin',
+    text: 'the feather is mine now, good luck getting it back',
     voice: 1,
   },
   {
-    by: 'viewer_87',
-    text: 'first time here, love the setup',
+    by: 'nite_owl22',
+    text: 'who gave me this voice, I sound like a weather report',
     voice: 2,
   },
   {
-    by: 'chat_fan99',
-    text: 'hydrate, chat, hydrate',
+    by: 'pixel_moth',
+    text: 'first time here, that overlay is amazing',
     voice: 3,
+  },
+  {
+    by: 'late_lurker',
+    text: 'hydrate, chat, hydrate',
+    voice: 4,
+  },
+  {
+    by: 'mod_kris',
+    text: 'reminder that the bug is always in the last file you check',
+    voice: 5,
+  },
+  {
+    by: 'daisy_plays',
+    text: 'the court finds toast goblin guilty',
+    voice: 0,
+  },
+  {
+    by: 'late_lurker',
+    text: 'back to lurking, have a good stream',
+    voice: 4,
   },
 ] as const;
 

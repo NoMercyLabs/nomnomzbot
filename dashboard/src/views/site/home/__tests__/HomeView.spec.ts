@@ -148,11 +148,11 @@ describe('the site root', () => {
 
     expect(tabs).toHaveLength(previewAreas.length);
     expect(tabs[0]!.attributes('aria-selected')).toBe('true');
-    expect(shown().src).toBe('/showcase/pipelines-hero.webp');
-    expect(shown().src).toBe(showcaseImage('pipelines', 'hero'));
+    expect(shown().src).toBe('/showcase/editor-hero.webp');
+    expect(shown().src).toBe(showcaseImage('editor', 'hero'));
     // The picture the visitor sees first is not held back.
     expect(shown().loading).toBe('eager');
-    expect(shown().alt).toBe(words.site.home.areas.pipelines.caption);
+    expect(shown().alt).toBe(words.site.home.areas.editor.caption);
 
     const moderation = tabs.find((tab) => tab.text() === 'Moderation')!;
 

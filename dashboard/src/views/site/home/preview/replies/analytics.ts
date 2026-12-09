@@ -35,31 +35,31 @@ function dailyRow(back: number) {
   return {
     activityDate: dayOf(back),
     uniqueChatters: streamed
-      ? wave(back, 380, 90)
+      ? wave(back, 46, 11)
       : 0,
     totalMessages: streamed
-      ? wave(back, 5200, 1100)
+      ? wave(back, 1240, 320)
       : 0,
     totalWatchSeconds: streamed
-      ? wave(back, 640_000, 120_000)
+      ? wave(back, 410_000, 80_000)
       : 0,
     newFollowers: streamed
-      ? wave(back, 46, 18)
-      : 3,
-    newSubscribers: streamed
-      ? wave(back, 14, 6)
+      ? wave(back, 6, 3)
       : 1,
+    newSubscribers: streamed
+      ? wave(back, 3, 2)
+      : 0,
     bitsCheered: streamed
-      ? wave(back, 2400, 900)
+      ? wave(back, 340, 160)
       : 0,
     commandsRun: streamed
-      ? wave(back, 610, 140)
+      ? wave(back, 170, 45)
       : 0,
     redemptionsCount: streamed
-      ? wave(back, 88, 30)
+      ? wave(back, 38, 12)
       : 0,
     songRequests: streamed
-      ? wave(back, 31, 12)
+      ? wave(back, 24, 9)
       : 0,
     currencyEarnedTotal: streamed
       ? wave(back, 41_000, 9000)
@@ -71,7 +71,7 @@ function dailyRow(back: number) {
       ? 2
       : 0,
     peakViewers: streamed
-      ? wave(back, 1100, 260)
+      ? wave(back, 52, 14)
       : null,
   };
 }
@@ -80,11 +80,11 @@ const days = Array.from({ length: history }, (_, back) =>
   dailyRow(back)).reverse();
 
 const streamNames = [
-  ['Ranked climb, day 9', 'Valorant'],
-  ['Viewer games and raid train', 'Jackbox Party Pack'],
+  ['Building a new overlay with chat', 'Software and Game Development'],
+  ['The feather gets a hat', 'Software and Game Development'],
+  ['Bug hunt, chat picks the bug', 'Software and Game Development'],
   ['Cozy farming night', 'Stardew Valley'],
-  ['Boss rush with chat voting', 'Elden Ring'],
-  ['Subathon hour 6', 'Just Chatting'],
+  ['Drop game tournament', 'Just Chatting'],
 ] as const;
 
 const streams = days
@@ -160,8 +160,8 @@ const chatHours = {
     return {
       dayOfWeek,
       hour,
-      messages: Math.round(evening * 620 * pull),
-      chatters: Math.round(evening * 130 * pull),
+      messages: Math.round(evening * 240 * pull),
+      chatters: Math.round(evening * 22 * pull),
     };
   }),
 };

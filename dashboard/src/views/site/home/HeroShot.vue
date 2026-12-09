@@ -21,10 +21,10 @@ import { sampleChannel } from './sampleChannel';
 import ShowcaseImage from './ShowcaseImage.vue';
 
 const { t } = useI18n();
-const area = ref<PreviewArea>('pipelines');
+const area = ref<PreviewArea>('editor');
 
 function choose(value: string | number): void {
-  area.value = previewAreas.find((name) => name === value) ?? 'pipelines';
+  area.value = previewAreas.find((name) => name === value) ?? 'editor';
 }
 </script>
 
