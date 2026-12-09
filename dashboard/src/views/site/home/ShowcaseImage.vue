@@ -38,7 +38,7 @@ const source = computed(() => showcaseImage(props.area, props.kind));
     :fetchpriority="eager ? 'high' : 'auto'"
     decoding="async"
     draggable="false"
-    class="aspect-video h-auto w-full select-none rounded-md border border-border bg-background"
+    class="aspect-video h-auto w-full select-none rounded-xl"
     data-testid="showcase-image"
   />
 </template>
