@@ -76,7 +76,9 @@ public sealed class FirstPartyWidgetCatalogueSeeder : ISeeder
             if (byKey.TryGetValue(widget.Key, out WidgetGalleryItem? row))
             {
                 // Re-seed: refresh source + metadata in place, preserving Id and InstallCount.
+                string? oldDescription = row.Description;
                 Apply(row, widget, source);
+                await RefreshInstalledDescriptionsAsync(row, oldDescription, ct);
             }
             else
             {
@@ -98,6 +100,29 @@ public sealed class FirstPartyWidgetCatalogueSeeder : ISeeder
             if (!currentKeys.Contains(row.NaturalKey!))
                 row.DeletedAt = DateTime.UtcNow;
         }
+    }
+
+    // An installed copy still showing the old catalogue text gets the new text. A copy the streamer
+    // wrote themselves differs from the old text and stays as it is.
+    private async Task RefreshInstalledDescriptionsAsync(
+        WidgetGalleryItem row,
+        string? oldDescription,
+        CancellationToken ct
+    )
+    {
+        if (
+            oldDescription is null
+            || string.Equals(oldDescription, row.Description, StringComparison.Ordinal)
+        )
+            return;
+
+        List<Widget> stale = await _db
+            .Widgets.IgnoreQueryFilters()
+            .Where(widget => widget.GalleryItemId == row.Id && widget.Description == oldDescription)
+            .ToListAsync(ct);
+
+        foreach (Widget widget in stale)
+            widget.Description = row.Description;
     }
 
     // Copies the first-party metadata + source onto the row. Never touches Id or InstallCount; clears any prior

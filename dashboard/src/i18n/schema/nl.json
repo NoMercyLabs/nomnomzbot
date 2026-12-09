@@ -3170,43 +3170,43 @@
     },
     "gallery": {
       "alerts": {
-        "description": "Een wachtrij van geanimeerde meldingskaarten, één tegelijk, voor volgers, subs, resubs, gifted subs, cheers, raids en supporter-events, met drempelbedragen per type en een eigen tekstsjabloon.",
+        "description": "Toont een melding voor elke volger, sub, cheer en raid, één tegelijk.",
         "name": "Meldingen"
       },
       "audio": {
-        "description": "Geluidsclips, beloningsgeluiden en uitgesproken berichten (TTS) komen uit deze ene browserbron. Voeg hem één keer toe, maak hem 1x1 en laat hem staan. Houd “Audio via OBS regelen” AAN, anders hoort de stream niets. Toont zelf niets; de optionele indicator is er alleen om tijdens het instellen te zien dat de bron leeft. Muziek speelt af in de Muziekspeler-widget.",
+        "description": "Speelt geluidsclips af. Houd “Audio via OBS regelen” aan.",
         "name": "Bot-audio"
       },
       "chat_box": {
-        "description": "Live chat uit de opgemaakte berichtenstroom, met emotes, badges, naamkleuren en voornaamwoorden, plus thema’s, instellingen voor lettertype, grootte en achtergrond, tijdstempels, filters voor commando’s en bots, en optioneel vervagen per bericht.",
+        "description": "Je chat op de stream, met emotes, badges en naamkleuren.",
         "name": "Chatvenster"
       },
       "countdown_timer": {
-        "description": "Een aftelling naar een tijdstip op de klok of voor een vaste duur (zo terug / stream begint zo) met een label en eindtekst. Live te bedienen via de widgetinstellingen in het dashboard.",
+        "description": "Een aftelling voor “stream begint zo” of “zo terug”.",
         "name": "Aftelling / Timer"
       },
       "custom_data": {
-        "description": "De live waarde van een eigen databron als getal, meter of tekst. Een hartslagmeter is deze widget gekoppeld aan heartrate.bpm. Hij koppelt live opnieuw koppelt als de bron wijzigt.",
+        "description": "Toont een live waarde die je instuurt, zoals je hartslag.",
         "name": "Eigen data"
       },
       "drop_game": {
-        "description": "De lopende dropspel-ronde op een horizontaal spoor: de doelzone, de landingsmarkering van elke chatter zodra die !drop typt, en het uitbetalingsbord als de ronde eindigt.",
+        "description": "Chatters typen !drop en proberen op het doel te landen.",
         "name": "Dropspel"
       },
       "emote_wall": {
-        "description": "Emotes uit de chat zweven of regenen over het scherm. Ze komen uit de emote- en cheermote-fragmenten van de opgemaakte berichtenstroom, met filters voor dichtheid, grootte en aanbieder.",
+        "description": "Emotes uit de chat zweven over het scherm.",
         "name": "Emotemuur"
       },
       "event_ticker": {
-        "description": "Een horizontaal scrollende ticker met recente kanaalevents als compacte chips. De nieuwste komt erbij, de oudste verdwijnt boven een ingesteld aantal, op een instelbare snelheid.",
+        "description": "Een scrollende regel met je laatste volgers, subs en cheers.",
         "name": "Eventticker"
       },
       "goal_bar": {
-        "description": "Een geanimeerde voortgangsbalk richting een doel voor volgers, subs of bits. Leest het officiële totaal uit doel-events en telt live mee bij passende volgers, subs, gifts en cheers.",
+        "description": "Een balk die volloopt naar je doel voor volgers, subs of bits.",
         "name": "Doelbalk"
       },
       "labels": {
-        "description": "Eén live statistiek als opgemaakte tekst (laatste volger, laatste sub, topcheerer, aantal volgers of aantal subs) met een optioneel opmaakformaat.",
+        "description": "Eén live getal of naam, zoals je laatste volger of je aantal subs.",
         "name": "Labels"
       },
       "lucky_feather": {
@@ -3214,59 +3214,59 @@
         "name": "Lucky Feather"
       },
       "media_share": {
-        "description": "Speelt de goedgekeurde Twitch-clips en YouTube-filmpjes die kijkers delen af op de stream. De server stuurt de opdrachten laden, afspelen, pauzeren, stoppen, spoelen en volume, en deze overlay meldt de status van de speler terug, zodat een afgelopen item de wachtrij laat doorschuiven. Verborgen zolang er niets speelt.",
+        "description": "Speelt de clips en filmpjes af die kijkers deelden, nadat jij ze goedkeurt.",
         "name": "Media delen"
       },
       "music_player": {
-        "description": "Spotify- en YouTube-muziek speelt hier af, met een eigen volume. Voeg hem één keer toe, maak hem 1x1 en laat hem staan. Houd “Audio via OBS regelen” AAN, anders hoort de stream niets. Toont zelf niets; de optionele indicator is er alleen om tijdens het instellen te zien dat de bron leeft. Wil je de muziek op een ander niveau horen, zet de Muziekbron in OBS dan op Monitor en uitvoer.",
+        "description": "Speelt Spotify- en YouTube-muziek af. Houd “Audio via OBS regelen” aan.",
         "name": "Muziekspeler"
       },
       "now_playing": {
-        "description": "Een vaste weergave van het huidige nummer, in pil- of kaartweergave, met optioneel albumhoes en een geanimeerde voortgangsbalk. Het verbergt zichzelf verbergt als er niets speelt. Past zich aan de actieve aanbieder aan: bij Spotify wordt het ook een echt Spotify Connect-apparaat en speelt het audio af via deze OBS-bron (Premium en de streaming-scope vereist, pagina Integraties); bij YouTube kan het optioneel de echte video tonen in plaats van de compacte kaart.",
+        "description": "Toont het nummer dat nu speelt. Verborgen als er niets speelt.",
         "name": "Nu aan het spelen"
       },
       "poll_prediction": {
-        "description": "Live poll- en voorspellingsbalken met keuzes, stempercentages, vergrendelstatus en de winnende uitkomst gemarkeerd bij afronding. Alleen zichtbaar zolang een ronde loopt.",
+        "description": "Toont de stemmen van een lopende poll of voorspelling.",
         "name": "Poll / Voorspelling"
       },
       "raffle": {
-        "description": "De lopende verlotingsronde: de deelnemerslijst en de groeiende pot zodra chatters !raffle typen, en de onthulling van de winnaar met uitbetalingsbord wanneer één deelnemer de hele pot wint.",
+        "description": "Toont wie meedoet aan de verloting, de pot en de winnaar.",
         "name": "Verloting"
       },
       "raid_recap": {
-        "description": "De terugblik op de stream als eindscène. Blokken zonder gegevens vallen weg en de rest groeit mee. Blijft een ingestelde tijd staan en vervaagt dan.",
+        "description": "De aftiteling van je stream, getoond als je uitraidt.",
         "name": "Raid-terugblik"
       },
       "recent_followers": {
-        "description": "Een vast klassement van de meest recente volgers, de nieuwste bovenaan. Het is een altijd zichtbare lijst in plaats van een melding één voor één, met instelbaar aantal en titel.",
+        "description": "Een lijst met je nieuwste volgers.",
         "name": "Recente volgers"
       },
       "redemption_alert": {
-        "description": "Een pop-up voor een ingewisselde kanaalpuntenbeloning. Het toont één kaart tegelijk met de inwisselaar, de beloning, de kosten en hun invoer, en is filterbaar per beloning en met een sjabloon aan te passen.",
+        "description": "Toont wie welke kanaalpuntenbeloning heeft ingewisseld.",
         "name": "Beloningsmelding"
       },
       "socials": {
-        "description": "Een rij met wisselende socials-handles die alleen uit instellingen bestaat. De socialmedia-accounts van de streamer lopen in een instelbaar interval in elkaar over. Geen eventstroom; de handles komen uit de widgetinstellingen.",
+        "description": "Toont je socialmedia-accounts, de een na de ander.",
         "name": "Socials"
       },
       "sr_queue": {
-        "description": "De komende wachtrij met verzoeknummers als compacte lijst met positie, titel en optioneel aanvrager en duur. Gevoed door sr_queue-momentopnames en verborgen zolang de wachtrij leeg is.",
+        "description": "De volgende aangevraagde nummers. Verborgen als de wachtrij leeg is.",
         "name": "Verzoeknummers-wachtrij"
       },
       "stage": {
-        "description": "Een transparante laag over het hele scherm voor eenmalige effecten die een commando of pipeline start: tekst of emoji die over het scherm rent, confetti, schudden, een flits. Tekent niets zolang er niets gebeurt.",
+        "description": "Een laag over het hele scherm voor effecten zoals confetti, schudden of een flits.",
         "name": "Stage"
       },
       "sub_train": {
-        "description": "Een hypeteller die piekt bij snelle subs en gifted subs en vanzelf afkoelt. Het toont het aantal subs binnen een lopend tijdvenster (een gift van N telt als N) en is verborgen als de trein stopt.",
+        "description": "Telt subs die snel na elkaar binnenkomen.",
         "name": "Subtrein"
       },
       "top_cheerers": {
-        "description": "Een gerangschikt bord van de grootste cheerers van de sessie op bits. Het is het volledige klassement waar de labels-widget met zijn ene topcheerer alleen naar hint, met instelbare diepte en titel.",
+        "description": "De kijkers die deze stream de meeste bits cheerden.",
         "name": "Topcheerers"
       },
       "tts_caption": {
-        "description": "Een spreekindicator met live ondertitel bij TTS-weergave, met geanimeerde stembalkjes, de naam van de spreker, optioneel een stemlabel en plaatsing boven of onder. Verborgen zolang er niemand spreekt.",
+        "description": "Speelt uitgesproken berichten af en toont de tekst. Houd “Audio via OBS regelen” aan.",
         "name": "TTS-ondertitel"
       }
     },

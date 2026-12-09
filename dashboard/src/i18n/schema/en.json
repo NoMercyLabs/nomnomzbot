@@ -3170,43 +3170,43 @@
     },
     "gallery": {
       "alerts": {
-        "description": "A one-at-a-time queue of animated alert cards for follows, subs, resubs, gift subs, cheers, raids, and supporter events, with per-type amount thresholds and a custom text template.",
+        "description": "Shows an alert for each follow, sub, cheer and raid, one at a time.",
         "name": "Alerts"
       },
       "audio": {
-        "description": "Sound clips, redemption sounds and spoken messages (TTS) come out of this one browser source. Add it once, size it 1x1, and leave it. Keep “Control audio via OBS” ON or the stream will not hear it. Renders nothing; the optional indicator is only for confirming the source is alive during setup. Music plays from the Music Player widget.",
+        "description": "Plays sound clips. Keep “Control audio via OBS” on.",
         "name": "Bot Audio"
       },
       "chat_box": {
-        "description": "Live chat rendered from the decorated message feed, with resolved emotes, badges, name colors, and pronouns, plus theming, font/size/background controls, timestamps, command/bot filtering, and optional per-message fade.",
+        "description": "Your chat on stream, with emotes, badges and name colors.",
         "name": "Chat Box"
       },
       "countdown_timer": {
-        "description": "A countdown to a wall-clock target or for a fixed duration (BRB / starting soon) with a label and completion text. The dashboard controls it live through its widget settings.",
+        "description": "A countdown for “starting soon” or “be right back”.",
         "name": "Countdown / Timer"
       },
       "custom_data": {
-        "description": "The live value of a custom data source rendered as a number, gauge, or text. A heart-rate gauge is this widget bound to heartrate.bpm. It re-binds live when the source changes.",
+        "description": "Shows a live value you send in, such as your heart rate.",
         "name": "Custom Data"
       },
       "drop_game": {
-        "description": "The live drop-game round on a horizontal track: the target zone, every chatter’s landing marker as they type !drop, and the payout scoreboard when the round resolves.",
+        "description": "Chatters type !drop and try to land on the target.",
         "name": "Drop Game"
       },
       "emote_wall": {
-        "description": "Emotes from chat float or rain across the screen. They are harvested from the decorated message feed’s emote and cheermote fragments, with density, size, and provider filters.",
+        "description": "Emotes from chat float across the screen.",
         "name": "Emote Wall"
       },
       "event_ticker": {
-        "description": "A horizontal scrolling ticker of recent channel events as compact chips, newest appended and the oldest retired past a retained count, at a configurable speed.",
+        "description": "A scrolling line of your latest follows, subs and cheers.",
         "name": "Event Ticker"
       },
       "goal_bar": {
-        "description": "An animated progress bar toward a follower, sub, or bits goal. Reads the authoritative total from goal events and live-increments on matching follows, subs, gifts, and cheers.",
+        "description": "A bar that fills up toward your follower, sub or bits goal.",
         "name": "Goal Bar"
       },
       "labels": {
-        "description": "A single live stat rendered as styled text (latest follower, latest sub, top cheerer, follower count, or sub count) with an optional format string.",
+        "description": "One live number or name, such as your latest follower or sub count.",
         "name": "Labels"
       },
       "lucky_feather": {
@@ -3214,59 +3214,59 @@
         "name": "Lucky Feather"
       },
       "media_share": {
-        "description": "Plays the approved viewer-shared Twitch clips and YouTube videos on stream. The server sends load, play, pause, stop, seek and volume commands and this overlay reports its player state back, so an ended item moves the queue on. Hidden while nothing plays.",
+        "description": "Plays the clips and videos viewers shared, after you approve them.",
         "name": "Media Share"
       },
       "music_player": {
-        "description": "Spotify and YouTube music plays here, at its own level. Add it once, size it 1x1, and leave it. Keep “Control audio via OBS” ON or the stream will not hear it. Renders nothing; the optional indicator is only for confirming the source is alive during setup. To hear music at a different level, set the Music source to Monitor and Output in OBS.",
+        "description": "Plays Spotify and YouTube music. Keep “Control audio via OBS” on.",
         "name": "Music Player"
       },
       "now_playing": {
-        "description": "A standing display of the current track, in a pill or card layout, with optional album art and an animated progress sweep. It hides itself while nothing plays. Adapts to whichever provider is playing: for Spotify it also becomes a real Spotify Connect device and streams audio through this OBS source (Premium + the streaming scope required, Integrations page); for YouTube it can optionally render the actual video instead of the compact card.",
+        "description": "Shows the song that plays now. Hidden while nothing plays.",
         "name": "Now Playing"
       },
       "poll_prediction": {
-        "description": "Live poll and prediction bars with choices, vote percentages, lock state, and the winning outcome highlighted on resolve. Shown only while a round runs.",
+        "description": "Shows the votes of a running poll or prediction.",
         "name": "Poll / Prediction"
       },
       "raffle": {
-        "description": "The live raffle round: the entrant roster and climbing pot as chatters type !raffle, and the winner reveal + payout board when one entrant takes the whole pot.",
+        "description": "Shows who joined the raffle, the pot, and the winner.",
         "name": "Raffle"
       },
       "raid_recap": {
-        "description": "The stream recap as the ending scene. Blocks with no data are left out and the rest grow to fill the screen. Holds for a set time, then fades.",
+        "description": "End credits of your stream, shown when you raid out.",
         "name": "Raid Recap"
       },
       "recent_followers": {
-        "description": "A persistent standings panel of the most recent followers, newest on top. It is an always-on list rather than a one-at-a-time alert, with a configurable count and title.",
+        "description": "A list of your newest followers.",
         "name": "Recent Followers"
       },
       "redemption_alert": {
-        "description": "A channel-point redemption popup. It shows one card at a time with the redeemer, reward, cost, and their input, and it is filterable per reward and templatable.",
+        "description": "Shows who redeemed which channel point reward.",
         "name": "Redemption Alert"
       },
       "socials": {
-        "description": "A config-only rotating handles bar. The streamer’s social accounts cross-faded through at a configurable interval. No event feed; the handles come from the widget settings.",
+        "description": "Shows your social accounts, one after the other.",
         "name": "Socials"
       },
       "sr_queue": {
-        "description": "The upcoming song-request queue as a compact list with position, title, and optional requester and duration. It is fed by sr_queue snapshot events and hidden while the queue is empty.",
+        "description": "The next requested songs. Hidden while the queue is empty.",
         "name": "SR Queue"
       },
       "stage": {
-        "description": "A transparent full-screen layer for one-off effects a command or pipeline triggers: a text or emoji running across the screen, confetti, a shake, a flash. Draws nothing while idle.",
+        "description": "A full-screen layer for effects like confetti, a shake or a flash.",
         "name": "Stage"
       },
       "sub_train": {
-        "description": "A hype counter that spikes on rapid subs and gift subs and cools down on its own. It shows the count of subs still inside a rolling window (a gift of N counts as N) and is hidden when the train stops.",
+        "description": "Counts subs that come in quickly after each other.",
         "name": "Sub Train"
       },
       "top_cheerers": {
-        "description": "A ranked board of the session’s biggest cheerers by bits. It is the full leaderboard the labels widget only hints at with its single top cheerer, with a configurable depth and title.",
+        "description": "The viewers who cheered the most bits this stream.",
         "name": "Top Cheerers"
       },
       "tts_caption": {
-        "description": "A speaking indicator with a live caption for TTS playback, with animated voice bars, the speaker’s name, an optional voice label, and top or bottom placement. Hidden while nothing speaks.",
+        "description": "Plays spoken messages and shows their text. Keep “Control audio via OBS” on.",
         "name": "TTS Caption"
       }
     },

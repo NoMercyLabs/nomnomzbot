@@ -219,8 +219,7 @@ public static class FirstPartyWidgetCatalogue
             // The card is up to 600 wide and a sticker alert lands at a random spot in the middle band of the source.
             ObsSetup: Overlay(1280, 720),
             Name: "Alerts",
-            Description: "A one-at-a-time queue of animated alert cards for follows, subs, resubs, gift subs, cheers, "
-                + "raids, and supporter events, with per-type amount thresholds and a custom text template.",
+            Description: "Shows an alert for each follow, sub, cheer and raid, one at a time.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("alerts"),
             DefaultEventSubscriptions: [.. SupporterAndTwitchEvents]
         ),
@@ -229,8 +228,7 @@ public static class FirstPartyWidgetCatalogue
             // One 520 px card (drawn at 1.45x) holding a title row, the bar and a foot line.
             ObsSetup: Overlay(780, 180),
             Name: "Goal Bar",
-            Description: "An animated progress bar toward a follower, sub, or bits goal. Reads the authoritative total from "
-                + "goal events and live-increments on matching follows, subs, gifts, and cheers.",
+            Description: "A bar that fills up toward your follower, sub or bits goal.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("goal_bar"),
             DefaultEventSubscriptions: ["goal", "follow", "subscription", "gift", "cheer"]
         ),
@@ -239,8 +237,7 @@ public static class FirstPartyWidgetCatalogue
             // One tilted pill with a 26 px line of text, room for a 25-character name.
             ObsSetup: Overlay(640, 120),
             Name: "Labels",
-            Description: "A single live stat rendered as styled text — latest follower, latest sub, top cheerer, follower "
-                + "count, or sub count — with an optional format string.",
+            Description: "One live number or name, such as your latest follower or sub count.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("labels"),
             DefaultEventSubscriptions:
             [
@@ -258,8 +255,7 @@ public static class FirstPartyWidgetCatalogue
             // Full screen: the theme pack's 1920x1080 stage scales to the source. One widget, two game types.
             ObsSetup: FullCanvas,
             Name: "Drop Game",
-            Description: "The live drop-game round on a horizontal track: the target zone and every chatter's landing "
-                + "marker as they type !drop. Pick the game type: Coding Garden (seedlings) or PixelPlush (parachutes).",
+            Description: "Chatters type !drop and try to land on the target.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("drop_game"),
             DefaultEventSubscriptions: ["game.lobby", "game.running", "game.resolved"]
         ),
@@ -268,8 +264,7 @@ public static class FirstPartyWidgetCatalogue
             // One 720 px card (1.45x) with a header and a wrapping roster of entrants.
             ObsSetup: Overlay(1070, 420),
             Name: "Raffle",
-            Description: "The live raffle round: the entrant roster and climbing pot as chatters type !raffle, and "
-                + "the winner reveal + payout board when one entrant takes the whole pot.",
+            Description: "Shows who joined the raffle, the pot, and the winner.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("raffle"),
             DefaultEventSubscriptions: ["game.lobby", "game.running", "game.resolved"]
         ),
@@ -278,8 +273,7 @@ public static class FirstPartyWidgetCatalogue
             // A one-line bar that fills its source; the width is only the length of the scroll lane.
             ObsSetup: Overlay(1280, 110),
             Name: "Event Ticker",
-            Description: "A horizontal scrolling ticker of recent channel events as compact chips, newest appended and the "
-                + "oldest retired past a retained count, at a configurable speed.",
+            Description: "A scrolling line of your latest follows, subs and cheers.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("event_ticker"),
             DefaultEventSubscriptions: [.. SupporterAndTwitchEvents]
         ),
@@ -289,8 +283,7 @@ public static class FirstPartyWidgetCatalogue
             // beside it and the 4 px edge distance. Height: 5 messages of 154 px, plus the padding.
             ObsSetup: Overlay(666, 796),
             Name: "Chat Box",
-            Description: "Live chat rendered from the decorated message feed — resolved emotes, badges, name colours, "
-                + "and pronouns — with theming, font/size/background controls, timestamps, command/bot filtering, and optional per-message fade.",
+            Description: "Your chat on stream, with emotes, badges and name colors.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("chat_box"),
             DefaultEventSubscriptions:
             [
@@ -306,9 +299,7 @@ public static class FirstPartyWidgetCatalogue
             // The default pill (art, a marquee title, artist, requester) is at most 440 px wide (1.45x).
             ObsSetup: Overlay(680, 164),
             Name: "Now Playing",
-            Description: "A standing display of the current track — pill or card layout, optional album art and an "
-                + "animated progress sweep — that hides itself while nothing plays. Adapts to whichever provider is "
-                + "playing. Spotify and YouTube audio plays from the Music Player widget.",
+            Description: "Shows the song that plays now. Hidden while nothing plays.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("now_playing"),
             DefaultEventSubscriptions: ["music.nowPlaying", "track_saved_changed"]
         ),
@@ -317,8 +308,7 @@ public static class FirstPartyWidgetCatalogue
             // One card as wide as the Now Playing card (616 px), with a heading and the default 5 rows.
             ObsSetup: Overlay(680, 409),
             Name: "SR Queue",
-            Description: "The upcoming song-request queue as a compact list — position, title, and optional requester "
-                + "and duration — fed by sr_queue snapshot events and hidden while the queue is empty.",
+            Description: "The next requested songs. Hidden while the queue is empty.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("sr_queue"),
             DefaultEventSubscriptions: ["sr_queue"]
         ),
@@ -327,9 +317,7 @@ public static class FirstPartyWidgetCatalogue
             // Its root fills the source: a 480p video frame (854 x 480) plus the title line below it.
             ObsSetup: OverlayWithSound(854, 520),
             Name: "Media Share",
-            Description: "Plays the approved viewer-shared Twitch clips and YouTube videos on stream. The server sends "
-                + "load, play, pause, stop, seek and volume commands and this overlay reports its player state back, "
-                + "so an ended item moves the queue on. Hidden while nothing plays.",
+            Description: "Plays the clips and videos viewers shared, after you approve them.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("media_share"),
             DefaultEventSubscriptions: ["media_share_command"]
         ),
@@ -337,10 +325,7 @@ public static class FirstPartyWidgetCatalogue
             Key: WidgetKeyAliases.Audio,
             ObsSetup: SoundOnly,
             Name: "Bot Audio",
-            Description: "Sound clips and redemption sounds come out of this one browser source; spoken messages (TTS) "
-                + "play only from the TTS Caption source. Add it once, size it 1x1, and leave it — keep "
-                + "\"Control audio via OBS\" ON or the stream will not hear it. Renders nothing; the optional "
-                + "indicator is only for confirming the source is alive during setup. Music plays from the Music Player widget.",
+            Description: "Plays sound clips. Keep \"Control audio via OBS\" on.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf(WidgetKeyAliases.Audio),
             DefaultEventSubscriptions: ["tts_speak"]
         ),
@@ -348,10 +333,7 @@ public static class FirstPartyWidgetCatalogue
             Key: WidgetKeyAliases.MusicPlayer,
             ObsSetup: SoundOnly,
             Name: "Music Player",
-            Description: "Spotify and YouTube music plays here, at its own level. Add it once, size it 1x1, and leave it — keep "
-                + "\"Control audio via OBS\" ON or the stream will not hear it. Renders nothing; the optional "
-                + "indicator is only for confirming the source is alive during setup. "
-                + "To hear music at a different level, set the Music source to Monitor and Output in OBS.",
+            Description: "Plays Spotify and YouTube music. Keep \"Control audio via OBS\" on.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf(WidgetKeyAliases.MusicPlayer),
             DefaultEventSubscriptions: ["now_playing"]
         ),
@@ -360,9 +342,7 @@ public static class FirstPartyWidgetCatalogue
             // One pill up to 700 px wide (1.45x) with a caption of up to three lines.
             ObsSetup: OverlayWithSound(1040, 200),
             Name: "TTS Caption",
-            Description: "Spoken messages (TTS) play from this browser source — keep \"Control audio via OBS\" ON. "
-                + "Shows a speaking indicator with a live caption — animated voice bars, the "
-                + "speaker's name, optional voice label, top or bottom placement — hidden while nothing speaks.",
+            Description: "Plays spoken messages and shows their text. Keep \"Control audio via OBS\" on.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("tts_caption"),
             DefaultEventSubscriptions: ["tts_speak"]
         ),
@@ -371,9 +351,7 @@ public static class FirstPartyWidgetCatalogue
             // Full screen: effects run edge to edge, fall the whole height and flash the whole frame.
             ObsSetup: FullCanvas,
             Name: "Stage",
-            Description: "A transparent full-screen layer for one-off effects a command or pipeline triggers — a text or "
-                + "emoji running across the screen, confetti, a shake, a flash. Add it once at the full canvas size; "
-                + "it draws nothing while idle.",
+            Description: "A full-screen layer for effects like confetti, a shake or a flash.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf(StageSurface.WidgetKey),
             DefaultEventSubscriptions: [StageSurface.EventType]
         ),
@@ -382,8 +360,7 @@ public static class FirstPartyWidgetCatalogue
             // One 340 px card (1.45x) with a title and up to five choice bars.
             ObsSetup: Overlay(520, 520),
             Name: "Poll / Prediction",
-            Description: "Live poll and prediction bars — choices with vote percentages, lock state, and the winning "
-                + "outcome highlighted on resolve — shown only while a round runs.",
+            Description: "Shows the votes of a running poll or prediction.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("poll_prediction"),
             DefaultEventSubscriptions:
             [
@@ -401,8 +378,7 @@ public static class FirstPartyWidgetCatalogue
             // One tilted pill up to 600 px wide (1.45x) with an avatar, a title and two sub lines.
             ObsSetup: Overlay(900, 220),
             Name: "Redemption Alert",
-            Description: "A channel-point redemption popup — one card at a time with the redeemer, reward, cost, and "
-                + "their input — filterable per reward and templatable.",
+            Description: "Shows who redeemed which channel point reward.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("redemption_alert"),
             DefaultEventSubscriptions: ["reward_redeemed"]
         ),
@@ -411,8 +387,7 @@ public static class FirstPartyWidgetCatalogue
             // One centered card: a label chip over a 52 px HH:MM:SS readout.
             ObsSetup: Overlay(440, 190),
             Name: "Countdown / Timer",
-            Description: "A countdown to a wall-clock target or for a fixed duration (BRB / starting soon) with a "
-                + "label and completion text — dashboard-controlled live through its widget settings.",
+            Description: "A countdown for \"starting soon\" or \"be right back\".",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("countdown_timer"),
             DefaultEventSubscriptions: []
         ),
@@ -421,8 +396,7 @@ public static class FirstPartyWidgetCatalogue
             // Full screen: emotes float up or rain down the whole screen height.
             ObsSetup: FullCanvas,
             Name: "Emote Wall",
-            Description: "Emotes from chat float or rain across the screen — harvested from the decorated message "
-                + "feed's emote and cheermote fragments, with density, size, and provider filters.",
+            Description: "Emotes from chat float across the screen.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("emote_wall"),
             DefaultEventSubscriptions: ["ChatMessage"]
         ),
@@ -431,8 +405,7 @@ public static class FirstPartyWidgetCatalogue
             // One small card: a label chip, a 38 px value, and for the gauge a bar with its bounds.
             ObsSetup: Overlay(260, 230),
             Name: "Custom Data",
-            Description: "The live value of a custom data source rendered as a number, gauge, or text — a heart-rate "
-                + "gauge is this widget bound to heartrate.bpm — re-binding live when the source changes.",
+            Description: "Shows a live value you send in, such as your heart rate.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("custom_data"),
             DefaultEventSubscriptions: ["custom.heartrate"]
         ),
@@ -441,8 +414,7 @@ public static class FirstPartyWidgetCatalogue
             // One 300 px card (1.45x) with a heading and the default 5 rows.
             ObsSetup: Overlay(460, 370),
             Name: "Recent Followers",
-            Description: "A persistent standings panel of the most recent followers, newest on top — an always-on "
-                + "list rather than a one-at-a-time alert, with a configurable count and title.",
+            Description: "A list of your newest followers.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("recent_followers"),
             DefaultEventSubscriptions: ["follow"]
         ),
@@ -451,8 +423,7 @@ public static class FirstPartyWidgetCatalogue
             // One pill: the line "Sub train. All aboard." and the count.
             ObsSetup: Overlay(420, 100),
             Name: "Sub Train",
-            Description: "A hype counter that spikes on rapid subs and gift subs and cools down on its own — the "
-                + "count of subs still inside a rolling window (a gift of N counts as N), hidden when the train stops.",
+            Description: "Counts subs that come in quickly after each other.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("sub_train"),
             DefaultEventSubscriptions: ["subscription", "resub", "gift"]
         ),
@@ -461,8 +432,7 @@ public static class FirstPartyWidgetCatalogue
             // One tilted pill: a platform chip and a 20 px handle.
             ObsSetup: Overlay(600, 100),
             Name: "Socials",
-            Description: "A config-only rotating handles bar — the streamer's social accounts cross-faded through at "
-                + "a configurable interval. No event feed; the handles come from the widget settings.",
+            Description: "Shows your social accounts, one after the other.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("socials"),
             DefaultEventSubscriptions: []
         ),
@@ -471,8 +441,7 @@ public static class FirstPartyWidgetCatalogue
             // One 300 px card (1.45x) with a heading and the default 5 rows.
             ObsSetup: Overlay(460, 370),
             Name: "Top Cheerers",
-            Description: "A ranked board of the session's biggest cheerers by bits — the full leaderboard the labels "
-                + "widget only hints at with its single top cheerer, with a configurable depth and title.",
+            Description: "The viewers who cheered the most bits this stream.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("top_cheerers"),
             DefaultEventSubscriptions: ["cheer"]
         ),
@@ -481,10 +450,7 @@ public static class FirstPartyWidgetCatalogue
             // Full screen: a whole scene (credits roll or card grid) whose type sizes follow the 1920 x 1080 frame.
             ObsSetup: FullCanvas,
             Name: "Raid Recap",
-            Description: "The stream recap shown as the ending scene when the raid pipeline commits. The widget reads "
-                + "the stream's numbers (the metrics setting) when the bot shows it. By default it rolls a credits list "
-                + "up the screen and loops; the card grid is the other layout. Sections with no data are left out. "
-                + "Holds for a configurable time, then fades.",
+            Description: "End credits of your stream, shown when you raid out.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("raid_recap"),
             DefaultEventSubscriptions: ["raid_recap.show"]
         ),

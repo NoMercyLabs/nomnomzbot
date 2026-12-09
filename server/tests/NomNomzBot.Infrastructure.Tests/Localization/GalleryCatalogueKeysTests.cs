@@ -33,6 +33,25 @@ public sealed class GalleryCatalogueKeysTests
         }
     }
 
+    // Stoney, 2026-12-09, on a 444-character overlay text: "this is quite the essey". The header and the
+    // gallery card show one short sentence; setup detail belongs in the settings help, not here.
+    private const int ShortDescription = 90;
+
+    [Fact]
+    public void Every_overlay_description_is_one_short_sentence_in_every_language()
+    {
+        DashboardStringsXmlCatalog catalog = new();
+
+        foreach (FirstPartyWidgetDefinition widget in FirstPartyWidgetCatalogue.All)
+        {
+            widget.Description.Length.Should().BeLessThanOrEqualTo(ShortDescription, widget.Key);
+            catalog.TryGetEnglish(widget.DescriptionKey, out string en);
+            en.Length.Should().BeLessThanOrEqualTo(ShortDescription, $"{widget.Key} (en)");
+            catalog.TryGetDutch(widget.DescriptionKey, out string nl);
+            nl.Length.Should().BeLessThanOrEqualTo(ShortDescription, $"{widget.Key} (nl)");
+        }
+    }
+
     [Fact]
     public void Every_catalogue_key_has_non_blank_english_and_dutch_text()
     {

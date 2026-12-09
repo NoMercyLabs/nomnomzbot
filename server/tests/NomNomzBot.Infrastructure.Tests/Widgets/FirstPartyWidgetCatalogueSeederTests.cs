@@ -308,6 +308,66 @@ public sealed class FirstPartyWidgetCatalogueSeederTests
     }
 
     [Fact]
+    public async Task A_reseed_gives_installed_overlays_the_new_catalogue_text_and_keeps_a_streamers_own_text()
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        await SeedAsync(database);
+        const string oldText = "A standing display of the current track, far too long to read.";
+        Guid channelId = Guid.CreateVersion7();
+        Guid untouchedId;
+        Guid editedId;
+        await using (WidgetTestDbContext db = database.NewContext())
+        {
+            db.Channels.Add(
+                new()
+                {
+                    Id = channelId,
+                    OwnerUserId = Guid.CreateVersion7(),
+                    TwitchChannelId = "12345",
+                    Name = "teststreamer",
+                    NameNormalized = "teststreamer",
+                    OverlayToken = "tok",
+                }
+            );
+            WidgetGalleryItem row = await db.WidgetGalleryItems.SingleAsync(i =>
+                i.NaturalKey == "now_playing"
+            );
+            row.Description = oldText;
+            Widget untouched = new()
+            {
+                BroadcasterId = channelId,
+                Name = "Now Playing",
+                Description = oldText,
+                GalleryItemId = row.Id,
+            };
+            Widget edited = new()
+            {
+                BroadcasterId = channelId,
+                Name = "My song card",
+                Description = "My own words.",
+                GalleryItemId = row.Id,
+            };
+            db.Widgets.AddRange(untouched, edited);
+            await db.SaveChangesAsync();
+            untouchedId = untouched.Id;
+            editedId = edited.Id;
+        }
+
+        await SeedAsync(database);
+
+        await using WidgetTestDbContext read = database.NewContext();
+        string catalogueText = FirstPartyWidgetCatalogue
+            .All.Single(w => w.Key == "now_playing")
+            .Description;
+        (await read.Widgets.SingleAsync(w => w.Id == untouchedId))
+            .Description.Should()
+            .Be(catalogueText);
+        (await read.Widgets.SingleAsync(w => w.Id == editedId))
+            .Description.Should()
+            .Be("My own words.");
+    }
+
+    [Fact]
     public async Task Gift_alerts_bind_the_canonical_gift_event_name_never_gift_sub()
     {
         // The GiftSubscriptionBroadcastHandler emits "gift" — the name the alerts/goal_bar/labels/event_ticker

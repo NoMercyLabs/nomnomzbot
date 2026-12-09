@@ -3,7 +3,7 @@
     {
       "id": "01M5H0KHWRF9BB9NWKAWFQ9F26",
       "name": "Alerts",
-      "description": "A one-at-a-time queue of animated alert cards for follows, subs, resubs, gift subs, cheers, raids, and supporter events, with per-type amount thresholds and a custom text template.",
+      "description": "Shows an alert for each follow, sub, cheer and raid, one at a time.",
       "framework": "vue",
       "source": "first_party",
       "isEnabled": true,
@@ -62,7 +62,7 @@
     {
       "id": "01M5H0KHFCE3TRYXMVXCAYB2DS",
       "name": "Bot Audio",
-      "description": "Sound clips and redemption sounds come out of this one browser source; spoken messages (TTS) play only from the TTS Caption source. Add it once, size it 1x1, and leave it — keep \"Control audio via OBS\" ON or the stream will not hear it. Renders nothing; the optional indicator is only for confirming the source is alive during setup. Music plays from the Music Player widget.",
+      "description": "Plays sound clips. Keep \"Control audio via OBS\" on.",
       "framework": "vue",
       "source": "first_party",
       "isEnabled": true,
@@ -95,7 +95,7 @@
     {
       "id": "01M5H0KJSXF4ETG6YXXWDQRG16",
       "name": "Media Share",
-      "description": "Plays the approved viewer-shared Twitch clips and YouTube videos on stream. The server sends load, play, pause, stop, seek and volume commands and this overlay reports its player state back, so an ended item moves the queue on. Hidden while nothing plays.",
+      "description": "Plays the clips and videos viewers shared, after you approve them.",
       "framework": "vue",
       "source": "first_party",
       "isEnabled": true,
@@ -128,7 +128,7 @@
     {
       "id": "01M5H0KBKKER0R8BE2ECXYBARF",
       "name": "Music Player",
-      "description": "Spotify and YouTube music plays here, at its own level. Add it once, size it 1x1, and leave it — keep \"Control audio via OBS\" ON or the stream will not hear it. Renders nothing; the optional indicator is only for confirming the source is alive during setup. To hear music at a different level, set the Music source to Monitor and Output in OBS.",
+      "description": "Plays Spotify and YouTube music. Keep \"Control audio via OBS\" on.",
       "framework": "vue",
       "source": "first_party",
       "isEnabled": true,
@@ -170,7 +170,7 @@
     {
       "id": "01M5H0KGSDEQV9HTJ377BEBCPB",
       "name": "TTS Caption",
-      "description": "Spoken messages (TTS) play from this browser source — keep \"Control audio via OBS\" ON. Shows a speaking indicator with a live caption — animated voice bars, the speaker's name, optional voice label, top or bottom placement — hidden while nothing speaks.",
+      "description": "Plays spoken messages and shows their text. Keep \"Control audio via OBS\" on.",
       "framework": "vue",
       "source": "first_party",
       "isEnabled": true,
