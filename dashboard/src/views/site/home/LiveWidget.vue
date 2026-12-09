@@ -40,6 +40,8 @@ const ownWidth = props.fill
 const box = useTemplateRef<HTMLElement>('box');
 const frame = useTemplateRef<HTMLIFrameElement>('frame');
 const seen = ref(false);
+// The widget has drawn: its first area report. The sticker slaps on only then, never as an empty, loading frame.
+const drawn = ref(false);
 const reported = ref<Area | null>(null);
 const area = computed(() => saved ?? reported.value);
 const reduced = usePreferredReducedMotion();
@@ -60,7 +62,12 @@ useEventListener(window, 'message', (event: MessageEvent<{ __nnzDemoArea?: Area 
   if (event.source !== frame.value?.contentWindow || !event.data?.__nnzDemoArea) return;
 
   reported.value = event.data.__nnzDemoArea;
+  drawn.value = true;
 });
+
+// With reduced motion the picture shows, which is there at once.
+const shown = computed(() =>
+  seen.value && (drawn.value || !live.value));
 
 const { stop } = useIntersectionObserver(box, ([entry]) => {
   if (!entry?.isIntersecting) {
@@ -78,8 +85,8 @@ const { stop } = useIntersectionObserver(box, ([entry]) => {
   <div
     ref="box"
     aria-hidden="true"
-    :class="{ 'brand-slap': seen }"
-    :style="{ opacity: seen ? undefined : 0, width: ownWidth }"
+    :class="{ 'brand-slap': shown }"
+    :style="{ opacity: shown ? undefined : 0, width: ownWidth }"
   >
     <!-- The box takes the widget's measured size before it starts, so the start trigger watches where it paints. -->
     <div
