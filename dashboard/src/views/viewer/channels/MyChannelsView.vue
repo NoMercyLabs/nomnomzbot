@@ -22,9 +22,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
+import { channelChoices } from '@/composables/useCurrentChannel';
 import { useTime } from '@/composables/useTime';
 import { usePanelState } from '@/composables/usePanelState';
-import { merge } from '@/lib/array';
 
 import ViewerPage from '../components/ViewerPage.vue';
 
@@ -42,12 +42,7 @@ const primaryId = computed<string | undefined>(
 );
 
 // One chip per channel: the same channel can be on both lists.
-const managed = computed(() => {
-  const both = merge(mine.data.value ?? [], moderated.data.value ?? []);
-  const byLogin = new Map(both.map((channel) => [channel.login, channel]));
-
-  return Array.from(byLogin.values());
-});
+const managed = computed(() => channelChoices(mine.data.value ?? [], moderated.data.value ?? []));
 
 function lastSeen(channel: WatchedChannel): string {
   return channel.lastSeenAt

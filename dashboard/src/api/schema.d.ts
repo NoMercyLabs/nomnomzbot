@@ -95051,6 +95051,7 @@ export interface components {
          *     feature is deployed, or when the user has no color set; the dashboard uses it as the dynamic accent token
          *     (design-system §2). `DeletedAt` and `PermanentAfter` are set only on a soft-deleted channel listed
          *     inside its restore window: when it was deleted and the instant after which it can no longer be restored.
+         *     `TwitchChannelId` matches the channel with Twitch's own lists: unlike the login, it survives a rename.
          */
         ChannelSummary: {
             id: string;
@@ -95068,6 +95069,7 @@ export interface components {
             deletedAt?: null | string;
             /** Format: date-time */
             permanentAfter?: null | string;
+            twitchChannelId?: null | string;
         };
         /**
          * @description Why a channel is suspended (`Status` is suspended or platform_banned), since when, and the page its

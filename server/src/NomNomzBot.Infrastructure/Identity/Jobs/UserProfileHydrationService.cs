@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Identity.Jobs;
 
@@ -70,15 +71,44 @@ public sealed class UserProfileHydrationService : BackgroundService
         try
         {
             // Self-priming: drain the existing backlog on startup, then top up on every interval tick.
-            await HydratePendingAsync(stoppingToken);
+            await RunOnceAsync(stoppingToken);
 
             using PeriodicTimer timer = new(Interval);
             while (await timer.WaitForNextTickAsync(stoppingToken))
-                await HydratePendingAsync(stoppingToken);
+                await RunOnceAsync(stoppingToken);
         }
         catch (OperationCanceledException)
         {
             // Host is shutting down — end the loop quietly.
+        }
+    }
+
+    private async Task RunOnceAsync(CancellationToken ct)
+    {
+        await HydratePendingAsync(ct);
+        await FollowRenamesAsync(ct);
+    }
+
+    private async Task FollowRenamesAsync(CancellationToken ct)
+    {
+        try
+        {
+            using IServiceScope scope = _scopeFactory.CreateScope();
+            int renamed = await ChannelRenameFollower.FollowAsync(
+                scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
+                scope.ServiceProvider.GetRequiredService<IChannelRegistry>(),
+                scope.ServiceProvider.GetRequiredService<IEventBus>(),
+                ct
+            );
+            if (renamed > 0)
+                _logger.LogInformation("{Count} channel(s) got their new Twitch login.", renamed);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogError(
+                ex,
+                "Following channel renames failed; retrying at the next interval."
+            );
         }
     }
 

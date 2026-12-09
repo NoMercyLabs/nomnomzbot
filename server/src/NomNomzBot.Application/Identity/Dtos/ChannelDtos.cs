@@ -38,6 +38,7 @@ public sealed record ChannelDto(
 /// feature is deployed, or when the user has no color set; the dashboard uses it as the dynamic accent token
 /// (design-system §2). <c>DeletedAt</c> and <c>PermanentAfter</c> are set only on a soft-deleted channel listed
 /// inside its restore window: when it was deleted and the instant after which it can no longer be restored.
+/// <c>TwitchChannelId</c> matches the channel with Twitch's own lists: unlike the login, it survives a rename.
 /// </summary>
 public sealed record ChannelSummaryDto(
     string Id,
@@ -51,7 +52,8 @@ public sealed record ChannelSummaryDto(
     string? ChatColor = null,
     ChannelSuspensionDto? Suspension = null,
     DateTime? DeletedAt = null,
-    DateTime? PermanentAfter = null
+    DateTime? PermanentAfter = null,
+    string? TwitchChannelId = null
 );
 
 /// <summary>

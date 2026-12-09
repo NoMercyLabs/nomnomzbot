@@ -24,6 +24,7 @@ vi.mock('@/api/channels', () => ({
     data: ref([
       {
         id: 'own-id',
+        twitchChannelId: 'tw-0',
         login: 'streamer',
         displayName: 'Streamer',
         profileImageUrl: null,
@@ -32,6 +33,7 @@ vi.mock('@/api/channels', () => ({
       },
       {
         id: 'mod-id',
+        twitchChannelId: 'tw-1',
         login: 'friend',
         displayName: 'Friend',
         profileImageUrl: null,

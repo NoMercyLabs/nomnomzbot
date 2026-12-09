@@ -446,7 +446,8 @@ public class ChannelsController : BaseController
             false,
             "moderator",
             null,
-            AuthEnums.Platform.Twitch
+            AuthEnums.Platform.Twitch,
+            TwitchChannelId: twitchBroadcasterId
         );
         return Ok(new StatusResponseDto<ChannelSummaryDto> { Data = summary });
     }

@@ -137,16 +137,17 @@ describe('MyChannelsView', () => {
         login: 'mine',
         displayName: 'Mine',
         isLive: false,
+        twitchChannelId: '41',
       }],
       '/channels/moderated': [
         {
-          id: 'c2',
+          id: '42',
           login: 'other',
           displayName: 'Other',
           isOnboarded: true,
         },
         {
-          id: 'c1',
+          id: '41',
           login: 'mine',
           displayName: 'Mine',
           isOnboarded: true,

@@ -12,7 +12,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
-import { chosenChannelId, useCurrentChannel, type ChannelChoice } from '../useCurrentChannel';
+import type { ChannelSummary, ModeratedChannel } from '@/api/channels';
+
+import {
+  channelChoices,
+  chosenChannelId,
+  useCurrentChannel,
+  type ChannelChoice,
+} from '../useCurrentChannel';
 
 const waiting = new Map<string, (entered: { id: string }) => void>();
 const mutateAsync = vi.fn<(twitchId: string) => Promise<{ id: string }>>(
@@ -58,6 +65,39 @@ function notSetUp(login: string) {
 beforeEach(() => {
   waiting.clear();
   chosenChannelId.value = '';
+});
+
+// Stoney 2026-12-09: one streamer stood in the switcher twice after a rename on Twitch.
+describe('a streamer who renamed on Twitch', () => {
+  const setUp = {
+    id: 'channel-id',
+    login: 'old_name',
+    displayName: 'New_Name',
+    isLive: true,
+    role: 'moderator',
+    provider: 'twitch',
+    twitchChannelId: '42',
+  } as const satisfies ChannelSummary;
+
+  const onTwitch = (id: string, login: string) => ({
+    id,
+    login,
+    displayName: login,
+    isOnboarded: false,
+    isLive: true,
+  }) as const satisfies ModeratedChannel;
+
+  it('is listed once, under the new login', () => {
+    const choices = channelChoices([setUp], [onTwitch('42', 'new_name')]);
+
+    expect(choices.map((row) => [row.channelId, row.login])).toEqual([['channel-id', 'new_name']]);
+  });
+
+  it('does not hide another person who took the old login', () => {
+    const choices = channelChoices([setUp], [onTwitch('77', 'old_name')]);
+
+    expect(choices.map((row) => row.twitchId)).toEqual([null, '77']);
+  });
 });
 
 describe('switching channels quickly', () => {

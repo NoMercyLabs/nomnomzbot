@@ -187,7 +187,11 @@ public class ChannelService : IChannelService
                 "broadcaster",
                 null,
                 c.Provider,
-                c.User.Color
+                c.User.Color,
+                null,
+                null,
+                null,
+                c.TwitchChannelId
             ))
             .ToListAsync(cancellationToken);
 
@@ -237,7 +241,8 @@ public class ChannelService : IChannelService
                 c.User.Color,
                 null,
                 c.DeletedAt,
-                ChannelDeletionPolicy.PermanentAfter(c.DeletedAt!.Value)
+                ChannelDeletionPolicy.PermanentAfter(c.DeletedAt!.Value),
+                c.TwitchChannelId
             )),
         ];
 
@@ -308,7 +313,10 @@ public class ChannelService : IChannelService
                     null,
                     c.Provider,
                     c.User.Color,
-                    null
+                    null,
+                    null,
+                    null,
+                    c.TwitchChannelId
                 ),
                 c.Status,
                 c.SuspendedReason,

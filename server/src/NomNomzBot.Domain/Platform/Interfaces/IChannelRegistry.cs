@@ -104,7 +104,9 @@ public class ChannelContext
     // Tenant (channel) Guid — the registry key. The Twitch string id is carried separately for transport.
     public required Guid BroadcasterId { get; init; }
     public required string TwitchChannelId { get; init; }
-    public required string ChannelName { get; init; }
+
+    // The Twitch login. A streamer can rename while the bot runs.
+    public required string ChannelName { get; set; }
     public string? DisplayName { get; set; }
 
     /// <summary>

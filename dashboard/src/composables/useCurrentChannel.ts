@@ -62,8 +62,12 @@ export function channelChoices(
   rows: readonly ChannelSummary[],
   moderatedRows: readonly ModeratedChannel[],
 ): readonly ChannelChoice[] {
+  // The Twitch id is the one thing a rename keeps. The moderated list comes straight from Twitch, so its login is
+  // the newest one.
+  const twitchLogins = new Map(moderatedRows.map((row) => [row.id, row.login]));
+  const known = new Set(rows.map((row) => row.twitchChannelId));
   const own = rows.map((row) => ({
-    login: row.login,
+    login: twitchLogins.get(row.twitchChannelId ?? '') ?? row.login,
     displayName: row.displayName,
     profileImageUrl: row.profileImageUrl ?? null,
     isLive: row.isLive,
@@ -75,9 +79,8 @@ export function channelChoices(
     chatColor: row.chatColor ?? null,
     suspension: row.suspension ?? null,
   } as const satisfies ChannelChoice));
-  const known = new Set<string>(own.map((row) => row.login.toLowerCase()));
   const notSetUp = moderatedRows
-    .filter((row) => !known.has(row.login.toLowerCase()))
+    .filter((row) => !known.has(row.id))
     .map((row) => ({
       login: row.login,
       displayName: row.displayName,
