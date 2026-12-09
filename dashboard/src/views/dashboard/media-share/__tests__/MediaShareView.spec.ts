@@ -306,8 +306,9 @@ describe('Media share page', () => {
   });
 
   it('reads the player on load: time, length and the stream volume', async () => {
+    // Paused: a playing clip ticks forward each second, which made this read 1:06 on a slow run.
     playerState = {
-      state: 'playing',
+      state: 'paused',
       requestId: 'p',
       title: 'Clip p',
       sharerName: 'viewer',

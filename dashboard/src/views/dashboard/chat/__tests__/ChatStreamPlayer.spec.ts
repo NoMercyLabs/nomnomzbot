@@ -83,6 +83,10 @@ vi.mock('@nomercy-entertainment/nomercy-video-player/plugins/desktop-ui', () => 
   DesktopUiPlugin: class DesktopUiPlugin {},
 }));
 
+vi.mock('@nomercy-entertainment/nomercy-video-player/plugins/touch-zones', () => ({
+  TouchZonesPlugin: class TouchZonesPlugin {},
+}));
+
 vi.mock('@/api/client', () => ({
   client: {
     use: () =>
@@ -232,7 +236,7 @@ describe('ChatView stream player', () => {
     const player = players[0]!;
 
     expect(player.plugins.map((plugin) =>
-      plugin.name)).toEqual(['TwitchPlugin', 'DesktopUiPlugin']);
+      plugin.name)).toEqual(['TwitchPlugin', 'DesktopUiPlugin', 'TouchZonesPlugin']);
 
     expect(player.plugins[0]!.options).toEqual({ proxyUrl: `${servedOrigin}/api/v1/stream/playlist` });
 
