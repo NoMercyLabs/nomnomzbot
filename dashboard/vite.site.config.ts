@@ -17,6 +17,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 import { designerIcons } from './vite-plugins/designerIcons';
 import { siteFiles } from './vite-plugins/siteFiles';
+import { widgetDemoSdk } from './vite-plugins/widgetDemoSdk';
 
 // The public site: the home page, the "Coming soon" login and a not-found page, as static files for
 // GitHub Pages (`npm run build-site`, mode `site`, output dist-site). It has no service worker and no web
@@ -28,7 +29,13 @@ export const siteDomain: string = 'nomnomz.bot';
 export const sitePages = ['login'] as const;
 
 export default defineConfig({
-  plugins: [vue(), tailwindcss(), designerIcons(), siteFiles(siteDomain, sitePages)],
+  plugins: [
+    vue(),
+    tailwindcss(),
+    designerIcons(),
+    siteFiles(siteDomain, sitePages),
+    widgetDemoSdk(),
+  ],
   build: {
     outDir: 'dist-site',
     emptyOutDir: true,

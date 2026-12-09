@@ -17,7 +17,6 @@ import * as Vue from 'vue';
 import type { Component } from 'vue';
 
 import { loadOverlayTheme } from '@/components/code-editor/preview/overlay-theme';
-import { loadPreviewSdk } from '@/components/code-editor/preview/preview-sdk';
 
 import { scenes } from './scenes';
 import type { Step } from './scenes';
@@ -59,11 +58,21 @@ function setGlobals(): void {
   });
 }
 
-function addScript(source: string): void {
-  const script = document.createElement('script');
+// The SDK is a static file (vite-plugins/widgetDemoSdk.ts): the bot's server allows only script-src 'self'.
+function loadSdk(): Promise<void> {
+  return new Promise((done, fail) => {
+    const script = document.createElement('script');
 
-  script.textContent = source;
-  document.head.append(script);
+    script.src = '/widget-demo-sdk.js';
+
+    script.addEventListener('load', () =>
+      done());
+
+    script.addEventListener('error', () =>
+      fail(new Error('The widget SDK did not load')));
+
+    document.head.append(script);
+  });
 }
 
 function addStyle(css: string): void {
@@ -142,10 +151,9 @@ async function start(): Promise<void> {
     throw new Error(`No widget named ${widget}`);
 
   setGlobals();
-  const [sdk, theme] = await Promise.all([loadPreviewSdk(), loadOverlayTheme()]);
+  const [theme] = await Promise.all([loadOverlayTheme(), loadSdk()]);
 
   addStyle(theme);
-  addScript(sdk);
   const { default: component } = await widgets[file]!();
 
   Vue.createApp(component).mount('#app');

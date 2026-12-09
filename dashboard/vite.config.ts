@@ -23,6 +23,7 @@ import { esmInsteadOfUmd } from './vite-plugins/esmInsteadOfUmd';
 import { hmrPageHost } from './vite-plugins/hmrPageHost';
 import { legalPages } from './vite-plugins/legalPages';
 import { strictLint } from './vite-plugins/strictLint';
+import { widgetDemoSdk } from './vite-plugins/widgetDemoSdk';
 
 // The bot the dev server talks to. NNZ_API points it at another bot, such as the live box, for real data:
 // every save then changes that bot.
@@ -81,6 +82,7 @@ export default defineConfig({
     esmInsteadOfUmd(),
     vue(),
     hmrPageHost(),
+    widgetDemoSdk(),
     vueDevTools(),
     tailwindcss(),
     designerIcons(),

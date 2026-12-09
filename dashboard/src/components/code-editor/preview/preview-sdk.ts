@@ -14,6 +14,8 @@
 import type { EditorVariables } from '@/composables/useEditorBridge';
 import type { JsonObject, JsonValue } from '@/lib/json';
 
+import { joinSdk } from './sdk-source';
+
 export type ConsoleMessage = {
   kind: 'console';
   level: string;
@@ -67,19 +69,6 @@ export type FrameMessage =
 
 let sdk: Promise<string> | null = null;
 
-// The live SDK's look script needs these two names around it. It styles the page at once, before the widget runs.
-function lookScript(look: string): string {
-  return [
-    '(function () {',
-    'var params = new URLSearchParams("");',
-    'var currentSettings = window.WIDGET_SETTINGS;',
-    look,
-    'window.__nnzApplyLook = applyTheme;',
-    'applyTheme(currentSettings);',
-    '})();',
-  ].join('\n');
-}
-
 async function readPreviewSdk(): Promise<string> {
   const [settingsValues, projectFiles, look, stub] = await Promise.all([
     import('../../../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Html/settings-values.js?raw'),
@@ -88,12 +77,12 @@ async function readPreviewSdk(): Promise<string> {
     import('../../../../../server/src/NomNomzBot.Api/Assets/editor/preview-sdk.js?raw'),
   ]);
 
-  return [
-    settingsValues.default,
-    projectFiles.default,
-    lookScript(look.default),
-    stub.default,
-  ].join('\n');
+  return joinSdk({
+    settingsValues: settingsValues.default,
+    projectFiles: projectFiles.default,
+    look: look.default,
+    stub: stub.default,
+  });
 }
 
 export function loadPreviewSdk(): Promise<string> {
