@@ -15,6 +15,7 @@ import { useId } from 'vue';
 
 import type { EscalationPolicy } from '@/api/escalationPolicy';
 import DurationInput from '@/components/layout/DurationInput.vue';
+import { formatClock } from '@/components/layout/formatCountdown';
 import NumberRow from '@/components/layout/NumberRow.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
@@ -85,7 +86,7 @@ const timeoutId = useId();
               :description="$t('dashboard.settings.escalation.fields.defaultTimeoutSeconds.help')"
               :hint="
                 $t('dashboard.settings.escalation.default', {
-                  value: shipped.defaultTimeoutSeconds,
+                  value: formatClock(Number(shipped.defaultTimeoutSeconds)),
                 })
               "
             />

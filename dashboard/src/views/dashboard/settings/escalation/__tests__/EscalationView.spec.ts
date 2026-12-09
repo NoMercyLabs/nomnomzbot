@@ -172,6 +172,12 @@ describe('Escalation policy page', () => {
     );
 
     expect(field('offenseWindowHours').querySelector('input')!.max).toBe('8760');
+
+    // The shipped default reads like the time box beside it: 10:00, not 600.
+    expect(field('defaultTimeoutSeconds').querySelector('[data-row-hint]')?.textContent).toContain(
+      '10:00',
+    );
+
     expect(stepCount()).toBe(2);
     expect(stepInput(1, 'atOffense').value).toBe('3');
     expect(stepInput(1, 'timeoutSeconds').value).toBe('5:00');
