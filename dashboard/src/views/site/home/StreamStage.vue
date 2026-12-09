@@ -11,16 +11,15 @@
 <script setup lang="ts">
 // OBS Studio as a streamer sees it: the preview holds a backdrop, the game as an inset capture and the bot's real
 // overlays as browser sources; the docks list the scenes, the sources, the mixer and the controls. Every overlay is
-// a recording of a widget the bot ships (Content/Widgets/Assets/*.vue, scripts/capture-widgets.mjs). Stoney,
+// a picture of a widget the bot ships (Content/Widgets/Assets/*.vue, scripts/capture-widgets.mjs). Stoney,
 // 2026-12-09: the overlay is not the OBS window, so the window is drawn as OBS and the widgets sit inside it.
-// On a phone only the preview shows. With reduced motion the loops hold still on their poster frame.
-import { usePreferredReducedMotion } from '@vueuse/core';
+// On a phone only the preview shows.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import LiveWidget from './LiveWidget.vue';
+
 const { t, tm, rt } = useI18n();
-const reduced = usePreferredReducedMotion();
-const moving = computed(() => reduced.value !== 'reduce');
 
 const list = (key: string): string[] =>
   (tm(`site.home.stage.${key}`) as Parameters<typeof rt>[0][]).map((item) => rt(item));
@@ -51,35 +50,11 @@ const levels = [62, 78, 34];
         <div class="game absolute left-[3%] top-[6%] w-[66%] overflow-hidden">
           <div class="scene aspect-video w-full" />
         </div>
-        <video
-          class="absolute right-[1.5%] top-[3%] w-[28%]"
-          src="/brand/widgets/chat_box.webm"
-          poster="/brand/widgets/chat_box.webp"
-          :autoplay="moving"
-          loop
-          muted
-          playsinline
-        />
-        <video
-          class="absolute left-[14%] top-[18%] w-[40%]"
-          src="/brand/widgets/alerts.webm"
-          poster="/brand/widgets/alerts.webp"
-          :autoplay="moving"
-          loop
-          muted
-          playsinline
-        />
-        <img class="absolute bottom-[3%] left-[2%] w-[34%]" src="/brand/widgets/now_playing.webp" alt="" />
+        <LiveWidget name="chat_box" class="absolute right-[1.5%] top-[3%] w-[28%]" />
+        <LiveWidget name="alerts" class="absolute left-[14%] top-[18%] w-[40%]" />
+        <LiveWidget name="now_playing" class="absolute bottom-[3%] left-[2%] w-[34%]" />
         <div class="selected absolute bottom-[3%] right-[1.5%] w-[38%]">
-          <video
-            class="w-full"
-            src="/brand/widgets/goal_bar.webm"
-            poster="/brand/widgets/goal_bar.webp"
-            :autoplay="moving"
-            loop
-            muted
-            playsinline
-          />
+          <LiveWidget name="goal_bar" />
           <i class="handle left-0 top-0" /><i class="handle right-0 top-0" />
           <i class="handle bottom-0 left-0" /><i class="handle bottom-0 right-0" />
         </div>

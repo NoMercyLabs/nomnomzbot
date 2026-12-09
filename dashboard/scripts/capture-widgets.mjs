@@ -15,9 +15,7 @@
 // reaches the bot or any channel: the preview SDK has no hub behind it.
 // node scripts/capture-widgets.mjs [dev server address] [output folder] [picture name ...]
 // A picture name is a key such as chat_box, or a variant such as alerts-print.
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,7 +25,6 @@ import sharp from 'sharp';
 const dashboard = fileURLToPath(new URL('..', import.meta.url));
 const assets = join(dashboard, '..', 'server', 'src', 'NomNomzBot.Infrastructure', 'Content', 'Widgets', 'Assets');
 const [address = 'http://localhost:5173', output = join(dashboard, 'public', 'brand', 'widgets'), ...wanted] = process.argv.slice(2);
-const ffmpeg = process.env.FFMPEG ?? 'ffmpeg';
 const VIEW = { width: 1920, height: 1080 };
 const PAD = 24;
 
@@ -109,8 +106,7 @@ const song = (number, title, requestedBy, durationSec, code) => ({ number, title
 const holder = (name) => ({ id: `u-${name}`, displayName: name, avatarUrl: avatar(name), paint: {} });
 
 // Each picture: the widget file, extra settings, the events (type, data, wait after in ms), when the still is taken
-// (`stillAfter` ms after the last event) and, for a loop, the events again with their own timing (`loop.events`,
-// `loop.seconds`) and the settings that make one whole show fit in it.
+// (`stillAfter` ms after the last event).
 // The bot answers a command in chat as its own account (a moderator), so a reply line looks like any other line.
 const chatLines = [
   chat(1, 'daisy_plays', 'ok the new overlay looks so good', { isSubscriber: true, badges: [badge('subscriber')] }),
@@ -131,7 +127,6 @@ const basePictures = {
     settings: { hideCommands: false },
     events: chatEvents(500),
     stillAfter: 1500,
-    loop: { seconds: 5, events: [['ChatMessage', chatLines[1], 0], ['ChatMessage', chatLines[2], 700], ['ChatMessage', chatLines[3], 900], ['ChatMessage', chatLines[4], 700], ['ChatMessage', chatLines[5], 1000]] },
   },
   tts_caption: {
     file: 'tts_caption.vue',
@@ -168,7 +163,6 @@ const basePictures = {
     file: 'alerts.vue',
     events: [['resub', { displayName: 'nite_owl22', months: 12, tier: '1000' }, 0]],
     stillAfter: 1200,
-    loop: { seconds: 5, settings: { durationMs: 3200 }, events: [['gift', { displayName: 'daisy_plays', count: 5, tier: '1000' }, 0]] },
   },
   now_playing: {
     file: 'now_playing.vue',
@@ -180,7 +174,6 @@ const basePictures = {
     settings: { metric: 'followers', target: 100, start: 0 },
     events: [['goal', { metric: 'followers', value: 72, target: 100 }, 0]],
     stillAfter: 1800,
-    loop: { seconds: 5, events: [['goal', { metric: 'followers', value: 18, target: 100 }, 1200], ['goal', { metric: 'followers', value: 46, target: 100 }, 1400], ['goal', { metric: 'followers', value: 72, target: 100 }, 1400]] },
   },
   raid_recap: {
     file: 'raid_recap.vue',
@@ -228,7 +221,7 @@ const pictures = { ...basePictures };
 
 for (const key of themed) {
   for (const theme of THEMES) {
-    pictures[`${key}-${theme}`] = { ...basePictures[key], loop: undefined, settings: { ...basePictures[key].settings, overlayTheme: theme } };
+    pictures[`${key}-${theme}`] = { ...basePictures[key], settings: { ...basePictures[key].settings, overlayTheme: theme } };
   }
 }
 
@@ -346,6 +339,10 @@ async function keepWholeCards(page, selector) {
       window.requestAnimationFrame = () => 0;
       const edge = box.getBoundingClientRect();
 
+      // The cards that stay are whole, so the box may show its overflow: a look's ring or shadow drawn outside a
+      // card would otherwise be cut by the strip's clip.
+      box.style.overflow = 'visible';
+
       for (const card of box.children) {
         const own = card.getBoundingClientRect();
 
@@ -379,65 +376,6 @@ async function takeStill(page, name, picture) {
   console.log(`still ${name}.webp ${width}x${height}${errors.length ? ` frame errors: ${errors.slice(0, 2).join(' | ')}` : ''}`);
 
   return clip;
-}
-
-// A loop: clip screenshots with their own time stamps, joined by their real durations into a VP9 video with alpha.
-const SLOW = 6;
-
-async function takeLoop(page, name, picture, clip) {
-  const { loop } = picture;
-  const folder = mkdtempSync(join(tmpdir(), `capture-${name}-`));
-
-  try {
-    await open(page, name, picture, loop.settings);
-
-    // A screenshot takes about 300ms, so in real time a loop gets 3 frames a second and plays choppy. The loop is
-    // recorded in slow motion instead: animations at 1/SLOW speed, events SLOW times further apart, and each
-    // frame's stamp divided by SLOW again, so the video plays at real speed with SLOW times the frames.
-    const cdp = await page.context().newCDPSession(page);
-
-    await cdp.send('Animation.enable');
-    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 / SLOW });
-    // Timers slow down with the animations: Vue ends a transition on a timer as well as on its end event, and the
-    // widget fades lines out on timers, so a real-speed timer would cut a slowed animation short.
-    await Promise.all(page.frames().map((frame) => frame.evaluate((factor) => {
-      const real = window.setTimeout.bind(window);
-
-      window.setTimeout = (handler, delay = 0, ...rest) => real(handler, delay * factor, ...rest);
-    }, SLOW)));
-
-    const frames = [];
-    const started = Date.now();
-    const playing = playEvents(page, loop.events.map(([type, data, after = 0]) => [type, data, after * SLOW]));
-
-    while (Date.now() - started < loop.seconds * 1000 * SLOW) {
-      const at = (Date.now() - started) / SLOW;
-      const png = await page.screenshot({ omitBackground: true, clip });
-
-      writeFileSync(join(folder, `f${String(frames.length).padStart(4, '0')}.png`), png);
-      frames.push(at);
-    }
-
-    await playing;
-    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
-    await cdp.detach();
-
-    const list = frames.map((at, index) => `file 'f${String(index).padStart(4, '0')}.png'\nduration ${(((frames[index + 1] ?? loop.seconds * 1000) - at) / 1000).toFixed(4)}`).join('\n');
-
-    writeFileSync(join(folder, 'frames.txt'), list);
-
-    const target = join(output, `${name}.webm`);
-    const result = spawnSync(ffmpeg, [
-      '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', join(folder, 'frames.txt'),
-      '-vf', 'fps=30,format=yuva420p', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-b:v', '0', '-crf', '30', '-auto-alt-ref', '0', target,
-    ], { encoding: 'utf8' });
-
-    if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr}`);
-
-    console.log(`loop ${name}.webm ${clip.width * 2}x${clip.height * 2}, ${frames.length} frames in ${loop.seconds}s`);
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
-  }
 }
 
 mkdirSync(output, { recursive: true });
@@ -477,9 +415,7 @@ for (const [name, picture] of Object.entries(pictures)) {
   if (wanted.length > 0 && !wanted.includes(name)) continue;
 
   try {
-    const clip = await takeStill(page, name, picture);
-
-    if (picture.loop) await takeLoop(page, name, picture, clip);
+    await takeStill(page, name, picture);
   } catch (error) {
     console.log(`FAILED ${name}: ${error.message.slice(0, 400)}`);
   }

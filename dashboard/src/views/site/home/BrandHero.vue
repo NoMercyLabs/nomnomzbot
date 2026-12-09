@@ -19,6 +19,7 @@ import { ref } from 'vue';
 import { useScreenFrom } from '@/composables/useLayout';
 
 import HomeSignIn from './HomeSignIn.vue';
+import LiveWidget from './LiveWidget.vue';
 
 type Floater = {
   // The widget picture in public/brand/widgets, and its width in px at depth 1.
@@ -64,7 +65,7 @@ const floaters: Floater[] = [
     widget: 'lucky_feather',
     width: 330,
     x: 2,
-    y: 40,
+    y: 52,
     depth: 0.6,
     tilt: 3,
     band: { x: 3, bottom: 120 },
@@ -82,7 +83,7 @@ const floaters: Floater[] = [
     widget: 'sr_queue',
     width: 250,
     x: 4,
-    y: 64,
+    y: 68,
     depth: 0.75,
     tilt: 4,
     band: { x: 38, bottom: 110 },
@@ -155,17 +156,17 @@ function placeOf(floater: Floater, index: number): Record<string, string> {
         :style="placeOf(floater, index)"
       >
         <div class="brand-bob" :style="{ animationDuration: `${5 + index}s`, animationDelay: `${index * -0.7}s` }">
-          <img
-            class="brand-slap widget max-w-none"
-            :src="`/brand/widgets/${floater.widget}.webp`"
-            :width="floater.width"
-            alt=""
+          <!-- Its laptop size at 1440px wide, growing with a wider window up to 1.8 times. -->
+          <LiveWidget
+            class="widget"
+            :name="floater.widget"
+            :style="{ width: `clamp(${floater.width}px, ${floater.width / 14.4}vw, ${floater.width * 1.8}px)` }"
           />
         </div>
       </div>
     </div>
 
-    <div class="relative z-20 mx-auto flex min-h-[88vh] max-w-4xl flex-col items-center justify-center gap-8 px-6 py-24 text-center md:pb-64 md:pt-48 xl:py-24">
+    <div class="relative z-20 mx-auto flex min-h-[88vh] max-w-4xl flex-col items-center justify-center gap-8 px-6 py-24 text-center md:pb-64 md:pt-48 xl:py-24 min-[112.5rem]:max-w-6xl">
       <!-- The designer's app icon from the brand Figma. It already carries the mouth, so no second mouth goes beside it. -->
       <div aria-hidden="true" class="mascot brand-bob relative">
         <img src="/brand/appicon.webp"
@@ -175,7 +176,7 @@ function placeOf(floater: Floater, index: number): Record<string, string> {
              class="size-28 -rotate-6 rounded-xl"
         />
       </div>
-      <h1 class="title text-balance text-6xl font-extrabold leading-[0.9] tracking-[-0.045em] sm:text-8xl">
+      <h1 class="title text-balance text-6xl font-extrabold leading-[0.9] tracking-[-0.045em] sm:text-8xl min-[112.5rem]:text-[min(10rem,6.4vw)]">
         {{ t('site.home.hero.titleLead') }}
         <span class="accent">{{ t('site.home.hero.titleAccent') }}</span>
         {{ t('site.home.hero.titleTail') }}
@@ -225,7 +226,13 @@ function placeOf(floater: Floater, index: number): Record<string, string> {
 }
 @media (min-width: 1280px) {
   .widget {
-    max-width: calc((100vw - 56rem) / 2 - 5vw - 1rem);
+    max-width: 20vw;
+  }
+}
+/* From 1800px the text column is 72rem wide. */
+@media (min-width: 1800px) {
+  .widget {
+    max-width: calc((100vw - 72rem) / 2 - 5vw - 1rem);
   }
   filter: drop-shadow(0 0 40px color-mix(in srgb, #7b3fe4 55%, transparent));
 }

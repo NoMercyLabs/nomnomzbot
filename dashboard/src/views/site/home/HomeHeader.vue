@@ -80,7 +80,8 @@ const links: Link[] = [
     <!-- The full row needs about 950px; narrower, the menu button opens the same links in a sheet. -->
     <div class="hidden items-center gap-2 lg:flex">
       <LanguagePicker />
-      <HomeSignIn variant="outline" />
+      <!-- The brand's quiet button, as "View source" in the hero: the pink one stays the page's single main action. -->
+      <HomeSignIn variant="outline" class="brand-button is-quiet compact" />
     </div>
 
     <Sheet>

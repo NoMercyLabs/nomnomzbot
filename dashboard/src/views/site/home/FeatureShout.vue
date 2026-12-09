@@ -38,6 +38,7 @@ const words = computed(() => (tm('site.home.shout') as Parameters<typeof rt>[0][
     <RealScreen
       :area="area"
       :widgets="['chat_box-print', 'chat_box-ink', 'chat_box-classic']"
+      :at="[0, 1, 4]"
       class="isolate lg:col-span-2 lg:mx-8"
     />
   </article>

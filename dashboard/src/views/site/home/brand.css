@@ -139,6 +139,12 @@
   border-color: var(--brand-fg);
   box-shadow: none;
 }
+/* The header's size: the same pill, sized to sit in the nav row beside the language picker. */
+.brand-button.compact {
+  padding: 0.45rem 1.1rem;
+  font-size: 0.875rem;
+  border-width: 2px;
+}
 .brand-button:disabled {
   cursor: not-allowed;
 }

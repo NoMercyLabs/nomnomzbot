@@ -33,14 +33,15 @@ const { t } = useI18n();
 <template>
   <div class="brand overflow-x-clip">
     <div class="relative">
-      <div class="absolute inset-x-0 top-0 z-30 mx-auto max-w-6xl px-6 py-8">
+      <!-- From 1800px wide the page grows with the window, so a big screen is used, not a strip in its middle. -->
+      <div class="absolute inset-x-0 top-0 z-30 mx-auto max-w-6xl px-6 py-8 min-[112.5rem]:max-w-[min(120rem,88vw)]">
         <HomeHeader />
       </div>
       <BrandHero />
     </div>
 
     <!-- The stage rides up into the hero, so the overlays on it are the first thing under the title. -->
-    <div class="relative z-10 mx-auto -mt-24 max-w-5xl px-6">
+    <div class="relative z-10 mx-auto -mt-24 max-w-5xl px-6 min-[112.5rem]:max-w-[min(100rem,70vw)]">
       <StreamStage />
     </div>
 
@@ -49,7 +50,7 @@ const { t } = useI18n();
       <TickerBand />
     </div>
 
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-16 px-6 pb-8">
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-16 px-6 pb-8 min-[112.5rem]:max-w-[min(120rem,88vw)]">
       <main class="flex flex-col gap-24">
         <section class="flex flex-col items-center gap-4 text-center">
           <p class="text-balance text-3xl font-extrabold tracking-tight sm:text-5xl">

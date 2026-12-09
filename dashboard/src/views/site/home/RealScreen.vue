@@ -17,20 +17,36 @@
 // different styles" (Stoney, 2026-12-09).
 import { useI18n } from 'vue-i18n';
 
+import LiveWidget from './LiveWidget.vue';
 import type { PreviewArea } from './preview/previewAreas';
 
-withDefaults(defineProps<{ area: PreviewArea; widgets?: string[] }>(), { widgets: () => [] });
+// `at` picks a spot for each widget by number; without it the widgets take the spots in order.
+type Props = {
+  area: PreviewArea;
+  widgets?: string[];
+  at?: number[];
+};
+
+const props = withDefaults(defineProps<Props>(), {
+  widgets: () => [],
+  at: () => [],
+});
+
+function spotOf(index: number): string {
+  return spots[props.at[index] ?? index] ?? '';
+}
 
 const { t } = useI18n();
 
 // Spots around the page edge, each with its own tilt and size, taken in order. On a phone they stay inside the
 // swipe strip, so its edge never cuts one off. From md they stay inside the page, as the column fills the window;
-// from xl they hang over its edges, where the window's margins have room for them.
+// from lg they move out into the window's empty margins, so they cover as little of the page as they can
+// (Stoney, 2026-12-09: "why did you stick the widgets on top of visual information when you don't have to").
 const spots = [
-  '-rotate-6 left-[2%] top-[-10%] w-[30%] md:left-[1%] md:top-[-9%] md:w-[30%] xl:left-[-7%] xl:w-[34%]',
-  'rotate-[5deg] right-[2%] top-[4%] w-[24%] md:right-[1%] md:top-[12%] md:w-[28%] xl:right-[-6%] xl:w-[30%]',
-  'rotate-[4deg] left-[28%] bottom-[-14%] w-[26%] md:left-[1%] md:bottom-[8%] md:w-[30%] xl:left-[-9%] xl:w-[32%]',
-  '-rotate-3 right-[4%] bottom-[-16%] w-[28%] md:right-[1%] md:bottom-[-10%] md:w-[32%] xl:right-[-8%] xl:w-[36%]',
+  '-rotate-6 left-[2%] top-[-10%] w-[30%] md:left-[1%] md:top-[-9%] md:w-[30%] lg:left-[-4%] lg:w-[24%] min-[90rem]:left-[-16%] min-[90rem]:w-[28%]',
+  'rotate-[5deg] right-[2%] top-[4%] w-[24%] md:right-[1%] md:top-[12%] md:w-[28%] lg:right-[-2%] lg:w-[24%] min-[90rem]:right-[-18%] min-[90rem]:w-[26%]',
+  'rotate-[4deg] left-[28%] bottom-[-14%] w-[26%] md:left-[1%] md:bottom-[8%] md:w-[30%] lg:left-[-4%] lg:w-[24%] min-[90rem]:left-[-18%] min-[90rem]:w-[26%]',
+  '-rotate-3 right-[4%] bottom-[-16%] w-[28%] md:right-[1%] md:bottom-[-10%] md:w-[32%] lg:right-[-4%] lg:w-[26%] min-[90rem]:right-[-18%] min-[90rem]:w-[28%]',
   'rotate-2 left-[60%] top-[-12%] w-[22%] md:left-[30%] md:top-auto md:bottom-[-14%] md:w-[28%]',
   '-rotate-2 left-[36%] top-[-13%] w-[20%] md:left-[38%] md:top-[-12%] md:w-[26%]',
 ];
@@ -52,18 +68,15 @@ const spots = [
           class="block h-auto w-full select-none rounded-xl"
           data-testid="showcase-image"
         />
-        <img
+        <div
           v-for="(widget, index) in widgets.slice(0, spots.length)"
           :key="widget"
-          :src="`/brand/widgets/${widget}.webp`"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          draggable="false"
-          class="widget brand-bob absolute h-auto max-w-none select-none"
-          :class="spots[index]"
+          class="widget brand-bob absolute select-none"
+          :class="spotOf(index)"
           :style="{ animationDelay: `${index * -1.1}s`, animationDuration: `${5 + index}s` }"
-        />
+        >
+          <LiveWidget :name="widget" />
+        </div>
       </div>
     </div>
   </div>

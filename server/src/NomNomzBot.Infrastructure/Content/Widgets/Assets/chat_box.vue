@@ -1653,7 +1653,34 @@ onUnmounted(() => {
 .nnz-leave-active {
   position: absolute;
 }
+/* A chat line rises from below into its place while the lines above make room, both on one quick spring, so the
+   column moves as one. The theme's shared entrance drops a card in from above, which in a chat column lands on the
+   line before it; and its slower timing let the lines glide out of step (Stoney, 2026-12-09: "sluggish"). */
+.nnz-enter-active {
+  animation: chat-in 300ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  transform-origin: bottom left;
+}
 .nnz-move {
-  transition: transform 0.25s ease;
+  transition: transform 300ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+@keyframes chat-in {
+  from {
+    opacity: 0;
+    translate: 0 40%;
+    scale: 0.9;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nnz-enter-active {
+    animation-duration: 1ms;
+  }
+  .nnz-move {
+    transition: none;
+  }
 }
 </style>
