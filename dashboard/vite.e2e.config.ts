@@ -20,10 +20,11 @@ import dashboard from './vite.config';
 
 const fixtures = fileURLToPath(new URL('./e2e/fixtures/', import.meta.url));
 
-const pages = readdirSync(fixtures)
+// Named entries, like the app's own (vite.config.ts): the two input objects merge; a list would not.
+const pages = Object.fromEntries(readdirSync(fixtures)
   .filter((name) => name.endsWith('.html'))
-  .map((name) => `${fixtures}${name}`);
+  .map((name) => [`fixture-${name.slice(0, -5)}`, `${fixtures}${name}`]));
 
 export default mergeConfig(dashboard, defineConfig({
-  build: { outDir: 'dist-e2e', rolldownOptions: { input: ['index.html', ...pages] } },
+  build: { outDir: 'dist-e2e', rollupOptions: { input: pages } },
 }));
