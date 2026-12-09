@@ -20,21 +20,25 @@ const IMPORTABLE = {
   widget: ['@lib', '@vueuse', 'vue'],
 } as const satisfies Record<EditorContext, readonly string[]>;
 
-type Folders = Pick<LanguageServiceHost, 'readDirectory' | 'getDirectories'>;
+// The files of a library are its own business: an import ends at its name.
+const INSIDE_LIBRARY = /^\/node_modules\/@lib\/[^/]/;
+
+type Folders = Pick<LanguageServiceHost, 'directoryExists' | 'readDirectory' | 'getDirectories'>;
 
 function withoutEndSlash(folder: string): string {
   return folder.replace(/\/+$/, '');
 }
 
 /**
- * Lets an import list the files of the project. They are open models, so the worker's file system does not know
- * them: without this, `import x from './` has no suggestions.
+ * Lets an import list the files of the project and the shared libraries. They are open models, so the worker's file
+ * system does not know them: without this, `import x from './` and `'@lib/` have no suggestions.
  */
 export function listOpenFiles(
   host: Folders,
   context: EditorContext,
   openPaths: () => string[],
 ): void {
+  const directoryExists = host.directoryExists?.bind(host);
   const readDirectory = host.readDirectory?.bind(host);
   const getDirectories = host.getDirectories?.bind(host);
 
@@ -46,7 +50,14 @@ export function listOpenFiles(
       .map((path) => path.slice(prefix.length));
   };
 
+  host.directoryExists = (folder) =>
+    (directoryExists?.(folder) ?? false) || inFolder(folder).length > 0;
+
   host.readDirectory = (folder, extensions = [], ...rest) => {
+    if (INSIDE_LIBRARY.test(folder)) {
+      return [];
+    }
+
     const known = readDirectory?.(folder, extensions, ...rest) ?? [];
     const open = inFolder(folder)
       .filter((path) => !path.includes('/') && [...extensions, '.vue'].some((extension) => path.endsWith(extension)))
@@ -56,6 +67,10 @@ export function listOpenFiles(
   };
 
   host.getDirectories = (folder) => {
+    if (INSIDE_LIBRARY.test(folder)) {
+      return [];
+    }
+
     const known = getDirectories?.(folder) ?? [];
     const open = inFolder(folder)
       .filter((path) => path.includes('/'))
