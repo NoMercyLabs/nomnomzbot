@@ -38,6 +38,8 @@ public sealed class OverlayDropPackController : ControllerBase
 
         // A pack only changes with a bot upgrade; an hour keeps a swap to a new version quick.
         Response.Headers.CacheControl = "public, max-age=3600";
+        // The code editor's preview frame is sandboxed and has no origin of its own.
+        Response.Headers.AccessControlAllowOrigin = "*";
         return File(bytes, ContentTypeOf(file));
     }
 

@@ -308,14 +308,28 @@
     metrics.forEach(function (key) { if (sample && sample[key] != null) answer[key] = sample[key]; });
     return readData("streamStats", metrics.join(","), answer);
   }
-  // The sandboxed preview frame cannot fetch a theme pack, so it reports the call and rejects; the widget keeps its state.
+  // The same real pack files as /overlay/sdk.js. This frame has no address of its own, so paths start from its base
+  // address (the editor's own origin), and the bot lets any page read a pack file.
+  var PACK_PATH = "/overlay/drop-packs/";
+  function readPackFile(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("drop pack request failed: " + r.status);
+      return r;
+    });
+  }
   function dropPack(id) {
     tell({ kind: "data", what: "dropPack", key: id == null ? null : String(id) });
-    return Promise.reject(new Error("drop packs do not load in the editor preview"));
+    var url = new URL(PACK_PATH + encodeURIComponent(String(id || "parachute")) + "/pack.json", document.baseURI).href;
+    return readPackFile(url)
+      .then(function (r) { return r.json(); })
+      .then(function (manifest) { return { url: url, manifest: manifest }; });
   }
   function dropArt(url) {
     tell({ kind: "data", what: "dropArt", key: url == null ? null : String(url) });
-    return Promise.reject(new Error("drop packs do not load in the editor preview"));
+    var target = new URL(String(url), document.baseURI);
+    if (target.origin !== new URL(document.baseURI).origin || target.pathname.indexOf(PACK_PATH) !== 0)
+      return Promise.reject(new Error("not a drop pack file: " + target.pathname));
+    return readPackFile(target.href).then(function (r) { return r.text(); });
   }
   function playbackToken() {
     tell({ kind: "data", what: "spotify.playbackToken", key: null });

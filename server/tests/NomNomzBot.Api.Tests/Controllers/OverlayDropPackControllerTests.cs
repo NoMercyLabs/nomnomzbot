@@ -59,6 +59,18 @@ public sealed class OverlayDropPackControllerTests
         }
     }
 
+    [Theory]
+    [InlineData("seedlingdrop", "pack.json")]
+    [InlineData("seedlingdrop", "seed.svg")]
+    public void The_sandboxed_editor_preview_may_read_a_pack_file(string packId, string file)
+    {
+        OverlayDropPackController controller = Controller();
+
+        controller.Get(packId, file).Should().BeOfType<FileContentResult>();
+
+        controller.Response.Headers.AccessControlAllowOrigin.ToString().Should().Be("*");
+    }
+
     [Fact]
     public void An_unknown_pack_is_served_as_the_default_parachute_pack()
     {
