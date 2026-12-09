@@ -41,7 +41,7 @@ const words = computed(() => (tm('site.home.shout') as Parameters<typeof rt>[0][
     <!-- The real commands page under the words, unframed: the page is its own frame. -->
     <RealScreen
       :area="area"
-      :widgets="[{ name: 'chat_box-classic', scene: 'commands', place: 'rotate-2 left-[0%] top-[96%]' }]"
+      :widgets="[{ name: 'chat_box-classic', scene: 'commands', place: 'rotate-2 right-[3%] bottom-[-6%]' }]"
       class="isolate lg:col-span-2 lg:mx-8"
     />
   </article>
