@@ -29,7 +29,7 @@ describe('the width table', () => {
     expect(widths).toEqual({
       rail: 600,
       tablet: 768,
-      sidebar: 840,
+      sidebar: 1024,
       besideRail: 1080,
       wide: 1280,
       threePanels: 1600,
@@ -54,11 +54,11 @@ function probe<T>(read: () => T) {
 
 describe('a window width check', () => {
   it('flips exactly at the named width', () => {
-    setWidth(839);
+    setWidth(1023);
     expect(probe(() => useScreenFrom('sidebar').value).value()).toBe(false);
     mounted?.unmount();
 
-    setWidth(840);
+    setWidth(1024);
     expect(probe(() => useScreenFrom('sidebar').value).value()).toBe(true);
   });
 });

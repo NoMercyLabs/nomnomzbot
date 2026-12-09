@@ -32,7 +32,7 @@ const { groups, toggle } = useNavigation();
 </script>
 
 <template>
-  <!-- The sidebar is plain here (collapsible none): the frame shows it from 840 px only, below that it shows the rail or the bottom bar. -->
+  <!-- The sidebar is plain here (collapsible none): the frame shows it from 1024 px only, below that it shows the rail or the bottom bar. -->
   <SidebarProvider class="min-h-0 w-auto">
     <Sidebar collapsible="none" class="h-svh border-r border-sidebar-border">
       <SidebarHeader>

@@ -38,7 +38,7 @@ import ShortcutsDialog from './dashboard/ShortcutsDialog.vue';
 import { useReadableRedirect } from './dashboard/useReadableRedirect';
 import ViewAsBanner from './dashboard/ViewAsBanner.vue';
 
-// Three frames (spec frontend-vue-components.md section 2): sidebar from 840 px, icon rail from 600 px, bottom bar below.
+// Three frames (spec frontend-vue-components.md section 2): sidebar from 1024 px, icon rail from 600 px, bottom bar below.
 const wide = useScreenFrom('sidebar');
 const medium = useScreenFrom('rail');
 

@@ -123,7 +123,7 @@ afterEach(() => {
 describe('the theme of the frame', () => {
   it('paints the accent in the color of the chosen channel, and follows a switch', async () => {
     current.value = { chatColor: '#E05A00' };
-    mountLayout(1000);
+    mountLayout(1100);
     await flushPromises();
 
     expect(document.documentElement.style.getPropertyValue('--primary')).toBe('rgb(224 90 0)');
@@ -140,7 +140,7 @@ describe('the theme of the frame', () => {
 
   it('keeps the approved pink for a channel without a color', async () => {
     current.value = { chatColor: null };
-    mountLayout(1000);
+    mountLayout(1100);
     await flushPromises();
 
     expect(document.documentElement.style.getPropertyValue('--primary')).toBe('rgb(255 1 79)');
@@ -148,8 +148,16 @@ describe('the theme of the frame', () => {
 });
 
 describe('the dashboard frame by window width', () => {
-  it('shows the sidebar from 840 px and no rail or bottom bar', () => {
+  // Stoney, 2026-12-09: "A mobile menu should not squeeze the page". The full sidebar left a list page about 580px.
+  it('shows the icon rail, not the sidebar, in a 1000px window so the page keeps its width', () => {
     const shown = frames(mountLayout(1000));
+
+    expect(shown).toContain('rail');
+    expect(shown).not.toContain('sidebar');
+  });
+
+  it('shows the sidebar from 1024 px and no rail or bottom bar', () => {
+    const shown = frames(mountLayout(1100));
 
     expect(shown).toContain('sidebar');
     expect(shown).not.toContain('rail');
@@ -157,13 +165,13 @@ describe('the dashboard frame by window width', () => {
   });
 
   it('puts no bar above the page on a wide screen, so the page header is the only header', () => {
-    const wrapper = mountLayout(1000);
+    const wrapper = mountLayout(1100);
 
     expect(wrapper.find('[data-slot="frame-header"]').exists()).toBe(false);
     expect(frames(wrapper)).not.toContain('shield');
   });
 
-  it('shows the icon rail between 600 and 839 px', () => {
+  it('shows the icon rail between 600 and 1023 px', () => {
     const shown = frames(mountLayout(700));
 
     expect(shown).toContain('rail');
@@ -191,7 +199,7 @@ describe('the dashboard frame by window width', () => {
 
 describe('a link to a channel the person cannot manage', () => {
   it('shows the no-access state instead of the page', async () => {
-    const wrapper = mountLayout(1000);
+    const wrapper = mountLayout(1100);
 
     await wrapper.vm.$router.push('/app/u/stranger/stream');
     await flushPromises();
@@ -204,7 +212,7 @@ describe('a link to a channel the person cannot manage', () => {
   });
 
   it('shows the page on the short route', async () => {
-    const wrapper = mountLayout(1000);
+    const wrapper = mountLayout(1100);
 
     await flushPromises();
 
@@ -228,7 +236,7 @@ describe('a channel the platform suspended', () => {
       suspension: suspended,
     };
 
-    const wrapper = mountLayout(1000);
+    const wrapper = mountLayout(1100);
 
     await flushPromises();
 
@@ -249,7 +257,7 @@ describe('a channel the platform suspended', () => {
       suspension: null,
     };
 
-    const wrapper = mountLayout(1000);
+    const wrapper = mountLayout(1100);
 
     await flushPromises();
 
@@ -274,7 +282,7 @@ describe('a channel the platform suspended', () => {
       suspension: suspended,
     };
 
-    const wrapper = mountLayout(1000);
+    const wrapper = mountLayout(1100);
 
     await flushPromises();
 
@@ -301,7 +309,7 @@ describe('a channel the platform suspended', () => {
       },
     };
 
-    const wrapper = mountLayout(1000);
+    const wrapper = mountLayout(1100);
 
     await flushPromises();
 

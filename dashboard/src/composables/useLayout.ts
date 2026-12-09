@@ -20,8 +20,8 @@ export const widths = {
   rail: 600,
   // Below this width a screen is a phone width (a phone also has a coarse pointer, see usePhone).
   tablet: 768,
-  // The frame shows the full sidebar from here.
-  sidebar: 840,
+  // The frame shows the full sidebar from here; narrower, it would squeeze a list page to half (Stoney, 2026-12-09).
+  sidebar: 1024,
   // A side panel folds in beside the 200px-narrower rail from here.
   besideRail: 1080,
   // A side panel sits beside the content from here.

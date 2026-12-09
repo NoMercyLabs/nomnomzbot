@@ -37,8 +37,8 @@ tabs, textarea, toggle, toggle-group, tooltip. Libraries beside them: TanStack V
 Some CLI parts carry English screen-reader labels. Our code never shows them (guard: `structure.spec.ts`):
 `SheetContent` and `DialogContent` get `:show-close-button="false"` and a translated close button;
 `SidebarTrigger`, `BreadcrumbEllipsis` and `DialogScrollContent` are not used. The shadcn `Sidebar` turns into
-a sheet with an English title under 768 px, so the frame shows the sidebar from 840 px only; below that it
-uses the icon rail (600 to 839) and the bottom bar of 4 plus More (under 600).
+a sheet with an English title under 768 px, so the frame shows the sidebar from 1024 px only (Stoney, 2026-12-09: "A mobile menu should not squeeze the
+page"); below that it uses the icon rail (600 to 1023) and the bottom bar of 4 plus More (under 600).
 
 ## 3. Our building blocks (`components/layout/`)
 
