@@ -12,6 +12,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Infrastructure.Content.Widgets;
 
 namespace NomNomzBot.Api.Controllers;
@@ -25,7 +26,7 @@ namespace NomNomzBot.Api.Controllers;
 [Route("overlay/drop-packs")]
 [AllowAnonymous]
 [ApiExplorerSettings(IgnoreApi = true)]
-[EnableRateLimiting(NomNomzBot.Api.RateLimiting.RateLimitPolicyNames.Anonymous)]
+[EnableRateLimiting(RateLimitPolicyNames.Anonymous)]
 public sealed class OverlayDropPackController : ControllerBase
 {
     /// <summary>One file of the pack, or 404 when the pack carries no file of that name.</summary>
