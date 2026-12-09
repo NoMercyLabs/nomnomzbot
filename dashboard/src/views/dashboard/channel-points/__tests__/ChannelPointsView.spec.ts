@@ -606,7 +606,12 @@ describe('ChannelPointsView', () => {
     }
 
     async function chooseMode(mode: string): Promise<void> {
-      pick(`[data-reply-mode] [data-segment][value="${mode}"]`).click();
+      const segment = `[data-reply-mode] [data-segment][value="${mode}"]`;
+
+      // The segments follow the pipeline actions that load.
+      await vi.waitFor(() => expect(has(segment)).toBe(true), { timeout: 5000 });
+
+      pick(segment).click();
       await flushPromises();
     }
 
