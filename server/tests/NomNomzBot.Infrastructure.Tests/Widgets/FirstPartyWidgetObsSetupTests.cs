@@ -104,7 +104,7 @@ public sealed class FirstPartyWidgetObsSetupTests
         foreach (FirstPartyWidgetDefinition widget in drawing)
         {
             ObsBrowserSource setup = widget.ObsSetup;
-            bool isFullCanvas = setup.Width == 1920 && setup.Height == 1080;
+            bool isFullCanvas = setup is { Width: 1920, Height: 1080 };
 
             setup.Width.Should().BeGreaterThan(1, widget.Key);
             setup.Height.Should().BeGreaterThan(1, widget.Key);
