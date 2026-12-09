@@ -37,7 +37,7 @@ The full reference is at **https://docs.nomnomz.bot**.
 
 - See your real viewers, their activity and their watch streaks.
 - Give your channel its own currency, with earning rules, a store and leaderboards.
-- Run chat games and overlay games.
+- Run chat games and overlay games. In the drop game, viewers type `!drop` to land on a target on your stream.
 - Gambling games are optional. Each viewer must confirm they are 18 or older.
 - Run giveaways, and draw winners.
 
@@ -56,17 +56,27 @@ The full reference is at **https://docs.nomnomz.bot**.
 
 ### Voice
 
-- Read chat aloud with text-to-speech (Azure or ElevenLabs).
+- Read chat aloud with text-to-speech. Free voices work without a key. Add an Azure or ElevenLabs key for more.
 - Let viewers pick their own voice with `!voice`.
 - Approve messages before they are read, and filter bad words.
 - Play sound clips from commands.
 
 ### Overlays and widgets
 
-- Add overlays to OBS. Paste the overlay link into an OBS browser source.
+- Pick ready-made overlays, such as Now Playing, Chat Box, Goal Bar, Raid Recap and Lucky Feather.
+- Add an overlay to an OBS scene from the dashboard, or paste its link into an OBS browser source.
 - Show alerts for follows, subs, cheers, raids and gifts.
-- Install widgets from the gallery, change their settings, or write your own.
+- Give all your overlays one theme color.
 - Control OBS scenes and VTube Studio from the bot.
+
+### Your own code
+
+- Write overlays in Vue, TypeScript or plain HTML, and scripts in TypeScript, in the dashboard's code editor.
+- Get autocomplete for events, actions, settings and live values.
+- See the overlay run in a live preview while you type, and fire test events into it.
+- Declare a setting in code, and the dashboard shows it as a form field.
+- Use any font from Bunny Fonts, or add your own font file.
+- Share code between your scripts and overlays with a library.
 
 ### Moderation
 

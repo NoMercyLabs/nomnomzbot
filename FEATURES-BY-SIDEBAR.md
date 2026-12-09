@@ -3,9 +3,10 @@
 > The management-sidebar subset of `FEATURES.md`, sorted by the new sidebar of
 > `.claude/docs/design/spec/frontend-ia.md` (the approved restructure of 2026-10-11).
 >
-> The shipped sidebar (`ShellNav.pages`, old groups Home, Chat, Moderation, Loyalty, Music, Stream,
-> Community, Connect, Setup) stays in the app until the slices S-IA-ROUTES, S-IA-PEOPLE and the
-> related build slices land. This file describes the target. The spec replaces the old group list.
+> The sidebar that ships today is `dashboardNav` in `dashboard/src/layouts/dashboard/navigation.ts`. Its
+> groups are Home, People, Live, Moderation, Music & Voice, Build, Loyalty and Setup. It differs from this
+> file in a few places: Moderation is a group of its own, there is no Connect group, and Polls, Sounds,
+> Voice triggers, Pick lists and Quotes have their own rows. This file describes the target of the spec.
 >
 > **Floors.** Each page has a read floor (lowest role that sees it) and a manage floor (lowest role that
 > changes it). Role names, low to high: Viewer, Subscriber, VIP, Artist, Moderator, Lead Moderator,

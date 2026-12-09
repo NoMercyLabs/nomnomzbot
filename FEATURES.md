@@ -1,9 +1,9 @@
 # NomNomzBot — Complete User-Facing Feature Inventory
 
 > Every user-facing feature in the project, checked against the frontend Information Architecture
-> (`.claude/docs/design/spec/frontend-ia.md`), all 67 domain specs in `.claude/docs/design/spec/`, all
-> 100 concrete API controllers (94 versioned plus six public hosts), the 68 Compose API facades, all 50
-> shipped Compose feature roots, and the Stream Deck manifest. Last full code pass: 2026-09-04.
+> (`.claude/docs/design/spec/frontend-ia.md`), the domain specs in `.claude/docs/design/spec/`, the API
+> controllers and the Stream Deck manifest. Last full code pass: 2026-09-04. The overlay, code editor and
+> chat command parts were updated on 2026-12-09.
 >
 > NomNomzBot is a free, multi-tenant, multi-platform bot platform — one channel, many
 > platform connections (Twitch, Kick, YouTube, X Live) managed from one uniform dashboard for
@@ -287,8 +287,15 @@ Music is a first-class area (`music-sr.md`, `tts.md`, `sound-system.md`, `media-
 - Public overlay manifest for OBS browser sources (`OverlayController`, `RenderManifestController`).
 - Widget test events (`WidgetTestEventController`).
 - Enable/rename/delete with dependency **blast-radius** previews; schema-driven settings forms.
-- Project editor, compile/version history, rollback, gallery update checks, overlay-token rotation, and
-  reviewer submit/review/pin workflow.
+- **Add to scene** puts an overlay in an OBS scene from the dashboard; deleting the overlay removes its
+  OBS sources.
+- One theme color for every overlay, and layout settings (anchor, edge offset, scale, margins) per overlay.
+- **Code editor** — Vue, TypeScript and plain HTML with typed autocomplete, a live preview with test
+  events, search, problems with one-click fixes, drafts, Vim mode and themes.
+- Settings declared in code (`NomNomz.defineSettings` with `field.*`) become the settings form and return
+  the live values. `NomNomz.defineCanvas` sets the OBS source size, `NomNomz.font` loads a Bunny font.
+- Version history, rollback, **Update to system version**, gallery update checks, overlay-token rotation,
+  and reviewer submit/review/pin workflow.
 - Link preview (OG card + YouTube trust score) for rendered links.
 
 ### Event Responses / Alerts (`EventResponses`, `EventResponsesController`)
@@ -308,7 +315,8 @@ Music is a first-class area (`music-sr.md`, `tts.md`, `sound-system.md`, `media-
 
 ### Code Scripts (`custom-code.md`, `code-execution-sandbox.md`, `CodeScriptsController`)
 - T3 sandboxed multi-file project editor with SDK types, test runs, versions, publish/rollback,
-  enable/disable and dependency-aware deletion (Broadcaster floor).
+  enable/disable and dependency-aware deletion.
+- Shared libraries: scripts and overlays import each other's code with `@lib/<name>`.
 
 ### Assets (`AssetsController`) — asset/image library for overlays and responses.
 
@@ -416,9 +424,7 @@ A viewer with no management role still gets a real six-page surface (`frontend-i
   linked platforms/channels; community standing is shown here and on My Channel.
 - Progressive unlocks (sub-only lanes, higher pending limits) decided on the page, never by hiding it.
 
-The GDPR **My Data** capability is signed-in self-service, but its current Compose navigation route is
-in the management Setup group with a Moderator read floor; `ParticipantNav` does not currently expose
-it to a role-less viewer. That is an implementation/navigation gap, not a seventh participant page.
+The GDPR **My Data** capability is signed-in self-service, not a seventh participant page.
 
 ---
 
@@ -448,7 +454,7 @@ Self-host builds never reach this graph (no-op IAM adapter).
 
 ## 18. Public and outside-the-shell surfaces
 
-Served by the bot outside the Compose dashboard shell (some are anonymous; pairing approval requires
+Served by the bot outside the dashboard shell (some are anonymous; pairing approval requires
 the operator to sign in before approving):
 
 - **Song-request page** — viewers submit songs via a per-channel page token or a human-shareable
@@ -469,6 +475,8 @@ the operator to sign in before approving):
 Viewer/mod-facing chat commands shipped with the bot (from the built-in command catalogue and the
 per-subsystem specs). Representative set:
 
+- `!bot` — introduces the bot, with a link.
+- `!drop` — joins the drop game; the first `!drop` opens a round.
 - `!voice` — self-service TTS voice pick.
 - Song requests — request / current / queue / skip / volume (via the music surface).
 - Quotes — add / delete / recall.
@@ -562,7 +570,7 @@ Anything that can start a pipeline / event response:
 - **Live UI updates** — chat, stream status, activity, music, redemptions, moderation actions, command
   use counts and alerts update without a page refresh, with reconnecting/lost-state treatment.
 - **i18n** — English + Dutch throughout, runtime switch.
-- **Design system** — shadcn (new-york) ported to Compose; dynamic accent from user's chat color.
+- **Design system** — shadcn-vue (new-york); dynamic accent from user's chat color.
 - **Deployment profiles** — self-host lite (SQLite), self-host full (Postgres+Redis), SaaS (NoMercy Labs only: you may not earn money with NomNomzBot, and that right is reserved to NoMercy Labs).
 - **GDPR / privacy** — per-viewer export & erasure, consent records, crypto-shredding, analytics opt-out.
 - **Billing & entitlements** (SaaS) — tiers, usage metering, quotas, invite codes / founders badge.
@@ -572,6 +580,4 @@ Anything that can start a pipeline / event response:
 
 ---
 
-*Generated by scanning the information architecture and 67 domain specs, 100 concrete API controllers, 68
-Compose API facades, 50 Compose feature roots, shell/participant route maps, public hosts and the
-Stream Deck manifest. Domain specs remain the authoritative contract for exact subsystem behavior.*
+*Domain specs remain the authoritative contract for exact subsystem behavior.*
