@@ -51,8 +51,9 @@ type Item = {
 };
 
 // Store items are the streamer's own content, so they are sample. A store item runs a pipeline (sink type
-// "pipeline"), the sink the server runs for event responses and commands.
-const items: Item[] = [
+// "pipeline"), the sink the server runs for event responses and commands. The homepage's live redemption alert
+// redeems these too (src/widget-demo/scenes.ts).
+export const items: Item[] = [
   {
     name: 'Name a variable',
     about: 'The next variable in the code gets the name you pick. Keep it clean.',

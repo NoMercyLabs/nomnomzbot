@@ -105,6 +105,9 @@ const views = {
     main: 'body',
     peek: { open: openRequestRules, part: '[data-slot="side-panel"]' },
   },
+  // The one click the home page promises: the overlay's OBS dialog with a scene picked, so "Add to OBS" puts it on
+  // stream (Stoney, 2026-12-09: "use the REAL one click showcase").
+  'widgets-group': { main: null, act: openAddToObs },
   // One card on a tall page: show the card, not the empty page under it.
   'platforms-hero': { main: 'main [data-slot="panel-card"]' },
 };
@@ -120,6 +123,15 @@ async function openTool(page, tool) {
 async function showSettingsForm(page) {
   await openTool(page, 'settings');
   await suggestSettings(page);
+}
+
+async function openAddToObs(page) {
+  // The overlay the page has open (Event Ticker), so the dialog and the page tell one story.
+  await page.locator('[data-overlay-row]').filter({ hasText: 'Event Ticker' }).locator('[data-obs-setup-open]').click();
+  await page.locator('[data-obs-add-to-scene]').waitFor();
+  await page.locator('[data-obs-add-scene]').click();
+  await page.getByRole('option').first().click();
+  await page.waitForTimeout(800);
 }
 
 async function openRequestRules(page) {
@@ -145,16 +157,47 @@ async function suggestSettings(page) {
 async function boxOf(page, main, [width, height]) {
   if (main === null) return { x: 0, y: 0, width, height };
 
-  if (main === 'body') {
-    return page.locator('main').first().evaluate((element) => {
-      const whole = element.getBoundingClientRect();
-      const header = element.firstElementChild.getBoundingClientRect();
+  const target = main === 'body' ? 'main' : main;
+  const measure = () => page.locator(target).first().evaluate(paddedContent, { pad: PAD, skipHeader: main === 'body' });
+  const box = await measure();
 
-      return { x: whole.x, y: header.bottom, width: whole.width, height: whole.bottom - header.bottom };
-    });
-  }
+  // The page scrolls inside its own panel, so cards below the window are never painted: grow the window to them.
+  if (box.y + box.height <= height) return box;
 
-  return page.locator(main).first().boundingBox();
+  await page.setViewportSize({ width, height: Math.ceil(box.y + box.height) });
+  await page.waitForTimeout(600);
+
+  return measure();
+}
+
+// Every picture has the same rim on all four sides (Stoney, 2026-12-09: "they need to have a uniform padding"):
+// the box is the union of the painted cards under the part, grown by one pad, whatever the page's own padding is.
+// Painted means a background or a border of its own; plain layout wrappers span the window and do not count.
+const PAD = 24;
+
+function paddedContent(element, { pad, skipHeader }) {
+  const header = skipHeader ? element.firstElementChild : null;
+  const below = header ? header.getBoundingClientRect().bottom : -Infinity;
+  // The rim above the cards reaches into the header strip; hide it so the rim is plain page.
+  if (header) header.style.visibility = 'hidden';
+  const painted = (node) => {
+    const style = getComputedStyle(node);
+    const fill = style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent';
+
+    return fill || parseFloat(style.borderTopWidth) > 0 || parseFloat(style.borderLeftWidth) > 0;
+  };
+  const cards = [...element.querySelectorAll('*')].filter(
+    (node) => !header?.contains(node) && painted(node),
+  );
+  const boxes = (cards.length ? cards : [element])
+    .map((node) => node.getBoundingClientRect())
+    .filter((box) => box.width && box.height && box.top >= below && box.right > 0 && box.left < innerWidth);
+  const left = Math.min(...boxes.map((box) => box.left));
+  const top = Math.min(...boxes.map((box) => box.top));
+  const right = Math.max(...boxes.map((box) => box.right));
+  const bottom = Math.max(...boxes.map((box) => box.bottom));
+
+  return { x: left - pad, y: top - pad, width: right - left + pad * 2, height: bottom - top + pad * 2 };
 }
 
 async function shot(page, box) {
@@ -306,6 +349,11 @@ for (const { area, kind } of pages) {
   }
 
   const main = await shot(page, await boxOf(page, view.main, desktop));
+  // boxOf hid the page header for the rim; the peek may need a button in it.
+  await page.evaluate(() => {
+    const header = document.querySelector('main')?.firstElementChild;
+    if (header instanceof HTMLElement) header.style.visibility = '';
+  });
   let peek = null;
 
   if (view.peek) {

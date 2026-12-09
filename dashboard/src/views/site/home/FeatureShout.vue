@@ -24,21 +24,24 @@ const words = computed(() => (tm('site.home.shout') as Parameters<typeof rt>[0][
 </script>
 
 <template>
-  <article :data-feature-group="area" class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end">
-    <p aria-hidden="true" class="shout select-none">
+  <article :data-feature-group="area" class="grid gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(22rem,1fr)] lg:items-end lg:gap-16">
+    <!-- The words size from their own column, so the longest word (Dutch "COMMANDO'S.") never runs into the text. -->
+    <p aria-hidden="true" class="shout select-none @container">
       <span v-for="(word, index) in words" :key="word" class="block" :class="index % 2 === 1 ? 'hollow' : ''">
         {{ word }}
       </span>
     </p>
-    <div class="flex flex-col gap-4">
-      <h3 class="text-balance text-3xl font-extrabold tracking-tight">{{ t(`site.home.areas.${area}.headline`) }}</h3>
-      <p class="text-pretty text-(--brand-muted)">{{ t(`site.home.areas.${area}.pitch`) }}</p>
+    <!-- The words take their own width; the text sits at the right end of the row, a readable line wide. -->
+    <div class="flex max-w-xl flex-col gap-4 lg:justify-self-end lg:pb-4">
+      <h3 class="text-balance text-3xl font-extrabold tracking-tight min-[112.5rem]:text-5xl">
+        {{ t(`site.home.areas.${area}.headline`) }}
+      </h3>
+      <p class="text-pretty text-(--brand-muted) min-[112.5rem]:text-xl">{{ t(`site.home.areas.${area}.pitch`) }}</p>
     </div>
     <!-- The real commands page under the words, unframed: the page is its own frame. -->
     <RealScreen
       :area="area"
-      :widgets="['chat_box-print', 'chat_box-ink', 'chat_box-classic']"
-      :at="[0, 1, 4]"
+      :widgets="[{ name: 'chat_box-classic', scene: 'commands', place: 'rotate-2 left-[0%] top-[96%]' }]"
       class="isolate lg:col-span-2 lg:mx-8"
     />
   </article>
@@ -46,15 +49,20 @@ const words = computed(() => (tm('site.home.shout') as Parameters<typeof rt>[0][
 
 <style scoped>
 .shout {
-  font-size: clamp(3rem, 7.2vw, 6.75rem);
   min-width: 0;
+}
+.shout > span {
+  font-size: min(6.75rem, 13.5cqi);
   font-weight: 800;
   line-height: 0.86;
   letter-spacing: -0.05em;
   text-transform: uppercase;
 }
+/* The fill in the page color paints over the inner half of a double-width stroke, so the outline shows only the
+   letter's edge, not the seams where the font's strokes overlap inside M, A, N and D. */
 .hollow {
-  color: transparent;
-  -webkit-text-stroke: 2px var(--brand-stroke);
+  color: var(--brand-bg);
+  -webkit-text-stroke: 4px var(--brand-stroke);
+  paint-order: stroke fill;
 }
 </style>

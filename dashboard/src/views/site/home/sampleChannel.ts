@@ -36,6 +36,10 @@ const chatColors = {
   moss_wizard: '#2ECC71',
   byte_baker: '#E056FD',
   tiny_comet: '#1E90FF',
+  // The moderation ladder's viewers (site.home.areas.moderation.scene.rows).
+  viewer_204: '#FF7F50',
+  chat_fan99: '#DAA520',
+  spam_bot_7: '#B22222',
 } as const satisfies Record<string, string>;
 
 export function sampleColor(name: string): string | null {

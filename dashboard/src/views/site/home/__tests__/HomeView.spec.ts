@@ -120,6 +120,9 @@ describe('the site root', () => {
       'You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs.',
     );
 
+    // Stoney, 2026-12-09: people may sell the overlay widgets, assets and designs they make.
+    expect(wrapper.text()).toContain('Overlay widgets, assets and designs you make are yours to sell.');
+
     expect(wrapper.text()).toContain(
       'Running it for yourself, your friends and your community is free, forever',
     );
@@ -129,11 +132,17 @@ describe('the site root', () => {
     const { wrapper } = await openRoot();
     const images = wrapper.findAll('img[data-testid="showcase-image"]');
     const pageOf = (area: PreviewArea) => `/showcase/${area}-page.webp`;
+    const fileOf = (src: string | undefined) => src?.split('?')[0];
 
-    expect(images.map((image) => image.attributes('src')).sort()).toEqual(previewAreas.map(pageOf).sort());
+    expect(images.map((image) => fileOf(image.attributes('src'))).sort()).toEqual(previewAreas.map(pageOf).sort());
+
+    // Each address carries the pictures' version, so a new capture is never shown from an old cache.
+    for (const image of images) {
+      expect(image.attributes('src')).toMatch(/\?v=.+$/);
+    }
 
     for (const image of images) {
-      const area = previewAreas.find((name) => image.attributes('src') === pageOf(name))!;
+      const area = previewAreas.find((name) => fileOf(image.attributes('src')) === pageOf(name))!;
 
       expect(image.attributes('alt')).toBe(words.site.home.areas[area].caption);
       // Below the fold, so each loads as it nears the screen.

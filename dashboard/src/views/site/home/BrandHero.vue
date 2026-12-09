@@ -12,19 +12,20 @@
 // The hero: a deep, glowing space with the bot's own overlays floating in 3D around one huge line, the way the
 // reference sites Stoney sent (2026-12-09) float glowing objects around their title. Every floater is a picture of a
 // widget the bot ships, rendered from its real source (scripts/capture-widgets.mjs), never a drawn look-alike. Near
-// ones are big and sharp, far ones small and soft, and they all lean toward the pointer, each by its own depth.
+// ones are big and sharp, far ones small and soft, and each leans toward a pointer near it alone.
 import { useI18n } from 'vue-i18n';
-import { ref } from 'vue';
+import { ref, useTemplateRef } from 'vue';
 
 import { useScreenFrom } from '@/composables/useLayout';
 
+import { driftOf } from './drift';
 import HomeSignIn from './HomeSignIn.vue';
 import LiveWidget from './LiveWidget.vue';
+import { savedArea } from './widgetArea';
 
 type Floater = {
-  // The widget picture in public/brand/widgets, and its width in px at depth 1.
+  // The live widget; its size comes from its measured area (heroWidth).
   widget: string;
-  width: number;
   // Place in the hero, in percent of its box. Over 50 is measured from the right edge.
   x: number;
   y: number;
@@ -42,10 +43,23 @@ type Floater = {
 
 const { t } = useI18n();
 
+// The hero's one widget scale: px per stream pixel at 1440 wide, growing with the window up to 1.8 times.
+const HERO_SCALE = 0.36;
+
+function heroWidth(widget: string): string | undefined {
+  const area = savedArea(widget);
+
+  if (!area)
+    return undefined;
+
+  const width = Math.round(area.width * HERO_SCALE);
+
+  return `clamp(${width}px, ${width / 14.4}vw, ${width * 1.8}px)`;
+}
+
 const floaters: Floater[] = [
   {
     widget: 'socials',
-    width: 220,
     x: 5,
     y: 16,
     depth: 1,
@@ -54,7 +68,6 @@ const floaters: Floater[] = [
   },
   {
     widget: 'alerts-print',
-    width: 340,
     x: 96,
     y: 14,
     depth: 0.9,
@@ -63,7 +76,6 @@ const floaters: Floater[] = [
   },
   {
     widget: 'lucky_feather',
-    width: 330,
     x: 2,
     y: 52,
     depth: 0.6,
@@ -72,7 +84,6 @@ const floaters: Floater[] = [
   },
   {
     widget: 'now_playing-ink',
-    width: 340,
     x: 97,
     y: 58,
     depth: 1,
@@ -81,7 +92,6 @@ const floaters: Floater[] = [
   },
   {
     widget: 'sr_queue',
-    width: 250,
     x: 4,
     y: 68,
     depth: 0.75,
@@ -91,15 +101,31 @@ const floaters: Floater[] = [
 ];
 
 const wide = useScreenFrom('wide');
-const lean = ref({ x: 0, y: 0 });
+// Each card has its own input: where the pointer is from that card's own center. A card leans toward a pointer
+// near it, more the closer it comes, and ignores one further than REACH (Stoney, 2026-12-09: "if i hover on the
+// left side with my cursor i don't want the others on the right to move with it").
+const REACH = 360;
+const cards = useTemplateRef<HTMLElement[]>('cards');
+const leans = ref<{ x: number; y: number }[]>([]);
+
+function leanOfCard(card: HTMLElement, event: PointerEvent) {
+  const box = card.getBoundingClientRect();
+  const dx = event.clientX - (box.left + box.width / 2);
+  const dy = event.clientY - (box.top + box.height / 2);
+  const near = Math.max(0, 1 - Math.hypot(dx, dy) / REACH);
+
+  return {
+    x: (dx / REACH) * near,
+    y: (dy / REACH) * near,
+  };
+}
 
 function follow(event: PointerEvent): void {
-  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  leans.value = (cards.value ?? []).map((card) => leanOfCard(card, event));
+}
 
-  lean.value = {
-    x: (event.clientX - box.left) / box.width - 0.5,
-    y: (event.clientY - box.top) / box.height - 0.5,
-  };
+function rest(): void {
+  leans.value = [];
 }
 
 function heightOf(floater: Floater): Record<string, string> {
@@ -113,6 +139,7 @@ function heightOf(floater: Floater): Record<string, string> {
 }
 
 function placeOf(floater: Floater, index: number): Record<string, string> {
+  const lean = leans.value[index] ?? { x: 0, y: 0 };
   const shift = 40 * floater.depth;
   const x = wide.value
     ? floater.x
@@ -127,7 +154,7 @@ function placeOf(floater: Floater, index: number): Record<string, string> {
     ...side,
     ...heightOf(floater),
     '--tilt': `${floater.tilt}deg`,
-    transform: `translate3d(${lean.value.x * shift}px, ${lean.value.y * shift}px, 0) scale(${0.6 + floater.depth * 0.4}) rotateY(${lean.value.x * 20}deg) rotateX(${-lean.value.y * 20}deg)`,
+    transform: `translate3d(${lean.x * shift}px, ${lean.y * shift}px, 0) scale(${0.6 + floater.depth * 0.4}) rotateY(${lean.x * 30}deg) rotateX(${-lean.y * 30}deg)`,
     filter: floater.depth < 0.6
       ? `blur(${(0.6 - floater.depth) * 4}px)`
       : 'none',
@@ -139,7 +166,7 @@ function placeOf(floater: Floater, index: number): Record<string, string> {
 </script>
 
 <template>
-  <section class="hero relative isolate overflow-hidden" @pointermove="follow" @pointerleave="lean = { x: 0, y: 0 }">
+  <section class="hero relative isolate overflow-hidden" @pointermove="follow" @pointerleave="rest">
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
       <div class="glow-pink absolute -left-40 bottom-0 size-168 rounded-full blur-[120px]" />
       <div class="glow-lime absolute -right-32 -top-40 size-144 rounded-full blur-[140px]" />
@@ -151,17 +178,15 @@ function placeOf(floater: Floater, index: number): Record<string, string> {
     <div aria-hidden="true" class="floaters pointer-events-none absolute inset-0 hidden md:block">
       <div
         v-for="(floater, index) in floaters"
+        ref="cards"
         :key="index"
         class="floater absolute transition-transform duration-500 ease-out"
         :style="placeOf(floater, index)"
       >
-        <div class="brand-bob" :style="{ animationDuration: `${5 + index}s`, animationDelay: `${index * -0.7}s` }">
-          <!-- Its laptop size at 1440px wide, growing with a wider window up to 1.8 times. -->
-          <LiveWidget
-            class="widget"
-            :name="floater.widget"
-            :style="{ width: `clamp(${floater.width}px, ${floater.width / 14.4}vw, ${floater.width * 1.8}px)` }"
-          />
+        <div class="brand-bob" :style="driftOf(index)">
+          <!-- Every floater shares one scale, so their text matches: its laptop size at 1440px wide, growing with a
+               wider window up to 1.8 times. -->
+          <LiveWidget class="widget" :name="floater.widget" fill :style="{ width: heroWidth(floater.widget) }" />
         </div>
       </div>
     </div>
@@ -234,6 +259,8 @@ function placeOf(floater: Floater, index: number): Record<string, string> {
   .widget {
     max-width: calc((100vw - 72rem) / 2 - 5vw - 1rem);
   }
+}
+.mascot {
   filter: drop-shadow(0 0 40px color-mix(in srgb, #7b3fe4 55%, transparent));
 }
 .mascot img:first-child {

@@ -164,13 +164,23 @@
   }
 }
 
-/* A slow bob, out of step per sticker, so the hero never stands still. */
+/* Each floating widget wanders on its own path: its own reach (--drift-x, --drift-y), its own sway (--drift-r) and
+   its own pace, set per widget, so no two move together (Stoney, 2026-12-09: "make these float separately"). */
 .brand-bob {
   animation: brand-bob 6s ease-in-out infinite;
 }
 @keyframes brand-bob {
+  25% {
+    translate: var(--drift-x, 4px) calc(var(--drift-y, 8px) * -1);
+    rotate: var(--drift-r, 1deg);
+  }
   50% {
-    translate: 0 -8px;
+    translate: 0 calc(var(--drift-y, 8px) * -0.4);
+    rotate: 0deg;
+  }
+  75% {
+    translate: calc(var(--drift-x, 4px) * -1) calc(var(--drift-y, 8px) * -0.8);
+    rotate: calc(var(--drift-r, 1deg) * -1);
   }
 }
 

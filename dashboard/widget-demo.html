@@ -1,0 +1,28 @@
+<!doctype html>
+<!--
+  Copyright (c) NoMercy Labs.
+
+  This file is part of NomNomzBot. You may use, change and share it for free,
+  for any noncommercial purpose, under the PolyForm Noncommercial License
+  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
+<!-- One real widget on made-up events, framed by the homepage (src/widget-demo/main.ts). The base styles are the
+     live overlay page's (frame-document.ts PAGE_STYLE). -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+      #app { position: fixed; inset: 0; }
+      /* The dev server's own floating button is not part of the widget. */
+      [id^='vue-devtools'], .vue-devtools__anchor { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/widget-demo/main.ts"></script>
+  </body>
+</html>

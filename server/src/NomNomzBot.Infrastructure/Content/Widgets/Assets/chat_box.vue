@@ -947,6 +947,15 @@ function fits(el: HTMLElement): boolean {
   return last.offsetTop + last.offsetHeight <= el.clientHeight - padBottom + 1;
 }
 
+/** A leaving line is taken out of the flow; it stays where it stood while it fades, instead of jumping to the top. */
+function pinLeaving(element: Element): void {
+  const line = element as HTMLElement;
+
+  line.style.top = `${line.offsetTop}px`;
+  line.style.left = `${line.offsetLeft}px`;
+  line.style.width = `${line.offsetWidth}px`;
+}
+
 function dropOverflow(budget: number = MAX_DROPS_PER_PASS): void {
   const raw = list.value;
   const el: HTMLElement | null = raw && '$el' in raw && raw.$el
@@ -1043,6 +1052,7 @@ onUnmounted(() => {
                    :data-look="settings.overlayTheme"
                    :data-equal="equalLines ? 'true' : undefined"
                    :style="rootStyle"
+                   @before-leave="pinLeaving"
   >
     <div
       v-for="(l, index) in shown"

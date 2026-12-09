@@ -32,7 +32,7 @@ export default defineConfig({
   build: {
     outDir: 'dist-site',
     emptyOutDir: true,
-    rollupOptions: { input: resolve('site.html') },
+    rollupOptions: { input: { site: resolve('site.html'), 'widget-demo': resolve('widget-demo.html') } },
   },
   resolve: {
     alias: {

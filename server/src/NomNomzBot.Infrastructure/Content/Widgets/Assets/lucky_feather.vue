@@ -125,6 +125,7 @@ const SHORTEST_BANNER_MS = 1000;
 const holder = ref<Holder>();
 const bannerVisible = ref(false);
 const bannerText = ref('');
+const bannerKey = ref(0);
 let bannerTimer: number | undefined;
 
 /** A 7TV paint is a picture or a color behind the letters of the name. */
@@ -198,6 +199,8 @@ function announce(text: string): void {
 
   bannerText.value = text;
   bannerVisible.value = true;
+  // A new element per steal, so the entrance plays again instead of the text swapping in place.
+  bannerKey.value += 1;
   window.clearTimeout(bannerTimer);
   bannerTimer = window.setTimeout(hideBanner, Math.max(SHORTEST_BANNER_MS, showMs));
 }
@@ -237,11 +240,11 @@ onUnmounted(() => {
 
 <template>
   <div class="nnz-widget nnz-placed nnz-feather" :data-anchor="settings.anchor">
-    <div class="nnz-pill nnz-tilt banner" :class="{ show: bannerVisible }">
+    <div :key="bannerKey" class="nnz-pill nnz-tilt banner" :class="{ show: bannerVisible }">
       <span class="nnz-face" />
       <span class="nnz-title">{{ bannerText }}</span>
     </div>
-    <div v-if="holder" class="nnz-pill holder-card">
+    <div v-if="holder" :key="holder.name" class="nnz-pill holder-card">
       <img v-if="holder.avatarUrl" class="nnz-avatar avatar" :src="sized(holder.avatarUrl, 32)" alt="">
       <div v-else class="badge">&#129413;</div>
       <span class="name" :style="nameStyle">{{ holder.name }}</span>
@@ -267,6 +270,46 @@ onUnmounted(() => {
 .banner.show {
   opacity: 1;
   translate: 0 0;
+  animation: feather-land var(--nnz-in) var(--nnz-ease) both;
+}
+/* The new holder pops in after the banner lands. */
+.holder-card {
+  animation: feather-pop 420ms var(--nnz-ease) 180ms both;
+}
+@keyframes feather-land {
+  0% {
+    opacity: 0;
+    scale: 1.25;
+    translate: 0 -18px;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.96;
+    translate: 0 2px;
+  }
+  100% {
+    scale: 1;
+    translate: 0 0;
+  }
+}
+@keyframes feather-pop {
+  0% {
+    opacity: 0;
+    scale: 0.7;
+  }
+  70% {
+    opacity: 1;
+    scale: 1.06;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .banner.show,
+  .holder-card {
+    animation: none;
+  }
 }
 .banner .nnz-title {
   font-size: 20px;

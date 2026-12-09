@@ -14,8 +14,20 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import type { PlacedWidget } from './placedWidget';
 import type { PreviewArea } from './preview/previewAreas';
 import RealScreen from './RealScreen.vue';
+
+// The ticker over the top-left corner; the live chat in the empty band between the settings' labels and their
+// controls, playing this section's ladder (Stoney, 2026-12-09: "a ton of empty space we can fill").
+const widgets: PlacedWidget[] = [
+  { name: 'event_ticker-ink', place: '-rotate-2 left-[10%] top-[-2%]' },
+  {
+    name: 'chat_box',
+    scene: 'moderation',
+    place: 'rotate-[2deg] left-[41%] top-[15%]',
+  },
+];
 
 type Step = {
   text: string;
@@ -61,7 +73,7 @@ const steps = computed<Step[]>(() =>
       </li>
     </ol>
     <!-- The real moderation page, where that ladder is set up. -->
-    <RealScreen :area="area" :widgets="['event_ticker-ink', 'chat_box']" class="isolate lg:mx-16" />
+    <RealScreen :area="area" :widgets="widgets" class="isolate lg:mx-16" />
   </article>
 </template>
 
@@ -78,8 +90,10 @@ const steps = computed<Step[]>(() =>
   font-weight: 800;
   line-height: 0.85;
   letter-spacing: -0.05em;
-  color: transparent;
-  -webkit-text-stroke: 2px var(--brand-stroke);
+  /* As the hollow headline words: the fill hides the seams where the font's strokes overlap inside a glyph. */
+  color: var(--brand-bg);
+  -webkit-text-stroke: 4px var(--brand-stroke);
+  paint-order: stroke fill;
   transition: color 300ms ease;
 }
 .step:hover .number {

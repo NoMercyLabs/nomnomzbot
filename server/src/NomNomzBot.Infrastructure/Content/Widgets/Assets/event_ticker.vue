@@ -488,6 +488,12 @@ onUnmounted(() => {
   display: grid;
   overflow: hidden;
   transform: translate(var(--tx), var(--ty));
+  /* Room above and below for the look's shadow, which the clip would cut flat; the margin keeps the band in place. */
+  --room: calc(var(--nnz-shadow-reach, 8px) + 6px);
+  padding-block: var(--room);
+  margin-block: calc(var(--room) * -1);
+  /* A chip scrolls in and out through a soft fade at each end, never past a hard cut. */
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
 }
 .slot {
   grid-area: 1 / 1;

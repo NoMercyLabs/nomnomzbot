@@ -1,0 +1,164 @@
+{
+  "alerts-ink|": {
+    "x": 623,
+    "y": 0,
+    "width": 674,
+    "height": 198
+  },
+  "alerts-print|": {
+    "x": 648,
+    "y": 11,
+    "width": 633,
+    "height": 151
+  },
+  "alerts|": {
+    "x": 646,
+    "y": 31,
+    "width": 643,
+    "height": 162
+  },
+  "chat_box-classic|commands": {
+    "x": 30,
+    "y": 600,
+    "width": 648,
+    "height": 472
+  },
+  "chat_box|": {
+    "x": 30,
+    "y": 533,
+    "width": 660,
+    "height": 547
+  },
+  "chat_box|moderation": {
+    "x": 30,
+    "y": 570,
+    "width": 639,
+    "height": 510
+  },
+  "countdown_timer|": {
+    "x": 792,
+    "y": 443,
+    "width": 351,
+    "height": 202
+  },
+  "event_ticker-ink|": {
+    "x": 504,
+    "y": 478,
+    "width": 912,
+    "height": 93
+  },
+  "event_ticker-print|": {
+    "x": 504,
+    "y": 493,
+    "width": 912,
+    "height": 79
+  },
+  "event_ticker|": {
+    "x": 504,
+    "y": 488,
+    "width": 912,
+    "height": 87
+  },
+  "goal_bar-classic|": {
+    "x": 575,
+    "y": 906,
+    "width": 770,
+    "height": 158
+  },
+  "goal_bar-ink|": {
+    "x": 542,
+    "y": 876,
+    "width": 836,
+    "height": 204
+  },
+  "goal_bar|": {
+    "x": 575,
+    "y": 870,
+    "width": 785,
+    "height": 195
+  },
+  "lucky_feather-ink|": {
+    "x": 521,
+    "y": 826,
+    "width": 878,
+    "height": 254
+  },
+  "lucky_feather|": {
+    "x": 483,
+    "y": 787,
+    "width": 971,
+    "height": 287
+  },
+  "now_playing-ink|": {
+    "x": 0,
+    "y": 914,
+    "width": 678,
+    "height": 166
+  },
+  "now_playing-print|music": {
+    "x": 16,
+    "y": 910,
+    "width": 641,
+    "height": 163
+  },
+  "now_playing|": {
+    "x": 16,
+    "y": 910,
+    "width": 647,
+    "height": 169
+  },
+  "poll_prediction-print|": {
+    "x": 25,
+    "y": 352,
+    "width": 518,
+    "height": 381
+  },
+  "recent_followers-ink|": {
+    "x": 0,
+    "y": 12,
+    "width": 515,
+    "height": 452
+  },
+  "redemption_alert-print|": {
+    "x": 435,
+    "y": 0,
+    "width": 1061,
+    "height": 220
+  },
+  "socials-classic|": {
+    "x": 1500,
+    "y": 968,
+    "width": 404,
+    "height": 96
+  },
+  "socials|": {
+    "x": 1423,
+    "y": 951,
+    "width": 488,
+    "height": 126
+  },
+  "sr_queue-ink|music": {
+    "x": 1239,
+    "y": 0,
+    "width": 681,
+    "height": 457
+  },
+  "sr_queue|": {
+    "x": 1272,
+    "y": 4,
+    "width": 647,
+    "height": 430
+  },
+  "top_cheerers-print|": {
+    "x": 1444,
+    "y": 25,
+    "width": 460,
+    "height": 387
+  },
+  "tts_caption|": {
+    "x": 597,
+    "y": 942,
+    "width": 740,
+    "height": 123
+  }
+}

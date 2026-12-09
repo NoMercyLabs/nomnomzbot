@@ -154,6 +154,15 @@ function onQueue(queue: NnzWidgetEventMap['sr_queue'], _type: string, meta?: Nnz
   testTimer = window.setTimeout(endTest, TEST_SHOW_MS);
 }
 
+/** A leaving row keeps its place and size while it slides out, so the rows under it can glide up at once. */
+function pinLeaving(element: Element): void {
+  const row = element as HTMLElement;
+
+  row.style.top = `${row.offsetTop}px`;
+  row.style.left = `${row.offsetLeft}px`;
+  row.style.width = `${row.offsetWidth}px`;
+}
+
 onMounted(() => {
   NomNomz.on('sr_queue', onQueue);
 });
@@ -168,13 +177,16 @@ onUnmounted(() => {
   <Transition name="nnz">
     <div v-if="shown.length" class="nnz-widget nnz-card nnz-placed nnz-srqueue" :data-anchor="settings.anchor">
       <div class="nnz-chip">Up Next</div>
-      <div v-for="(song, i) in shown.slice(0, settings.count)" :key="i" class="nnz-row" :class="{ 'is-first': i === 0 }">
-        <span v-if="settings.showPosition" class="nnz-num">#{{ song.number || 0 }}</span>
-        <span v-if="settings.showCode && song.code" class="code" title="Say this code to name this request, e.g. !wrongsong">{{ song.code }}</span>
-        <span class="nnz-grow">{{ song.title }}</span>
-        <span v-if="settings.showRequester && song.requestedBy" class="nnz-end req">{{ song.requestedBy }}</span>
-        <span v-if="settings.showDuration && song.durationSec > 0" class="nnz-end dur">{{ timeText(song.durationSec) }}</span>
-      </div>
+      <!-- Keyed by song: a played song slides out, the rest glide up, a new request eases in at the end. -->
+      <TransitionGroup name="song" @before-leave="pinLeaving">
+        <div v-for="(song, i) in shown.slice(0, settings.count)" :key="song.code || `${song.number}-${song.title}`" class="nnz-row" :class="{ 'is-first': i === 0 }">
+          <span v-if="settings.showPosition" class="nnz-num">#{{ song.number || 0 }}</span>
+          <span v-if="settings.showCode && song.code" class="code" title="Say this code to name this request, e.g. !wrongsong">{{ song.code }}</span>
+          <span class="nnz-grow">{{ song.title }}</span>
+          <span v-if="settings.showRequester && song.requestedBy" class="nnz-end req">{{ song.requestedBy }}</span>
+          <span v-if="settings.showDuration && song.durationSec > 0" class="nnz-end dur">{{ timeText(song.durationSec) }}</span>
+        </div>
+      </TransitionGroup>
       <div v-for="row in emptyRows" :key="`pad${row}`" class="nnz-row nnz-pad" aria-hidden="true"><span class="nnz-grow">&nbsp;</span></div>
     </div>
   </Transition>
@@ -226,5 +238,34 @@ onUnmounted(() => {
 }
 .dur {
   font-variant-numeric: tabular-nums;
+}
+/* The queue moves on one soft curve, slow enough to follow: rows glide, a played song slides out to the left and
+   fades, a new request rises in from below. */
+.song-move,
+.song-enter-active {
+  transition:
+    transform 600ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 450ms ease;
+}
+.song-leave-active {
+  position: absolute;
+  transition:
+    transform 450ms cubic-bezier(0.55, 0, 0.8, 0.4),
+    opacity 450ms ease;
+}
+.song-enter-from {
+  opacity: 0;
+  transform: translateY(60%);
+}
+.song-leave-to {
+  opacity: 0;
+  transform: translateX(-30%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .song-move,
+  .song-enter-active,
+  .song-leave-active {
+    transition: none;
+  }
 }
 </style>

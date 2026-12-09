@@ -156,6 +156,15 @@ export default defineConfig({
       },
     }),
   ],
+  // The app, and the page that runs one real widget live for the homepage (src/widget-demo).
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        'widget-demo': fileURLToPath(new URL('./widget-demo.html', import.meta.url)),
+      },
+    },
+  },
   // A worker is built apart from the page, with its own plugins.
   worker: { plugins: () => [esmInsteadOfUmd(), strictLint()] },
   // 5090 is the registered OAuth origin; the proxy keeps the refresh cookie same-origin.

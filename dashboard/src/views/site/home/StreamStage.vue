@@ -18,6 +18,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import LiveWidget from './LiveWidget.vue';
+import { widgetWidth } from './widgetArea';
 
 const { t, tm, rt } = useI18n();
 
@@ -50,11 +51,21 @@ const levels = [62, 78, 34];
         <div class="game absolute left-[3%] top-[6%] w-[66%] overflow-hidden">
           <div class="scene aspect-video w-full" />
         </div>
-        <LiveWidget name="chat_box" class="absolute right-[1.5%] top-[3%] w-[28%]" />
-        <LiveWidget name="alerts" class="absolute left-[14%] top-[18%] w-[40%]" />
-        <LiveWidget name="now_playing" class="absolute bottom-[3%] left-[2%] w-[34%]" />
-        <div class="selected absolute bottom-[3%] right-[1.5%] w-[38%]">
-          <LiveWidget name="goal_bar" />
+        <!-- The canvas is the stream, so each source is its true size on it (zoom 1), as OBS shows it. -->
+        <!-- The webcam, between the chat and the goal: the streamer as a backlit silhouette with a headset, swaying a
+             little as they talk (Stoney, 2026-12-09: "a camera mock here", "a normal looking human silhouette"). -->
+        <div class="cam absolute right-[2%] top-[47%] aspect-video w-[26%] overflow-hidden">
+          <div class="streamer absolute inset-0" aria-hidden="true">
+            <i class="shoulders" /><i class="neck" /><i class="head" /><i class="band" />
+            <i class="cup left-[35.5%]" /><i class="cup right-[35.5%]" />
+          </div>
+        </div>
+        <!-- The chat source is scaled down to fit beside the game capture, as a streamer resizes it in OBS. -->
+        <LiveWidget name="chat_box" :zoom="0.8" class="absolute right-[1.5%] top-[3%]" />
+        <LiveWidget name="alerts" :zoom="1" class="absolute left-[14%] top-[18%]" />
+        <LiveWidget name="now_playing" :zoom="1" class="absolute bottom-[3%] left-[2%]" />
+        <div class="selected absolute bottom-[3%] right-[1.5%]" :style="{ width: widgetWidth('goal_bar', undefined, 1) }">
+          <LiveWidget name="goal_bar" fill />
           <i class="handle left-0 top-0" /><i class="handle right-0 top-0" />
           <i class="handle bottom-0 left-0" /><i class="handle bottom-0 right-0" />
         </div>
@@ -132,6 +143,80 @@ const levels = [62, 78, 34];
   border: 3px solid #0b0b10;
   border-radius: 6px;
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+}
+.cam {
+  border: 3px solid #0b0b10;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+  /* A dim room lit by a purple key light and a warm lamp behind. */
+  background:
+    radial-gradient(circle at 82% 22%, rgb(255 190 120 / 0.45) 0, transparent 28%),
+    radial-gradient(circle at 18% 30%, rgb(160 110 255 / 0.5) 0, transparent 45%),
+    linear-gradient(#2a2140, #15111f);
+}
+/* Backlit by the room, so the streamer is a dark shape with a soft rim of the key light. */
+.streamer {
+  transform-origin: 50% 100%;
+  animation: streamer-sway 5s ease-in-out infinite;
+}
+.streamer i {
+  position: absolute;
+  display: block;
+}
+.streamer .shoulders,
+.streamer .neck,
+.streamer .head {
+  background: #0d0a14;
+  box-shadow: -1px -1px 3px rgb(170 120 255 / 0.6);
+}
+.streamer .shoulders {
+  left: 22%;
+  right: 22%;
+  bottom: -6%;
+  height: 36%;
+  border-radius: 50% 50% 0 0 / 70% 70% 0 0;
+}
+.streamer .neck {
+  left: 45%;
+  right: 45%;
+  bottom: 26%;
+  height: 14%;
+  box-shadow: none;
+}
+.streamer .head {
+  left: 39.5%;
+  right: 39.5%;
+  top: 22%;
+  height: 46%;
+  border-radius: 48% 48% 46% 46%;
+}
+/* The headset band over the head, and its two ear cups with a pink rim. */
+.streamer .band {
+  left: 37.5%;
+  right: 37.5%;
+  top: 18%;
+  height: 30%;
+  border: 3px solid #0d0a14;
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+.streamer .cup {
+  top: 40%;
+  width: 4.5%;
+  height: 14%;
+  border-radius: 999px;
+  background: #1c1726;
+  border: 1px solid #ff2d6f;
+}
+@keyframes streamer-sway {
+  0%, 100% { rotate: 0deg; translate: 0 0; }
+  35% { rotate: -1.5deg; translate: -1% 0; }
+  70% { rotate: 1deg; translate: 1% -0.5%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .streamer {
+    animation: none;
+  }
 }
 /* The picked source gets OBS's red frame with a square at each corner. */
 .selected {

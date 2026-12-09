@@ -13,10 +13,11 @@
 // around it, since the page is its own frame (Stoney, 2026-12-09). The page lifts and tilts toward the pointer.
 import { useI18n } from 'vue-i18n';
 
+import type { PlacedWidget } from './placedWidget';
 import type { PreviewArea } from './preview/previewAreas';
 import RealScreen from './RealScreen.vue';
 
-defineProps<{ area: PreviewArea; widgets: string[] }>();
+defineProps<{ area: PreviewArea; widgets: PlacedWidget[] }>();
 
 const { t } = useI18n();
 </script>

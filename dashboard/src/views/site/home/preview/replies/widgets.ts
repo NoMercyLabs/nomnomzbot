@@ -55,8 +55,10 @@ const installed = Object.keys(overlayForms)
 
 const widgets = merge(seeded, installed).map((widget, index) => ({
   ...widget,
-  // A fresh install has no browser source in OBS yet; the sample channel has added them all.
-  isAttached: true,
+  // A fresh install has no browser source in OBS yet. The sample channel has added them all except the Event Ticker,
+  // which it just installed: the home page shows it going into OBS with one click (Stoney, 2026-12-09: "this should
+  // represent a not setup state").
+  isAttached: widget.name !== 'Event Ticker',
   lastRuntimeError: null,
   lastRanAt: minutesAgo(3 + index * 4),
 }));

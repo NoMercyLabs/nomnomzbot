@@ -18,18 +18,10 @@ import { useI18n } from 'vue-i18n';
 
 import { useScreenFrom } from '@/composables/useLayout';
 
-import type { PreviewArea } from './preview/previewAreas';
+import type { LineupCan } from './placedWidget';
 import RealScreen from './RealScreen.vue';
 
-type Can = {
-  area: PreviewArea;
-  look: 'print' | 'sticker' | 'ink';
-  tilt: number;
-  // The widgets this page drives, in their different looks; shown around the card at the front.
-  widgets: string[];
-};
-
-const props = defineProps<{ cans: Can[] }>();
+const props = defineProps<{ cans: LineupCan[] }>();
 
 const { t } = useI18n();
 const wide = useScreenFrom('tablet');
@@ -92,14 +84,14 @@ function fanOf(index: number): Record<string, string> {
       </article>
     </div>
 
-    <!-- The hand: the first card sets the size, the other two lie on top of it, fanned. -->
+    <!-- The hand: the cards lie on top of each other in one grid cell, fanned, so the tallest one sets the height and
+         none spills into the next section. -->
     <!-- The back cards shift up to 12% right; below xl there is no window margin to take it, so the hand keeps room. -->
-    <div class="relative flex flex-col gap-10 md:mr-[12%] md:mt-16 md:block lg:mt-24 xl:mr-0">
+    <div class="relative flex flex-col gap-10 md:mr-[12%] md:mt-16 md:grid md:items-start lg:mt-24 xl:mr-0">
       <div
         v-for="(can, index) in cans"
         :key="can.area"
-        class="card"
-        :class="index === 0 ? 'relative' : 'relative md:absolute md:inset-0'"
+        class="card relative md:[grid-area:1/1]"
         :style="fanOf(index)"
       >
         <RealScreen :area="can.area" :widgets="front === index || !wide ? can.widgets : []" class="isolate" />

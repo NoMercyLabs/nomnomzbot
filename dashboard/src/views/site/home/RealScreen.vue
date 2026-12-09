@@ -15,41 +15,69 @@
 // Around it float the widgets that page drives, each a picture of the real widget in one of its looks
 // (scripts/capture-widgets.mjs, public/brand/widgets/<name>.webp): "showcase the music related widgets in their
 // different styles" (Stoney, 2026-12-09).
+import { useIntervalFn } from '@vueuse/core';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { driftOf } from './drift';
 import LiveWidget from './LiveWidget.vue';
+import type { PlacedWidget } from './placedWidget';
 import type { PreviewArea } from './preview/previewAreas';
+import { widgetWidth } from './widgetArea';
 
-// `at` picks a spot for each widget by number; without it the widgets take the spots in order.
-type Props = {
-  area: PreviewArea;
-  widgets?: string[];
-  at?: number[];
-};
+// Every widget around a page shares one size: 1.3 times its true size, if the page were a 1920 wide stream.
+const ZOOM = 1.3;
+// The pictures' version: raise it with every capture-showcase run, so no browser pairs an old cached picture with
+// marks placed for the new one (Stoney, 2026-12-09: the live music bar sat above a cached picture's bar).
+const PICTURES = '2026-12-09b';
+// Each picture's size in CSS pixels (the files are 2x), from the capture log.
+const SIZES = {
+  analytics: [1640, 838],
+  commands: [1640, 844],
+  editor: [1640, 922],
+  loyalty: [1640, 817],
+  moderation: [1640, 934],
+  music: [1384, 1093],
+  pipelines: [1640, 989],
+  platforms: [1640, 912],
+  widgets: [1640, 922],
+} as const satisfies Record<PreviewArea, readonly [number, number]>;
+// A page is never taller than the window minus room for its heading (Stoney, 2026-12-09: "make sure they all fit
+// within the viewport"): on a wide screen a tall page narrows instead of running off the bottom.
+const ROOM = '6rem';
+// Room for the tallest edge widget (the feather's banner and holder, 26% of its page) above and below a centered page.
+const EDGES = 1.6;
 
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<{ area: PreviewArea; widgets?: PlacedWidget[] }>(), {
   widgets: () => [],
-  at: () => [],
 });
-
-function spotOf(index: number): string {
-  return spots[props.at[index] ?? index] ?? '';
-}
 
 const { t } = useI18n();
 
-// Spots around the page edge, each with its own tilt and size, taken in order. On a phone they stay inside the
-// swipe strip, so its edge never cuts one off. From md they stay inside the page, as the column fills the window;
-// from lg they move out into the window's empty margins, so they cover as little of the page as they can
-// (Stoney, 2026-12-09: "why did you stick the widgets on top of visual information when you don't have to").
-const spots = [
-  '-rotate-6 left-[2%] top-[-10%] w-[30%] md:left-[1%] md:top-[-9%] md:w-[30%] lg:left-[-4%] lg:w-[24%] min-[90rem]:left-[-16%] min-[90rem]:w-[28%]',
-  'rotate-[5deg] right-[2%] top-[4%] w-[24%] md:right-[1%] md:top-[12%] md:w-[28%] lg:right-[-2%] lg:w-[24%] min-[90rem]:right-[-18%] min-[90rem]:w-[26%]',
-  'rotate-[4deg] left-[28%] bottom-[-14%] w-[26%] md:left-[1%] md:bottom-[8%] md:w-[30%] lg:left-[-4%] lg:w-[24%] min-[90rem]:left-[-18%] min-[90rem]:w-[26%]',
-  '-rotate-3 right-[4%] bottom-[-16%] w-[28%] md:right-[1%] md:bottom-[-10%] md:w-[32%] lg:right-[-4%] lg:w-[26%] min-[90rem]:right-[-18%] min-[90rem]:w-[28%]',
-  'rotate-2 left-[60%] top-[-12%] w-[22%] md:left-[30%] md:top-auto md:bottom-[-14%] md:w-[28%]',
-  '-rotate-2 left-[36%] top-[-13%] w-[20%] md:left-[38%] md:top-[-12%] md:w-[26%]',
-];
+const fitWidth = computed(() => {
+  const [width, height] = SIZES[props.area];
+
+  // The widgets on the top and bottom edges add about a third of the page's height; they fit in the window too.
+  return `calc((100svh - ${ROOM}) / ${EDGES} * ${width / height})`;
+});
+
+// The song in the music picture: 1:15 of 3:36 played. It plays on from there and starts over at the end.
+const SONG = 216;
+const elapsed = ref(75);
+
+useIntervalFn(
+  () => {
+    elapsed.value = elapsed.value >= SONG
+      ? 0
+      : elapsed.value + 1;
+  },
+  1000,
+  { immediate: props.area === 'music' },
+);
+
+function clock(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
 </script>
 
 <template>
@@ -58,9 +86,11 @@ const spots = [
     <div aria-hidden="true" class="glow absolute inset-[-6%] -z-10 rounded-full blur-[70px]" />
     <!-- On a phone the page is a wide strip to swipe, so its text stays readable; from md up it fits the column. -->
     <div class="scrollbar-none -mx-6 overflow-x-auto px-6 py-12 md:mx-0 md:overflow-visible md:p-0">
-      <div class="relative w-[190%] md:w-full">
+      <div class="relative mx-auto w-[190%] md:w-full md:max-w-(--fit)" :style="{ '--fit': fitWidth }">
         <img
-          :src="`/showcase/${area}-page.webp`"
+          :src="`/showcase/${area}-page.webp?v=${PICTURES}`"
+          :width="SIZES[area][0]"
+          :height="SIZES[area][1]"
           :alt="t(`site.home.areas.${area}.caption`)"
           loading="lazy"
           decoding="async"
@@ -68,15 +98,25 @@ const spots = [
           class="block h-auto w-full select-none rounded-xl"
           data-testid="showcase-image"
         />
-        <div
-          v-for="(widget, index) in widgets.slice(0, spots.length)"
-          :key="widget"
-          class="widget brand-bob absolute select-none"
-          :class="spotOf(index)"
-          :style="{ animationDelay: `${index * -1.1}s`, animationDuration: `${5 + index}s` }"
-        >
-          <LiveWidget :name="widget" />
+        <!-- The music page's song keeps playing: a live bar and clock over the picture's own (Stoney, 2026-12-09:
+             "this one does not progress"). Spots and colors are measured from music-page.webp. -->
+        <div v-if="area === 'music'" aria-hidden="true" class="absolute inset-0 @container">
+          <div class="player absolute left-[3.6%] top-[32.6%] h-[2.75%] w-[40.6%]">
+            <span class="clock left-[1.5%]">{{ clock(elapsed) }}</span>
+            <span class="track"><span class="fill" :style="{ width: `${(elapsed / SONG) * 100}%` }" /></span>
+          </div>
         </div>
+        <div
+          v-for="(widget, index) in widgets"
+          :key="widget.name"
+          class="widget brand-bob absolute select-none"
+          :class="widget.place"
+          :style="{ ...driftOf(index), width: widgetWidth(widget.name, widget.scene, ZOOM) }"
+        >
+          <LiveWidget :name="widget.name" :scene="widget.scene" fill />
+        </div>
+        <!-- Marks on the picture, placed in percent of it, such as a ring around the button a headline promises. -->
+        <slot />
       </div>
     </div>
   </div>
@@ -94,5 +134,52 @@ const spots = [
 }
 .widget:hover {
   scale: 1.06;
+}
+/* Picture colors (music-page.webp): card #181818, track #2f2f2f, played part #e61a3d. */
+.player {
+  background: #181818;
+}
+.clock {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  color: #a1a1a1;
+  font-size: 1.15cqi;
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  position: absolute;
+  top: 50%;
+  left: 9.8%;
+  right: 1.6%;
+  height: 0.4cqi;
+  translate: 0 -50%;
+  border-radius: 9999px;
+  background: #2f2f2f;
+}
+.fill {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #e61a3d;
+  transition: width 1s linear;
+}
+.fill::after {
+  content: '';
+  position: absolute;
+  right: -0.55cqi;
+  top: 50%;
+  width: 1.1cqi;
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  border: 0.12cqi solid #f5f5f5;
+  border-radius: 9999px;
+  background: #1b1b1b;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
 }
 </style>

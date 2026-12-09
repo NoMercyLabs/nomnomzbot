@@ -30,8 +30,9 @@ function cover(sky: string, sun: string, sea: string): string {
   return `data:image/svg+xml,${encodeURIComponent(drawing)}`;
 }
 
-// Invented tracks and artists; no real recording is named.
-const tracks = [
+// Invented tracks and artists; no real recording is named. The homepage's live music widgets play these too
+// (src/widget-demo/scenes.ts), so a widget shows the songs of the page it floats on.
+export const tracks = [
   {
     name: 'Paper Lanterns',
     artist: 'The Marlow Hours',
@@ -76,7 +77,7 @@ const queue = tracks.map((track, index) => ({
   waitsForMusicPlayer: false,
 }));
 
-const nowPlaying = {
+export const nowPlaying = {
   trackName: 'Glass Harbor',
   artist: 'Juniper Lane',
   album: 'Small Hours',

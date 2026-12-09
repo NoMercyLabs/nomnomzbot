@@ -218,16 +218,46 @@ onUnmounted(() => {
 .nnz-redemption {
   pointer-events: none;
 }
+/* The card lands like a sticker slapped on: it drops in big, squashes, wobbles around its tilt and settles. The
+   picture bounces in a beat later and the points line slides in after it. Leaving, it lifts away and fades. */
 .card {
   min-width: 280px;
   max-width: 600px;
   opacity: 0;
-  transform: translateY(-18px) scale(0.96);
-  transition: opacity var(--nnz-out) ease-in, transform var(--nnz-in) var(--nnz-ease);
+  translate: 0 -12px;
+  transition: opacity var(--nnz-out) ease-in, translate var(--nnz-out) ease-in;
 }
 .card.show {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  translate: 0 0;
+  animation: redeem-land 700ms var(--nnz-ease) both;
+}
+.card.show .nnz-avatar {
+  animation: redeem-pop 520ms 160ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.card.show .nnz-sub {
+  animation: redeem-slide 420ms 280ms var(--nnz-ease) both;
+}
+@keyframes redeem-land {
+  0% { opacity: 0; scale: 1.35; translate: 0 -28px; rotate: calc(var(--nnz-tilt, 0deg) - 8deg); }
+  45% { opacity: 1; scale: 0.94; translate: 0 2px; rotate: calc(var(--nnz-tilt, 0deg) + 3deg); }
+  70% { scale: 1.03; rotate: calc(var(--nnz-tilt, 0deg) - 1.5deg); }
+  100% { scale: 1; translate: 0 0; rotate: var(--nnz-tilt, 0deg); }
+}
+@keyframes redeem-pop {
+  0% { scale: 0; rotate: -30deg; }
+  100% { scale: 1; rotate: 0deg; }
+}
+@keyframes redeem-slide {
+  0% { opacity: 0; translate: -10px 0; }
+  100% { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card.show,
+  .card.show .nnz-avatar,
+  .card.show .nnz-sub {
+    animation: none;
+  }
 }
 .body {
   display: flex;
