@@ -20,12 +20,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Which halves of the tree the push touched (Stoney, 2026-12-09: "a full ci fleet run for just the front page
+  # change?"). A dashboard-only push skips the backend tests; a server-only push skips the dashboard tests. The
+  # image always builds: the site and the dashboard are served from it. CI and root build files count as both.
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    outputs:
+      server: ${{ steps.paths.outputs.server }}
+      dashboard: ${{ steps.paths.outputs.dashboard }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sort the changed files
+        id: paths
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then BEFORE="$(git merge-base origin/master HEAD)"; fi
+          files="$(git diff --name-only "$BEFORE" HEAD)"
+          both="$(echo "$files" | grep -cE '^(\.github/|Dockerfile|docker-compose)' || true)"
+          server="$(echo "$files" | grep -c '^server/' || true)"
+          dashboard="$(echo "$files" | grep -c '^dashboard/' || true)"
+          echo "server=$([ "$server$both" != 00 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "dashboard=$([ "$dashboard$both" != 00 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "$files"
+
   # The Infrastructure suite is most of the test time, so it runs as four parts next to each other (Stoney,
   # 2026-12-08: "optimize the release cycle speed once a push is ready to be made"). Part 3 is everything
   # the other parts do not name, so a test in a new folder always runs. The names end in a dot: "Platform." must
   # not match PlatformDefaults.
   test:
     name: Test (backend, ${{ matrix.part }})
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -165,6 +196,8 @@ jobs:
   # tests in three shards and the browser tests in two.
   dashboard:
     name: Dashboard (Vue, ${{ matrix.part }} ${{ matrix.shard }})
+    needs: changes
+    if: needs.changes.outputs.dashboard == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -305,9 +338,9 @@ jobs:
     needs: [test, cleanup, dashboard, build]
     if: >
       !cancelled() &&
-      needs.test.result == 'success' &&
+      contains(fromJSON('["success","skipped"]'), needs.test.result) &&
       needs.cleanup.result == 'success' &&
-      needs.dashboard.result == 'success' &&
+      contains(fromJSON('["success","skipped"]'), needs.dashboard.result) &&
       needs.build.result == 'success' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/master'
@@ -341,9 +374,10 @@ jobs:
   # pushed, writes a row through the API, restarts the container, and checks the row survived on the volume.
   lite:
     name: Docker lite (SQLite) restart check
-    needs: build
+    needs: [changes, build]
     if: >
       !cancelled() &&
+      needs.changes.outputs.server == 'true' &&
       needs.build.result == 'success' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/master'
