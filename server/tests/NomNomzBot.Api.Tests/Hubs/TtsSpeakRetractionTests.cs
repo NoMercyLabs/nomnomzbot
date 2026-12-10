@@ -71,6 +71,7 @@ public sealed class TtsSpeakRetractionTests
             Substitute.For<IOverlayPresenceRegistry>(),
             new ChannelAudioMixService(db),
             Substitute.For<IMusicDuckScheduler>(),
+            new OverlayAudioLane(TimeProvider.System),
             NullLogger<TtsSpeakBroadcastHandler>.Instance
         );
 

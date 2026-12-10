@@ -28,6 +28,7 @@ public sealed class PlaySoundAction : ICommandAction
 
     private readonly ISoundClipService _clips;
     private readonly ISoundClipOverlayNotifier _overlay;
+    private readonly IOverlayAudioLane _lane;
 
     public string ActionType => "play_sound";
 
@@ -64,10 +65,15 @@ public sealed class PlaySoundAction : ICommandAction
             ),
         ];
 
-    public PlaySoundAction(ISoundClipService clips, ISoundClipOverlayNotifier overlay)
+    public PlaySoundAction(
+        ISoundClipService clips,
+        ISoundClipOverlayNotifier overlay,
+        IOverlayAudioLane lane
+    )
     {
         _clips = clips;
         _overlay = overlay;
+        _lane = lane;
     }
 
     public async Task<ActionResult> ExecuteAsync(
@@ -105,11 +111,15 @@ public sealed class PlaySoundAction : ICommandAction
         SoundPlaybackDto playback = resolveResult.Value with { Handle = handle, Synced = synced };
         await _overlay.PlaySoundAsync(ctx.BroadcasterId, playback, ctx.CancellationToken);
 
-        if (waitForFinish && playback.DurationMs > 0)
+        // A lane clip starts only after what is queued before it, so wait for the lane, not just the clip.
+        int endsInMs = (playback.Handle is null && !playback.Synced) switch
         {
-            int waitMs = Math.Min(playback.DurationMs, MaxWaitMs);
+            true => Math.Max(playback.DurationMs, _lane.RemainingMs(ctx.BroadcasterId)),
+            false => playback.DurationMs,
+        };
+        int waitMs = Math.Min(endsInMs, MaxWaitMs);
+        if (waitForFinish && waitMs > 0)
             await Task.Delay(waitMs, ctx.CancellationToken);
-        }
 
         return ActionResult.Success($"play_sound:{playback.ClipId} volume={playback.Volume}");
     }

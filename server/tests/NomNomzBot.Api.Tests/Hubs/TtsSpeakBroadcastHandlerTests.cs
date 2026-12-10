@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Dtos;
+using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Widgets.Entities;
@@ -55,6 +56,7 @@ public sealed class TtsSpeakBroadcastHandlerTests
             Substitute.For<IOverlayPresenceRegistry>(),
             new ChannelAudioMixService(db),
             Substitute.For<IMusicDuckScheduler>(),
+            Substitute.For<IOverlayAudioLane>(),
             NullLogger<TtsSpeakBroadcastHandler>.Instance
         );
 
@@ -119,6 +121,7 @@ public sealed class TtsSpeakBroadcastHandlerTests
             Substitute.For<IOverlayPresenceRegistry>(),
             new ChannelAudioMixService(db),
             Substitute.For<IMusicDuckScheduler>(),
+            Substitute.For<IOverlayAudioLane>(),
             NullLogger<TtsSpeakBroadcastHandler>.Instance
         );
 
@@ -178,6 +181,7 @@ public sealed class TtsSpeakBroadcastHandlerTests
             Substitute.For<IOverlayPresenceRegistry>(),
             new ChannelAudioMixService(db),
             Substitute.For<IMusicDuckScheduler>(),
+            Substitute.For<IOverlayAudioLane>(),
             NullLogger<TtsSpeakBroadcastHandler>.Instance
         );
 
@@ -228,6 +232,7 @@ public sealed class TtsSpeakBroadcastHandlerTests
             presence,
             new ChannelAudioMixService(db),
             Substitute.For<IMusicDuckScheduler>(),
+            Substitute.For<IOverlayAudioLane>(),
             logger
         );
 
@@ -310,6 +315,7 @@ public sealed class TtsSpeakBroadcastHandlerTests
             Substitute.For<IOverlayPresenceRegistry>(),
             new ChannelAudioMixService(db),
             Substitute.For<IMusicDuckScheduler>(),
+            Substitute.For<IOverlayAudioLane>(),
             NullLogger<TtsSpeakBroadcastHandler>.Instance
         );
 
@@ -364,6 +370,7 @@ public sealed class TtsSpeakBroadcastHandlerTests
             Substitute.For<IOverlayPresenceRegistry>(),
             new ChannelAudioMixService(db),
             Substitute.For<IMusicDuckScheduler>(),
+            Substitute.For<IOverlayAudioLane>(),
             NullLogger<TtsSpeakBroadcastHandler>.Instance
         );
 

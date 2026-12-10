@@ -21,33 +21,48 @@ namespace NomNomzBot.Api.Hubs;
 internal sealed class SoundClipOverlayNotifierAdapter : ISoundClipOverlayNotifier
 {
     private readonly IWidgetNotifier _notifier;
+    private readonly IOverlayAudioLane _lane;
 
-    public SoundClipOverlayNotifierAdapter(IWidgetNotifier notifier)
+    public SoundClipOverlayNotifierAdapter(IWidgetNotifier notifier, IOverlayAudioLane lane)
     {
         _notifier = notifier;
+        _lane = lane;
     }
 
     public Task PlaySoundAsync(
         Guid broadcasterId,
         SoundPlaybackDto playback,
         CancellationToken ct = default
-    ) =>
-        _notifier.PlaySoundAsync(
+    )
+    {
+        JoinLane(broadcasterId, playback);
+        return _notifier.PlaySoundAsync(
             broadcasterId.ToString(),
             new(playback.PlaybackUrl, playback.Volume, playback.Handle, playback.Synced),
             ct
         );
+    }
 
     public Task PlayTtsAsync(
         Guid broadcasterId,
         SoundPlaybackDto playback,
         CancellationToken ct = default
-    ) =>
-        _notifier.PlayTtsClipAsync(
+    )
+    {
+        JoinLane(broadcasterId, playback);
+        return _notifier.PlayTtsClipAsync(
             broadcasterId.ToString(),
             new(playback.PlaybackUrl, playback.Volume, playback.Handle, playback.Synced),
             ct
         );
+    }
+
+    // The overlay plays a clip with no handle that is not synced in its one audio lane, after what is queued.
+    private void JoinLane(Guid broadcasterId, SoundPlaybackDto playback)
+    {
+        if (playback.Handle is null && !playback.Synced)
+            _lane.Enqueue(broadcasterId, playback.DurationMs);
+    }
 
     public Task StopSoundAsync(
         Guid broadcasterId,

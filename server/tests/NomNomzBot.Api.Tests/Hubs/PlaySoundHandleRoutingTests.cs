@@ -11,11 +11,13 @@
 
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Sound.Services;
+using NomNomzBot.Infrastructure.Sound;
 using NomNomzBot.Infrastructure.Sound.PipelineActions;
 using NSubstitute;
 
@@ -42,7 +44,12 @@ public sealed class PlaySoundHandleRoutingTests
             )
             .Returns(Result.Success(new SoundPlaybackDto(Guid.NewGuid(), "/clip.mp3", 80, 0)));
         IWidgetNotifier widgets = Substitute.For<IWidgetNotifier>();
-        PlaySoundAction action = new(clips, new SoundClipOverlayNotifierAdapter(widgets));
+        OverlayAudioLane lane = new(TimeProvider.System);
+        PlaySoundAction action = new(
+            clips,
+            new SoundClipOverlayNotifierAdapter(widgets, lane),
+            lane
+        );
 
         ActionResult result = await action.ExecuteAsync(
             new()
@@ -86,7 +93,12 @@ public sealed class PlaySoundHandleRoutingTests
             )
             .Returns(Result.Success(new SoundPlaybackDto(Guid.NewGuid(), "/crash.mp3", 80, 0)));
         IWidgetNotifier widgets = Substitute.For<IWidgetNotifier>();
-        PlaySoundAction action = new(clips, new SoundClipOverlayNotifierAdapter(widgets));
+        OverlayAudioLane lane = new(TimeProvider.System);
+        PlaySoundAction action = new(
+            clips,
+            new SoundClipOverlayNotifierAdapter(widgets, lane),
+            lane
+        );
 
         ActionResult result = await action.ExecuteAsync(
             new()
@@ -114,5 +126,27 @@ public sealed class PlaySoundHandleRoutingTests
             widgets.ReceivedCalls().Single().GetArguments()[1]!;
         sent.Synced.Should().BeTrue();
         sent.PlaybackUrl.Should().Be("/crash.mp3");
+    }
+
+    // Live 2026-12-10: the raid sound plays in the overlay's lane, so a TTS line after it must wait for it.
+    [Theory]
+    [InlineData(null, false, 3000)]
+    [InlineData("x", false, 0)]
+    [InlineData(null, true, 0)]
+    public async Task Only_a_clip_with_no_handle_that_is_not_synced_holds_the_audio_lane(
+        string? handle,
+        bool synced,
+        int laneMs
+    )
+    {
+        OverlayAudioLane lane = new(new FakeTimeProvider());
+        SoundClipOverlayNotifierAdapter adapter = new(Substitute.For<IWidgetNotifier>(), lane);
+
+        await adapter.PlaySoundAsync(
+            Channel,
+            new SoundPlaybackDto(Guid.NewGuid(), "/raid.mp3", 80, 3000, handle, synced)
+        );
+
+        lane.RemainingMs(Channel).Should().Be(laneMs);
     }
 }

@@ -18,6 +18,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Music.Interfaces;
+using NomNomzBot.Infrastructure.Sound;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Hubs;
@@ -55,6 +56,7 @@ public sealed class TtsVolumeMixTests
             Substitute.For<IOverlayPresenceRegistry>(),
             MixOf(master, tts),
             Substitute.For<IMusicDuckScheduler>(),
+            new OverlayAudioLane(TimeProvider.System),
             NullLogger<TtsSpeakBroadcastHandler>.Instance
         );
 

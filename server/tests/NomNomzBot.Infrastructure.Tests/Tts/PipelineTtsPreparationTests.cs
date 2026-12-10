@@ -20,6 +20,7 @@ using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Platform.Pipeline.CoreActions;
+using NomNomzBot.Infrastructure.Sound;
 using NomNomzBot.Infrastructure.Tests.Common;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 using NSubstitute;
@@ -119,7 +120,10 @@ public sealed class PipelineTtsPreparationTests
         PipelineEngine engine = new(
             db,
             registry,
-            [new PlayTtsAction(resolver, dispatch, clock), new SetVariableAction()],
+            [
+                new PlayTtsAction(resolver, dispatch, new OverlayAudioLane(clock), clock),
+                new SetVariableAction(),
+            ],
             [new UserRoleCondition()],
             resolver,
             NullLogger<PipelineEngine>.Instance,

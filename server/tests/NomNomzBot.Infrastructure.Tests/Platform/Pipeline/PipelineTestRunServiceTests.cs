@@ -88,7 +88,11 @@ public sealed class PipelineTestRunServiceTests
         ICommandAction[] actions =
         [
             new SendMessageAction(chat, resolver, TestReplyDispatcher.OverProvider(chat)),
-            new PlayTtsAction(resolver, tts),
+            new PlayTtsAction(
+                resolver,
+                tts,
+                new Infrastructure.Sound.OverlayAudioLane(TimeProvider.System)
+            ),
             new SetVariableAction(),
             new BanAction(moderation),
         ];

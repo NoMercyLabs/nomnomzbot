@@ -16,6 +16,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Tts;
+using NomNomzBot.Infrastructure.Sound;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 using NSubstitute;
 
@@ -71,7 +72,7 @@ public sealed class PlayTtsSyncModeTests
             .RequestSpeakAsync(Arg.Any<TtsSpeakRequest>(), Arg.Any<CancellationToken>())
             .Returns(outcome);
         FakeTimeProvider clock = new();
-        return (new(resolver, dispatch, clock), clock);
+        return (new(resolver, dispatch, new OverlayAudioLane(clock), clock), clock);
     }
 
     private static Result<TtsDispatchOutcome> Dispatched(int durationMs) =>

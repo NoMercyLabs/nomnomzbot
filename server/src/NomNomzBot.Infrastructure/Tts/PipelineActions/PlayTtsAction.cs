@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Tts;
+using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Domain.Tts.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
@@ -43,6 +44,7 @@ public sealed class PlayTtsAction : ICommandAction
 
     private readonly ITemplateResolver _resolver;
     private readonly ITtsDispatchService _dispatch;
+    private readonly IOverlayAudioLane _lane;
     private readonly TimeProvider _time;
     private readonly ConcurrentDictionary<
         (string RunId, string StepId),
@@ -52,11 +54,13 @@ public sealed class PlayTtsAction : ICommandAction
     public PlayTtsAction(
         ITemplateResolver resolver,
         ITtsDispatchService dispatch,
+        IOverlayAudioLane lane,
         TimeProvider? time = null
     )
     {
         _resolver = resolver;
         _dispatch = dispatch;
+        _lane = lane;
         _time = time ?? TimeProvider.System;
     }
 
@@ -282,7 +286,11 @@ public sealed class PlayTtsAction : ICommandAction
         if (mode == ModeSync && outcome.Disposition == TtsDispatchDisposition.Dispatched)
             await Task.Delay(
                 TimeSpan.FromMilliseconds(
-                    Math.Clamp(outcome.DurationMs, 0, MaxSyncWaitMs) + OverlayStartAllowanceMs
+                    Math.Clamp(
+                        Math.Max(outcome.DurationMs, _lane.RemainingMs(ctx.BroadcasterId)),
+                        0,
+                        MaxSyncWaitMs
+                    ) + OverlayStartAllowanceMs
                 ),
                 _time,
                 ctx.CancellationToken

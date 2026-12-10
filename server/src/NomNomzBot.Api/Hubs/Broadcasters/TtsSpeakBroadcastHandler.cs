@@ -36,6 +36,7 @@ public sealed class TtsSpeakBroadcastHandler(
     IOverlayPresenceRegistry presence,
     IChannelAudioMixService mix,
     IMusicDuckScheduler ducks,
+    IOverlayAudioLane lane,
     ILogger<TtsSpeakBroadcastHandler> logger
 ) : IEventHandler<TtsUtteranceDispatchedEvent>
 {
@@ -64,11 +65,18 @@ public sealed class TtsSpeakBroadcastHandler(
             @event.BroadcasterId,
             cancellationToken
         );
+        // Server audio waits in the overlay's lane behind any sound already playing, so the music stays down
+        // until the line has really finished, not just for the line's own length.
+        int duckMs = @event.AudioUrl switch
+        {
+            null => @event.DurationMs,
+            _ => lane.Enqueue(@event.BroadcasterId, @event.DurationMs),
+        };
         if (mixResult.IsSuccess)
             await ducks.DuckAsync(
                 @event.BroadcasterId,
                 mixResult.Value.MusicDuckPercent,
-                @event.DurationMs,
+                duckMs,
                 cancellationToken
             );
         if (@event.AudioUrl is not null)

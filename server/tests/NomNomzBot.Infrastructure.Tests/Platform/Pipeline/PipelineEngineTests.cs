@@ -255,7 +255,11 @@ public class PipelineEngineTests
                     resolver,
                     NomNomzBot.Infrastructure.Tests.Chat.TestReplyDispatcher.OverProvider(chat)
                 ),
-                new PlayTtsAction(resolver, dispatch),
+                new PlayTtsAction(
+                    resolver,
+                    dispatch,
+                    new Infrastructure.Sound.OverlayAudioLane(TimeProvider.System)
+                ),
             ],
             [],
             resolver,

@@ -16,6 +16,8 @@ using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Tts;
+using NomNomzBot.Application.Sound.Services;
+using NomNomzBot.Infrastructure.Sound;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 using NSubstitute;
 
@@ -136,6 +138,8 @@ public sealed class PlayTtsActionTests
             ),
         };
 
+    private static IOverlayAudioLane Lane() => new OverlayAudioLane(TimeProvider.System);
+
     private static (PlayTtsAction Action, ITtsDispatchService Dispatch) Build(string resolvedText)
     {
         ITemplateResolver resolver = Substitute.For<ITemplateResolver>();
@@ -149,7 +153,7 @@ public sealed class PlayTtsActionTests
             .Returns(Task.FromResult(resolvedText));
 
         ITtsDispatchService dispatch = Substitute.For<ITtsDispatchService>();
-        return (new(resolver, dispatch), dispatch);
+        return (new(resolver, dispatch, Lane()), dispatch);
     }
 
     /// <summary>Resolver that returns a distinct value per input template, so text and voice can differ.</summary>
@@ -168,7 +172,7 @@ public sealed class PlayTtsActionTests
             .Returns(ci => Task.FromResult(templateToResolved[ci.ArgAt<string>(0)]));
 
         ITtsDispatchService dispatch = Substitute.For<ITtsDispatchService>();
-        return (new(resolver, dispatch), dispatch);
+        return (new(resolver, dispatch, Lane()), dispatch);
     }
 
     [Fact]
@@ -720,7 +724,7 @@ public sealed class PlayTtsActionTests
                 )
             );
         dispatch = d;
-        PlayTtsAction action = new(resolver, d);
+        PlayTtsAction action = new(resolver, d, Lane());
         ActionDefinition definition = (rate is null) switch
         {
             true => Action(("text", "hello")),
@@ -812,7 +816,8 @@ public sealed class PlayTtsActionTests
     {
         PlayTtsAction action = new(
             Substitute.For<ITemplateResolver>(),
-            Substitute.For<ITtsDispatchService>()
+            Substitute.For<ITtsDispatchService>(),
+            Lane()
         );
 
         action.Fields.Should().Contain(f => f.Name == "rate" && f.Templated && !f.Required);

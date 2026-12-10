@@ -435,6 +435,10 @@ public static class DependencyInjection
         services.AddSingleton<IEngineFeed>(sp => sp.GetRequiredService<PlaybackDirectorRegistry>());
         // Bot audio (TTS) ducks the music while it speaks; the director applies the level.
         services.AddSingleton<IMusicDuckScheduler, MusicDuckScheduler>();
+        services.AddSingleton<
+            Application.Sound.Services.IOverlayAudioLane,
+            Sound.OverlayAudioLane
+        >();
         // Song requests a limit refused, kept 15 minutes so a moderator's !permit can admit them.
         services.AddSingleton<RefusedSongRequestStore>();
         // The running volume ease of each channel, shared by every request-scoped MusicService.
