@@ -21,11 +21,14 @@ import StopSign from '~icons/nnz/stop-sign';
 import { useChannelAccess } from '@/api/access';
 import { useCurrentUser } from '@/api/auth';
 import { useBanUser, useTimeoutUser, useUnbanUser, type ChatLine } from '@/api/chat';
+import { useChatRelayAccounts, useMarkRelayAccount } from '@/api/chatRelayAccounts';
 import { useCommunityMember } from '@/api/community';
 import { useCurrencyConfig } from '@/api/economy';
 import { useViewerProfile } from '@/api/people';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import RowGroup from '@/components/layout/RowGroup.vue';
+import SettingRow from '@/components/layout/SettingRow.vue';
 import { useBackLayer } from '@/composables/useBackCloses';
 import type { PanelState } from '@/composables/usePanelState';
 import ProfileHeader from '@/components/layout/profile/ProfileHeader.vue';
@@ -126,6 +129,35 @@ const sanctionable = computed<boolean>(() =>
     username: person.value.username,
     roles: roles.value,
   }));
+
+// A relay bot copies chat from another platform: marking it keeps its lines out of commands and counts.
+const canMarkRelay = computed<boolean>(() => access.can('moderation:chat:settings:write'));
+const relays = useChatRelayAccounts(() =>
+  canMarkRelay.value && props.userId !== null
+    ? props.channelId
+    : null);
+const marker = useMarkRelayAccount(() => props.channelId);
+const lastLine = computed<ChatLine | null>(() => theirs.value.at(-1) ?? null);
+const isRelay = computed<boolean>(() =>
+  (relays.data.value ?? []).some((relay) =>
+    relay.userId === props.userId && relay.provider === lastLine.value?.provider));
+
+async function markRelay(on: boolean): Promise<void> {
+  if (props.userId === null || !lastLine.value?.provider) return;
+
+  try {
+    await marker.mutateAsync({
+      provider: lastLine.value.provider,
+      userId: props.userId,
+      displayName: name.value,
+      isRelay: on,
+    });
+
+    failed.value = false;
+  } catch {
+    failed.value = true;
+  }
+}
 
 const account = computed(() => viewerProfile.value?.economy.wallet ?? null);
 const currencyName = computed<string>(() =>
@@ -269,6 +301,16 @@ async function undo(): Promise<void> {
           </li>
         </ul>
       </section>
+      <RowGroup v-if="canMarkRelay && lastLine?.provider">
+        <SettingRow
+          data-viewer-relay
+          :title="$t('dashboard.chat.viewer.relay')"
+          :description="$t('dashboard.chat.viewer.relayHelp')"
+          :model-value="isRelay"
+          :disabled="marker.isPending.value"
+          @update:model-value="markRelay"
+        />
+      </RowGroup>
       <section class="grid gap-2">
         <h3 class="text-sm font-medium">{{ $t('dashboard.chat.viewer.other') }}</h3>
         <p class="text-sm text-muted-foreground">

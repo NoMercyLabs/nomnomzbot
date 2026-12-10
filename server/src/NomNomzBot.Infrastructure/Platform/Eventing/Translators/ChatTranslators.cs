@@ -212,7 +212,8 @@ public sealed class ChannelChatMessageTranslator(
     TimeProvider clock,
     IChannelRegistry registry,
     NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard selfEchoGuard,
-    NomNomzBot.Application.Chat.Services.IChatColorAssignmentService colors
+    NomNomzBot.Application.Chat.Services.IChatColorAssignmentService colors,
+    NomNomzBot.Application.Chat.Services.IChatRelayAccountService? relays = null
 ) : EventSubEventTranslator(bus, clock)
 {
     public override string SubscriptionType => "channel.chat.message";
@@ -293,6 +294,21 @@ public sealed class ChannelChatMessageTranslator(
             ReplyParentUserLogin = reply?.GetString("parent_user_login"),
             ReplyThreadUserName = reply?.GetString("thread_user_name"),
         };
+
+        // A relay account copies chat from another platform: its line is shown, never counted or run.
+        if (
+            relays is not null
+            && await relays.IsRelayAsync(
+                notification.BroadcasterId,
+                received.Provider,
+                chatterUserId,
+                ct
+            )
+        )
+        {
+            await PublishAsync(RelayedChatMessageReceivedEvent.Of(received), ct);
+            return;
+        }
 
         await PublishAsync(received, ct);
     }

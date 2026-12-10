@@ -29,11 +29,31 @@ namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
 public sealed class ChatMessagePersistenceHandler(
     IApplicationDbContext db,
     IHeldTextService? heldText = null
-) : IEventHandler<ChatMessageReceivedEvent>, IOnboardingExemptHandler
+)
+    : IEventHandler<ChatMessageReceivedEvent>,
+        IEventHandler<RelayedChatMessageReceivedEvent>,
+        IOnboardingExemptHandler
 {
-    public async Task HandleAsync(
+    public Task HandleAsync(
         ChatMessageReceivedEvent @event,
         CancellationToken cancellationToken = default
+    ) => PersistAsync(@event, @event.MessageType, cancellationToken);
+
+    // A relayed line is kept in the history, typed as relayed, so the chat can show it apart.
+    public Task HandleAsync(
+        RelayedChatMessageReceivedEvent @event,
+        CancellationToken cancellationToken = default
+    ) =>
+        PersistAsync(
+            @event.Line,
+            RelayedChatMessageReceivedEvent.RelayedMessageType,
+            cancellationToken
+        );
+
+    private async Task PersistAsync(
+        ChatMessageReceivedEvent @event,
+        string messageType,
+        CancellationToken cancellationToken
     )
     {
         if (@event.BroadcasterId == Guid.Empty || string.IsNullOrEmpty(@event.MessageId))
@@ -77,7 +97,7 @@ public sealed class ChatMessagePersistenceHandler(
             Fragments = [.. @event.Fragments],
             Badges = [.. @event.Badges],
             SourceBadges = @event.SourceBadges is null ? null : [.. @event.SourceBadges],
-            MessageType = @event.MessageType,
+            MessageType = messageType,
             AnimationId = @event.AnimationId,
             IsCommand = !string.IsNullOrEmpty(@event.Message) && @event.Message.StartsWith('!'),
             IsCheer = @event.Bits > 0,

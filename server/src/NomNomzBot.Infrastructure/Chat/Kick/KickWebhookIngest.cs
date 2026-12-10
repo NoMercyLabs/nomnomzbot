@@ -54,6 +54,7 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
     private readonly ILogger<KickWebhookIngest> _logger;
     private readonly NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard _selfEchoGuard;
     private readonly NomNomzBot.Application.Chat.Services.IChatColorAssignmentService _colors;
+    private readonly NomNomzBot.Application.Chat.Services.IChatRelayAccountService? _relays;
 
     public KickWebhookIngest(
         IApplicationDbContext db,
@@ -62,10 +63,12 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
         TimeProvider clock,
         ILogger<KickWebhookIngest> logger,
         NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard selfEchoGuard,
-        NomNomzBot.Application.Chat.Services.IChatColorAssignmentService colors
+        NomNomzBot.Application.Chat.Services.IChatColorAssignmentService colors,
+        NomNomzBot.Application.Chat.Services.IChatRelayAccountService? relays = null
     )
     {
         _colors = colors;
+        _relays = relays;
         _db = db;
         _bus = bus;
         _registry = registry;
@@ -261,36 +264,45 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
                 .Where(t => t.Length > 0),
         ];
 
-        await _bus.PublishAsync(
-            new ChatMessageReceivedEvent
-            {
-                BroadcasterId = tenantId,
-                Provider = AuthEnums.Platform.Kick,
-                OccurredAt = payload.CreatedAt ?? _clock.GetUtcNow(),
-                MessageId = messageId,
-                TwitchBroadcasterId = KickId(broadcasterKickId),
-                UserId = KickId(senderKickId),
-                UserDisplayName = payload.Sender.Username ?? string.Empty,
-                UserLogin = Login(payload.Sender),
-                Message = payload.Content ?? string.Empty,
-                Fragments = BuildFragments(payload.Content ?? string.Empty, payload.Emotes),
-                ColorHex = await _colors.ResolveAsync(
-                    tenantId,
-                    "kick",
-                    senderKickIdText,
-                    payload.Sender.Identity?.UsernameColor,
-                    ct
-                ),
-                Badges = [],
-                IsSubscriber = badgeTypes.Contains("subscriber", StringComparer.OrdinalIgnoreCase),
-                IsVip = badgeTypes.Contains("vip", StringComparer.OrdinalIgnoreCase),
-                IsModerator = badgeTypes.Contains("moderator", StringComparer.OrdinalIgnoreCase),
-                IsBroadcaster =
-                    senderKickId == broadcasterKickId
-                    || badgeTypes.Contains("broadcaster", StringComparer.OrdinalIgnoreCase),
-            },
-            ct
-        );
+        ChatMessageReceivedEvent received = new()
+        {
+            BroadcasterId = tenantId,
+            Provider = AuthEnums.Platform.Kick,
+            OccurredAt = payload.CreatedAt ?? _clock.GetUtcNow(),
+            MessageId = messageId,
+            TwitchBroadcasterId = KickId(broadcasterKickId),
+            UserId = KickId(senderKickId),
+            UserDisplayName = payload.Sender.Username ?? string.Empty,
+            UserLogin = Login(payload.Sender),
+            Message = payload.Content ?? string.Empty,
+            Fragments = BuildFragments(payload.Content ?? string.Empty, payload.Emotes),
+            ColorHex = await _colors.ResolveAsync(
+                tenantId,
+                "kick",
+                senderKickIdText,
+                payload.Sender.Identity?.UsernameColor,
+                ct
+            ),
+            Badges = [],
+            IsSubscriber = badgeTypes.Contains("subscriber", StringComparer.OrdinalIgnoreCase),
+            IsVip = badgeTypes.Contains("vip", StringComparer.OrdinalIgnoreCase),
+            IsModerator = badgeTypes.Contains("moderator", StringComparer.OrdinalIgnoreCase),
+            IsBroadcaster =
+                senderKickId == broadcasterKickId
+                || badgeTypes.Contains("broadcaster", StringComparer.OrdinalIgnoreCase),
+        };
+
+        // A relay account copies chat from another platform: its line is shown, never counted or run.
+        if (
+            _relays is not null
+            && await _relays.IsRelayAsync(tenantId, AuthEnums.Platform.Kick, received.UserId, ct)
+        )
+        {
+            await _bus.PublishAsync(RelayedChatMessageReceivedEvent.Of(received), ct);
+            return;
+        }
+
+        await _bus.PublishAsync(received, ct);
     }
 
     // ─── livestream.status.updated — the live tracker behind platformsLive ──

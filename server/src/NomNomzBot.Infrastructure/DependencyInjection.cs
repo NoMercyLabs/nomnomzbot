@@ -391,6 +391,11 @@ public static class DependencyInjection
             Application.Chat.Services.IChatColorAssignmentService,
             ChatColorAssignmentService
         >();
+        // The channel's relay accounts, cached per channel for the chat hot path → singleton.
+        services.AddSingleton<
+            Application.Chat.Services.IChatRelayAccountService,
+            ChatRelayAccountService
+        >();
         // Typed @target to login (a display name such as a Korean one is not a login); reads the user table.
         services.AddScoped<
             Application.Chat.Services.IMentionTargetResolver,
@@ -2250,7 +2255,8 @@ public static class DependencyInjection
             typeof(ITwitchEventSubService), // singleton + hosted (shared TwitchEventSubHostedService instance)
             typeof(ISubjectKeyService), // crypto envelope — wired explicitly below
             typeof(IDeploymentProfileService), // singleton — boot detector + Current accessor (wired explicitly above)
-            typeof(Application.Chat.Services.IChatColorAssignmentService) // singleton — the dev-catalog sample stub is a second impl
+            typeof(Application.Chat.Services.IChatColorAssignmentService), // singleton — the dev-catalog sample stub is a second impl
+            typeof(Application.Chat.Services.IChatRelayAccountService) // singleton — the Twitch translator (singleton) asks it per line
         );
     }
 

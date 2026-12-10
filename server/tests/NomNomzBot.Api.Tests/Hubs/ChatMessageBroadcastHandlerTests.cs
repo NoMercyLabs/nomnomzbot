@@ -567,7 +567,7 @@ public sealed class ChatMessageBroadcastHandlerTests
         );
 
         await handler.HandleAsync(
-            new()
+            new ChatMessageReceivedEvent
             {
                 BroadcasterId = channel,
                 Provider = AuthEnums.Platform.YouTube,
@@ -721,6 +721,65 @@ public sealed class ChatMessageBroadcastHandlerTests
                 Arg.Any<WidgetEventDto>(),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Fact]
+    public async Task A_relayed_line_reaches_the_dashboard_typed_as_relayed_and_never_an_overlay()
+    {
+        IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
+        IWidgetNotifier widgets = Substitute.For<IWidgetNotifier>();
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        Guid channel = Guid.CreateVersion7();
+
+        ChatMessageBroadcastHandler handler = new(
+            notifier,
+            Substitute.For<IChatMessageDecorator>(),
+            Substitute.For<IHubUserEnricher>(),
+            Substitute.For<ISevenTvUserPaintResolver>(),
+            widgets,
+            db,
+            TimeProvider.System,
+            Substitute.For<IChannelRegistry>(),
+            new ChatHintService(db)
+        );
+
+        await handler.HandleAsync(
+            RelayedChatMessageReceivedEvent.Of(
+                new()
+                {
+                    BroadcasterId = channel,
+                    Provider = AuthEnums.Platform.YouTube,
+                    MessageId = "yt-relay-1",
+                    TwitchBroadcasterId = "UCstreamer",
+                    UserId = "UCrelay",
+                    UserDisplayName = "Relay Bot",
+                    UserLogin = "relay bot",
+                    Message = "[Twitch] viewer: !points",
+                    Fragments = [new() { Type = "text", Text = "[Twitch] viewer: !points" }],
+                    Badges = [],
+                    IsSubscriber = false,
+                    IsVip = false,
+                    IsModerator = false,
+                    IsBroadcaster = false,
+                }
+            )
+        );
+
+        await notifier
+            .Received(1)
+            .SendChatMessageAsync(
+                channel.ToString(),
+                Arg.Is<DashboardChatMessageDto>(dto =>
+                    dto.Id == "yt-relay-1"
+                    && dto.MessageType == RelayedChatMessageReceivedEvent.RelayedMessageType
+                    && !dto.IsCommand
+                    && dto.Hints == null
+                ),
+                Arg.Any<CancellationToken>()
+            );
+        await widgets
+            .DidNotReceiveWithAnyArgs()
+            .BroadcastOverlayEventAsync(default!, default!, Arg.Any<CancellationToken>());
     }
 
     [Fact]

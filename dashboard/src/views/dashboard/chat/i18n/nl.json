@@ -83,6 +83,7 @@
           "mentions": "Vermeldingen van mij markeren",
           "deleted": "Verwijderde berichten",
           "htmlAsText": "HTML als gewone tekst tonen",
+          "relayed": "Doorgestuurde berichten tonen",
           "hintFirstEver": "Eerste keer dat de bot deze kijker ziet",
           "hintFirstOfDay": "Eerste bericht van de dag",
           "hintFirstOfStream": "Eerste bericht van de stream",
@@ -91,7 +92,8 @@
           "hintMessageType": "Twitch-berichten: gemarkeerd, alleen-subs en intro's"
         },
         "help": {
-          "htmlAsText": "Toont de code van een HTML-bericht in plaats van het te tekenen."
+          "htmlAsText": "Toont de code van een HTML-bericht in plaats van het te tekenen.",
+          "relayed": "Toont de kopieën die een relay-bot van een ander platform plaatst. Gecombineerde chat toont de originelen al."
         },
         "off": "Uit",
         "hour24": "24-uurs",
@@ -164,6 +166,8 @@
         "noMessages": "Geen berichten van deze persoon in de geladen chat.",
         "other": "In andere kanalen die je modereert",
         "otherUnavailable": "De bot meldt nog niet wat deze persoon in je andere kanalen heeft gezegd.",
+        "relay": "Relay-account",
+        "relayHelp": "Dit account kopieert chat van een ander platform. De berichten zijn gemarkeerd als doorgestuurd. Ze starten nooit commando's en verdienen geen punten.",
         "timeout": "Time-out",
         "ban": "Ban",
         "cancel": "Annuleren",

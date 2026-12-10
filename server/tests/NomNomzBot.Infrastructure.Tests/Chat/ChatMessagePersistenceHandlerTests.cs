@@ -55,6 +55,23 @@ public sealed class ChatMessagePersistenceHandlerTests
             rows.Should().ContainSingle().Which.Message.Should().Be("hello chat");
     }
 
+    [Fact]
+    public async Task A_relayed_line_is_kept_in_the_history_typed_as_relayed()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        ChatMessagePersistenceHandler handler = new(db);
+
+        await handler.HandleAsync(
+            RelayedChatMessageReceivedEvent.Of(Message(AuthEnums.Platform.YouTube, "relay-1"))
+        );
+
+        ChatMessage row = (await db.ChatMessages.ToListAsync()).Should().ContainSingle().Subject;
+        row.Id.Should().Be("relay-1");
+        row.Provider.Should().Be(AuthEnums.Platform.YouTube);
+        row.Message.Should().Be("hello chat");
+        row.MessageType.Should().Be(RelayedChatMessageReceivedEvent.RelayedMessageType);
+    }
+
     private static readonly Guid Broadcaster = Guid.CreateVersion7();
 
     private static ChatMessageReceivedEvent Message(

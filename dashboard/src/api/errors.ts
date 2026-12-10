@@ -408,6 +408,8 @@ export const apiOperations = {
   'unban requests': 'moderation',
   'resolve unban request': 'moderation',
   'chat filters': 'moderation',
+  'relay accounts': 'moderation',
+  'mark relay account': 'moderation',
   'save chat filter': 'moderation',
   'delete chat filter': 'moderation',
   'test chat filter': 'moderation',

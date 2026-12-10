@@ -99,6 +99,9 @@ function bodyFor(path: string): unknown {
   if (path.endsWith('/profile'))
     return profile;
 
+  if (path.endsWith('/relay-accounts'))
+    return [];
+
   return member;
 }
 
@@ -127,6 +130,22 @@ vi.mock('@/api/client', () => ({
 
       return actionOk
         ? { data: { data: null }, response: { status: 200, ok: true } }
+        : { error: {}, response: { status: 500, ok: false } };
+    },
+    // The relay write answers with the list the bot now holds.
+    PUT: async (path: string, options?: Options): Promise<Answer> => {
+      calls.push({
+        method: 'PUT',
+        path,
+        body: options?.body,
+      });
+
+      const { isRelay, ...account } = options?.body as { isRelay: boolean };
+
+      return actionOk
+        ? { data: { data: isRelay
+            ? [account]
+            : [] }, response: { status: 200, ok: true } }
         : { error: {}, response: { status: 500, ok: false } };
     },
   },
@@ -210,6 +229,33 @@ const posts = (): Call[] =>
   calls.filter((call) => call.method === 'POST');
 
 describe('ViewerPanel', () => {
+  it('marks the viewer as a relay account on their own platform and shows the switch on', async () => {
+    await show('u1');
+    const relaySwitch = (): HTMLElement =>
+      document.body.querySelector<HTMLElement>('[data-viewer-relay] [role="switch"]')!;
+
+    expect(text()).toContain(en.dashboard.chat.viewer.relay);
+    expect(relaySwitch().getAttribute('aria-checked')).toBe('false');
+
+    relaySwitch().click();
+    await flushPromises();
+
+    expect(calls.filter((call) => call.method === 'PUT')).toEqual([
+      {
+        method: 'PUT',
+        path: '/api/v{version}/channels/{channelId}/chat/relay-accounts',
+        body: {
+          provider: 'twitch',
+          userId: 'u1',
+          displayName: 'DukaSoft',
+          isRelay: true,
+        },
+      },
+    ]);
+
+    expect(relaySwitch().getAttribute('aria-checked')).toBe('true');
+  });
+
   it('rounds hours watched to one decimal', async () => {
     member.watchHours = 92.789;
     await show('u1');

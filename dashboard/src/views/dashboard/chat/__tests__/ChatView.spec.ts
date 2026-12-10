@@ -1021,6 +1021,22 @@ describe('ChatView', () => {
     });
   });
 
+  it('hides a relay bot line until Show relayed lines is switched on', async () => {
+    history = [
+      line('m1', 'u1', 'Alice', 'first words'),
+      line('m2', 'relay', 'RelayBot', '[Kick] bob: hi', { messageType: 'relayed' }),
+    ];
+
+    await open();
+    expect(rowIds()).toEqual(['m1']);
+
+    mounted?.unmount();
+    mounted = null;
+    localStorage.setItem('nnz.chat.display', JSON.stringify({ relayed: true }));
+    await open();
+    expect(rowIds()).toEqual(['m1', 'm2']);
+  });
+
   it('shows the error of a failed send and keeps the text', async () => {
     sendOk = false;
     await open();

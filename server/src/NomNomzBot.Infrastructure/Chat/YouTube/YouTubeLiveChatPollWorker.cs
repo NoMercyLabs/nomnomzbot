@@ -534,6 +534,8 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
         IChannelRegistry registry = services.GetRequiredService<IChannelRegistry>();
         NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard selfEchoGuard =
             services.GetRequiredService<NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard>();
+        NomNomzBot.Application.Chat.Services.IChatRelayAccountService relays =
+            services.GetRequiredService<NomNomzBot.Application.Chat.Services.IChatRelayAccountService>();
         IYouTubeSuperStickerAssetResolver stickerAssetResolver =
             services.GetRequiredService<IYouTubeSuperStickerAssetResolver>();
         NomNomzBot.Application.Chat.Services.IChatColorAssignmentService colors =
@@ -574,36 +576,49 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
             )
                 continue;
 
-            await bus.PublishAsync(
-                new ChatMessageReceivedEvent
-                {
-                    BroadcasterId = state.TenantId,
-                    Provider = AuthEnums.Platform.YouTube,
-                    OccurredAt = message.PublishedAt,
-                    MessageId = message.Id,
-                    TwitchBroadcasterId = state.ExternalChannelId!,
-                    UserId = message.AuthorChannelId,
-                    UserDisplayName = message.AuthorDisplayName,
-                    // YouTube has no login concept — the lowercased display name is the denormalized handle.
-                    UserLogin = message.AuthorDisplayName.ToLowerInvariant(),
-                    Message = message.DisplayText,
-                    Fragments = [new() { Type = "text", Text = message.DisplayText }],
-                    ColorHex = await colors.ResolveAsync(
-                        state.TenantId,
-                        "youtube",
-                        message.AuthorChannelId,
-                        null,
-                        ct
-                    ),
-                    Badges = [],
-                    IsSubscriber = message.IsMember,
-                    IsVip = false,
-                    IsModerator = message.IsModerator,
-                    IsBroadcaster = message.IsOwner,
-                    IsYouTubeChannelVerified = message.IsVerified,
-                },
-                ct
-            );
+            ChatMessageReceivedEvent received = new()
+            {
+                BroadcasterId = state.TenantId,
+                Provider = AuthEnums.Platform.YouTube,
+                OccurredAt = message.PublishedAt,
+                MessageId = message.Id,
+                TwitchBroadcasterId = state.ExternalChannelId!,
+                UserId = message.AuthorChannelId,
+                UserDisplayName = message.AuthorDisplayName,
+                // YouTube has no login concept — the lowercased display name is the denormalized handle.
+                UserLogin = message.AuthorDisplayName.ToLowerInvariant(),
+                Message = message.DisplayText,
+                Fragments = [new() { Type = "text", Text = message.DisplayText }],
+                ColorHex = await colors.ResolveAsync(
+                    state.TenantId,
+                    "youtube",
+                    message.AuthorChannelId,
+                    null,
+                    ct
+                ),
+                Badges = [],
+                IsSubscriber = message.IsMember,
+                IsVip = false,
+                IsModerator = message.IsModerator,
+                IsBroadcaster = message.IsOwner,
+                IsYouTubeChannelVerified = message.IsVerified,
+            };
+
+            // A relay account copies chat from another platform: its line is shown, never counted or run.
+            if (
+                await relays.IsRelayAsync(
+                    state.TenantId,
+                    AuthEnums.Platform.YouTube,
+                    message.AuthorChannelId,
+                    ct
+                )
+            )
+            {
+                await bus.PublishAsync(RelayedChatMessageReceivedEvent.Of(received), ct);
+                continue;
+            }
+
+            await bus.PublishAsync(received, ct);
 
             // S030-a — a super chat / super sticker / new sponsor / milestone / gift message is ALSO a
             // supporter event: translate it to the same canonical event Twitch/Kick publish for the

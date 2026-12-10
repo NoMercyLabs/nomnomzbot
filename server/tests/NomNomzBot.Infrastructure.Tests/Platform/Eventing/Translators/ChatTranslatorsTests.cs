@@ -69,6 +69,53 @@ public sealed class ChatTranslatorsTests
     }
 
     [Fact]
+    public async Task ChatMessage_FromARelayAccount_PublishesOnlyTheRelayedEvent()
+    {
+        CapturingEventBus bus = new();
+        NomNomzBot.Application.Chat.Services.IChatRelayAccountService relays =
+            Substitute.For<NomNomzBot.Application.Chat.Services.IChatRelayAccountService>();
+        relays.IsRelayAsync(Tenant, "twitch", "777", Arg.Any<CancellationToken>()).Returns(true);
+        ChannelChatMessageTranslator translator = new(
+            bus,
+            Clock,
+            Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IChannelRegistry>(),
+            NeverSuppressGuard(),
+            PassThroughChatColors.Create(),
+            relays
+        );
+
+        await translator.TranslateAsync(
+            Notification(
+                "channel.chat.message",
+                """
+                {
+                    "broadcaster_user_id": "broadcaster-99",
+                    "chatter_user_id": "777",
+                    "chatter_user_login": "restreambot",
+                    "chatter_user_name": "RestreamBot",
+                    "message_id": "relay-1",
+                    "message_type": "text",
+                    "message": { "text": "[YouTube] viewer: !points", "fragments": [] },
+                    "badges": []
+                }
+                """
+            )
+        );
+
+        bus.EventsOf<ChatMessageReceivedEvent>()
+            .Should()
+            .BeEmpty("a relayed copy must never reach commands, currency or metrics");
+        RelayedChatMessageReceivedEvent relayed = bus.EventsOf<RelayedChatMessageReceivedEvent>()
+            .Should()
+            .ContainSingle()
+            .Subject;
+        relayed.BroadcasterId.Should().Be(Tenant);
+        relayed.IsChannelIngress.Should().BeTrue();
+        relayed.Line.MessageId.Should().Be("relay-1");
+        relayed.Line.Message.Should().Be("[YouTube] viewer: !points");
+    }
+
+    [Fact]
     public async Task ChatMessage_PlainText_PublishesReceivedEvent_WithFragmentsAndTenant()
     {
         CapturingEventBus bus = new();

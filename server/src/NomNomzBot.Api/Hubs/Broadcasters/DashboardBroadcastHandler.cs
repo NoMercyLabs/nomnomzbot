@@ -30,6 +30,7 @@ namespace NomNomzBot.Api.Hubs.Broadcasters;
 /// </summary>
 public sealed class ChatMessageBroadcastHandler
     : IEventHandler<ChatMessageReceivedEvent>,
+        IEventHandler<RelayedChatMessageReceivedEvent>,
         IOnboardingExemptHandler
 {
     private readonly IDashboardNotifier _notifier;
@@ -68,7 +69,19 @@ public sealed class ChatMessageBroadcastHandler
         _heldText = heldText;
     }
 
-    public async Task HandleAsync(ChatMessageReceivedEvent evt, CancellationToken ct = default)
+    public Task HandleAsync(ChatMessageReceivedEvent evt, CancellationToken ct = default) =>
+        BroadcastAsync(evt, relayed: false, ct);
+
+    // A relayed line reaches the dashboard chat only, typed as relayed: no command flag, no first-message
+    // hints, and never an overlay, so a combined chat on stream does not show the same line twice.
+    public Task HandleAsync(RelayedChatMessageReceivedEvent evt, CancellationToken ct = default) =>
+        BroadcastAsync(evt.Line, relayed: true, ct);
+
+    private async Task BroadcastAsync(
+        ChatMessageReceivedEvent evt,
+        bool relayed,
+        CancellationToken ct
+    )
     {
         if (
             _heldText is not null
@@ -140,11 +153,15 @@ public sealed class ChatMessageBroadcastHandler
             IsModerator: evt.IsModerator,
             IsBroadcaster: evt.IsBroadcaster,
             IsCheer: evt.Bits > 0,
-            IsCommand: IsCommandMessage(evt.BroadcasterId, evt.Message),
+            IsCommand: !relayed && IsCommandMessage(evt.BroadcasterId, evt.Message),
             Badges: badges,
             BitsAmount: evt.Bits,
             Color: evt.ColorHex,
-            MessageType: evt.MessageType,
+            MessageType: relayed switch
+            {
+                true => RelayedChatMessageReceivedEvent.RelayedMessageType,
+                false => evt.MessageType,
+            },
             AnimationId: evt.AnimationId,
             ReplyToMessageId: evt.ReplyParentMessageId,
             ReplyThreadParentMessageId: evt.ReplyThreadParentMessageId,
@@ -156,7 +173,11 @@ public sealed class ChatMessageBroadcastHandler
             Provider: evt.Provider,
             Paint: paint,
             IsArtist: evt.IsArtist,
-            Hints: await ResolveHintsAsync(evt, ct),
+            Hints: relayed switch
+            {
+                true => null,
+                false => await ResolveHintsAsync(evt, ct),
+            },
             SourceChannelId: evt.SourceChannelId,
             SourceChannelName: evt.SourceChannelName,
             SourceBadges: sourceBadges,
@@ -164,6 +185,8 @@ public sealed class ChatMessageBroadcastHandler
         );
 
         await _notifier.SendChatMessageAsync(evt.BroadcasterId.ToString(), dto, ct);
+        if (relayed)
+            return;
 
         // Hints are for the streamer's and moderators' dashboard only: an OBS browser source is a public link, and
         // a viewer must never see how the streamer's tools mark a chatter.

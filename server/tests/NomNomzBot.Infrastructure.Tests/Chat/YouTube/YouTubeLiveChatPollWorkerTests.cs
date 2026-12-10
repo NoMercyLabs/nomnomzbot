@@ -505,6 +505,58 @@ public sealed class YouTubeLiveChatPollWorkerTests
     // ── S009 — the bot cannot trigger itself ────────────────────────────────
 
     [Fact]
+    public async Task A_relay_accounts_line_is_published_as_relayed_and_never_as_a_chat_message()
+    {
+        (
+            YouTubeLiveChatPollWorker worker,
+            ScriptedLiveChatClient client,
+            RecordingEventBus bus,
+            _,
+            FakeTimeProvider time,
+            _
+        ) = await BuildConnectedAsync(relayAuthorId: "UCauthor-m-1");
+
+        client.LivenessResults.Enqueue(
+            Result.Success<IReadOnlyList<YouTubeActiveChat>>([new("b1", "chat-1", "Live!")])
+        );
+        client.PageResults.Enqueue(
+            Result.Success(new YouTubeLiveChatPage([Message("hist-1", "old line")], "tok-1", 1000))
+        );
+        client.PageResults.Enqueue(
+            Result.Success(
+                new YouTubeLiveChatPage(
+                    [Message("m-1", "[Twitch] viewer: !points"), Message("m-2", "hi")],
+                    "tok-2",
+                    1000
+                )
+            )
+        );
+
+        await worker.TickAsync(CancellationToken.None); // liveness → live
+        await worker.TickAsync(CancellationToken.None); // bootstrap page
+        time.Advance(TimeSpan.FromSeconds(6));
+        await worker.TickAsync(CancellationToken.None); // live page → one relayed, one real line
+
+        bus.Published.OfType<ChatMessageReceivedEvent>()
+            .Select(e => e.MessageId)
+            .Should()
+            .Equal(["m-2"], "a relayed copy must never reach commands, currency or metrics");
+        RelayedChatMessageReceivedEvent relayed = bus
+            .Published.OfType<RelayedChatMessageReceivedEvent>()
+            .Should()
+            .ContainSingle()
+            .Subject;
+        // The relayed copy stays on the same YouTube tenant row as the real line beside it.
+        relayed
+            .BroadcasterId.Should()
+            .Be(bus.Published.OfType<ChatMessageReceivedEvent>().Single().BroadcasterId);
+        relayed.Provider.Should().Be(AuthEnums.Platform.YouTube);
+        relayed.Line.MessageId.Should().Be("m-1");
+        relayed.Line.UserId.Should().Be("UCauthor-m-1");
+        relayed.Line.Message.Should().Be("[Twitch] viewer: !points");
+    }
+
+    [Fact]
     public async Task A_dedicated_bots_line_is_ignored_once_connected()
     {
         (
@@ -939,7 +991,8 @@ public sealed class YouTubeLiveChatPollWorkerTests
     )> BuildConnectedAsync(
         string? accessToken = "bearer-token",
         FakeBotSelfEchoGuard? selfEchoGuard = null,
-        IActiveInstanceGate? instanceGate = null
+        IActiveInstanceGate? instanceGate = null,
+        string? relayAuthorId = null
     )
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
@@ -1005,6 +1058,20 @@ public sealed class YouTubeLiveChatPollWorkerTests
         services.AddSingleton<NomNomzBot.Application.Chat.Services.IChatColorAssignmentService>(
             new KeyedColorAssignment()
         );
+        // A YouTube line belongs to the provisioned YouTube tenant row, which only exists after the first
+        // tick, so the relay list is a stand-in that names the relay author on any tenant.
+        NomNomzBot.Application.Chat.Services.IChatRelayAccountService relays =
+            NSubstitute.Substitute.For<NomNomzBot.Application.Chat.Services.IChatRelayAccountService>();
+        NSubstitute.SubstituteExtensions.Returns(
+            relays.IsRelayAsync(
+                NSubstitute.Arg.Any<Guid>(),
+                AuthEnums.Platform.YouTube,
+                relayAuthorId ?? "\0none",
+                NSubstitute.Arg.Any<CancellationToken>()
+            ),
+            true
+        );
+        services.AddSingleton(relays);
         if (instanceGate is not null)
             services.AddSingleton(instanceGate);
         ServiceProvider provider = services.BuildServiceProvider();
