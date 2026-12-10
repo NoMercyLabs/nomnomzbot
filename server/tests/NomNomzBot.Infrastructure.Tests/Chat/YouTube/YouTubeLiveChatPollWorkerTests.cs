@@ -1072,6 +1072,85 @@ public sealed class YouTubeLiveChatPollWorkerTests
             .Equal("m-1");
     }
 
+    [Fact]
+    public async Task A_used_up_quota_tells_the_streamer_once_waits_longer_and_clears_when_reads_work()
+    {
+        (
+            YouTubeLiveChatPollWorker worker,
+            ScriptedLiveChatClient client,
+            RecordingEventBus bus,
+            AuthDbContext _,
+            FakeTimeProvider time,
+            YouTubeLiveChatSessionRegistry _
+        ) = await BuildConnectedAsync();
+
+        client.LivenessResults.Enqueue(
+            Result.Success<IReadOnlyList<YouTubeActiveChat>>([new("b1", "chat-1", "Live!")])
+        );
+        client.PageResults.Enqueue(Result.Success(new YouTubeLiveChatPage([], "tok-1", 1000)));
+        client.PageResults.Enqueue(
+            Result.Failure<YouTubeLiveChatPage>("Quota used up.", "QUOTA_EXCEEDED")
+        );
+        client.PageResults.Enqueue(
+            Result.Failure<YouTubeLiveChatPage>("Quota used up.", "QUOTA_EXCEEDED")
+        );
+        client.PageResults.Enqueue(Result.Success(new YouTubeLiveChatPage([], "tok-2", 1000)));
+
+        await worker.TickAsync(CancellationToken.None); // → live
+        await worker.TickAsync(CancellationToken.None); // bootstrap page
+        time.Advance(TimeSpan.FromSeconds(6));
+        await worker.TickAsync(CancellationToken.None); // quota error 1
+        time.Advance(TimeSpan.FromMinutes(2));
+        await worker.TickAsync(CancellationToken.None); // too soon: no call
+        client.PageCalls.Should().Be(2, "a used-up quota is not retried every minute");
+        time.Advance(TimeSpan.FromMinutes(3));
+        await worker.TickAsync(CancellationToken.None); // quota error 2
+        time.Advance(TimeSpan.FromMinutes(5));
+        await worker.TickAsync(CancellationToken.None); // the quota is back
+
+        bus.Published.OfType<YouTubeQuotaExhaustedEvent>()
+            .Should()
+            .ContainSingle("the streamer hears about one outage once")
+            .Which.BroadcasterId.Should()
+            .Be(Broadcaster);
+        bus.Published.OfType<YouTubeQuotaRestoredEvent>()
+            .Should()
+            .ContainSingle()
+            .Which.BroadcasterId.Should()
+            .Be(Broadcaster);
+    }
+
+    [Fact]
+    public async Task A_used_up_quota_on_the_live_check_also_tells_the_streamer()
+    {
+        (
+            YouTubeLiveChatPollWorker worker,
+            ScriptedLiveChatClient client,
+            RecordingEventBus bus,
+            AuthDbContext _,
+            FakeTimeProvider time,
+            YouTubeLiveChatSessionRegistry _
+        ) = await BuildConnectedAsync();
+
+        client.LivenessResults.Enqueue(
+            Result.Failure<IReadOnlyList<YouTubeActiveChat>>("Quota used up.", "QUOTA_EXCEEDED")
+        );
+
+        await worker.TickAsync(CancellationToken.None); // quota error on the live check
+        time.Advance(TimeSpan.FromMinutes(2));
+        await worker.TickAsync(CancellationToken.None); // too soon: no call
+        client.LivenessCalls.Should().Be(1);
+        time.Advance(TimeSpan.FromMinutes(3));
+        await worker.TickAsync(CancellationToken.None); // offline, but the read worked
+
+        bus.Published.OfType<YouTubeQuotaExhaustedEvent>()
+            .Should()
+            .ContainSingle()
+            .Which.BroadcasterId.Should()
+            .Be(Broadcaster);
+        bus.Published.OfType<YouTubeQuotaRestoredEvent>().Should().ContainSingle();
+    }
+
     private static async Task<(
         YouTubeLiveChatPollWorker Worker,
         ScriptedLiveChatClient Client,

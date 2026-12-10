@@ -69,6 +69,11 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
     private static readonly TimeSpan LivenessInterval = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan MissingScopeBackoff = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan TransientFailureBackoff = TimeSpan.FromMinutes(1);
+
+    // A used-up quota stays used up until Google resets it at midnight Pacific time; retrying every minute
+    // only burns more of tomorrow's budget, so it waits longer than a plain server error.
+    private static readonly TimeSpan QuotaBackoff = TimeSpan.FromMinutes(5);
+    private const string QuotaExceeded = "QUOTA_EXCEEDED";
     private static readonly TimeSpan LivePollFloor = TimeSpan.FromSeconds(5);
 
     // The own-channel identity cannot change mid-connection; 12h comfortably outlives any single stream
@@ -221,7 +226,7 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
             return;
         }
 
-        await ReadPagesAsync(services, state, accessToken, now, ct);
+        await ReadPagesAsync(services, broadcasterId, state, accessToken, now, ct);
     }
 
     private async Task ProbeLivenessAsync(
@@ -241,20 +246,23 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
         {
             state.NextDueUtc =
                 now
-                + (
-                    (active.ErrorCode == "MISSING_SCOPE") switch
-                    {
-                        true => MissingScopeBackoff,
-                        false => TransientFailureBackoff,
-                    }
-                );
+                + active.ErrorCode switch
+                {
+                    "MISSING_SCOPE" => MissingScopeBackoff,
+                    QuotaExceeded => QuotaBackoff,
+                    _ => TransientFailureBackoff,
+                };
             if (active.ErrorCode == "MISSING_SCOPE")
                 _logger.LogWarning(
                     "YouTube liveness probe for {BroadcasterId} lacks the required scope — re-grant needed",
                     broadcasterId
                 );
+            if (active.ErrorCode == QuotaExceeded)
+                await NoteQuotaExhaustedAsync(services, broadcasterId, state, ct);
             return;
         }
+
+        await NoteQuotaRestoredAsync(services, broadcasterId, state, ct);
 
         if (active.Value.Count == 0)
         {
@@ -377,6 +385,7 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
 
     private async Task ReadPagesAsync(
         IServiceProvider services,
+        Guid broadcasterId,
         PollState state,
         string accessToken,
         DateTime now,
@@ -399,9 +408,16 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
 
             // Only a gone chat or a lost scope ends the broadcast; a quota or server error keeps it live
             // and retries from the same cursor, so no line typed during the gap is lost.
+            if (page is { IsFailure: true, ErrorCode: QuotaExceeded })
+            {
+                retryDelay = QuotaBackoff;
+                await NoteQuotaExhaustedAsync(services, broadcasterId, state, ct);
+                continue;
+            }
+
             if (page is { IsFailure: true, ErrorCode: not ("NOT_FOUND" or "MISSING_SCOPE") })
             {
-                retryDelay = TransientFailureBackoff;
+                retryDelay = Max(retryDelay ?? TimeSpan.Zero, TransientFailureBackoff);
                 continue;
             }
 
@@ -428,6 +444,7 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
                 continue;
             }
 
+            await NoteQuotaRestoredAsync(services, broadcasterId, state, ct);
             string? previousToken = bstate.PageToken;
             bstate.PageToken = page.Value.NextPageToken;
             TimeSpan pollDelay = TimeSpan.FromMilliseconds(page.Value.PollingIntervalMs);
@@ -792,6 +809,57 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
             );
     }
 
+    /// <summary>Tells the streamer once per outage that the YouTube quota is used up; the inbox shows it until
+    /// <see cref="NoteQuotaRestoredAsync"/> clears it.</summary>
+    private async Task NoteQuotaExhaustedAsync(
+        IServiceProvider services,
+        Guid broadcasterId,
+        PollState state,
+        CancellationToken ct
+    )
+    {
+        if (state.QuotaExhausted)
+            return;
+        state.QuotaExhausted = true;
+        _logger.LogWarning(
+            "YouTube API quota used up for {BroadcasterId} — reads pause until Google resets it",
+            broadcasterId
+        );
+        await services
+            .GetRequiredService<IEventBus>()
+            .PublishAsync(
+                new YouTubeQuotaExhaustedEvent
+                {
+                    BroadcasterId = broadcasterId,
+                    OccurredAt = _timeProvider.GetUtcNow(),
+                },
+                ct
+            );
+    }
+
+    /// <summary>The first read that works after an outage clears the inbox item, once.</summary>
+    private async Task NoteQuotaRestoredAsync(
+        IServiceProvider services,
+        Guid broadcasterId,
+        PollState state,
+        CancellationToken ct
+    )
+    {
+        if (!state.QuotaExhausted)
+            return;
+        state.QuotaExhausted = false;
+        await services
+            .GetRequiredService<IEventBus>()
+            .PublishAsync(
+                new YouTubeQuotaRestoredEvent
+                {
+                    BroadcasterId = broadcasterId,
+                    OccurredAt = _timeProvider.GetUtcNow(),
+                },
+                ct
+            );
+    }
+
     private static TimeSpan Max(TimeSpan a, TimeSpan b) => a >= b ? a : b;
 
     /// <summary>Mutable per-broadcaster cursor: offline (liveness probing) or live (one entry per tracked
@@ -807,6 +875,9 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
         /// <summary>Crash-recovery guard: true once a stale IsLive tenant row has been swept (or the
         /// channel went live, which supersedes the sweep).</summary>
         public bool StaleLiveChecked { get; set; }
+
+        /// <summary>True while Google refuses reads for a used-up quota, so the outage is announced once.</summary>
+        public bool QuotaExhausted { get; set; }
 
         public bool IsLive => Broadcasts.Count > 0;
 
