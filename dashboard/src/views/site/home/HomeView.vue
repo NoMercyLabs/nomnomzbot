@@ -51,7 +51,7 @@ const { t } = useI18n();
     </div>
 
     <div class="mx-auto flex w-full max-w-6xl flex-col gap-16 px-6 pb-8 min-[112.5rem]:max-w-[min(120rem,88vw)]">
-      <main class="flex flex-col gap-32 md:gap-56">
+      <main class="flex flex-col gap-24 md:gap-36">
         <section class="flex flex-col items-center gap-4 text-center">
           <p class="text-balance text-3xl font-extrabold tracking-tight sm:text-5xl">
             {{ t('site.home.audience.line') }}

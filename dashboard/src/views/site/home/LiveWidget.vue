@@ -78,7 +78,8 @@ const { stop } = useIntersectionObserver(box, ([entry]) => {
   stop();
   // Any edge in view, or just above or below it: a widget hanging off a page's edge starts with the page, not only once the
   // reader scrolls further (Stoney, 2026-12-09: "still not triggered because of scroll position").
-}, { threshold: 0, rootMargin: '30% 0px 30% 0px' });
+  // A full screen ahead, so the frame has loaded before the reader reaches it (aaoa, 2026-12-10: "some animations load slow").
+}, { threshold: 0, rootMargin: '100% 0px 100% 0px' });
 </script>
 
 <template>
