@@ -2590,6 +2590,10 @@ interface NnzCheer {
   isAnonymous: boolean;
   /** The alert's decorative image, when the source event has one — YouTube Super Stickers only (resolved from the sticker id via IYouTubeSuperStickerImageResolver, supporter-events.md §4.1). Twitch/Kick cheers never set this: bits/Kicks carry no image concept. */
   imageUrl?: string | null;
+  /** ISO currency of a paid YouTube Super Chat or Super Sticker; null for bits and Kicks. */
+  currency?: string | null;
+  /** The amount as the platform shows it ("$5.00", "¥500"); null for bits and Kicks. */
+  amountDisplay?: string | null;
 }
 
 /** Published when a viewer redeems a streamer-defined custom Power-up (channel.custom_power_up_redemption.add). A custom Power-up is priced in Bits (not channel points) and is identified by the streamer's own Power-up id/title — the redemption carries the optional viewer UserInput and the resolved Power-up cost in Bits. */
