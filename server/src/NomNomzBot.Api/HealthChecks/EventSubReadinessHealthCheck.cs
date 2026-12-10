@@ -37,15 +37,20 @@ public sealed class EventSubReadinessHealthCheck(
         EventSourceHealth health = eventSubService.Health;
         bool sustainedDisconnect = disconnectTracker.IsSustainedDisconnect(health.IsConnected);
 
-        HealthCheckResult result = sustainedDisconnect
-            ? HealthCheckResult.Degraded(
+        HealthCheckResult result = sustainedDisconnect switch
+        {
+            true => HealthCheckResult.Degraded(
                 "EventSub WebSocket has been disconnected beyond the normal reconnect window."
-            )
-            : HealthCheckResult.Healthy(
-                health.IsConnected
-                    ? "EventSub WebSocket connected."
-                    : "EventSub WebSocket reconnecting (within the normal ~5 minute reconnect cycle)."
-            );
+            ),
+            false => HealthCheckResult.Healthy(
+                health.IsConnected switch
+                {
+                    true => "EventSub WebSocket connected.",
+                    false =>
+                        "EventSub WebSocket reconnecting (within the normal ~5 minute reconnect cycle).",
+                }
+            ),
+        };
 
         return Task.FromResult(result);
     }

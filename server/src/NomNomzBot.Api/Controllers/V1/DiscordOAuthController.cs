@@ -212,18 +212,24 @@ public class DiscordOAuthController : BaseController
         );
         JsonElement root = tokenDoc.RootElement;
 
-        string? accessToken = root.TryGetProperty("access_token", out JsonElement atProp)
-            ? atProp.GetString()
-            : null;
+        string? accessToken = root.TryGetProperty("access_token", out JsonElement atProp) switch
+        {
+            true => atProp.GetString(),
+            false => null,
+        };
         if (string.IsNullOrEmpty(accessToken))
             return FailureResult(loopbackRedirect, "no_access_token");
 
-        string? refreshToken = root.TryGetProperty("refresh_token", out JsonElement rtProp)
-            ? rtProp.GetString()
-            : null;
-        int expiresIn = root.TryGetProperty("expires_in", out JsonElement expProp)
-            ? expProp.GetInt32()
-            : 604800;
+        string? refreshToken = root.TryGetProperty("refresh_token", out JsonElement rtProp) switch
+        {
+            true => rtProp.GetString(),
+            false => null,
+        };
+        int expiresIn = root.TryGetProperty("expires_in", out JsonElement expProp) switch
+        {
+            true => expProp.GetInt32(),
+            false => 604800,
+        };
         string? guildId =
             root.TryGetProperty("guild", out JsonElement guildProp)
             && guildProp.TryGetProperty("id", out JsonElement guildIdProp)
@@ -322,9 +328,11 @@ public class DiscordOAuthController : BaseController
                 using JsonDocument user = JsonDocument.Parse(
                     await userResponse.Content.ReadAsStreamAsync(ct)
                 );
-                installerId = user.RootElement.TryGetProperty("id", out JsonElement id)
-                    ? id.GetString()
-                    : null;
+                installerId = user.RootElement.TryGetProperty("id", out JsonElement id) switch
+                {
+                    true => id.GetString(),
+                    false => null,
+                };
             }
 
             using HttpRequestMessage linksRequest = new(

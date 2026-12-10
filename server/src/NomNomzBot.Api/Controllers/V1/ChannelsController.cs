@@ -161,9 +161,11 @@ public class ChannelsController : BaseController
             ct
         );
 
-        return result.IsFailure
-            ? ResultResponse(result)
-            : GetPaginatedResponse(result.Value, request);
+        return result.IsFailure switch
+        {
+            true => ResultResponse(result),
+            false => GetPaginatedResponse(result.Value, request),
+        };
     }
 
     public const int MaxDirectoryPageSize = 50;
@@ -198,10 +200,11 @@ public class ChannelsController : BaseController
     // The moderator preview lists every channel in the moderated shape; the viewer preview lists them as a viewer.
     private PagedList<ChannelSummaryDto> AsPreviewedRole(PagedList<ChannelSummaryDto> page)
     {
-        string role =
-            _viewAs.CeilingLevel == PermissionLevel.Moderator.ToLevelValue()
-                ? "moderator"
-                : "viewer";
+        string role = (_viewAs.CeilingLevel == PermissionLevel.Moderator.ToLevelValue()) switch
+        {
+            true => "moderator",
+            false => "viewer",
+        };
         List<ChannelSummaryDto> items = [.. page.Items.Select(c => c with { Role = role })];
         return new PagedList<ChannelSummaryDto>(items, page.Page, page.PageSize, page.TotalCount);
     }
@@ -283,9 +286,11 @@ public class ChannelsController : BaseController
 
         Result<TwitchPage<TwitchModeratedChannel>> moderatedResult =
             await _moderators.GetModeratedChannelsAsync(moderatorChannelId, new(), ct);
-        IReadOnlyList<TwitchModeratedChannel> moderated = moderatedResult.IsSuccess
-            ? moderatedResult.Value.Items
-            : [];
+        IReadOnlyList<TwitchModeratedChannel> moderated = moderatedResult.IsSuccess switch
+        {
+            true => moderatedResult.Value.Items,
+            false => [],
+        };
 
         // Find which ones are already onboarded in our DB. moderated ids are Twitch channel
         // string ids — match on Channel.TwitchChannelId, not the internal Guid key.
@@ -327,11 +332,13 @@ public class ChannelsController : BaseController
             ct
         );
 
-        return users.IsSuccess
-            ? users
+        return users.IsSuccess switch
+        {
+            true => users
                 .Value.Where(user => !string.IsNullOrEmpty(user.ProfileImageUrl))
-                .ToDictionary(user => user.Id, user => user.ProfileImageUrl)
-            : [];
+                .ToDictionary(user => user.Id, user => user.ProfileImageUrl),
+            false => [],
+        };
     }
 
     // The channels that are live now. Null when Twitch did not answer, so the list shows no live state
@@ -350,9 +357,11 @@ public class ChannelsController : BaseController
             ct
         );
 
-        return streams.IsSuccess
-            ? streams.Value.Items.Select(stream => stream.UserId).ToHashSet()
-            : null;
+        return streams.IsSuccess switch
+        {
+            true => streams.Value.Items.Select(stream => stream.UserId).ToHashSet(),
+            false => null,
+        };
     }
 
     /// <summary>One Twitch channel the caller moderates.</summary>
@@ -401,11 +410,13 @@ public class ChannelsController : BaseController
 
         Result<TwitchPage<TwitchModeratedChannel>> moderatedResult =
             await _moderators.GetModeratedChannelsAsync(moderatorChannelId, new(), ct);
-        TwitchModeratedChannel? match = moderatedResult.IsSuccess
-            ? moderatedResult.Value.Items.FirstOrDefault(m =>
+        TwitchModeratedChannel? match = moderatedResult.IsSuccess switch
+        {
+            true => moderatedResult.Value.Items.FirstOrDefault(m =>
                 m.BroadcasterId == twitchBroadcasterId
-            )
-            : null;
+            ),
+            false => null,
+        };
         if (match is null)
             return UnauthorizedResponse("You do not moderate this channel.");
 

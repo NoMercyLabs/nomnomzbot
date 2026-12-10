@@ -319,13 +319,15 @@ public sealed partial class SystemTrayHostedService : IHostedService
         // When it isn't present (e.g. a bare Docker image with no GUI), degrade to opening the web dashboard so a
         // double-click always does something useful.
         string? botDir = Path.GetDirectoryName(Environment.ProcessPath);
-        string? appPath = botDir is null
-            ? null
-            : Path.Combine(
+        string? appPath = (botDir is null) switch
+        {
+            true => null,
+            false => Path.Combine(
                 botDir,
                 SystemTrayMenu.DesktopAppFolder,
                 SystemTrayMenu.DesktopAppExeName
-            );
+            ),
+        };
 
         if (appPath is null || !File.Exists(appPath))
         {

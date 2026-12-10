@@ -112,14 +112,16 @@ public sealed class CustomDataSourcesController : BaseController
             ct
         );
 
-        return result.IsSuccess
-            ? Ok(
+        return result.IsSuccess switch
+        {
+            true => Ok(
                 new StatusResponseDto<IReadOnlyList<CustomDataSourceOptionDto>>
                 {
                     Data = result.Value,
                 }
-            )
-            : BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage });
+            ),
+            false => BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     // ── GET /custom-data-sources/presets ────────────────────────────────────
@@ -136,14 +138,16 @@ public sealed class CustomDataSourcesController : BaseController
             ct
         );
 
-        return result.IsSuccess
-            ? Ok(
+        return result.IsSuccess switch
+        {
+            true => Ok(
                 new StatusResponseDto<IReadOnlyList<CustomDataSourcePresetDto>>
                 {
                     Data = result.Value,
                 }
-            )
-            : Problem(result.ErrorMessage ?? "Failed to list presets", statusCode: 500);
+            ),
+            false => Problem(result.ErrorMessage ?? "Failed to list presets", statusCode: 500),
+        };
     }
 
     // ── GET /custom-data-sources/{id} ────────────────────────────────────────
@@ -159,9 +163,11 @@ public sealed class CustomDataSourcesController : BaseController
             return Unauthorized();
 
         Result<CustomDataSourceDto> result = await _service.GetAsync(broadcasterId, id, ct);
-        return result.IsSuccess
-            ? Ok(new StatusResponseDto<CustomDataSourceDto> { Data = result.Value })
-            : NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        return result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<CustomDataSourceDto> { Data = result.Value }),
+            false => NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     // ── POST /custom-data-sources ────────────────────────────────────────────
@@ -186,13 +192,15 @@ public sealed class CustomDataSourcesController : BaseController
             ct
         );
 
-        return result.IsSuccess
-            ? CreatedAtAction(
+        return result.IsSuccess switch
+        {
+            true => CreatedAtAction(
                 nameof(Get),
                 new { id = result.Value.Id },
                 new StatusResponseDto<CustomDataSourceDto> { Data = result.Value }
-            )
-            : BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage });
+            ),
+            false => BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     // ── PUT /custom-data-sources/{id} ────────────────────────────────────────
@@ -221,9 +229,13 @@ public sealed class CustomDataSourcesController : BaseController
 
         if (!result.IsSuccess)
         {
-            return result.ErrorMessage!.Contains("NOT_FOUND")
-                ? NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage })
-                : BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage });
+            return result.ErrorMessage!.Contains("NOT_FOUND") switch
+            {
+                true => NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+                false => BadRequest(
+                    new StatusResponseDto<object> { Message = result.ErrorMessage }
+                ),
+            };
         }
 
         return Ok(new StatusResponseDto<CustomDataSourceDto> { Data = result.Value });
@@ -250,9 +262,11 @@ public sealed class CustomDataSourcesController : BaseController
             id,
             ct
         );
-        return result.IsSuccess
-            ? Ok(new StatusResponseDto<BlastRadiusDto> { Data = result.Value })
-            : NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        return result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<BlastRadiusDto> { Data = result.Value }),
+            false => NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     /// <summary>Delete a custom data source. The confirm step calls <see cref="GetDeleteBlastRadius"/> first
@@ -269,9 +283,11 @@ public sealed class CustomDataSourcesController : BaseController
 
         Result result = await _service.DeleteAsync(broadcasterId, id, userId, ct);
 
-        return result.IsSuccess
-            ? Ok(new StatusResponseDto<bool> { Data = true })
-            : NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        return result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<bool> { Data = true }),
+            false => NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     // ── POST /custom-data-sources/{id}/test ──────────────────────────────────
@@ -292,9 +308,11 @@ public sealed class CustomDataSourcesController : BaseController
 
         Result result = await _service.TestAsync(broadcasterId, id, request.SamplePayload, ct);
 
-        return result.IsSuccess
-            ? Ok(new StatusResponseDto<bool> { Data = true })
-            : BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        return result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<bool> { Data = true }),
+            false => BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     // ── POST /custom-data-sources/{id}/test-fetch ────────────────────────────
@@ -321,9 +339,13 @@ public sealed class CustomDataSourcesController : BaseController
 
         if (!result.IsSuccess)
         {
-            return result.ErrorMessage == "Custom data source not found."
-                ? NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage })
-                : BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage });
+            return (result.ErrorMessage == "Custom data source not found.") switch
+            {
+                true => NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+                false => BadRequest(
+                    new StatusResponseDto<object> { Message = result.ErrorMessage }
+                ),
+            };
         }
 
         return Ok(new StatusResponseDto<CustomDataSourceTestFetchDto> { Data = result.Value });

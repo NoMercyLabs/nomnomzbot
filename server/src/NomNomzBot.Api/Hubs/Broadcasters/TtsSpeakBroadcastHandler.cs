@@ -73,9 +73,11 @@ public sealed class TtsSpeakBroadcastHandler(
             );
         if (@event.AudioUrl is not null)
         {
-            TtsSpeakOptions? options = mixResult.IsSuccess
-                ? new TtsSpeakOptions(null, null, mixResult.Value.TtsPlaybackVolume)
-                : null;
+            TtsSpeakOptions? options = mixResult.IsSuccess switch
+            {
+                true => new TtsSpeakOptions(null, null, mixResult.Value.TtsPlaybackVolume),
+                false => null,
+            };
             await notifier.TtsSpeakAsync(
                 @event.BroadcasterId.ToString(),
                 new(

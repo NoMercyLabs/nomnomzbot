@@ -38,9 +38,11 @@ public sealed class OverlayConnectionThrottle : IOverlayConnectionThrottle
             key,
             static (_, ctx) => (1, ctx),
             (_, existing, ctx) =>
-                ctx - existing.WindowStart >= Window
-                    ? (1, ctx)
-                    : (existing.Count + 1, existing.WindowStart),
+                (ctx - existing.WindowStart >= Window) switch
+                {
+                    true => (1, ctx),
+                    false => (existing.Count + 1, existing.WindowStart),
+                },
             now
         );
 

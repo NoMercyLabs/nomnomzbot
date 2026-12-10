@@ -142,9 +142,11 @@ public class ChannelBotController : BaseController
 
         Result<IReadOnlyList<IntegrationConnectionDto>> connections =
             await _vault.ListConnectionsAsync(tenantId, ct);
-        IReadOnlyList<IntegrationConnectionDto> list = connections.IsSuccess
-            ? connections.Value
-            : [];
+        IReadOnlyList<IntegrationConnectionDto> list = connections.IsSuccess switch
+        {
+            true => connections.Value,
+            false => [],
+        };
 
         // Prefer the dedicated white-label bot connection; fall back to the streamer's own connection for the
         // self-host case where the bot IS the streamer's own account (bot-identity self-host fallback).

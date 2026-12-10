@@ -34,9 +34,11 @@ public sealed class PollPredictionStateStore(TimeProvider clock)
         [
             .. new[] { PollTopic, PredictionTopic }
                 .Select(topic =>
-                    _latest.TryGetValue((broadcasterId, topic), out WidgetSeedFrame? frame)
-                        ? frame
-                        : null
+                    _latest.TryGetValue((broadcasterId, topic), out WidgetSeedFrame? frame) switch
+                    {
+                        true => frame,
+                        false => null,
+                    }
                 )
                 .OfType<WidgetSeedFrame>(),
         ];

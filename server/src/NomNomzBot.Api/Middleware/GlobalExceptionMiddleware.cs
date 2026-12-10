@@ -56,9 +56,11 @@ public class GlobalExceptionMiddleware
             StatusResponseDto<object> response = new()
             {
                 Status = "error",
-                Message = _environment.IsDevelopment()
-                    ? ex.Message
-                    : "An unexpected error occurred. Please try again.",
+                Message = _environment.IsDevelopment() switch
+                {
+                    true => ex.Message,
+                    false => "An unexpected error occurred. Please try again.",
+                },
             };
 
             await context.Response.WriteAsync(

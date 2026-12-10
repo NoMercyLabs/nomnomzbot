@@ -88,9 +88,23 @@ public sealed class WidgetPreviewActionController : BaseController
             ct
         );
 
-        WidgetPreviewActionResponse response = run.IsSuccess
-            ? new(run.Value.Succeeded, run.Value.Output, run.Value.Error, null, run.Value.Variables)
-            : new(false, null, run.ErrorMessage, run.ErrorCode, new Dictionary<string, string>());
+        WidgetPreviewActionResponse response = run.IsSuccess switch
+        {
+            true => new(
+                run.Value.Succeeded,
+                run.Value.Output,
+                run.Value.Error,
+                null,
+                run.Value.Variables
+            ),
+            false => new(
+                false,
+                null,
+                run.ErrorMessage,
+                run.ErrorCode,
+                new Dictionary<string, string>()
+            ),
+        };
         return Ok(new StatusResponseDto<WidgetPreviewActionResponse> { Data = response });
     }
 }

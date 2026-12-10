@@ -71,16 +71,22 @@ public static class PublicOriginExtensions
         string forwardedHost = request.Headers["X-Forwarded-Host"].ToString();
         string forwardedProto = request.Headers["X-Forwarded-Proto"].ToString();
 
-        string? host = !string.IsNullOrWhiteSpace(forwardedHost)
-            ? forwardedHost.Split(',')[0].Trim()
-            : request.Host.Value;
-        string? scheme = !string.IsNullOrWhiteSpace(forwardedProto)
-            ? forwardedProto.Split(',')[0].Trim()
-            : request.Scheme;
+        string? host = !string.IsNullOrWhiteSpace(forwardedHost) switch
+        {
+            true => forwardedHost.Split(',')[0].Trim(),
+            false => request.Host.Value,
+        };
+        string? scheme = !string.IsNullOrWhiteSpace(forwardedProto) switch
+        {
+            true => forwardedProto.Split(',')[0].Trim(),
+            false => request.Scheme,
+        };
 
-        return !string.IsNullOrWhiteSpace(host) && !string.IsNullOrWhiteSpace(scheme)
-            ? $"{scheme}://{host}"
-            : null;
+        return (!string.IsNullOrWhiteSpace(host) && !string.IsNullOrWhiteSpace(scheme)) switch
+        {
+            true => $"{scheme}://{host}",
+            false => null,
+        };
     }
 
     /// <summary>

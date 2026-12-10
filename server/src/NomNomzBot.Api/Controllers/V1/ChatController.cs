@@ -182,9 +182,11 @@ public class ChatController : BaseController
             FollowerMode: dto.FollowersOnly,
             FollowerModeDuration: dto.FollowersOnly ? dto.FollowersOnlyDuration : null,
             NonModeratorChatDelay: dto.NonModeratorChatDelay,
-            NonModeratorChatDelayDuration: dto.NonModeratorChatDelay
-                ? dto.NonModeratorChatDelayDuration
-                : null,
+            NonModeratorChatDelayDuration: dto.NonModeratorChatDelay switch
+            {
+                true => dto.NonModeratorChatDelayDuration,
+                false => null,
+            },
             SlowMode: dto.SlowMode,
             SlowModeWaitTime: dto.SlowMode ? dto.SlowModeDelay : null,
             SubscriberMode: dto.SubscriberOnly,
@@ -391,9 +393,11 @@ public class ChatController : BaseController
 
         bool hasMore = fetched.Count > limit;
         List<ChatMessage> page = fetched.Take(limit).ToList();
-        string? nextCursor = hasMore
-            ? new ChatSearchCursor(page[^1].CreatedAt, page[^1].Id).Encode()
-            : null;
+        string? nextCursor = hasMore switch
+        {
+            true => new ChatSearchCursor(page[^1].CreatedAt, page[^1].Id).Encode(),
+            false => null,
+        };
 
         List<DashboardChatMessageDto> messages = await MapToDtosAsync(
             broadcasterId,
@@ -407,12 +411,14 @@ public class ChatController : BaseController
 
     // A ULID or Guid is the internal User.Id (resolved to its Twitch id); anything else is already a platform id.
     private async Task<string?> ResolvePlatformUserIdAsync(string userId, CancellationToken ct) =>
-        GuidUlidCodec.TryDecode(userId, out Guid internalId)
-            ? await _db
+        GuidUlidCodec.TryDecode(userId, out Guid internalId) switch
+        {
+            true => await _db
                 .Users.Where(u => u.Id == internalId)
                 .Select(u => u.TwitchUserId)
-                .FirstOrDefaultAsync(ct)
-            : userId;
+                .FirstOrDefaultAsync(ct),
+            false => userId,
+        };
 
     private async Task<bool> CanReadHeldAsync(Guid broadcasterId, CancellationToken ct)
     {
@@ -464,9 +470,11 @@ public class ChatController : BaseController
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        string message = string.IsNullOrWhiteSpace(request.Message)
-            ? string.Empty
-            : request.Message.Trim();
+        string message = string.IsNullOrWhiteSpace(request.Message) switch
+        {
+            true => string.Empty,
+            false => request.Message.Trim(),
+        };
         if (message.Length == 0)
             return BadRequestResponse("Message cannot be empty.");
         if (message.Length > 500)
@@ -537,9 +545,11 @@ public class ChatController : BaseController
             senderIdentity,
             "bot",
             StringComparison.OrdinalIgnoreCase
-        )
-            ? ChatEmoteSender.Bot
-            : ChatEmoteSender.Operator;
+        ) switch
+        {
+            true => ChatEmoteSender.Bot,
+            false => ChatEmoteSender.Operator,
+        };
 
         Result<IReadOnlyList<ChatEmote>> catalogue = await _emoteCatalogue.GetForChannelAsync(
             broadcasterId,
@@ -666,42 +676,60 @@ public class ChatController : BaseController
 
         ChatSettingsDto current = ToDto(existing.Value);
 
-        bool slowMode = patch.TryGetProperty("slowMode", out JsonElement sm)
-            ? sm.GetBoolean()
-            : current.SlowMode;
-        int slowModeDelay = patch.TryGetProperty("slowModeDelay", out JsonElement smd)
-            ? smd.GetInt32()
-            : current.SlowModeDelay;
-        bool subscriberOnly = patch.TryGetProperty("subscriberOnly", out JsonElement so)
-            ? so.GetBoolean()
-            : current.SubscriberOnly;
-        bool emotesOnly = patch.TryGetProperty("emotesOnly", out JsonElement eo)
-            ? eo.GetBoolean()
-            : current.EmotesOnly;
-        bool followersOnly = patch.TryGetProperty("followersOnly", out JsonElement fo)
-            ? fo.GetBoolean()
-            : current.FollowersOnly;
+        bool slowMode = patch.TryGetProperty("slowMode", out JsonElement sm) switch
+        {
+            true => sm.GetBoolean(),
+            false => current.SlowMode,
+        };
+        int slowModeDelay = patch.TryGetProperty("slowModeDelay", out JsonElement smd) switch
+        {
+            true => smd.GetInt32(),
+            false => current.SlowModeDelay,
+        };
+        bool subscriberOnly = patch.TryGetProperty("subscriberOnly", out JsonElement so) switch
+        {
+            true => so.GetBoolean(),
+            false => current.SubscriberOnly,
+        };
+        bool emotesOnly = patch.TryGetProperty("emotesOnly", out JsonElement eo) switch
+        {
+            true => eo.GetBoolean(),
+            false => current.EmotesOnly,
+        };
+        bool followersOnly = patch.TryGetProperty("followersOnly", out JsonElement fo) switch
+        {
+            true => fo.GetBoolean(),
+            false => current.FollowersOnly,
+        };
         int followersOnlyDuration = patch.TryGetProperty(
             "followersOnlyDuration",
             out JsonElement fod
-        )
-            ? fod.GetInt32()
-            : current.FollowersOnlyDuration;
-        bool uniqueChatMode = patch.TryGetProperty("uniqueChatMode", out JsonElement ucm)
-            ? ucm.GetBoolean()
-            : current.UniqueChatMode;
+        ) switch
+        {
+            true => fod.GetInt32(),
+            false => current.FollowersOnlyDuration,
+        };
+        bool uniqueChatMode = patch.TryGetProperty("uniqueChatMode", out JsonElement ucm) switch
+        {
+            true => ucm.GetBoolean(),
+            false => current.UniqueChatMode,
+        };
         bool nonModeratorChatDelay = patch.TryGetProperty(
             "nonModeratorChatDelay",
             out JsonElement nmcd
-        )
-            ? nmcd.GetBoolean()
-            : current.NonModeratorChatDelay;
+        ) switch
+        {
+            true => nmcd.GetBoolean(),
+            false => current.NonModeratorChatDelay,
+        };
         int nonModeratorChatDelayDuration = patch.TryGetProperty(
             "nonModeratorChatDelayDuration",
             out JsonElement nmcdd
-        )
-            ? nmcdd.GetInt32()
-            : current.NonModeratorChatDelayDuration;
+        ) switch
+        {
+            true => nmcdd.GetInt32(),
+            false => current.NonModeratorChatDelayDuration,
+        };
 
         ChatSettingsDto merged = new(
             slowMode,

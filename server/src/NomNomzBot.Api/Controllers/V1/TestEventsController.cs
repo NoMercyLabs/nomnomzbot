@@ -47,13 +47,15 @@ public class TestEventsController(
     {
         string channelId = tenant.BroadcasterId?.ToString() ?? string.Empty;
         bool enabled = await featureService.IsFeatureEnabledAsync(channelId, "custom_code", ct);
-        return enabled
-            ? ResultResponse(Result.Success(library.Entries()))
-            : ResultResponse(
+        return enabled switch
+        {
+            true => ResultResponse(Result.Success(library.Entries())),
+            false => ResultResponse(
                 Result.Failure(
                     "Custom code is not enabled for this channel. Enable it on the Features page.",
                     "FEATURE_DISABLED"
                 )
-            );
+            ),
+        };
     }
 }

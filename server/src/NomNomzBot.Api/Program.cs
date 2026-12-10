@@ -73,9 +73,11 @@ try
     // documented "no dashboard bundled" case: UseStaticFiles serves nothing and MapFallbackToFile
     // returns 404, leaving API-only behaviour unchanged.
     string webRoot = Path.Combine(
-        !currentDirectoryHasSettings && binaryDirectoryHasSettings
-            ? binaryDirectory
-            : Directory.GetCurrentDirectory(),
+        (!currentDirectoryHasSettings && binaryDirectoryHasSettings) switch
+        {
+            true => binaryDirectory,
+            false => Directory.GetCurrentDirectory(),
+        },
         "wwwroot"
     );
     Directory.CreateDirectory(webRoot);
@@ -183,10 +185,13 @@ try
         "saas",
         StringComparison.OrdinalIgnoreCase
     );
-    string jwtSecret =
+    string jwtSecret = (
         !isSaas && StartupSecretGuard.IsWeakOrDefaultJwtSecret(configuredJwtSecret)
-            ? SelfHostSecretStore.LoadOrCreateJwtSecret()
-            : configuredJwtSecret ?? "change-me-in-production-at-least-32-chars!";
+    ) switch
+    {
+        true => SelfHostSecretStore.LoadOrCreateJwtSecret(),
+        false => configuredJwtSecret ?? "change-me-in-production-at-least-32-chars!",
+    };
     builder.Configuration["Jwt:Secret"] = jwtSecret;
 
     // Fail fast in production rather than silently run with publicly-known default secrets (§2/§3).

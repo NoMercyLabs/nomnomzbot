@@ -57,10 +57,11 @@ public class TenantResolutionMiddleware
 
         string? requestedChannelId = ResolveRequestedChannelId(context);
 
-        string? userId =
-            context.User.Identity?.IsAuthenticated == true
-                ? context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                : null;
+        string? userId = (context.User.Identity?.IsAuthenticated == true) switch
+        {
+            true => context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+            false => null,
+        };
 
         if (!string.IsNullOrEmpty(requestedChannelId))
         {

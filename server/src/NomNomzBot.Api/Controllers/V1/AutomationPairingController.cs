@@ -64,9 +64,11 @@ public class AutomationPairingController(
     [AllowAnonymous]
     public IActionResult ApproveDevicePage([FromQuery] string? code) =>
         Redirect(
-            string.IsNullOrEmpty(code)
-                ? ApiDevicesPage
-                : $"{ApiDevicesPage}?code={Uri.EscapeDataString(code)}"
+            string.IsNullOrEmpty(code) switch
+            {
+                true => ApiDevicesPage,
+                false => $"{ApiDevicesPage}?code={Uri.EscapeDataString(code)}",
+            }
         );
 
     /// <summary>The dashboard page where a device code is approved, in the bot's own theme and login.</summary>

@@ -89,9 +89,13 @@ public class LiveOpsController : BaseController
             new(After: null, PageSize: 10),
             ct
         );
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : Ok(new StatusResponseDto<IReadOnlyList<TwitchPoll>> { Data = result.Value.Items });
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => Ok(
+                new StatusResponseDto<IReadOnlyList<TwitchPoll>> { Data = result.Value.Items }
+            ),
+        };
     }
 
     /// <summary>Create a new poll with optional channel point voting.</summary>
@@ -117,18 +121,22 @@ public class LiveOpsController : BaseController
             choices,
             dto.DurationSeconds,
             dto.ChannelPointsVotingEnabled ? true : null,
-            dto is { ChannelPointsVotingEnabled: true, ChannelPointsPerVote: > 0 }
-                ? dto.ChannelPointsPerVote
-                : null
+            (dto is { ChannelPointsVotingEnabled: true, ChannelPointsPerVote: > 0 }) switch
+            {
+                true => dto.ChannelPointsPerVote,
+                false => null,
+            }
         );
 
         Result<TwitchPoll> result = await _polls.CreatePollAsync(broadcasterId, request, ct);
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : StatusCode(
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => StatusCode(
                 StatusCodes.Status201Created,
                 new StatusResponseDto<TwitchPoll> { Data = result.Value, Message = "Poll created." }
-            );
+            ),
+        };
     }
 
     /// <summary>End a poll with a specified outcome (ARCHIVED or TERMINATED).</summary>
@@ -151,9 +159,11 @@ public class LiveOpsController : BaseController
             dto.Status,
             ct
         );
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : Ok(new StatusResponseDto<TwitchPoll> { Data = result.Value });
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => Ok(new StatusResponseDto<TwitchPoll> { Data = result.Value }),
+        };
     }
 
     // ─── Predictions ──────────────────────────────────────────────────────────
@@ -183,11 +193,13 @@ public class LiveOpsController : BaseController
             new(After: null, PageSize: 10),
             ct
         );
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : Ok(
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => Ok(
                 new StatusResponseDto<IReadOnlyList<TwitchPrediction>> { Data = result.Value.Items }
-            );
+            ),
+        };
     }
 
     /// <summary>Create a new channel prediction with multiple outcomes.</summary>
@@ -215,16 +227,18 @@ public class LiveOpsController : BaseController
             request,
             ct
         );
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : StatusCode(
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => StatusCode(
                 StatusCodes.Status201Created,
                 new StatusResponseDto<TwitchPrediction>
                 {
                     Data = result.Value,
                     Message = "Prediction created.",
                 }
-            );
+            ),
+        };
     }
 
     /// <summary>End a prediction with RESOLVED or CANCELED status and optional winning outcome.</summary>
@@ -248,9 +262,11 @@ public class LiveOpsController : BaseController
             dto.WinningOutcomeId,
             ct
         );
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : Ok(new StatusResponseDto<TwitchPrediction> { Data = result.Value });
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => Ok(new StatusResponseDto<TwitchPrediction> { Data = result.Value }),
+        };
     }
 
     // ─── Raids ────────────────────────────────────────────────────────────────
@@ -275,12 +291,14 @@ public class LiveOpsController : BaseController
             dto.TargetTwitchBroadcasterId,
             ct
         );
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : StatusCode(
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => StatusCode(
                 StatusCodes.Status201Created,
                 new StatusResponseDto<TwitchRaid> { Data = result.Value, Message = "Raid started." }
-            );
+            ),
+        };
     }
 
     /// <summary>Cancel a raid that has not yet begun.</summary>
@@ -325,9 +343,11 @@ public class LiveOpsController : BaseController
             return BadRequestResponse("Invalid channel id.");
 
         Result<RaidScoringRules> result = await _raidRules.SaveAsync(broadcasterId, rules, ct);
-        return result.IsFailure
-            ? ResultResponse(result)
-            : Ok(new StatusResponseDto<RaidScoringRules> { Data = result.Value });
+        return result.IsFailure switch
+        {
+            true => ResultResponse(result),
+            false => Ok(new StatusResponseDto<RaidScoringRules> { Data = result.Value }),
+        };
     }
 
     // ─── Ads ──────────────────────────────────────────────────────────────────
@@ -344,9 +364,11 @@ public class LiveOpsController : BaseController
             return BadRequestResponse("Invalid channel id.");
 
         Result<TwitchAdSchedule> result = await _ads.GetAdScheduleAsync(broadcasterId, ct);
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : Ok(new StatusResponseDto<TwitchAdSchedule> { Data = result.Value });
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => Ok(new StatusResponseDto<TwitchAdSchedule> { Data = result.Value }),
+        };
     }
 
     /// <summary>Start a commercial break of specified length (30, 60, 90, 120, 150, or 180 seconds).</summary>
@@ -367,9 +389,11 @@ public class LiveOpsController : BaseController
             dto.LengthSeconds,
             ct
         );
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : Ok(new StatusResponseDto<TwitchCommercial> { Data = result.Value });
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => Ok(new StatusResponseDto<TwitchCommercial> { Data = result.Value }),
+        };
     }
 
     /// <summary>Delay the next scheduled ad break by 8 minutes.</summary>
@@ -382,9 +406,11 @@ public class LiveOpsController : BaseController
             return BadRequestResponse("Invalid channel id.");
 
         Result<TwitchAdSnooze> result = await _ads.SnoozeNextAdAsync(broadcasterId, ct);
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : Ok(new StatusResponseDto<TwitchAdSnooze> { Data = result.Value });
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => Ok(new StatusResponseDto<TwitchAdSnooze> { Data = result.Value }),
+        };
     }
 
     // ─── Clips ────────────────────────────────────────────────────────────────
@@ -399,16 +425,18 @@ public class LiveOpsController : BaseController
             return BadRequestResponse("Invalid channel id.");
 
         Result<TwitchClipStub> result = await _clips.CreateClipAsync(broadcasterId, false, ct);
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : StatusCode(
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => StatusCode(
                 StatusCodes.Status201Created,
                 new StatusResponseDto<TwitchClipStub>
                 {
                     Data = result.Value,
                     Message = "Clip created.",
                 }
-            );
+            ),
+        };
     }
 
     // ─── Stream schedule ────────────────────────────────────────────────────────
@@ -445,9 +473,10 @@ public class LiveOpsController : BaseController
             new(after, pageSize <= 0 ? 100 : pageSize),
             ct
         );
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : Ok(
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => Ok(
                 new StatusResponseDto<TwitchSchedule>
                 {
                     Data = ScheduleTimezone.Stamp(
@@ -455,7 +484,8 @@ public class LiveOpsController : BaseController
                         await SavedTimezoneAsync(channelId, ct)
                     ),
                 }
-            );
+            ),
+        };
     }
 
     /// <summary>Get the channel's schedule as an iCalendar feed (RFC 5545, text/calendar).</summary>
@@ -468,9 +498,11 @@ public class LiveOpsController : BaseController
             return BadRequestResponse("Invalid channel id.");
 
         Result<string> result = await _schedule.GetICalendarAsync(broadcasterId, ct);
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : Content(result.Value, "text/calendar");
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => Content(result.Value, "text/calendar"),
+        };
     }
 
     /// <summary>
@@ -503,9 +535,11 @@ public class LiveOpsController : BaseController
             return UnauthenticatedResponse("Invalid calendar token.");
 
         Result<string> result = await _schedule.GetICalendarAsync(broadcasterId, ct);
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : Content(result.Value, "text/calendar");
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => Content(result.Value, "text/calendar"),
+        };
     }
 
     /// <summary>Add a single or recurring broadcast segment to the schedule (Helix POST /schedule/segment).</summary>
@@ -529,9 +563,10 @@ public class LiveOpsController : BaseController
             request,
             ct
         );
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : Ok(
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => Ok(
                 new StatusResponseDto<TwitchSchedule>
                 {
                     Data = ScheduleTimezone.Stamp(
@@ -539,7 +574,8 @@ public class LiveOpsController : BaseController
                         await SavedTimezoneAsync(channelId, ct)
                     ),
                 }
-            );
+            ),
+        };
     }
 
     /// <summary>Edit a scheduled segment (Helix PATCH /schedule/segment).</summary>
@@ -565,9 +601,10 @@ public class LiveOpsController : BaseController
             request,
             ct
         );
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : Ok(
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => Ok(
                 new StatusResponseDto<TwitchSchedule>
                 {
                     Data = ScheduleTimezone.Stamp(
@@ -575,7 +612,8 @@ public class LiveOpsController : BaseController
                         await SavedTimezoneAsync(channelId, ct)
                     ),
                 }
-            );
+            ),
+        };
     }
 
     /// <summary>Remove a segment from the schedule (Helix DELETE /schedule/segment).</summary>
@@ -595,11 +633,13 @@ public class LiveOpsController : BaseController
             return BadRequestResponse("Invalid channel id.");
 
         Result result = await _schedule.DeleteSegmentAsync(broadcasterId, segmentId, ct);
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : Ok(
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => Ok(
                 new StatusResponseDto<bool> { Data = true, Message = "Schedule segment deleted." }
-            );
+            ),
+        };
     }
 
     /// <summary>Toggle or schedule the broadcaster's vacation window (Helix PATCH /schedule/settings).</summary>
@@ -626,11 +666,13 @@ public class LiveOpsController : BaseController
             dto.Timezone,
             ct
         );
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : Ok(
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => Ok(
                 new StatusResponseDto<bool> { Data = true, Message = "Schedule settings updated." }
-            );
+            ),
+        };
     }
 
     // ─── Stream markers ───────────────────────────────────────────────────────
@@ -655,16 +697,18 @@ public class LiveOpsController : BaseController
             dto.Description,
             ct
         );
-        return result.IsFailure
-            ? TwitchResultResponse(result)
-            : StatusCode(
+        return result.IsFailure switch
+        {
+            true => TwitchResultResponse(result),
+            false => StatusCode(
                 StatusCodes.Status201Created,
                 new StatusResponseDto<TwitchStreamMarker>
                 {
                     Data = result.Value,
                     Message = "Stream marker created.",
                 }
-            );
+            ),
+        };
     }
 
     /// <summary>The streamer's saved IANA zone, or null when none is saved or it cannot be read.</summary>

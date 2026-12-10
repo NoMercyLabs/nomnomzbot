@@ -181,16 +181,17 @@ public class DashboardHub : Hub<IDashboardClient>
             string.Join(",", eventClasses)
         );
 
-        StreamStatusDto status =
-            ctx != null
-                ? new(
-                    ctx.IsLive,
-                    ctx.CurrentStreamId,
-                    ctx.CurrentTitle,
-                    ctx.CurrentGame,
-                    ctx.WentLiveAt?.ToString("O")
-                )
-                : new StreamStatusDto(false, null, null, null, null);
+        StreamStatusDto status = (ctx != null) switch
+        {
+            true => new(
+                ctx.IsLive,
+                ctx.CurrentStreamId,
+                ctx.CurrentTitle,
+                ctx.CurrentGame,
+                ctx.WentLiveAt?.ToString("O")
+            ),
+            false => new StreamStatusDto(false, null, null, null, null),
+        };
 
         return new(true, null, status, eventClasses);
     }
@@ -471,13 +472,15 @@ public class DashboardHub : Hub<IDashboardClient>
                 error = operatorResult.ErrorMessage;
             }
 
-            return sent
-                ? new(true, null, null)
-                : new SendMessageResponse(
+            return sent switch
+            {
+                true => new(true, null, null),
+                false => new SendMessageResponse(
                     false,
                     error ?? "The message could not be sent to Twitch.",
                     null
-                );
+                ),
+            };
         }
         catch (Exception ex)
         {

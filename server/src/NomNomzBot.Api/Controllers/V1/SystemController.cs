@@ -131,47 +131,63 @@ public class SystemController : BaseController
                 Status: !hasTwitchClientId ? "missing"
                     : hasTwitchSecret ? "ready_redirect"
                     : "ready_device",
-                Detail: !hasTwitchClientId
-                        ? (
-                            _env.IsDevelopment()
-                                ? "Set TWITCH_CLIENT_ID in .env (a client secret is optional)"
-                                : "Not configured"
-                        )
-                    : hasTwitchSecret
-                        ? "Client ID and secret are set — one-tap redirect sign-in is available"
-                    : "Ready via the secret-free device-code flow — add a client secret to also enable one-tap redirect sign-in"
+                Detail: !hasTwitchClientId switch
+                {
+                    true => (
+                        _env.IsDevelopment() switch
+                        {
+                            true => "Set TWITCH_CLIENT_ID in .env (a client secret is optional)",
+                            false => "Not configured",
+                        }
+                    ),
+                    false => hasTwitchSecret switch
+                    {
+                        true =>
+                            "Client ID and secret are set — one-tap redirect sign-in is available",
+                        false =>
+                            "Ready via the secret-free device-code flow — add a client secret to also enable one-tap redirect sign-in",
+                    },
+                }
             ),
             PlatformBot: new(
                 Ok: hasPlatformBot,
                 Ready: hasPlatformBot,
                 Status: hasPlatformBot ? "connected" : "disconnected",
-                Detail: hasPlatformBot
-                    ? "Bot account is authorized"
-                    : "Authorize the bot's Twitch account"
+                Detail: hasPlatformBot switch
+                {
+                    true => "Bot account is authorized",
+                    false => "Authorize the bot's Twitch account",
+                }
             ),
             Spotify: new(
                 Ok: hasSpotify,
                 Ready: hasSpotify,
                 Status: hasSpotify ? "configured" : "not configured",
-                Detail: hasSpotify
-                    ? "Client ID and secret are set"
-                    : "Optional — configure to enable song requests"
+                Detail: hasSpotify switch
+                {
+                    true => "Client ID and secret are set",
+                    false => "Optional — configure to enable song requests",
+                }
             ),
             Discord: new(
                 Ok: hasDiscord,
                 Ready: hasDiscord,
                 Status: hasDiscord ? "configured" : "not configured",
-                Detail: hasDiscord
-                    ? "Client ID and secret are set"
-                    : "Optional — configure to enable Discord integration"
+                Detail: hasDiscord switch
+                {
+                    true => "Client ID and secret are set",
+                    false => "Optional — configure to enable Discord integration",
+                }
             ),
             YouTube: new(
                 Ok: hasYouTube,
                 Ready: hasYouTube,
                 Status: hasYouTube ? "configured" : "not configured",
-                Detail: hasYouTube
-                    ? "Client ID and secret are set"
-                    : "Optional — configure to enable the YouTube music provider"
+                Detail: hasYouTube switch
+                {
+                    true => "Client ID and secret are set",
+                    false => "Optional — configure to enable the YouTube music provider",
+                }
             )
         );
 

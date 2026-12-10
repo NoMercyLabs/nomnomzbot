@@ -462,16 +462,26 @@ public abstract class BaseController : ControllerBase
     protected IActionResult TwitchResultResponse(
         NomNomzBot.Application.Common.Models.Result result
     ) =>
-        result.IsSuccess
-            ? Ok(new StatusResponseDto<object> { Status = "ok" })
-            : MapTwitchError(result.ErrorCode, WithDetail(result.ErrorMessage, result.ErrorDetail));
+        result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<object> { Status = "ok" }),
+            false => MapTwitchError(
+                result.ErrorCode,
+                WithDetail(result.ErrorMessage, result.ErrorDetail)
+            ),
+        };
 
     protected IActionResult TwitchResultResponse<T>(
         NomNomzBot.Application.Common.Models.Result<T> result
     ) =>
-        result.IsSuccess
-            ? Ok(new StatusResponseDto<T> { Data = result.Value })
-            : MapTwitchError(result.ErrorCode, WithDetail(result.ErrorMessage, result.ErrorDetail));
+        result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<T> { Data = result.Value }),
+            false => MapTwitchError(
+                result.ErrorCode,
+                WithDetail(result.ErrorMessage, result.ErrorDetail)
+            ),
+        };
 
     private IActionResult MapTwitchError(string? code, string? message) =>
         code switch

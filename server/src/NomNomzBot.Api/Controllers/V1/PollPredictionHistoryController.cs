@@ -49,13 +49,15 @@ public class PollPredictionHistoryController : BaseController
             broadcasterId,
             ct
         );
-        return result.IsFailure
-            ? ResultResponse(result)
-            : Ok(
+        return result.IsFailure switch
+        {
+            true => ResultResponse(result),
+            false => Ok(
                 new StatusResponseDto<IReadOnlyList<PollPredictionHistoryItemDto>>
                 {
                     Data = result.Value,
                 }
-            );
+            ),
+        };
     }
 }

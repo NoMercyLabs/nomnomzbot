@@ -47,9 +47,11 @@ public sealed class MediaShareSeedProvider(
             OnePage,
             cancellationToken
         );
-        MediaShareRequestDto? item = playing.IsSuccess
-            ? playing.Value.Items.FirstOrDefault()
-            : null;
+        MediaShareRequestDto? item = playing.IsSuccess switch
+        {
+            true => playing.Value.Items.FirstOrDefault(),
+            false => null,
+        };
         if (item is null)
             return [];
 

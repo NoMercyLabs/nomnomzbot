@@ -48,12 +48,14 @@ public sealed class DiskSpaceHealthCheck(Func<long> freeBytes) : IHealthCheck
 
         Dictionary<string, object> data = new() { ["freeGb"] = freeGb };
         return Task.FromResult(
-            freeGb < WarnBelowGb
-                ? HealthCheckResult.Degraded(
+            (freeGb < WarnBelowGb) switch
+            {
+                true => HealthCheckResult.Degraded(
                     $"Only {freeGb} GB free on the data disk. Clear old images or logs before it fills.",
                     data: data
-                )
-                : HealthCheckResult.Healthy($"{freeGb} GB free on the data disk.", data)
+                ),
+                false => HealthCheckResult.Healthy($"{freeGb} GB free on the data disk.", data),
+            }
         );
     }
 }

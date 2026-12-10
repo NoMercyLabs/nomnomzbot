@@ -245,9 +245,11 @@ public sealed class ChatMessageBroadcastHandler
                 ct
             );
 
-            return hints.TryGetValue(evt.MessageId, out ChatHints? found)
-                ? ChatHintsDto.From(found)
-                : null;
+            return hints.TryGetValue(evt.MessageId, out ChatHints? found) switch
+            {
+                true => ChatHintsDto.From(found),
+                false => null,
+            };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -268,14 +270,16 @@ public sealed class ChatMessageBroadcastHandler
     // null in, null out — a viewer wearing no paint must produce no Paint object on the wire (never an empty
     // one), so a widget can key its styling off "is this field present" without inspecting every sub-field.
     private static ChatPaintDto? MapPaint(ChatPaint? paint) =>
-        paint is null
-            ? null
-            : new ChatPaintDto(
+        (paint is null) switch
+        {
+            true => null,
+            false => new ChatPaintDto(
                 paint.Id,
                 paint.Name,
                 paint.BackgroundImage,
                 paint.Color,
                 paint.TextShadow,
                 paint.IsImageOnly
-            );
+            ),
+        };
 }

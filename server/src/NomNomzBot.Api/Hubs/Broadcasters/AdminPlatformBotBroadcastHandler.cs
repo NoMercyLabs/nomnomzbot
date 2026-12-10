@@ -26,16 +26,20 @@ public sealed class AdminPlatformBotBroadcastHandler(IHubContext<AdminHub, IAdmi
         IEventHandler<BotAccountDisconnectedEvent>
 {
     public Task HandleAsync(BotAccountAuthorizedEvent @event, CancellationToken ct = default) =>
-        @event.BroadcasterId == Guid.Empty
-            ? hub.Clients.All.ReceivePlatformBotChanged(
+        (@event.BroadcasterId == Guid.Empty) switch
+        {
+            true => hub.Clients.All.ReceivePlatformBotChanged(
                 new { Connected = true, BotUsername = (string?)@event.BotUsername }
-            )
-            : Task.CompletedTask;
+            ),
+            false => Task.CompletedTask,
+        };
 
     public Task HandleAsync(BotAccountDisconnectedEvent @event, CancellationToken ct = default) =>
-        @event.BroadcasterId == Guid.Empty
-            ? hub.Clients.All.ReceivePlatformBotChanged(
+        (@event.BroadcasterId == Guid.Empty) switch
+        {
+            true => hub.Clients.All.ReceivePlatformBotChanged(
                 new { Connected = false, BotUsername = (string?)null }
-            )
-            : Task.CompletedTask;
+            ),
+            false => Task.CompletedTask,
+        };
 }

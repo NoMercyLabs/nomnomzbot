@@ -152,14 +152,16 @@ public class MusicController : BaseController
             ct
         );
 
-        NowPlayingDto? nowPlaying = queue.CurrentTrack is null
-            ? null
-            : await NowPlayingOfAsync(
+        NowPlayingDto? nowPlaying = (queue.CurrentTrack is null) switch
+        {
+            true => null,
+            false => await NowPlayingOfAsync(
                 channelId,
                 queue.CurrentTrack,
                 RequesterOf(requesters, queue.CurrentTrack.RequestedBy),
                 ct
-            );
+            ),
+        };
 
         List<QueueItemDto> items =
         [
@@ -182,12 +184,16 @@ public class MusicController : BaseController
         ];
 
         Result<MusicConfigDto> config = await _configService.GetConfigAsync(channelId, ct);
-        bool requestsOpen = config.IsFailure
-            ? MusicConfigDefaults.RequestsOpen
-            : config.Value.RequestsOpen;
-        string? blockedReason = Guid.TryParse(channelId, out Guid broadcasterId)
-            ? _playbackState.BlockedReasonOf(broadcasterId)
-            : null;
+        bool requestsOpen = config.IsFailure switch
+        {
+            true => MusicConfigDefaults.RequestsOpen,
+            false => config.Value.RequestsOpen,
+        };
+        string? blockedReason = Guid.TryParse(channelId, out Guid broadcasterId) switch
+        {
+            true => _playbackState.BlockedReasonOf(broadcasterId),
+            false => null,
+        };
         MusicQueueDto dto = new(nowPlaying, items, requestsOpen, blockedReason);
         return Ok(new StatusResponseDto<MusicQueueDto> { Data = dto });
     }
@@ -218,9 +224,11 @@ public class MusicController : BaseController
         CancellationToken ct
     )
     {
-        string? requestedBy = string.IsNullOrWhiteSpace(request.RequestedBy)
-            ? User.GetDisplayName()
-            : request.RequestedBy;
+        string? requestedBy = string.IsNullOrWhiteSpace(request.RequestedBy) switch
+        {
+            true => User.GetDisplayName(),
+            false => request.RequestedBy,
+        };
 
         // The caller's own role decides which music services they may request from (one key per service).
         int callerLevel = 0;
@@ -652,9 +660,11 @@ public class MusicController : BaseController
     )
     {
         bool ok = await _musicService.PlayContextAsync(channelId, dto.ContextUri, ct);
-        return ok
-            ? NoContent()
-            : ServiceUnavailableResponse("Play context not supported by active provider.");
+        return ok switch
+        {
+            true => NoContent(),
+            false => ServiceUnavailableResponse("Play context not supported by active provider."),
+        };
     }
 
     // ─── Now playing ──────────────────────────────────────────────────────────

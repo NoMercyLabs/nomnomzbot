@@ -39,15 +39,19 @@ public sealed class ForbiddenActionResultHandler : IAuthorizationMiddlewareResul
         PolicyAuthorizationResult authorizeResult
     )
     {
-        ActionAuthorizationRequirement? failed = authorizeResult.Forbidden
-            ? authorizeResult
+        ActionAuthorizationRequirement? failed = authorizeResult.Forbidden switch
+        {
+            true => authorizeResult
                 .AuthorizationFailure?.FailedRequirements.OfType<ActionAuthorizationRequirement>()
-                .FirstOrDefault()
-            : null;
+                .FirstOrDefault(),
+            false => null,
+        };
 
-        ForbiddenActionDetail? detail = failed is null
-            ? null
-            : await ResolveAsync(context, failed.ActionKey);
+        ForbiddenActionDetail? detail = (failed is null) switch
+        {
+            true => null,
+            false => await ResolveAsync(context, failed.ActionKey),
+        };
 
         if (detail is null)
         {

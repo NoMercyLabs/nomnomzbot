@@ -93,9 +93,11 @@ public class ViewerDataController : BaseController
             request.Value,
             ct
         );
-        return set.IsFailure
-            ? ResultResponse(Result.Failure<bool>(set.ErrorMessage!, set.ErrorCode))
-            : ResultResponse(Result.Success(true));
+        return set.IsFailure switch
+        {
+            true => ResultResponse(Result.Failure<bool>(set.ErrorMessage!, set.ErrorCode)),
+            false => ResultResponse(Result.Success(true)),
+        };
     }
 
     /// <summary>Delete one key.</summary>
@@ -112,9 +114,11 @@ public class ViewerDataController : BaseController
             return NotFoundResponse("Viewer not found.");
 
         Result deleted = await _viewerData.DeleteAsync(broadcasterId, viewerUserId, key, ct);
-        return deleted.IsFailure
-            ? ResultResponse(Result.Failure<bool>(deleted.ErrorMessage!, deleted.ErrorCode))
-            : ResultResponse(Result.Success(true));
+        return deleted.IsFailure switch
+        {
+            true => ResultResponse(Result.Failure<bool>(deleted.ErrorMessage!, deleted.ErrorCode)),
+            false => ResultResponse(Result.Success(true)),
+        };
     }
 
     /// <summary>

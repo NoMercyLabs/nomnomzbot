@@ -106,9 +106,11 @@ public sealed class SoundClipsController : BaseController
             return Unauthorized();
 
         Result<SoundClipDto> result = await _service.GetAsync(broadcasterId, id, ct);
-        return result.IsSuccess
-            ? Ok(new StatusResponseDto<SoundClipDto> { Data = result.Value })
-            : NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        return result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<SoundClipDto> { Data = result.Value }),
+            false => NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     // ── POST /sound-clips (multipart upload) ─────────────────────────────────
@@ -185,9 +187,11 @@ public sealed class SoundClipsController : BaseController
             ct
         );
 
-        return result.IsSuccess
-            ? Ok(new StatusResponseDto<SoundClipDto> { Data = result.Value })
-            : NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        return result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<SoundClipDto> { Data = result.Value }),
+            false => NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     // ── DELETE /sound-clips/{id} ─────────────────────────────────────────────
@@ -211,9 +215,11 @@ public sealed class SoundClipsController : BaseController
             id,
             ct
         );
-        return result.IsSuccess
-            ? Ok(new StatusResponseDto<BlastRadiusDto> { Data = result.Value })
-            : NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        return result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<BlastRadiusDto> { Data = result.Value }),
+            false => NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     /// <summary>Delete a sound clip. The confirm step calls
@@ -229,9 +235,11 @@ public sealed class SoundClipsController : BaseController
             return Unauthorized();
 
         Result result = await _service.DeleteAsync(broadcasterId, id, userId, ct);
-        return result.IsSuccess
-            ? Ok(new StatusResponseDto<bool> { Data = true })
-            : NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        return result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<bool> { Data = true }),
+            false => NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     // ── POST /sound-clips/{id}/preview ────────────────────────────────────────
@@ -246,9 +254,11 @@ public sealed class SoundClipsController : BaseController
             return Unauthorized();
 
         Result result = await _service.PreviewAsync(broadcasterId, id, ct);
-        return result.IsSuccess
-            ? Ok(new StatusResponseDto<bool> { Data = true })
-            : BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        return result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<bool> { Data = true }),
+            false => BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     // ── POST /sound-clips/stop ────────────────────────────────────────────────
@@ -267,9 +277,11 @@ public sealed class SoundClipsController : BaseController
             return Unauthorized();
 
         Result result = await _service.StopAsync(broadcasterId, ct);
-        return result.IsSuccess
-            ? Ok(new StatusResponseDto<bool> { Data = true })
-            : Conflict(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        return result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<bool> { Data = true }),
+            false => Conflict(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     // ── GET /sound-clips/stream/{*storageKey} ────────────────────────────────

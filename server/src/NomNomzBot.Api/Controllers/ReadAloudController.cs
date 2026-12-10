@@ -86,9 +86,11 @@ public sealed partial class ReadAloudController(
 
         // An empty clip is a failure too: a cache would keep it for a month.
         return Refuse(
-            result.ErrorCode == "VALIDATION_FAILED"
-                ? StatusCodes.Status400BadRequest
-                : StatusCodes.Status503ServiceUnavailable
+            (result.ErrorCode == "VALIDATION_FAILED") switch
+            {
+                true => StatusCodes.Status400BadRequest,
+                false => StatusCodes.Status503ServiceUnavailable,
+            }
         );
     }
 

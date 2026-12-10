@@ -106,27 +106,33 @@ public class WidgetNotifier : IWidgetNotifier
     // Music plays on exactly one page too: the newest Music Player page, never the Bot Audio page.
     private IOverlayClient? MusicPage(string broadcasterId)
     {
-        string? connectionId = Guid.TryParse(broadcasterId, out Guid parsed)
-            ? _presence.GetMusicTarget(parsed)
-            : null;
+        string? connectionId = Guid.TryParse(broadcasterId, out Guid parsed) switch
+        {
+            true => _presence.GetMusicTarget(parsed),
+            false => null,
+        };
         return connectionId is null ? null : _hub.Clients.Client(connectionId);
     }
 
     // Spoken messages play on the newest TTS page only; the Bot Audio page never speaks.
     private IOverlayClient? TtsPage(string broadcasterId)
     {
-        string? connectionId = Guid.TryParse(broadcasterId, out Guid parsed)
-            ? _presence.GetTtsTarget(parsed)
-            : null;
+        string? connectionId = Guid.TryParse(broadcasterId, out Guid parsed) switch
+        {
+            true => _presence.GetTtsTarget(parsed),
+            false => null,
+        };
         return connectionId is null ? null : _hub.Clients.Client(connectionId);
     }
 
     // Audio plays on exactly one page: the registry names it, nothing is sent when no page is open.
     private IOverlayClient? AudioPage(string broadcasterId)
     {
-        string? connectionId = Guid.TryParse(broadcasterId, out Guid parsed)
-            ? _presence.GetAudioTarget(parsed)
-            : null;
+        string? connectionId = Guid.TryParse(broadcasterId, out Guid parsed) switch
+        {
+            true => _presence.GetAudioTarget(parsed),
+            false => null,
+        };
         return connectionId is null ? null : _hub.Clients.Client(connectionId);
     }
 

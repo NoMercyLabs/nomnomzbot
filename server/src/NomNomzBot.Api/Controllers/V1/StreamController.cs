@@ -136,9 +136,11 @@ public class StreamController : BaseController
 
             Result<TwitchChannelInformation> channelResult =
                 await _channels.GetChannelInformationAsync(tenantId, ct);
-            TwitchChannelInformation? channelInfo = channelResult.IsSuccess
-                ? channelResult.Value
-                : null;
+            TwitchChannelInformation? channelInfo = channelResult.IsSuccess switch
+            {
+                true => channelResult.Value,
+                false => null,
+            };
             if (channelInfo is not null)
             {
                 tags = [.. channelInfo.Tags];
@@ -177,9 +179,11 @@ public class StreamController : BaseController
         // Channel not in registry — fetch real info from Twitch.
         Result<TwitchChannelInformation> twitchChannelResult =
             await _channels.GetChannelInformationAsync(tenantId, ct);
-        TwitchChannelInformation? twitchChannel = twitchChannelResult.IsSuccess
-            ? twitchChannelResult.Value
-            : null;
+        TwitchChannelInformation? twitchChannel = twitchChannelResult.IsSuccess switch
+        {
+            true => twitchChannelResult.Value,
+            false => null,
+        };
 
         Result<ChannelDto> result = await _channelService.GetAsync(channelId, ct);
         if (result.IsFailure)
@@ -189,12 +193,14 @@ public class StreamController : BaseController
 
         // SQLite cannot ORDER BY a DateTimeOffset; materialize the ended-at values and take the latest
         // client-side so the query is provider-agnostic (Postgres + SQLite).
-        List<DateTimeOffset> endedAtValues = channel.IsLive
-            ? []
-            : await _db
+        List<DateTimeOffset> endedAtValues = channel.IsLive switch
+        {
+            true => [],
+            false => await _db
                 .Streams.Where(s => s.ChannelId == tenantId && s.EndedAt != null)
                 .Select(s => s.EndedAt!.Value)
-                .ToListAsync(ct);
+                .ToListAsync(ct),
+        };
         DateTime? lastStreamedAtFallback =
             endedAtValues.Count == 0 ? null : endedAtValues.Max().UtcDateTime;
 
@@ -425,9 +431,11 @@ public class StreamController : BaseController
             new(),
             ct
         );
-        List<CategoryDto> categories = search.IsSuccess
-            ? [.. search.Value.Items.Select(c => new CategoryDto(c.Id, c.Name, c.BoxArtUrl))]
-            : [];
+        List<CategoryDto> categories = search.IsSuccess switch
+        {
+            true => [.. search.Value.Items.Select(c => new CategoryDto(c.Id, c.Name, c.BoxArtUrl))],
+            false => [],
+        };
 
         return Ok(new StatusResponseDto<List<CategoryDto>> { Data = categories });
     }

@@ -73,7 +73,9 @@ public sealed class OverlayThemeColorController : BaseController
     }
 
     private IActionResult ToResponse(Result<OverlayThemeColor> result) =>
-        result.IsSuccess
-            ? Ok(new StatusResponseDto<OverlayThemeColor> { Data = result.Value })
-            : BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<OverlayThemeColor> { Data = result.Value }),
+            false => BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
 }

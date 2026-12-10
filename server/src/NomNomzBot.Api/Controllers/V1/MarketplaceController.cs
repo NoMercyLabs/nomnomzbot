@@ -59,12 +59,14 @@ public class MarketplaceController(
         MarketplaceQuery query = new(
             request.Search,
             type,
-            string.IsNullOrWhiteSpace(tags)
-                ? null
-                : tags.Split(
+            string.IsNullOrWhiteSpace(tags) switch
+            {
+                true => null,
+                false => tags.Split(
                     ',',
                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
-                )
+                ),
+            }
         );
         Result<PagedList<MarketplaceItemDto>> result = await client.SearchAsync(
             query,
@@ -138,12 +140,14 @@ public class MarketplaceController(
             form.Name,
             form.Version,
             form.Summary,
-            string.IsNullOrWhiteSpace(form.Tags)
-                ? null
-                : form.Tags.Split(
+            string.IsNullOrWhiteSpace(form.Tags) switch
+            {
+                true => null,
+                false => form.Tags.Split(
                     ',',
                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
-                )
+                ),
+            }
         );
         await using Stream zip = file.OpenReadStream();
         return ResultResponse(await marketplace.PublishAsync(broadcasterId, zip, metadata, ct));

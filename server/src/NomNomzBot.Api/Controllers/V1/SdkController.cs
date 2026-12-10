@@ -100,9 +100,11 @@ public class SdkController : BaseController
             return await GetScriptTypesAsync(scriptId, cancellationToken);
 
         Result<string> typed = _emitter.EmitTypeScript(parsed, trigger!);
-        return typed.IsSuccess
-            ? Content(typed.Value, "text/plain")
-            : BadRequestResponse(typed.ErrorMessage, typed.ErrorCode);
+        return typed.IsSuccess switch
+        {
+            true => Content(typed.Value, "text/plain"),
+            false => BadRequestResponse(typed.ErrorMessage, typed.ErrorCode),
+        };
     }
 
     // A widget's settings come from its schema, read for the caller's own channel only. A widget with no schema
@@ -125,9 +127,11 @@ public class SdkController : BaseController
         if (_currentTenant.BroadcasterId is not { } broadcasterId)
             return NotFoundResponse("Widget not found.", "NOT_FOUND");
 
-        string widgetId = GuidUlidCodec.TryDecode(widget, out Guid decoded)
-            ? decoded.ToString()
-            : widget;
+        string widgetId = GuidUlidCodec.TryDecode(widget, out Guid decoded) switch
+        {
+            true => decoded.ToString(),
+            false => widget,
+        };
         Result<WidgetSettingsSchema> schema = await _widgets.GetSettingsSchemaAsync(
             broadcasterId.ToString(),
             widgetId,
@@ -178,9 +182,11 @@ public class SdkController : BaseController
     )
     {
         Result<CodeScriptDetailDto> detail = await _scripts.GetAsync(scriptId, cancellationToken);
-        return detail is { IsSuccess: true, Value.SettingsFields.Count: > 0 }
-            ? new("script", detail.Value.Name, detail.Value.SettingsFields, [])
-            : null;
+        return (detail is { IsSuccess: true, Value.SettingsFields.Count: > 0 }) switch
+        {
+            true => new("script", detail.Value.Name, detail.Value.SettingsFields, []),
+            false => null,
+        };
     }
 
     /// <summary>

@@ -91,16 +91,20 @@ public class WidgetsController : BaseController
     }
 
     private static string WithOverlayOrigin(string url, string origin) =>
-        Uri.TryCreate(url, UriKind.Absolute, out Uri? current)
-            ? $"{origin}{current.PathAndQuery}"
-            : url;
+        Uri.TryCreate(url, UriKind.Absolute, out Uri? current) switch
+        {
+            true => $"{origin}{current.PathAndQuery}",
+            false => url,
+        };
 
     private string ResolveOverlayOrigin()
     {
         string? explicitBase = _configuration["OverlayBaseUrl"];
-        return string.IsNullOrWhiteSpace(explicitBase)
-            ? Request.ResolvePublicOrigin(_configuration)
-            : explicitBase.TrimEnd('/');
+        return string.IsNullOrWhiteSpace(explicitBase) switch
+        {
+            true => Request.ResolvePublicOrigin(_configuration),
+            false => explicitBase.TrimEnd('/'),
+        };
     }
 
     /// <summary>List a channel's overlay widgets, paginated.</summary>

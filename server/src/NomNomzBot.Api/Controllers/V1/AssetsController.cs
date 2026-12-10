@@ -106,9 +106,11 @@ public sealed class AssetsController : BaseController
             return Unauthorized();
 
         Result<ChannelAssetDto> result = await _service.GetAsync(broadcasterId, id, ct);
-        return result.IsSuccess
-            ? Ok(new StatusResponseDto<ChannelAssetDto> { Data = result.Value })
-            : NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        return result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<ChannelAssetDto> { Data = result.Value }),
+            false => NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     // ── POST /assets (multipart upload — create or replace by name) ───────────
@@ -177,9 +179,11 @@ public sealed class AssetsController : BaseController
             id,
             ct
         );
-        return result.IsSuccess
-            ? Ok(new StatusResponseDto<BlastRadiusDto> { Data = result.Value })
-            : NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        return result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<BlastRadiusDto> { Data = result.Value }),
+            false => NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     /// <summary>Delete a media asset (its serving URL stops resolving). The confirm step calls
@@ -195,9 +199,11 @@ public sealed class AssetsController : BaseController
             return Unauthorized();
 
         Result result = await _service.DeleteAsync(broadcasterId, id, userId, ct);
-        return result.IsSuccess
-            ? Ok(new StatusResponseDto<bool> { Data = true })
-            : NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        return result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<bool> { Data = true }),
+            false => NotFound(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
     }
 
     // ── GET /assets/file/{channelId}/{name} ───────────────────────────────────

@@ -188,9 +188,11 @@ public class DashboardController : BaseController
 
         if (ctx is not null)
         {
-            long? uptime = ctx is { IsLive: true, WentLiveAt: not null }
-                ? (long)(_timeProvider.GetUtcNow() - ctx.WentLiveAt.Value).TotalSeconds
-                : null;
+            long? uptime = (ctx is { IsLive: true, WentLiveAt: not null }) switch
+            {
+                true => (long)(_timeProvider.GetUtcNow() - ctx.WentLiveAt.Value).TotalSeconds,
+                false => null,
+            };
 
             // Live viewer count is kept fresh in the registry by StreamStatusPollingService — populated at startup
             // and refreshed every couple of minutes — so no per-request Helix call is needed here (0 when offline).
@@ -428,14 +430,13 @@ public class DashboardController : BaseController
                 .Distinct(),
         ];
 
-        Dictionary<string, User> recipientsByTwitchId =
-            recipientIds.Count == 0
-                ? []
-                : await _db
-                    .Users.Where(u =>
-                        u.TwitchUserId != null && recipientIds.Contains(u.TwitchUserId)
-                    )
-                    .ToDictionaryAsync(u => u.TwitchUserId!, ct);
+        Dictionary<string, User> recipientsByTwitchId = (recipientIds.Count == 0) switch
+        {
+            true => [],
+            false => await _db
+                .Users.Where(u => u.TwitchUserId != null && recipientIds.Contains(u.TwitchUserId))
+                .ToDictionaryAsync(u => u.TwitchUserId!, ct),
+        };
 
         List<ActivityEventDto> result =
         [
@@ -695,9 +696,11 @@ public class DashboardController : BaseController
         if (recipientId is null)
             return actor?.Color;
 
-        return usersByTwitchId.TryGetValue(recipientId, out User? recipient)
-            ? recipient.Color
-            : null;
+        return usersByTwitchId.TryGetValue(recipientId, out User? recipient) switch
+        {
+            true => recipient.Color,
+            false => null,
+        };
     }
 
     private static string? FirstTextField(string? data, string[] fields)

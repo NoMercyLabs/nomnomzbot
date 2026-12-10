@@ -145,8 +145,9 @@ public class ModerationController : BaseController
         // attributed to the actual acting moderator (actorId), the same discipline UnbanUserScoped/WarnUser
         // already follow — never left to default to the tenant/broadcaster id.
         string actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
-        Result<ModerationActionResult> single = request.DurationSeconds is { } seconds
-            ? await _moderationService.TimeoutAsync(
+        Result<ModerationActionResult> single = request.DurationSeconds switch
+        {
+            { } seconds => await _moderationService.TimeoutAsync(
                 channelId,
                 operatorUserId,
                 request.TargetTwitchUserId,
@@ -154,15 +155,16 @@ public class ModerationController : BaseController
                 request.Reason,
                 actorId,
                 ct
-            )
-            : await _moderationService.BanAsync(
+            ),
+            _ => await _moderationService.BanAsync(
                 channelId,
                 operatorUserId,
                 request.TargetTwitchUserId,
                 request.Reason,
                 actorId,
                 ct
-            );
+            ),
+        };
         if (single.IsFailure)
             return ResultResponse(single);
 
@@ -1925,9 +1927,11 @@ public class ModerationController : BaseController
         {
             BroadcasterId = broadcasterId,
             TriggeredByUserId = _currentUser.UserId ?? string.Empty,
-            ActorUserId = Guid.TryParse(_currentUser.UserId, out Guid actorUserId)
-                ? actorUserId
-                : null,
+            ActorUserId = Guid.TryParse(_currentUser.UserId, out Guid actorUserId) switch
+            {
+                true => actorUserId,
+                false => null,
+            },
             TriggeredByDisplayName = string.Empty,
             MessageId = Guid.CreateVersion7().ToString(),
             RawMessage = string.Empty,
@@ -2192,9 +2196,11 @@ public class ModerationController : BaseController
         if (channel is null)
             return NotFoundResponse("Channel not found.");
 
-        string? normalizedTemplate = string.IsNullOrWhiteSpace(request.Template)
-            ? null
-            : request.Template.Trim();
+        string? normalizedTemplate = string.IsNullOrWhiteSpace(request.Template) switch
+        {
+            true => null,
+            false => request.Template.Trim(),
+        };
 
         // S042c save-time guard: rejects an unknown/misspelled {{helper}} placeholder before it reaches
         // the database — the shoutout template is resolved by the same engine as command/event templates.

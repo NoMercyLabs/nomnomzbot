@@ -69,7 +69,9 @@ public sealed class AudioMixController : BaseController
     }
 
     private IActionResult ToResponse(Result<ChannelAudioMixDto> result) =>
-        result.IsSuccess
-            ? Ok(new StatusResponseDto<ChannelAudioMixDto> { Data = result.Value })
-            : BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage });
+        result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<ChannelAudioMixDto> { Data = result.Value }),
+            false => BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+        };
 }

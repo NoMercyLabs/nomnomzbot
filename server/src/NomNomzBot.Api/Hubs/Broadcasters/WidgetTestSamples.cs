@@ -58,9 +58,11 @@ internal static class WidgetTestSamples
     /// (a custom widget's own event name).</summary>
     public static object For(string eventType, DateTimeOffset now) =>
         MarkAsTest(
-            Samples.TryGetValue(eventType, out Func<DateTimeOffset, object>? sample)
-                ? sample(now)
-                : Fallback()
+            Samples.TryGetValue(eventType, out Func<DateTimeOffset, object>? sample) switch
+            {
+                true => sample(now),
+                false => Fallback(),
+            }
         );
 
     /// <summary>The sample <paramref name="widgetKey"/>'s own widget draws for <paramref name="eventType"/>: a game

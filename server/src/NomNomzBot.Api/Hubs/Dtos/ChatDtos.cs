@@ -106,9 +106,11 @@ public record ChatHintsDto(
             hints.FirstEver,
             hints.FirstOfDay,
             hints.FirstOfStream,
-            hints.AccountCreatedAtUtc is { } created
-                ? DateTime.SpecifyKind(created, DateTimeKind.Utc).ToString("O")
-                : null
+            hints.AccountCreatedAtUtc switch
+            {
+                { } created => DateTime.SpecifyKind(created, DateTimeKind.Utc).ToString("O"),
+                _ => null,
+            }
         );
 }
 

@@ -403,9 +403,11 @@ public partial class CommunityController : BaseController
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        string reach = string.IsNullOrWhiteSpace(scope)
-            ? "channel"
-            : scope.Trim().ToLowerInvariant();
+        string reach = string.IsNullOrWhiteSpace(scope) switch
+        {
+            true => "channel",
+            false => scope.Trim().ToLowerInvariant(),
+        };
         if (reach is not ("channel" or "all"))
             return BadRequestResponse("Scope is channel or all.", "INVALID_SCOPE");
 
@@ -415,17 +417,18 @@ public partial class CommunityController : BaseController
         // A "channel viewer" is a User who has chatted here or has a tracked ViewerProfile here — both keyed
         // on the Twitch user id (ChatMessage.UserId / ViewerProfile.ViewerTwitchUserId == User.TwitchUserId).
         IQueryable<User> known = _db.Users.Where(u => u.TwitchUserId != null);
-        IQueryable<User> viewers =
-            reach == "all"
-                ? known
-                : known.Where(u =>
-                    _db.ChatMessages.Any(m =>
-                        m.BroadcasterId == broadcasterId && m.UserId == u.TwitchUserId
-                    )
-                    || _db.ViewerProfiles.Any(p =>
-                        p.BroadcasterId == broadcasterId && p.ViewerTwitchUserId == u.TwitchUserId
-                    )
-                );
+        IQueryable<User> viewers = (reach == "all") switch
+        {
+            true => known,
+            false => known.Where(u =>
+                _db.ChatMessages.Any(m =>
+                    m.BroadcasterId == broadcasterId && m.UserId == u.TwitchUserId
+                )
+                || _db.ViewerProfiles.Any(p =>
+                    p.BroadcasterId == broadcasterId && p.ViewerTwitchUserId == u.TwitchUserId
+                )
+            ),
+        };
 
         if (term.Length > 0)
             viewers = viewers.Where(u =>
@@ -491,9 +494,11 @@ public partial class CommunityController : BaseController
             );
 
         // Save the account through the same get-or-create path chat uses, so the person is "known" from now on.
-        string? imageUrl = string.IsNullOrWhiteSpace(user.ProfileImageUrl)
-            ? null
-            : user.ProfileImageUrl;
+        string? imageUrl = string.IsNullOrWhiteSpace(user.ProfileImageUrl) switch
+        {
+            true => null,
+            false => user.ProfileImageUrl,
+        };
         Result<UserDto> saved = await _userService.UpsertTwitchProfileAsync(
             user.Id,
             user.Login,
@@ -565,9 +570,11 @@ public partial class CommunityController : BaseController
                     new(After: cursor, PageSize: request.Take),
                     ct
                 );
-            IReadOnlyList<TwitchBroadcasterSubscription> subs = subPage.IsSuccess
-                ? subPage.Value.Items
-                : [];
+            IReadOnlyList<TwitchBroadcasterSubscription> subs = subPage.IsSuccess switch
+            {
+                true => subPage.Value.Items,
+                false => [],
+            };
             string? subNextCursor = subPage.IsSuccess ? subPage.Value.NextCursor : null;
             List<string> subIds = [.. subs.Select(s => s.UserId)];
 
@@ -642,9 +649,11 @@ public partial class CommunityController : BaseController
                     new(After: cursor, PageSize: request.Take),
                     ct
                 );
-            IReadOnlyList<TwitchChannelFollower> followers = followerPage.IsSuccess
-                ? followerPage.Value.Items
-                : [];
+            IReadOnlyList<TwitchChannelFollower> followers = followerPage.IsSuccess switch
+            {
+                true => followerPage.Value.Items,
+                false => [],
+            };
             string? nextCursor = followerPage.IsSuccess ? followerPage.Value.NextCursor : null;
             int total = followerPage.IsSuccess ? followerPage.Value.Total : 0;
 
@@ -725,13 +734,15 @@ public partial class CommunityController : BaseController
                 cursor,
                 ct
             );
-            Result<TwitchPage<TwitchVip>> vipPage = pastTheEnd
-                ? Result.Success(new TwitchPage<TwitchVip>([], null, 0))
-                : await _moderators.GetVipsAsync(
+            Result<TwitchPage<TwitchVip>> vipPage = pastTheEnd switch
+            {
+                true => Result.Success(new TwitchPage<TwitchVip>([], null, 0)),
+                false => await _moderators.GetVipsAsync(
                     broadcasterId,
                     new(After: vipAfter, PageSize: request.Take),
                     ct
-                );
+                ),
+            };
             IReadOnlyList<TwitchVip> pagedVips = vipPage.IsSuccess ? vipPage.Value.Items : [];
             string? vipNextCursor = vipPage.IsSuccess ? vipPage.Value.NextCursor : null;
             int vipTotal = await CountVipsAsync(broadcasterId, ct);
@@ -878,15 +889,17 @@ public partial class CommunityController : BaseController
         // Default: the most recently seen first. sort=name: A to Z by display name. The never seen and the
         // nameless come last in both directions, and both sorts end in a stable id order.
         bool descending = PaginationParams.IsDescending(request.Order, natural: !sortByName);
-        Dictionary<string, string> sortNames = sortByName
-            ? await _db
+        Dictionary<string, string> sortNames = sortByName switch
+        {
+            true => await _db
                 .Users.Where(u => candidateUserIds.Contains(u.TwitchUserId!))
                 .ToDictionaryAsync(
                     u => u.TwitchUserId!,
                     u => string.IsNullOrEmpty(u.DisplayName) ? u.Username : u.DisplayName,
                     ct
-                )
-            : [];
+                ),
+            false => [],
+        };
         DateTime? SeenAt(string id) =>
             NewestSeen(
                 chatStats2.TryGetValue(id, out var stats) ? stats.LastSeen : null,
@@ -1109,9 +1122,11 @@ public partial class CommunityController : BaseController
             .. banConfigs
                 .Take(request.Take)
                 .Select(c =>
-                    c.Value is not null
-                        ? JsonSerializer.Deserialize<BanEntry>(c.Value, JsonOptions)
-                        : null
+                    (c.Value is not null) switch
+                    {
+                        true => JsonSerializer.Deserialize<BanEntry>(c.Value, JsonOptions),
+                        false => null,
+                    }
                 ),
         ];
 
@@ -1122,16 +1137,17 @@ public partial class CommunityController : BaseController
                 .Select(e => Guid.Parse(e!.BannedBy)),
         ];
 
-        Dictionary<Guid, string> moderatorNames =
-            legacyModGuids.Count > 0
-                ? await _db
-                    .Users.Where(u => legacyModGuids.Contains(u.Id))
-                    .ToDictionaryAsync(
-                        u => u.Id,
-                        u => string.IsNullOrEmpty(u.DisplayName) ? u.Username : u.DisplayName,
-                        ct
-                    )
-                : [];
+        Dictionary<Guid, string> moderatorNames = (legacyModGuids.Count > 0) switch
+        {
+            true => await _db
+                .Users.Where(u => legacyModGuids.Contains(u.Id))
+                .ToDictionaryAsync(
+                    u => u.Id,
+                    u => string.IsNullOrEmpty(u.DisplayName) ? u.Username : u.DisplayName,
+                    ct
+                ),
+            false => [],
+        };
 
         List<CommunityBannedUserDto> items =
         [
@@ -1188,9 +1204,11 @@ public partial class CommunityController : BaseController
 
         // userId is the Twitch user id (the list DTOs) or the internal User.Id (the activity feed). A Twitch id is
         // numeric, so it never parses as a Guid.
-        User? user = GuidUlidCodec.TryDecode(userId, out Guid internalId)
-            ? await _db.Users.FirstOrDefaultAsync(u => u.Id == internalId, ct)
-            : await _db.Users.FirstOrDefaultAsync(u => u.TwitchUserId == userId, ct);
+        User? user = GuidUlidCodec.TryDecode(userId, out Guid internalId) switch
+        {
+            true => await _db.Users.FirstOrDefaultAsync(u => u.Id == internalId, ct),
+            false => await _db.Users.FirstOrDefaultAsync(u => u.TwitchUserId == userId, ct),
+        };
         if (user?.TwitchUserId is null)
             return NotFoundResponse("User not found.");
         userId = user.TwitchUserId;
@@ -1336,9 +1354,11 @@ public partial class CommunityController : BaseController
     {
         Result<TwitchPage<TwitchModerator>> moderators =
             await _moderators.GetModeratorsByUserIdAsync(broadcasterId, [twitchUserId], ct);
-        return moderators.IsSuccess
-            ? moderators.Value.Items.Any(m => m.UserId == twitchUserId)
-            : null;
+        return moderators.IsSuccess switch
+        {
+            true => moderators.Value.Items.Any(m => m.UserId == twitchUserId),
+            false => null,
+        };
     }
 
     // ── Set trust level ───────────────────────────────────────────────────────
@@ -1401,9 +1421,11 @@ public partial class CommunityController : BaseController
         string moderatorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
         // Resolve moderator display name so ban records store human-readable identity.
-        User? moderator = Guid.TryParse(moderatorId, out Guid modGuid)
-            ? await _db.Users.FirstOrDefaultAsync(u => u.Id == modGuid, ct)
-            : null;
+        User? moderator = Guid.TryParse(moderatorId, out Guid modGuid) switch
+        {
+            true => await _db.Users.FirstOrDefaultAsync(u => u.Id == modGuid, ct),
+            false => null,
+        };
         string bannedByName = moderator?.DisplayName ?? moderator?.Username ?? moderatorId;
 
         // userId is the Twitch user string id (as exposed by the list DTOs). The sub-client resolves the

@@ -218,11 +218,15 @@ internal static class RedemptionActivityText
         DateTimeOffset occurredAt,
         CancellationToken ct
     ) =>
-        heldText is not null
-        && !string.IsNullOrWhiteSpace(text)
-        && await heldText.IsTextHeldAsync(broadcasterId, userId, text, ct, occurredAt)
-            ? null
-            : text;
+        (
+            heldText is not null
+            && !string.IsNullOrWhiteSpace(text)
+            && await heldText.IsTextHeldAsync(broadcasterId, userId, text, ct, occurredAt)
+        ) switch
+        {
+            true => null,
+            false => text,
+        };
 
     // The viewer's chat color, or null when the viewer is unknown or no enricher is wired.
     public static async Task<string?> ColorAsync(

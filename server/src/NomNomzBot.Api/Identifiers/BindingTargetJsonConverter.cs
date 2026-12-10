@@ -31,9 +31,11 @@ public sealed class BindingTargetJsonConverter : JsonConverter<BindingTarget>
     )
     {
         Wire? wire = JsonSerializer.Deserialize<Wire>(ref reader, options);
-        return wire is null
-            ? null
-            : new(wire.Kind, OwnedIdCodec.FromWire(wire.Id), wire.ActionType, wire.Params);
+        return (wire is null) switch
+        {
+            true => null,
+            false => new(wire.Kind, OwnedIdCodec.FromWire(wire.Id), wire.ActionType, wire.Params),
+        };
     }
 
     public override void Write(

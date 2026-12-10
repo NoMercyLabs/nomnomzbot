@@ -170,13 +170,15 @@ public class ObsController(
             new("GetVersion", null),
             ct
         );
-        ObsProbeDto probe = result.IsSuccess
-            ? new(Connected: true, ErrorCode: null, Error: null)
-            : new ObsProbeDto(
+        ObsProbeDto probe = result.IsSuccess switch
+        {
+            true => new(Connected: true, ErrorCode: null, Error: null),
+            false => new ObsProbeDto(
                 Connected: false,
                 ErrorCode: result.ErrorCode,
                 Error: result.ErrorMessage
-            );
+            ),
+        };
         return Ok(new StatusResponseDto<ObsProbeDto> { Data = probe });
     }
 
@@ -228,15 +230,22 @@ public class ObsController(
         CancellationToken ct
     ) =>
         ResultResponse(
-            request.Placements is { Count: > 0 } placements
-                ? await installer.PlaceAsync(channelId, placements, ResolveOverlayOrigin(), ct)
-                : await installer.InstallAsync(
+            request.Placements switch
+            {
+                { Count: > 0 } placements => await installer.PlaceAsync(
+                    channelId,
+                    placements,
+                    ResolveOverlayOrigin(),
+                    ct
+                ),
+                _ => await installer.InstallAsync(
                     channelId,
                     request.SceneName,
                     request.OverlayKeys,
                     ResolveOverlayOrigin(),
                     ct
-                )
+                ),
+            }
         );
 
     /// <summary>
@@ -277,9 +286,11 @@ public class ObsController(
     private string ResolveOverlayOrigin()
     {
         string? explicitBase = configuration["OverlayBaseUrl"];
-        return string.IsNullOrWhiteSpace(explicitBase)
-            ? Request.ResolvePublicOrigin(configuration)
-            : explicitBase.TrimEnd('/');
+        return string.IsNullOrWhiteSpace(explicitBase) switch
+        {
+            true => Request.ResolvePublicOrigin(configuration),
+            false => explicitBase.TrimEnd('/'),
+        };
     }
 
     /// <summary>Audio mixer — set an input's mute state (obs-control.md §3.1).</summary>

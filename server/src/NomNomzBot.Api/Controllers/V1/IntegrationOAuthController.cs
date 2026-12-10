@@ -109,9 +109,11 @@ public class IntegrationOAuthController : BaseController
         // A start failure carries its Result.ErrorCode (e.g. PROVIDER_NOT_CONFIGURED) in the response body so the
         // dashboard can branch on WHY — opening the BYOC onboarding dialog instead of a generic error toast —
         // rather than only seeing an opaque HTTP status.
-        return result.IsSuccess
-            ? Ok(new StatusResponseDto<OAuthStartDto> { Data = result.Value })
-            : ResultResponse(result);
+        return result.IsSuccess switch
+        {
+            true => Ok(new StatusResponseDto<OAuthStartDto> { Data = result.Value }),
+            false => ResultResponse(result),
+        };
     }
 
     /// <summary>

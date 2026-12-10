@@ -37,10 +37,11 @@ public sealed class WebhookDeliveryAttemptedBroadcastHandler
         if (@event.Status is not (WebhookDeliveryStatus.Failed or WebhookDeliveryStatus.DeadLetter))
             return Task.CompletedTask;
 
-        string method =
-            @event.Status == WebhookDeliveryStatus.DeadLetter
-                ? "webhook_delivery_dead_letter"
-                : "webhook_delivery_failed";
+        string method = (@event.Status == WebhookDeliveryStatus.DeadLetter) switch
+        {
+            true => "webhook_delivery_dead_letter",
+            false => "webhook_delivery_failed",
+        };
 
         return _notifier.NotifyChannelAsync(
             @event.BroadcasterId.ToString(),

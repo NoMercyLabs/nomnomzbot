@@ -27,9 +27,10 @@ public sealed class AdminAuditBroadcastHandler(IHubContext<AdminHub, IAdminClien
     private const string AuditReadPermission = "audit:read";
 
     public Task HandleAsync(IamAccessEvaluatedEvent @event, CancellationToken ct = default) =>
-        @event.Permission == AuditReadPermission
-            ? Task.CompletedTask
-            : hub.Clients.All.ReceiveAuditChanged(
+        (@event.Permission == AuditReadPermission) switch
+        {
+            true => Task.CompletedTask,
+            false => hub.Clients.All.ReceiveAuditChanged(
                 new
                 {
                     @event.PrincipalId,
@@ -37,5 +38,6 @@ public sealed class AdminAuditBroadcastHandler(IHubContext<AdminHub, IAdminClien
                     Outcome = @event.Outcome.ToString(),
                     @event.TargetBroadcasterId,
                 }
-            );
+            ),
+        };
 }

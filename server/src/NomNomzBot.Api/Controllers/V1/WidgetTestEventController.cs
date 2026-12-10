@@ -98,15 +98,17 @@ public sealed class WidgetTestEventController : BaseController
         // A custom payload arrives as JsonElement values (parsed from the body); normalize them to plain CLR so
         // the WidgetEvent serializes as real values, not {"ValueKind":...} — otherwise a widget driven by the
         // payload (chat box / poll / emote wall reading message + fragments) receives garbage and renders nothing.
-        object data = request.Data is { } custom
-            ? WidgetTestSamples.MarkAsTest(
+        object data = request.Data switch
+        {
+            { } custom => WidgetTestSamples.MarkAsTest(
                 custom.ToDictionary(pair => pair.Key, pair => Normalize(pair.Value))
-            )
-            : WidgetTestSamples.For(
+            ),
+            _ => WidgetTestSamples.For(
                 request.EventType,
                 _clock.GetUtcNow(),
                 await GalleryKeyAsync(widget, ct)
-            );
+            ),
+        };
         await UseOwnChannelAsync(data, broadcasterId, ct);
 
         // The same push a real event makes, but to this one widget's hub group only: a test on one overlay's
@@ -138,13 +140,15 @@ public sealed class WidgetTestEventController : BaseController
     private const string RaidRecapEvent = "raid_recap.show";
 
     private async Task<string?> GalleryKeyAsync(Widget widget, CancellationToken ct) =>
-        widget.GalleryItemId is not { } galleryId
-            ? null
-            : await _db
+        widget.GalleryItemId switch
+        {
+            null => null,
+            { } galleryId => await _db
                 .WidgetGalleryItems.AsNoTracking()
                 .Where(g => g.Id == galleryId)
                 .Select(g => g.NaturalKey)
-                .FirstOrDefaultAsync(ct);
+                .FirstOrDefaultAsync(ct),
+        };
 
     private static bool TryDecode(string id, out Guid value) =>
         GuidUlidCodec.TryDecode(id, out value) || Guid.TryParse(id, out value);

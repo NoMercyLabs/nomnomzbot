@@ -64,8 +64,9 @@ public class OverlayImagesController : BaseController
             ct
         );
         if (result.IsFailure)
-            return result.ErrorCode == IOverlayImageOptimizer.ErrorCodes.FetchFailed
-                ? StatusCode(
+            return (result.ErrorCode == IOverlayImageOptimizer.ErrorCodes.FetchFailed) switch
+            {
+                true => StatusCode(
                     StatusCodes.Status502BadGateway,
                     new StatusResponseDto<object>
                     {
@@ -73,8 +74,9 @@ public class OverlayImagesController : BaseController
                         Message = result.ErrorMessage,
                         Code = result.ErrorCode,
                     }
-                )
-                : BadRequestResponse(result.ErrorMessage, result.ErrorCode);
+                ),
+                false => BadRequestResponse(result.ErrorMessage, result.ErrorCode),
+            };
 
         OptimizedImage image = result.Value;
         Response.Headers.CacheControl = ImmutableForAYear;

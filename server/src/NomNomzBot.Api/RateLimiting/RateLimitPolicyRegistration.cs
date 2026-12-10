@@ -70,9 +70,11 @@ public static class RateLimitPolicyRegistration
             TimeSpan retryAfter = rejectedContext.Lease.TryGetMetadata(
                 MetadataName.RetryAfter,
                 out TimeSpan lease
-            )
-                ? lease
-                : TimeSpan.FromSeconds(60);
+            ) switch
+            {
+                true => lease,
+                false => TimeSpan.FromSeconds(60),
+            };
             rejectedContext.HttpContext.Response.Headers.RetryAfter = (
                 (int)Math.Ceiling(retryAfter.TotalSeconds)
             ).ToString();

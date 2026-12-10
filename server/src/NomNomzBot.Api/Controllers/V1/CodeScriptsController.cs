@@ -69,9 +69,11 @@ public class CodeScriptsController(
     public async Task<IActionResult> Get(Guid id, CancellationToken ct)
     {
         Result gate = await FeatureGateAsync(ct);
-        return gate.IsFailure
-            ? ResultResponse(gate)
-            : ResultResponse(await scripts.GetAsync(id, ct));
+        return gate.IsFailure switch
+        {
+            true => ResultResponse(gate),
+            false => ResultResponse(await scripts.GetAsync(id, ct)),
+        };
     }
 
     /// <summary>Create a new code script for the channel.</summary>
@@ -82,9 +84,11 @@ public class CodeScriptsController(
     )
     {
         Result gate = await FeatureGateAsync(ct);
-        return gate.IsFailure
-            ? ResultResponse(gate)
-            : ResultResponse(await scripts.CreateAsync(request, ct));
+        return gate.IsFailure switch
+        {
+            true => ResultResponse(gate),
+            false => ResultResponse(await scripts.CreateAsync(request, ct)),
+        };
     }
 
     /// <summary>
@@ -102,9 +106,11 @@ public class CodeScriptsController(
         if (gate.IsFailure)
             return ResultResponse(gate);
         Result<CodeScriptVersionDto> created = await scripts.CreateVersionAsync(id, request, ct);
-        return created.IsFailure || created.Value.PublishedAt is null
-            ? ResultResponse(created)
-            : ResultResponse(await WithRebuiltAsync(created.Value, ct));
+        return (created.IsFailure || created.Value.PublishedAt is null) switch
+        {
+            true => ResultResponse(created),
+            false => ResultResponse(await WithRebuiltAsync(created.Value, ct)),
+        };
     }
 
     /// <summary>Load a script's current multi-file project (its <c>src/</c> file set + manifest) for the editor.</summary>
@@ -113,9 +119,11 @@ public class CodeScriptsController(
     public async Task<IActionResult> GetProject(Guid id, CancellationToken ct)
     {
         Result gate = await FeatureGateAsync(ct);
-        return gate.IsFailure
-            ? ResultResponse(gate)
-            : ResultResponse(await scripts.GetProjectAsync(id, ct));
+        return gate.IsFailure switch
+        {
+            true => ResultResponse(gate),
+            false => ResultResponse(await scripts.GetProjectAsync(id, ct)),
+        };
     }
 
     /// <summary>
@@ -128,9 +136,11 @@ public class CodeScriptsController(
     public async Task<IActionResult> ListLibraries(CancellationToken ct)
     {
         Result gate = await FeatureGateAsync(ct);
-        return gate.IsFailure
-            ? ResultResponse(gate)
-            : ResultResponse(await scripts.ListLibrariesAsync(ct));
+        return gate.IsFailure switch
+        {
+            true => ResultResponse(gate),
+            false => ResultResponse(await scripts.ListLibrariesAsync(ct)),
+        };
     }
 
     /// <summary>
@@ -150,9 +160,11 @@ public class CodeScriptsController(
         if (gate.IsFailure)
             return ResultResponse(gate);
         Result<CodeScriptVersionDto> saved = await scripts.SaveProjectAsync(id, project, ct);
-        return saved.IsFailure
-            ? ResultResponse(saved)
-            : ResultResponse(await WithRebuiltAsync(saved.Value, ct));
+        return saved.IsFailure switch
+        {
+            true => ResultResponse(saved),
+            false => ResultResponse(await WithRebuiltAsync(saved.Value, ct)),
+        };
     }
 
     /// <summary>List a code script's versions, paginated.</summary>
@@ -190,9 +202,11 @@ public class CodeScriptsController(
     public async Task<IActionResult> DeleteVersion(Guid id, Guid versionId, CancellationToken ct)
     {
         Result gate = await FeatureGateAsync(ct);
-        return gate.IsFailure
-            ? ResultResponse(gate)
-            : ResultResponse(await scripts.DeleteVersionAsync(id, versionId, ct));
+        return gate.IsFailure switch
+        {
+            true => ResultResponse(gate),
+            false => ResultResponse(await scripts.DeleteVersionAsync(id, versionId, ct)),
+        };
     }
 
     /// <summary>
@@ -245,9 +259,11 @@ public class CodeScriptsController(
     )
     {
         Result gate = await FeatureGateAsync(ct);
-        return gate.IsFailure
-            ? ResultResponse(gate)
-            : ResultResponse(await testRuns.RunAsync(id, request, ct));
+        return gate.IsFailure switch
+        {
+            true => ResultResponse(gate),
+            false => ResultResponse(await testRuns.RunAsync(id, request, ct)),
+        };
     }
 
     /// <summary>The trigger samples a test run can fire (<c>trigger</c> on the test-run body), sorted by response key.</summary>
@@ -288,9 +304,11 @@ public class CodeScriptsController(
     )
     {
         Result gate = await FeatureGateAsync(ct);
-        return gate.IsFailure
-            ? ResultResponse(gate)
-            : ResultResponse(await scripts.SaveSettingsAsync(id, request.Values, ct));
+        return gate.IsFailure switch
+        {
+            true => ResultResponse(gate),
+            false => ResultResponse(await scripts.SaveSettingsAsync(id, request.Values, ct)),
+        };
     }
 
     /// <summary>Enable or disable a code script.</summary>
@@ -302,9 +320,11 @@ public class CodeScriptsController(
     )
     {
         Result gate = await FeatureGateAsync(ct);
-        return gate.IsFailure
-            ? ResultResponse(gate)
-            : ResultResponse(await scripts.SetEnabledAsync(id, request.IsEnabled, ct));
+        return gate.IsFailure switch
+        {
+            true => ResultResponse(gate),
+            false => ResultResponse(await scripts.SetEnabledAsync(id, request.IsEnabled, ct)),
+        };
     }
 
     /// <summary>
@@ -317,9 +337,11 @@ public class CodeScriptsController(
     public async Task<IActionResult> GetDeleteBlastRadius(Guid id, CancellationToken ct)
     {
         Result gate = await FeatureGateAsync(ct);
-        return gate.IsFailure
-            ? ResultResponse(gate)
-            : ResultResponse(await scripts.GetDeleteBlastRadiusAsync(id, ct));
+        return gate.IsFailure switch
+        {
+            true => ResultResponse(gate),
+            false => ResultResponse(await scripts.GetDeleteBlastRadiusAsync(id, ct)),
+        };
     }
 
     /// <summary>Delete a code script. The confirm step calls <see cref="GetDeleteBlastRadius"/> first and
@@ -329,20 +351,24 @@ public class CodeScriptsController(
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
         Result gate = await FeatureGateAsync(ct);
-        return gate.IsFailure
-            ? ResultResponse(gate)
-            : ResultResponse(await scripts.DeleteAsync(id, ct));
+        return gate.IsFailure switch
+        {
+            true => ResultResponse(gate),
+            false => ResultResponse(await scripts.DeleteAsync(id, ct)),
+        };
     }
 
     private async Task<Result> FeatureGateAsync(CancellationToken ct)
     {
         string channelId = tenant.BroadcasterId?.ToString() ?? string.Empty;
         bool enabled = await featureService.IsFeatureEnabledAsync(channelId, "custom_code", ct);
-        return enabled
-            ? Result.Success()
-            : Result.Failure(
+        return enabled switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
                 "Custom code is not enabled for this channel. Enable it on the Features page.",
                 "FEATURE_DISABLED"
-            );
+            ),
+        };
     }
 }

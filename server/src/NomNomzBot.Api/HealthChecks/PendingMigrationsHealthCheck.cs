@@ -35,11 +35,13 @@ public sealed class PendingMigrationsHealthCheck(AppDbContext dbContext) : IHeal
                 cancellationToken
             );
             List<string> pendingList = [.. pending];
-            return pendingList.Count == 0
-                ? HealthCheckResult.Healthy("No pending migrations.")
-                : HealthCheckResult.Unhealthy(
+            return (pendingList.Count == 0) switch
+            {
+                true => HealthCheckResult.Healthy("No pending migrations."),
+                false => HealthCheckResult.Unhealthy(
                     $"{pendingList.Count} pending migration(s): {string.Join(", ", pendingList)}"
-                );
+                ),
+            };
         }
         catch (Exception ex)
         {

@@ -75,9 +75,11 @@ public static class DashboardShellExtensions
                         // SaaS. A request without the marker (someone opening /editor/ by hand) must still
                         // revalidate.
                         bool versioned = ctx.Context.Request.Query.ContainsKey("v");
-                        ctx.Context.Response.Headers.CacheControl = versioned
-                            ? "public, max-age=31536000, immutable"
-                            : "no-cache, must-revalidate";
+                        ctx.Context.Response.Headers.CacheControl = versioned switch
+                        {
+                            true => "public, max-age=31536000, immutable",
+                            false => "no-cache, must-revalidate",
+                        };
                     },
                 }
             );

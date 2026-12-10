@@ -113,12 +113,16 @@ public static class WebReturnOriginPolicy
     {
         string forwardedHost = request.Headers["X-Forwarded-Host"].ToString();
         string forwardedProto = request.Headers["X-Forwarded-Proto"].ToString();
-        string host = !string.IsNullOrWhiteSpace(forwardedHost)
-            ? forwardedHost.Split(',')[0].Trim()
-            : request.Host.Value ?? string.Empty;
-        string scheme = !string.IsNullOrWhiteSpace(forwardedProto)
-            ? forwardedProto.Split(',')[0].Trim()
-            : request.Scheme;
+        string host = !string.IsNullOrWhiteSpace(forwardedHost) switch
+        {
+            true => forwardedHost.Split(',')[0].Trim(),
+            false => request.Host.Value ?? string.Empty,
+        };
+        string scheme = !string.IsNullOrWhiteSpace(forwardedProto) switch
+        {
+            true => forwardedProto.Split(',')[0].Trim(),
+            false => request.Scheme,
+        };
 
         if (
             !Uri.TryCreate($"{scheme}://{host}", UriKind.Absolute, out Uri? uri)

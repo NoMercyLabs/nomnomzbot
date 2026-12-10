@@ -27,8 +27,9 @@ public sealed class PlaybackStateBroadcastHandler : IEventHandler<PlaybackStateC
         if (@event.BroadcasterId == Guid.Empty)
             return Task.CompletedTask;
 
-        MusicTrackDto? track = @event.TrackName is not null
-            ? new MusicTrackDto(
+        MusicTrackDto? track = (@event.TrackName is not null) switch
+        {
+            true => new MusicTrackDto(
                 @event.TrackName,
                 @event.Artist ?? string.Empty,
                 @event.Album ?? string.Empty,
@@ -37,8 +38,9 @@ public sealed class PlaybackStateBroadcastHandler : IEventHandler<PlaybackStateC
                 @event.Provider ?? "unknown",
                 @event.ProgressMs,
                 @event.ObservedAt.ToString("O")
-            )
-            : null;
+            ),
+            false => null,
+        };
 
         return _notifier.SendMusicStateAsync(
             @event.BroadcasterId.ToString(),

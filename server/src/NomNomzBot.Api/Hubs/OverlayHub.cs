@@ -233,13 +233,15 @@ public class OverlayHub : Hub<IOverlayClient>
 
         // Hand the browser-source its saved appearance settings up front, so it can style itself
         // before the first event arrives (the page applies the keys it understands, ignores the rest).
-        Widget? widget = Guid.TryParse(widgetId, out Guid parsedWidgetId)
-            ? await _db
+        Widget? widget = Guid.TryParse(widgetId, out Guid parsedWidgetId) switch
+        {
+            true => await _db
                 .Widgets.AsNoTracking()
                 .FirstOrDefaultAsync(w =>
                     w.Id == parsedWidgetId && w.BroadcasterId == broadcasterId
-                )
-            : null;
+                ),
+            false => null,
+        };
         await ReloadIfPageIsStaleAsync(widget, sdkVersion);
 
         string? naturalKey = await NaturalKeyAsync(widget);
@@ -486,15 +488,17 @@ public class OverlayHub : Hub<IOverlayClient>
             new(broadcasterId, parsedWidgetId, actionType, parameters, variables),
             Context.ConnectionAborted
         );
-        return outcome.IsSuccess
-            ? new(
+        return outcome.IsSuccess switch
+        {
+            true => new(
                 outcome.Value.Succeeded,
                 outcome.Value.Output,
                 outcome.Value.Error,
                 null,
                 outcome.Value.Variables
-            )
-            : Refused(outcome.ErrorMessage ?? "Action refused", outcome.ErrorCode);
+            ),
+            false => Refused(outcome.ErrorMessage ?? "Action refused", outcome.ErrorCode),
+        };
     }
 
     /// <summary>
@@ -518,9 +522,11 @@ public class OverlayHub : Hub<IOverlayClient>
             key,
             Context.ConnectionAborted
         );
-        return claimed.IsSuccess
-            ? claimed.Value
-            : throw new HubException(claimed.ErrorMessage ?? "Claim refused");
+        return claimed.IsSuccess switch
+        {
+            true => claimed.Value,
+            false => throw new HubException(claimed.ErrorMessage ?? "Claim refused"),
+        };
     }
 
     /// <summary>
@@ -596,9 +602,11 @@ public class OverlayHub : Hub<IOverlayClient>
         if (!WidgetAlertRouting.Subscribers(own, "media_share_command").Any())
             return false;
 
-        Guid? parsedRequestId = GuidUlidCodec.TryDecode(requestId, out Guid request)
-            ? request
-            : null;
+        Guid? parsedRequestId = GuidUlidCodec.TryDecode(requestId, out Guid request) switch
+        {
+            true => request,
+            false => null,
+        };
         Result reported = await playback.ReportStateAsync(
             broadcasterId,
             new(parsedRequestId, state, positionSeconds, durationSeconds, volume),

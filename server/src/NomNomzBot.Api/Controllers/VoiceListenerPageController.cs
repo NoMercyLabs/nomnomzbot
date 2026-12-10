@@ -250,9 +250,11 @@ public sealed class VoiceListenerPageController : ControllerBase
     public IActionResult Get([FromQuery] string? token)
     {
         string nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
-        string tokenJson = token is null
-            ? "null"
-            : System.Text.Json.JsonSerializer.Serialize(token);
+        string tokenJson = (token is null) switch
+        {
+            true => "null",
+            false => System.Text.Json.JsonSerializer.Serialize(token),
+        };
         string html = PageTemplate.Replace("__NONCE__", nonce).Replace("__TOKEN_JSON__", tokenJson);
         Response.Headers["Content-Security-Policy"] = ContentSecurityPolicy(nonce);
         Response.Headers["Permissions-Policy"] = PermissionsPolicy;

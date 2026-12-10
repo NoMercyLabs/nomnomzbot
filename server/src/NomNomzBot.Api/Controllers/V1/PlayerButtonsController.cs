@@ -34,9 +34,11 @@ public sealed class PlayerButtonsController(IPlayerButtonService buttons) : Base
         StatusCodes.Status200OK
     )]
     public async Task<IActionResult> Get(string channelId, CancellationToken ct) =>
-        TryChannelId(channelId, out Guid broadcasterId)
-            ? ResultResponse(await buttons.GetAsync(broadcasterId, ct))
-            : BadRequestResponse("Invalid channel id.");
+        TryChannelId(channelId, out Guid broadcasterId) switch
+        {
+            true => ResultResponse(await buttons.GetAsync(broadcasterId, ct)),
+            false => BadRequestResponse("Invalid channel id."),
+        };
 
     /// <summary>Replace the channel's pinned player buttons.</summary>
     [RequireAction("music:config:write")]
@@ -49,9 +51,11 @@ public sealed class PlayerButtonsController(IPlayerButtonService buttons) : Base
         [FromBody] List<PlayerButtonDto> request,
         CancellationToken ct
     ) =>
-        TryChannelId(channelId, out Guid broadcasterId)
-            ? ResultResponse(await buttons.ReplaceAsync(broadcasterId, request, ct))
-            : BadRequestResponse("Invalid channel id.");
+        TryChannelId(channelId, out Guid broadcasterId) switch
+        {
+            true => ResultResponse(await buttons.ReplaceAsync(broadcasterId, request, ct)),
+            false => BadRequestResponse("Invalid channel id."),
+        };
 
     // The wire id is a ULID; a plain guid is accepted too.
     private static bool TryChannelId(string channelId, out Guid broadcasterId) =>

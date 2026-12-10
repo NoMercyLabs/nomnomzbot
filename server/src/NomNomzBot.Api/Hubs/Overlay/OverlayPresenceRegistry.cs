@@ -220,15 +220,22 @@ public sealed class OverlayPresenceRegistry : IOverlayPresenceRegistry
         return _connectionWidgets.TryRemove(
             connectionId,
             out ConcurrentDictionary<string, byte>? groups
-        )
-            ? groups.Keys.ToArray()
-            : [];
+        ) switch
+        {
+            true => groups.Keys.ToArray(),
+            false => [],
+        };
     }
 
     public IReadOnlyCollection<string> GroupsFor(string connectionId) =>
-        _connectionWidgets.TryGetValue(connectionId, out ConcurrentDictionary<string, byte>? groups)
-            ? groups.Keys.ToArray()
-            : [];
+        _connectionWidgets.TryGetValue(
+            connectionId,
+            out ConcurrentDictionary<string, byte>? groups
+        ) switch
+        {
+            true => groups.Keys.ToArray(),
+            false => [],
+        };
 
     public static string GroupName(Guid broadcasterId, string widgetId) =>
         $"widget-{broadcasterId}-{widgetId}";

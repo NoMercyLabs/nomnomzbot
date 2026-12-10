@@ -60,9 +60,11 @@ public class OverlayController : BaseController
     /// <c>X-Overlay-Token</c> header the SDK sends.
     /// </summary>
     private string? ResolveToken(string? queryToken) =>
-        string.IsNullOrWhiteSpace(queryToken)
-            ? Request.Headers[TokenHeaderName].ToString()
-            : queryToken;
+        string.IsNullOrWhiteSpace(queryToken) switch
+        {
+            true => Request.Headers[TokenHeaderName].ToString(),
+            false => queryToken,
+        };
 
     /// <summary>Resolve a channel's overlay manifest by its overlay token.</summary>
     [HttpGet("manifest")]
@@ -262,10 +264,11 @@ public class OverlayController : BaseController
             return ResultResponse(result);
 
         // A vanilla widget's bundle is browser-ready HTML; a framework widget's is a JS module.
-        string contentType =
-            result.Value.Framework == "vanilla"
-                ? "text/html; charset=utf-8"
-                : "application/javascript; charset=utf-8";
+        string contentType = (result.Value.Framework == "vanilla") switch
+        {
+            true => "text/html; charset=utf-8",
+            false => "application/javascript; charset=utf-8",
+        };
         Response.Headers.CacheControl = "public, max-age=31536000, immutable";
         // Tell the overlay host which framework this bundle is: for "vue" it injects the Vue runtime
         // (/overlay/vue.js) into the widget iframe before the bundle, so window.Vue exists when the bundle mounts.

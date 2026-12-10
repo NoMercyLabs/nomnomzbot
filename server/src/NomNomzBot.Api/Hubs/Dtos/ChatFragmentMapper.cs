@@ -30,8 +30,9 @@ public static class ChatFragmentMapper
         new(
             Type: fragment.Type,
             Text: fragment.Text,
-            Emote: fragment.Emote is not null
-                ? new ChatEmoteDto(
+            Emote: (fragment.Emote is not null) switch
+            {
+                true => new ChatEmoteDto(
                     Id: fragment.Emote.Id,
                     SetId: fragment.Emote.SetId,
                     Format: fragment.Emote.Animated ? "animated" : "static",
@@ -45,38 +46,47 @@ public static class ChatFragmentMapper
                     Owner: MapOwner(fragment.Emote.Owner),
                     Artist: MapOwner(fragment.Emote.Artist),
                     StaticUrls: fragment.Emote.StaticUrls ?? fragment.Emote.Urls
-                )
-                : null,
-            Cheermote: fragment.CheermotePrefix is not null
-                ? new ChatCheermoteDto(
+                ),
+                false => null,
+            },
+            Cheermote: (fragment.CheermotePrefix is not null) switch
+            {
+                true => new ChatCheermoteDto(
                     Prefix: fragment.CheermotePrefix,
                     Bits: fragment.CheermoteBits ?? 0,
                     Tier: fragment.CheermoteTier ?? 1,
                     Urls: fragment.CheermoteImage?.Urls,
                     Animated: fragment.CheermoteImage?.Animated ?? false,
                     ColorHex: fragment.CheermoteImage?.ColorHex
-                )
-                : null,
-            Mention: fragment.MentionUserId is not null
-                ? new ChatMentionDto(
+                ),
+                false => null,
+            },
+            Mention: (fragment.MentionUserId is not null) switch
+            {
+                true => new ChatMentionDto(
                     UserId: fragment.MentionUserId,
                     Username: fragment.MentionUserLogin ?? string.Empty,
                     DisplayName: fragment.MentionUserName ?? string.Empty,
                     Color: fragment.MentionColorHex
-                )
-                : null,
+                ),
+                false => null,
+            },
             LinkUrl: fragment.LinkUrl,
-            LinkPreview: fragment.LinkPreview is not null
-                ? new ChatLinkPreviewDto(
+            LinkPreview: (fragment.LinkPreview is not null) switch
+            {
+                true => new ChatLinkPreviewDto(
                     Host: fragment.LinkPreview.Host,
                     Title: fragment.LinkPreview.Title,
                     Description: fragment.LinkPreview.Description,
                     ImageUrl: fragment.LinkPreview.ImageUrl
-                )
-                : null,
-            Gif: fragment.GifUrl is not null
-                ? new ChatGifDto(GifId: fragment.GifId ?? string.Empty, Url: fragment.GifUrl)
-                : null
+                ),
+                false => null,
+            },
+            Gif: (fragment.GifUrl is not null) switch
+            {
+                true => new ChatGifDto(GifId: fragment.GifId ?? string.Empty, Url: fragment.GifUrl),
+                false => null,
+            }
         );
 
     public static ChatBadgeDto MapBadge(ResolvedChatBadge badge) =>

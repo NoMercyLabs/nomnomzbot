@@ -38,19 +38,27 @@ public sealed class IamBreakGlassAlertHandler(IHubContext<AdminHub, IAdminClient
         return hub.Clients.All.ReceiveLog(
             new
             {
-                Message = @event.Outcome == IamOutcome.Denied
-                    ? $"Denied: principal {@event.PrincipalId} attempted '{@event.Permission}'"
-                        + (
-                            @event.TargetBroadcasterId is null
-                                ? ""
-                                : $" on tenant {@event.TargetBroadcasterId}"
-                        )
-                    : $"Break-glass: principal {@event.PrincipalId} used '{@event.Permission}'"
-                        + (
-                            @event.TargetBroadcasterId is null
-                                ? ""
-                                : $" on tenant {@event.TargetBroadcasterId}"
-                        ),
+                Message = (@event.Outcome == IamOutcome.Denied) switch
+                {
+                    true =>
+                        $"Denied: principal {@event.PrincipalId} attempted '{@event.Permission}'"
+                            + (
+                                (@event.TargetBroadcasterId is null) switch
+                                {
+                                    true => "",
+                                    false => $" on tenant {@event.TargetBroadcasterId}",
+                                }
+                            ),
+                    false =>
+                        $"Break-glass: principal {@event.PrincipalId} used '{@event.Permission}'"
+                            + (
+                                (@event.TargetBroadcasterId is null) switch
+                                {
+                                    true => "",
+                                    false => $" on tenant {@event.TargetBroadcasterId}",
+                                }
+                            ),
+                },
                 Type = @event.Outcome == IamOutcome.Denied ? "warning" : "error",
             }
         );

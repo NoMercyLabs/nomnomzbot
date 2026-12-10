@@ -128,9 +128,11 @@ public sealed class SecurityHeadersMiddleware
         if (MatchesAny(path, NonHtmlPathBases) || MatchesAny(path, SelfManagedCspPathBases))
             return null;
 
-        return path.StartsWithSegments(EditorPathBase, StringComparison.OrdinalIgnoreCase)
-            ? EditorContentSecurityPolicy
-            : DashboardContentSecurityPolicy;
+        return path.StartsWithSegments(EditorPathBase, StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => EditorContentSecurityPolicy,
+            false => DashboardContentSecurityPolicy,
+        };
     }
 
     private static bool MatchesAny(PathString path, string[] bases)

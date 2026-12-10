@@ -74,9 +74,11 @@ public sealed class TemplatesController(
                     + "."
             );
 
-        IReadOnlyList<TemplateHelperEntry> entries = eventType is null
-            ? helperRegistry.ForContext(parsed)
-            : helperRegistry.ForContext(parsed, eventType);
+        IReadOnlyList<TemplateHelperEntry> entries = (eventType is null) switch
+        {
+            true => helperRegistry.ForContext(parsed),
+            false => helperRegistry.ForContext(parsed, eventType),
+        };
 
         // The examples show the signed-in user and the current channel, not a made-up pair. Without a
         // resolved user or tenant the neutral registry samples stand.

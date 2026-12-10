@@ -49,10 +49,12 @@ public sealed class ShutdownReadinessHealthCheck(ShutdownReadinessTracker tracke
         CancellationToken cancellationToken = default
     ) =>
         Task.FromResult(
-            tracker.IsShuttingDown
-                ? HealthCheckResult.Unhealthy(
+            tracker.IsShuttingDown switch
+            {
+                true => HealthCheckResult.Unhealthy(
                     "Host is shutting down — draining in-flight requests, not accepting new traffic."
-                )
-                : HealthCheckResult.Healthy("Host is accepting traffic.")
+                ),
+                false => HealthCheckResult.Healthy("Host is accepting traffic."),
+            }
         );
 }

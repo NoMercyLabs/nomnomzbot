@@ -25,9 +25,11 @@ public sealed class AdminErrorBudgetBroadcastHandler(IHubContext<AdminHub, IAdmi
     : IEventHandler<OutboundWebhookAttemptedEvent>
 {
     public Task HandleAsync(OutboundWebhookAttemptedEvent @event, CancellationToken ct = default) =>
-        @event.Status == WebhookDeliveryStatus.Pending
-            ? Task.CompletedTask
-            : hub.Clients.All.ReceiveErrorBudgetChanged(
+        (@event.Status == WebhookDeliveryStatus.Pending) switch
+        {
+            true => Task.CompletedTask,
+            false => hub.Clients.All.ReceiveErrorBudgetChanged(
                 new { @event.BroadcasterId, Status = @event.Status.ToString() }
-            );
+            ),
+        };
 }

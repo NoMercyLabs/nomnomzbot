@@ -28,8 +28,12 @@ public sealed class EventSubHandoverReadinessHealthCheck(IEventSubHandoverReadin
         CancellationToken cancellationToken = default
     ) =>
         Task.FromResult(
-            readiness.IsReadyForHandover
-                ? HealthCheckResult.Healthy("EventSub can take over (shard bound or not needed).")
-                : HealthCheckResult.Unhealthy("EventSub conduit shard is not bound yet.")
+            readiness.IsReadyForHandover switch
+            {
+                true => HealthCheckResult.Healthy(
+                    "EventSub can take over (shard bound or not needed)."
+                ),
+                false => HealthCheckResult.Unhealthy("EventSub conduit shard is not bound yet."),
+            }
         );
 }

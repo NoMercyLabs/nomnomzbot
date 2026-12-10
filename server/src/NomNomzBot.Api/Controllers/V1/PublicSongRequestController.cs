@@ -97,9 +97,11 @@ public sealed class PublicSongRequestController(
             return ConflictResponse("This channel is not accepting song requests right now.");
 
         // The page is anonymous: no account exists to ban, so the gate only stops the text.
-        string requestedBy = string.IsNullOrWhiteSpace(request.RequestedBy)
-            ? "Anonymous"
-            : request.RequestedBy;
+        string requestedBy = string.IsNullOrWhiteSpace(request.RequestedBy) switch
+        {
+            true => "Anonymous",
+            false => request.RequestedBy,
+        };
         ViewerTextEntry entry = new(
             page.Value.BroadcasterId,
             AuthEnums.Platform.Twitch,

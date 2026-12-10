@@ -83,9 +83,11 @@ internal static class OverlayAlertBroadcast
             AlertsSurfaceNaturalKey,
             cancellationToken
         );
-        Guid? alertsSurfaceId = alertsSurface is { IsSuccess: true }
-            ? alertsSurface.Value.Id
-            : null;
+        Guid? alertsSurfaceId = (alertsSurface is { IsSuccess: true }) switch
+        {
+            true => alertsSurface.Value.Id,
+            false => null,
+        };
 
         // (c) Each OTHER widget subscribed to this event type — the SAME decorated dto, routed by the shared
         //     dispatcher (WidgetAlertRouting.Subscribers → SendWidgetEventAsync), not a second minimal payload.

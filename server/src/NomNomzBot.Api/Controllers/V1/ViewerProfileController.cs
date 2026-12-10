@@ -141,9 +141,11 @@ public class ViewerProfileController : BaseController
     {
         IQueryable<User> users = _db.Users.AsNoTracking();
 
-        return GuidUlidCodec.TryDecode(userId, out Guid internalId)
-            ? users.FirstOrDefaultAsync(u => u.Id == internalId, ct)
-            : users.FirstOrDefaultAsync(u => u.TwitchUserId == userId, ct);
+        return GuidUlidCodec.TryDecode(userId, out Guid internalId) switch
+        {
+            true => users.FirstOrDefaultAsync(u => u.Id == internalId, ct),
+            false => users.FirstOrDefaultAsync(u => u.TwitchUserId == userId, ct),
+        };
     }
 
     private async Task<string?> PronounTextAsync(int? pronounId, CancellationToken ct)
@@ -184,8 +186,10 @@ public class ViewerProfileController : BaseController
             ct
         );
 
-        return emotes.IsSuccess
-            ? [.. emotes.Value.Select(ChatController.ChatEmoteCatalogueDto.From)]
-            : [];
+        return emotes.IsSuccess switch
+        {
+            true => [.. emotes.Value.Select(ChatController.ChatEmoteCatalogueDto.From)],
+            false => [],
+        };
     }
 }

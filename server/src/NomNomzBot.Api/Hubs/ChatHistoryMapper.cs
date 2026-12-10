@@ -38,9 +38,11 @@ public static class ChatHistoryMapper
     )
     {
         // Null for a viewer or an overlay: hints are for the streamer's and moderators' dashboard only.
-        IReadOnlyDictionary<string, ChatHints> hints = hintService is null
-            ? new Dictionary<string, ChatHints>()
-            : await ResolveHintsAsync(db, hintService, broadcasterId, rows, ct);
+        IReadOnlyDictionary<string, ChatHints> hints = (hintService is null) switch
+        {
+            true => new Dictionary<string, ChatHints>(),
+            false => await ResolveHintsAsync(db, hintService, broadcasterId, rows, ct),
+        };
         // One lookup for the channel's Twitch id so the third-party emote adapters match this channel's OWN emote
         // set (chat-decoration spec §3.2). Empty when the channel row is missing: decoration then falls back to
         // global-only sets, like the live hub path on an unknown channel.
@@ -74,9 +76,11 @@ public static class ChatHistoryMapper
             (bool isBroadcaster, bool isModerator, bool isVip, bool isSubscriber) = ParseUserType(
                 row.UserType
             );
-            HubUserEnrichment? sourceChannel = string.IsNullOrEmpty(row.SourceChannelId)
-                ? null
-                : await enricher.EnrichAsync(broadcasterId, row.SourceChannelId, ct);
+            HubUserEnrichment? sourceChannel = string.IsNullOrEmpty(row.SourceChannelId) switch
+            {
+                true => null,
+                false => await enricher.EnrichAsync(broadcasterId, row.SourceChannelId, ct),
+            };
 
             messages.Add(
                 new(
@@ -111,9 +115,11 @@ public static class ChatHistoryMapper
                     SourceChannelId: row.SourceChannelId,
                     SourceChannelName: row.SourceChannelName,
                     Removed: row.DeletedAt is null ? null : "deleted",
-                    Hints: hints.TryGetValue(row.Id, out ChatHints? found)
-                        ? ChatHintsDto.From(found)
-                        : null,
+                    Hints: hints.TryGetValue(row.Id, out ChatHints? found) switch
+                    {
+                        true => ChatHintsDto.From(found),
+                        false => null,
+                    },
                     SourceBadges: decorated
                         .SourceBadges?.Select(ChatFragmentMapper.MapBadge)
                         .ToList(),

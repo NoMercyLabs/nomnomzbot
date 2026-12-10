@@ -129,9 +129,11 @@ public class AuthController : BaseController
         string? origin = WebReturnOriginPolicy.Capture(Request, _config, _env);
         SignInLog.LogInformation(
             "Web sign-in starts on host {Host} (proto {Proto}, referer {HasReferer}); return origin {ReturnOrigin}",
-            Request.Headers["X-Forwarded-Host"].ToString() is { Length: > 0 } fh
-                ? fh
-                : Request.Host.Value,
+            Request.Headers["X-Forwarded-Host"].ToString() switch
+            {
+                { Length: > 0 } fh => fh,
+                _ => Request.Host.Value,
+            },
             Request.Headers["X-Forwarded-Proto"].ToString(),
             Request.Headers.Referer.Count > 0 ? "yes" : "no",
             origin ?? "none"
@@ -144,9 +146,11 @@ public class AuthController : BaseController
     /// cross-origin target (the config may have changed during the round-trip), else the public base URL.
     /// </summary>
     private string ReturnOriginOrBase(string? returnOrigin) =>
-        WebReturnOriginPolicy.IsCrossOriginTarget(returnOrigin, Request, _config, _env)
-            ? returnOrigin
-            : GetPublicBaseUrl();
+        WebReturnOriginPolicy.IsCrossOriginTarget(returnOrigin, Request, _config, _env) switch
+        {
+            true => returnOrigin,
+            false => GetPublicBaseUrl(),
+        };
 
     /// <summary>
     /// The request fingerprint for a new login session: client class (web by default; clients may pass
@@ -258,11 +262,13 @@ public class AuthController : BaseController
                 pkce.Challenge,
                 ct
             );
-            return url.IsFailure
-                ? ResultResponse(url)
-                : Ok(
+            return url.IsFailure switch
+            {
+                true => ResultResponse(url),
+                false => Ok(
                     new StatusResponseDto<OAuthStartDto> { Data = new(url.Value.ToString(), state) }
-                );
+                ),
+            };
         }
 
         ILoginIdentityProvider? device = FindLoginImpl(provider);
@@ -415,9 +421,11 @@ public class AuthController : BaseController
         if (!ClientRedirectPolicy.IsAllowed(redirect_uri))
             return BadRequest("Disallowed redirect_uri.");
 
-        TwitchLoginRole loginRole = Enum.TryParse(role, true, out TwitchLoginRole parsed)
-            ? parsed
-            : TwitchLoginRole.Broadcaster;
+        TwitchLoginRole loginRole = Enum.TryParse(role, true, out TwitchLoginRole parsed) switch
+        {
+            true => parsed,
+            false => TwitchLoginRole.Broadcaster,
+        };
         // Only a broadcaster sign-in opens a channel; a viewer or moderator runs the identity-only callback.
         bool viewer = loginRole != TwitchLoginRole.Broadcaster;
         AuthSessionDto? arriving = await PeekArrivingSessionAsync(ct);
@@ -560,16 +568,17 @@ public class AuthController : BaseController
             State = state,
             RedirectUri = callbackUri,
         };
-        Result<AuthResultDto> result =
-            flow == "viewer"
-                ? await _authService.HandleTwitchViewerCallbackAsync(
-                    callback,
-                    BuildAuthContext(),
-                    ct,
-                    flowState.ArrivingUserId,
-                    flowState.ArrivingChannelId
-                )
-                : await _authService.HandleTwitchCallbackAsync(callback, BuildAuthContext(), ct);
+        Result<AuthResultDto> result = (flow == "viewer") switch
+        {
+            true => await _authService.HandleTwitchViewerCallbackAsync(
+                callback,
+                BuildAuthContext(),
+                ct,
+                flowState.ArrivingUserId,
+                flowState.ArrivingChannelId
+            ),
+            false => await _authService.HandleTwitchCallbackAsync(callback, BuildAuthContext(), ct),
+        };
 
         if (result.IsFailure)
         {
@@ -594,20 +603,28 @@ public class AuthController : BaseController
     // A closed set of ASCII lower-case letters/digits (ShellRouteSlug's format) — echoed unescaped into a
     // redirect fragment, so anything else is dropped rather than validated further.
     private static string? NormalizeReturnRoute(string? returnRoute) =>
-        !string.IsNullOrWhiteSpace(returnRoute)
-        && returnRoute.Length <= 64
-        && returnRoute.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9')
-            ? returnRoute
-            : null;
+        (
+            !string.IsNullOrWhiteSpace(returnRoute)
+            && returnRoute.Length <= 64
+            && returnRoute.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9')
+        ) switch
+        {
+            true => returnRoute,
+            false => null,
+        };
 
     // An invite code is ASCII letters/digits, at most the stored 50 characters; anything else is dropped before
     // it enters the OAuth state.
     private static string? NormalizeInviteCode(string? invite) =>
-        !string.IsNullOrEmpty(invite)
-        && invite.Length <= 50
-        && invite.All(c => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9')
-            ? invite
-            : null;
+        (
+            !string.IsNullOrEmpty(invite)
+            && invite.Length <= 50
+            && invite.All(c => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9')
+        ) switch
+        {
+            true => invite,
+            false => null,
+        };
 
     /// <summary>
     /// Redeems the invite a streamer sign-in carried on the channel that person owns, and returns the redirect
@@ -628,9 +645,13 @@ public class AuthController : BaseController
             inviteCode,
             ct
         );
-        return redeemed.IsSuccess
-            ? "&invite=redeemed"
-            : InviteFailedSuffix(redeemed.ErrorMessage ?? "The invite could not be redeemed.");
+        return redeemed.IsSuccess switch
+        {
+            true => "&invite=redeemed",
+            false => InviteFailedSuffix(
+                redeemed.ErrorMessage ?? "The invite could not be redeemed."
+            ),
+        };
     }
 
     private static string InviteFailedSuffix(string reason) =>
@@ -667,9 +688,11 @@ public class AuthController : BaseController
     {
         int expiresIn = (int)(auth.ExpiresAt - _timeProvider.GetUtcNow().UtcDateTime).TotalSeconds;
         string returnTo = flowState.ReturnTo ?? "/app";
-        string routeSuffix = flowState.ReturnRoute is not null
-            ? $"&return_route={flowState.ReturnRoute}"
-            : string.Empty;
+        string routeSuffix = (flowState.ReturnRoute is not null) switch
+        {
+            true => $"&return_route={flowState.ReturnRoute}",
+            false => string.Empty,
+        };
 
         if (IsWebClient(client))
         {
@@ -1226,9 +1249,11 @@ public class AuthController : BaseController
     {
         if (!string.IsNullOrWhiteSpace(mobileRedirectUri))
         {
-            string outcome = link.IsSuccess
-                ? $"linked={Uri.EscapeDataString(provider)}"
-                : $"link_error={Uri.EscapeDataString(link.ErrorCode ?? "link_failed")}";
+            string outcome = link.IsSuccess switch
+            {
+                true => $"linked={Uri.EscapeDataString(provider)}",
+                false => $"link_error={Uri.EscapeDataString(link.ErrorCode ?? "link_failed")}",
+            };
             return Redirect(
                 $"{mobileRedirectUri}{(mobileRedirectUri.Contains('?') ? '&' : '?')}{outcome}"
             );
@@ -1236,9 +1261,11 @@ public class AuthController : BaseController
 
         if (string.Equals(client, "web", StringComparison.OrdinalIgnoreCase))
         {
-            string fragment = link.IsSuccess
-                ? $"#linked={Uri.EscapeDataString(provider)}"
-                : $"#link_error={Uri.EscapeDataString(link.ErrorCode ?? "link_failed")}";
+            string fragment = link.IsSuccess switch
+            {
+                true => $"#linked={Uri.EscapeDataString(provider)}",
+                false => $"#link_error={Uri.EscapeDataString(link.ErrorCode ?? "link_failed")}",
+            };
             // A link started from the settings page returns to the settings page (validated at issue).
             // Default to /app, never "/" — see BuildLoginResponse's identical fallback for why: the
             // refresh-token cookie's Path=/api/v1/auth scope means "/" always looks logged-out right after a

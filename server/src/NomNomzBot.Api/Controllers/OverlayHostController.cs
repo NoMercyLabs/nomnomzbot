@@ -208,9 +208,11 @@ public sealed class OverlayHostController : ControllerBase
             entry.Framework,
             "vue",
             StringComparison.OrdinalIgnoreCase
-        )
-            ? "<script src=\"/overlay/vue.js\"></script>"
-            : string.Empty;
+        ) switch
+        {
+            true => "<script src=\"/overlay/vue.js\"></script>",
+            false => string.Empty,
+        };
         string bundleUrl =
             $"/api/v1/overlay/bundle/{entry.WidgetId}?token={Uri.EscapeDataString(token)}&v={entry.ContentHash}";
         string csp = ContentSecurityPolicy(

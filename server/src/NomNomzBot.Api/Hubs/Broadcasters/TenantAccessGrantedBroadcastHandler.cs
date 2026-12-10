@@ -30,9 +30,11 @@ public sealed class TenantAccessGrantedBroadcastHandler(
 {
     public async Task HandleAsync(TenantAccessGrantedEvent @event, CancellationToken ct = default)
     {
-        string summary = @event.BreakGlass
-            ? "A NomNomzBot operator used break-glass access on your channel."
-            : "A NomNomzBot operator was granted temporary support access to your channel.";
+        string summary = @event.BreakGlass switch
+        {
+            true => "A NomNomzBot operator used break-glass access on your channel.",
+            false => "A NomNomzBot operator was granted temporary support access to your channel.",
+        };
 
         await securityNotices.RecordAsync(
             new RecordSecurityNoticeRequest(
