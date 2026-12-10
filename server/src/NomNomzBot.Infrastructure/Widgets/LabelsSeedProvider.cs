@@ -96,9 +96,11 @@ internal sealed class LabelsSeedProvider(
             CultureInfo.InvariantCulture,
             DateTimeStyles.AssumeUniversal,
             out DateTimeOffset parsed
-        )
-            ? parsed
-            : null;
+        ) switch
+        {
+            true => parsed,
+            false => null,
+        };
         return
         [
             Frame(
@@ -203,9 +205,11 @@ internal sealed class LabelsSeedProvider(
             NumberStyles.Integer,
             CultureInfo.InvariantCulture,
             out int value
-        )
-            ? value
-            : 0;
+        ) switch
+        {
+            true => value,
+            false => 0,
+        };
 
     private static WidgetSeedFrame Frame(string eventType, object payload) =>
         new(eventType, payload, DateTimeOffset.UtcNow);

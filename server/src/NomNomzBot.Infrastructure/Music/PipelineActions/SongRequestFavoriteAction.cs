@@ -199,9 +199,14 @@ public sealed class SongRequestFavoriteAction : ICommandAction
 
             // Last write wins on the metadata: a re-titled or re-mastered track should be announced under
             // the name it carried most recently, not the one it had years ago.
-            int count = byTrack.TryGetValue(track.TrackUri, out (SongRequestHistory, int) seen)
-                ? seen.Item2 + 1
-                : 1;
+            int count = byTrack.TryGetValue(
+                track.TrackUri,
+                out (SongRequestHistory, int) seen
+            ) switch
+            {
+                true => seen.Item2 + 1,
+                false => 1,
+            };
             byTrack[track.TrackUri] = (track, count);
         }
 

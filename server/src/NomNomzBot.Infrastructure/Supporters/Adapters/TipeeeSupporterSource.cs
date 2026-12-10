@@ -63,9 +63,13 @@ public sealed class TipeeeSupporterSource : ISupporterSource
             Tier: null,
             Quantity: null,
             ItemsJson: null,
-            MessageText: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("parameters.message"))
-                ? null
-                : fields.GetValueOrDefault("parameters.message"),
+            MessageText: string.IsNullOrWhiteSpace(
+                fields.GetValueOrDefault("parameters.message")
+            ) switch
+            {
+                true => null,
+                false => fields.GetValueOrDefault("parameters.message"),
+            },
             IsRecurring: false,
             ProviderTransactionId: transactionId,
             PayloadJson: rawPayload

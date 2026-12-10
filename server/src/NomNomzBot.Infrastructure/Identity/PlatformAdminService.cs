@@ -71,9 +71,11 @@ public sealed class PlatformAdminService(
         if (authorized.IsFailure)
             return authorized.WithValue<PagedList<AdminTenantDto>>(null!);
 
-        string? kind = string.IsNullOrWhiteSpace(query.Kind)
-            ? null
-            : query.Kind.Trim().ToLowerInvariant();
+        string? kind = string.IsNullOrWhiteSpace(query.Kind) switch
+        {
+            true => null,
+            false => query.Kind.Trim().ToLowerInvariant(),
+        };
         if (kind is not null && kind != TenantKindStreamer && kind != TenantKindViewer)
             return Result.Failure<PagedList<AdminTenantDto>>(
                 "Kind must be 'streamer' or 'viewer'.",
@@ -222,9 +224,11 @@ public sealed class PlatformAdminService(
             ))
             .FirstOrDefaultAsync(ct);
 
-        return detail is null
-            ? Result.Failure<AdminTenantDetailDto>("Unknown tenant.", "NOT_FOUND")
-            : Result.Success(detail);
+        return (detail is null) switch
+        {
+            true => Result.Failure<AdminTenantDetailDto>("Unknown tenant.", "NOT_FOUND"),
+            false => Result.Success(detail),
+        };
     }
 
     public async Task<Result> SuspendTenantAsync(
@@ -951,9 +955,11 @@ public sealed class PlatformAdminService(
         );
         if (allowed.IsFailure)
             return allowed;
-        return allowed.Value
-            ? Result.Success()
-            : Result.Failure($"Requires {permissionKey}.", "FORBIDDEN");
+        return allowed.Value switch
+        {
+            true => Result.Success(),
+            false => Result.Failure($"Requires {permissionKey}.", "FORBIDDEN"),
+        };
     }
 
     /// <summary>

@@ -48,9 +48,11 @@ public sealed class ProcessCpuSampler : IProcessCpuSampler
         {
             DateTimeOffset now = _clock.GetUtcNow();
             TimeSpan cpu = _processorTime();
-            double percent = _lastSampledAt is { } last
-                ? Percent(cpu - _lastProcessorTime, now - last, _processorCount)
-                : 0;
+            double percent = _lastSampledAt switch
+            {
+                { } last => Percent(cpu - _lastProcessorTime, now - last, _processorCount),
+                _ => 0,
+            };
             _lastSampledAt = now;
             _lastProcessorTime = cpu;
             return percent;

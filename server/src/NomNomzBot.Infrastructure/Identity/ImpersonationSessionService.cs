@@ -119,9 +119,14 @@ public sealed class ImpersonationSessionService(
             p => p.Id == grant.PrincipalId,
             ct
         );
-        return ImpersonationTokenMinter.ActorUserId(grant, actor) == actorUserId
-            ? Result.Success(grant.PrincipalId)
-            : Result.Failure<Guid>("This act-as session belongs to another operator.", "FORBIDDEN");
+        return (ImpersonationTokenMinter.ActorUserId(grant, actor) == actorUserId) switch
+        {
+            true => Result.Success(grant.PrincipalId),
+            false => Result.Failure<Guid>(
+                "This act-as session belongs to another operator.",
+                "FORBIDDEN"
+            ),
+        };
     }
 
     private Task<IamRoleAssignment?> FindOpenGrantAsync(Guid accessGrantId, CancellationToken ct)

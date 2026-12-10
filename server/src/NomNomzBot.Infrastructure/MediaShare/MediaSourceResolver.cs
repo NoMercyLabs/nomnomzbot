@@ -154,9 +154,14 @@ public sealed partial class MediaSourceResolver : IMediaSourceResolver
             JsonElement snippet = item.GetProperty("snippet");
 
             // A live/upcoming broadcast is not an on-demand clip.
-            string liveState = snippet.TryGetProperty("liveBroadcastContent", out JsonElement live)
-                ? live.GetString() ?? "none"
-                : "none";
+            string liveState = snippet.TryGetProperty(
+                "liveBroadcastContent",
+                out JsonElement live
+            ) switch
+            {
+                true => live.GetString() ?? "none",
+                false => "none",
+            };
             if (!string.Equals(liveState, "none", StringComparison.OrdinalIgnoreCase))
                 return SourceNotAllowed("Live and upcoming broadcasts can't be queued.");
 
@@ -170,14 +175,19 @@ public sealed partial class MediaSourceResolver : IMediaSourceResolver
                     "That video can't be embedded, so it can't play on stream."
                 );
 
-            string? title = snippet.TryGetProperty("title", out JsonElement titleEl)
-                ? titleEl.GetString()
-                : null;
+            string? title = snippet.TryGetProperty("title", out JsonElement titleEl) switch
+            {
+                true => titleEl.GetString(),
+                false => null,
+            };
             string? thumbnail = ExtractThumbnail(snippet);
             int durationSeconds = ParseIso8601Seconds(
-                item.GetProperty("contentDetails").TryGetProperty("duration", out JsonElement dur)
-                    ? dur.GetString()
-                    : null
+                item.GetProperty("contentDetails")
+                    .TryGetProperty("duration", out JsonElement dur) switch
+                {
+                    true => dur.GetString(),
+                    false => null,
+                }
             );
 
             return Result.Success(

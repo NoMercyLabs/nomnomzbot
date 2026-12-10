@@ -38,9 +38,11 @@ internal sealed class MusicPlayerHelpers()
             "Spotify",
             MusicSources.Provider,
             async call =>
-                await call.Data.ProviderAsync() is { Length: > 0 } key
-                    ? PeopleText.PlatformName(key)
-                    : null
+                await call.Data.ProviderAsync() switch
+                {
+                    { Length: > 0 } key => PeopleText.PlatformName(key),
+                    _ => null,
+                }
         )
     )
 {

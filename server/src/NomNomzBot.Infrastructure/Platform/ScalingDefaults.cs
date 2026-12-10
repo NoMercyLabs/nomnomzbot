@@ -41,12 +41,14 @@ public static class ScalingDefaults
         if (configuredOverride is { } overridden)
             return overridden;
 
-        return provider == DbProviderKind.Postgres
-            ? Math.Clamp(
+        return (provider == DbProviderKind.Postgres) switch
+        {
+            true => Math.Clamp(
                 Environment.ProcessorCount,
                 SelfHostLiteMaxConcurrentPerChannel,
                 SelfHostFullMaxConcurrentPerChannelCeiling
-            )
-            : SelfHostLiteMaxConcurrentPerChannel;
+            ),
+            false => SelfHostLiteMaxConcurrentPerChannel,
+        };
     }
 }

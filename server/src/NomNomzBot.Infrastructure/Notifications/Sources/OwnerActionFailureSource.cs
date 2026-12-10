@@ -212,9 +212,11 @@ public sealed class OwnerActionFailureSource(IApplicationDbContext db, TimeProvi
             MessageKey: "attention_owner_action_failed_message",
             Parameters: parameters,
             DetectedAt: failure.OccurredAt,
-            DeepLinkRoute: actionType.StartsWith(ObsActionPrefix, StringComparison.Ordinal)
-                ? "obs"
-                : "overlays",
+            DeepLinkRoute: actionType.StartsWith(ObsActionPrefix, StringComparison.Ordinal) switch
+            {
+                true => "obs",
+                false => "overlays",
+            },
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,

@@ -43,9 +43,11 @@ internal static class PlatformStatusReader
         };
 
     private static PlatformStatus ReadTwitch(PlatformLink link, ChannelContext? own) =>
-        own is { IsLive: true }
-            ? new(true, own.ViewerCount, own.CurrentTitle, PlatformNames.Url(link))
-            : Fallback(link);
+        (own is { IsLive: true }) switch
+        {
+            true => new(true, own.ViewerCount, own.CurrentTitle, PlatformNames.Url(link)),
+            false => Fallback(link),
+        };
 
     private static async Task<PlatformStatus> ReadKickAsync(
         IServiceProvider services,
@@ -66,9 +68,11 @@ internal static class PlatformStatusReader
             return Fallback(link);
 
         KickChannel channel = read.Value;
-        return channel.IsLive
-            ? new(true, channel.ViewerCount, channel.StreamTitle, PlatformNames.Url(link))
-            : Offline();
+        return channel.IsLive switch
+        {
+            true => new(true, channel.ViewerCount, channel.StreamTitle, PlatformNames.Url(link)),
+            false => Offline(),
+        };
     }
 
     private static async Task<PlatformStatus> ReadYouTubeAsync(
@@ -92,9 +96,11 @@ internal static class PlatformStatusReader
         Result<IReadOnlyList<YouTubeActiveChat>> active = await services
             .GetRequiredService<IYouTubeLiveChatClient>()
             .GetActiveLiveChatsAsync(token, ct);
-        return active.IsSuccess && active.Value.Count > 0
-            ? FromBroadcasts(active.Value)
-            : new(true, null, null, null);
+        return (active.IsSuccess && active.Value.Count > 0) switch
+        {
+            true => FromBroadcasts(active.Value),
+            false => new(true, null, null, null),
+        };
     }
 
     private static PlatformStatus FromBroadcasts(IReadOnlyList<YouTubeActiveChat> broadcasts)

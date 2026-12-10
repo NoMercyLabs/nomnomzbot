@@ -139,22 +139,26 @@ public sealed class ScriptStorageService(IApplicationDbContext db) : IScriptStor
         Result validKey = ValidateKey(key);
         if (validKey.IsFailure)
             return validKey;
-        return Encoding.UTF8.GetByteCount(value) > IScriptStorageService.MaxValueBytes
-            ? Result.Failure(
+        return (Encoding.UTF8.GetByteCount(value) > IScriptStorageService.MaxValueBytes) switch
+        {
+            true => Result.Failure(
                 $"Storage value exceeds {IScriptStorageService.MaxValueBytes} bytes.",
                 "VALIDATION_FAILED"
-            )
-            : Result.Success();
+            ),
+            false => Result.Success(),
+        };
     }
 
     /// <summary>The key check <see cref="DeleteAsync"/> runs first; the host bridge runs it for a test run.</summary>
     public static Result ValidateKey(string key) =>
-        TryPrefix(key, out _)
-            ? Result.Success()
-            : Result.Failure(
+        TryPrefix(key, out _) switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
                 $"Storage key must be 1–{IScriptStorageService.MaxKeyLength} characters.",
                 "VALIDATION_FAILED"
-            );
+            ),
+        };
 
     // A valid user key is non-blank and within the length cap; the stored key carries the script namespace.
     private static bool TryPrefix(string key, out string storageKey)

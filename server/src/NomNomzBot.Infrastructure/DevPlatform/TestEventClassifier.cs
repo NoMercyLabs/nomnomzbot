@@ -72,9 +72,11 @@ internal static class TestEventClassifier
             return named.ToLowerInvariant();
         if (ModuleOf(descriptor) == "discord")
             return "discord";
-        return EventSamplePayloads.ByWireName.ContainsKey(descriptor.WireName)
-            ? AuthEnums.Platform.Twitch
-            : "bot";
+        return EventSamplePayloads.ByWireName.ContainsKey(descriptor.WireName) switch
+        {
+            true => AuthEnums.Platform.Twitch,
+            false => "bot",
+        };
     }
 
     private static string ModuleOf(EventDescriptor descriptor)

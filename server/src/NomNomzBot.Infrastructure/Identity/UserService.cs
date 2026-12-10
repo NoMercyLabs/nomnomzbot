@@ -87,9 +87,11 @@ public class UserService : IUserService
 
         // Only a platform-marked person can hold platform keys (the same entry gate the authorization
         // handler applies); everyone else gets an empty list without touching the IAM plane.
-        IReadOnlyList<string> platformPermissions = row.IsPlatformPrincipal
-            ? await _platformIam.GetHeldPermissionsForUserAsync(row.Id, cancellationToken)
-            : [];
+        IReadOnlyList<string> platformPermissions = row.IsPlatformPrincipal switch
+        {
+            true => await _platformIam.GetHeldPermissionsForUserAsync(row.Id, cancellationToken),
+            false => [],
+        };
 
         CurrentUserDto user = new(
             OwnedIdCodec.Encode(row.Id),
@@ -424,9 +426,11 @@ public class UserService : IUserService
                 var msgs = messageData.FirstOrDefault(m => m.ChannelId == ch.Id);
                 var watch = watchData.FirstOrDefault(w => w.ChannelId == ch.Id);
 
-                string followDate = msgs is not null
-                    ? msgs.FirstSeen.ToString("yyyy-MM-dd")
-                    : "N/A";
+                string followDate = (msgs is not null) switch
+                {
+                    true => msgs.FirstSeen.ToString("yyyy-MM-dd"),
+                    false => "N/A",
+                };
 
                 string watchTime = WatchTimeFormatter.Format(watch?.Seconds ?? 0);
 

@@ -213,8 +213,13 @@ public sealed class PatreonWebhookProvisioner : ISupporterProviderProvisioner
 
         JObject created = JObject.Parse(await createResponse.Content.ReadAsStringAsync(ct));
         string? secret = created.SelectToken("data.attributes.secret")?.Value<string>();
-        return string.IsNullOrEmpty(secret)
-            ? Result.Failure<string>("Patreon returned no webhook secret.", "PROVISIONING_FAILED")
-            : Result.Success(secret);
+        return string.IsNullOrEmpty(secret) switch
+        {
+            true => Result.Failure<string>(
+                "Patreon returned no webhook secret.",
+                "PROVISIONING_FAILED"
+            ),
+            false => Result.Success(secret),
+        };
     }
 }

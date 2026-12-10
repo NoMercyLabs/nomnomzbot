@@ -45,9 +45,11 @@ internal sealed record BroadcastRow<TData>(
     ) => new(key, sample, source, freshness, args, args, render);
 
     public Task<string?> RenderAsync(BroadcastCall<TData> call) =>
-        call.Args.Count < MinArgs || call.Args.Count > MaxArgs
-            ? Task.FromResult<string?>(null)
-            : Render(call);
+        (call.Args.Count < MinArgs || call.Args.Count > MaxArgs) switch
+        {
+            true => Task.FromResult<string?>(null),
+            false => Render(call),
+        };
 
     public TemplateHelperEntry ToEntry() =>
         new(Key, TemplateHelperContexts.Standard, new LocalizedText("template.helper." + Key))

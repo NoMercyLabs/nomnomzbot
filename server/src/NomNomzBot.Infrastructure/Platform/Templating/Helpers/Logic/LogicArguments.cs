@@ -48,9 +48,11 @@ internal static class LogicArguments
         int index,
         CancellationToken cancellationToken
     ) =>
-        node.RenderArgumentAsync is { } render
-            ? await render(index, cancellationToken)
-            : Unescape(node.Arguments[index]);
+        node.RenderArgumentAsync switch
+        {
+            { } render => await render(index, cancellationToken),
+            _ => Unescape(node.Arguments[index]),
+        };
 
     /// <summary>Renders argument <c>index</c> that the helper reads (a condition, a percent, a value to test), without the spaces around it.</summary>
     public static async ValueTask<string> RenderParsedAsync(
@@ -136,9 +138,13 @@ internal static class LogicArguments
         return new SplitArgument(
             ParsedArgument.Word(head),
             async () =>
-                IsPlainText(tailRaw)
-                    ? Unescape(tailRaw)
-                    : (await RenderAsync(node, index, cancellationToken))[(head.Length + 1)..]
+                IsPlainText(tailRaw) switch
+                {
+                    true => Unescape(tailRaw),
+                    false => (await RenderAsync(node, index, cancellationToken))[
+                        (head.Length + 1)..
+                    ],
+                }
         );
     }
 

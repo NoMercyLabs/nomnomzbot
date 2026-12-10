@@ -44,9 +44,11 @@ public sealed class LiveGameAnnouncer(
     ) =>
         SayAsync(
             broadcasterId,
-            manifest.RequiresEntryFee
-                ? BuiltinResponseSlots.LiveGame.OpenedBet
-                : BuiltinResponseSlots.LiveGame.Opened,
+            manifest.RequiresEntryFee switch
+            {
+                true => BuiltinResponseSlots.LiveGame.OpenedBet,
+                false => BuiltinResponseSlots.LiveGame.Opened,
+            },
             $"{manifest.DisplayName} is open! Type {JoinWord(manifest)} to join.",
             new()
             {
@@ -86,9 +88,11 @@ public sealed class LiveGameAnnouncer(
     ) =>
         SayAsync(
             broadcasterId,
-            reason == MinPlayersUnmet
-                ? BuiltinResponseSlots.LiveGame.CancelledFewPlayers
-                : BuiltinResponseSlots.LiveGame.Cancelled,
+            (reason == MinPlayersUnmet) switch
+            {
+                true => BuiltinResponseSlots.LiveGame.CancelledFewPlayers,
+                false => BuiltinResponseSlots.LiveGame.Cancelled,
+            },
             $"{manifest.DisplayName} was canceled. Any bets are refunded.",
             new() { ["game.name"] = manifest.DisplayName },
             ct

@@ -63,10 +63,11 @@ internal static class NumberUnits
         )
             return false;
 
-        result =
-            source.Dimension == Dimension.Temperature
-                ? FromCelsius(ToCelsius(value, from), to)
-                : value * source.PerBase / target.PerBase;
+        result = (source.Dimension == Dimension.Temperature) switch
+        {
+            true => FromCelsius(ToCelsius(value, from), to),
+            false => value * source.PerBase / target.PerBase,
+        };
         return true;
     }
 

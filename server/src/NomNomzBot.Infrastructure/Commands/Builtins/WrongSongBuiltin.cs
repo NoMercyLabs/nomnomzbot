@@ -49,12 +49,14 @@ public sealed class WrongSongBuiltin(IEnumerable<ICommandAction> actions) : IBui
             CallerContext(context, ct),
             new ActionDefinition { Type = ActionType }
         );
-        return result.Succeeded
-            ? Result.Success(string.Empty)
-            : Result.Failure<string>(
+        return result.Succeeded switch
+        {
+            true => Result.Success(string.Empty),
+            false => Result.Failure<string>(
                 result.ErrorMessage ?? $"{ActionType} failed.",
                 "ACTION_FAILED"
-            );
+            ),
+        };
     }
 
     // The pipeline context song_wrong reads: who typed it (its ownership check) and what came after the command.

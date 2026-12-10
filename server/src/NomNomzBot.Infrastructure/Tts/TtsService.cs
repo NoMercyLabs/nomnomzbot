@@ -267,9 +267,17 @@ public sealed class TtsService : ITtsService
             return result;
 
         IReadOnlyList<TtsVoiceInfo> voices = await provider.GetVoicesAsync(ct);
-        return voices.Count > 0
-            ? await provider.SynthesizeAsync(text, voices[0].Id, ratePercent, pitchPercent, ct)
-            : result;
+        return (voices.Count > 0) switch
+        {
+            true => await provider.SynthesizeAsync(
+                text,
+                voices[0].Id,
+                ratePercent,
+                pitchPercent,
+                ct
+            ),
+            false => result,
+        };
     }
 
     private static string BuildSegmentsCacheKey(IReadOnlyList<TtsSegment> segments)

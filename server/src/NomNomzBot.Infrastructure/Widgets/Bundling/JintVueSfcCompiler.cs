@@ -84,9 +84,14 @@ public sealed class JintVueSfcCompiler : IVueSfcCompiler, IDisposable
         _timeout = ReadTimeout(configuration);
         _createEngine = engineFactory ?? CreateWarmEngine;
 
-        int configured = int.TryParse(configuration["Widgets:VueCompilerPoolSize"], out int parsed)
-            ? parsed
-            : 2;
+        int configured = int.TryParse(
+            configuration["Widgets:VueCompilerPoolSize"],
+            out int parsed
+        ) switch
+        {
+            true => parsed,
+            false => 2,
+        };
         int maxEngines = Math.Clamp(configured, 1, 8);
         _gate = new(maxEngines, maxEngines);
 

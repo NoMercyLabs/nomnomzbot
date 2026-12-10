@@ -756,23 +756,29 @@ public class WidgetService : IWidgetService
         // A first-party widget is installed from a gallery item whose NaturalKey IS its widget key (alerts,
         // chat_box, …); that key selects the authored schema. A self-authored `custom` widget carries no gallery
         // link (and no first-party key); its schema, if any, comes from the settings.json in its project.
-        string? naturalKey = widget.GalleryItemId is { } galleryItemId
-            ? await _db
+        string? naturalKey = widget.GalleryItemId switch
+        {
+            { } galleryItemId => await _db
                 .WidgetGalleryItems.Where(item => item.Id == galleryItemId)
                 .Select(item => item.NaturalKey)
-                .FirstOrDefaultAsync(cancellationToken)
-            : null;
+                .FirstOrDefaultAsync(cancellationToken),
+            _ => null,
+        };
 
-        WidgetSettingsSchema? schema = naturalKey is not null
-            ? _settingsSchemas.GetByKey(naturalKey)
-            : null;
-        CustomWidgetSettingsDeclaration.ProjectSettings? declared = draft is null
-            ? await ReadDeclaredSettingsAsync(widget, cancellationToken)
-            : await CustomWidgetSettingsDeclaration.ReadProjectAsync(
+        WidgetSettingsSchema? schema = (naturalKey is not null) switch
+        {
+            true => _settingsSchemas.GetByKey(naturalKey),
+            false => null,
+        };
+        CustomWidgetSettingsDeclaration.ProjectSettings? declared = (draft is null) switch
+        {
+            true => await ReadDeclaredSettingsAsync(widget, cancellationToken),
+            false => await CustomWidgetSettingsDeclaration.ReadProjectAsync(
                 draft,
                 _buildService,
                 cancellationToken
-            );
+            ),
+        };
         // Half-typed code says what is wrong, so the editor keeps the form it shows.
         if (schema is null || (draft is not null && declared is { Fields.IsFailure: true }))
             return DeclaredSchema(widget, declared?.Fields);
@@ -781,9 +787,15 @@ public class WidgetService : IWidgetService
         // after the catalogue fields, and a setting removed from the code is gone. No declaration, or one that does
         // not parse, keeps the catalogue form.
         return Result.Success(
-            declared is { Fields.IsSuccess: true }
-                ? Merge(schema, declared.Fields.Value, RemovedSettings(schema.WidgetKey, declared))
-                : schema
+            (declared is { Fields.IsSuccess: true }) switch
+            {
+                true => Merge(
+                    schema,
+                    declared.Fields.Value,
+                    RemovedSettings(schema.WidgetKey, declared)
+                ),
+                false => schema,
+            }
         );
     }
 
@@ -826,13 +838,15 @@ public class WidgetService : IWidgetService
             .. catalogue
                 .Fields.Where(f => !removed.Contains(f.Key))
                 .Select(f =>
-                    byKey.TryGetValue(f.Key, out WidgetSettingsField? installed)
-                        ? FirstPartyWidgetWords.Installed(
+                    byKey.TryGetValue(f.Key, out WidgetSettingsField? installed) switch
+                    {
+                        true => FirstPartyWidgetWords.Installed(
                             f,
                             shipped.GetValueOrDefault(f.Key),
                             installed
-                        )
-                        : f
+                        ),
+                        false => f,
+                    }
                 ),
             .. declared.Where(f => catalogue.Fields.All(c => c.Key != f.Key)),
         ];
@@ -845,20 +859,24 @@ public class WidgetService : IWidgetService
         CancellationToken cancellationToken
     )
     {
-        string? filesJson = widget.ActiveVersionId is { } versionId
-            ? await _db
+        string? filesJson = widget.ActiveVersionId switch
+        {
+            { } versionId => await _db
                 .WidgetVersions.Where(v => v.Id == versionId)
                 .Select(v => v.FilesJson)
-                .FirstOrDefaultAsync(cancellationToken)
-            : null;
+                .FirstOrDefaultAsync(cancellationToken),
+            _ => null,
+        };
         Dictionary<string, string>? files = ProjectJson.DeserializeFiles(filesJson);
-        return files is null
-            ? null
-            : await CustomWidgetSettingsDeclaration.ReadProjectAsync(
+        return (files is null) switch
+        {
+            true => null,
+            false => await CustomWidgetSettingsDeclaration.ReadProjectAsync(
                 files,
                 _buildService,
                 cancellationToken
-            );
+            ),
+        };
     }
 
     // The form of a custom widget is what its project declares; without one the answer is WIDGET_NO_SETTINGS_SCHEMA.
@@ -894,9 +912,11 @@ public class WidgetService : IWidgetService
                 w => w.Id == widgetId && w.BroadcasterId == broadcasterId && w.DeletedAt == null,
                 cancellationToken
             );
-        return widget is null
-            ? Errors.NotFound<Dictionary<string, object>>("Widget", widgetId.ToString())
-            : Result.Success(await EffectiveSettingsAsync(widget, cancellationToken));
+        return (widget is null) switch
+        {
+            true => Errors.NotFound<Dictionary<string, object>>("Widget", widgetId.ToString()),
+            false => Result.Success(await EffectiveSettingsAsync(widget, cancellationToken)),
+        };
     }
 
     // The current version's stored files carry the settings.json declaration (same lookup as
@@ -906,13 +926,15 @@ public class WidgetService : IWidgetService
         CancellationToken cancellationToken
     )
     {
-        string? filesJson = widget.ActiveVersionId is { } versionId
-            ? await _db
+        string? filesJson = widget.ActiveVersionId switch
+        {
+            { } versionId => await _db
                 .WidgetVersions.IgnoreQueryFilters()
                 .Where(v => v.Id == versionId)
                 .Select(v => v.FilesJson)
-                .FirstOrDefaultAsync(cancellationToken)
-            : null;
+                .FirstOrDefaultAsync(cancellationToken),
+            _ => null,
+        };
         (int Revision, string? NaturalKey)? gallery = await GetGalleryLinkAsync(
             widget.GalleryItemId,
             cancellationToken
@@ -974,13 +996,15 @@ public class WidgetService : IWidgetService
     {
         Dictionary<string, object> effective = [];
         Dictionary<string, string>? files = ProjectJson.DeserializeFiles(filesJson);
-        CustomWidgetSettingsDeclaration.ProjectSettings? declared = files is null
-            ? null
-            : await CustomWidgetSettingsDeclaration.ReadProjectAsync(
+        CustomWidgetSettingsDeclaration.ProjectSettings? declared = (files is null) switch
+        {
+            true => null,
+            false => await CustomWidgetSettingsDeclaration.ReadProjectAsync(
                 files,
                 _buildService,
                 cancellationToken
-            );
+            ),
+        };
         if (declared is { Fields.IsSuccess: true })
             foreach (WidgetSettingsField field in declared.Fields.Value)
                 if (field.Default is not null)
@@ -1079,13 +1103,18 @@ public class WidgetService : IWidgetService
             files,
             cancellationToken
         );
-        Result<WidgetBuildOutput> build = buildFiles.IsSuccess
-            ? await _buildService.BuildAsync(new(manifest, buildFiles.Value), cancellationToken)
-            : Result.Failure<WidgetBuildOutput>(
+        Result<WidgetBuildOutput> build = buildFiles.IsSuccess switch
+        {
+            true => await _buildService.BuildAsync(
+                new(manifest, buildFiles.Value),
+                cancellationToken
+            ),
+            false => Result.Failure<WidgetBuildOutput>(
                 buildFiles.ErrorMessage,
                 buildFiles.ErrorCode,
                 errorData: buildFiles.ErrorData
-            );
+            ),
+        };
 
         if (build.IsSuccess)
         {
@@ -1601,9 +1630,11 @@ public class WidgetService : IWidgetService
             )
                 continue;
 
-            string? galleryKey = widget.GalleryItemId is { } galleryItemId
-                ? galleryKeys.GetValueOrDefault(galleryItemId)
-                : null;
+            string? galleryKey = widget.GalleryItemId switch
+            {
+                { } galleryItemId => galleryKeys.GetValueOrDefault(galleryItemId),
+                _ => null,
+            };
             Dictionary<string, object> settings = await WithDeclaredDefaultsAsync(
                 widget,
                 galleryKey,

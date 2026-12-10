@@ -130,9 +130,11 @@ public sealed class SpokenNameFormatter : ISpokenNameFormatter
     private static string StripWrappedDecoration(string name)
     {
         Match match = WrappedDecoration.Match(name);
-        return match.Success && match.Groups["inner"].Value.Any(char.IsLetterOrDigit)
-            ? match.Groups["inner"].Value
-            : name;
+        return (match.Success && match.Groups["inner"].Value.Any(char.IsLetterOrDigit)) switch
+        {
+            true => match.Groups["inner"].Value,
+            false => name,
+        };
     }
 
     private static List<string> Tokenize(string name)
@@ -212,10 +214,11 @@ public sealed class SpokenNameFormatter : ISpokenNameFormatter
         if (length == 0 || start == 0 || !char.IsLetter(token[start - 1]))
             return decoded;
 
-        bool endsTheWord =
-            length == 1
-                ? token.Length <= 3 || LeetRun.IsMatch(token)
-                : token[start..].Distinct().Count() > 1;
+        bool endsTheWord = (length == 1) switch
+        {
+            true => token.Length <= 3 || LeetRun.IsMatch(token),
+            false => token[start..].Distinct().Count() > 1,
+        };
         return endsTheWord ? decoded[..^length] + Decode(token[start..]) : decoded;
     }
 
@@ -252,13 +255,13 @@ public sealed class SpokenNameFormatter : ISpokenNameFormatter
             .Replace(token, " ")
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Select(word =>
-                word.Equals("haxor", StringComparison.OrdinalIgnoreCase)
-                    ? word.All(char.IsUpper)
-                        ? "HACKER"
-                        : char.IsUpper(word[0])
-                            ? "Hacker"
-                            : "hacker"
-                    : word
+                word.Equals("haxor", StringComparison.OrdinalIgnoreCase) switch
+                {
+                    true => word.All(char.IsUpper) ? "HACKER"
+                    : char.IsUpper(word[0]) ? "Hacker"
+                    : "hacker",
+                    false => word,
+                }
             )
             .ToArray();
 }

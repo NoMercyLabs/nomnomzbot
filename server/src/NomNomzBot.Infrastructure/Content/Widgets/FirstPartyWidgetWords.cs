@@ -55,9 +55,11 @@ internal static class FirstPartyWidgetWords
         WidgetSettingsField field
     )
     {
-        string prefix = SharedSettings.TryGetValue(field.Key, out string? shared)
-            ? $"widget.shared.{shared}"
-            : $"widget.{widget.Key}.{field.Key}";
+        string prefix = SharedSettings.TryGetValue(field.Key, out string? shared) switch
+        {
+            true => $"widget.shared.{shared}",
+            false => $"widget.{widget.Key}.{field.Key}",
+        };
         string help = $"{prefix}.help";
         return field with
         {
@@ -93,12 +95,16 @@ internal static class FirstPartyWidgetWords
             Label = installed.Label == shipped.Label ? catalogue.Label : installed.Label,
             Help = installed.Help == shipped.Help ? catalogue.Help : installed.Help,
             Group = installed.Group == shipped.Group ? catalogue.Group : installed.Group,
-            Default = Same(installed.Default, shipped.Default)
-                ? catalogue.Default
-                : installed.Default,
-            Options = Same(installed.Options, shipped.Options)
-                ? catalogue.Options
-                : installed.Options,
+            Default = Same(installed.Default, shipped.Default) switch
+            {
+                true => catalogue.Default,
+                false => installed.Default,
+            },
+            Options = Same(installed.Options, shipped.Options) switch
+            {
+                true => catalogue.Options,
+                false => installed.Options,
+            },
         };
     }
 
@@ -127,9 +133,12 @@ internal static class FirstPartyWidgetWords
             Default = field is { Type: "color", Default: "" } ? shipped.Default : field.Default,
             Options = field
                 .Options?.Select(option =>
-                    IsMadeFrom(option.Value, option.Label)
-                        ? shipped.Options?.FirstOrDefault(o => o.Value == option.Value) ?? option
-                        : option
+                    IsMadeFrom(option.Value, option.Label) switch
+                    {
+                        true => shipped.Options?.FirstOrDefault(o => o.Value == option.Value)
+                            ?? option,
+                        false => option,
+                    }
                 )
                 .ToList(),
         };
@@ -152,9 +161,11 @@ internal static class FirstPartyWidgetWords
         if (SharedSettings.TryGetValue(field, out string? shared))
             return $"widget.option.{shared}.{value.Replace('-', '_')}";
 
-        return SharedChoices.Contains(field)
-            ? $"widget.option.{field}.{value}"
-            : $"{prefix}.option.{value}";
+        return SharedChoices.Contains(field) switch
+        {
+            true => $"widget.option.{field}.{value}",
+            false => $"{prefix}.option.{value}",
+        };
     }
 
     private static bool Same(object? one, object? other) =>

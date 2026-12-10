@@ -79,14 +79,22 @@ public sealed class KofiSupporterSource : ISupporterSource
             ),
             AmountMinor: amountMinor,
             Currency: currency,
-            Tier: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("tier_name"))
-                ? null
-                : SupporterAdapterHelpers.Trimmed(fields.GetValueOrDefault("tier_name"), "", 50),
+            Tier: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("tier_name")) switch
+            {
+                true => null,
+                false => SupporterAdapterHelpers.Trimmed(
+                    fields.GetValueOrDefault("tier_name"),
+                    "",
+                    50
+                ),
+            },
             Quantity: quantity,
             ItemsJson: null,
-            MessageText: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("message"))
-                ? null
-                : fields.GetValueOrDefault("message"),
+            MessageText: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("message")) switch
+            {
+                true => null,
+                false => fields.GetValueOrDefault("message"),
+            },
             IsRecurring: isRecurring,
             ProviderTransactionId: transactionId,
             PayloadJson: rawPayload

@@ -203,10 +203,11 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
             return Failed($"The page '{entry}' could not be built.", "WIDGET_BUILD_FAILED");
         }
 
-        string list =
-            mediaLinks.Count > 0
-                ? $"<script>{ProjectMediaFile.ListScript(mediaLinks)}</script>"
-                : string.Empty;
+        string list = (mediaLinks.Count > 0) switch
+        {
+            true => $"<script>{ProjectMediaFile.ListScript(mediaLinks)}</script>",
+            false => string.Empty,
+        };
         page = WidgetHtml.InsertFirst(page, OwnScriptsOnly + list);
         return Result.Success(new WidgetBuildOutput(page, Sha256Hex(page), "vanilla: page built"));
     }
@@ -432,17 +433,21 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
             return Result.Success(run.StandardOutput);
         }
 
-        string message = string.IsNullOrWhiteSpace(run.StandardError)
-            ? "The TypeScript source could not be read."
-            : run.StandardError.Trim();
+        string message = string.IsNullOrWhiteSpace(run.StandardError) switch
+        {
+            true => "The TypeScript source could not be read.",
+            false => run.StandardError.Trim(),
+        };
         List<ProjectBuildError> problems = ParseLoggedErrors(run.StandardError);
         return Result.Failure<string>(
             message,
             "WIDGET_BUILD_FAILED",
             errorData: new ProjectBuildFailure(
-                problems.Count > 0
-                    ? problems
-                    : [new("WIDGET_BUILD_FAILED", message, null, null, null)]
+                (problems.Count > 0) switch
+                {
+                    true => problems,
+                    false => [new("WIDGET_BUILD_FAILED", message, null, null, null)],
+                }
             )
         );
     }
@@ -483,9 +488,11 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
 
         if (run.ExitCode != 0)
         {
-            string message = string.IsNullOrWhiteSpace(run.StandardError)
-                ? "The widget build failed."
-                : run.StandardError.Trim();
+            string message = string.IsNullOrWhiteSpace(run.StandardError) switch
+            {
+                true => "The widget build failed.",
+                false => run.StandardError.Trim(),
+            };
             List<ProjectBuildError> problems = ParseLoggedErrors(run.StandardError);
             // esbuild quotes the broken line, which here is a line of one of the server's own files.
             if (problems.Any(p => EsbuildProjectOutput.IsOutside(p.File)))
@@ -497,9 +504,11 @@ public sealed partial class EsbuildWidgetBuildService : IWidgetBuildService
                 message,
                 "WIDGET_BUILD_FAILED",
                 errorData: new ProjectBuildFailure(
-                    problems.Count > 0
-                        ? problems
-                        : [new("WIDGET_BUILD_FAILED", message, null, null, null)]
+                    (problems.Count > 0) switch
+                    {
+                        true => problems,
+                        false => [new("WIDGET_BUILD_FAILED", message, null, null, null)],
+                    }
                 )
             );
         }

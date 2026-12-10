@@ -127,16 +127,20 @@ public sealed class SendMessageAction : ICommandAction
                 Text = chatLine,
                 OverlayText = rendered.OverlayText,
                 Delivery = delivery,
-                RequestedBy = string.IsNullOrWhiteSpace(ctx.TriggeredByDisplayName)
-                    ? null
-                    : ctx.TriggeredByDisplayName,
+                RequestedBy = string.IsNullOrWhiteSpace(ctx.TriggeredByDisplayName) switch
+                {
+                    true => null,
+                    false => ctx.TriggeredByDisplayName,
+                },
             },
             ctx.CancellationToken
         );
         ctx.RepliedToChat |= outcome.SentToChat;
-        return outcome.Succeeded(delivery)
-            ? ActionResult.Success(chatLine)
-            : ActionResult.Failure("send_message could not be delivered");
+        return outcome.Succeeded(delivery) switch
+        {
+            true => ActionResult.Success(chatLine),
+            false => ActionResult.Failure("send_message could not be delivered"),
+        };
     }
 
     private async Task<ActionResult> SendAsBroadcasterAsync(
@@ -158,17 +162,21 @@ public sealed class SendMessageAction : ICommandAction
             ctx.CancellationToken
         );
         ctx.RepliedToChat |= sent;
-        return sent
-            ? ActionResult.Success(resolved)
-            : ActionResult.Failure("send_message could not be delivered");
+        return sent switch
+        {
+            true => ActionResult.Success(resolved),
+            false => ActionResult.Failure("send_message could not be delivered"),
+        };
     }
 
     private static ReplyDelivery ReadDelivery(ActionDefinition action)
     {
         string? target = action.GetString("reply_target");
-        ReplyTarget parsed = Enum.TryParse(target, ignoreCase: true, out ReplyTarget value)
-            ? value
-            : ReplyTarget.Chat;
+        ReplyTarget parsed = Enum.TryParse(target, ignoreCase: true, out ReplyTarget value) switch
+        {
+            true => value,
+            false => ReplyTarget.Chat,
+        };
         return new(parsed, action.GetBool("reply_html"));
     }
 

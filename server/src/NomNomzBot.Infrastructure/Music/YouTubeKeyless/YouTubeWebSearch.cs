@@ -80,15 +80,19 @@ public sealed class YouTubeWebSearch(IHttpClientFactory httpClientFactory) : IYo
             return null;
 
         int durationMs = ParseClockMs(YouTubeInnertube.Text(lengthText));
-        string? title = renderer.TryGetProperty("title", out JsonElement t)
-            ? YouTubeInnertube.Text(t)
-            : null;
+        string? title = renderer.TryGetProperty("title", out JsonElement t) switch
+        {
+            true => YouTubeInnertube.Text(t),
+            false => null,
+        };
         if (durationMs <= 0 || string.IsNullOrWhiteSpace(title))
             return null;
 
-        string channel = renderer.TryGetProperty("ownerText", out JsonElement owner)
-            ? YouTubeInnertube.Text(owner) ?? string.Empty
-            : string.Empty;
+        string channel = renderer.TryGetProperty("ownerText", out JsonElement owner) switch
+        {
+            true => YouTubeInnertube.Text(owner) ?? string.Empty,
+            false => string.Empty,
+        };
         return new(videoId, title, channel, durationMs);
     }
 

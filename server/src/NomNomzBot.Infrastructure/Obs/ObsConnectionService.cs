@@ -64,9 +64,11 @@ public class ObsConnectionService : IObsConnectionService
         }
 
         connection.Mode = request.Mode;
-        connection.Host = string.IsNullOrWhiteSpace(request.Host)
-            ? ObsConnectionDefaults.Host
-            : request.Host.Trim();
+        connection.Host = string.IsNullOrWhiteSpace(request.Host) switch
+        {
+            true => ObsConnectionDefaults.Host,
+            false => request.Host.Trim(),
+        };
         connection.Port = request.Port ?? ObsConnectionDefaults.Port;
         connection.IsEnabled = request.IsEnabled;
         if (request.EventSubscriptionsMask is { } mask)
@@ -75,14 +77,15 @@ public class ObsConnectionService : IObsConnectionService
         // Write-only password semantics: null keeps the stored secret, "" clears it, anything else re-seals.
         if (request.Password is not null)
         {
-            connection.PasswordCipher =
-                request.Password.Length == 0
-                    ? null
-                    : await _tokenProtector.ProtectAsync(
-                        request.Password,
-                        Context(broadcasterId),
-                        ct
-                    );
+            connection.PasswordCipher = (request.Password.Length == 0) switch
+            {
+                true => null,
+                false => await _tokenProtector.ProtectAsync(
+                    request.Password,
+                    Context(broadcasterId),
+                    ct
+                ),
+            };
         }
 
         await _db.SaveChangesAsync(ct);

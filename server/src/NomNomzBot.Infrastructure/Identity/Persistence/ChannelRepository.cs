@@ -25,9 +25,11 @@ public class ChannelRepository : GenericRepository<Channel>
         string broadcasterId,
         CancellationToken ct = default
     ) =>
-        Guid.TryParse(broadcasterId, out Guid id)
-            ? Set.Include(c => c.User).FirstOrDefaultAsync(c => c.Id == id, ct)
-            : Task.FromResult<Channel?>(null);
+        Guid.TryParse(broadcasterId, out Guid id) switch
+        {
+            true => Set.Include(c => c.User).FirstOrDefaultAsync(c => c.Id == id, ct),
+            false => Task.FromResult<Channel?>(null),
+        };
 
     public Task<List<Channel>> GetEnabledChannelsAsync(CancellationToken ct = default) =>
         Set.Where(c => c.Enabled && c.IsOnboarded).ToListAsync(ct);

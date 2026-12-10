@@ -64,10 +64,13 @@ public sealed class ViewerProfileProjection(IApplicationDbContext db, ViewerReso
         )
             return Result.Success();
 
-        (string Provider, string ExternalUserId, string Login, string Display)? identity =
+        (string Provider, string ExternalUserId, string Login, string Display)? identity = (
             @event.EventType == "SongRequestedEvent"
-                ? SongRequesterIdentity(payload)
-                : ViewerResolver.ParseIdentity(payload);
+        ) switch
+        {
+            true => SongRequesterIdentity(payload),
+            false => ViewerResolver.ParseIdentity(payload),
+        };
         if (identity is null)
             return Result.Success();
 
@@ -144,9 +147,11 @@ public sealed class ViewerProfileProjection(IApplicationDbContext db, ViewerReso
     )
     {
         List<ViewerProfile> rows = await (
-            broadcasterId is { } id
-                ? db.ViewerProfiles.Where(p => p.BroadcasterId == id)
-                : db.ViewerProfiles
+            broadcasterId switch
+            {
+                { } id => db.ViewerProfiles.Where(p => p.BroadcasterId == id),
+                _ => db.ViewerProfiles,
+            }
         ).ToListAsync(cancellationToken);
 
         // Zero the folded aggregates in place (the row is the soft-delete anchor — never hard-removed on rebuild).

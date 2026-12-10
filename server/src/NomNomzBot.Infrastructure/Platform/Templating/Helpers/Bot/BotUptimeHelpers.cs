@@ -36,9 +36,11 @@ internal sealed class BotUptimeHelpers()
             "bot.channel.loadedAgo",
             "2h 20m",
             call =>
-                call.Channel is { } channel
-                    ? BotText.Span(BotText.Since(channel.LoadedAt, call.Now))
-                    : null
+                call.Channel switch
+                {
+                    { } channel => BotText.Span(BotText.Since(channel.LoadedAt, call.Now)),
+                    _ => null,
+                }
         )
     )
 {

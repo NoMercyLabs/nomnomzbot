@@ -289,9 +289,11 @@ public sealed partial class ScriptHostBridge(
         // capability key — a script that wants "who is this and how do they render" makes one round trip, not
         // two. Mirrors DashboardBroadcastHandler.MapPaint's null-in/null-out shape exactly: a viewer wearing no
         // paint (or on a platform 7TV does not cover) produces no `paint` field at all, never an empty object.
-        ChatPaint? paint = string.IsNullOrEmpty(user.TwitchUserId)
-            ? null
-            : paintResolver.ResolveAsync(user.TwitchUserId, ct).GetAwaiter().GetResult();
+        ChatPaint? paint = string.IsNullOrEmpty(user.TwitchUserId) switch
+        {
+            true => null,
+            false => paintResolver.ResolveAsync(user.TwitchUserId, ct).GetAwaiter().GetResult(),
+        };
 
         return JsonConvert.SerializeObject(
             new
@@ -300,15 +302,17 @@ public sealed partial class ScriptHostBridge(
                 username = user.Username,
                 displayName = user.DisplayName,
                 avatarUrl = user.ProfileImageUrl,
-                paint = paint is null
-                    ? null
-                    : new
+                paint = (paint is null) switch
+                {
+                    true => null,
+                    false => new
                     {
                         backgroundImage = paint.BackgroundImage,
                         color = paint.Color,
                         textShadow = paint.TextShadow,
                         isImageOnly = paint.IsImageOnly,
                     },
+                },
             },
             OmitNullSettings
         );
@@ -413,9 +417,11 @@ public sealed partial class ScriptHostBridge(
             _egressUsed += total;
             if (total == allowed && allowed < MaxResponseBytes && body.ReadByte() >= 0)
                 return EgressCapReached();
-            return options is null
-                ? Encoding.UTF8.GetString(buffer, 0, total)
-                : ScriptFetchRequest.Envelope(response, uri, buffer, total);
+            return (options is null) switch
+            {
+                true => Encoding.UTF8.GetString(buffer, 0, total),
+                false => ScriptFetchRequest.Envelope(response, uri, buffer, total),
+            };
         }
         catch
         {
@@ -471,9 +477,11 @@ public sealed partial class ScriptHostBridge(
         // trigger user (host-validated). A chat trigger carries the Twitch id, so a Guid-only read was always 0.
         string subject =
             args.Count > 0 && !string.IsNullOrWhiteSpace(args[0]) ? args[0] : triggeringUserId;
-        Guid? viewerUserId = Guid.TryParse(subject, out Guid userGuid)
-            ? userGuid
-            : ResolveViewerUser(subject, ct)?.Id;
+        Guid? viewerUserId = Guid.TryParse(subject, out Guid userGuid) switch
+        {
+            true => userGuid,
+            false => ResolveViewerUser(subject, ct)?.Id,
+        };
         if (viewerUserId is not { } viewerId)
             return Fail(ScriptHostErrorCodes.NotFound, $"No viewer matches '{subject}'.", "0");
 
@@ -1000,9 +1008,11 @@ public sealed partial class ScriptHostBridge(
             .GetAsync(broadcasterId, streamId, keys, ct)
             .GetAwaiter()
             .GetResult();
-        return stats.IsSuccess
-            ? System.Text.Json.JsonSerializer.Serialize(stats.Value)
-            : Fail(stats);
+        return stats.IsSuccess switch
+        {
+            true => System.Text.Json.JsonSerializer.Serialize(stats.Value),
+            false => Fail(stats),
+        };
     }
 
     private string? GetTtsVoice(
@@ -1243,17 +1253,21 @@ public sealed partial class ScriptHostBridge(
             .GetUsersByLoginsAsync([login], ct)
             .GetAwaiter()
             .GetResult();
-        TwitchUser? account = found.IsSuccess
-            ? found.Value.FirstOrDefault(u =>
+        TwitchUser? account = found.IsSuccess switch
+        {
+            true => found.Value.FirstOrDefault(u =>
                 string.Equals(u.Login, login, StringComparison.OrdinalIgnoreCase)
-            )
-            : null;
+            ),
+            false => null,
+        };
         if (account is null)
             return null;
 
-        string? imageUrl = string.IsNullOrWhiteSpace(account.ProfileImageUrl)
-            ? null
-            : account.ProfileImageUrl;
+        string? imageUrl = string.IsNullOrWhiteSpace(account.ProfileImageUrl) switch
+        {
+            true => null,
+            false => account.ProfileImageUrl,
+        };
         Result<UserDto> saved = users
             .UpsertTwitchProfileAsync(account.Id, account.Login, account.DisplayName, imageUrl, ct)
             .GetAwaiter()

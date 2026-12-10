@@ -20,13 +20,15 @@ internal sealed class ScheduleListHelpers()
             "schedule.list",
             "Fri 20:00 Bot night · Sun 14:00 Chill · Tue 20:00 Bot night",
             (view, call) =>
-                BroadcastText.TryCount(call.Args[0], MaxListed, out int count)
-                    ? Join(
+                BroadcastText.TryCount(call.Args[0], MaxListed, out int count) switch
+                {
+                    true => Join(
                         view.Upcoming.Take(count),
                         s =>
                             $"{BroadcastText.ShortDayAndTime(s.StartTime, call.Timezone, call.Culture)} {s.Title}"
-                    )
-                    : null,
+                    ),
+                    false => null,
+                },
             args: 1
         ),
         ScheduleRows.Over(

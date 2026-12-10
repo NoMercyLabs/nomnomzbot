@@ -118,9 +118,11 @@ public class VtsControlService : IVtsControlService
         CancellationToken ct = default
     )
     {
-        object matcher = tint.MatchArtMeshTag is null
-            ? new { tintAll = true }
-            : new { tintAll = false, nameContains = new[] { tint.MatchArtMeshTag } };
+        object matcher = (tint.MatchArtMeshTag is null) switch
+        {
+            true => new { tintAll = true },
+            false => new { tintAll = false, nameContains = new[] { tint.MatchArtMeshTag } },
+        };
         return StatusAsync(
             broadcasterId,
             "ColorTintRequest",
@@ -212,12 +214,16 @@ public class VtsControlService : IVtsControlService
             foreach (JsonElement item in items.EnumerateArray())
                 models.Add(
                     new(
-                        item.TryGetProperty("modelID", out JsonElement id)
-                            ? id.GetString() ?? ""
-                            : "",
-                        item.TryGetProperty("modelName", out JsonElement name)
-                            ? name.GetString() ?? ""
-                            : "",
+                        item.TryGetProperty("modelID", out JsonElement id) switch
+                        {
+                            true => id.GetString() ?? "",
+                            false => "",
+                        },
+                        item.TryGetProperty("modelName", out JsonElement name) switch
+                        {
+                            true => name.GetString() ?? "",
+                            false => "",
+                        },
                         item.TryGetProperty("modelLoaded", out JsonElement loaded)
                             && loaded.GetBoolean()
                     )
@@ -236,15 +242,21 @@ public class VtsControlService : IVtsControlService
             foreach (JsonElement item in items.EnumerateArray())
                 hotkeys.Add(
                     new(
-                        item.TryGetProperty("hotkeyID", out JsonElement id)
-                            ? id.GetString() ?? ""
-                            : "",
-                        item.TryGetProperty("name", out JsonElement name)
-                            ? name.GetString() ?? ""
-                            : "",
-                        item.TryGetProperty("type", out JsonElement type)
-                            ? type.GetString() ?? ""
-                            : ""
+                        item.TryGetProperty("hotkeyID", out JsonElement id) switch
+                        {
+                            true => id.GetString() ?? "",
+                            false => "",
+                        },
+                        item.TryGetProperty("name", out JsonElement name) switch
+                        {
+                            true => name.GetString() ?? "",
+                            false => "",
+                        },
+                        item.TryGetProperty("type", out JsonElement type) switch
+                        {
+                            true => type.GetString() ?? "",
+                            false => "",
+                        }
                     )
                 );
         return hotkeys;
@@ -277,8 +289,10 @@ public class VtsControlService : IVtsControlService
             dataJson,
             ct
         );
-        return response.IsFailure
-            ? Result.Failure(response.ErrorMessage!, response.ErrorCode!)
-            : Result.Success();
+        return response.IsFailure switch
+        {
+            true => Result.Failure(response.ErrorMessage!, response.ErrorCode!),
+            false => Result.Success(),
+        };
     }
 }

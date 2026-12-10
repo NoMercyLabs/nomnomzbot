@@ -58,9 +58,11 @@ public static class ModelBuilderExtensions
             // entities expose `ITenantScoped.BroadcasterId` as an EXPLICIT interface implementation over a
             // differently-named public key (e.g. ChannelModerator → `ChannelId`). Bind the filter to the
             // real public property; if none is mappable, skip the tenant predicate (soft-delete still applies).
-            System.Reflection.PropertyInfo? tenantProperty = isTenantScoped
-                ? TenantKey.ResolveProperty(clrType)
-                : null;
+            System.Reflection.PropertyInfo? tenantProperty = isTenantScoped switch
+            {
+                true => TenantKey.ResolveProperty(clrType),
+                false => null,
+            };
 
             if (tenantProperty is not null)
             {

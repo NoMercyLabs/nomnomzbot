@@ -131,13 +131,15 @@ public sealed class DropGame : ILiveGame
                     ["distance"] = distance,
                     ["hit"] = distance <= radius,
                     ["score"] = Score(distance, radius),
-                    ["image"] = image is null
-                        ? null
-                        : new Dictionary<string, object?>
+                    ["image"] = (image is null) switch
+                    {
+                        true => null,
+                        false => new Dictionary<string, object?>
                         {
                             ["src"] = image.Src,
                             ["round"] = image.Round,
                         },
+                    },
                 }
             )
         );
@@ -156,12 +158,19 @@ public sealed class DropGame : ILiveGame
         List<Dictionary<string, object?>> results = [];
         foreach (LiveGameParticipant player in state.Participants)
         {
-            double landed = state.Data.TryGetValue($"drop:{player.UserId}", out object? value)
-                ? (double)value!
-                : double.NaN;
-            double distance = double.IsNaN(landed)
-                ? double.MaxValue
-                : Math.Round(Math.Abs(landed - target), 1);
+            double landed = state.Data.TryGetValue(
+                $"drop:{player.UserId}",
+                out object? value
+            ) switch
+            {
+                true => (double)value!,
+                false => double.NaN,
+            };
+            double distance = double.IsNaN(landed) switch
+            {
+                true => double.MaxValue,
+                false => Math.Round(Math.Abs(landed - target), 1),
+            };
             bool won = distance <= radius;
             long payout = won ? (long)Math.Round(player.Stake * (double)multiplier) : 0;
             awards.Add(
@@ -232,20 +241,26 @@ public sealed class DropGame : ILiveGame
     /// </summary>
     private static string PinnedGameType(LiveGameState state)
     {
-        string? type = state.Data.TryGetValue(GameTypeKey, out object? raw)
-            ? Convert.ToString(raw, CultureInfo.InvariantCulture)
-            : null;
-        return type is not null && GameTypes.Contains(type, StringComparer.Ordinal)
-            ? type
-            : DefaultGameType;
+        string? type = state.Data.TryGetValue(GameTypeKey, out object? raw) switch
+        {
+            true => Convert.ToString(raw, CultureInfo.InvariantCulture),
+            false => null,
+        };
+        return (type is not null && GameTypes.Contains(type, StringComparer.Ordinal)) switch
+        {
+            true => type,
+            false => DefaultGameType,
+        };
     }
 
     /// <summary>Adds this drop to the round's ordered input list (<c>seed,spawn,landing;...</c>, tenths) and returns it.</summary>
     private static string AppendInput(LiveGameState state, ulong seed, DropFlightPath path)
     {
-        string previous = state.Data.TryGetValue(InputsKey, out object? raw)
-            ? Convert.ToString(raw, CultureInfo.InvariantCulture) ?? string.Empty
-            : string.Empty;
+        string previous = state.Data.TryGetValue(InputsKey, out object? raw) switch
+        {
+            true => Convert.ToString(raw, CultureInfo.InvariantCulture) ?? string.Empty,
+            false => string.Empty,
+        };
         string entry = string.Create(
             CultureInfo.InvariantCulture,
             $"{seed},{(int)Math.Round(path.SpawnX * 10.0)},{(int)Math.Round(path.LandingX * 10.0)}"

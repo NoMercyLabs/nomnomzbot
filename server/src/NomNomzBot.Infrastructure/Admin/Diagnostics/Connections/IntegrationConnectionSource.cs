@@ -78,9 +78,11 @@ public sealed class IntegrationConnectionSource(
             bool decryptFailed =
                 undecryptable.Contains(connection.Id)
                 || connection.Status == AuthEnums.IntegrationStatus.DecryptFailed;
-            string status = decryptFailed
-                ? AuthEnums.IntegrationStatus.DecryptFailed
-                : connection.Status;
+            string status = decryptFailed switch
+            {
+                true => AuthEnums.IntegrationStatus.DecryptFailed,
+                false => connection.Status,
+            };
 
             rows.Add(
                 new()

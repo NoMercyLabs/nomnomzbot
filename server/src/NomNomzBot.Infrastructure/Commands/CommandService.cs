@@ -614,19 +614,24 @@ public class CommandService : ICommandService
         string channelPrefix = await ResolveChannelPrefixAsync(broadcaster, cancellationToken);
         string effectivePrefix = EffectivePrefix(prefixMode, customPrefix, channelPrefix);
 
-        string stripped =
+        string stripped = (
             effectivePrefix.Length > 0
             && trimmed.StartsWith(effectivePrefix, StringComparison.Ordinal)
-                ? trimmed[effectivePrefix.Length..]
-                : trimmed;
+        ) switch
+        {
+            true => trimmed[effectivePrefix.Length..],
+            false => trimmed,
+        };
 
-        return stripped.Length == 0
-            ? Errors
+        return (stripped.Length == 0) switch
+        {
+            true => Errors
                 .ValidationFailed(
                     $"Command name is only the command prefix ('{effectivePrefix}') — the prefix is added automatically when the command fires, so the name itself must not include it."
                 )
-                .ToTyped<string>()
-            : Result.Success(stripped);
+                .ToTyped<string>(),
+            false => Result.Success(stripped),
+        };
     }
 
     /// <summary>Mirrors <c>ChatMessageHandler.ResolveAuthoredCommand</c>'s trigger-prefix resolution exactly, so
@@ -664,13 +669,17 @@ public class CommandService : ICommandService
         string? templateResponse,
         List<string>? templateResponses
     ) =>
-        tier == "template"
-        && string.IsNullOrWhiteSpace(templateResponse)
-        && templateResponses is not { Count: > 0 }
-            ? Errors.ValidationFailed(
+        (
+            tier == "template"
+            && string.IsNullOrWhiteSpace(templateResponse)
+            && templateResponses is not { Count: > 0 }
+        ) switch
+        {
+            true => Errors.ValidationFailed(
                 "A template command needs at least one response — set TemplateResponse or add a TemplateResponses entry."
-            )
-            : Result.Success();
+            ),
+            false => Result.Success(),
+        };
 
     /// <summary>S042 save-time guard: every response variant is checked against the Command-context
     /// helper registry so an unknown/misspelled placeholder (or one only valid elsewhere, e.g. an
@@ -718,9 +727,11 @@ public class CommandService : ICommandService
         );
         if (check.IsFailure)
             return check;
-        return check.Value.Allowed
-            ? Result.Success()
-            : Errors.QuotaExceeded("response variations per command", check.Value.Limit);
+        return check.Value.Allowed switch
+        {
+            true => Result.Success(),
+            false => Errors.QuotaExceeded("response variations per command", check.Value.Limit),
+        };
     }
 
     /// <summary>E5 dashboard live-sync: fired after every successful write so other open dashboards refetch.</summary>

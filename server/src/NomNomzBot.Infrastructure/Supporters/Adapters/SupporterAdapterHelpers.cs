@@ -62,9 +62,14 @@ internal static class SupporterAdapterHelpers
                 if (prefix.Length != 0)
                     // Invariant scalar text: JToken.ToString() would render a JSON number with the current
                     // culture (e.g. "2,5" under a comma-decimal locale), which then mis-parses as the amount.
-                    fields[prefix] = token is JValue { Value: IFormattable formattable }
-                        ? formattable.ToString(null, CultureInfo.InvariantCulture)
-                        : token.ToString();
+                    fields[prefix] = token switch
+                    {
+                        JValue { Value: IFormattable formattable } => formattable.ToString(
+                            null,
+                            CultureInfo.InvariantCulture
+                        ),
+                        _ => token.ToString(),
+                    };
                 break;
         }
     }

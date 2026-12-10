@@ -377,9 +377,11 @@ public class TimerManagementService : ITimerManagementService
         );
         if (check.IsFailure)
             return check;
-        return check.Value.Allowed
-            ? Result.Success()
-            : Errors.QuotaExceeded("message variations per timer", check.Value.Limit);
+        return check.Value.Allowed switch
+        {
+            true => Result.Success(),
+            false => Errors.QuotaExceeded("message variations per timer", check.Value.Limit),
+        };
     }
 
     /// <summary>E5 dashboard live-sync: fired after every successful write so other open dashboards refetch.</summary>

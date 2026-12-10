@@ -39,13 +39,15 @@ internal sealed class ActivityStreamHelpers()
             "streamStats",
             async call => (await call.Data.StatsAsync("topChatters", call.Ct))?.TopChatters,
             (top, call) =>
-                BroadcastText.TryCount(call.Args[0], MaxListed, out int count)
-                    ? string.Join(
+                BroadcastText.TryCount(call.Args[0], MaxListed, out int count) switch
+                {
+                    true => string.Join(
                         ", ",
                         top.Take(count)
                             .Select(t => $"{t.Name} {StreamText.Grouped(t.Count, call.Culture)}")
-                    )
-                    : null,
+                    ),
+                    false => null,
+                },
             args: 1
         ),
         ActivityRows.OverChannel(

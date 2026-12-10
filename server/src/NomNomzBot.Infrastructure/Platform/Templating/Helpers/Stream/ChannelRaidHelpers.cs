@@ -37,18 +37,22 @@ internal sealed class ChannelRaidHelpers()
             "channel.raids.lastOut",
             "OtherStreamer",
             async (history, call) =>
-                Latest(history.Outgoing) is { } id
-                    ? (await call.Data.UserByIdAsync(id, call.Ct))?.DisplayName
-                    : null
+                Latest(history.Outgoing) switch
+                {
+                    { } id => (await call.Data.UserByIdAsync(id, call.Ct))?.DisplayName,
+                    _ => null,
+                }
         ),
         Raids(
             "channel.raids.lastIn.at",
             "2026-10-24",
             (history, _) =>
                 Task.FromResult(
-                    Latest(history.Incoming) is { } id
-                        ? StreamText.Date(history.Incoming[id].LastAt)
-                        : null
+                    Latest(history.Incoming) switch
+                    {
+                        { } id => StreamText.Date(history.Incoming[id].LastAt),
+                        _ => null,
+                    }
                 )
         )
     )

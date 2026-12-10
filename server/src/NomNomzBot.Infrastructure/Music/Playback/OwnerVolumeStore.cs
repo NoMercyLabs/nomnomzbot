@@ -80,9 +80,11 @@ public sealed class OwnerVolumeStore(IServiceScopeFactory scopes, ILogger<OwnerV
                 NumberStyles.Integer,
                 CultureInfo.InvariantCulture,
                 out int v
-            )
-                ? Math.Clamp(v, 0, 100)
-                : null;
+            ) switch
+            {
+                true => Math.Clamp(v, 0, 100),
+                false => null,
+            };
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {

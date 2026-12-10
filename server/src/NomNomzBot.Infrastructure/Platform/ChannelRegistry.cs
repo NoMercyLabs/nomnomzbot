@@ -284,9 +284,15 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
                 && p.Status == Domain.Community.Entities.ChatPollStatus.Open,
             ct
         );
-        ctx.ActiveChatPoll = open is null
-            ? null
-            : new CachedChatPoll { Id = open.Id, OptionCount = CountPollOptions(open.OptionsJson) };
+        ctx.ActiveChatPoll = (open is null) switch
+        {
+            true => null,
+            false => new CachedChatPoll
+            {
+                Id = open.Id,
+                OptionCount = CountPollOptions(open.OptionsJson),
+            },
+        };
     }
 
     /// <summary>Options are a JSON string array; a malformed payload yields 0 (the poll can't be voted).</summary>
@@ -295,9 +301,11 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
         try
         {
             using JsonDocument doc = JsonDocument.Parse(optionsJson);
-            return doc.RootElement.ValueKind == JsonValueKind.Array
-                ? doc.RootElement.GetArrayLength()
-                : 0;
+            return (doc.RootElement.ValueKind == JsonValueKind.Array) switch
+            {
+                true => doc.RootElement.GetArrayLength(),
+                false => 0,
+            };
         }
         catch (JsonException)
         {
@@ -369,9 +377,11 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
                     // to milliseconds per message instead of a hot-path hang.
                     compiled = new(
                         trigger.Pattern,
-                        trigger.CaseSensitive
-                            ? System.Text.RegularExpressions.RegexOptions.None
-                            : System.Text.RegularExpressions.RegexOptions.IgnoreCase,
+                        trigger.CaseSensitive switch
+                        {
+                            true => System.Text.RegularExpressions.RegexOptions.None,
+                            false => System.Text.RegularExpressions.RegexOptions.IgnoreCase,
+                        },
                         TimeSpan.FromMilliseconds(100)
                     );
                 }
@@ -412,10 +422,12 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
                 // fallback — mirrors PipelineId below for commands.
                 PipelineId = trigger.PipelineId,
                 // Only a command or action runs through the invoker; a pipeline binding keeps the graph path.
-                Target = trigger.GetBindingTarget()
-                    is { Kind: BindingTargetKind.Command or BindingTargetKind.Action } direct
-                    ? direct
-                    : null,
+                Target = trigger.GetBindingTarget() switch
+                {
+                    { Kind: BindingTargetKind.Command or BindingTargetKind.Action } direct =>
+                        direct,
+                    _ => null,
+                },
                 CooldownSeconds = trigger.CooldownSeconds,
                 MinPermissionLevel = trigger.MinPermissionLevel,
                 CompiledRegex = compiled,
@@ -428,10 +440,11 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
     /// the row runs a pipeline, a template or a script.
     /// </summary>
     private static BindingTarget? DirectTargetOf(Domain.Commands.Entities.Command columns) =>
-        columns.GetBindingTarget()
-            is { Kind: BindingTargetKind.Command or BindingTargetKind.Action } direct
-            ? direct
-            : null;
+        columns.GetBindingTarget() switch
+        {
+            { Kind: BindingTargetKind.Command or BindingTargetKind.Action } direct => direct,
+            _ => null,
+        };
 
     private async Task LoadCommandsAsync(ChannelContext ctx, CancellationToken ct)
     {
@@ -461,7 +474,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
                 // "no executable graph" fallback (falls through to the builtin catalog / does nothing) is
                 // reused rather than adding a second disabled-check on the hot path.
                 PipelineGraphJson = c.Pipeline != null && c.Pipeline.IsEnabled
-                    ? c.Pipeline.GraphJsonCache
+                    ? c.Pipeline.GraphJsonCache // expression tree
                     : null,
                 PipelineId = c.Pipeline != null && c.Pipeline.IsEnabled ? c.PipelineId : null,
                 c.Aliases,
@@ -725,9 +738,11 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
         ctx.Personality = PersonalityTone.Normalize(settings?.Personality);
         // Guard against an empty/whitespace stored prefix (never expected past validation) so the hot path's
         // StartsWith check can never match every message.
-        ctx.CommandPrefix = string.IsNullOrWhiteSpace(settings?.CommandPrefix)
-            ? "!"
-            : settings.CommandPrefix;
+        ctx.CommandPrefix = string.IsNullOrWhiteSpace(settings?.CommandPrefix) switch
+        {
+            true => "!",
+            false => settings.CommandPrefix,
+        };
         ctx.KeepActiveWhileOffline = settings?.KeepActiveWhileOffline ?? false;
         ctx.ViewerCasualFrom = settings?.ViewerCasualFrom ?? ViewerActivitySteps.DefaultCasualFrom;
         ctx.ViewerRegularFrom =

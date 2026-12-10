@@ -215,9 +215,11 @@ public static partial class CustomWidgetSettingsDeclaration
                 key,
                 LocalizedText.Verbatim(Text(element, "label") ?? key),
                 type,
-                Text(element, "group") is { } group
-                    ? LocalizedText.Verbatim(group)
-                    : new(DefaultGroupKey),
+                Text(element, "group") switch
+                {
+                    { } group => LocalizedText.Verbatim(group),
+                    _ => new(DefaultGroupKey),
+                },
                 defaultValue.Value,
                 help is null ? null : LocalizedText.Verbatim(help),
                 options,
@@ -240,20 +242,24 @@ public static partial class CustomWidgetSettingsDeclaration
 
         JsonProperty[] entries =
             rule.ValueKind == JsonValueKind.Object ? [.. rule.EnumerateObject()] : [];
-        string? value = entries is [{ } entry]
-            ? entry.Value.ValueKind switch
+        string? value = entries switch
+        {
+            [{ } entry] => entry.Value.ValueKind switch
             {
                 JsonValueKind.String => entry.Value.GetString(),
                 JsonValueKind.True or JsonValueKind.False or JsonValueKind.Number =>
                     entry.Value.GetRawText(),
                 _ => null,
-            }
-            : null;
-        return value is null
-            ? Result.Failure<(string Key, string Value)?>(
+            },
+            _ => null,
+        };
+        return (value is null) switch
+        {
+            true => Result.Failure<(string Key, string Value)?>(
                 "showWhen names one other setting and its value, like { mode: 'dark' }."
-            )
-            : Result.Success<(string Key, string Value)?>((entries[0].Name, value));
+            ),
+            false => Result.Success<(string Key, string Value)?>((entries[0].Name, value)),
+        };
     }
 
     private static Result<string?> ParsePicker(JsonElement element, string type)
@@ -320,37 +326,61 @@ public static partial class CustomWidgetSettingsDeclaration
         switch (type)
         {
             case "bool":
-                return present && value.ValueKind is JsonValueKind.True or JsonValueKind.False
-                    ? Result.Success<object?>(value.GetBoolean())
-                    : Result.Failure<object?>("default must be true or false for a bool field.");
+                return (
+                    present && value.ValueKind is JsonValueKind.True or JsonValueKind.False
+                ) switch
+                {
+                    true => Result.Success<object?>(value.GetBoolean()),
+                    false => Result.Failure<object?>(
+                        "default must be true or false for a bool field."
+                    ),
+                };
             case "number" when value.ValueKind == JsonValueKind.Null:
                 return Result.Success<object?>(null);
             case "number":
-                return present && value.ValueKind == JsonValueKind.Number
-                    ? Result.Success<object?>(value.GetDouble())
-                    : Result.Failure<object?>("default must be a number for a number field.");
+                return (present && value.ValueKind == JsonValueKind.Number) switch
+                {
+                    true => Result.Success<object?>(value.GetDouble()),
+                    false => Result.Failure<object?>(
+                        "default must be a number for a number field."
+                    ),
+                };
             case "select":
                 string? chosen =
                     present && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-                return chosen is not null && options!.Any(o => o.Value == chosen)
-                    ? Result.Success<object?>(chosen)
-                    : Result.Failure<object?>("default must be the value of one of its options.");
+                return (chosen is not null && options!.Any(o => o.Value == chosen)) switch
+                {
+                    true => Result.Success<object?>(chosen),
+                    false => Result.Failure<object?>(
+                        "default must be the value of one of its options."
+                    ),
+                };
             case "multiselect":
                 return ParseMultiDefault(value, options!);
             case "list":
                 return ParseListDefault(value);
             case "group":
-                return value.ValueKind == JsonValueKind.Object
-                    ? Result.Success(ToClr(value))
-                    : Result.Failure<object?>("default must be an object for a group field.");
+                return (value.ValueKind == JsonValueKind.Object) switch
+                {
+                    true => Result.Success(ToClr(value)),
+                    false => Result.Failure<object?>(
+                        "default must be an object for a group field."
+                    ),
+                };
             case "json":
-                return ToClr(value) is { } json
-                    ? Result.Success<object?>(json)
-                    : Result.Failure<object?>("default must be a value for a json field.");
+                return ToClr(value) switch
+                {
+                    { } json => Result.Success<object?>(json),
+                    _ => Result.Failure<object?>("default must be a value for a json field."),
+                };
             default:
-                return present && value.ValueKind == JsonValueKind.String
-                    ? Result.Success<object?>(value.GetString())
-                    : Result.Failure<object?>($"default must be a string for a {type} field.");
+                return (present && value.ValueKind == JsonValueKind.String) switch
+                {
+                    true => Result.Success<object?>(value.GetString()),
+                    false => Result.Failure<object?>(
+                        $"default must be a string for a {type} field."
+                    ),
+                };
         }
     }
 

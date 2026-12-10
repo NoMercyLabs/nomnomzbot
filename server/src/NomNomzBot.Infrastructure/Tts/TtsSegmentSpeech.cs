@@ -60,9 +60,14 @@ internal static class TtsSegmentSpeech
         if (segment.SayAs is null || !TtsSpeechOptions.SayAsValues.Contains(segment.SayAs))
             return text;
 
-        CultureInfo culture = segment.VoiceId.StartsWith("nl-", StringComparison.OrdinalIgnoreCase)
-            ? CultureInfo.GetCultureInfo("nl-NL")
-            : CultureInfo.GetCultureInfo("en-US");
+        CultureInfo culture = segment.VoiceId.StartsWith(
+            "nl-",
+            StringComparison.OrdinalIgnoreCase
+        ) switch
+        {
+            true => CultureInfo.GetCultureInfo("nl-NL"),
+            false => CultureInfo.GetCultureInfo("en-US"),
+        };
         switch (segment.SayAs.ToLowerInvariant())
         {
             case "spell-out":
@@ -77,9 +82,14 @@ internal static class TtsSegmentSpeech
             case "cardinal":
             case "ordinal":
                 if (TryNumber(text, out int number))
-                    return segment.SayAs.Equals("ordinal", StringComparison.OrdinalIgnoreCase)
-                        ? number.ToOrdinalWords(culture)
-                        : number.ToWords(culture);
+                    return segment.SayAs.Equals(
+                        "ordinal",
+                        StringComparison.OrdinalIgnoreCase
+                    ) switch
+                    {
+                        true => number.ToOrdinalWords(culture),
+                        false => number.ToWords(culture),
+                    };
                 return text;
             case "date":
                 if (DateTime.TryParse(text, culture, DateTimeStyles.None, out DateTime date))
@@ -87,9 +97,11 @@ internal static class TtsSegmentSpeech
                 return text;
             case "time":
                 if (TimeOnly.TryParse(text, culture, DateTimeStyles.None, out TimeOnly time))
-                    return time.Minute == 0
-                        ? time.Hour.ToWords(culture)
-                        : $"{time.Hour.ToWords(culture)} {time.Minute.ToWords(culture)}";
+                    return (time.Minute == 0) switch
+                    {
+                        true => time.Hour.ToWords(culture),
+                        false => $"{time.Hour.ToWords(culture)} {time.Minute.ToWords(culture)}",
+                    };
                 return text;
             default:
                 return text;

@@ -66,9 +66,11 @@ internal sealed class RaidHistoryReader(IApplicationDbContext db) : IRaidHistory
     )
     {
         DateTimeOffset at = new(DateTime.SpecifyKind(occurredAt, DateTimeKind.Utc));
-        stats[remoteUserId] = stats.TryGetValue(remoteUserId, out RaidStats? existing)
-            ? new RaidStats(existing.Count + 1, at > existing.LastAt ? at : existing.LastAt)
-            : new RaidStats(1, at);
+        stats[remoteUserId] = stats.TryGetValue(remoteUserId, out RaidStats? existing) switch
+        {
+            true => new RaidStats(existing.Count + 1, at > existing.LastAt ? at : existing.LastAt),
+            false => new RaidStats(1, at),
+        };
     }
 
     private static bool TryParse(string payload, out string? from, out string? to)

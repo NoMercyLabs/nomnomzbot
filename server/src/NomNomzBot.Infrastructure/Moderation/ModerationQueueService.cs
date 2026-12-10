@@ -353,9 +353,11 @@ public sealed class ModerationQueueService : IModerationQueueService
 
         item.Status = approve ? ModerationQueueStatus.Approved : ModerationQueueStatus.Denied;
         item.ResolutionAction = approve ? "approved" : "denied";
-        item.ResolvedByUserId = Guid.TryParse(resolverUserId, out Guid resolverGuid)
-            ? resolverGuid
-            : null;
+        item.ResolvedByUserId = Guid.TryParse(resolverUserId, out Guid resolverGuid) switch
+        {
+            true => resolverGuid,
+            false => null,
+        };
         item.ResolvedAt = _timeProvider.GetUtcNow().UtcDateTime;
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -364,25 +366,26 @@ public sealed class ModerationQueueService : IModerationQueueService
         string? followUpError = null;
         if (followUp != "none")
         {
-            Result<ModerationActionResult> followUpResult =
-                followUp == "ban"
-                    ? await _actions.BanAsync(
-                        broadcasterId,
-                        operatorGuid,
-                        item.TargetTwitchUserId!,
-                        request.Reason,
-                        null,
-                        cancellationToken
-                    )
-                    : await _actions.TimeoutAsync(
-                        broadcasterId,
-                        operatorGuid,
-                        item.TargetTwitchUserId!,
-                        request.TimeoutSeconds!.Value,
-                        request.Reason,
-                        null,
-                        cancellationToken
-                    );
+            Result<ModerationActionResult> followUpResult = (followUp == "ban") switch
+            {
+                true => await _actions.BanAsync(
+                    broadcasterId,
+                    operatorGuid,
+                    item.TargetTwitchUserId!,
+                    request.Reason,
+                    null,
+                    cancellationToken
+                ),
+                false => await _actions.TimeoutAsync(
+                    broadcasterId,
+                    operatorGuid,
+                    item.TargetTwitchUserId!,
+                    request.TimeoutSeconds!.Value,
+                    request.Reason,
+                    null,
+                    cancellationToken
+                ),
+            };
             if (followUpResult.IsSuccess)
             {
                 item.ResolutionAction = followUp == "ban" ? "denied_banned" : "denied_timeout";

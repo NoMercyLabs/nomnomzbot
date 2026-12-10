@@ -129,9 +129,14 @@ public sealed class TwitchBitsApi(
     private async Task<Result<string>> ResolveAsync(Guid broadcasterId, CancellationToken ct)
     {
         string? channelId = await identity.GetTwitchChannelIdAsync(broadcasterId, ct);
-        return channelId is null
-            ? Result.Failure<string>("Channel is not known locally.", TwitchErrorCodes.NotFound)
-            : Result.Success(channelId);
+        return (channelId is null) switch
+        {
+            true => Result.Failure<string>(
+                "Channel is not known locally.",
+                TwitchErrorCodes.NotFound
+            ),
+            false => Result.Success(channelId),
+        };
     }
 
     /// <summary>Pre-checks a required user-token scope, short-circuiting with <c>missing_scope</c> when absent.</summary>
@@ -142,8 +147,13 @@ public sealed class TwitchBitsApi(
     )
     {
         bool granted = await tokens.HasScopeAsync(broadcasterId, scope, ct);
-        return granted
-            ? Result.Success()
-            : Result.Failure($"Missing required scope '{scope}'.", TwitchErrorCodes.MissingScope);
+        return granted switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
+                $"Missing required scope '{scope}'.",
+                TwitchErrorCodes.MissingScope
+            ),
+        };
     }
 }

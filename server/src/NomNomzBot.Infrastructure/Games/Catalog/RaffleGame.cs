@@ -88,9 +88,11 @@ public sealed class RaffleGame : ILiveGame
         {
             bool won = player.UserId == winner.UserId;
             long payout = won ? pot : 0;
-            GameOutcome outcome = won
-                ? (payout > player.Stake * 5 ? GameOutcome.Jackpot : GameOutcome.Win)
-                : GameOutcome.Lose;
+            GameOutcome outcome = won switch
+            {
+                true => (payout > player.Stake * 5 ? GameOutcome.Jackpot : GameOutcome.Win),
+                false => GameOutcome.Lose,
+            };
             awards.Add(new(player.UserId, player.AccountId, player.Stake, outcome, payout));
             results.Add(
                 new()

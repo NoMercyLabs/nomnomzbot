@@ -81,9 +81,19 @@ public sealed class ChatterTemplateHelpers(Random random) : ITemplateHelperProvi
         [
             .. scope
                 .Channel!.SessionChatters.Where(pair =>
-                    userId is not null
-                        ? !string.Equals(pair.Key, userId, StringComparison.OrdinalIgnoreCase)
-                        : !string.Equals(pair.Value, display, StringComparison.OrdinalIgnoreCase)
+                    (userId is not null) switch
+                    {
+                        true => !string.Equals(
+                            pair.Key,
+                            userId,
+                            StringComparison.OrdinalIgnoreCase
+                        ),
+                        false => !string.Equals(
+                            pair.Value,
+                            display,
+                            StringComparison.OrdinalIgnoreCase
+                        ),
+                    }
                 )
                 .Select(pair => pair.Value)
                 .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)

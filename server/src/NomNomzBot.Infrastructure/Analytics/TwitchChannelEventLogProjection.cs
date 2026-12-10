@@ -145,9 +145,11 @@ public sealed class TwitchChannelEventLogProjection(IApplicationDbContext db) : 
     )
     {
         List<ChannelEvent> rows = await (
-            broadcasterId is { } id
-                ? db.ChannelEvents.Where(e => e.ChannelId == id)
-                : db.ChannelEvents
+            broadcasterId switch
+            {
+                { } id => db.ChannelEvents.Where(e => e.ChannelId == id),
+                _ => db.ChannelEvents,
+            }
         ).ToListAsync(cancellationToken);
         db.ChannelEvents.RemoveRange(rows);
         await db.SaveChangesAsync(cancellationToken);

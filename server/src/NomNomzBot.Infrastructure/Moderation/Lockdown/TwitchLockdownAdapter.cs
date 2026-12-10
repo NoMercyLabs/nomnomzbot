@@ -72,9 +72,11 @@ public sealed class TwitchLockdownAdapter : IPlatformLockdownAdapter
         {
             Result<TwitchChatSettings> chat = await _chat.GetChatSettingsAsync(broadcasterId, ct);
             foreach (LockdownControl control in chatWanted)
-                readings[control] = chat.IsSuccess
-                    ? Result.Success(ReadChatControl(control, chat.Value))
-                    : Failed(chat);
+                readings[control] = chat.IsSuccess switch
+                {
+                    true => Result.Success(ReadChatControl(control, chat.Value)),
+                    false => Failed(chat),
+                };
         }
 
         if (controls.Contains(LockdownControl.ShieldMode))
@@ -83,14 +85,16 @@ public sealed class TwitchLockdownAdapter : IPlatformLockdownAdapter
                 broadcasterId,
                 ct
             );
-            readings[LockdownControl.ShieldMode] = shield.IsSuccess
-                ? Result.Success(
+            readings[LockdownControl.ShieldMode] = shield.IsSuccess switch
+            {
+                true => Result.Success(
                     new ControlReading(
                         JsonSerializer.Serialize(shield.Value.IsActive),
                         shield.Value.IsActive
                     )
-                )
-                : Failed(shield);
+                ),
+                false => Failed(shield),
+            };
         }
 
         if (controls.Contains(LockdownControl.StrictAutoMod))
@@ -99,14 +103,16 @@ public sealed class TwitchLockdownAdapter : IPlatformLockdownAdapter
                 broadcasterId,
                 ct
             );
-            readings[LockdownControl.StrictAutoMod] = autoMod.IsSuccess
-                ? Result.Success(
+            readings[LockdownControl.StrictAutoMod] = autoMod.IsSuccess switch
+            {
+                true => Result.Success(
                     new ControlReading(
                         JsonSerializer.Serialize(AutoModSnapshot.From(autoMod.Value)),
                         autoMod.Value.OverallLevel == LockedAutoModLevel
                     )
-                )
-                : Failed(autoMod);
+                ),
+                false => Failed(autoMod),
+            };
         }
 
         return readings;
@@ -289,9 +295,10 @@ public sealed class TwitchLockdownAdapter : IPlatformLockdownAdapter
             );
 
         public UpdateAutoModSettingsRequest ToRequest() =>
-            OverallLevel is not null
-                ? new UpdateAutoModSettingsRequest(OverallLevel: OverallLevel)
-                : new UpdateAutoModSettingsRequest(
+            (OverallLevel is not null) switch
+            {
+                true => new UpdateAutoModSettingsRequest(OverallLevel: OverallLevel),
+                false => new UpdateAutoModSettingsRequest(
                     Aggression: Aggression,
                     Bullying: Bullying,
                     Disability: Disability,
@@ -300,6 +307,7 @@ public sealed class TwitchLockdownAdapter : IPlatformLockdownAdapter
                     SexBasedTerms: SexBasedTerms,
                     SexualitySexOrGender: SexualitySexOrGender,
                     Swearing: Swearing
-                );
+                ),
+            };
     }
 }

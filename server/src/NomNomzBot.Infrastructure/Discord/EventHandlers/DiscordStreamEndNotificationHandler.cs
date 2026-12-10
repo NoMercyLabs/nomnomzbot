@@ -38,9 +38,11 @@ public sealed class DiscordStreamEndNotificationHandler
     // The stream's own go-live instant names it, so a repeated offline signal dedupes whenever it arrives.
     // Without that instant the minute of arrival is the best available identity.
     protected override string DedupeKeyOf(ChannelOfflineEvent @event) =>
-        @event.StreamStartedAt is { } startedAt
-            ? $"{Trigger}:{@event.Provider}:{startedAt.UtcDateTime:O}"
-            : $"{Trigger}:{@event.Provider}:{@event.OccurredAt.UtcDateTime:yyyyMMddHHmm}";
+        @event.StreamStartedAt switch
+        {
+            { } startedAt => $"{Trigger}:{@event.Provider}:{startedAt.UtcDateTime:O}",
+            _ => $"{Trigger}:{@event.Provider}:{@event.OccurredAt.UtcDateTime:yyyyMMddHHmm}",
+        };
 
     protected override Dictionary<string, string> TemplateDataOf(ChannelOfflineEvent @event) =>
         new()

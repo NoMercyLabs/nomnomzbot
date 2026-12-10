@@ -131,9 +131,11 @@ internal static class StreamRowReconciler
         DateTime? lastSample = await LastSampleUtcAsync(db, channelId, from, to, ct);
         DateTime? latest =
             lastSample ?? await LastChatOfFirstRunAsync(db, channelId, row, from, to, ct);
-        return latest is { } at
-            ? new DateTimeOffset(DateTime.SpecifyKind(at, DateTimeKind.Utc))
-            : null;
+        return latest switch
+        {
+            { } at => new DateTimeOffset(DateTime.SpecifyKind(at, DateTimeKind.Utc)),
+            _ => null,
+        };
     }
 
     /// <summary>
@@ -158,9 +160,11 @@ internal static class StreamRowReconciler
             windowEnd.UtcDateTime,
             ct
         );
-        return at is { } sample
-            ? new DateTimeOffset(DateTime.SpecifyKind(sample, DateTimeKind.Utc))
-            : null;
+        return at switch
+        {
+            { } sample => new DateTimeOffset(DateTime.SpecifyKind(sample, DateTimeKind.Utc)),
+            _ => null,
+        };
     }
 
     private static Task<DateTime?> LastSampleUtcAsync(

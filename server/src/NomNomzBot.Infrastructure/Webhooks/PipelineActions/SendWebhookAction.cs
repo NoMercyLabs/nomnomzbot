@@ -87,10 +87,12 @@ public sealed class SendWebhookAction : ICommandAction
             ctx.CancellationToken
         );
 
-        return result.IsFailure
-            ? ActionResult.Failure(
+        return result.IsFailure switch
+        {
+            true => ActionResult.Failure(
                 result.ErrorMessage ?? "send_webhook failed to enqueue delivery."
-            )
-            : ActionResult.Success($"send_webhook:{endpointId}");
+            ),
+            false => ActionResult.Success($"send_webhook:{endpointId}"),
+        };
     }
 }

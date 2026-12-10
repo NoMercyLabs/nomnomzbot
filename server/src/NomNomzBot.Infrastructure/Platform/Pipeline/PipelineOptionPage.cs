@@ -38,9 +38,11 @@ internal static class PipelineOptionPage
         else if (!string.IsNullOrWhiteSpace(request.Search))
             wanted = wanted.Where(o => Matches(o, request.Search));
 
-        List<PipelineOption> matches = inSourceOrder
-            ? [.. wanted]
-            : [.. wanted.OrderBy(o => o.Label, StringComparer.OrdinalIgnoreCase)];
+        List<PipelineOption> matches = inSourceOrder switch
+        {
+            true => [.. wanted],
+            false => [.. wanted.OrderBy(o => o.Label, StringComparer.OrdinalIgnoreCase)],
+        };
 
         return Result.Success(PipelineOptionListResult.Of(PageOf(matches, request), matches.Count));
     }
@@ -77,12 +79,11 @@ internal static class PipelineOptionPage
     /// ULID wire form finds the option whose value is the Guid. Any other value is left as it is and matches nothing.
     /// </summary>
     public static PipelineOptionQuery WithOwnedIdValue(PipelineOptionQuery request) =>
-        request.IsValueLookup
-            ? request with
-            {
-                Value = OwnedIdCodec.FromWire(request.Value),
-            }
-            : request;
+        request.IsValueLookup switch
+        {
+            true => request with { Value = OwnedIdCodec.FromWire(request.Value) },
+            false => request,
+        };
 
     private static bool Matches(PipelineOption option, string term) =>
         option.Label.Contains(term, StringComparison.OrdinalIgnoreCase)

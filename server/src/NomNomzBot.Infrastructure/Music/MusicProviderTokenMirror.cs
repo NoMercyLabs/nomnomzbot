@@ -94,13 +94,15 @@ public sealed class MusicProviderTokenMirror : IMusicProviderTokenMirror
             new(subjectId, name, "access"),
             cancellationToken
         );
-        service.RefreshToken = refreshToken is not null
-            ? await _tokenProtector.ProtectAsync(
+        service.RefreshToken = (refreshToken is not null) switch
+        {
+            true => await _tokenProtector.ProtectAsync(
                 refreshToken,
                 new(subjectId, name, "refresh"),
                 cancellationToken
-            )
-            : null;
+            ),
+            false => null,
+        };
         service.ClientId = await _tokenProtector.ProtectAsync(
             clientId,
             new(subjectId, name, "client_id"),

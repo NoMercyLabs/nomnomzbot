@@ -272,10 +272,12 @@ public sealed class PermissionService : IPermissionService
         Guid broadcasterId,
         CancellationToken cancellationToken
     ) =>
-        userId == Guid.Empty
-            ? Task.FromResult(false)
-            : _db.Channels.AnyAsync(
+        (userId == Guid.Empty) switch
+        {
+            true => Task.FromResult(false),
+            false => _db.Channels.AnyAsync(
                 c => c.Id == broadcasterId && c.OwnerUserId == userId,
                 cancellationToken
-            );
+            ),
+        };
 }

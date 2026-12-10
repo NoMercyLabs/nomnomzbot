@@ -171,12 +171,13 @@ public sealed class AdminSupportService(
             ct
         );
 
-        List<PlatformConnection> platformConnections =
-            ownedChannelIds.Count == 0
-                ? []
-                : await db
-                    .PlatformConnections.Where(p => ownedChannelIds.Contains(p.ChannelId))
-                    .ToListAsync(ct);
+        List<PlatformConnection> platformConnections = (ownedChannelIds.Count == 0) switch
+        {
+            true => [],
+            false => await db
+                .PlatformConnections.Where(p => ownedChannelIds.Contains(p.ChannelId))
+                .ToListAsync(ct),
+        };
 
         List<SupportPersonIamRoleDto> iamRoles = await LoadIamRolesAsync(subjectUserId, ct);
 
@@ -233,12 +234,14 @@ public sealed class AdminSupportService(
                     .ToList(),
                 iamRoles
                     .Select(r =>
-                        r.ScopeBroadcasterId is null
-                            ? r
-                            : r with
+                        (r.ScopeBroadcasterId is null) switch
+                        {
+                            true => r,
+                            false => r with
                             {
                                 ScopeChannelName = NameOf(channelNames, r.ScopeBroadcasterId.Value),
-                            }
+                            },
+                        }
                     )
                     .ToList(),
                 communityStandings
@@ -420,9 +423,11 @@ public sealed class AdminSupportService(
         return assignments
             .Select(a => new SupportPersonIamRoleDto(
                 a.PrincipalId,
-                principalNames.TryGetValue(a.PrincipalId, out string? principalName)
-                    ? principalName
-                    : "",
+                principalNames.TryGetValue(a.PrincipalId, out string? principalName) switch
+                {
+                    true => principalName,
+                    false => "",
+                },
                 roleNames.TryGetValue(a.RoleId, out string? roleName) ? roleName : "",
                 a.ScopeChannelId,
                 null,
@@ -690,8 +695,10 @@ public sealed class AdminSupportService(
         );
         if (allowed.IsFailure)
             return allowed;
-        return allowed.Value
-            ? Result.Success()
-            : Result.Failure($"Requires {IamPermissionKeys.UserSupportView}.", "FORBIDDEN");
+        return allowed.Value switch
+        {
+            true => Result.Success(),
+            false => Result.Failure($"Requires {IamPermissionKeys.UserSupportView}.", "FORBIDDEN"),
+        };
     }
 }

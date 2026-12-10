@@ -184,16 +184,20 @@ public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatch
             ct
         );
         DiscordEmbedDto? embed = DiscordEmbedMapper.ToDto(config.EmbedConfig);
-        DiscordEmbedDto? renderedEmbed = embed is null
-            ? null
-            : await DiscordEmbedMapper.RenderTemplatesAsync(
+        DiscordEmbedDto? renderedEmbed = (embed is null) switch
+        {
+            true => null,
+            false => await DiscordEmbedMapper.RenderTemplatesAsync(
                 embed,
                 t => _templateResolver.ResolveAsync(t, seedVariables, request.BroadcasterId, ct)
-            );
+            ),
+        };
 
-        string? pingRoleId = config.PingRoleId is null
-            ? null
-            : await ResolveDiscordRoleIdAsync(config.PingRoleId.Value, ct);
+        string? pingRoleId = (config.PingRoleId is null) switch
+        {
+            true => null,
+            false => await ResolveDiscordRoleIdAsync(config.PingRoleId.Value, ct),
+        };
 
         Result<string> posted = await _gateway.PostMessageAsync(
             request.BroadcasterId,

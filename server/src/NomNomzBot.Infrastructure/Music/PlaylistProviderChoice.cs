@@ -53,9 +53,14 @@ internal static class PlaylistProviderChoice
             return await MusicControlResult.ResolveProviderAsync(music, broadcasterId, ct);
 
         string key = chosen.Trim().ToLowerInvariant();
-        return Keys.Contains(key)
-            ? Result.Success(key)
-            : Result.Failure<string>($"unknown music provider '{chosen}'", "INVALID_PROVIDER");
+        return Keys.Contains(key) switch
+        {
+            true => Result.Success(key),
+            false => Result.Failure<string>(
+                $"unknown music provider '{chosen}'",
+                "INVALID_PROVIDER"
+            ),
+        };
     }
 
     /// <summary>
@@ -82,9 +87,11 @@ internal static class PlaylistProviderChoice
             return Result.Failure<PlaylistTarget>("CAPABILITY_UNSUPPORTED");
 
         Result<NowPlaying> sameService = RequireTrackFrom(nowPlaying.Value, provider.Value);
-        return sameService.IsFailure
-            ? Result.Failure<PlaylistTarget>(sameService.ErrorMessage!)
-            : Result.Success(new PlaylistTarget(provider.Value, nowPlaying.Value.TrackUri));
+        return sameService.IsFailure switch
+        {
+            true => Result.Failure<PlaylistTarget>(sameService.ErrorMessage!),
+            false => Result.Success(new PlaylistTarget(provider.Value, nowPlaying.Value.TrackUri)),
+        };
     }
 
     /// <summary>
@@ -92,15 +99,19 @@ internal static class PlaylistProviderChoice
     /// no meaning in this service's playlists, so it fails instead of adding or removing a wrong track.
     /// </summary>
     public static Result<NowPlaying> RequireTrackFrom(NowPlaying nowPlaying, string provider) =>
-        string.Equals(nowPlaying.Provider, provider, StringComparison.OrdinalIgnoreCase)
-            ? Result.Success(nowPlaying)
-        : MusicControlResult.IsYouTubeItemOnSpotify(nowPlaying, provider)
-            ? Result.Failure<NowPlaying>(
-                MusicControlResult.NotSupportedForEngine,
-                MusicControlResult.NotSupportedForEngine
-            )
-        : Result.Failure<NowPlaying>(
-            $"the track playing now is from {nowPlaying.Provider}, not {provider}; give a {provider} track_uri or pick the {nowPlaying.Provider} service",
-            "PROVIDER_MISMATCH"
-        );
+        string.Equals(nowPlaying.Provider, provider, StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => Result.Success(nowPlaying),
+            false => MusicControlResult.IsYouTubeItemOnSpotify(nowPlaying, provider) switch
+            {
+                true => Result.Failure<NowPlaying>(
+                    MusicControlResult.NotSupportedForEngine,
+                    MusicControlResult.NotSupportedForEngine
+                ),
+                false => Result.Failure<NowPlaying>(
+                    $"the track playing now is from {nowPlaying.Provider}, not {provider}; give a {provider} track_uri or pick the {nowPlaying.Provider} service",
+                    "PROVIDER_MISMATCH"
+                ),
+            },
+        };
 }

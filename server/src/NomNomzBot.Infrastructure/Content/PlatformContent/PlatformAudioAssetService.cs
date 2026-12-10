@@ -83,9 +83,11 @@ public sealed class PlatformAudioAssetService(
                 $"The file name must be 1 to {MaxFileNameLength} characters."
             );
 
-        string displayName = string.IsNullOrWhiteSpace(request.DisplayName)
-            ? Path.GetFileNameWithoutExtension(fileName)
-            : request.DisplayName.Trim();
+        string displayName = string.IsNullOrWhiteSpace(request.DisplayName) switch
+        {
+            true => Path.GetFileNameWithoutExtension(fileName),
+            false => request.DisplayName.Trim(),
+        };
         if (displayName.Length is 0 or > MaxDisplayNameLength)
             return Failure<PlatformAudioAssetDto>(
                 $"The display name must be 1 to {MaxDisplayNameLength} characters."
@@ -186,9 +188,11 @@ public sealed class PlatformAudioAssetService(
         );
         if (allowed.IsFailure)
             return allowed;
-        return allowed.Value
-            ? Result.Success()
-            : Result.Failure($"Requires {permissionKey}.", "FORBIDDEN");
+        return allowed.Value switch
+        {
+            true => Result.Success(),
+            false => Result.Failure($"Requires {permissionKey}.", "FORBIDDEN"),
+        };
     }
 
     private static Result<T> Failure<T>(string message) =>

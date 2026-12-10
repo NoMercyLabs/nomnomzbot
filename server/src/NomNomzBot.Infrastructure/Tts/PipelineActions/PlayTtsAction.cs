@@ -261,13 +261,15 @@ public sealed class PlayTtsAction : ICommandAction
         if (request is null)
             return ActionResult.Failure("play_tts could not resolve its request.");
 
-        Result<TtsDispatchOutcome> result = prepared is { IsSuccess: true }
-            ? await _dispatch.RequestPreparedSpeakAsync(
+        Result<TtsDispatchOutcome> result = (prepared is { IsSuccess: true }) switch
+        {
+            true => await _dispatch.RequestPreparedSpeakAsync(
                 request,
                 prepared.Value,
                 ctx.CancellationToken
-            )
-            : await _dispatch.RequestSpeakAsync(request, ctx.CancellationToken);
+            ),
+            false => await _dispatch.RequestSpeakAsync(request, ctx.CancellationToken),
+        };
         if (result.IsFailure)
             return ActionResult.Failure(result.ErrorMessage ?? "TTS dispatch failed.");
 
@@ -367,27 +369,31 @@ public sealed class PlayTtsAction : ICommandAction
         }
 
         string providerTemplate = action.GetString("provider") ?? string.Empty;
-        string? providerOverride = string.IsNullOrWhiteSpace(providerTemplate)
-            ? null
-            : (
+        string? providerOverride = string.IsNullOrWhiteSpace(providerTemplate) switch
+        {
+            true => null,
+            false => (
                 await _resolver.ResolveAsync(
                     providerTemplate,
                     ctx.Variables,
                     ctx.BroadcasterId,
                     ctx.CancellationToken
                 )
-            ).Trim();
+            ).Trim(),
+        };
         string shareTemplate = action.GetString("share") ?? string.Empty;
-        string? budgetShare = string.IsNullOrWhiteSpace(shareTemplate)
-            ? null
-            : (
+        string? budgetShare = string.IsNullOrWhiteSpace(shareTemplate) switch
+        {
+            true => null,
+            false => (
                 await _resolver.ResolveAsync(
                     shareTemplate,
                     ctx.Variables,
                     ctx.BroadcasterId,
                     ctx.CancellationToken
                 )
-            ).Trim();
+            ).Trim(),
+        };
 
         // WHOSE voice speaks this line. Blank (or "bot"/"channel"/"default") is the bot's own line and reads
         // in the CHANNEL's voice. "user"/"viewer"/"trigger" is the triggering viewer's own words (a TTS
@@ -395,16 +401,18 @@ public sealed class PlayTtsAction : ICommandAction
         // like the old bot; anything else is a literal platform user id, so a flow can read a line as a
         // specific person.
         string asTemplate = action.GetString("as") ?? string.Empty;
-        string asField = string.IsNullOrWhiteSpace(asTemplate)
-            ? string.Empty
-            : (
+        string asField = string.IsNullOrWhiteSpace(asTemplate) switch
+        {
+            true => string.Empty,
+            false => (
                 await _resolver.ResolveAsync(
                     asTemplate,
                     ctx.Variables,
                     ctx.BroadcasterId,
                     ctx.CancellationToken
                 )
-            ).Trim();
+            ).Trim(),
+        };
         // A blank `as` is the bot's own line, unless the text carries the viewer's typed words. The announcement
         // around them is the bot's, read in the channel's voice; the words are the viewer's, read in their own
         // voice, in one clip. A line that is only the viewer's words (a TTS reward's {input}) is the viewer's

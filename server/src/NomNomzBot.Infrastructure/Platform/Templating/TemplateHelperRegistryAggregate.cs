@@ -74,9 +74,11 @@ public sealed class TemplateHelperRegistryAggregate : ITemplateHelperRegistry
     ) => TemplateHelperRegistry.ForEvent(ForContext(context), eventType);
 
     public TemplateHelperEntry? Find(string key) =>
-        _byKey.TryGetValue(key, out TemplateHelperEntry? entry)
-            ? entry
-            : All.FirstOrDefault(e => e.Matches(key));
+        _byKey.TryGetValue(key, out TemplateHelperEntry? entry) switch
+        {
+            true => entry,
+            false => All.FirstOrDefault(e => e.Matches(key)),
+        };
 
     public ITemplateHelperProvider? ProviderFor(string key)
     {

@@ -46,9 +46,11 @@ public sealed class YouTubePlayerDataReader(IHttpClientFactory httpClientFactory
         {
             if (status == "ERROR")
                 return new(YouTubePlayerDataStatus.Missing);
-            return IsAgeGate(status, reason)
-                ? new(YouTubePlayerDataStatus.AgeRestricted)
-                : new(YouTubePlayerDataStatus.Unreadable);
+            return IsAgeGate(status, reason) switch
+            {
+                true => new(YouTubePlayerDataStatus.AgeRestricted),
+                false => new(YouTubePlayerDataStatus.Unreadable),
+            };
         }
 
         if (IsAgeGate(status, reason))
@@ -72,9 +74,11 @@ public sealed class YouTubePlayerDataReader(IHttpClientFactory httpClientFactory
         && reason.Contains("age", StringComparison.OrdinalIgnoreCase);
 
     private static string? PlayabilityText(JsonElement root, string name) =>
-        root.TryGetProperty("playabilityStatus", out JsonElement playability)
-            ? StringOf(playability, name)
-            : null;
+        root.TryGetProperty("playabilityStatus", out JsonElement playability) switch
+        {
+            true => StringOf(playability, name),
+            false => null,
+        };
 
     private static int LengthSeconds(JsonElement details) =>
         int.TryParse(
@@ -82,9 +86,11 @@ public sealed class YouTubePlayerDataReader(IHttpClientFactory httpClientFactory
             NumberStyles.None,
             CultureInfo.InvariantCulture,
             out int seconds
-        )
-            ? seconds
-            : 0;
+        ) switch
+        {
+            true => seconds,
+            false => 0,
+        };
 
     /// <summary>An <c>availableCountries</c> list that is present and empty: the video plays in no country.</summary>
     private static bool PlaysNowhere(JsonElement root) =>

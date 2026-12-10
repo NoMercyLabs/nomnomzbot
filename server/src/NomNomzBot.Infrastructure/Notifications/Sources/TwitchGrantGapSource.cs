@@ -146,9 +146,11 @@ public sealed class TwitchGrantGapSource(IApplicationDbContext db) : IActionRequ
             // feature while everything else keeps working.
             Severity: topics.Count > 0 ? "critical" : "warning",
             TitleKey: "attention_scope_missing_title",
-            MessageKey: topics.Count > 0
-                ? "attention_scope_missing_topics_message"
-                : "attention_scope_missing_message",
+            MessageKey: (topics.Count > 0) switch
+            {
+                true => "attention_scope_missing_topics_message",
+                false => "attention_scope_missing_message",
+            },
             Parameters: parameters,
             DetectedAt: detectedAt,
             DeepLinkRoute: "integrations",
@@ -199,10 +201,14 @@ public sealed class TwitchGrantGapSource(IApplicationDbContext db) : IActionRequ
     }
 
     private static string? ScopeOf(string? lastError) =>
-        lastError is not null
-        && lastError.StartsWith(MissingScopePrefix, StringComparison.OrdinalIgnoreCase)
-            ? lastError[MissingScopePrefix.Length..].Trim()
-            : null;
+        (
+            lastError is not null
+            && lastError.StartsWith(MissingScopePrefix, StringComparison.OrdinalIgnoreCase)
+        ) switch
+        {
+            true => lastError[MissingScopePrefix.Length..].Trim(),
+            false => null,
+        };
 
     private static string JoinTopics(IEnumerable<EventSubSubscription> rows) =>
         string.Join(", ", rows.Select(r => r.EventType).Distinct().Order(StringComparer.Ordinal));

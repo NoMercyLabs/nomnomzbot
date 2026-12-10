@@ -577,25 +577,30 @@ public class TtsConfigService : ITtsConfigService
                     return Result.Success(ToTestResult(stored));
             }
 
-            string text = isIntroduction
-                ? await ComposeSampleAsync(request.VoiceId, cancellationToken)
-                : request.Text!;
-            TtsPronouncedText pronounced = isIntroduction
-                ? new(text, [])
-                : await _lexicon.PronounceAsync(broadcasterId, text, cancellationToken);
+            string text = isIntroduction switch
+            {
+                true => await ComposeSampleAsync(request.VoiceId, cancellationToken),
+                false => request.Text!,
+            };
+            TtsPronouncedText pronounced = isIntroduction switch
+            {
+                true => new(text, []),
+                false => await _lexicon.PronounceAsync(broadcasterId, text, cancellationToken),
+            };
             string spoken = _spokenNames.ApplyToText(pronounced.Text, []);
             // A text with exact sounds travels as one block, so the sample sounds like the live line.
-            TtsResult result =
-                pronounced.Phonemes.Count == 0
-                    ? await _ttsService.SynthesizeAsync(
-                        spoken,
-                        request.VoiceId,
-                        ct: cancellationToken
-                    )
-                    : await _ttsService.SynthesizeSegmentsAsync(
-                        [new(spoken, request.VoiceId, Phonemes: pronounced.Phonemes)],
-                        cancellationToken
-                    );
+            TtsResult result = (pronounced.Phonemes.Count == 0) switch
+            {
+                true => await _ttsService.SynthesizeAsync(
+                    spoken,
+                    request.VoiceId,
+                    ct: cancellationToken
+                ),
+                false => await _ttsService.SynthesizeSegmentsAsync(
+                    [new(spoken, request.VoiceId, Phonemes: pronounced.Phonemes)],
+                    cancellationToken
+                ),
+            };
             if (isIntroduction && _samples is not null)
                 await _samples.SaveAsync(request.VoiceId, result, cancellationToken);
 
@@ -626,13 +631,15 @@ public class TtsConfigService : ITtsConfigService
             v => v.Id.ToLower() == idLower,
             cancellationToken
         );
-        return voice is null
-            ? TtsVoiceSampleComposer.Compose(voiceId, string.Empty, false)
-            : TtsVoiceSampleComposer.Compose(
+        return (voice is null) switch
+        {
+            true => TtsVoiceSampleComposer.Compose(voiceId, string.Empty, false),
+            false => TtsVoiceSampleComposer.Compose(
                 voice.Name,
                 voice.Locale,
                 TtsVoiceSampleComposer.IsMultilingual(voice.Name, voice.Provider)
-            );
+            ),
+        };
     }
 
     public async Task<Result<UserTtsVoiceDto>> GetUserVoiceAsync(
@@ -958,9 +965,11 @@ public class TtsConfigService : ITtsConfigService
             );
         }
         bool follows = c.DefaultVoiceId is null;
-        string? voiceId = follows
-            ? await _platformVoice.GetVoiceIdAsync(cancellationToken)
-            : c.DefaultVoiceId;
+        string? voiceId = follows switch
+        {
+            true => await _platformVoice.GetVoiceIdAsync(cancellationToken),
+            false => c.DefaultVoiceId,
+        };
         return new(
             c.IsEnabled,
             c.Mode,

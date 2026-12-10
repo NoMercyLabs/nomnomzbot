@@ -233,9 +233,11 @@ public sealed class AutoModerationHandler
             if (string.IsNullOrEmpty(p))
                 continue;
 
-            bool hit = useRegex
-                ? IsRegexMatch(message, p)
-                : lower.Contains(p.ToLowerInvariant(), StringComparison.Ordinal);
+            bool hit = useRegex switch
+            {
+                true => IsRegexMatch(message, p),
+                false => lower.Contains(p.ToLowerInvariant(), StringComparison.Ordinal),
+            };
 
             if (hit)
                 return true;
@@ -447,9 +449,13 @@ public sealed class AutoModerationHandler
         InboundModerationOutcome outcome = await scope
             .ServiceProvider.GetRequiredService<IInboundOriginModerator>()
             .DeleteMessageAsync(broadcasterId, provider, messageId, ct);
-        return outcome.Status == InboundModerationStatus.Done
-            ? Result.Success()
-            : Result.Failure(outcome.Reason ?? "The platform could not carry out the action.");
+        return (outcome.Status == InboundModerationStatus.Done) switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
+                outcome.Reason ?? "The platform could not carry out the action."
+            ),
+        };
     }
 
     /// <summary>
@@ -510,17 +516,18 @@ public sealed class AutoModerationHandler
             scope.ServiceProvider.GetRequiredService<IInboundOriginModerator>();
         string reason = rule.Reason ?? rule.Name;
 
-        InboundModerationOutcome outcome =
-            rule.Action.ToLowerInvariant() == "ban"
-                ? await origin.BanUserAsync(broadcasterId, provider, userId, reason, ct)
-                : await origin.TimeoutUserAsync(
-                    broadcasterId,
-                    provider,
-                    userId,
-                    rule.DurationSeconds ?? DefaultTimeoutSeconds,
-                    reason,
-                    ct
-                );
+        InboundModerationOutcome outcome = (rule.Action.ToLowerInvariant() == "ban") switch
+        {
+            true => await origin.BanUserAsync(broadcasterId, provider, userId, reason, ct),
+            false => await origin.TimeoutUserAsync(
+                broadcasterId,
+                provider,
+                userId,
+                rule.DurationSeconds ?? DefaultTimeoutSeconds,
+                reason,
+                ct
+            ),
+        };
 
         if (outcome.Status != InboundModerationStatus.Done)
             _logger.LogWarning(
@@ -593,25 +600,26 @@ public sealed class AutoModerationHandler
 
         string reason = rule.Reason ?? rule.Name;
 
-        Result<ModerationActionResult> result =
-            rule.Action.ToLowerInvariant() == "ban"
-                ? await moderation.BanAsync(
-                    broadcasterId.ToString(),
-                    actor.Value.OperatorUserId,
-                    userId,
-                    reason,
-                    null,
-                    ct
-                )
-                : await moderation.TimeoutAsync(
-                    broadcasterId.ToString(),
-                    actor.Value.OperatorUserId,
-                    userId,
-                    rule.DurationSeconds ?? DefaultTimeoutSeconds,
-                    reason,
-                    null,
-                    ct
-                );
+        Result<ModerationActionResult> result = (rule.Action.ToLowerInvariant() == "ban") switch
+        {
+            true => await moderation.BanAsync(
+                broadcasterId.ToString(),
+                actor.Value.OperatorUserId,
+                userId,
+                reason,
+                null,
+                ct
+            ),
+            false => await moderation.TimeoutAsync(
+                broadcasterId.ToString(),
+                actor.Value.OperatorUserId,
+                userId,
+                rule.DurationSeconds ?? DefaultTimeoutSeconds,
+                reason,
+                null,
+                ct
+            ),
+        };
 
         if (result.IsFailure)
             _logger.LogWarning(

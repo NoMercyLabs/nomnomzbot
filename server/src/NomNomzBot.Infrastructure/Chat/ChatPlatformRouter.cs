@@ -94,15 +94,17 @@ public sealed class ChatPlatformRouter
     )
     {
         IChatPlatform? platform = await ResolveAsync(broadcasterId, cancellationToken);
-        return platform is null
-            ? false
-            : await SendMessageViaAsync(
+        return (platform is null) switch
+        {
+            true => false,
+            false => await SendMessageViaAsync(
                 platform,
                 broadcasterId,
                 message,
                 asBroadcaster: false,
                 cancellationToken
-            );
+            ),
+        };
     }
 
     public async Task<bool> SendMessageAsBroadcasterAsync(
@@ -112,15 +114,17 @@ public sealed class ChatPlatformRouter
     )
     {
         IChatPlatform? platform = await ResolveAsync(broadcasterId, cancellationToken);
-        return platform is null
-            ? false
-            : await SendMessageViaAsync(
+        return (platform is null) switch
+        {
+            true => false,
+            false => await SendMessageViaAsync(
                 platform,
                 broadcasterId,
                 message,
                 asBroadcaster: true,
                 cancellationToken
-            );
+            ),
+        };
     }
 
     public async Task<bool> SendReplyAsync(
@@ -131,15 +135,17 @@ public sealed class ChatPlatformRouter
     )
     {
         IChatPlatform? platform = await ResolveAsync(broadcasterId, cancellationToken);
-        return platform is null
-            ? false
-            : await SendReplyViaAsync(
+        return (platform is null) switch
+        {
+            true => false,
+            false => await SendReplyViaAsync(
                 platform,
                 broadcasterId,
                 replyToMessageId,
                 message,
                 cancellationToken
-            );
+            ),
+        };
     }
 
     /// <summary>
@@ -166,9 +172,14 @@ public sealed class ChatPlatformRouter
             asBroadcaster: false,
             cancellationToken
         );
-        return sent
-            ? Result.Success()
-            : Result.Failure($"The '{provider}' chat platform rejected the send.", "send_rejected");
+        return sent switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
+                $"The '{provider}' chat platform rejected the send.",
+                "send_rejected"
+            ),
+        };
     }
 
     /// <summary>
@@ -194,9 +205,14 @@ public sealed class ChatPlatformRouter
             message,
             cancellationToken
         );
-        return sent
-            ? Result.Success()
-            : Result.Failure($"The '{provider}' chat platform rejected the send.", "send_rejected");
+        return sent switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
+                $"The '{provider}' chat platform rejected the send.",
+                "send_rejected"
+            ),
+        };
     }
 
     private Result UnsupportedProviderFailure(Guid broadcasterId, string provider)
@@ -244,9 +260,11 @@ public sealed class ChatPlatformRouter
         string coalesceKey = $"{queueKey}|msg|{message}";
         // The bot-line prefix distinguishes the bot's voice from the streamer's own — a message sent AS
         // the broadcaster is the streamer's own voice by definition, so it never gets that prefix either.
-        string? botLinePrefix = asBroadcaster
-            ? null
-            : await ResolveBotLinePrefixAsync(broadcasterId, cancellationToken);
+        string? botLinePrefix = asBroadcaster switch
+        {
+            true => null,
+            false => await ResolveBotLinePrefixAsync(broadcasterId, cancellationToken),
+        };
 
         return await _sendQueue.EnqueueAsync(
             queueKey,
@@ -262,9 +280,15 @@ public sealed class ChatPlatformRouter
                 bool allSucceeded = true;
                 foreach (string chunk in chunks)
                 {
-                    bool sent = asBroadcaster
-                        ? await platform.SendMessageAsBroadcasterAsync(broadcasterId, chunk, ct)
-                        : await platform.SendMessageAsync(broadcasterId, chunk, ct);
+                    bool sent = asBroadcaster switch
+                    {
+                        true => await platform.SendMessageAsBroadcasterAsync(
+                            broadcasterId,
+                            chunk,
+                            ct
+                        ),
+                        false => await platform.SendMessageAsync(broadcasterId, chunk, ct),
+                    };
                     if (!sent)
                     {
                         allSucceeded = false;
@@ -311,15 +335,16 @@ public sealed class ChatPlatformRouter
                 bool allSucceeded = true;
                 for (int i = 0; i < chunks.Count; i++)
                 {
-                    bool sent =
-                        i == 0
-                            ? await platform.SendReplyAsync(
-                                broadcasterId,
-                                replyToMessageId,
-                                chunks[i],
-                                ct
-                            )
-                            : await platform.SendMessageAsync(broadcasterId, chunks[i], ct);
+                    bool sent = (i == 0) switch
+                    {
+                        true => await platform.SendReplyAsync(
+                            broadcasterId,
+                            replyToMessageId,
+                            chunks[i],
+                            ct
+                        ),
+                        false => await platform.SendMessageAsync(broadcasterId, chunks[i], ct),
+                    };
                     if (!sent)
                     {
                         allSucceeded = false;
@@ -387,9 +412,11 @@ public sealed class ChatPlatformRouter
             "unban",
             cancellationToken
         );
-        return platform is null
-            ? ChatUnbanOutcome.Failed
-            : await platform.UnbanUserAsync(broadcasterId, userId, cancellationToken);
+        return (platform is null) switch
+        {
+            true => ChatUnbanOutcome.Failed,
+            false => await platform.UnbanUserAsync(broadcasterId, userId, cancellationToken),
+        };
     }
 
     public async Task<bool> DeleteMessageAsync(
@@ -484,11 +511,13 @@ public sealed class ChatPlatformRouter
         }
 
         bool accepted = await action(platform);
-        return accepted
-            ? InboundModerationOutcome.Done()
-            : InboundModerationOutcome.Failed(
+        return accepted switch
+        {
+            true => InboundModerationOutcome.Done(),
+            false => InboundModerationOutcome.Failed(
                 $"The '{provider}' chat platform refused the {operation}."
-            );
+            ),
+        };
     }
 
     /// <summary>
@@ -528,10 +557,13 @@ public sealed class ChatPlatformRouter
             .Select(c => c.BotLinePrefix)
             .FirstOrDefaultAsync(ct);
 
-        string? resolved =
+        string? resolved = (
             configuredPrefix is not null && !await HasDedicatedBotAsync(broadcasterId, ct)
-                ? configuredPrefix
-                : null;
+        ) switch
+        {
+            true => configuredPrefix,
+            false => null,
+        };
 
         _botLinePrefixByTenant[broadcasterId] = resolved;
         return resolved;

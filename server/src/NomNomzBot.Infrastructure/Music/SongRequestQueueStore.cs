@@ -153,9 +153,14 @@ public sealed class SongRequestQueueStore : ISongRequestQueueStore
     private readonly TimeProvider _timeProvider;
 
     public int StreamRequestCount(string broadcasterId, string ownerKey) =>
-        _streamRequests.TryGetValue((broadcasterId, ownerKey.ToLowerInvariant()), out int count)
-            ? count
-            : 0;
+        _streamRequests.TryGetValue(
+            (broadcasterId, ownerKey.ToLowerInvariant()),
+            out int count
+        ) switch
+        {
+            true => count,
+            false => 0,
+        };
 
     public void RecordStreamRequest(string broadcasterId, string ownerKey) =>
         _streamRequests.AddOrUpdate(

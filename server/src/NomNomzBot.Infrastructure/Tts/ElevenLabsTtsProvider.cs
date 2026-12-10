@@ -241,9 +241,11 @@ public sealed class ElevenLabsTtsProvider : ITtsProvider
             Provider = ProviderName,
             Accent = labels.GetValueOrDefault("accent"),
             Age = labels.GetValueOrDefault("age"),
-            Description = string.IsNullOrWhiteSpace(v.Description)
-                ? labels.GetValueOrDefault("description")
-                : v.Description,
+            Description = string.IsNullOrWhiteSpace(v.Description) switch
+            {
+                true => labels.GetValueOrDefault("description"),
+                false => v.Description,
+            },
             PreviewUrl = v.PreviewUrl,
             Tags = string.IsNullOrWhiteSpace(useCase) ? null : [useCase],
         };

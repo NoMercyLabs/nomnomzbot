@@ -83,14 +83,16 @@ public sealed class FfzEmoteProvider : IThirdPartyEmoteProvider
     }
 
     private static ChatEmoteOwner? MapUser(FfzUser? user) =>
-        user is null || user.Id == 0
-            ? null
-            : new(
+        (user is null || user.Id == 0) switch
+        {
+            true => null,
+            false => new(
                 user.Id.ToString(),
                 user.Name,
                 user.DisplayName,
                 $"https://www.frankerfacez.com/{user.Name}"
-            );
+            ),
+        };
 
     private static IReadOnlyList<ChatEmote> Map(IReadOnlyList<FfzEmoticon> emoticons, string type)
     {
@@ -101,9 +103,11 @@ public sealed class FfzEmoteProvider : IThirdPartyEmoteProvider
                 continue;
 
             bool animated = emoticon.Animated is { Count: > 0 };
-            IReadOnlyDictionary<string, string> source = animated
-                ? emoticon.Animated!
-                : emoticon.Urls;
+            IReadOnlyDictionary<string, string> source = animated switch
+            {
+                true => emoticon.Animated!,
+                false => emoticon.Urls,
+            };
             Dictionary<string, string> urls = Normalize(source);
             // FFZ's plain urls are the still image; the "animated" set is separate.
             Dictionary<string, string> staticUrls = animated ? Normalize(emoticon.Urls) : urls;

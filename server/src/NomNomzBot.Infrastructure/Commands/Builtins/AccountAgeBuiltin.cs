@@ -89,9 +89,11 @@ public sealed class AccountAgeBuiltin : IBuiltinCommand
             getOrCreate: false,
             ct
         );
-        User? row = callerId.IsSuccess
-            ? await _db.Users.FirstOrDefaultAsync(u => u.Id == callerId.Value, ct)
-            : null;
+        User? row = callerId.IsSuccess switch
+        {
+            true => await _db.Users.FirstOrDefaultAsync(u => u.Id == callerId.Value, ct),
+            false => null,
+        };
         if (row is null)
             return Result.Success(
                 await ReplyAsync(

@@ -29,9 +29,11 @@ internal sealed class StreamLastHelpers()
             "stream.last.since",
             "1 day, 16 hours",
             (s, call) =>
-                s.EndedAt is { } ended
-                    ? StreamText.Words(call.Scope.Now - ended, call.Culture)
-                    : null
+                s.EndedAt switch
+                {
+                    { } ended => StreamText.Words(call.Scope.Now - ended, call.Culture),
+                    _ => null,
+                }
         ),
         Last(
             "stream.last.relative",
@@ -43,9 +45,11 @@ internal sealed class StreamLastHelpers()
             "stream.last.duration",
             "4h 10m",
             (s, _) =>
-                s.DurationSeconds is { } seconds
-                    ? StreamText.Short(TimeSpan.FromSeconds(seconds))
-                    : null
+                s.DurationSeconds switch
+                {
+                    { } seconds => StreamText.Short(TimeSpan.FromSeconds(seconds)),
+                    _ => null,
+                }
         ),
         Last("stream.last.game", "Just Chatting", (s, _) => NotBlank(s.GameName)),
         Last("stream.last.title", "Chill Saturday", (s, _) => NotBlank(s.Title)),

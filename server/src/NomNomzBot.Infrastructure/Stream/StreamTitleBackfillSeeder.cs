@@ -186,9 +186,11 @@ public sealed class StreamTitleBackfillSeeder(
                 .Where(c => c.Id == row.ChannelId)
                 .Select(c => c.TwitchChannelId)
                 .FirstOrDefaultAsync(ct);
-            list = string.IsNullOrEmpty(twitchId)
-                ? []
-                : await TwitchArchiveReader.ReadAsync(videos, twitchId, ct);
+            list = string.IsNullOrEmpty(twitchId) switch
+            {
+                true => [],
+                false => await TwitchArchiveReader.ReadAsync(videos, twitchId, ct),
+            };
             archives[row.ChannelId] = list;
         }
 

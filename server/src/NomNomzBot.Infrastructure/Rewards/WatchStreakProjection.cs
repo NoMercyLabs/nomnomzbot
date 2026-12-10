@@ -89,9 +89,11 @@ public sealed class WatchStreakProjection(IApplicationDbContext db) : IProjectio
     )
     {
         List<WatchStreak> rows = await (
-            broadcasterId is { } id
-                ? db.WatchStreaks.Where(w => w.BroadcasterId == id)
-                : db.WatchStreaks
+            broadcasterId switch
+            {
+                { } id => db.WatchStreaks.Where(w => w.BroadcasterId == id),
+                _ => db.WatchStreaks,
+            }
         ).ToListAsync(cancellationToken);
 
         db.WatchStreaks.RemoveRange(rows);

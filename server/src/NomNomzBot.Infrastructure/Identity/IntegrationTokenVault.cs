@@ -360,9 +360,11 @@ public sealed class IntegrationTokenVault : IIntegrationTokenVault
     );
 
     private static string ToSafeErrorText(string error) =>
-        SafeErrorText.IsMatch(error) && !TokenLikeRun.IsMatch(error)
-            ? error
-            : SafeRefreshFailureSummary;
+        (SafeErrorText.IsMatch(error) && !TokenLikeRun.IsMatch(error)) switch
+        {
+            true => error,
+            false => SafeRefreshFailureSummary,
+        };
 
     private Task PublishIntegrationErrorAsync(
         IntegrationConnection connection,

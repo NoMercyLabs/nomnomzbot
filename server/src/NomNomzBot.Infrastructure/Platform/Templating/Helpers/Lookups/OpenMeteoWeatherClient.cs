@@ -38,14 +38,16 @@ internal sealed class OpenMeteoWeatherClient(
     )
     {
         GeoPlace? place = await locations.FindAsync(city, language, cancellationToken);
-        return place is null
-            ? null
-            : await cache.GetOrFetchAsync(
+        return (place is null) switch
+        {
+            true => null,
+            false => await cache.GetOrFetchAsync(
                 "open-meteo-forecast",
                 FormattableString.Invariant($"{place.Latitude:F2},{place.Longitude:F2}"),
                 Lifetime,
                 () => FetchAsync(place, cancellationToken)
-            );
+            ),
+        };
     }
 
     private async Task<WeatherReport?> FetchAsync(

@@ -81,9 +81,11 @@ internal sealed partial class LookupTwitchHelpers()
         if (field.StartsWith(FollowagePrefix, StringComparison.OrdinalIgnoreCase))
             return await FollowageAsync(call, login, field[FollowagePrefix.Length..]);
 
-        return Fields.TryGetValue(field, out Func<LookupCall, string, Task<string?>>? render)
-            ? await render(call, login)
-            : null;
+        return Fields.TryGetValue(field, out Func<LookupCall, string, Task<string?>>? render) switch
+        {
+            true => await render(call, login),
+            false => null,
+        };
     }
 
     private static async Task<string?> UserText(
@@ -91,36 +93,44 @@ internal sealed partial class LookupTwitchHelpers()
         string login,
         Func<TwitchUser, string> read
     ) =>
-        await call.Data.UserAsync(login, call.Ct) is { } user
-            ? read(user)
-            : call.Fallback(LookupFallbacks.Twitch);
+        await call.Data.UserAsync(login, call.Ct) switch
+        {
+            { } user => read(user),
+            _ => call.Fallback(LookupFallbacks.Twitch),
+        };
 
     private static async Task<string?> ChannelText(
         LookupCall call,
         string login,
         Func<TwitchChannelInformation, string> read
     ) =>
-        await call.Data.ChannelAsync(login, call.Ct) is { } channel
-            ? read(channel)
-            : call.Fallback(LookupFallbacks.Twitch);
+        await call.Data.ChannelAsync(login, call.Ct) switch
+        {
+            { } channel => read(channel),
+            _ => call.Fallback(LookupFallbacks.Twitch),
+        };
 
     private static async Task<string?> LiveText(
         LookupCall call,
         string login,
         Func<TwitchStream?, string> read
     ) =>
-        await call.Data.StreamAsync(login, call.Ct) is { } state
-            ? read(state.Stream)
-            : call.Fallback(LookupFallbacks.Twitch);
+        await call.Data.StreamAsync(login, call.Ct) switch
+        {
+            { } state => read(state.Stream),
+            _ => call.Fallback(LookupFallbacks.Twitch),
+        };
 
     private static async Task<string?> FollowersAsync(LookupCall call, string login)
     {
         if (!call.IsOwnChannel(login))
             return null;
 
-        return await call.Data.FollowerCountAsync(call.Ct) is { } count
-            ? count.ToString("N0", call.Culture)
-            : call.Fallback(LookupFallbacks.Twitch);
+        return await call.Data.FollowerCountAsync(call.Ct) switch
+        {
+            { } count => count.ToString("N0", call.Culture),
+            _ => call.Fallback(LookupFallbacks.Twitch),
+        };
     }
 
     private static async Task<string?> FollowageAsync(LookupCall call, string login, string channel)
@@ -134,8 +144,10 @@ internal sealed partial class LookupTwitchHelpers()
         if (await call.Data.FollowAsync(user.Id, call.Ct) is not { } follow)
             return call.Fallback(LookupFallbacks.Twitch);
 
-        return follow.Follower is { } record
-            ? StreamText.AgeInWords(record.FollowedAt, call.Scope.Now, call.Culture)
-            : "";
+        return follow.Follower switch
+        {
+            { } record => StreamText.AgeInWords(record.FollowedAt, call.Scope.Now, call.Culture),
+            _ => "",
+        };
     }
 }

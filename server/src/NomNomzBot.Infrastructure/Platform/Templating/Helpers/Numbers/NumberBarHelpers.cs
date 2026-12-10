@@ -16,12 +16,14 @@ internal sealed class NumberBarHelpers()
     : NumberHelperGroup(NumberHelperRow.OfNumbers("num.bar", "██████░░░░", 2, 2, Bar))
 {
     private static string? Bar(IReadOnlyList<decimal> v) =>
-        v[1] <= 0
-            ? null
-            : MeterBars.Draw(
+        (v[1] <= 0) switch
+        {
+            true => null,
+            false => MeterBars.Draw(
                 v[0] / v[1] * 100,
                 MeterBars.DefaultWidth,
                 MeterBars.Full,
                 MeterBars.Empty
-            );
+            ),
+        };
 }

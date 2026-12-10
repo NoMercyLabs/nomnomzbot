@@ -80,9 +80,11 @@ internal sealed partial class ChannelAssetService : IChannelAssetService
             ct
         );
 
-        return asset is null
-            ? Result<ChannelAssetDto>.Failure("Asset not found.", "NOT_FOUND")
-            : Result<ChannelAssetDto>.Success(ToDto(asset));
+        return (asset is null) switch
+        {
+            true => Result<ChannelAssetDto>.Failure("Asset not found.", "NOT_FOUND"),
+            false => Result<ChannelAssetDto>.Success(ToDto(asset)),
+        };
     }
 
     public async Task<Result<ChannelAssetDto>> UploadAsync(

@@ -81,9 +81,11 @@ public sealed class CatalogService(
     )
     {
         CatalogItem? item = await FindItemAsync(broadcasterId, itemId, ct);
-        return item is null
-            ? Result.Failure<CatalogItemDto>("Item not found.", "NOT_FOUND")
-            : Result.Success(ToDto(item));
+        return (item is null) switch
+        {
+            true => Result.Failure<CatalogItemDto>("Item not found.", "NOT_FOUND"),
+            false => Result.Success(ToDto(item)),
+        };
     }
 
     public async Task<Result<CatalogItemDto>> CreateItemAsync(
@@ -141,9 +143,11 @@ public sealed class CatalogService(
             Cost = request.Cost,
             IconUrl = request.IconUrl,
             IsEnabled = request.IsEnabled,
-            Permission = string.IsNullOrWhiteSpace(request.Permission)
-                ? nameof(CommunityStanding.Everyone)
-                : request.Permission,
+            Permission = string.IsNullOrWhiteSpace(request.Permission) switch
+            {
+                true => nameof(CommunityStanding.Everyone),
+                false => request.Permission,
+            },
             PipelineId = request.PipelineId,
             CooldownSeconds = request.CooldownSeconds,
             CooldownPerUser = request.CooldownPerUser,
@@ -306,9 +310,11 @@ public sealed class CatalogService(
             item.Permission,
             ignoreCase: true,
             out CommunityStanding standing
-        )
-            ? standing.ToLevel()
-            : 0;
+        ) switch
+        {
+            true => standing.ToLevel(),
+            false => 0,
+        };
         if (request.RoleLevel < requiredLevel)
             return Result.Failure<CatalogPurchaseDto>(
                 "Insufficient role to purchase this item.",

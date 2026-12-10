@@ -67,12 +67,14 @@ public sealed class LibraryRebuildService(
         ScriptLibraryDependent user,
         CancellationToken ct
     ) =>
-        user.Kind == LibraryRebuildDto.WidgetKind
-            ? await widgets.SaveProjectAsync(
+        (user.Kind == LibraryRebuildDto.WidgetKind) switch
+        {
+            true => await widgets.SaveProjectAsync(
                 broadcasterId.ToString(),
                 user.Id.ToString(),
                 user.Project,
                 ct
-            )
-            : await scripts.SaveProjectAsync(user.Id, user.Project, ct);
+            ),
+            false => await scripts.SaveProjectAsync(user.Id, user.Project, ct),
+        };
 }

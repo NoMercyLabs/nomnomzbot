@@ -316,9 +316,11 @@ public sealed class AutomationStreamCoordinator
 
         AutomationInvokeRequest request = new()
         {
-            PipelineId = Guid.TryParse(GetString(doc, "pipelineId"), out Guid pipelineId)
-                ? pipelineId
-                : null,
+            PipelineId = Guid.TryParse(GetString(doc, "pipelineId"), out Guid pipelineId) switch
+            {
+                true => pipelineId,
+                false => null,
+            },
             PipelineName = GetString(doc, "pipelineName"),
             Args = args,
             Variables = variables,

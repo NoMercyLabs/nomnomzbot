@@ -34,8 +34,10 @@ public sealed class DefaultTemplateHelpers : LogicHelperProvider
             return null;
 
         string value = await LogicArguments.RenderAsync(node, 0, cancellationToken);
-        return !string.IsNullOrWhiteSpace(value)
-            ? value
-            : await LogicArguments.RenderAsync(node, 1, cancellationToken);
+        return !string.IsNullOrWhiteSpace(value) switch
+        {
+            true => value,
+            false => await LogicArguments.RenderAsync(node, 1, cancellationToken),
+        };
     }
 }

@@ -322,18 +322,25 @@ public sealed class TwitchModeratorsApi(
     private async Task<Result<string>> ResolveAsync(Guid broadcasterId, CancellationToken ct)
     {
         string? channelId = await identity.GetTwitchChannelIdAsync(broadcasterId, ct);
-        return channelId is null
-            ? Result.Failure<string>("Channel is not known locally.", TwitchErrorCodes.NotFound)
-            : Result.Success(channelId);
+        return (channelId is null) switch
+        {
+            true => Result.Failure<string>(
+                "Channel is not known locally.",
+                TwitchErrorCodes.NotFound
+            ),
+            false => Result.Success(channelId),
+        };
     }
 
     /// <summary>Resolves the user Guid to its Twitch user id, or <c>not_found</c> when unknown locally.</summary>
     private async Task<Result<string>> ResolveUserAsync(Guid userId, CancellationToken ct)
     {
         string? twitchUserId = await identity.GetTwitchUserIdAsync(userId, ct);
-        return twitchUserId is null
-            ? Result.Failure<string>("User is not known locally.", TwitchErrorCodes.NotFound)
-            : Result.Success(twitchUserId);
+        return (twitchUserId is null) switch
+        {
+            true => Result.Failure<string>("User is not known locally.", TwitchErrorCodes.NotFound),
+            false => Result.Success(twitchUserId),
+        };
     }
 
     /// <summary>Pre-checks a required user-token scope, short-circuiting with <c>missing_scope</c> when absent.</summary>
@@ -344,8 +351,13 @@ public sealed class TwitchModeratorsApi(
     )
     {
         bool granted = await tokens.HasScopeAsync(broadcasterId, scope, ct);
-        return granted
-            ? Result.Success()
-            : Result.Failure($"Missing required scope '{scope}'.", TwitchErrorCodes.MissingScope);
+        return granted switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
+                $"Missing required scope '{scope}'.",
+                TwitchErrorCodes.MissingScope
+            ),
+        };
     }
 }

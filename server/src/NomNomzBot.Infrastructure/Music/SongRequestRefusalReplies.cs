@@ -79,12 +79,18 @@ internal sealed class SongRequestRefusalReplies(IBuiltinResponseComposer compose
             "SERVICE_UNAVAILABLE" => NoProviderReplyAsync(context, ct),
             "TRACK_TOO_LONG" => ComposeAsync(
                 context,
-                context.IsReward
-                    ? BuiltinResponseSlots.SongRequest.TrackTooLongRefunded
-                    : BuiltinResponseSlots.SongRequest.TrackTooLong,
-                context.IsReward
-                    ? "Failed to add to queue. \"{track.name}\" exceeds the maximum allowed duration of {track.max}, your point has been refunded."
-                    : "Failed to add to queue. \"{track.name}\" exceeds the maximum allowed duration of {track.max}.",
+                context.IsReward switch
+                {
+                    true => BuiltinResponseSlots.SongRequest.TrackTooLongRefunded,
+                    false => BuiltinResponseSlots.SongRequest.TrackTooLong,
+                },
+                context.IsReward switch
+                {
+                    true =>
+                        "Failed to add to queue. \"{track.name}\" exceeds the maximum allowed duration of {track.max}, your point has been refunded.",
+                    false =>
+                        "Failed to add to queue. \"{track.name}\" exceeds the maximum allowed duration of {track.max}.",
+                },
                 new Dictionary<string, string>
                 {
                     ["user"] = context.UserDisplayName,
@@ -353,9 +359,11 @@ internal sealed class SongRequestRefusalReplies(IBuiltinResponseComposer compose
                 ct
             );
 
-        variables["requested.by"] = string.IsNullOrWhiteSpace(data?.RequestedBy)
-            ? "someone"
-            : data.RequestedBy;
+        variables["requested.by"] = string.IsNullOrWhiteSpace(data?.RequestedBy) switch
+        {
+            true => "someone",
+            false => data.RequestedBy,
+        };
         return ComposeAsync(
             context,
             BuiltinResponseSlots.SongRequest.Duplicate,
@@ -396,9 +404,12 @@ internal sealed class SongRequestRefusalReplies(IBuiltinResponseComposer compose
 
     /// <summary>The reset as a UTC clock time ("07:00 UTC"): chat is worldwide, so no local zone is assumed.</summary>
     private static string RetryTimeText(MusicRequestRefusal? data) =>
-        data?.RetryAt is DateTimeOffset at
-            ? at.ToUniversalTime().ToString("HH:mm 'UTC'", CultureInfo.InvariantCulture)
-            : "midnight Pacific time";
+        data?.RetryAt switch
+        {
+            DateTimeOffset at => at.ToUniversalTime()
+                .ToString("HH:mm 'UTC'", CultureInfo.InvariantCulture),
+            _ => "midnight Pacific time",
+        };
 
     private static string RetryMinutesText(MusicRequestRefusal? data) =>
         data?.RetryMinutes?.ToString() ?? "a few";

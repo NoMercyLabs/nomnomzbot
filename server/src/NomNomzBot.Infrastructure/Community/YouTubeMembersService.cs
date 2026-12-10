@@ -115,9 +115,11 @@ public sealed class YouTubeMembersService(
                 );
         }
 
-        IReadOnlyList<YouTubeMembershipLevelDto> levels = withLevels
-            ? await LevelsAsync(accessToken, ct)
-            : [];
+        IReadOnlyList<YouTubeMembershipLevelDto> levels = withLevels switch
+        {
+            true => await LevelsAsync(accessToken, ct),
+            false => [],
+        };
         List<YouTubeMemberDto> members =
         [
             .. (body?.Items ?? []).Where(item => item.Snippet is not null).Select(Member),

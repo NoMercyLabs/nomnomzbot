@@ -279,9 +279,14 @@ public sealed class MusicStatePollingService : BackgroundService
                 NowPlaying? heard = WaitsBehindAnotherEngine(
                     playbackState?.StateOf(channelId),
                     nowPlaying
-                )
-                    ? await musicService.GetNowPlayingAsync(channelId.ToString(), cancellationToken)
-                    : null;
+                ) switch
+                {
+                    true => await musicService.GetNowPlayingAsync(
+                        channelId.ToString(),
+                        cancellationToken
+                    ),
+                    false => null,
+                };
                 await ProcessChannelStateAsync(
                     channelId,
                     nowPlaying,
@@ -539,8 +544,9 @@ public sealed class MusicStatePollingService : BackgroundService
             fedToEngine = false;
         }
 
-        ChannelPlaybackSnapshot next = nowPlaying is null
-            ? new(
+        ChannelPlaybackSnapshot next = (nowPlaying is null) switch
+        {
+            true => new(
                 false,
                 null,
                 0,
@@ -555,8 +561,8 @@ public sealed class MusicStatePollingService : BackgroundService
                 true,
                 true,
                 null
-            )
-            : new ChannelPlaybackSnapshot(
+            ),
+            false => new ChannelPlaybackSnapshot(
                 nowPlaying.IsPlaying,
                 nowPlaying.TrackName,
                 nowPlaying.ProgressMs,
@@ -572,7 +578,8 @@ public sealed class MusicStatePollingService : BackgroundService
                 nowPlaying.CanResume,
                 nowPlaying.TrackUri,
                 nowPlaying.RequestedBy
-            );
+            ),
+        };
 
         bool changed =
             !_lastState.TryGetValue(channelId, out ChannelPlaybackSnapshot? previous)
@@ -686,22 +693,25 @@ public sealed class MusicStatePollingService : BackgroundService
     {
         int failures =
             (
-                _backoff.TryGetValue(channelId, out ChannelBackoff? existing)
-                    ? existing.ConsecutiveFailures
-                    : 0
+                _backoff.TryGetValue(channelId, out ChannelBackoff? existing) switch
+                {
+                    true => existing.ConsecutiveFailures,
+                    false => 0,
+                }
             ) + 1;
 
         // A reply the bot cannot read is not an overloaded provider: growing the wait only keeps the data stale
         // after the provider sends good data again (live 2026-12-03). It keeps the base retry.
-        TimeSpan delay =
-            ex is JsonException
-                ? BackoffBase
-                : TimeSpan.FromMilliseconds(
-                    Math.Min(
-                        BackoffCap.TotalMilliseconds,
-                        BackoffBase.TotalMilliseconds * Math.Pow(2, failures - 1)
-                    )
-                );
+        TimeSpan delay = (ex is JsonException) switch
+        {
+            true => BackoffBase,
+            false => TimeSpan.FromMilliseconds(
+                Math.Min(
+                    BackoffCap.TotalMilliseconds,
+                    BackoffBase.TotalMilliseconds * Math.Pow(2, failures - 1)
+                )
+            ),
+        };
 
         _backoff[channelId] = new(failures, now + delay);
 

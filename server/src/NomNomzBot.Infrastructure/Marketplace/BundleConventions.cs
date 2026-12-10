@@ -231,9 +231,11 @@ internal static class BundleConventions
 
     /// <summary>The plain-language capability a script capability key implies (generic fallback for unknown keys).</summary>
     public static string ScriptCapability(string key) =>
-        ScriptCapabilities.TryGetValue(key, out string? capability)
-            ? capability
-            : $"custom code capability '{key}'";
+        ScriptCapabilities.TryGetValue(key, out string? capability) switch
+        {
+            true => capability,
+            false => $"custom code capability '{key}'",
+        };
 
     /// <summary>
     /// The D4 capability summary of a parsed bundle — what its content can do once installed, surfaced to
@@ -262,9 +264,11 @@ internal static class BundleConventions
             bool present = pipelines.Any(p =>
                 p.GraphJson is not null
                 && (
-                    prefix
-                        ? p.GraphJson.Contains($"\"{key}", StringComparison.Ordinal)
-                        : p.GraphJson.Contains($"\"{key}\"", StringComparison.Ordinal)
+                    prefix switch
+                    {
+                        true => p.GraphJson.Contains($"\"{key}", StringComparison.Ordinal),
+                        false => p.GraphJson.Contains($"\"{key}\"", StringComparison.Ordinal),
+                    }
                 )
             );
             if (present && !capabilities.Contains(capability))

@@ -71,15 +71,17 @@ public abstract class StatsBuiltinBase : IBuiltinCommand
     {
         Result<(Guid UserId, string Label)> subject = await ResolveSubjectAsync(context, ct);
         if (subject.IsFailure)
-            return subject.ErrorCode == AccountUnresolvedCode
-                ? await ReplyAsync(
+            return (subject.ErrorCode == AccountUnresolvedCode) switch
+            {
+                true => await ReplyAsync(
                     context,
                     BuiltinResponseSlots.Stats.AccountUnresolved,
                     "stats: your account could not be resolved.",
                     null,
                     ct
-                )
-                : await NotSeenAsync(context, subject.ErrorDetail!, ct);
+                ),
+                false => await NotSeenAsync(context, subject.ErrorDetail!, ct),
+            };
 
         (Guid viewerId, string label) = subject.Value;
 
@@ -99,15 +101,19 @@ public abstract class StatsBuiltinBase : IBuiltinCommand
             return await NotSeenAsync(context, label, ct);
 
         long points = balance.IsSuccess ? balance.Value : 0;
-        int? rank = balance.IsSuccess
-            ? await ComputeRankAsync(context.BroadcasterId, points, ct)
-            : null;
+        int? rank = balance.IsSuccess switch
+        {
+            true => await ComputeRankAsync(context.BroadcasterId, points, ct),
+            false => null,
+        };
         int currentStreak = streak.IsSuccess ? streak.Value.CurrentStreak : 0;
         long messages = profile.IsSuccess ? profile.Value.TotalMessages : 0;
         long watchSeconds = profile.IsSuccess ? profile.Value.TotalWatchSeconds : 0;
-        string firstSeen = profile.IsSuccess
-            ? profile.Value.FirstSeenAt?.ToString("yyyy-MM-dd") ?? "unknown"
-            : "unknown";
+        string firstSeen = profile.IsSuccess switch
+        {
+            true => profile.Value.FirstSeenAt?.ToString("yyyy-MM-dd") ?? "unknown",
+            false => "unknown",
+        };
 
         // Precomputed pieces so the shipped line still reads right when the viewer has no rank or streak.
         Dictionary<string, string> vars = new(StringComparer.OrdinalIgnoreCase)
@@ -177,10 +183,11 @@ public abstract class StatsBuiltinBase : IBuiltinCommand
     )
     {
         string[] argParts = context.Args.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        string mention =
-            argParts.Length > 0
-                ? await _mentionTargets.ResolveLoginAsync(argParts[0], ct)
-                : string.Empty;
+        string mention = (argParts.Length > 0) switch
+        {
+            true => await _mentionTargets.ResolveLoginAsync(argParts[0], ct),
+            false => string.Empty,
+        };
 
         if (mention.Length == 0)
         {
@@ -204,13 +211,15 @@ public abstract class StatsBuiltinBase : IBuiltinCommand
             .Where(u => u.Username == login)
             .Select(u => new { u.Id, u.DisplayName })
             .FirstOrDefaultAsync(ct);
-        return known is null
-            ? Result.Failure<(Guid, string)>(
+        return (known is null) switch
+        {
+            true => Result.Failure<(Guid, string)>(
                 $"I haven't seen {mention} here yet.",
                 "NOT_FOUND",
                 mention
-            )
-            : Result.Success((known.Id, known.DisplayName));
+            ),
+            false => Result.Success((known.Id, known.DisplayName)),
+        };
     }
 
     /// <summary>Dense rank in the channel's single currency: 1 + the number of richer wallets.</summary>

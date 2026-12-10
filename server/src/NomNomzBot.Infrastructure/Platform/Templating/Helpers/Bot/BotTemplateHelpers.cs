@@ -72,9 +72,11 @@ internal sealed class BotTemplateHelpers : ITemplateHelperProvider
         HelperNode node,
         CancellationToken cancellationToken
     ) =>
-        _rows.TryGetValue(node.Key, out BotRow? row)
-            ? await row.RenderAsync(new BotCall(DataOf(scope), scope), node.Arguments)
-            : null;
+        _rows.TryGetValue(node.Key, out BotRow? row) switch
+        {
+            true => await row.RenderAsync(new BotCall(DataOf(scope), scope), node.Arguments),
+            false => null,
+        };
 
     private BotData DataOf(TemplateRenderScope scope) =>
         BotData.For(scope, _scopes, _identity, _process);

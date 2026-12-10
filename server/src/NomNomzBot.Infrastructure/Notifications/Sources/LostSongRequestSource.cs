@@ -86,9 +86,11 @@ public sealed class LostSongRequestSource(IApplicationDbContext db, TimeProvider
             Kind: "song_request_lost",
             Severity: "info",
             TitleKey: "attention_song_lost_title",
-            MessageKey: parameters.ContainsKey("trackName")
-                ? "attention_song_lost_message"
-                : "attention_song_lost_unnamed_message",
+            MessageKey: parameters.ContainsKey("trackName") switch
+            {
+                true => "attention_song_lost_message",
+                false => "attention_song_lost_unnamed_message",
+            },
             Parameters: parameters,
             DetectedAt: newest.OccurredAt,
             DeepLinkRoute: "music/song-requests",

@@ -32,14 +32,17 @@ internal static class AudioSniffer
             return "audio/ogg";
 
         if (IsMatch(header, WavMagic))
-            return
+            return (
                 header.Length >= 12
                 && header[8] == 0x57
                 && header[9] == 0x41
                 && header[10] == 0x56
                 && header[11] == 0x45
-                ? "audio/wav"
-                : null;
+            ) switch
+            {
+                true => "audio/wav",
+                false => null,
+            };
 
         // MP3: sync word 0xFF 0xE0–0xFF (MPEG-1 layer 3 / 2 / 1 or MPEG-2).
         // Also accept ID3 header: 'I' 'D' '3'.

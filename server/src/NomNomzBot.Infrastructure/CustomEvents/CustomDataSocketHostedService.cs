@@ -156,13 +156,15 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
             if (_runners.ContainsKey(source.Id))
                 continue;
 
-            string? secret = source.AuthSecretCipher is null
-                ? null
-                : await protector.TryUnprotectAsync(
-                    source.AuthSecretCipher,
+            string? secret = source.AuthSecretCipher switch
+            {
+                null => null,
+                string cipher => await protector.TryUnprotectAsync(
+                    cipher,
                     new(source.BroadcasterId.ToString(), SecretProvider, source.Id.ToString()),
                     ct
-                );
+                ),
+            };
 
             if (source.AuthSecretCipher is not null && string.IsNullOrWhiteSpace(secret))
             {
@@ -223,9 +225,11 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
         if (string.IsNullOrWhiteSpace(source.EndpointUrl))
             return null;
 
-        string url = string.IsNullOrEmpty(secret)
-            ? source.EndpointUrl
-            : source.EndpointUrl + Uri.EscapeDataString(secret);
+        string url = secret switch
+        {
+            null or "" => source.EndpointUrl,
+            _ => source.EndpointUrl + Uri.EscapeDataString(secret),
+        };
 
         if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
             return null;

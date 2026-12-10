@@ -254,9 +254,14 @@ public sealed class ChatFilterExecutionHandler(
         CancellationToken ct
     ) =>
         await ReportIfRefusedAsync(
-            IsTwitch(@event)
-                ? await moderation.DeleteChatMessageAsync(broadcasterId, @event.MessageId, ct)
-                : ToResult(
+            IsTwitch(@event) switch
+            {
+                true => await moderation.DeleteChatMessageAsync(
+                    broadcasterId,
+                    @event.MessageId,
+                    ct
+                ),
+                false => ToResult(
                     await originModerator.DeleteMessageAsync(
                         broadcasterId,
                         @event.Provider,
@@ -264,6 +269,7 @@ public sealed class ChatFilterExecutionHandler(
                         ct
                     )
                 ),
+            },
             DeleteAction,
             filter,
             @event,
@@ -276,14 +282,18 @@ public sealed class ChatFilterExecutionHandler(
 
     /// <summary>A seam answer that is not Done reads exactly like a refused Helix call.</summary>
     private static Result ToResult(InboundModerationOutcome outcome) =>
-        outcome.Status == InboundModerationStatus.Done
-            ? Result.Success()
-            : Result.Failure(
+        (outcome.Status == InboundModerationStatus.Done) switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
                 outcome.Reason,
-                outcome.Status == InboundModerationStatus.NotSupported
-                    ? "PLATFORM_NOT_SUPPORTED"
-                    : "PLATFORM_ACTION_FAILED"
-            );
+                (outcome.Status == InboundModerationStatus.NotSupported) switch
+                {
+                    true => "PLATFORM_NOT_SUPPORTED",
+                    false => "PLATFORM_ACTION_FAILED",
+                }
+            ),
+        };
 
     private async Task<bool> ReportIfRefusedAsync(
         Result result,
@@ -347,9 +357,11 @@ public sealed class ChatFilterExecutionHandler(
             @event.UserId,
             @event.UserLogin,
             @event.Message,
-            filter.Name.Length <= QueueCategoryMaxLength
-                ? filter.Name
-                : filter.Name[..QueueCategoryMaxLength],
+            (filter.Name.Length <= QueueCategoryMaxLength) switch
+            {
+                true => filter.Name,
+                false => filter.Name[..QueueCategoryMaxLength],
+            },
             ct,
             ModerationQueueSource.ChatFilter
         );
@@ -477,9 +489,16 @@ public sealed class ChatFilterExecutionHandler(
     )
     {
         int seconds = filter.TimeoutSeconds ?? DefaultTimeoutSeconds;
-        Result result = IsTwitch(@event)
-            ? await moderation.TimeoutUserAsync(broadcasterId, @event.UserId, seconds, reason, ct)
-            : ToResult(
+        Result result = IsTwitch(@event) switch
+        {
+            true => await moderation.TimeoutUserAsync(
+                broadcasterId,
+                @event.UserId,
+                seconds,
+                reason,
+                ct
+            ),
+            false => ToResult(
                 await originModerator.TimeoutUserAsync(
                     broadcasterId,
                     @event.Provider,
@@ -488,7 +507,8 @@ public sealed class ChatFilterExecutionHandler(
                     reason,
                     ct
                 )
-            );
+            ),
+        };
         return await ReportIfRefusedAsync(result, TimeoutAction, filter, @event, broadcasterId, ct);
     }
 
@@ -509,9 +529,11 @@ public sealed class ChatFilterExecutionHandler(
             return false;
         try
         {
-            RegexOptions options = filter.IsCaseSensitive
-                ? RegexOptions.None
-                : RegexOptions.IgnoreCase;
+            RegexOptions options = filter.IsCaseSensitive switch
+            {
+                true => RegexOptions.None,
+                false => RegexOptions.IgnoreCase,
+            };
             return Regex.IsMatch(message, filter.Pattern, options, ChatFilterService.MatchTimeout);
         }
         catch (ArgumentException)
@@ -530,9 +552,11 @@ public sealed class ChatFilterExecutionHandler(
         if (terms is not { Count: > 0 })
             return false;
 
-        StringComparison comparison = filter.IsCaseSensitive
-            ? StringComparison.Ordinal
-            : StringComparison.OrdinalIgnoreCase;
+        StringComparison comparison = filter.IsCaseSensitive switch
+        {
+            true => StringComparison.Ordinal,
+            false => StringComparison.OrdinalIgnoreCase,
+        };
         foreach (string term in terms)
             if (!string.IsNullOrEmpty(term) && message.Contains(term, comparison))
                 return true;

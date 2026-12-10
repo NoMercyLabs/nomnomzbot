@@ -408,9 +408,11 @@ public class ObsControlService : IObsControlService
         if (status.IsFailure)
             return Result.Failure<string>(status.ErrorMessage!, status.ErrorCode!);
         string? image = response.Value.ResponseData?.GetValueOrDefault("imageData") as string;
-        return image is null
-            ? Result.Failure<string>("OBS returned no image data.", "OBS_ERROR")
-            : Result.Success(image);
+        return (image is null) switch
+        {
+            true => Result.Failure<string>("OBS returned no image data.", "OBS_ERROR"),
+            false => Result.Success(image),
+        };
     }
 
     // ── Generic pass-through ────────────────────────────────────────────────
@@ -572,15 +574,19 @@ public class ObsControlService : IObsControlService
                 string name = item.TryGetProperty(
                     "inputName",
                     out System.Text.Json.JsonElement nameEl
-                )
-                    ? nameEl.GetString() ?? ""
-                    : "";
+                ) switch
+                {
+                    true => nameEl.GetString() ?? "",
+                    false => "",
+                };
                 string kind = item.TryGetProperty(
                     "inputKind",
                     out System.Text.Json.JsonElement kindEl
-                )
-                    ? kindEl.GetString() ?? ""
-                    : "";
+                ) switch
+                {
+                    true => kindEl.GetString() ?? "",
+                    false => "",
+                };
                 raw.Add((name, kind));
             }
         }
@@ -825,15 +831,19 @@ public class ObsControlService : IObsControlService
                 int sceneItemId = item.TryGetProperty(
                     "sceneItemId",
                     out System.Text.Json.JsonElement idEl
-                )
-                    ? idEl.GetInt32()
-                    : 0;
+                ) switch
+                {
+                    true => idEl.GetInt32(),
+                    false => 0,
+                };
                 string sourceName = item.TryGetProperty(
                     "sourceName",
                     out System.Text.Json.JsonElement nameEl
-                )
-                    ? nameEl.GetString() ?? ""
-                    : "";
+                ) switch
+                {
+                    true => nameEl.GetString() ?? "",
+                    false => "",
+                };
                 bool enabled =
                     item.TryGetProperty(
                         "sceneItemEnabled",
@@ -1107,24 +1117,30 @@ public class ObsControlService : IObsControlService
                 string name = item.TryGetProperty(
                     "filterName",
                     out System.Text.Json.JsonElement nameEl
-                )
-                    ? nameEl.GetString() ?? ""
-                    : "";
+                ) switch
+                {
+                    true => nameEl.GetString() ?? "",
+                    false => "",
+                };
                 string kind = item.TryGetProperty(
                     "filterKind",
                     out System.Text.Json.JsonElement kindEl
-                )
-                    ? kindEl.GetString() ?? ""
-                    : "";
+                ) switch
+                {
+                    true => kindEl.GetString() ?? "",
+                    false => "",
+                };
                 bool enabled =
                     item.TryGetProperty("filterEnabled", out System.Text.Json.JsonElement enabledEl)
                     && enabledEl.GetBoolean();
                 int index = item.TryGetProperty(
                     "filterIndex",
                     out System.Text.Json.JsonElement indexEl
-                )
-                    ? indexEl.GetInt32()
-                    : 0;
+                ) switch
+                {
+                    true => indexEl.GetInt32(),
+                    false => 0,
+                };
                 filters.Add(new(name, kind, enabled, index));
             }
         }
@@ -1177,9 +1193,11 @@ public class ObsControlService : IObsControlService
         if (studio.IsFailure)
             return Result.Failure<ObsSourceStreamState>(studio.ErrorMessage!, studio.ErrorCode!);
         return Result.Success(
-            studio.Value.Enabled
-                ? ObsSourceStreamState.PreviewOnly
-                : ObsSourceStreamState.SceneNotLive
+            studio.Value.Enabled switch
+            {
+                true => ObsSourceStreamState.PreviewOnly,
+                false => ObsSourceStreamState.SceneNotLive,
+            }
         );
     }
 
@@ -1230,8 +1248,9 @@ public class ObsControlService : IObsControlService
             settings.Remove("height");
         }
 
-        Result written = exists
-            ? await SendStatusAsync(
+        Result written = exists switch
+        {
+            true => await SendStatusAsync(
                 broadcasterId,
                 "SetInputSettings",
                 new Dictionary<string, object?>
@@ -1241,8 +1260,8 @@ public class ObsControlService : IObsControlService
                     ["overwrite"] = false,
                 },
                 ct
-            )
-            : await SendStatusAsync(
+            ),
+            false => await SendStatusAsync(
                 broadcasterId,
                 "CreateInput",
                 new Dictionary<string, object?>
@@ -1254,7 +1273,8 @@ public class ObsControlService : IObsControlService
                     ["sceneItemEnabled"] = true,
                 },
                 ct
-            );
+            ),
+        };
         if (written.IsFailure)
             return Result.Failure<ObsBrowserSourceOutcome>(
                 written.ErrorMessage!,
@@ -1321,9 +1341,14 @@ public class ObsControlService : IObsControlService
     {
         if (response.IsFailure)
             return Result.Failure(response.ErrorMessage!, response.ErrorCode!);
-        return response.Value.Ok
-            ? Result.Success()
-            : Result.Failure(response.Value.Error ?? "OBS rejected the request.", "OBS_ERROR");
+        return response.Value.Ok switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
+                response.Value.Error ?? "OBS rejected the request.",
+                "OBS_ERROR"
+            ),
+        };
     }
 
     private static bool GetBool(ObsResponse? response, string key) =>

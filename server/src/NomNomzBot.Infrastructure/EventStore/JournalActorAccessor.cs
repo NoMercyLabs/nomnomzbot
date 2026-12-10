@@ -40,16 +40,24 @@ public sealed class JournalActorAccessor(
         if (tokenId is not null)
             return JournalActor.ApiKey(tokenId);
 
-        return Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out Guid userId)
-            ? JournalActor.Person(userId)
-            : null;
+        return Guid.TryParse(
+            principal.FindFirstValue(ClaimTypes.NameIdentifier),
+            out Guid userId
+        ) switch
+        {
+            true => JournalActor.Person(userId),
+            false => null,
+        };
     }
 
     private JournalActor? FromSanction()
     {
         OutboundSanction? sanction = sanctions.Current;
-        return sanction is { Basis: OutboundSanctionBasis.UserAction, ActorUserId: { } userId }
-            ? JournalActor.Person(userId)
-            : null;
+        return sanction switch
+        {
+            { Basis: OutboundSanctionBasis.UserAction, ActorUserId: { } userId } =>
+                JournalActor.Person(userId),
+            _ => null,
+        };
     }
 }

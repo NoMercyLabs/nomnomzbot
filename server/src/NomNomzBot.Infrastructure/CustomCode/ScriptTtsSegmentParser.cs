@@ -105,9 +105,11 @@ internal static class ScriptTtsSegmentParser
         if (item.TryGetProperty("voice", out JsonElement voiceElement))
         {
             if (voiceElement.ValueKind == JsonValueKind.String)
-                voice = string.IsNullOrWhiteSpace(voiceElement.GetString())
-                    ? null
-                    : voiceElement.GetString();
+                voice = string.IsNullOrWhiteSpace(voiceElement.GetString()) switch
+                {
+                    true => null,
+                    false => voiceElement.GetString(),
+                };
             else if (voiceElement.ValueKind != JsonValueKind.Null)
             {
                 error = $"tts.speakSequence segment {index} voice must be a string.";

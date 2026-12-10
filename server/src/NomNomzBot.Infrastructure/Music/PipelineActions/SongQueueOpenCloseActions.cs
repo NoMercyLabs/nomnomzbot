@@ -48,9 +48,11 @@ public sealed class SongQueueOpenAction : ICommandAction
             open: true,
             ctx.CancellationToken
         );
-        return opened.IsSuccess
-            ? ActionResult.Success(opened.Value ? "queue opened" : "queue already open")
-            : ActionResult.Failure(opened.ErrorMessage ?? "song_queue_open failed");
+        return opened.IsSuccess switch
+        {
+            true => ActionResult.Success(opened.Value ? "queue opened" : "queue already open"),
+            false => ActionResult.Failure(opened.ErrorMessage ?? "song_queue_open failed"),
+        };
     }
 }
 
@@ -86,8 +88,10 @@ public sealed class SongQueueCloseAction : ICommandAction
             open: false,
             ctx.CancellationToken
         );
-        return closed.IsSuccess
-            ? ActionResult.Success(closed.Value ? "queue closed" : "queue already closed")
-            : ActionResult.Failure(closed.ErrorMessage ?? "song_queue_close failed");
+        return closed.IsSuccess switch
+        {
+            true => ActionResult.Success(closed.Value ? "queue closed" : "queue already closed"),
+            false => ActionResult.Failure(closed.ErrorMessage ?? "song_queue_close failed"),
+        };
     }
 }

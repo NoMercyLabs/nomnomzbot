@@ -29,9 +29,14 @@ internal sealed class ChannelAudioMixService(IApplicationDbContext db) : IChanne
             ct
         );
         return Result.Success(
-            row is null
-                ? new ChannelAudioMixDto(AudioMixDefaults.MasterVolume, AudioMixDefaults.TtsVolume)
-                : ToDto(row)
+            (row is null) switch
+            {
+                true => new ChannelAudioMixDto(
+                    AudioMixDefaults.MasterVolume,
+                    AudioMixDefaults.TtsVolume
+                ),
+                false => ToDto(row),
+            }
         );
     }
 

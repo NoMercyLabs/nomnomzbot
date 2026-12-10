@@ -80,9 +80,12 @@ internal sealed class ClientWebSocketFrameSource : ISocketFrameSource
         // in flight, which is exactly this shape.
         using CancellationTokenSource keepaliveCts =
             CancellationTokenSource.CreateLinkedTokenSource(ct);
-        Task keepalive = raw is { KeepaliveInterval: { } interval, KeepalivePayload: { } payload }
-            ? SendKeepalivesAsync(socket, interval, payload, keepaliveCts.Token)
-            : Task.CompletedTask;
+        Task keepalive = raw switch
+        {
+            { KeepaliveInterval: { } interval, KeepalivePayload: { } payload } =>
+                SendKeepalivesAsync(socket, interval, payload, keepaliveCts.Token),
+            _ => Task.CompletedTask,
+        };
 
         try
         {

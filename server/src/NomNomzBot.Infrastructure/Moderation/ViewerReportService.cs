@@ -89,9 +89,11 @@ public sealed class ViewerReportService : IViewerReportService
         Result<UserDto> reported = await _users.GetOrCreateAsync(
             request.ReportedTwitchUserId,
             request.ReportedUsername,
-            string.IsNullOrWhiteSpace(request.ReportedDisplayName)
-                ? request.ReportedUsername
-                : request.ReportedDisplayName!,
+            string.IsNullOrWhiteSpace(request.ReportedDisplayName) switch
+            {
+                true => request.ReportedUsername,
+                false => request.ReportedDisplayName!,
+            },
             cancellationToken: cancellationToken
         );
         if (reported.IsFailure)
@@ -108,9 +110,11 @@ public sealed class ViewerReportService : IViewerReportService
             BroadcasterId = tenantId,
             ReportedUserId = reportedUserId,
             ReportedTwitchUserId = request.ReportedTwitchUserId,
-            ReporterUserId = Guid.TryParse(reporterUserId, out Guid reporterGuid)
-                ? reporterGuid
-                : null,
+            ReporterUserId = Guid.TryParse(reporterUserId, out Guid reporterGuid) switch
+            {
+                true => reporterGuid,
+                false => null,
+            },
             Reason = reason,
             Status = "open",
         };
@@ -189,9 +193,11 @@ public sealed class ViewerReportService : IViewerReportService
             return Errors.NotFound<ViewerReportDto>("Viewer report", reportId.ToString());
 
         report.Status = status;
-        report.ResolvedByUserId = Guid.TryParse(resolverUserId, out Guid resolverGuid)
-            ? resolverGuid
-            : null;
+        report.ResolvedByUserId = Guid.TryParse(resolverUserId, out Guid resolverGuid) switch
+        {
+            true => resolverGuid,
+            false => null,
+        };
         report.ResolvedAt = _timeProvider.GetUtcNow().UtcDateTime;
         await _db.SaveChangesAsync(cancellationToken);
         await PublishAsync(tenantId, report.Id, "updated", cancellationToken);

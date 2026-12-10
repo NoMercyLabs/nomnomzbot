@@ -64,12 +64,14 @@ internal static class CheerBoard
             board[cheer.DisplayName] = board.TryGetValue(
                 cheer.DisplayName,
                 out CheerSeedPayload? seen
-            )
-                ? seen with
+            ) switch
+            {
+                true => seen with
                 {
                     Bits = (int)Math.Min((long)seen.Bits + cheer.Bits, int.MaxValue),
-                }
-                : cheer;
+                },
+                false => cheer,
+            };
         }
 
         return [.. board.Values.OrderByDescending(c => c.Bits)];
@@ -95,9 +97,11 @@ internal static class CheerBoard
                 NumberStyles.Integer,
                 CultureInfo.InvariantCulture,
                 out int parsed
-            )
-                ? parsed
-                : 0;
+            ) switch
+            {
+                true => parsed,
+                false => 0,
+            };
             if (string.IsNullOrEmpty(name) || bits <= 0 || (from is not null && when < from))
                 return null;
 

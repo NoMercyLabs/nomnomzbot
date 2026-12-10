@@ -80,9 +80,11 @@ public sealed class TwitchEventSubConduitsApi(ITwitchHelixTransport transport)
             ),
             ct
         );
-        return deleted is { IsFailure: true, ErrorCode: TwitchErrorCodes.NotFound }
-            ? Result.Success()
-            : deleted;
+        return (deleted is { IsFailure: true, ErrorCode: TwitchErrorCodes.NotFound }) switch
+        {
+            true => Result.Success(),
+            false => deleted,
+        };
     }
 
     public async Task<Result<IReadOnlyList<TwitchConduitShard>>> GetConduitShardsAsync(

@@ -127,9 +127,11 @@ public sealed class ChannelPollBeginTranslator(IEventBus bus, TimeProvider clock
     private int DurationSeconds(JsonElement payload)
     {
         DateTimeOffset? endsAt = payload.GetDateTimeOffset("ends_at");
-        return endsAt is null
-            ? 0
-            : (int)Math.Max(0, (endsAt.Value - StartedAt(payload)).TotalSeconds);
+        return (endsAt is null) switch
+        {
+            true => 0,
+            false => (int)Math.Max(0, (endsAt.Value - StartedAt(payload)).TotalSeconds),
+        };
     }
 }
 

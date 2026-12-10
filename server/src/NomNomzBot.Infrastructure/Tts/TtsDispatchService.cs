@@ -182,11 +182,14 @@ public sealed class TtsDispatchService : ITtsDispatchService
                         partText = _censor.Censor(partText).Text;
                     if (string.IsNullOrWhiteSpace(partText))
                         continue;
-                    string? named = string.IsNullOrWhiteSpace(part.VoiceId)
-                        ? request.VoiceIdOverride
-                        : part.VoiceId;
-                    string? partVoice = string.IsNullOrWhiteSpace(named)
-                        ? await ResolveVoiceAsync(
+                    string? named = string.IsNullOrWhiteSpace(part.VoiceId) switch
+                    {
+                        true => request.VoiceIdOverride,
+                        false => part.VoiceId,
+                    };
+                    string? partVoice = string.IsNullOrWhiteSpace(named) switch
+                    {
+                        true => await ResolveVoiceAsync(
                             request.BroadcasterId,
                             part.SpeakerTwitchUserId ?? request.RequestedByTwitchUserId,
                             null,
@@ -194,8 +197,9 @@ public sealed class TtsDispatchService : ITtsDispatchService
                             false,
                             part.Speaker ?? request.Speaker,
                             ct
-                        )
-                        : named;
+                        ),
+                        false => named,
+                    };
                     if (string.IsNullOrWhiteSpace(partVoice))
                         return TtsPreparation.Skipped;
                     TtsPronouncedText partSpoken = await _lexicon.PronounceAsync(
@@ -283,9 +287,11 @@ public sealed class TtsDispatchService : ITtsDispatchService
         double? pitchPercent,
         TtsPronouncedText spoken
     ) =>
-        spoken.Phonemes.Count == 0
-            ? null
-            : [new(text, voiceId, ratePercent, pitchPercent, Phonemes: spoken.Phonemes)];
+        (spoken.Phonemes.Count == 0) switch
+        {
+            true => null,
+            false => [new(text, voiceId, ratePercent, pitchPercent, Phonemes: spoken.Phonemes)],
+        };
 
     private async Task<Result<TtsPreparedClip?>> SynthesizePreparedAsync(
         TtsSpeakRequest request,
@@ -309,9 +315,10 @@ public sealed class TtsDispatchService : ITtsDispatchService
             ct,
             byokProvider
         );
-        return audio.IsFailure
-            ? Result.Failure<TtsPreparedClip?>(audio.ErrorMessage!, audio.ErrorCode!)
-            : Result.Success<TtsPreparedClip?>(
+        return audio.IsFailure switch
+        {
+            true => Result.Failure<TtsPreparedClip?>(audio.ErrorMessage!, audio.ErrorCode!),
+            false => Result.Success<TtsPreparedClip?>(
                 new(
                     request.BroadcasterId,
                     text,
@@ -324,7 +331,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
                     audio.Value,
                     ElapsedMs(started)
                 )
-            );
+            ),
+        };
     }
 
     private async Task<Result<TtsDispatchOutcome>> RequestSpeakCoreAsync(
@@ -610,16 +618,20 @@ public sealed class TtsDispatchService : ITtsDispatchService
                     continue;
             }
 
-            string? named = string.IsNullOrWhiteSpace(part.VoiceId)
-                ? request.VoiceIdOverride
-                : part.VoiceId;
+            string? named = string.IsNullOrWhiteSpace(part.VoiceId) switch
+            {
+                true => request.VoiceIdOverride,
+                false => part.VoiceId,
+            };
             string? voiceId = string.IsNullOrWhiteSpace(named) ? null : named;
             if (voiceId is null)
             {
                 TtsSpeaker speaker = part.Speaker ?? request.Speaker;
-                string owner = string.IsNullOrWhiteSpace(part.SpeakerTwitchUserId)
-                    ? request.RequestedByTwitchUserId
-                    : part.SpeakerTwitchUserId;
+                string owner = string.IsNullOrWhiteSpace(part.SpeakerTwitchUserId) switch
+                {
+                    true => request.RequestedByTwitchUserId,
+                    false => part.SpeakerTwitchUserId,
+                };
                 if (!resolvedVoices.TryGetValue((speaker, owner), out voiceId))
                     resolvedVoices[(speaker, owner)] = voiceId = await ResolveVoiceAsync(
                         request.BroadcasterId,
@@ -981,9 +993,17 @@ public sealed class TtsDispatchService : ITtsDispatchService
                         );
                     provider = created.Value;
                 }
-                TtsSynthesisResult result = segments is null
-                    ? await provider.SynthesizeAsync(text, voiceId, ratePercent, pitchPercent, ct)
-                    : await provider.SynthesizeSegmentsAsync(segments, ct);
+                TtsSynthesisResult result = (segments is null) switch
+                {
+                    true => await provider.SynthesizeAsync(
+                        text,
+                        voiceId,
+                        ratePercent,
+                        pitchPercent,
+                        ct
+                    ),
+                    false => await provider.SynthesizeSegmentsAsync(segments, ct),
+                };
                 return Result.Success(
                     new TtsResult(
                         result.AudioData,
@@ -994,9 +1014,11 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 );
             }
 
-            TtsResult audio = segments is null
-                ? await _tts.SynthesizeAsync(text, voiceId, ratePercent, pitchPercent, ct)
-                : await _tts.SynthesizeSegmentsAsync(segments, ct);
+            TtsResult audio = (segments is null) switch
+            {
+                true => await _tts.SynthesizeAsync(text, voiceId, ratePercent, pitchPercent, ct),
+                false => await _tts.SynthesizeSegmentsAsync(segments, ct),
+            };
             return Result.Success(audio);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -1058,9 +1080,11 @@ public sealed class TtsDispatchService : ITtsDispatchService
         CancellationToken ct
     )
     {
-        string provider = string.IsNullOrWhiteSpace(request.ProviderOverride)
-            ? config.DefaultProvider
-            : request.ProviderOverride.Trim().ToLowerInvariant();
+        string provider = string.IsNullOrWhiteSpace(request.ProviderOverride) switch
+        {
+            true => config.DefaultProvider,
+            false => request.ProviderOverride.Trim().ToLowerInvariant(),
+        };
         if (!TtsConfigOptions.Providers.Contains(provider))
             return Errors.ValidationFailed($"Unknown TTS provider '{provider}'.");
         if (!string.IsNullOrWhiteSpace(request.ProviderOverride))
@@ -1103,9 +1127,11 @@ public sealed class TtsDispatchService : ITtsDispatchService
         CancellationToken ct
     )
     {
-        string first = string.IsNullOrWhiteSpace(providerOverride)
-            ? config.DefaultProvider
-            : providerOverride.Trim().ToLowerInvariant();
+        string first = string.IsNullOrWhiteSpace(providerOverride) switch
+        {
+            true => config.DefaultProvider,
+            false => providerOverride.Trim().ToLowerInvariant(),
+        };
         if (!TtsConfigOptions.Providers.Contains(first))
             return Errors
                 .ValidationFailed($"Unknown TTS provider '{first}'.")
@@ -1122,9 +1148,11 @@ public sealed class TtsDispatchService : ITtsDispatchService
             TtsProviderBudgetStatusDto? budget = config.ProviderBudgets?.FirstOrDefault(item =>
                 item.Provider == provider
             );
-            string share = string.IsNullOrWhiteSpace(requestedShare)
-                ? "default"
-                : requestedShare.Trim();
+            string share = string.IsNullOrWhiteSpace(requestedShare) switch
+            {
+                true => "default",
+                false => requestedShare.Trim(),
+            };
             if (budget is null && provider != first)
                 share = "default";
             TtsBudgetShareStatusDto? shareBudget = budget?.Shares.FirstOrDefault(item =>
@@ -1516,9 +1544,11 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 return await PublishRejectAsync(
                     broadcasterId,
                     requestedByTwitchUserId,
-                    synthesized.ErrorCode == "BYOK_UNAVAILABLE"
-                        ? "byok_unavailable"
-                        : "synthesis_failed",
+                    (synthesized.ErrorCode == "BYOK_UNAVAILABLE") switch
+                    {
+                        true => "byok_unavailable",
+                        false => "synthesis_failed",
+                    },
                     synthesized.ErrorMessage
                         ?? "The TTS provider could not synthesize this utterance.",
                     "SERVICE_UNAVAILABLE",
@@ -1527,9 +1557,11 @@ public sealed class TtsDispatchService : ITtsDispatchService
             }
         }
 
-        int synthesisMs = matchesPreparation
-            ? prepared!.SynthesisMs
-            : ElapsedMs(synthesisStartedAt);
+        int synthesisMs = matchesPreparation switch
+        {
+            true => prepared!.SynthesisMs,
+            false => ElapsedMs(synthesisStartedAt),
+        };
         if (synth.AudioData.Length == 0)
         {
             await RecordFailedClipAsync(
@@ -1592,16 +1624,18 @@ public sealed class TtsDispatchService : ITtsDispatchService
         TtsProviderBudgetStatusDto? selectedBudget = config.ProviderBudgets?.FirstOrDefault(b =>
             b.Provider == synth.Provider
         );
-        TtsBudgetUsage? beforeUsage = selectedBudget is null
-            ? null
-            : await TtsBudgetLedger.ReadAsync(
+        TtsBudgetUsage? beforeUsage = (selectedBudget is null) switch
+        {
+            true => null,
+            false => await TtsBudgetLedger.ReadAsync(
                 _db,
                 broadcasterId,
                 synth.Provider,
                 selectedShare,
                 _clock.GetUtcNow().UtcDateTime,
                 ct
-            );
+            ),
+        };
         _db.TtsUsageRecords.Add(usage);
         await _db.SaveChangesAsync(ct);
         if (selectedBudget is not null && beforeUsage is not null)

@@ -279,9 +279,11 @@ public sealed class BuiltinReplyService : IBuiltinReplyService
     )
     {
         string? platform = await _platformReplies.GetAsync(replyGroup, slot, ct);
-        IReadOnlyList<string> toneLines = platform is null
-            ? ToneTemplateCatalog.Get(personality, replyGroup, slot, language)
-            : [];
+        IReadOnlyList<string> toneLines = (platform is null) switch
+        {
+            true => ToneTemplateCatalog.Get(personality, replyGroup, slot, language),
+            false => [],
+        };
         string defaultTemplate = platform ?? toneLines.FirstOrDefault() ?? string.Empty;
 
         string? own =

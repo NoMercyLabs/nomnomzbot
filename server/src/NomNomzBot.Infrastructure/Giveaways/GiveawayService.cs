@@ -189,9 +189,11 @@ public sealed class GiveawayService : IGiveawayService
         IQueryable<Giveaway> query = _db
             .Giveaways.AsNoTracking()
             .Where(g => g.BroadcasterId == broadcasterId);
-        query = filter.Status is { } status
-            ? query.Where(g => g.Status == status)
-            : query.Where(g => g.Status != GiveawayStatus.Archived);
+        query = filter.Status switch
+        {
+            { } status => query.Where(g => g.Status == status),
+            _ => query.Where(g => g.Status != GiveawayStatus.Archived),
+        };
         query = query.OrderByDescending(g => g.Id);
 
         int total = await query.CountAsync(ct);
@@ -220,9 +222,11 @@ public sealed class GiveawayService : IGiveawayService
     )
     {
         Giveaway? giveaway = await FindAsync(broadcasterId, giveawayId, ct);
-        return giveaway is null
-            ? Result.Failure<GiveawayDto>("Giveaway not found.", "NOT_FOUND")
-            : Result.Success(ToDto(giveaway, await CountEntriesAsync(giveawayId, ct)));
+        return (giveaway is null) switch
+        {
+            true => Result.Failure<GiveawayDto>("Giveaway not found.", "NOT_FOUND"),
+            false => Result.Success(ToDto(giveaway, await CountEntriesAsync(giveawayId, ct))),
+        };
     }
 
     // ── Lifecycle ───────────────────────────────────────────────────────────
@@ -359,9 +363,12 @@ public sealed class GiveawayService : IGiveawayService
         int maxEntries = Math.Max(1, giveaway.MaxEntriesPerUser);
         if (existing is not null && existing.EntryCount >= maxEntries)
             return Result.Failure<GiveawayEntryDto>(
-                maxEntries == 1
-                    ? "You have already entered this giveaway."
-                    : $"You have already used all {maxEntries} of your entries in this giveaway.",
+                (maxEntries == 1) switch
+                {
+                    true => "You have already entered this giveaway.",
+                    false =>
+                        $"You have already used all {maxEntries} of your entries in this giveaway.",
+                },
                 "ALREADY_ENTERED"
             );
         int entryNumber = (existing?.EntryCount ?? 0) + 1;
@@ -388,9 +395,11 @@ public sealed class GiveawayService : IGiveawayService
                     EventId: null,
                     Reason: $"Giveaway entry: {giveaway.Title}",
                     ActorUserId: null,
-                    IdempotencyKey: entryNumber == 1
-                        ? $"giveaway-entry:{giveawayId}:{viewerUserId}"
-                        : $"giveaway-entry:{giveawayId}:{viewerUserId}:{entryNumber}"
+                    IdempotencyKey: (entryNumber == 1) switch
+                    {
+                        true => $"giveaway-entry:{giveawayId}:{viewerUserId}",
+                        false => $"giveaway-entry:{giveawayId}:{viewerUserId}:{entryNumber}",
+                    }
                 ),
                 ct
             );
@@ -525,9 +534,11 @@ public sealed class GiveawayService : IGiveawayService
                         Provider = picked.Provider,
                         ProviderUserId = picked.ProviderUserId,
                         DrawnAt = _clock.GetUtcNow().UtcDateTime,
-                        Status = giveaway.ClaimWindowMinutes is null
-                            ? GiveawayWinnerStatus.Claimed
-                            : GiveawayWinnerStatus.Drawn,
+                        Status = (giveaway.ClaimWindowMinutes is null) switch
+                        {
+                            true => GiveawayWinnerStatus.Claimed,
+                            false => GiveawayWinnerStatus.Drawn,
+                        },
                     };
                     await _db.GiveawayWinners.AddAsync(winner, token);
                     drawn.Add(winner);
@@ -624,9 +635,11 @@ public sealed class GiveawayService : IGiveawayService
                     Provider = picked.Provider,
                     ProviderUserId = picked.ProviderUserId,
                     DrawnAt = _clock.GetUtcNow().UtcDateTime,
-                    Status = giveaway.ClaimWindowMinutes is null
-                        ? GiveawayWinnerStatus.Claimed
-                        : GiveawayWinnerStatus.Drawn,
+                    Status = (giveaway.ClaimWindowMinutes is null) switch
+                    {
+                        true => GiveawayWinnerStatus.Claimed,
+                        false => GiveawayWinnerStatus.Drawn,
+                    },
                     IsRedraw = true,
                 };
                 await _db.GiveawayWinners.AddAsync(drawn, token);
@@ -908,15 +921,16 @@ public sealed class GiveawayService : IGiveawayService
         {
             // The Twitch account date, never the bot's own row date (User.CreatedAt).
             User? viewer = await _db.Users.FirstOrDefaultAsync(u => u.Id == viewerUserId, ct);
-            DateTime? accountCreatedAt =
-                viewer is not null && _users is not null
-                    ? await UserProfileHydrationService.AccountCreatedAtAsync(
-                        viewer,
-                        _users,
-                        _db,
-                        ct
-                    )
-                    : viewer?.AccountCreatedAt;
+            DateTime? accountCreatedAt = (viewer is not null && _users is not null) switch
+            {
+                true => await UserProfileHydrationService.AccountCreatedAtAsync(
+                    viewer,
+                    _users,
+                    _db,
+                    ct
+                ),
+                false => viewer?.AccountCreatedAt,
+            };
             if (
                 accountCreatedAt is null
                 || (_clock.GetUtcNow().UtcDateTime - accountCreatedAt.Value).TotalDays < minAge

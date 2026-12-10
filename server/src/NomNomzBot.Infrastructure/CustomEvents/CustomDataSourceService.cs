@@ -125,9 +125,14 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
             ct
         );
 
-        return source is null
-            ? Result<CustomDataSourceDto>.Failure("Custom data source not found.", "NOT_FOUND")
-            : Result<CustomDataSourceDto>.Success(await ToDtoAsync(source, ct));
+        return (source is null) switch
+        {
+            true => Result<CustomDataSourceDto>.Failure(
+                "Custom data source not found.",
+                "NOT_FOUND"
+            ),
+            false => Result<CustomDataSourceDto>.Success(await ToDtoAsync(source, ct)),
+        };
     }
 
     public async Task<Result<CustomDataSourceDto>> CreateAsync(
@@ -361,9 +366,11 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
         if (synced.IsFailure)
             return Result<CustomDataSourceDto>.Failure(synced.ErrorMessage, synced.ErrorCode);
 
-        Guid? createdEndpointId = previousEndpointId is null
-            ? source.InboundWebhookEndpointId
-            : null;
+        Guid? createdEndpointId = (previousEndpointId is null) switch
+        {
+            true => source.InboundWebhookEndpointId,
+            false => null,
+        };
         Guid? staleEndpointId = null;
         if (!IsPush(request.SourceKind))
         {
@@ -478,13 +485,15 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
                 "NOT_FOUND"
             );
 
-        string? authSecret = source.AuthSecretCipher is null
-            ? null
-            : await _tokenProtector.TryUnprotectAsync(
+        string? authSecret = (source.AuthSecretCipher is null) switch
+        {
+            true => null,
+            false => await _tokenProtector.TryUnprotectAsync(
                 source.AuthSecretCipher,
                 new(broadcasterId.ToString(), SecretProvider, source.Id.ToString()),
                 ct
-            );
+            ),
+        };
 
         CustomDataEgressFetchResult fetched = await _egressFetcher.FetchAsync(
             broadcasterId,
@@ -570,16 +579,20 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
                 endpointId,
                 new()
                 {
-                    VerificationSecret = string.IsNullOrWhiteSpace(request.AuthSecret)
-                        ? null
-                        : request.AuthSecret,
+                    VerificationSecret = string.IsNullOrWhiteSpace(request.AuthSecret) switch
+                    {
+                        true => null,
+                        false => request.AuthSecret,
+                    },
                     IsEnabled = request.IsEnabled,
                 },
                 ct
             );
-            return updated.IsFailure
-                ? Result.Failure(updated.ErrorMessage, updated.ErrorCode)
-                : Result.Success();
+            return updated.IsFailure switch
+            {
+                true => Result.Failure(updated.ErrorMessage, updated.ErrorCode),
+                false => Result.Success(),
+            };
         }
 
         Result<InboundWebhookEndpointDto> created = await _endpoints.CreateAsync(
@@ -709,12 +722,14 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
             ct
         );
 
-        return allowed
-            ? Result.Success()
-            : Result.Failure(
+        return allowed switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
                 $"The target host '{host}' is not in an enabled egress allowlist.",
                 "EGRESS_NOT_ALLOWED"
-            );
+            ),
+        };
     }
 
     /// <summary>
@@ -725,12 +740,14 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
     private static Result ValidateFieldMap(IReadOnlyDictionary<string, string> fieldMap)
     {
         IReadOnlyDictionary<string, string> errors = CustomDataFieldMapValidator.Validate(fieldMap);
-        return errors.Count == 0
-            ? Result.Success()
-            : Result.Failure(
+        return (errors.Count == 0) switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
                 CustomDataFieldMapValidator.ToErrorMessage(errors),
                 "INVALID_FIELD_MAP"
-            );
+            ),
+        };
     }
 
     private static int? ClampPollInterval(int? seconds) =>

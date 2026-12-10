@@ -248,9 +248,11 @@ public sealed class StartRaidAction : ICommandAction
         }
 
         return ActionResult.Success(
-            alreadyRaiding
-                ? $"raid already in progress to {rawTarget} — tolerated"
-                : $"raid started to {rawTarget}"
+            alreadyRaiding switch
+            {
+                true => $"raid already in progress to {rawTarget} — tolerated",
+                false => $"raid started to {rawTarget}",
+            }
         );
     }
 }

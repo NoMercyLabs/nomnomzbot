@@ -78,9 +78,11 @@ public sealed class ChannelRegistryBootstrapService : IHostedService
             {
                 // Prefer the provider-agnostic key; fall back to the legacy Twitch-only field for a row
                 // that predates ExternalChannelId being backfilled.
-                string platformChannelId = !string.IsNullOrEmpty(channel.ExternalChannelId)
-                    ? channel.ExternalChannelId
-                    : channel.TwitchChannelId!;
+                string platformChannelId = !string.IsNullOrEmpty(channel.ExternalChannelId) switch
+                {
+                    true => channel.ExternalChannelId,
+                    false => channel.TwitchChannelId!,
+                };
 
                 await _registry.GetOrCreateAsync(
                     channel.Id,

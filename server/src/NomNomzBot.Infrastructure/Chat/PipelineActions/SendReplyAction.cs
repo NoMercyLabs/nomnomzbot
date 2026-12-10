@@ -90,10 +90,12 @@ public sealed class SendReplyAction : ICommandAction
 
         ctx.RepliedToChat |= fallbackSent;
 
-        return fallbackSent
-            ? ActionResult.Success(resolved)
-            : ActionResult.Failure(
+        return fallbackSent switch
+        {
+            true => ActionResult.Success(resolved),
+            false => ActionResult.Failure(
                 "send_reply could not be delivered (reply and fallback both failed)"
-            );
+            ),
+        };
     }
 }

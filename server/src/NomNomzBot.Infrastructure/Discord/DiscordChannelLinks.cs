@@ -77,9 +77,12 @@ internal static class DiscordChannelLinks
 
     /// <summary>The live preview picture. Only Twitch publishes one at an address built from the login.</summary>
     internal static string ThumbnailOf(string provider, string login, DateTimeOffset liveSince) =>
-        provider == AuthEnums.Platform.Twitch
-            ? $"{TwitchPreviewHost}/live_user_{login}-1280x720.jpg?t={liveSince.ToUnixTimeSeconds()}"
-            : string.Empty;
+        (provider == AuthEnums.Platform.Twitch) switch
+        {
+            true =>
+                $"{TwitchPreviewHost}/live_user_{login}-1280x720.jpg?t={liveSince.ToUnixTimeSeconds()}",
+            false => string.Empty,
+        };
 
     private sealed record ChannelLinkRow(string Provider, string Login, Guid OwnerUserId);
 }

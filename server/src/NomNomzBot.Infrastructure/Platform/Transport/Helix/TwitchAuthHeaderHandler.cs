@@ -34,9 +34,11 @@ public sealed class TwitchAuthHeaderHandler(IOptions<TwitchOptions> options) : D
         string? clientId = request.Options.TryGetValue(
             HelixRequestOptions.ClientId,
             out string? resolved
-        )
-            ? resolved
-            : _options.ClientId;
+        ) switch
+        {
+            true => resolved,
+            false => _options.ClientId,
+        };
 
         if (!string.IsNullOrEmpty(clientId))
         {

@@ -68,9 +68,11 @@ public sealed class OverlayImageOptimizer(
             () => OverlayImageEncoder.ToWebp(fetched.Value, bucket),
             ct
         );
-        return webp.IsFailure
-            ? Result.Failure<OptimizedImage>(webp.ErrorMessage, webp.ErrorCode)
-            : Result.Success(cache.Put(uri.AbsoluteUri, bucket, webp.Value));
+        return webp.IsFailure switch
+        {
+            true => Result.Failure<OptimizedImage>(webp.ErrorMessage, webp.ErrorCode),
+            false => Result.Success(cache.Put(uri.AbsoluteUri, bucket, webp.Value)),
+        };
     }
 
     private static Result<OptimizedImage> Refuse(string code, string message) =>

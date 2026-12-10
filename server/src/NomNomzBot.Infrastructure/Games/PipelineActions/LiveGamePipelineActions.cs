@@ -93,8 +93,10 @@ public sealed class CancelLiveGameAction(ILiveGameEngine engine) : ICommandActio
             active.Value.Id,
             ctx.CancellationToken
         );
-        return cancelled.IsSuccess
-            ? ActionResult.Success($"cancel_live_game: cancelled {active.Value.Id}")
-            : ActionResult.Failure(cancelled.ErrorMessage ?? "cancel_live_game failed.");
+        return cancelled.IsSuccess switch
+        {
+            true => ActionResult.Success($"cancel_live_game: cancelled {active.Value.Id}"),
+            false => ActionResult.Failure(cancelled.ErrorMessage ?? "cancel_live_game failed."),
+        };
     }
 }

@@ -198,7 +198,7 @@ public sealed class SdkTypeEmitter : ISdkTypeEmitter
         [
             .. _catalog.Descriptors.Where(d =>
                 context == SdkContext.Widget
-                    ? d.Visibility == EventVisibility.Public
+                    ? d.Visibility == EventVisibility.Public // expression tree
                     : d.Visibility != EventVisibility.Internal
             ),
         ];

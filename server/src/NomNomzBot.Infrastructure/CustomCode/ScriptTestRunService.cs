@@ -211,12 +211,14 @@ public sealed class ScriptTestRunService(
                 cancellationToken
             );
 
-        CodeScriptVersion? version = script.CurrentVersionId is { } versionId
-            ? await db.CodeScriptVersions.FirstOrDefaultAsync(
+        CodeScriptVersion? version = script.CurrentVersionId switch
+        {
+            { } versionId => await db.CodeScriptVersions.FirstOrDefaultAsync(
                 v => v.Id == versionId,
                 cancellationToken
-            )
-            : null;
+            ),
+            _ => null,
+        };
         if (version is null || version.ValidationStatus != "valid" || version.CompiledJs is null)
             return Result.Failure<CompiledScriptProject>(
                 "Script has no valid published version to test.",
@@ -235,9 +237,11 @@ public sealed class ScriptTestRunService(
 
     // Names the place in the author's own file, so a test run's error can be found without counting lines.
     private static string? WithPosition(string? message, ScriptSourcePosition? position) =>
-        message is null || position is null
-            ? message
-            : $"{message} (line {position.Line}, column {position.Column})";
+        (message is null || position is null) switch
+        {
+            true => message,
+            false => $"{message} (line {position.Line}, column {position.Column})",
+        };
 
     // The sample's variables first, then the author's edits over them, then the chosen viewer role.
     private static Dictionary<string, string> SeedVariables(

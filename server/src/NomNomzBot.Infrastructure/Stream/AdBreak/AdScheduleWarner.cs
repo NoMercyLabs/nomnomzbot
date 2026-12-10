@@ -261,9 +261,11 @@ public sealed class AdScheduleWarner : IAdScheduleWarner
     private static string WhenText(TimeSpan left)
     {
         int minutes = (int)Math.Round(left.TotalMinutes);
-        return minutes >= 1
-            ? $"in ~{minutes} minute{(minutes == 1 ? "" : "s")}"
-            : $"in ~{(int)left.TotalSeconds} seconds";
+        return (minutes >= 1) switch
+        {
+            true => $"in ~{minutes} minute{(minutes == 1 ? "" : "s")}",
+            false => $"in ~{(int)left.TotalSeconds} seconds",
+        };
     }
 
     private static DateTimeOffset? FromUnix(int seconds) =>

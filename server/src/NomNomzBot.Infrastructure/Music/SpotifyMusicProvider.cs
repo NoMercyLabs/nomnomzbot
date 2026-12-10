@@ -149,9 +149,11 @@ public sealed class SpotifyMusicProvider
     /// Callers already treat a 429 as "no answer"; calling anyway only earns another 429 and can extend the ban.
     /// </summary>
     private HttpResponseMessage? CoolingResponse(Guid broadcasterId) =>
-        TryGetCoolingUntil(broadcasterId, out _)
-            ? new HttpResponseMessage(HttpStatusCode.TooManyRequests)
-            : null;
+        TryGetCoolingUntil(broadcasterId, out _) switch
+        {
+            true => new HttpResponseMessage(HttpStatusCode.TooManyRequests),
+            false => null,
+        };
 
     /// <summary>Records that this channel just got rate-limited (after Polly's own retries were exhausted —
     /// see <see cref="Platform.Resilience.ResiliencePolicies.AddSpotifyResilienceHandler"/>), floored at

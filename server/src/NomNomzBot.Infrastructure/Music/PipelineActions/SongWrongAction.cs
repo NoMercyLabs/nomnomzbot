@@ -101,9 +101,11 @@ public sealed class SongWrongAction : ICommandAction
         MusicQueue queue = await _music.GetQueueAsync(broadcasterId, ctx.CancellationToken);
 
         // "!wrongsong K7QM" — the first chat argument, the same slot every other arg-taking action reads.
-        string? requestedCode = ctx.Variables.TryGetValue("args.1", out string? firstArg)
-            ? SongCode.TryParse(firstArg)
-            : null;
+        string? requestedCode = ctx.Variables.TryGetValue("args.1", out string? firstArg) switch
+        {
+            true => SongCode.TryParse(firstArg),
+            false => null,
+        };
 
         // The queue snapshot is position-ordered; without a code the caller's LAST entry is their newest.
         int position = -1;

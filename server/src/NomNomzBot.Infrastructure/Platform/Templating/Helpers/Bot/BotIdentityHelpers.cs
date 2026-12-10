@@ -32,12 +32,14 @@ internal sealed class BotIdentityHelpers()
     /// which needs none), <c>false</c> when it does not, and nothing while no status was ever recorded.
     /// </summary>
     private static async Task<string?> IsModAsync(BotCall call) =>
-        call.Channel is null
-            ? null
-            : await call.Data.ModeratorAsync() switch
+        (call.Channel is null) switch
+        {
+            true => null,
+            false => await call.Data.ModeratorAsync() switch
             {
                 BotModeratorStanding.Moderator or BotModeratorStanding.NoDedicatedBot => "true",
                 BotModeratorStanding.NotModerator => "false",
                 _ => BotText.Nothing,
-            };
+            },
+        };
 }

@@ -438,9 +438,11 @@ public sealed class ChannelChatNotificationTranslator(IEventBus bus, TimeProvide
                     RecipientDisplayName = gift.GetRequiredString("recipient_user_name"),
                     RecipientLogin = gift.GetString("recipient_user_login"),
                     GifterUserId = notice.IsAnonymous ? string.Empty : notice.ChatterUserId,
-                    GifterDisplayName = notice.IsAnonymous
-                        ? string.Empty
-                        : notice.ChatterDisplayName,
+                    GifterDisplayName = notice.IsAnonymous switch
+                    {
+                        true => string.Empty,
+                        false => notice.ChatterDisplayName,
+                    },
                     IsAnonymous = notice.IsAnonymous,
                     Tier = gift.GetRequiredString("sub_tier"),
                     CommunityGiftId = gift.GetString("community_gift_id"),
@@ -462,9 +464,11 @@ public sealed class ChannelChatNotificationTranslator(IEventBus bus, TimeProvide
                     UserDisplayName = notice.ChatterDisplayName,
                     StreakMonths = streak.GetInt("streak_count"),
                     ChannelPointsEarned = streak.GetInt("channel_points_awarded"),
-                    CustomMessage = string.IsNullOrEmpty(notice.MessageText)
-                        ? null
-                        : notice.MessageText,
+                    CustomMessage = string.IsNullOrEmpty(notice.MessageText) switch
+                    {
+                        true => null,
+                        false => notice.MessageText,
+                    },
                     MessageEmotes = ChatPayload.ReadChannelEmoteCodes(message),
                 },
                 ct
@@ -541,9 +545,11 @@ public sealed class ChannelChatSettingsUpdateTranslator(IEventBus bus, TimeProvi
             OccurredAt = Clock.GetUtcNow(),
             EmoteMode = payload.GetBool("emote_mode"),
             FollowerMode = followerMode,
-            FollowerModeDurationMinutes = followerMode
-                ? payload.GetInt("follower_mode_duration_minutes")
-                : null,
+            FollowerModeDurationMinutes = followerMode switch
+            {
+                true => payload.GetInt("follower_mode_duration_minutes"),
+                false => null,
+            },
             SlowMode = slowMode,
             SlowModeWaitSeconds = slowMode ? payload.GetInt("slow_mode_wait_time_seconds") : null,
             SubscriberMode = payload.GetBool("subscriber_mode"),

@@ -105,9 +105,11 @@ public sealed class ModerationEscalationService(IApplicationDbContext db, TimePr
         EscalationLadderStep step =
             ladder.Where(s => s.AtOffense <= newCount).MaxBy(s => s.AtOffense) ?? ladder[0];
         // A timeout rung with no length of its own uses the channel's default timeout, never zero.
-        int? timeoutSeconds = step is { Action: "timeout", TimeoutSeconds: null or <= 0 }
-            ? policy.DefaultTimeoutSeconds
-            : step.TimeoutSeconds;
+        int? timeoutSeconds = (step is { Action: "timeout", TimeoutSeconds: null or <= 0 }) switch
+        {
+            true => policy.DefaultTimeoutSeconds,
+            false => step.TimeoutSeconds,
+        };
         return Result.Success(new EscalationDecision(step.Action, timeoutSeconds, newCount));
     }
 
@@ -185,8 +187,9 @@ public sealed class ModerationEscalationService(IApplicationDbContext db, TimePr
                 ct
             );
         return Result.Success(
-            policy is null
-                ? new(
+            (policy is null) switch
+            {
+                true => new(
                     EscalationPolicyDefaults.IsEnabled,
                     EscalationPolicyDefaultsDto.Current.Ladder,
                     EscalationPolicyDefaults.OffenseWindowHours,
@@ -194,8 +197,9 @@ public sealed class ModerationEscalationService(IApplicationDbContext db, TimePr
                     EscalationPolicyDefaults.DefaultTimeoutSeconds,
                     EscalationPolicyDefaultsDto.Current,
                     EscalationPolicyLimitsDto.Current
-                )
-                : ToDto(policy)
+                ),
+                false => ToDto(policy),
+            }
         );
     }
 

@@ -35,14 +35,16 @@ internal sealed class MyMemoryTranslationClient(
         string to,
         CancellationToken cancellationToken
     ) =>
-        Encoding.UTF8.GetByteCount(text) > MaxQueryBytes
-            ? Task.FromResult<string?>(null)
-            : cache.GetOrFetchAsync(
+        (Encoding.UTF8.GetByteCount(text) > MaxQueryBytes) switch
+        {
+            true => Task.FromResult<string?>(null),
+            false => cache.GetOrFetchAsync(
                 "mymemory",
                 $"{from}|{to}|{text}",
                 Lifetime,
                 () => FetchAsync(text, from, to, cancellationToken)
-            );
+            ),
+        };
 
     private async Task<string?> FetchAsync(
         string text,

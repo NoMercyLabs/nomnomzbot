@@ -45,10 +45,12 @@ internal abstract class DiscordGuildOptionProviderBase
             )
             .FirstOrDefaultAsync(ct);
 
-        return connection is null
-            ? Result.Failure<DiscordGuildConnection>(
+        return (connection is null) switch
+        {
+            true => Result.Failure<DiscordGuildConnection>(
                 "No active Discord server link for this channel — link and enable a server in the Discord integration settings."
-            )
-            : Result.Success(connection);
+            ),
+            false => Result.Success(connection),
+        };
     }
 }

@@ -20,9 +20,11 @@ internal sealed class ListCountHelpers()
             "list.count",
             "7",
             async call =>
-                call.Args.Count == 0 && call.Source.HasChannel
-                    ? ListText.Number(await call.Source.ListCountAsync(call.Ct))
-                    : null,
+                (call.Args.Count == 0 && call.Source.HasChannel) switch
+                {
+                    true => ListText.Number(await call.Source.ListCountAsync(call.Ct)),
+                    false => null,
+                },
             TemplateHelperFreshness.Live,
             TemplateHelperScope.Channel
         )

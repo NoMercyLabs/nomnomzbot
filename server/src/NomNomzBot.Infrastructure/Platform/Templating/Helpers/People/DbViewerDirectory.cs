@@ -32,9 +32,11 @@ internal sealed class DbViewerDirectory : IViewerDirectory
         IReadOnlyDictionary<string, string> seeds,
         CancellationToken cancellationToken
     ) =>
-        side == ViewerSide.User
-            ? ResolveUserAsync(services, seeds, cancellationToken)
-            : ResolveTargetAsync(services, seeds, cancellationToken);
+        (side == ViewerSide.User) switch
+        {
+            true => ResolveUserAsync(services, seeds, cancellationToken),
+            false => ResolveTargetAsync(services, seeds, cancellationToken),
+        };
 
     private static async Task<ViewerRef?> ResolveUserAsync(
         IServiceProvider services,

@@ -39,9 +39,11 @@ internal sealed class StreamCategoryOptionProvider : IPipelineOptionProvider
         CancellationToken ct = default
     )
     {
-        string term = request.IsValueLookup
-            ? request.Value!
-            : request.Search?.Trim() ?? string.Empty;
+        string term = request.IsValueLookup switch
+        {
+            true => request.Value!,
+            false => request.Search?.Trim() ?? string.Empty,
+        };
         if (term.Length == 0)
             return Result.Success(PipelineOptionListResult.Of([], 0));
 

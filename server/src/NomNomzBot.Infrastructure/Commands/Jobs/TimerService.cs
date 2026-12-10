@@ -169,9 +169,14 @@ public sealed class TimerService : BackgroundService
         // Check minimum chat activity since last fire
         if (timer.MinChatActivity > 0)
         {
-            long countAtLastFire = _messageCountAtLastFire.TryGetValue(timer.Id, out long snap)
-                ? snap
-                : 0L;
+            long countAtLastFire = _messageCountAtLastFire.TryGetValue(
+                timer.Id,
+                out long snap
+            ) switch
+            {
+                true => snap,
+                false => 0L,
+            };
             long messagesSinceLastFire = channelCtx.MessageCount - countAtLastFire;
             if (messagesSinceLastFire < timer.MinChatActivity)
             {
@@ -192,9 +197,18 @@ public sealed class TimerService : BackgroundService
         )
             fired = await FireTargetAsync(services, timer, target, ct);
         else
-            fired = timer.PipelineId is { } pipelineId
-                ? await FirePipelineAsync(db, pipelineEngine, timer, pipelineId, channelCtx, ct)
-                : await FireMessageAsync(services, pipelineEngine, timer, channelCtx, ct);
+            fired = timer.PipelineId switch
+            {
+                { } pipelineId => await FirePipelineAsync(
+                    db,
+                    pipelineEngine,
+                    timer,
+                    pipelineId,
+                    channelCtx,
+                    ct
+                ),
+                _ => await FireMessageAsync(services, pipelineEngine, timer, channelCtx, ct),
+            };
         if (!fired)
             return;
 

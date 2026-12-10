@@ -102,12 +102,14 @@ public sealed class UserIdentityService : IUserIdentityService
                 providerUserId,
                 cancellationToken
             );
-            return preIdentity is { } found
-                ? Result.Success(found)
-                : Result.Failure<Guid>(
+            return preIdentity switch
+            {
+                { } found => Result.Success(found),
+                _ => Result.Failure<Guid>(
                     $"No identity for {normalizedProvider}:{providerUserId}.",
                     "IDENTITY_NOT_FOUND"
-                );
+                ),
+            };
         }
 
         // Create in a dedicated scope so this never races the caller's scoped DbContext (mirrors

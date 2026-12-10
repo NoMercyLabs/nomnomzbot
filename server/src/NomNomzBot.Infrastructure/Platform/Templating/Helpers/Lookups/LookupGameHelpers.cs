@@ -47,13 +47,17 @@ internal sealed class LookupGameHelpers()
         if (field is null || name.Length == 0)
             return null;
 
-        return await call.Data.GameAsync(name, call.Ct) is { } game
-            ? game.BoxArtUrl.Replace("{width}", "285").Replace("{height}", "380")
-            : call.Fallback(LookupFallbacks.Twitch);
+        return await call.Data.GameAsync(name, call.Ct) switch
+        {
+            { } game => game.BoxArtUrl.Replace("{width}", "285").Replace("{height}", "380"),
+            _ => call.Fallback(LookupFallbacks.Twitch),
+        };
     }
 
     private static async Task<string?> TopAsync(LookupCall call) =>
-        await call.Data.TopGameAsync(call.Ct) is { } game
-            ? game.Name
-            : call.Fallback(LookupFallbacks.Twitch);
+        await call.Data.TopGameAsync(call.Ct) switch
+        {
+            { } game => game.Name,
+            _ => call.Fallback(LookupFallbacks.Twitch),
+        };
 }

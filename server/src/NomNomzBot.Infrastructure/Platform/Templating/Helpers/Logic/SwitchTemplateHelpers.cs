@@ -43,13 +43,15 @@ public sealed class SwitchTemplateHelpers : LogicHelperProvider
                 cancellationToken
             );
 
-        return LogicArguments.TryNumber(value, out double number)
-            ? await FirstCaseAsync(
+        return LogicArguments.TryNumber(value, out double number) switch
+        {
+            true => await FirstCaseAsync(
                 node,
                 head => LogicArguments.TryNumber(head, out double limit) ? number <= limit : null,
                 cancellationToken
-            )
-            : null;
+            ),
+            false => null,
+        };
     }
 
     /// <summary>
@@ -67,9 +69,11 @@ public sealed class SwitchTemplateHelpers : LogicHelperProvider
         {
             SplitArgument? entry = await LogicArguments.SplitAsync(node, i, '=', cancellationToken);
             if (entry is null)
-                return i == last
-                    ? await LogicArguments.RenderAsync(node, i, cancellationToken)
-                    : null;
+                return (i == last) switch
+                {
+                    true => await LogicArguments.RenderAsync(node, i, cancellationToken),
+                    false => null,
+                };
 
             bool? matches = isMatch(entry.Value.Head);
             if (matches is null)

@@ -216,8 +216,9 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         string url = $"{YouTubeApiBase}/liveChat/bans?part=snippet";
         HttpRequestMessage request = new(HttpMethod.Post, url);
         request.Headers.Authorization = new("Bearer", accessToken);
-        object body = durationSeconds is { } seconds
-            ? new
+        object body = durationSeconds switch
+        {
+            { } seconds => new
             {
                 snippet = new
                 {
@@ -226,8 +227,8 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
                     banDurationSeconds = seconds,
                     bannedUserDetails = new { channelId = bannedChannelId },
                 },
-            }
-            : new
+            },
+            _ => new
             {
                 snippet = new
                 {
@@ -235,7 +236,8 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
                     type = "permanent",
                     bannedUserDetails = new { channelId = bannedChannelId },
                 },
-            };
+            },
+        };
         request.Content = JsonContent.Create(body);
 
         // The insert response's resource id is the ONLY key liveChatBans.delete accepts — surface it so
@@ -358,14 +360,19 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
                 failureCount++;
         }
 
-        return failureCount == 0
-            ? Result.Success(title)
-            : Result.Failure<string>(
-                failureCount == broadcasts.Count
-                    ? "The title update failed on every active YouTube broadcast."
-                    : $"The title update failed on {failureCount} of {broadcasts.Count} active YouTube broadcasts.",
+        return (failureCount == 0) switch
+        {
+            true => Result.Success(title),
+            false => Result.Failure<string>(
+                (failureCount == broadcasts.Count) switch
+                {
+                    true => "The title update failed on every active YouTube broadcast.",
+                    false =>
+                        $"The title update failed on {failureCount} of {broadcasts.Count} active YouTube broadcasts.",
+                },
                 "PARTIAL_FAILURE"
-            );
+            ),
+        };
     }
 
     /// <summary>Shared write-call outcome mapping: 401 → MISSING_SCOPE; 403 → MISSING_SCOPE, or the
@@ -428,12 +435,14 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
                 ProviderJson.Web,
                 cancellationToken: cancellationToken
             );
-            return body is null
-                ? Result.Failure<TBody>(
+            return (body is null) switch
+            {
+                true => Result.Failure<TBody>(
                     "YouTube is temporarily unavailable.",
                     "SERVICE_UNAVAILABLE"
-                )
-                : Result.Success(body);
+                ),
+                false => Result.Success(body),
+            };
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
@@ -503,9 +512,11 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
     }
 
     private static string DescribeErrorCode(string errorCode) =>
-        errorCode == "QUOTA_EXCEEDED"
-            ? "The YouTube API quota has been exhausted for this connection."
-            : "The YouTube connection is missing the required scope.";
+        (errorCode == "QUOTA_EXCEEDED") switch
+        {
+            true => "The YouTube API quota has been exhausted for this connection.",
+            false => "The YouTube connection is missing the required scope.",
+        };
 
     private static YouTubeLiveChatMessage MapMessage(LiveChatMessageItem item) =>
         new(
@@ -528,27 +539,31 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         );
 
     private static YouTubeSuperChatDetails? MapSuperChat(LiveChatSuperChatDetails? d) =>
-        d is null
-            ? null
-            : new(
+        (d is null) switch
+        {
+            true => null,
+            false => new(
                 d.AmountMicros,
                 d.Currency ?? string.Empty,
                 d.AmountDisplayString ?? string.Empty,
                 d.UserComment ?? string.Empty,
                 d.Tier
-            );
+            ),
+        };
 
     private static YouTubeSuperStickerDetails? MapSuperSticker(LiveChatSuperStickerDetails? d) =>
-        d is null
-            ? null
-            : new(
+        (d is null) switch
+        {
+            true => null,
+            false => new(
                 d.SuperStickerMetadata?.StickerId ?? string.Empty,
                 d.SuperStickerMetadata?.AltText ?? string.Empty,
                 d.AmountMicros,
                 d.Currency ?? string.Empty,
                 d.AmountDisplayString ?? string.Empty,
                 d.Tier
-            );
+            ),
+        };
 
     private static YouTubeNewSponsorDetails? MapNewSponsor(LiveChatNewSponsorDetails? d) =>
         d is null ? null : new(d.MemberLevelName ?? string.Empty, d.IsUpgrade);
@@ -556,9 +571,15 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
     private static YouTubeMemberMilestoneChatDetails? MapMemberMilestone(
         LiveChatMemberMilestoneChatDetails? d
     ) =>
-        d is null
-            ? null
-            : new(d.UserComment ?? string.Empty, d.MemberMonth, d.MemberLevelName ?? string.Empty);
+        (d is null) switch
+        {
+            true => null,
+            false => new(
+                d.UserComment ?? string.Empty,
+                d.MemberMonth,
+                d.MemberLevelName ?? string.Empty
+            ),
+        };
 
     private static YouTubeMembershipGiftingDetails? MapMembershipGifting(
         LiveChatMembershipGiftingDetails? d
@@ -567,13 +588,15 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
     private static YouTubeGiftMembershipReceivedDetails? MapGiftMembershipReceived(
         LiveChatGiftMembershipReceivedDetails? d
     ) =>
-        d is null
-            ? null
-            : new(
+        (d is null) switch
+        {
+            true => null,
+            false => new(
                 d.MemberLevelName ?? string.Empty,
                 d.GifterChannelId ?? string.Empty,
                 d.AssociatedMembershipGiftingMessageId ?? string.Empty
-            );
+            ),
+        };
 
     /// <summary>Reads and deserializes a GET; on a non-success status the returned <c>ErrorCode</c> is
     /// <c>MISSING_SCOPE</c>/<c>QUOTA_EXCEEDED</c> for a 401/403 (see <see cref="ClassifyErrorAsync"/>) or

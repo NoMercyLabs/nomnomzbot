@@ -409,8 +409,10 @@ public sealed class CommandConfigValidator : ICommandConfigValidator
             normalized[field.Name] = JsonSerializer.SerializeToElement(decoded.ToString());
         }
 
-        return normalized is null
-            ? action
-            : new ActionDefinition { Type = action.Type, Parameters = normalized };
+        return (normalized is null) switch
+        {
+            true => action,
+            false => new ActionDefinition { Type = action.Type, Parameters = normalized },
+        };
     }
 }

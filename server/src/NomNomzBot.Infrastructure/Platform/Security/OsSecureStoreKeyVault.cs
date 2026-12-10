@@ -62,12 +62,14 @@ public sealed class OsSecureStoreKeyVault : IKeyVault
 
     internal OsSecureStoreKeyVault(EncryptionOptions opts, Func<byte[]> loadOsKek, ILogger logger)
     {
-        _configKek = string.IsNullOrWhiteSpace(opts.Key)
-            ? null
-            : new(
+        _configKek = string.IsNullOrWhiteSpace(opts.Key) switch
+        {
+            true => null,
+            false => new(
                 () => DeriveConfigKek(opts.Key, logger),
                 LazyThreadSafetyMode.ExecutionAndPublication
-            );
+            ),
+        };
         _osKek = new(loadOsKek, LazyThreadSafetyMode.ExecutionAndPublication);
         _kekReference =
             _configKek is not null ? ConfigKekReference

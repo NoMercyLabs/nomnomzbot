@@ -61,13 +61,15 @@ internal sealed class ScheduleNextHelpers()
             "schedule.next.viewerTime",
             "Fri 15:00",
             (s, call) =>
-                IsKnownZone(ParsedArgument.Word(call.Args[0]))
-                    ? BroadcastText.ShortDayAndTime(
+                IsKnownZone(ParsedArgument.Word(call.Args[0])) switch
+                {
+                    true => BroadcastText.ShortDayAndTime(
                         s.StartTime,
                         ParsedArgument.Word(call.Args[0]),
                         call.Culture
-                    )
-                    : null,
+                    ),
+                    false => null,
+                },
             args: 1
         )
     )

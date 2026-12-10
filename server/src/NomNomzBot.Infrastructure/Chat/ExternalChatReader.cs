@@ -215,9 +215,14 @@ internal sealed class ExternalChatReader : IEventSubNotificationSink
         List<string> connections;
         lock (_lock)
         {
-            connections = _channels.TryGetValue(twitchBroadcasterUserId, out HashSet<string>? set)
-                ? [.. set]
-                : [];
+            connections = _channels.TryGetValue(
+                twitchBroadcasterUserId,
+                out HashSet<string>? set
+            ) switch
+            {
+                true => [.. set],
+                false => [],
+            };
         }
 
         if (connections.Count == 0)

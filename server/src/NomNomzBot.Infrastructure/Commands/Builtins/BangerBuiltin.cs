@@ -139,21 +139,23 @@ public sealed class BangerBuiltin(
         Dictionary<string, string> variables,
         CancellationToken ct
     ) =>
-        outcome == MusicWriteOutcome.Held
-            ? ReplyAsync(
+        (outcome == MusicWriteOutcome.Held) switch
+        {
+            true => ReplyAsync(
                 context,
                 BuiltinResponseSlots.Banger.Held,
                 "@{user}, \"{track.name}\" by {track.artist} will be added to {playlist.name} after the stream.",
                 variables,
                 ct
-            )
-            : ReplyAsync(
+            ),
+            false => ReplyAsync(
                 context,
                 BuiltinResponseSlots.Banger.Added,
                 "@{user} added \"{track.name}\" by {track.artist} to {playlist.name}.",
                 variables,
                 ct
-            );
+            ),
+        };
 
     private async Task<Result<PlaylistTarget>> ResolveTargetAsync(
         BuiltinCommandContext context,
@@ -207,10 +209,11 @@ public sealed class BangerBuiltin(
     )
     {
         string year = _clock.GetUtcNow().Year.ToString(CultureInfo.InvariantCulture);
-        string name =
-            settings.BangerTarget == BangerTargets.PerYear
-                ? $"{context.TriggeringUserChatName}'s Stream Bangers {year}"
-                : $"{context.TriggeringUserChatName}'s Stream Bangers";
+        string name = (settings.BangerTarget == BangerTargets.PerYear) switch
+        {
+            true => $"{context.TriggeringUserChatName}'s Stream Bangers {year}",
+            false => $"{context.TriggeringUserChatName}'s Stream Bangers",
+        };
 
         Result<IReadOnlyList<ContractPlaylist>> listed = await playlists.ListPlaylistsAsync(
             context.BroadcasterId,

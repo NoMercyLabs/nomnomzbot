@@ -232,14 +232,18 @@ public sealed class BuiltinCommandService : IBuiltinCommandService
         }
 
         // A value equal to the catalogue's is no override — the row stays "untouched" for platform updates.
-        int? cooldown =
-            update.CooldownSeconds == command.DefaultCooldownSeconds
-                ? null
-                : update.CooldownSeconds;
-        int? userCooldown =
+        int? cooldown = (update.CooldownSeconds == command.DefaultCooldownSeconds) switch
+        {
+            true => null,
+            false => update.CooldownSeconds,
+        };
+        int? userCooldown = (
             update.UserCooldownSeconds == command.DefaultUserCooldownSeconds
-                ? null
-                : update.UserCooldownSeconds;
+        ) switch
+        {
+            true => null,
+            false => update.UserCooldownSeconds,
+        };
         int? minPermission = floor == command.DefaultMinPermissionLevel ? null : floor;
 
         await WriteOverridesAsync(
@@ -314,12 +318,14 @@ public sealed class BuiltinCommandService : IBuiltinCommandService
             );
 
         IBuiltinCommand? command = _catalog.Get(builtinKey);
-        return command is null
-            ? Result.Failure<(Guid, IBuiltinCommand)>(
+        return (command is null) switch
+        {
+            true => Result.Failure<(Guid, IBuiltinCommand)>(
                 $"Unknown built-in command '{builtinKey}'.",
                 "NOT_FOUND"
-            )
-            : Result.Success((broadcaster, command));
+            ),
+            false => Result.Success((broadcaster, command)),
+        };
     }
 
     private Task<List<ChannelBuiltinCommand>> RowsAsync(Guid broadcaster, CancellationToken ct) =>

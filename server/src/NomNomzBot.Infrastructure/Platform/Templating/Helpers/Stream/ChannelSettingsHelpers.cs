@@ -24,9 +24,11 @@ internal sealed class ChannelSettingsHelpers()
             (channel, _) =>
                 "@"
                 + (
-                    string.IsNullOrWhiteSpace(channel.DisplayName)
-                        ? channel.ChannelName
-                        : channel.DisplayName
+                    string.IsNullOrWhiteSpace(channel.DisplayName) switch
+                    {
+                        true => channel.ChannelName,
+                        false => channel.DisplayName,
+                    }
                 )
         ),
         StreamHelperRow.Memory(

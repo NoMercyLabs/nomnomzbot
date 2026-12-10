@@ -21,18 +21,20 @@ namespace NomNomzBot.Infrastructure.Discord;
 internal static class DiscordEmbedMapper
 {
     public static DiscordEmbedConfig? ToDomain(DiscordEmbedDto? dto) =>
-        dto is null
-            ? null
-            : new DiscordEmbedConfig(
+        (dto is null) switch
+        {
+            true => null,
+            false => new DiscordEmbedConfig(
                 dto.Title,
                 dto.Description,
                 dto.Color,
                 dto.ThumbnailUrl,
                 dto.ImageUrl,
                 dto.FooterText,
-                dto.Fields is null
-                    ? null
-                    :
+                (dto.Fields is null) switch
+                {
+                    true => null,
+                    false =>
                     [
                         .. dto.Fields.Select(f => new DiscordEmbedConfigField(
                             f.Name,
@@ -40,6 +42,7 @@ internal static class DiscordEmbedMapper
                             f.Inline
                         )),
                     ],
+                },
                 dto.TitleUrl,
                 dto.AuthorName,
                 dto.AuthorIconUrl,
@@ -48,21 +51,24 @@ internal static class DiscordEmbedMapper
                 dto.ShowTimestamp,
                 dto.ButtonLabel,
                 dto.ButtonUrl
-            );
+            ),
+        };
 
     public static DiscordEmbedDto? ToDto(DiscordEmbedConfig? config) =>
-        config is null
-            ? null
-            : new DiscordEmbedDto(
+        (config is null) switch
+        {
+            true => null,
+            false => new DiscordEmbedDto(
                 config.Title,
                 config.Description,
                 config.Color,
                 config.ThumbnailUrl,
                 config.ImageUrl,
                 config.FooterText,
-                config.Fields is null
-                    ? null
-                    :
+                (config.Fields is null) switch
+                {
+                    true => null,
+                    false =>
                     [
                         .. config.Fields.Select(f => new DiscordEmbedFieldDto(
                             f.Name,
@@ -70,6 +76,7 @@ internal static class DiscordEmbedMapper
                             f.Inline
                         )),
                     ],
+                },
                 config.TitleUrl,
                 config.AuthorName,
                 config.AuthorIconUrl,
@@ -78,7 +85,8 @@ internal static class DiscordEmbedMapper
                 config.ShowTimestamp,
                 config.ButtonLabel,
                 config.ButtonUrl
-            );
+            ),
+        };
 
     /// <summary>Renders every embed string field through <see cref="Application.Abstractions.Templating.ITemplateResolver"/>
     /// (the SAME engine preview and dispatch both use) against the given variables.</summary>

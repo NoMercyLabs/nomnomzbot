@@ -215,9 +215,14 @@ public sealed class EventJournalService : IEventJournal
                     foreach (AppendEventRequest request in requests)
                         results.Add(
                             Map(
-                                stored.TryGetValue(request.EventId, out EventJournal? existing)
-                                    ? existing
-                                    : appended[request.EventId]
+                                stored.TryGetValue(
+                                    request.EventId,
+                                    out EventJournal? existing
+                                ) switch
+                                {
+                                    true => existing,
+                                    false => appended[request.EventId],
+                                }
                             )
                         );
 
@@ -386,9 +391,11 @@ public sealed class EventJournalService : IEventJournal
     )
     {
         EventJournal? row = await FindByEventIdAsync(eventId, cancellationToken);
-        return row is null
-            ? Result.Failure<EventRecord>("Event not found.", "NOT_FOUND")
-            : Result.Success(Map(row));
+        return (row is null) switch
+        {
+            true => Result.Failure<EventRecord>("Event not found.", "NOT_FOUND"),
+            false => Result.Success(Map(row)),
+        };
     }
 
     public async Task<Result<IReadOnlySet<Guid>>> GetExistingEventIdsAsync(
@@ -427,9 +434,11 @@ public sealed class EventJournalService : IEventJournal
             .EventJournals.AsNoTracking()
             .Where(e => e.BroadcasterId == broadcasterId);
 
-        long head = await tenantStream.AnyAsync(cancellationToken)
-            ? await tenantStream.MaxAsync(e => e.StreamPosition, cancellationToken)
-            : 0L;
+        long head = (await tenantStream.AnyAsync(cancellationToken)) switch
+        {
+            true => await tenantStream.MaxAsync(e => e.StreamPosition, cancellationToken),
+            false => 0L,
+        };
         return Result.Success(head);
     }
 

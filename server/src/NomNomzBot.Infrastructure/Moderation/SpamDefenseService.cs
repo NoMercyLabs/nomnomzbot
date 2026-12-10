@@ -402,9 +402,14 @@ public sealed class SpamDefenseService : ISpamDefenseService
         }
 
         await _db.SaveChangesAsync(ct);
-        return restored == 0
-            ? Result.Failure<int>("spam_follow_bot_restore_failed", errorCode: "UPSTREAM_ERROR")
-            : Result.Success(restored);
+        return (restored == 0) switch
+        {
+            true => Result.Failure<int>(
+                "spam_follow_bot_restore_failed",
+                errorCode: "UPSTREAM_ERROR"
+            ),
+            false => Result.Success(restored),
+        };
     }
 
     public async Task<SpamEvaluationResult?> EvaluateAsync(
@@ -460,19 +465,22 @@ public sealed class SpamDefenseService : ISpamDefenseService
         // The capability floor (§L4). Established is immune (SD8): the check is not run for them at all,
         // so nothing a floor says can reach them. For everyone else an unearned capability lifts the
         // verdict to Medium and no further.
-        IReadOnlyList<SpamCapability> unearned = TrustTierLadder.IsImmune(tier)
-            ? []
-            : CapabilityGate.Unearned(
+        IReadOnlyList<SpamCapability> unearned = TrustTierLadder.IsImmune(tier) switch
+        {
+            true => [],
+            false => CapabilityGate.Unearned(
                 request.Message,
                 tier,
                 settings.NonLatinScriptGate,
                 allowedDomains
-            );
+            ),
+        };
         SpamConfidence confidence = CapabilityGate.RaiseConfidence(content.Confidence, unearned);
-        IReadOnlyList<ContentSignal> signals =
-            unearned.Count == 0
-                ? content.Signals
-                : [.. content.Signals, ContentSignal.UnearnedCapability];
+        IReadOnlyList<ContentSignal> signals = (unearned.Count == 0) switch
+        {
+            true => content.Signals,
+            false => [.. content.Signals, ContentSignal.UnearnedCapability],
+        };
 
         SpamDecision decision = SpamEnforcement.Decide(
             confidence,
@@ -494,10 +502,11 @@ public sealed class SpamDefenseService : ISpamDefenseService
 
         // The newcomer gate (a channel's own age limit) only ever raises a verdict: a message the content
         // layer already removes keeps its stricter outcome and its own reasons.
-        AccountAgeGateVerdict? gate =
-            decision.WouldHaveBeen < SpamOutcome.DeleteAndQueue
-                ? AccountAgeGate.Evaluate(settings, facts, tier)
-                : null;
+        AccountAgeGateVerdict? gate = (decision.WouldHaveBeen < SpamOutcome.DeleteAndQueue) switch
+        {
+            true => AccountAgeGate.Evaluate(settings, facts, tier),
+            false => null,
+        };
         if (gate is not null)
         {
             decision = SpamEnforcement.Gate(gate, observing);
@@ -562,9 +571,11 @@ public sealed class SpamDefenseService : ISpamDefenseService
         CancellationToken ct = default
     )
     {
-        SpamDetection? detection = evaluated.DetectionId is { } id
-            ? await _db.SpamDetections.FirstOrDefaultAsync(d => d.Id == id, ct)
-            : null;
+        SpamDetection? detection = evaluated.DetectionId switch
+        {
+            { } id => await _db.SpamDetections.FirstOrDefaultAsync(d => d.Id == id, ct),
+            _ => null,
+        };
 
         if (detection is null)
         {
@@ -754,10 +765,11 @@ public sealed class SpamDefenseService : ISpamDefenseService
         int messagesHere = await mine.CountAsync(ct);
         DateTime? firstHere =
             messagesHere == 0 ? null : await mine.MinAsync(m => (DateTime?)m.CreatedAt, ct);
-        int distinctDays =
-            messagesHere == 0
-                ? 0
-                : await mine.Select(m => m.CreatedAt.Date).Distinct().CountAsync(ct);
+        int distinctDays = (messagesHere == 0) switch
+        {
+            true => 0,
+            false => await mine.Select(m => m.CreatedAt.Date).Distinct().CountAsync(ct),
+        };
 
         ChannelParticipation participation = new()
         {
@@ -790,9 +802,11 @@ public sealed class SpamDefenseService : ISpamDefenseService
         // weigh against the viewer.
         AccountFacts facts = new()
         {
-            AccountAgeDays = accountCreatedAt is null
-                ? double.MaxValue
-                : (now - accountCreatedAt.Value).TotalDays,
+            AccountAgeDays = (accountCreatedAt is null) switch
+            {
+                true => double.MaxValue,
+                false => (now - accountCreatedAt.Value).TotalDays,
+            },
             Follow = FollowState.Unknown,
             Username = request.DisplayName,
             IsSubscriberAnywhere = request.IsSubscriber,

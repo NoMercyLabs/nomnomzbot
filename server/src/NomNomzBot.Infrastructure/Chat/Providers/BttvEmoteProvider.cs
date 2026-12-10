@@ -99,9 +99,11 @@ public sealed class BttvEmoteProvider : IThirdPartyEmoteProvider
                 ["3"] = $"https://cdn.betterttv.net/emote/{emote.Id}/3x",
             };
             // An animated BTTV emote's default image is a GIF; the same path with ".png" is its first frame.
-            Dictionary<string, string> staticUrls = emote.Animated
-                ? urls.ToDictionary(entry => entry.Key, entry => $"{entry.Value}.png")
-                : urls;
+            Dictionary<string, string> staticUrls = emote.Animated switch
+            {
+                true => urls.ToDictionary(entry => entry.Key, entry => $"{entry.Value}.png"),
+                false => urls,
+            };
             result.Add(
                 new(
                     EmoteProvider.Bttv,

@@ -242,9 +242,11 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
             state.NextDueUtc =
                 now
                 + (
-                    active.ErrorCode == "MISSING_SCOPE"
-                        ? MissingScopeBackoff
-                        : TransientFailureBackoff
+                    (active.ErrorCode == "MISSING_SCOPE") switch
+                    {
+                        true => MissingScopeBackoff,
+                        false => TransientFailureBackoff,
+                    }
                 );
             if (active.ErrorCode == "MISSING_SCOPE")
                 _logger.LogWarning(

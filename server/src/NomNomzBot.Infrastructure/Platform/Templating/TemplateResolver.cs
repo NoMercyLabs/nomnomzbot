@@ -121,9 +121,11 @@ public sealed partial class TemplateResolver : ITemplateResolver
             TextCountLimit = viewer?.MaxTextCount,
         };
         ProviderDispatch providers = new(_helpers, scope, seeds);
-        IReadOnlyList<TemplateHelperEntry> viewerHelpers = viewer is null
-            ? []
-            : _helpers.ForContext(TemplateHelperContext.Viewer);
+        IReadOnlyList<TemplateHelperEntry> viewerHelpers = (viewer is null) switch
+        {
+            true => [],
+            false => _helpers.ForContext(TemplateHelperContext.Viewer),
+        };
         bool Permitted(RenderedToken token) =>
             viewer is null || IsViewerKey(token.Key.Trim(), seeds, viewerHelpers);
 

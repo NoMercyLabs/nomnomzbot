@@ -152,9 +152,11 @@ internal sealed class CustomDataPollService : ICustomDataPollService
 
             case PollOutcome.Failure:
                 source.ConsecutiveFailureCount++;
-                source.LastError = errorMessage is { Length: > 1000 }
-                    ? errorMessage[..1000]
-                    : errorMessage;
+                source.LastError = (errorMessage is { Length: > 1000 }) switch
+                {
+                    true => errorMessage[..1000],
+                    false => errorMessage,
+                };
 
                 if (source.ConsecutiveFailureCount >= AutoDisableThreshold)
                 {
@@ -194,11 +196,13 @@ internal sealed class CustomDataPollService : ICustomDataPollService
     /// </summary>
     private bool IsDue(CustomDataSource source, DateTimeOffset now)
     {
-        DateTimeOffset? lastReceived = source.LastReceivedAt is null
-            ? null
-            : new DateTimeOffset(
+        DateTimeOffset? lastReceived = (source.LastReceivedAt is null) switch
+        {
+            true => null,
+            false => new DateTimeOffset(
                 DateTime.SpecifyKind(source.LastReceivedAt.Value, DateTimeKind.Utc)
-            );
+            ),
+        };
         DateTimeOffset? lastActivity = Latest(lastReceived, _attempts.LastAttempt(source.Id));
 
         bool dueByInterval;
@@ -275,13 +279,15 @@ internal sealed class CustomDataPollService : ICustomDataPollService
         }
 
         // Unseal the optional bearer credential with the exact context CustomDataSourceService sealed it under.
-        string? authSecret = source.AuthSecretCipher is null
-            ? null
-            : await _tokenProtector.TryUnprotectAsync(
+        string? authSecret = (source.AuthSecretCipher is null) switch
+        {
+            true => null,
+            false => await _tokenProtector.TryUnprotectAsync(
                 source.AuthSecretCipher,
                 new(source.BroadcasterId.ToString(), SecretProvider, source.Id.ToString()),
                 ct
-            );
+            ),
+        };
 
         using HttpRequestMessage request = new(HttpMethod.Get, endpoint);
         if (!string.IsNullOrWhiteSpace(authSecret))

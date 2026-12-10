@@ -74,8 +74,13 @@ public sealed class TwitchTeamsApi(
     private async Task<Result<string>> ResolveAsync(Guid broadcasterId, CancellationToken ct)
     {
         string? channelId = await identity.GetTwitchChannelIdAsync(broadcasterId, ct);
-        return channelId is null
-            ? Result.Failure<string>("Channel is not known locally.", TwitchErrorCodes.NotFound)
-            : Result.Success(channelId);
+        return (channelId is null) switch
+        {
+            true => Result.Failure<string>(
+                "Channel is not known locally.",
+                TwitchErrorCodes.NotFound
+            ),
+            false => Result.Success(channelId),
+        };
     }
 }

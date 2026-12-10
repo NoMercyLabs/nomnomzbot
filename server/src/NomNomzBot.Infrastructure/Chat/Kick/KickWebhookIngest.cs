@@ -628,9 +628,11 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
         DateTimeOffset occurredAt = payload.Metadata?.CreatedAt ?? _clock.GetUtcNow();
         string targetUserId = KickId(bannedKickId);
         string targetDisplayName = payload.BannedUser.Username ?? string.Empty;
-        string moderatorUserId = payload.Moderator?.UserId is { } modId
-            ? KickId(modId)
-            : string.Empty;
+        string moderatorUserId = payload.Moderator?.UserId switch
+        {
+            { } modId => KickId(modId),
+            _ => string.Empty,
+        };
 
         // expires_at distinguishes the two canonical shapes: null = permanent ban, set = timeout.
         if (payload.Metadata?.ExpiresAt is { } expiresAt)

@@ -76,9 +76,11 @@ public sealed class MediaPlaybackAction(
             request.Value,
             ctx.CancellationToken
         );
-        return result.IsSuccess
-            ? ActionResult.Success(result.Value.State)
-            : ActionResult.Failure(result.ErrorMessage ?? "media_playback failed.");
+        return result.IsSuccess switch
+        {
+            true => ActionResult.Success(result.Value.State),
+            false => ActionResult.Failure(result.ErrorMessage ?? "media_playback failed."),
+        };
     }
 
     private static Result<MediaPlaybackCommandRequest> BuildRequest(string command, string value)

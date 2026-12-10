@@ -208,9 +208,11 @@ public sealed class SubscriptionService(
                 BroadcasterId = broadcasterId,
                 SubscriptionId = sub.Id,
                 AtPeriodEnd = request.AtPeriodEnd,
-                EffectiveAt = request.AtPeriodEnd
-                    ? ToOffset(sub.CurrentPeriodEnd)
-                    : new DateTimeOffset(now, TimeSpan.Zero),
+                EffectiveAt = request.AtPeriodEnd switch
+                {
+                    true => ToOffset(sub.CurrentPeriodEnd),
+                    false => new DateTimeOffset(now, TimeSpan.Zero),
+                },
             },
             ct
         );

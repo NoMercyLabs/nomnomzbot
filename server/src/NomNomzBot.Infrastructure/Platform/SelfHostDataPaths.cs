@@ -70,15 +70,17 @@ public static class SelfHostDataPaths
     private static string ResolveBaseDirectory()
     {
         string? overrideDir = Environment.GetEnvironmentVariable("NOMNOMZ_DATA_DIR");
-        string baseDir = !string.IsNullOrWhiteSpace(overrideDir)
-            ? overrideDir
-            : Path.Combine(
+        string baseDir = !string.IsNullOrWhiteSpace(overrideDir) switch
+        {
+            true => overrideDir,
+            false => Path.Combine(
                 Environment.GetFolderPath(
                     Environment.SpecialFolder.LocalApplicationData,
                     Environment.SpecialFolderOption.Create
                 ),
                 "NomNomzBot"
-            );
+            ),
+        };
         return Ensure(baseDir);
     }
 

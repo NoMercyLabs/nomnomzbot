@@ -29,9 +29,13 @@ public static class StagePresetRegistry
 
     /// <summary>The preset with this id, or null when the id is blank or names no preset.</summary>
     public static IStagePreset? Find(string? id) =>
-        string.IsNullOrWhiteSpace(id)
-            ? null
-            : All.FirstOrDefault(p => string.Equals(p.Id, id.Trim(), StringComparison.Ordinal));
+        string.IsNullOrWhiteSpace(id) switch
+        {
+            true => null,
+            false => All.FirstOrDefault(p =>
+                string.Equals(p.Id, id.Trim(), StringComparison.Ordinal)
+            ),
+        };
 
     private static IReadOnlyList<IStagePreset> Discover() =>
         [

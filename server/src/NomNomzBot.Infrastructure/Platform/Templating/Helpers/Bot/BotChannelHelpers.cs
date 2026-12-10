@@ -43,9 +43,11 @@ internal sealed class BotChannelHelpers()
         if (call.Channel is not { } channel)
             return null;
 
-        return await call.Data.OriginAsync() is { } origin
-            ? BotText.DashboardLink(origin, channel.ChannelName)
-            : BotText.Nothing;
+        return await call.Data.OriginAsync() switch
+        {
+            { } origin => BotText.DashboardLink(origin, channel.ChannelName),
+            _ => BotText.Nothing,
+        };
     }
 
     /// <summary>How many timers of the channel are enabled.</summary>
@@ -54,8 +56,10 @@ internal sealed class BotChannelHelpers()
         if (call.Channel is null)
             return null;
 
-        return await call.Data.EnabledTimersAsync() is { } count
-            ? PeopleText.Count(count, call.Culture)
-            : BotText.Nothing;
+        return await call.Data.EnabledTimersAsync() switch
+        {
+            { } count => PeopleText.Count(count, call.Culture),
+            _ => BotText.Nothing,
+        };
     }
 }

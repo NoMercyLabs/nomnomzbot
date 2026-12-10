@@ -103,9 +103,11 @@ public sealed class WebSocketEventSubTransport : IEventSubTransport, IViewerEven
 
     /// <summary>The bot session's current id (null until its welcome). Back-compat for health + tests.</summary>
     public string? SessionId =>
-        _sessions.TryGetValue(EventSubOwnerKeys.Bot, out WsSession? bot)
-            ? bot.SessionId
-            : _sessions.Values.Select(s => s.SessionId).FirstOrDefault(id => id is not null);
+        _sessions.TryGetValue(EventSubOwnerKeys.Bot, out WsSession? bot) switch
+        {
+            true => bot.SessionId,
+            false => _sessions.Values.Select(s => s.SessionId).FirstOrDefault(id => id is not null),
+        };
 
     /// <summary>The live session id for a token owner, or null when no session is currently open for it.</summary>
     public string? CurrentSessionId(string ownerKey) =>
@@ -154,11 +156,16 @@ public sealed class WebSocketEventSubTransport : IEventSubTransport, IViewerEven
         );
 
         Result<string> sessionId = await session.EnsureStartedAsync(ct);
-        return sessionId.IsFailure
-            ? Result.Failure<EventSubTransportHandle>(sessionId.ErrorMessage!, sessionId.ErrorCode)
-            : Result.Success(
+        return sessionId.IsFailure switch
+        {
+            true => Result.Failure<EventSubTransportHandle>(
+                sessionId.ErrorMessage!,
+                sessionId.ErrorCode
+            ),
+            false => Result.Success(
                 new EventSubTransportHandle { Kind = Kind, SessionId = sessionId.Value }
-            );
+            ),
+        };
     }
 
     public async Task<Result<TwitchSubscriptionResult>> CreateSubscriptionAsync(
@@ -294,9 +301,11 @@ public sealed class WebSocketEventSubTransport : IEventSubTransport, IViewerEven
         );
 
         Result deleted = await WithHelixAsync(helix => helix.SendAsync(request, ct));
-        return deleted is { IsFailure: true, ErrorCode: TwitchErrorCodes.NotFound }
-            ? Result.Success()
-            : deleted;
+        return (deleted is { IsFailure: true, ErrorCode: TwitchErrorCodes.NotFound }) switch
+        {
+            true => Result.Success(),
+            false => deleted,
+        };
     }
 
     public async Task<Result> DeleteSubscriptionAsync(
@@ -492,9 +501,11 @@ public sealed class WebSocketEventSubTransport : IEventSubTransport, IViewerEven
         // Bound before the socket opens, so even the first welcome goes to the owner's sink.
         _ownerSinks[ownerKey] = sink;
         Result<EventSubTransportHandle> handle = await EnsureSessionAsync(ownerKey, ct);
-        return handle.IsFailure
-            ? Result.Failure<string>(handle.ErrorMessage!, handle.ErrorCode)
-            : Result.Success(handle.Value.SessionId!);
+        return handle.IsFailure switch
+        {
+            true => Result.Failure<string>(handle.ErrorMessage!, handle.ErrorCode),
+            false => Result.Success(handle.Value.SessionId!),
+        };
     }
 
     public async Task<Result<string>> SubscribeAsViewerAsync(
@@ -529,9 +540,11 @@ public sealed class WebSocketEventSubTransport : IEventSubTransport, IViewerEven
         Result<TwitchEventSubWireSubscription> sent = await WithHelixAsync(helix =>
             helix.SendWithResultAsync<TwitchEventSubWireSubscription>(request, ct)
         );
-        return sent.IsFailure
-            ? Result.Failure<string>(sent.ErrorMessage!, sent.ErrorCode, sent.ErrorDetail)
-            : Result.Success(sent.Value.Id ?? string.Empty);
+        return sent.IsFailure switch
+        {
+            true => Result.Failure<string>(sent.ErrorMessage!, sent.ErrorCode, sent.ErrorDetail),
+            false => Result.Success(sent.Value.Id ?? string.Empty),
+        };
     }
 
     public async Task CloseAsync(string ownerKey)
@@ -801,9 +814,11 @@ public sealed class WebSocketEventSubTransport : IEventSubTransport, IViewerEven
                     _handoffFromSessionId = connectUrl.Equals(
                         DefaultWsUrl,
                         StringComparison.Ordinal
-                    )
-                        ? null
-                        : _sessionId;
+                    ) switch
+                    {
+                        true => null,
+                        false => _sessionId,
+                    };
                     // Until the new welcome lands this session id is dead, so clear it: leaving it set let
                     // every concurrent subscribe POST a session_id Twitch had already retired, answered as
                     // 400 "websocket transport session does not exist or has already disconnected", and then

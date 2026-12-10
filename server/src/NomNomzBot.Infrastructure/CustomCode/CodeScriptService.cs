@@ -403,15 +403,17 @@ public sealed class CodeScriptService(
 
         // The editor opens the live (current) version, falling back to the newest saved version for a script that was
         // created but never published a valid version.
-        CodeScriptVersion? version = script.CurrentVersionId is { } currentId
-            ? await db.CodeScriptVersions.FirstOrDefaultAsync(
+        CodeScriptVersion? version = script.CurrentVersionId switch
+        {
+            { } currentId => await db.CodeScriptVersions.FirstOrDefaultAsync(
                 v => v.Id == currentId,
                 cancellationToken
-            )
-            : await db
+            ),
+            _ => await db
                 .CodeScriptVersions.Where(v => v.CodeScriptId == script.Id)
                 .OrderByDescending(v => v.Version)
-                .FirstOrDefaultAsync(cancellationToken);
+                .FirstOrDefaultAsync(cancellationToken),
+        };
         if (version is null)
             return Result.Failure<ProjectDto>("This script has no saved project yet.", "NOT_FOUND");
 
@@ -627,9 +629,11 @@ public sealed class CodeScriptService(
         CodeScript script,
         CancellationToken ct
     ) =>
-        CodeScriptKinds.IsLibrary(script.Kind)
-            ? await ScriptLibraryDependents.FindAsync(db, script, ct)
-            : [];
+        CodeScriptKinds.IsLibrary(script.Kind) switch
+        {
+            true => await ScriptLibraryDependents.FindAsync(db, script, ct),
+            false => [],
+        };
 
     private static void AddImporters(
         List<BlastRadiusCategoryDto> categories,
@@ -642,12 +646,14 @@ public sealed class CodeScriptService(
     }
 
     private async Task<CodeScript?> LoadAsync(Guid id, CancellationToken ct) =>
-        tenant.BroadcasterId is { } bid
-            ? await db.CodeScripts.FirstOrDefaultAsync(
+        tenant.BroadcasterId switch
+        {
+            { } bid => await db.CodeScripts.FirstOrDefaultAsync(
                 s => s.Id == id && s.BroadcasterId == bid && s.DeletedAt == null,
                 ct
-            )
-            : null;
+            ),
+            _ => null,
+        };
 
     private Task<CodeScriptVersion> BuildVersionAsync(
         CodeScript script,
@@ -695,9 +701,11 @@ public sealed class CodeScriptService(
         ScriptLibraryResolution libraries = await ScriptLibraryResolver.ResolveAsync(
             db,
             script.BroadcasterId,
-            CodeScriptKinds.IsLibrary(CodeScriptKinds.FromManifestKind(manifest.Kind))
-                ? script.Name
-                : null,
+            CodeScriptKinds.IsLibrary(CodeScriptKinds.FromManifestKind(manifest.Kind)) switch
+            {
+                true => script.Name,
+                false => null,
+            },
             files,
             ct
         );
@@ -834,9 +842,11 @@ public sealed class CodeScriptService(
 
     private async Task<CodeScriptDetailDto> ToDetailAsync(CodeScript script, CancellationToken ct)
     {
-        CodeScriptVersion? current = script.CurrentVersionId is { } id
-            ? await db.CodeScriptVersions.FirstOrDefaultAsync(v => v.Id == id, ct)
-            : null;
+        CodeScriptVersion? current = script.CurrentVersionId switch
+        {
+            { } id => await db.CodeScriptVersions.FirstOrDefaultAsync(v => v.Id == id, ct),
+            _ => null,
+        };
         return new(
             script.Id,
             script.Name,
@@ -863,9 +873,14 @@ public sealed class CodeScriptService(
         if (script is null)
             return Result.Failure<CodeScriptDetailDto>("Script not found.", "NOT_FOUND");
 
-        CodeScriptVersion? current = script.CurrentVersionId is { } id
-            ? await db.CodeScriptVersions.FirstOrDefaultAsync(v => v.Id == id, cancellationToken)
-            : null;
+        CodeScriptVersion? current = script.CurrentVersionId switch
+        {
+            { } id => await db.CodeScriptVersions.FirstOrDefaultAsync(
+                v => v.Id == id,
+                cancellationToken
+            ),
+            _ => null,
+        };
         Result<string> checkedValues = CodeScriptSettings.Validate(
             CodeScriptSettings.ReadSchema(current?.SettingsSchemaJson),
             values
@@ -959,17 +974,18 @@ public sealed class CodeScriptService(
             .Select(step => step.PipelineId)
             .ToListAsync(cancellationToken);
 
-        List<string> pipelineNames =
-            pipelineIds.Count == 0
-                ? []
-                : await db
-                    .Pipelines.Where(pipeline =>
-                        pipeline.BroadcasterId == broadcasterId && pipelineIds.Contains(pipeline.Id)
-                    )
-                    .OrderBy(pipeline => pipeline.Name)
-                    .Select(pipeline => pipeline.Name)
-                    .Take(5)
-                    .ToListAsync(cancellationToken);
+        List<string> pipelineNames = (pipelineIds.Count == 0) switch
+        {
+            true => [],
+            false => await db
+                .Pipelines.Where(pipeline =>
+                    pipeline.BroadcasterId == broadcasterId && pipelineIds.Contains(pipeline.Id)
+                )
+                .OrderBy(pipeline => pipeline.Name)
+                .Select(pipeline => pipeline.Name)
+                .Take(5)
+                .ToListAsync(cancellationToken),
+        };
 
         List<BlastRadiusCategoryDto> categories = [];
         if (pipelineIds.Count > 0)

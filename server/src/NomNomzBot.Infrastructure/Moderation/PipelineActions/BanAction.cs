@@ -63,8 +63,10 @@ public sealed class BanAction : ICommandAction
             reason,
             ctx.CancellationToken
         );
-        return banned.IsSuccess
-            ? ActionResult.Success($"Banned {userId}")
-            : ActionResult.Failure($"ban: {banned.ErrorMessage}");
+        return banned.IsSuccess switch
+        {
+            true => ActionResult.Success($"Banned {userId}"),
+            false => ActionResult.Failure($"ban: {banned.ErrorMessage}"),
+        };
     }
 }

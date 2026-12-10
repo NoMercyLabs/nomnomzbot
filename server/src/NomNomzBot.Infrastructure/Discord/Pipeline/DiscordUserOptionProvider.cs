@@ -56,9 +56,11 @@ internal sealed class DiscordUserOptionProvider
             );
 
         Guid connectionId = connectionResult.Value.Id;
-        return request.IsValueLookup
-            ? await LookupAsync(broadcasterId, connectionId, request.Value!, ct)
-            : await SearchAsync(broadcasterId, connectionId, request, ct);
+        return request.IsValueLookup switch
+        {
+            true => await LookupAsync(broadcasterId, connectionId, request.Value!, ct),
+            false => await SearchAsync(broadcasterId, connectionId, request, ct),
+        };
     }
 
     private async Task<Result<PipelineOptionListResult>> LookupAsync(
@@ -76,9 +78,11 @@ internal sealed class DiscordUserOptionProvider
         );
 
         return Result.Success(
-            member.IsSuccess
-                ? PipelineOptionListResult.Of([ToOption(member.Value)], 1)
-                : PipelineOptionListResult.Of([], 0)
+            member.IsSuccess switch
+            {
+                true => PipelineOptionListResult.Of([ToOption(member.Value)], 1),
+                false => PipelineOptionListResult.Of([], 0),
+            }
         );
     }
 
@@ -106,9 +110,12 @@ internal sealed class DiscordUserOptionProvider
 
     // A streamer reads this line in the picker, so a missing bot token is said plainly, without config keys.
     private static string Reason(Result<IReadOnlyList<DiscordGuildMemberDto>> failure) =>
-        failure.ErrorCode == "DISCORD_BOT_TOKEN_NOT_CONFIGURED"
-            ? "The Discord bot is not set up on this bot server yet. The person who runs the bot server must add the Discord bot token."
-            : failure.ErrorMessage ?? "Could not read the server's members from Discord.";
+        (failure.ErrorCode == "DISCORD_BOT_TOKEN_NOT_CONFIGURED") switch
+        {
+            true =>
+                "The Discord bot is not set up on this bot server yet. The person who runs the bot server must add the Discord bot token.",
+            false => failure.ErrorMessage ?? "Could not read the server's members from Discord.",
+        };
 
     private static PipelineOption ToOption(DiscordGuildMemberDto member) =>
         new(

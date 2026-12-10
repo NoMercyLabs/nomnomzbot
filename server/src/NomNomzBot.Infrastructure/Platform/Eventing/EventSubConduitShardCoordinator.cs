@@ -117,9 +117,11 @@ public sealed class EventSubConduitShardCoordinator(
             c => c.Provider == Provider,
             ct
         );
-        TwitchConduit? live = row is null
-            ? null
-            : listed.FirstOrDefault(c => c.Id == row.ConduitId);
+        TwitchConduit? live = (row is null) switch
+        {
+            true => null,
+            false => listed.FirstOrDefault(c => c.Id == row.ConduitId),
+        };
         if (row is null || live is null)
             return Result.Failure<string>(
                 "No persisted conduit is live.",

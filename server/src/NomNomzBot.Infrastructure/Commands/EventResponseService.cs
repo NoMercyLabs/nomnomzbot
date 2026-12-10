@@ -228,9 +228,14 @@ public class EventResponseService : IEventResponseService
             }
             else if (request.PipelineId.HasValue)
                 entity.SetBindingTarget(
-                    request.PipelineId.Value == Guid.Empty
-                        ? null
-                        : new(BindingTargetKind.Pipeline, request.PipelineId.Value.ToString())
+                    (request.PipelineId.Value == Guid.Empty) switch
+                    {
+                        true => null,
+                        false => new(
+                            BindingTargetKind.Pipeline,
+                            request.PipelineId.Value.ToString()
+                        ),
+                    }
                 );
             if (request.Metadata is not null)
                 entity.MetadataJson = request.Metadata;
@@ -330,9 +335,11 @@ public class EventResponseService : IEventResponseService
     )
     {
         if (!Guid.TryParse(bound.Id, out Guid targetId))
-            return bound.Kind == BindingTargetKind.Action
-                ? $"action '{bound.ActionType}'"
-                : $"{bound.Kind.ToString().ToLowerInvariant()} binding";
+            return (bound.Kind == BindingTargetKind.Action) switch
+            {
+                true => $"action '{bound.ActionType}'",
+                false => $"{bound.Kind.ToString().ToLowerInvariant()} binding",
+            };
 
         string? name = bound.Kind switch
         {
@@ -411,11 +418,19 @@ public class EventResponseService : IEventResponseService
     )
     {
         bool follows = e.FollowsPlatformDefault;
-        IReadOnlyList<string> toneLines = follows
-            ? platform is null
-                ? []
-                : EventResponseToneCatalog.FollowingLines(platform.Message, tone, e.EventType)
-            : OwnToneLines(e, tone);
+        IReadOnlyList<string> toneLines = follows switch
+        {
+            true => (platform is null) switch
+            {
+                true => [],
+                false => EventResponseToneCatalog.FollowingLines(
+                    platform.Message,
+                    tone,
+                    e.EventType
+                ),
+            },
+            false => OwnToneLines(e, tone),
+        };
         return new(
             e.Id,
             e.EventType,
@@ -437,8 +452,12 @@ public class EventResponseService : IEventResponseService
     }
 
     private static IReadOnlyList<string> OwnToneLines(EventResponse e, string tone) =>
-        e.ResponseType == "chat_message"
-        && EventResponseToneCatalog.OwnText(e.EventType, e.Message) is null
-            ? EventResponseToneCatalog.Get(tone, e.EventType)
-            : [];
+        (
+            e.ResponseType == "chat_message"
+            && EventResponseToneCatalog.OwnText(e.EventType, e.Message) is null
+        ) switch
+        {
+            true => EventResponseToneCatalog.Get(tone, e.EventType),
+            false => [],
+        };
 }

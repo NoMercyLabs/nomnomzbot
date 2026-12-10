@@ -87,9 +87,11 @@ public sealed class HeldSpotifyStore(IServiceScopeFactory scopes, ILogger<HeldSp
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.RoundtripKind,
                 out DateTimeOffset since
-            )
-                ? since
-                : null;
+            ) switch
+            {
+                true => since,
+                false => null,
+            };
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {

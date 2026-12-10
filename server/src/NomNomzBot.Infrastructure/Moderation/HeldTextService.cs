@@ -205,9 +205,23 @@ internal static class HeldJournalEventText
             DateTimeOffset occurredAt = new(
                 DateTime.SpecifyKind(committed.OccurredAt, DateTimeKind.Utc)
             );
-            return committed.EventType == "ChatMessageReceivedEvent"
-                ? await heldText.IsChatLineHeldAsync(broadcasterId, userId, text, occurredAt, ct)
-                : await heldText.IsTextHeldAsync(broadcasterId, userId, text, ct, occurredAt);
+            return (committed.EventType == "ChatMessageReceivedEvent") switch
+            {
+                true => await heldText.IsChatLineHeldAsync(
+                    broadcasterId,
+                    userId,
+                    text,
+                    occurredAt,
+                    ct
+                ),
+                false => await heldText.IsTextHeldAsync(
+                    broadcasterId,
+                    userId,
+                    text,
+                    ct,
+                    occurredAt
+                ),
+            };
         }
         catch (JsonException)
         {

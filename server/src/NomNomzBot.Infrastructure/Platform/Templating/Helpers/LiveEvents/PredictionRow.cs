@@ -88,11 +88,15 @@ internal sealed record PredictionRow(
             HistorySource,
             call => call.Data.LastAsync(call.Ct),
             async call =>
-                call.Args.Count == 0
-                    ? await call.Data.LastAsync(call.Ct) is { } last
-                        ? render(last)
-                        : string.Empty
-                    : null
+                (call.Args.Count == 0) switch
+                {
+                    true => await call.Data.LastAsync(call.Ct) switch
+                    {
+                        { } last => render(last),
+                        _ => string.Empty,
+                    },
+                    false => null,
+                }
         );
 
     public TemplateHelperEntry ToEntry() =>

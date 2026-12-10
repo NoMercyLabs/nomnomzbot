@@ -95,10 +95,11 @@ public sealed class StreamIpcConnection : IIpcConnection
     /// <summary>Extracts the line before the delimiter and keeps any pipelined bytes after it.</summary>
     private string TakeFrame(int newlineIndex)
     {
-        int length =
-            newlineIndex > 0 && _pending[newlineIndex - 1] == (byte)'\r'
-                ? newlineIndex - 1
-                : newlineIndex;
+        int length = (newlineIndex > 0 && _pending[newlineIndex - 1] == (byte)'\r') switch
+        {
+            true => newlineIndex - 1,
+            false => newlineIndex,
+        };
         string frame = Encoding.UTF8.GetString(
             System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_pending)[..length]
         );

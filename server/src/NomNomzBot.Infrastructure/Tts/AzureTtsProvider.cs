@@ -311,9 +311,11 @@ public sealed class AzureTtsProvider : ITtsProvider
     /// </summary>
     private static void AppendBlock(StringBuilder ssml, TtsSegment block, bool flowsOn)
     {
-        double? volume = block.Stressed
-            ? (block.VolumePercent ?? 0) + StressVolume
-            : block.VolumePercent;
+        double? volume = block.Stressed switch
+        {
+            true => (block.VolumePercent ?? 0) + StressVolume,
+            false => block.VolumePercent,
+        };
         ssml.Append("<prosody rate='")
             .Append(
                 TtsProsody.FormatPercent(
@@ -332,9 +334,12 @@ public sealed class AzureTtsProvider : ITtsProvider
         ssml.Append('>')
             .Append(flowsOn ? " " : string.Empty)
             .Append(
-                block.SayAs is null || !TtsSpeechOptions.SayAsValues.Contains(block.SayAs)
-                    ? WithPhonemes(block)
-                    : $"<say-as interpret-as='{SayAsValue(block.SayAs)}'>{SecurityElement.Escape(block.Text)}</say-as>"
+                (block.SayAs is null || !TtsSpeechOptions.SayAsValues.Contains(block.SayAs)) switch
+                {
+                    true => WithPhonemes(block),
+                    false =>
+                        $"<say-as interpret-as='{SayAsValue(block.SayAs)}'>{SecurityElement.Escape(block.Text)}</say-as>",
+                }
             )
             .Append("</prosody>");
     }

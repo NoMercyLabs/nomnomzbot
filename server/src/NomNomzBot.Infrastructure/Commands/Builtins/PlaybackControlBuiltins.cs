@@ -91,12 +91,14 @@ internal static class PlaybackControlReply
             return Result.Success(await composer.ComposePermissionDeniedAsync(context, ct));
 
         Result outcome = await control();
-        string slot = outcome.IsSuccess
-            ? successSlot
-            : BuiltinResponseSlots.PlaybackControl.FailureSlotFor(
+        string slot = outcome.IsSuccess switch
+        {
+            true => successSlot,
+            false => BuiltinResponseSlots.PlaybackControl.FailureSlotFor(
                 outcome.ErrorCode,
                 outcome.ErrorData
-            );
+            ),
+        };
 
         // The service's own sentence stays in logs; chat hears the slot's reply.
         string fallback = ToneTemplateCatalog.Get(PersonalityTone.Informative, builtinKey, slot)[0];

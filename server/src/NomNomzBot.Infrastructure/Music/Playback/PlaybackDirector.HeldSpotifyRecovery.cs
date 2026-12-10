@@ -148,13 +148,17 @@ public sealed partial class PlaybackDirector
 
     /// <summary>The music is with Spotify again, by whichever path, so the hold is over.</summary>
     private Task ForgetFinishedHoldAsync(CancellationToken ct) =>
-        _heldRecoveryDeadline is null
-        && _spotifyReturn is null
-        && State
-            is {
-                Engine: EngineKind.Spotify,
-                Kind: PlaybackStateKind.Playing or PlaybackStateKind.Starting
-            }
-            ? ForgetSpotifyHeldAsync(ct)
-            : Task.CompletedTask;
+        (
+            _heldRecoveryDeadline is null
+            && _spotifyReturn is null
+            && State
+                is {
+                    Engine: EngineKind.Spotify,
+                    Kind: PlaybackStateKind.Playing or PlaybackStateKind.Starting
+                }
+        ) switch
+        {
+            true => ForgetSpotifyHeldAsync(ct),
+            false => Task.CompletedTask,
+        };
 }

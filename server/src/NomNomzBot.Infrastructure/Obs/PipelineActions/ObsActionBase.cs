@@ -87,9 +87,11 @@ public abstract class ObsActionBase : ICommandAction
         {
             JsonValueKind.True => true,
             JsonValueKind.False => false,
-            JsonValueKind.String => bool.TryParse(elem.GetString(), out bool parsed)
-                ? parsed
-                : defaultValue,
+            JsonValueKind.String => bool.TryParse(elem.GetString(), out bool parsed) switch
+            {
+                true => parsed,
+                false => defaultValue,
+            },
             _ => defaultValue,
         };
     }

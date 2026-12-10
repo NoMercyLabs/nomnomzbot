@@ -130,9 +130,15 @@ public sealed class SpamCorrelationService
         // The real unban/un-timeout is called BEFORE anything is stamped on the row — same ordering as
         // TrustSafetyReviewService.OverturnAsync and SpamDefenseService.OverturnDetectionAsync: a
         // reversal that failed, wholly or in part, must never be recorded as one that succeeded.
-        CampaignRestorationOutcome? restoration = reversal is not null
-            ? await _reversalExecutor.RestoreAsync(broadcasterId, reversal.AccountsToRestore, ct)
-            : null;
+        CampaignRestorationOutcome? restoration = (reversal is not null) switch
+        {
+            true => await _reversalExecutor.RestoreAsync(
+                broadcasterId,
+                reversal.AccountsToRestore,
+                ct
+            ),
+            false => null,
+        };
 
         Persist(record, cohort, now, reversal, restoration);
         await SyncSignatureAsync(cohort, now, reversal is not null, ct);
@@ -346,12 +352,14 @@ public sealed class SpamCorrelationService
         new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 
     private static IEnumerable<string> Split(string value) =>
-        string.IsNullOrEmpty(value)
-            ? []
-            : value.Split(
+        string.IsNullOrEmpty(value) switch
+        {
+            true => [],
+            false => value.Split(
                 ',',
                 StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
-            );
+            ),
+        };
 
     private static string Join(IEnumerable<string> values) => string.Join(',', values);
 }

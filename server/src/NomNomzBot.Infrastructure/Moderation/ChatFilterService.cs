@@ -239,12 +239,14 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
             return Result.Failure("A regex filter needs a pattern.", "VALIDATION_FAILED");
 
         string? compileError = TryCompile(pattern);
-        return compileError is null
-            ? Result.Success()
-            : Result.Failure(
+        return (compileError is null) switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
                 $"The regex pattern does not compile: {compileError}",
                 "VALIDATION_FAILED"
-            );
+            ),
+        };
     }
 
     /// <summary>
@@ -319,9 +321,11 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
                 if (compileError is not null)
                     return Result.Success(new ChatFilterTestResult(false, compileError));
 
-                RegexOptions options = request.IsCaseSensitive
-                    ? RegexOptions.None
-                    : RegexOptions.IgnoreCase;
+                RegexOptions options = request.IsCaseSensitive switch
+                {
+                    true => RegexOptions.None,
+                    false => RegexOptions.IgnoreCase,
+                };
                 try
                 {
                     bool isMatch = Regex.IsMatch(
@@ -343,9 +347,11 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
                 }
 
             case ChatFilterType.Blocklist:
-                StringComparison comparison = request.IsCaseSensitive
-                    ? StringComparison.Ordinal
-                    : StringComparison.OrdinalIgnoreCase;
+                StringComparison comparison = request.IsCaseSensitive switch
+                {
+                    true => StringComparison.Ordinal,
+                    false => StringComparison.OrdinalIgnoreCase,
+                };
                 bool blocklistMatch =
                     request.Terms?.Any(term =>
                         !string.IsNullOrEmpty(term)
@@ -404,9 +410,11 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
             f.MatchCount,
             f.CreatedAt,
             f.UpdatedAt,
-            f.FilterType == ChatFilterType.LinkPolicy
-                ? LinkPolicy.FromStoredJson(f.LinkPolicyJson)
-                : null
+            (f.FilterType == ChatFilterType.LinkPolicy) switch
+            {
+                true => LinkPolicy.FromStoredJson(f.LinkPolicyJson),
+                false => null,
+            }
         )
         {
             Target = f.GetBindingTarget(),

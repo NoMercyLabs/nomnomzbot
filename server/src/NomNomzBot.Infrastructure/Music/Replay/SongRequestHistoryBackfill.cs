@@ -281,9 +281,11 @@ public sealed partial class SongRequestHistoryBackfill : ISongRequestHistoryBack
         if (payload is null)
             return null;
 
-        return record.EventType == "RewardRedeemedEvent"
-            ? ReadRedemption(payload, rewardTitles)
-            : ReadChatCommand(payload, commands);
+        return (record.EventType == "RewardRedeemedEvent") switch
+        {
+            true => ReadRedemption(payload, rewardTitles),
+            false => ReadChatCommand(payload, commands),
+        };
     }
 
     private static RequestedTrack? ReadRedemption(JObject payload, HashSet<string> rewardTitles)

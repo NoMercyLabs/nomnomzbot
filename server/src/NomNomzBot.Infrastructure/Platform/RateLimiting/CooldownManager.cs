@@ -108,8 +108,10 @@ public sealed class CooldownManager(TimeProvider timeProvider) : ICooldownManage
 
     private static string BuildKey(string channelId, string commandName, string? userId)
     {
-        return userId is null
-            ? $"{channelId}:{commandName}"
-            : $"{channelId}:{commandName}:{userId}";
+        return (userId is null) switch
+        {
+            true => $"{channelId}:{commandName}",
+            false => $"{channelId}:{commandName}:{userId}",
+        };
     }
 }

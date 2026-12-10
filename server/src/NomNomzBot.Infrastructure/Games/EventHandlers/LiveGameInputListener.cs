@@ -136,7 +136,9 @@ public sealed class LiveGameInputListener(
     }
 
     private static string? LargestUrl(IReadOnlyDictionary<string, string>? urls) =>
-        urls is null || urls.Count == 0
-            ? null
-            : urls.MaxBy(u => u.Key, StringComparer.Ordinal).Value;
+        (urls is null || urls.Count == 0) switch
+        {
+            true => null,
+            false => urls.MaxBy(u => u.Key, StringComparer.Ordinal).Value,
+        };
 }

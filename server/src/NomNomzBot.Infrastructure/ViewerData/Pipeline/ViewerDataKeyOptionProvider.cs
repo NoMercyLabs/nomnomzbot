@@ -42,9 +42,11 @@ internal sealed class ViewerDataKeyOptionProvider : IPipelineOptionProvider
     )
     {
         string? term = request.IsValueLookup ? request.Value : request.Search;
-        PaginationParams window = request.IsValueLookup
-            ? new PaginationParams(1, PaginationParams.MaxPageSize)
-            : request.Pagination;
+        PaginationParams window = request.IsValueLookup switch
+        {
+            true => new PaginationParams(1, PaginationParams.MaxPageSize),
+            false => request.Pagination,
+        };
         Result<PagedList<ViewerDataKeySummary>> read = await _viewerData.ListKeysAsync(
             broadcasterId,
             term,

@@ -344,10 +344,15 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
                     errorData: (
                         ex as Acornima.ParseErrorException
                         ?? ex.InnerException as Acornima.ParseErrorException
-                    )
-                        is { } parse
-                        ? ToSourcePosition(sourceCode, parse.LineNumber, parse.Column + 1)
-                        : null
+                    ) switch
+                    {
+                        { } parse => ToSourcePosition(
+                            sourceCode,
+                            parse.LineNumber,
+                            parse.Column + 1
+                        ),
+                        _ => null,
+                    }
                 )
             );
         }
@@ -632,9 +637,12 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
             )
         {
             outcome = ScriptExecutionOutcome.Timeout;
-            error = timers.HasInterval
-                ? "Execution exceeded its time budget while an interval was still set. Call clearInterval when the work is done."
-                : "Execution exceeded its time budget.";
+            error = timers.HasInterval switch
+            {
+                true =>
+                    "Execution exceeded its time budget while an interval was still set. Call clearInterval when the work is done.",
+                false => "Execution exceeded its time budget.",
+            };
             failureShape = TimeLimitShape(ex, request.Budget, cancellationToken);
         }
         catch (Exception ex)
@@ -698,9 +706,11 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
     private const int MaxHostCallErrorLength = 300;
 
     private static string? Capped(string? message) =>
-        message is null || message.Length <= MaxHostCallErrorLength
-            ? message
-            : message[..MaxHostCallErrorLength];
+        (message is null || message.Length <= MaxHostCallErrorLength) switch
+        {
+            true => message,
+            false => message[..MaxHostCallErrorLength],
+        };
 
     // The outside token ending the run is a cancel; the engine's own backstop timer is the whole-run cap;
     // anything else is the script's own run clock.
@@ -713,9 +723,11 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
         if (cancellationToken.IsCancellationRequested)
             return new(RunFailureKind.Canceled);
 
-        return ex is TimeoutException
-            ? new(RunFailureKind.Timeout, "script.max_run_ms", budget.MaxRunMs)
-            : new(RunFailureKind.Timeout, "script.wall_clock_ms", budget.WallClockMs);
+        return (ex is TimeoutException) switch
+        {
+            true => new(RunFailureKind.Timeout, "script.max_run_ms", budget.MaxRunMs),
+            false => new(RunFailureKind.Timeout, "script.wall_clock_ms", budget.WallClockMs),
+        };
     }
 
     private static RunFailureShape ResourceLimitShape(Exception ex, ScriptResourceBudget budget) =>
@@ -796,13 +808,15 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
             return ToSourcePosition(bundle, location.Start.Line, location.Start.Column + 1);
 
         Match frame = ScriptFrame().Match(ex.JavaScriptStackTrace ?? "");
-        return frame.Success
-            ? ToSourcePosition(
+        return frame.Success switch
+        {
+            true => ToSourcePosition(
                 bundle,
                 int.Parse(frame.Groups["line"].Value),
                 int.Parse(frame.Groups["column"].Value)
-            )
-            : null;
+            ),
+            false => null,
+        };
     }
 
     [GeneratedRegex(@"\(?script:(?<line>\d+):(?<column>\d+)\)?")]

@@ -58,9 +58,13 @@ public sealed class PallySupporterSource : ISupporterSource
             Tier: null,
             Quantity: null,
             ItemsJson: null,
-            MessageText: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("campaignTip.message"))
-                ? null
-                : fields.GetValueOrDefault("campaignTip.message"),
+            MessageText: string.IsNullOrWhiteSpace(
+                fields.GetValueOrDefault("campaignTip.message")
+            ) switch
+            {
+                true => null,
+                false => fields.GetValueOrDefault("campaignTip.message"),
+            },
             IsRecurring: false,
             ProviderTransactionId: transactionId,
             PayloadJson: rawPayload
@@ -70,9 +74,16 @@ public sealed class PallySupporterSource : ISupporterSource
 
     /// <summary>Pally amounts are already minor units (cents); parse straight through, no scaling.</summary>
     private static long? ParseCents(string? cents) =>
-        long.TryParse(cents, NumberStyles.Integer, CultureInfo.InvariantCulture, out long value)
-            ? value
-            : null;
+        long.TryParse(
+            cents,
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out long value
+        ) switch
+        {
+            true => value,
+            false => null,
+        };
 
     /// <summary>A stable dedup id when Pally omits the tip id — a hash over the identifying fields.</summary>
     private static string CompositeId(Dictionary<string, string> fields)

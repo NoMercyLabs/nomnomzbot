@@ -274,9 +274,11 @@ public sealed class AgeConsentService(
         bool includeDeleted = false
     )
     {
-        IQueryable<ViewerAgeConsent> query = includeDeleted
-            ? db.ViewerAgeConsents.IgnoreQueryFilters()
-            : db.ViewerAgeConsents;
+        IQueryable<ViewerAgeConsent> query = includeDeleted switch
+        {
+            true => db.ViewerAgeConsents.IgnoreQueryFilters(),
+            false => db.ViewerAgeConsents,
+        };
         return query.FirstOrDefaultAsync(
             c =>
                 c.BroadcasterId == broadcasterId

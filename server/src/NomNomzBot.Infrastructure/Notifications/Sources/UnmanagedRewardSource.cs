@@ -62,9 +62,11 @@ public sealed class UnmanagedRewardSource(IApplicationDbContext db) : IActionReq
             Kind: "unmanaged_rewards",
             Severity: "info",
             TitleKey: "attention_unmanaged_rewards_title",
-            MessageKey: pendingFinalization > 0
-                ? "attention_unmanaged_rewards_pending_message"
-                : "attention_unmanaged_rewards_message",
+            MessageKey: (pendingFinalization > 0) switch
+            {
+                true => "attention_unmanaged_rewards_pending_message",
+                false => "attention_unmanaged_rewards_message",
+            },
             Parameters: new()
             {
                 ["count"] = unmanaged.Count.ToString(),

@@ -121,9 +121,15 @@ public sealed class SystemCredentialsProvider(
         if (cfg is null)
             return null;
 
-        return cfg.SecureValue is not null
-            ? await protector.TryUnprotectAsync(cfg.SecureValue, ContextFor(key), cancellationToken)
-            : cfg.Value;
+        return (cfg.SecureValue is not null) switch
+        {
+            true => await protector.TryUnprotectAsync(
+                cfg.SecureValue,
+                ContextFor(key),
+                cancellationToken
+            ),
+            false => cfg.Value,
+        };
     }
 
     /// <summary>

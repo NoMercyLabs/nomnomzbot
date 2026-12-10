@@ -151,16 +151,20 @@ public sealed class ErasureService : IErasureService
 
         // ChatMessage.UserId and Record.UserId hold the platform id; a subject without one owns none.
         string? platformId = user.TwitchUserId;
-        int chatMessages = platformId is null
-            ? 0
-            : await _db
+        int chatMessages = (platformId is null) switch
+        {
+            true => 0,
+            false => await _db
                 .ChatMessages.IgnoreQueryFilters()
-                .CountAsync(m => m.UserId == platformId, cancellationToken);
-        int records = platformId is null
-            ? 0
-            : await _db
+                .CountAsync(m => m.UserId == platformId, cancellationToken),
+        };
+        int records = (platformId is null) switch
+        {
+            true => 0,
+            false => await _db
                 .Records.IgnoreQueryFilters()
-                .CountAsync(r => r.UserId == platformId, cancellationToken);
+                .CountAsync(r => r.UserId == platformId, cancellationToken),
+        };
         int viewerData = await _db
             .ViewerData.IgnoreQueryFilters()
             .CountAsync(d => d.ViewerUserId == user.Id, cancellationToken);
@@ -573,11 +577,13 @@ public sealed class ErasureService : IErasureService
         CountStep(tablesAffected, ref rowsAffected, "ViewerProfiles", viewerProfiles.Count);
 
         // 5. Hard delete: legacy service tokens (Service.UserId stores the external Twitch user id).
-        List<Service> services = user.TwitchUserId is null
-            ? []
-            : await _db
+        List<Service> services = (user.TwitchUserId is null) switch
+        {
+            true => [],
+            false => await _db
                 .Services.Where(s => s.UserId == user.TwitchUserId)
-                .ToListAsync(cancellationToken);
+                .ToListAsync(cancellationToken),
+        };
         _db.Services.RemoveRange(services);
         CountStep(tablesAffected, ref rowsAffected, "Services", services.Count);
 
@@ -1060,9 +1066,11 @@ public sealed class ErasureService : IErasureService
         ErasureRequest? request = await _db
             .ErasureRequests.AsNoTracking()
             .FirstOrDefaultAsync(r => r.Id == erasureRequestId, cancellationToken);
-        return request is null
-            ? Result.Failure<ErasureRequestDto>("The request was not found.", "NOT_FOUND")
-            : Result.Success(ToDto(request));
+        return (request is null) switch
+        {
+            true => Result.Failure<ErasureRequestDto>("The request was not found.", "NOT_FOUND"),
+            false => Result.Success(ToDto(request)),
+        };
     }
 
     public async Task<Result<PagedList<ErasureRequestDto>>> ListRequestsAsync(

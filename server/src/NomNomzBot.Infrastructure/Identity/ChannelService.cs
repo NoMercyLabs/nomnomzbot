@@ -326,18 +326,22 @@ public class ChannelService : IChannelService
 
         // A suspended channel stays in the list, carrying why and where to reach the platform, so the
         // dashboard shows the suspended view instead of failing at boot.
-        string? contactUrl = rows.Any(r => IsSuspended(r.Status))
-            ? await _supportContact.GetContactUrlAsync(cancellationToken)
-            : null;
+        string? contactUrl = rows.Any(r => IsSuspended(r.Status)) switch
+        {
+            true => await _supportContact.GetContactUrlAsync(cancellationToken),
+            false => null,
+        };
         List<ChannelSummaryDto> items =
         [
             .. rows.Select(r =>
-                IsSuspended(r.Status)
-                    ? r.Summary with
+                IsSuspended(r.Status) switch
+                {
+                    true => r.Summary with
                     {
                         Suspension = new(r.Status, r.SuspendedReason, r.SuspendedAt, contactUrl),
-                    }
-                    : r.Summary
+                    },
+                    false => r.Summary,
+                }
             ),
         ];
 
@@ -541,9 +545,12 @@ public class ChannelService : IChannelService
             request.ViewerCasualFrom ?? channel.ViewerCasualFrom,
             request.ViewerRegularFrom ?? channel.ViewerRegularFrom,
             request.ViewerVeteranFrom ?? channel.ViewerVeteranFrom
-        )
-            ? null
-            : $"Viewer activity steps must rise: 1 <= casual < regular < veteran <= {ViewerActivitySteps.MaxStep}.";
+        ) switch
+        {
+            true => null,
+            false =>
+                $"Viewer activity steps must rise: 1 <= casual < regular < veteran <= {ViewerActivitySteps.MaxStep}.",
+        };
     }
 
     /// <summary>

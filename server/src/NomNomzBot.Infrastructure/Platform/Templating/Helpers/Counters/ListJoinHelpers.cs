@@ -34,9 +34,11 @@ internal sealed class ListJoinHelpers()
 
     /// <summary><c>a, b and c</c>; two entries read <c>a and b</c>, one reads as itself.</summary>
     internal static string JoinAnd(IReadOnlyList<string> items, IReadOnlyList<string> extra) =>
-        items.Count < 2
-            ? ListText.Join(items, ListText.DefaultSeparator)
-            : ListText.Join(items.Take(items.Count - 1), ListText.DefaultSeparator)
+        (items.Count < 2) switch
+        {
+            true => ListText.Join(items, ListText.DefaultSeparator),
+            false => ListText.Join(items.Take(items.Count - 1), ListText.DefaultSeparator)
                 + " and "
-                + items[^1];
+                + items[^1],
+        };
 }

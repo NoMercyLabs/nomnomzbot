@@ -57,9 +57,11 @@ public sealed class PostQuoteAction : ICommandAction
     {
         int? number = ReadNumber(ctx, action);
 
-        Result<QuoteDto> result = number is null
-            ? await _quotes.GetRandomAsync(ctx.BroadcasterId, ctx.CancellationToken)
-            : await _quotes.GetAsync(ctx.BroadcasterId, number.Value, ctx.CancellationToken);
+        Result<QuoteDto> result = (number is null) switch
+        {
+            true => await _quotes.GetRandomAsync(ctx.BroadcasterId, ctx.CancellationToken),
+            false => await _quotes.GetAsync(ctx.BroadcasterId, number.Value, ctx.CancellationToken),
+        };
 
         if (result.IsFailure)
             return ActionResult.Failure(

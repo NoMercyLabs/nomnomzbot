@@ -43,9 +43,11 @@ internal static class PredictionText
 
     /// <summary>The outcome with the most points (the first on a tie), or null while nobody has bet.</summary>
     public static TwitchPredictionOutcome? Leading(TwitchPrediction prediction) =>
-        prediction.Outcomes.Count == 0 || TopPoints(prediction) == 0
-            ? null
-            : prediction.Outcomes.First(o => o.ChannelPoints == TopPoints(prediction));
+        (prediction.Outcomes.Count == 0 || TopPoints(prediction) == 0) switch
+        {
+            true => null,
+            false => prediction.Outcomes.First(o => o.ChannelPoints == TopPoints(prediction)),
+        };
 
     public static string Share(TwitchPredictionOutcome outcome, TwitchPrediction prediction) =>
         PollText.Percent(outcome.ChannelPoints, TotalPoints(prediction));
@@ -61,25 +63,28 @@ internal static class PredictionText
     /// points. An outcome nobody bet on has no ratio.
     /// </summary>
     public static string Odds(TwitchPredictionOutcome outcome, TwitchPrediction prediction) =>
-        outcome.ChannelPoints == 0
-            ? string.Empty
-            : "1:"
+        (outcome.ChannelPoints == 0) switch
+        {
+            true => string.Empty,
+            false => "1:"
                 + NumberText.Plain(
                     NumberText.Round(
                         (decimal)TotalPoints(prediction) / outcome.ChannelPoints,
                         OddsPlaces
                     )
-                );
+                ),
+        };
 
     /// <summary>The player who put the most points on any outcome: <c>ViewerOne (1,000)</c>.</summary>
     public static string TopPredictor(TwitchPrediction prediction, CultureInfo culture) =>
         prediction
             .Outcomes.SelectMany(o => o.TopPredictors ?? [])
             .OrderByDescending(p => p.ChannelPointsUsed)
-            .FirstOrDefault()
-            is { } top
-            ? $"{top.UserName} ({Points(top.ChannelPointsUsed, culture)})"
-            : string.Empty;
+            .FirstOrDefault() switch
+        {
+            { } top => $"{top.UserName} ({Points(top.ChannelPointsUsed, culture)})",
+            _ => string.Empty,
+        };
 
     /// <summary>How long bets stay open; empty once the prediction is locked.</summary>
     public static string TimeLeft(TwitchPrediction prediction, DateTimeOffset now)

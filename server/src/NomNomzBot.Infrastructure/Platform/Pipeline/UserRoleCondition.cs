@@ -28,9 +28,11 @@ public sealed class UserRoleCondition : ICommandCondition
 
     public Task<bool> EvaluateAsync(PipelineExecutionContext ctx, ConditionDefinition condition)
     {
-        string requiredRole = condition.Parameters is not null
-            ? (GetParam(condition, "min_role") ?? GetParam(condition, "role") ?? "viewer")
-            : "viewer";
+        string requiredRole = (condition.Parameters is not null) switch
+        {
+            true => (GetParam(condition, "min_role") ?? GetParam(condition, "role") ?? "viewer"),
+            false => "viewer",
+        };
 
         string userRole = ctx.Variables.GetValueOrDefault("user.role", "viewer");
         return Task.FromResult(RoleLevel(userRole) >= RoleLevel(requiredRole));

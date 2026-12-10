@@ -78,9 +78,11 @@ public sealed class RunCodeAction(IScriptRunner runner) : ICommandAction
         {
             Succeeded = succeeded,
             Output = succeeded ? run.Output : null,
-            ErrorMessage = succeeded
-                ? null
-                : run.ErrorMessage ?? "Script did not complete successfully.",
+            ErrorMessage = succeeded switch
+            {
+                true => null,
+                false => run.ErrorMessage ?? "Script did not complete successfully.",
+            },
             FailureShape = succeeded ? null : run.FailureShape,
             HostCalls = run.HostCalls ?? [],
         };

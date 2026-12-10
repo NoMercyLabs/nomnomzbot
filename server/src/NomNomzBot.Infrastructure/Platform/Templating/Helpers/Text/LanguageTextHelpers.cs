@@ -52,9 +52,11 @@ internal sealed class LanguageTextHelpers : ITextHelperGroup
     ];
 
     public string? TryRender(HelperNode node, TemplateRenderScope scope) =>
-        _rows.TryGetValue(node.Key, out Func<IReadOnlyList<string>, string, string?>? render)
-            ? render(node.Arguments, LanguageOf(scope))
-            : null;
+        _rows.TryGetValue(node.Key, out Func<IReadOnlyList<string>, string, string?>? render) switch
+        {
+            true => render(node.Arguments, LanguageOf(scope)),
+            false => null,
+        };
 
     private static string LanguageOf(TemplateRenderScope scope) =>
         (scope.Language ?? English).Split('-', '_')[0];

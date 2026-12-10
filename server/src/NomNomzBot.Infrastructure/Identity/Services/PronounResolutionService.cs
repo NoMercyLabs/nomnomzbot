@@ -81,9 +81,11 @@ public sealed class PronounResolutionService : IPronounResolutionService
             return;
         }
 
-        int? altId = resolved.AltPronounKey is not null
-            ? await FindPronounIdByKeyAsync(resolved.AltPronounKey, ct)
-            : null;
+        int? altId = (resolved.AltPronounKey is not null) switch
+        {
+            true => await FindPronounIdByKeyAsync(resolved.AltPronounKey, ct),
+            false => null,
+        };
 
         user.PronounId = primaryId;
         user.AltPronounId = altId;

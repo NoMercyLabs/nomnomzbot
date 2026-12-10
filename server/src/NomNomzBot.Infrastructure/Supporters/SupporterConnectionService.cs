@@ -223,9 +223,11 @@ public sealed class SupporterConnectionService : ISupporterConnectionService
                 new() { VerificationSecret = verificationSecret },
                 ct
             );
-            return rotated.IsFailure
-                ? Result.Failure(rotated.ErrorMessage!, rotated.ErrorCode!)
-                : Result.Success();
+            return rotated.IsFailure switch
+            {
+                true => Result.Failure(rotated.ErrorMessage!, rotated.ErrorCode!),
+                false => Result.Success(),
+            };
         }
 
         Result<InboundWebhookEndpointDto> created = await _endpoints.CreateAsync(

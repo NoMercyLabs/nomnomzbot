@@ -202,9 +202,11 @@ public sealed class EventSubGapBackfillService : IEventSubGapBackfillService
                                     UserId = r.UserId,
                                     UserDisplayName = r.UserName,
                                     Cost = reward.Cost,
-                                    UserInput = string.IsNullOrEmpty(r.UserInput)
-                                        ? null
-                                        : r.UserInput,
+                                    UserInput = string.IsNullOrEmpty(r.UserInput) switch
+                                    {
+                                        true => null,
+                                        false => r.UserInput,
+                                    },
                                 }
                         )
                     );

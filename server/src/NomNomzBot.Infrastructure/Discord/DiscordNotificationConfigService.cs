@@ -154,9 +154,11 @@ public sealed class DiscordNotificationConfigService : IDiscordNotificationConfi
             Enabled = request.Enabled,
             TargetChannelId = request.TargetChannelId.Trim(),
             PingRoleId = request.PingRoleId,
-            MessageTemplate = readyGoLive
-                ? DiscordConfigDefaults.GoLiveMessage
-                : request.MessageTemplate,
+            MessageTemplate = readyGoLive switch
+            {
+                true => DiscordConfigDefaults.GoLiveMessage,
+                false => request.MessageTemplate,
+            },
             EmbedConfig = readyGoLive ? embed ?? DiscordConfigDefaults.GoLiveEmbed : embed,
             MilestoneType = request.MilestoneType,
             MilestoneThreshold = request.MilestoneThreshold,
@@ -289,16 +291,20 @@ public sealed class DiscordNotificationConfigService : IDiscordNotificationConfi
         );
 
         DiscordEmbedDto? embed = DiscordEmbedMapper.ToDto(config.EmbedConfig);
-        DiscordEmbedDto? renderedEmbed = embed is null
-            ? null
-            : await DiscordEmbedMapper.RenderTemplatesAsync(
+        DiscordEmbedDto? renderedEmbed = (embed is null) switch
+        {
+            true => null,
+            false => await DiscordEmbedMapper.RenderTemplatesAsync(
                 embed,
                 t => _templateResolver.ResolveAsync(t, sample, broadcasterId, ct)
-            );
+            ),
+        };
 
-        string? pingMention = config.PingRoleId is null
-            ? null
-            : await ResolvePingMentionAsync(config.PingRoleId.Value, ct);
+        string? pingMention = (config.PingRoleId is null) switch
+        {
+            true => null,
+            false => await ResolvePingMentionAsync(config.PingRoleId.Value, ct),
+        };
 
         return Result.Success(
             new DiscordNotificationPreviewDto(content, renderedEmbed, pingMention)

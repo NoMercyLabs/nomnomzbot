@@ -240,8 +240,10 @@ public sealed class ObsTransitionAction(IObsControlService obs) : ObsActionBase(
                 "studio transition triggered"
             );
         }
-        return string.IsNullOrWhiteSpace(transition)
-            ? ActionResult.Failure("obs_transition needs 'transition' and/or 'studio: true'")
-            : ActionResult.Success($"transition set to '{transition}'");
+        return string.IsNullOrWhiteSpace(transition) switch
+        {
+            true => ActionResult.Failure("obs_transition needs 'transition' and/or 'studio: true'"),
+            false => ActionResult.Success($"transition set to '{transition}'"),
+        };
     }
 }

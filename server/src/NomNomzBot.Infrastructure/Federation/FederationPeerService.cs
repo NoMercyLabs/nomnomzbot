@@ -175,9 +175,11 @@ public sealed class FederationPeerService(
         if (peer is null)
             return Result.Failure("Peer not found.", "NOT_FOUND");
 
-        peer.TrustState = request.Blocked
-            ? FederationTrustState.Blocked
-            : FederationTrustState.Revoked;
+        peer.TrustState = request.Blocked switch
+        {
+            true => FederationTrustState.Blocked,
+            false => FederationTrustState.Revoked,
+        };
         List<FederationPeerKey> keys = await db
             .FederationPeerKeys.Where(k => k.PeerId == peerId && k.IsActive)
             .ToListAsync(cancellationToken);

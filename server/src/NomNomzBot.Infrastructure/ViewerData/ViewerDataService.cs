@@ -328,12 +328,14 @@ public sealed partial class ViewerDataService : IViewerDataService
             d => d.BroadcasterId == broadcasterId && d.ViewerUserId == viewerUserId,
             ct
         );
-        return liveKeys >= MaxKeysPerViewer
-            ? Result.Failure(
+        return (liveKeys >= MaxKeysPerViewer) switch
+        {
+            true => Result.Failure(
                 $"This viewer already has {MaxKeysPerViewer} data keys — delete one first.",
                 "VALIDATION_FAILED"
-            )
-            : Result.Success();
+            ),
+            false => Result.Success(),
+        };
     }
 
     private static ViewerDatum NewRow(
@@ -362,12 +364,14 @@ public sealed partial class ViewerDataService : IViewerDataService
     private static Result<string> NormalizeKey(string key)
     {
         string slug = key.Trim().ToLowerInvariant();
-        return KeyPattern().IsMatch(slug)
-            ? Result.Success(slug)
-            : Result.Failure<string>(
+        return KeyPattern().IsMatch(slug) switch
+        {
+            true => Result.Success(slug),
+            false => Result.Failure<string>(
                 "Keys are 1-50 character slugs: lowercase letters, digits, '_' or '-'.",
                 "VALIDATION_FAILED"
-            );
+            ),
+        };
     }
 
     [GeneratedRegex("^[a-z0-9_-]{1,50}$")]

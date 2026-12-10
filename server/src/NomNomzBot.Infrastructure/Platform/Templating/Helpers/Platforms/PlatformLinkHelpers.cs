@@ -24,10 +24,11 @@ internal sealed class PlatformLinkHelpers()
             "https://youtube.com/watch?v=sample",
             PlatformSources.Status,
             async call =>
-                await call.Data.ConnectionAsync(AuthEnums.Platform.YouTube)
-                    is { Status: { IsLive: true, WatchUrl: { } url } }
-                    ? url
-                    : PlatformText.Nothing
+                await call.Data.ConnectionAsync(AuthEnums.Platform.YouTube) switch
+                {
+                    { Status: { IsLive: true, WatchUrl: { } url } } => url,
+                    _ => PlatformText.Nothing,
+                }
         ),
         PlatformRow.Custom(
             "platform.links",
@@ -47,8 +48,10 @@ internal sealed class PlatformLinkHelpers()
             sample,
             PlatformSources.Links,
             async call =>
-                await call.Data.LinkAsync(provider) is { } link
-                    ? PlatformNames.Url(link) ?? PlatformText.Nothing
-                    : PlatformText.Nothing
+                await call.Data.LinkAsync(provider) switch
+                {
+                    { } link => PlatformNames.Url(link) ?? PlatformText.Nothing,
+                    _ => PlatformText.Nothing,
+                }
         );
 }

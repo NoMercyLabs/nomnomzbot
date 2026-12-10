@@ -66,9 +66,12 @@ public sealed class FeatureFlagAdminService(
             f => f.Key == request.Key,
             ct
         );
-        string oldValue = flag is null
-            ? "(new)"
-            : $"enabled={flag.IsEnabledGlobally};rollout={flag.RolloutPercentage};tier={flag.MinTierKey ?? "-"}";
+        string oldValue = (flag is null) switch
+        {
+            true => "(new)",
+            false =>
+                $"enabled={flag.IsEnabledGlobally};rollout={flag.RolloutPercentage};tier={flag.MinTierKey ?? "-"}",
+        };
         if (flag is null)
         {
             flag = new() { Key = request.Key, CreatedAt = now };
@@ -81,12 +84,14 @@ public sealed class FeatureFlagAdminService(
         flag.RequiresConsent = request.RequiresConsent;
         flag.DeploymentMode = request.DeploymentMode;
         flag.MinTierKey = request.MinTierKey;
-        flag.MinTierId = request.MinTierKey is null
-            ? null
-            : await db
+        flag.MinTierId = (request.MinTierKey is null) switch
+        {
+            true => null,
+            false => await db
                 .BillingTiers.Where(t => t.Key == request.MinTierKey)
                 .Select(t => (Guid?)t.Id)
-                .FirstOrDefaultAsync(ct);
+                .FirstOrDefaultAsync(ct),
+        };
         flag.UpdatedAt = now;
 
         string newValue =

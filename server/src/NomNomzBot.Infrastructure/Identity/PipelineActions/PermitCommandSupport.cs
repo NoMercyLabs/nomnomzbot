@@ -86,12 +86,14 @@ internal static class PermitCommandSupport
             PermitIssueActionKey,
             ctx.CancellationToken
         );
-        return mayIssue is { IsSuccess: true, Value: true }
-            ? invoker
-            : Result.Failure<Guid>(
+        return (mayIssue is { IsSuccess: true, Value: true }) switch
+        {
+            true => invoker,
+            false => Result.Failure<Guid>(
                 $"{verb}: you are not allowed to manage permits (needs {PermitIssueActionKey})",
                 "FORBIDDEN"
-            );
+            ),
+        };
     }
 
     /// <summary>
@@ -154,8 +156,10 @@ internal static class PermitCommandSupport
         );
         if (user.IsFailure)
             return Result.Failure<Guid>(user.ErrorMessage ?? failureMessage, user.ErrorCode);
-        return Guid.TryParse(user.Value.Id, out Guid id)
-            ? Result.Success(id)
-            : Result.Failure<Guid>(failureMessage, "VALIDATION_FAILED");
+        return Guid.TryParse(user.Value.Id, out Guid id) switch
+        {
+            true => Result.Success(id),
+            false => Result.Failure<Guid>(failureMessage, "VALIDATION_FAILED"),
+        };
     }
 }

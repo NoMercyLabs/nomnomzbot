@@ -161,9 +161,11 @@ public sealed class MassBanExecutor
         }
 
         // The transport's message is only the status; Twitch's own sentence is the detail (2026-10-06).
-        string error = string.IsNullOrEmpty(ban.ErrorDetail)
-            ? ban.ErrorMessage ?? "Twitch rejected the ban."
-            : $"{ban.ErrorMessage} {ban.ErrorDetail}";
+        string error = string.IsNullOrEmpty(ban.ErrorDetail) switch
+        {
+            true => ban.ErrorMessage ?? "Twitch rejected the ban.",
+            false => $"{ban.ErrorMessage} {ban.ErrorDetail}",
+        };
         bool retry = MassBanRetryPolicy.IsTransient(ban);
         if (retry && target.Attempts < MassBanRetryPolicy.MaxAttempts)
         {
@@ -201,15 +203,23 @@ public sealed class MassBanExecutor
     {
         try
         {
-            return batch is { RunsAsBroadcaster: true, ChannelId: { } channelId }
-                ? await _moderation.BanUserAsync(channelId, target.TwitchUserId, target.Reason, ct)
-                : await _moderation.BanAsOperatorAsync(
+            return batch switch
+            {
+                { RunsAsBroadcaster: true, ChannelId: { } channelId } =>
+                    await _moderation.BanUserAsync(
+                        channelId,
+                        target.TwitchUserId,
+                        target.Reason,
+                        ct
+                    ),
+                _ => await _moderation.BanAsOperatorAsync(
                     batch.OperatorUserId,
                     batch.ChannelTwitchId,
                     target.TwitchUserId,
                     target.Reason,
                     ct
-                );
+                ),
+            };
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {

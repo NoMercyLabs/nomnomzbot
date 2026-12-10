@@ -639,9 +639,11 @@ public class PipelineService : IPipelineService
 
     private static PipelineDto ToDto(PipelineEntity p)
     {
-        JsonElement? graph = p.GraphJsonCache is not null
-            ? JsonSerializer.Deserialize<JsonElement>(p.GraphJsonCache)
-            : null;
+        JsonElement? graph = (p.GraphJsonCache is not null) switch
+        {
+            true => JsonSerializer.Deserialize<JsonElement>(p.GraphJsonCache),
+            false => null,
+        };
 
         return ToDto(p, graph);
     }

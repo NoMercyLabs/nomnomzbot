@@ -120,11 +120,13 @@ public sealed class ChatSearchService(IApplicationDbContext db) : IChatSearchSer
         List<string> ids,
         CancellationToken ct
     ) =>
-        ids.Count == 0
-            ? []
-            : await db
+        (ids.Count == 0) switch
+        {
+            true => [],
+            false => await db
                 .ChatMessages.Where(m => m.BroadcasterId == broadcasterId && ids.Contains(m.Id))
                 .OrderByDescending(m => m.CreatedAt)
                 .ThenByDescending(m => m.Id)
-                .ToListAsync(ct);
+                .ToListAsync(ct),
+        };
 }

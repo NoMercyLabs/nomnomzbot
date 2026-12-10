@@ -82,8 +82,10 @@ public sealed class SubmitMediaAction(
             new(url),
             ctx.CancellationToken
         );
-        return result.IsSuccess
-            ? ActionResult.Success(result.Value.Title ?? result.Value.MediaRef)
-            : ActionResult.Failure(result.ErrorMessage ?? "submit_media failed.");
+        return result.IsSuccess switch
+        {
+            true => ActionResult.Success(result.Value.Title ?? result.Value.MediaRef),
+            false => ActionResult.Failure(result.ErrorMessage ?? "submit_media failed."),
+        };
     }
 }

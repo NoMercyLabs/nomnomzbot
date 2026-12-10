@@ -94,9 +94,11 @@ public abstract class LurkBuiltinBase : IBuiltinCommand
             getOrCreate: false,
             ct
         );
-        User? row = callerId.IsSuccess
-            ? await _db.Users.FirstOrDefaultAsync(u => u.Id == callerId.Value, ct)
-            : null;
+        User? row = callerId.IsSuccess switch
+        {
+            true => await _db.Users.FirstOrDefaultAsync(u => u.Id == callerId.Value, ct),
+            false => null,
+        };
         if (row is not null)
         {
             row.IsLurking = _lurking;
@@ -109,12 +111,17 @@ public abstract class LurkBuiltinBase : IBuiltinCommand
                 BroadcasterId = context.BroadcasterId,
                 Personality = context.Personality,
                 BuiltinKey = BuiltinResponseSlots.Lurk.Key,
-                Slot = _lurking
-                    ? BuiltinResponseSlots.Lurk.Lurking
-                    : BuiltinResponseSlots.Lurk.NotLurking,
-                NeutralFallback = _lurking
-                    ? $"@{context.TriggeringUserChatName} is now lurking. Enjoy the stream!"
-                    : $"@{context.TriggeringUserChatName} is no longer lurking. Welcome back!",
+                Slot = _lurking switch
+                {
+                    true => BuiltinResponseSlots.Lurk.Lurking,
+                    false => BuiltinResponseSlots.Lurk.NotLurking,
+                },
+                NeutralFallback = _lurking switch
+                {
+                    true => $"@{context.TriggeringUserChatName} is now lurking. Enjoy the stream!",
+                    false =>
+                        $"@{context.TriggeringUserChatName} is no longer lurking. Welcome back!",
+                },
                 Variables = new Dictionary<string, string>
                 {
                     ["user"] = context.TriggeringUserChatName,

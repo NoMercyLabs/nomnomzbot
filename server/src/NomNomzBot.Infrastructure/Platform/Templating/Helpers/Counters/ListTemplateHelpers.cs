@@ -59,13 +59,15 @@ public sealed class ListTemplateHelpers : ITemplateHelperProvider
         HelperNode node,
         CancellationToken cancellationToken
     ) =>
-        _groupByKey.TryGetValue(node.Key, out IListHelperGroup? group)
-            ? group.TryRenderAsync(
+        _groupByKey.TryGetValue(node.Key, out IListHelperGroup? group) switch
+        {
+            true => group.TryRenderAsync(
                 node,
                 new ListSource(_scopes, scope.BroadcasterId),
                 cancellationToken
-            )
-            : ValueTask.FromResult<string?>(null);
+            ),
+            false => ValueTask.FromResult<string?>(null),
+        };
 
     private static IEnumerable<IListHelperGroup> DiscoverGroups() =>
         typeof(ListTemplateHelpers)

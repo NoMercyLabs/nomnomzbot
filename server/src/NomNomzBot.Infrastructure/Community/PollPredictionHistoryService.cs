@@ -120,9 +120,13 @@ public sealed class PollPredictionHistoryService(IApplicationDbContext db)
         )
             winnerId = options.First(o => o.Votes == top).Id;
 
-        DateTimeOffset? endedAt = poll.ClosedAt is null
-            ? null
-            : new DateTimeOffset(DateTime.SpecifyKind(poll.ClosedAt.Value, DateTimeKind.Utc));
+        DateTimeOffset? endedAt = (poll.ClosedAt is null) switch
+        {
+            true => null,
+            false => new DateTimeOffset(
+                DateTime.SpecifyKind(poll.ClosedAt.Value, DateTimeKind.Utc)
+            ),
+        };
         return Build(
             ChatPollKind,
             poll.Id.ToString(),
@@ -146,9 +150,10 @@ public sealed class PollPredictionHistoryService(IApplicationDbContext db)
         {
             case nameof(PollBeganEvent):
                 PollBeganEvent pollBegan = Read<PollBeganEvent>(row);
-                return items.ContainsKey($"{PollKind}:{pollBegan.PollId}")
-                    ? null
-                    : PollItem(
+                return items.ContainsKey($"{PollKind}:{pollBegan.PollId}") switch
+                {
+                    true => null,
+                    false => PollItem(
                         pollBegan.PollId,
                         pollBegan.Title,
                         UnfinishedStatus,
@@ -156,15 +161,18 @@ public sealed class PollPredictionHistoryService(IApplicationDbContext db)
                         null,
                         pollBegan.Choices,
                         null
-                    );
+                    ),
+                };
             case nameof(PollEndedEvent):
                 PollEndedEvent pollEnded = Read<PollEndedEvent>(row);
                 DateTimeOffset pollStart = items.TryGetValue(
                     $"{PollKind}:{pollEnded.PollId}",
                     out PollPredictionHistoryItemDto? begun
-                )
-                    ? begun.StartedAt
-                    : at;
+                ) switch
+                {
+                    true => begun.StartedAt,
+                    false => at,
+                };
                 return PollItem(
                     pollEnded.PollId,
                     pollEnded.Title,
@@ -176,9 +184,10 @@ public sealed class PollPredictionHistoryService(IApplicationDbContext db)
                 );
             case nameof(PredictionBeganEvent):
                 PredictionBeganEvent predictionBegan = Read<PredictionBeganEvent>(row);
-                return items.ContainsKey($"{PredictionKind}:{predictionBegan.PredictionId}")
-                    ? null
-                    : PredictionItem(
+                return items.ContainsKey($"{PredictionKind}:{predictionBegan.PredictionId}") switch
+                {
+                    true => null,
+                    false => PredictionItem(
                         predictionBegan.PredictionId,
                         predictionBegan.Title,
                         UnfinishedStatus,
@@ -186,15 +195,18 @@ public sealed class PollPredictionHistoryService(IApplicationDbContext db)
                         null,
                         predictionBegan.Outcomes,
                         null
-                    );
+                    ),
+                };
             default:
                 PredictionEndedEvent predictionEnded = Read<PredictionEndedEvent>(row);
                 DateTimeOffset predictionStart = items.TryGetValue(
                     $"{PredictionKind}:{predictionEnded.PredictionId}",
                     out PollPredictionHistoryItemDto? opened
-                )
-                    ? opened.StartedAt
-                    : at;
+                ) switch
+                {
+                    true => opened.StartedAt,
+                    false => at,
+                };
                 return PredictionItem(
                     predictionEnded.PredictionId,
                     predictionEnded.Title,
@@ -263,9 +275,12 @@ public sealed class PollPredictionHistoryService(IApplicationDbContext db)
                 o.Title,
                 o.Votes,
                 o.Points,
-                total == 0
-                    ? 0
-                    : (int)Math.Round(100.0 * o.Votes / total, MidpointRounding.AwayFromZero),
+                (total == 0) switch
+                {
+                    true => 0,
+                    false => (int)
+                        Math.Round(100.0 * o.Votes / total, MidpointRounding.AwayFromZero),
+                },
                 winnerId is not null && o.Id == winnerId
             )),
         ];

@@ -109,14 +109,16 @@ public sealed class SchedulePipelineAction : ICommandAction
         // Optional dedupe key is a template so it can name the deferred run per-user/per-target
         // (e.g. "voice-swap-revert:{user.id}") — the same key later replaces the still-pending run.
         string? dedupeTemplate = action.GetString("dedupe_key");
-        string? dedupeKey = string.IsNullOrWhiteSpace(dedupeTemplate)
-            ? null
-            : await _resolver.ResolveAsync(
+        string? dedupeKey = string.IsNullOrWhiteSpace(dedupeTemplate) switch
+        {
+            true => null,
+            false => await _resolver.ResolveAsync(
                 dedupeTemplate,
                 ctx.Variables,
                 ctx.BroadcasterId,
                 ctx.CancellationToken
-            );
+            ),
+        };
 
         // Snapshot the current variables so the deferred run keeps the context it was scheduled from.
         Dictionary<string, string> captured = new(ctx.Variables, StringComparer.OrdinalIgnoreCase);
@@ -131,11 +133,13 @@ public sealed class SchedulePipelineAction : ICommandAction
             dedupeKey
         );
 
-        return scheduled.IsSuccess
-            ? ActionResult.Success(
+        return scheduled.IsSuccess switch
+        {
+            true => ActionResult.Success(
                 $"Scheduled '{targetName}' to run in {delaySeconds}s (task {scheduled.Value.Id})"
-            )
-            : ActionResult.Failure(scheduled.ErrorMessage ?? "Failed to schedule pipeline");
+            ),
+            false => ActionResult.Failure(scheduled.ErrorMessage ?? "Failed to schedule pipeline"),
+        };
     }
 
     private Task<Result<ScheduledPipelineTaskDto>> ScheduleAsync(

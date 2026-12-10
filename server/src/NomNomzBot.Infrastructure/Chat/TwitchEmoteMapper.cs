@@ -55,15 +55,17 @@ internal static class TwitchEmoteMapper
 
     /// <summary>Helix tier "1000"/"2000"/"3000" as 1/2/3; null for any other type or tier value.</summary>
     public static int? ParseTier(string? type, string? helixTier) =>
-        type == SubscriptionType
-            ? helixTier switch
+        (type == SubscriptionType) switch
+        {
+            true => helixTier switch
             {
                 "1000" => 1,
                 "2000" => 2,
                 "3000" => 3,
                 _ => null,
-            }
-            : null;
+            },
+            false => null,
+        };
 
     public static ChatEmote FromChannel(
         TwitchChannelEmote emote,

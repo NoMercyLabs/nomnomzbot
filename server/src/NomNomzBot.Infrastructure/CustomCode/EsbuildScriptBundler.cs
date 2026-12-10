@@ -116,12 +116,14 @@ public sealed partial class EsbuildScriptBundler(
         if (run.ExitCode == 0)
         {
             EsbuildProjectOutput output = EsbuildProjectOutput.Read(workDir, run.StandardOutput);
-            return output.OutsideImport is null
-                ? Result.Success(output.Code)
-                : Result.Failure<string>(
+            return (output.OutsideImport is null) switch
+            {
+                true => Result.Success(output.Code),
+                false => Result.Failure<string>(
                     EsbuildProjectOutput.OutsideMessage(output.OutsideImport),
                     "SCRIPT_BUILD_FAILED"
-                );
+                ),
+            };
         }
 
         List<ScriptBuildError> errors = ParseErrors(run.StandardError);
@@ -162,9 +164,11 @@ public sealed partial class EsbuildScriptBundler(
                     $"{e.Position.File}:{e.Position.Line}:{e.Position.Column}: {e.Message}"
                 )
             );
-        return string.IsNullOrWhiteSpace(standardError)
-            ? "The script build failed."
-            : standardError.Trim();
+        return string.IsNullOrWhiteSpace(standardError) switch
+        {
+            true => "The script build failed.",
+            false => standardError.Trim(),
+        };
     }
 
     // A project's paths are untrusted and become real files: every one must land inside the temp dir.

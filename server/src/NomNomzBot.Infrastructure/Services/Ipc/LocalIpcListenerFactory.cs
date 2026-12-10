@@ -32,11 +32,13 @@ public sealed class LocalIpcListenerFactory : IIpcListenerFactory
     public const string SocketFileName = "ipc.sock";
 
     public IIpcListener Bind() =>
-        OperatingSystem.IsWindows()
-            ? new NamedPipeIpcListener()
-            : UnixSocketIpcListener.Bind(
+        OperatingSystem.IsWindows() switch
+        {
+            true => new NamedPipeIpcListener(),
+            false => UnixSocketIpcListener.Bind(
                 Path.Combine(SelfHostDataPaths.BaseDirectory, SocketFileName)
-            );
+            ),
+        };
 
     /// <summary>Windows branch — one <see cref="NamedPipeServerStream"/> instance per accepted client.</summary>
     private sealed class NamedPipeIpcListener : IIpcListener

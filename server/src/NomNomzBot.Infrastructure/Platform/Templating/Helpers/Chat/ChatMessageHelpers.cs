@@ -25,9 +25,13 @@ internal sealed class ChatMessageHelpers()
                 "chat.message.length",
                 "15",
                 call =>
-                    call.Seed("message") is { } message
-                        ? ChatText.Elements(message).Count.ToString(CultureInfo.InvariantCulture)
-                        : null
+                    call.Seed("message") switch
+                    {
+                        { } message => ChatText
+                            .Elements(message)
+                            .Count.ToString(CultureInfo.InvariantCulture),
+                        _ => null,
+                    }
             )
             .For(MessageContexts, eventScoped: true, seedKey: "message"),
         ChatRow

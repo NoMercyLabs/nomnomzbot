@@ -31,9 +31,11 @@ internal sealed class ChatModeHelpers()
             ChatSources.Shared,
             TemplateHelperFreshness.Live,
             async (data, _) =>
-                (await data.SharedChannelsAsync()) is { Ok: true, Value: { } names }
-                    ? string.Join(", ", names)
-                    : null
+                (await data.SharedChannelsAsync()) switch
+                {
+                    { Ok: true, Value: { } names } => string.Join(", ", names),
+                    _ => null,
+                }
         ),
         Mode(
             "chat.settings.slow",
@@ -49,9 +51,11 @@ internal sealed class ChatModeHelpers()
             ChatSources.Pinned,
             TemplateHelperFreshness.Live,
             async (data, _) =>
-                (await data.PinnedAsync()) is { Ok: true } read
-                    ? read.Value?.Content ?? string.Empty
-                    : null
+                (await data.PinnedAsync()) switch
+                {
+                    { Ok: true } read => read.Value?.Content ?? string.Empty,
+                    _ => null,
+                }
         )
     )
 {
@@ -67,9 +71,11 @@ internal sealed class ChatModeHelpers()
             ChatSources.Settings,
             TemplateHelperFreshness.Live,
             async (data, _) =>
-                (await data.SettingsAsync()) is { Ok: true, Value: { } settings }
-                    ? format(settings)
-                    : null
+                (await data.SettingsAsync()) switch
+                {
+                    { Ok: true, Value: { } settings } => format(settings),
+                    _ => null,
+                }
         );
 
     /// <summary>The follower time is in minutes; follower mode with no time means any follower may chat.</summary>

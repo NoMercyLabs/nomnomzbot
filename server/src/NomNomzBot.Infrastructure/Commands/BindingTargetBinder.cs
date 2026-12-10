@@ -55,17 +55,27 @@ public static class BindingTargetBinder
                     );
                 return Result.Success();
             case BindingTargetKind.Action:
-                return string.IsNullOrWhiteSpace(target.ActionType)
-                    ? Result.Failure("An action target needs an action type.", "VALIDATION_FAILED")
-                    : Result.Success();
-            default:
-                return Guid.TryParse(target.Id, out Guid pipelineId)
-                        ? await db.EnsurePipelineInChannelAsync(broadcasterId, pipelineId, ct)
-                    : string.IsNullOrEmpty(target.Id) ? Result.Success()
-                    : Result.Failure(
-                        "That pipeline does not exist in this channel.",
+                return string.IsNullOrWhiteSpace(target.ActionType) switch
+                {
+                    true => Result.Failure(
+                        "An action target needs an action type.",
                         "VALIDATION_FAILED"
-                    );
+                    ),
+                    false => Result.Success(),
+                };
+            default:
+                return Guid.TryParse(target.Id, out Guid pipelineId) switch
+                {
+                    true => await db.EnsurePipelineInChannelAsync(broadcasterId, pipelineId, ct),
+                    false => string.IsNullOrEmpty(target.Id) switch
+                    {
+                        true => Result.Success(),
+                        false => Result.Failure(
+                            "That pipeline does not exist in this channel.",
+                            "VALIDATION_FAILED"
+                        ),
+                    },
+                };
         }
     }
 

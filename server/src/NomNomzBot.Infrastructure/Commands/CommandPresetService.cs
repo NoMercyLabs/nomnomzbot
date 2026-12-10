@@ -119,9 +119,11 @@ public sealed class CommandPresetService(
         if (command is null)
             return Errors.NotFound<CommandDto>("Command", commandName);
 
-        CreateCommandDto? preset = command.PresetKey is { } key
-            ? FunCommandPresets.Find(key)
-            : null;
+        CreateCommandDto? preset = command.PresetKey switch
+        {
+            { } key => FunCommandPresets.Find(key),
+            _ => null,
+        };
         if (preset is null)
             return Result.Failure<CommandDto>(
                 $"'{command.Name}' was written by the channel, not seeded from a preset, so there is nothing to reset it to.",

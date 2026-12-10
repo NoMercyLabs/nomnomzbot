@@ -103,9 +103,11 @@ public sealed class FederationEventSigner(
             HashAlgorithmName.SHA256,
             RSASignaturePadding.Pkcs1
         );
-        return valid
-            ? Result.Success()
-            : Result.Failure("Signature does not verify.", "signature_invalid");
+        return valid switch
+        {
+            true => Result.Success(),
+            false => Result.Failure("Signature does not verify.", "signature_invalid"),
+        };
     }
 
     /// <summary>Deterministic sorted-key UTF-8 JSON over the envelope's signable fields.</summary>

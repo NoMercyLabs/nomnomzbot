@@ -73,11 +73,15 @@ internal sealed record ListHelperRow(
             key,
             sample,
             async call =>
-                call.Args.Count == 1
-                && ParsedArgument.Word(call.Args[0]).Length > 0
-                && call.Source.HasChannel
-                    ? await render(ParsedArgument.Word(call.Args[0]), call)
-                    : null,
+                (
+                    call.Args.Count == 1
+                    && ParsedArgument.Word(call.Args[0]).Length > 0
+                    && call.Source.HasChannel
+                ) switch
+                {
+                    true => await render(ParsedArgument.Word(call.Args[0]), call),
+                    false => null,
+                },
             TemplateHelperFreshness.Live,
             TemplateHelperScope.Channel
         );

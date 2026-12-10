@@ -273,13 +273,17 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
 
     /// <summary>A chat row of its own with no text speaks a line in the channel's tone; any other row, its own text.</summary>
     private async Task<string?> OwnMessageAsync(EventResponse row, CancellationToken ct) =>
-        row.ResponseType == "chat_message"
-        && EventResponseToneCatalog.OwnText(row.EventType, row.Message) is null
-            ? EventResponseToneCatalog.Pick(
+        (
+            row.ResponseType == "chat_message"
+            && EventResponseToneCatalog.OwnText(row.EventType, row.Message) is null
+        ) switch
+        {
+            true => EventResponseToneCatalog.Pick(
                 await PersonalityAsync(row.BroadcasterId, ct),
                 row.EventType
-            )
-            : row.Message;
+            ),
+            false => row.Message,
+        };
 
     private async Task<string?> PersonalityAsync(Guid broadcasterId, CancellationToken ct) =>
         await _db
@@ -481,9 +485,16 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         CancellationToken ct
     )
     {
-        string resolvedMessage = string.IsNullOrWhiteSpace(messageTemplate)
-            ? string.Empty
-            : await _templateResolver.ResolveAsync(messageTemplate, variables, broadcasterId, ct);
+        string resolvedMessage = string.IsNullOrWhiteSpace(messageTemplate) switch
+        {
+            true => string.Empty,
+            false => await _templateResolver.ResolveAsync(
+                messageTemplate,
+                variables,
+                broadcasterId,
+                ct
+            ),
+        };
 
         await _overlayNotifier.NotifyAsync(
             broadcasterId,

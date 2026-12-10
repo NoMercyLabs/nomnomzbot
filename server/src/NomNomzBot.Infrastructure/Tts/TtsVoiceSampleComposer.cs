@@ -57,9 +57,11 @@ public static class TtsVoiceSampleComposer
         string name = ShortName(voiceName);
         List<string> sentences = [string.Format(English, name)];
 
-        IEnumerable<string> languages = isMultilingual
-            ? MultilingualLanguages
-            : [LanguageOf(locale)];
+        IEnumerable<string> languages = isMultilingual switch
+        {
+            true => MultilingualLanguages,
+            false => [LanguageOf(locale)],
+        };
         foreach (string language in languages)
         {
             if (Translations.TryGetValue(language, out string? template))

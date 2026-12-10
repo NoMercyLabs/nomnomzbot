@@ -169,12 +169,16 @@ public sealed class WhisperBuiltin : IBuiltinCommand
                 BroadcasterId = context.BroadcasterId,
                 Personality = context.Personality,
                 BuiltinKey = BuiltinResponseSlots.Whisper.Key,
-                Slot = sent.IsSuccess
-                    ? BuiltinResponseSlots.Whisper.Sent
-                    : BuiltinResponseSlots.Whisper.SendFailed,
-                NeutralFallback = sent.IsSuccess
-                    ? $"Whispered {target.DisplayName}."
-                    : $"Could not whisper {target.DisplayName}.",
+                Slot = sent.IsSuccess switch
+                {
+                    true => BuiltinResponseSlots.Whisper.Sent,
+                    false => BuiltinResponseSlots.Whisper.SendFailed,
+                },
+                NeutralFallback = sent.IsSuccess switch
+                {
+                    true => $"Whispered {target.DisplayName}.",
+                    false => $"Could not whisper {target.DisplayName}.",
+                },
                 Variables = new Dictionary<string, string> { ["user"] = target.DisplayName },
             },
             ct

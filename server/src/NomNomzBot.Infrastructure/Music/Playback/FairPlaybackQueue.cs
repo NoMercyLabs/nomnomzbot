@@ -31,9 +31,11 @@ public sealed class FairPlaybackQueue(IFairQueue<PlaybackItem> queue) : IPlaybac
     public void Enqueue(PlaybackItem item) => queue.Enqueue(item.OwnerKey, item);
 
     public bool Remove(string itemId) =>
-        queue.Peek()?.Id == itemId
-            ? queue.Dequeue() is not null
-            : queue.RemoveFirst(i => i.Id == itemId);
+        (queue.Peek()?.Id == itemId) switch
+        {
+            true => queue.Dequeue() is not null,
+            false => queue.RemoveFirst(i => i.Id == itemId),
+        };
 
     public void LockThrough(string? itemId) =>
         queue.LockThrough(itemId is null ? null : i => i.Id == itemId);

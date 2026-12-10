@@ -70,9 +70,14 @@ internal static partial class WidgetSettingsTypeWriter
         };
 
     private static string? OptionUnion(WidgetSettingsField field) =>
-        field.Options is { Count: > 0 } options
-            ? string.Join(" | ", options.Select(option => Literal(option.Value)))
-            : null;
+        field.Options switch
+        {
+            { Count: > 0 } options => string.Join(
+                " | ",
+                options.Select(option => Literal(option.Value))
+            ),
+            _ => null,
+        };
 
     private static string Literal(string value) =>
         $"'{value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("'", "\\'", StringComparison.Ordinal)}'";

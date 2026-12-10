@@ -293,9 +293,14 @@ internal static class ViewerDataActionSupport
             .Where(u => u.Username == resolved.ToLowerInvariant())
             .Select(u => u.Id)
             .FirstOrDefaultAsync(ctx.CancellationToken);
-        return known == Guid.Empty
-            ? Result.Failure<Guid>($"{verb}: '{resolved}' has not been seen here yet.", "NOT_FOUND")
-            : Result.Success(known);
+        return (known == Guid.Empty) switch
+        {
+            true => Result.Failure<Guid>(
+                $"{verb}: '{resolved}' has not been seen here yet.",
+                "NOT_FOUND"
+            ),
+            false => Result.Success(known),
+        };
     }
 
     private static Task<Result<Guid>> ResolveTriggeringViewerAsync(
@@ -339,11 +344,13 @@ internal static class ViewerDataActionSupport
                 user.ErrorMessage ?? $"{verb}: the viewer could not be resolved.",
                 user.ErrorCode
             );
-        return Guid.TryParse(user.Value.Id, out Guid id)
-            ? Result.Success(id)
-            : Result.Failure<Guid>(
+        return Guid.TryParse(user.Value.Id, out Guid id) switch
+        {
+            true => Result.Success(id),
+            false => Result.Failure<Guid>(
                 $"{verb}: the viewer could not be resolved.",
                 "VALIDATION_FAILED"
-            );
+            ),
+        };
     }
 }

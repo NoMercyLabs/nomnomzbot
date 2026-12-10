@@ -74,9 +74,11 @@ public sealed class RandomTemplateHelpers(Random random) : LogicHelperProvider
     private string? Number(IReadOnlyList<string> arguments)
     {
         string[] parts = arguments.Count == 1 ? ["1", arguments[0]] : [.. arguments];
-        return RandomNumberSpec.TryParse(parts, out RandomNumberSpec spec)
-            ? spec.Draw(random).ToString(CultureInfo.InvariantCulture)
-            : null;
+        return RandomNumberSpec.TryParse(parts, out RandomNumberSpec spec) switch
+        {
+            true => spec.Draw(random).ToString(CultureInfo.InvariantCulture),
+            false => null,
+        };
     }
 
     /// <summary><c>decimal:min|max|places</c>: a number from min to max, written with the given decimals.</summary>

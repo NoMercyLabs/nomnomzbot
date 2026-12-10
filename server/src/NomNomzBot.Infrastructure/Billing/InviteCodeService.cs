@@ -378,12 +378,14 @@ public sealed class InviteCodeService(
         && (invite.ExpiresAt is not { } e || e > clock.GetUtcNow().UtcDateTime);
 
     private async Task<string?> TierKeyAsync(Guid? tierId, CancellationToken ct) =>
-        tierId is { } id
-            ? await db
+        tierId switch
+        {
+            { } id => await db
                 .BillingTiers.Where(t => t.Id == id)
                 .Select(t => t.Key)
-                .FirstOrDefaultAsync(ct)
-            : null;
+                .FirstOrDefaultAsync(ct),
+            _ => null,
+        };
 
     private async Task<InviteCodeDto> ToCodeDtoAsync(InviteCode invite, CancellationToken ct) =>
         new(
@@ -399,14 +401,16 @@ public sealed class InviteCodeService(
         );
 
     private static FoundersBadgeDto? ToBadgeDto(FoundersBadge? badge) =>
-        badge is null
-            ? null
-            : new FoundersBadgeDto(
+        (badge is null) switch
+        {
+            true => null,
+            false => new FoundersBadgeDto(
                 badge.Id,
                 new(badge.GrantedAt, TimeSpan.Zero),
                 badge.IsActive,
                 badge.InviteCode
-            );
+            ),
+        };
 
     private static DateTimeOffset? ToOffset(DateTime? value) =>
         value is { } d ? new DateTimeOffset(d, TimeSpan.Zero) : null;

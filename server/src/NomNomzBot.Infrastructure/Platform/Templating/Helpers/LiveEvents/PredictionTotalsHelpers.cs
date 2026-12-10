@@ -23,17 +23,21 @@ internal sealed class PredictionTotalsHelpers()
             "prediction.leading.points",
             "3,000",
             (prediction, call) =>
-                PredictionText.Leading(prediction) is { } leading
-                    ? PredictionText.Points(leading.ChannelPoints, call.Culture)
-                    : string.Empty
+                PredictionText.Leading(prediction) switch
+                {
+                    { } leading => PredictionText.Points(leading.ChannelPoints, call.Culture),
+                    _ => string.Empty,
+                }
         ),
         PredictionRow.Current(
             "prediction.leading.percent",
             "75%",
             (prediction, _) =>
-                PredictionText.Leading(prediction) is { } leading
-                    ? PredictionText.Share(leading, prediction)
-                    : string.Empty
+                PredictionText.Leading(prediction) switch
+                {
+                    { } leading => PredictionText.Share(leading, prediction),
+                    _ => string.Empty,
+                }
         ),
         PredictionRow.Current(
             "prediction.points.total",

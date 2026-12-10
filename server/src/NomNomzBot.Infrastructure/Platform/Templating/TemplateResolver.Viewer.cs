@@ -35,9 +35,11 @@ public sealed partial class TemplateResolver : IViewerTemplateResolver
             limits,
             cancellationToken
         );
-        return rendered.Length > limits.MaxOutputLength
-            ? new ViewerTemplateResult(text, ViewerTemplateRefusal.TooLong)
-            : new ViewerTemplateResult(rendered, ViewerTemplateRefusal.None);
+        return (rendered.Length > limits.MaxOutputLength) switch
+        {
+            true => new ViewerTemplateResult(text, ViewerTemplateRefusal.TooLong),
+            false => new ViewerTemplateResult(rendered, ViewerTemplateRefusal.None),
+        };
     }
 
     /// <summary>A viewer's token may render when it is one of the viewer's own seed variables or a helper of the Viewer context.</summary>

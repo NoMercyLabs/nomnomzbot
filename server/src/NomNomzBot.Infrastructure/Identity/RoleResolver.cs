@@ -175,9 +175,11 @@ public sealed class RoleResolver(
         string actionKey,
         bool moderatorViewOnly
     ) =>
-        moderatorViewOnly && ModeratorViewActions.TwitchModeratorPowers.Contains(actionKey)
-            ? Math.Min(required, ManagementRole.Moderator.ToLevel())
-            : required;
+        (moderatorViewOnly && ModeratorViewActions.TwitchModeratorPowers.Contains(actionKey)) switch
+        {
+            true => Math.Min(required, ManagementRole.Moderator.ToLevel()),
+            false => required,
+        };
 
     /// <summary>The id of the Bot manager bundle key when the bundle covers <paramref name="actionKey"/>, else none.</summary>
     private async Task<List<Guid?>> BundleActionIdsAsync(string actionKey, CancellationToken ct)
@@ -229,13 +231,14 @@ public sealed class RoleResolver(
                 )
                 .Select(p => p.ActionDefinitionId!.Value),
         ];
-        List<string> capabilities =
-            capabilityActionIds.Count == 0
-                ? []
-                : await db
-                    .ActionDefinitions.Where(a => capabilityActionIds.Contains(a.Id))
-                    .Select(a => a.ActionKey)
-                    .ToListAsync(ct);
+        List<string> capabilities = (capabilityActionIds.Count == 0) switch
+        {
+            true => [],
+            false => await db
+                .ActionDefinitions.Where(a => capabilityActionIds.Contains(a.Id))
+                .Select(a => a.ActionKey)
+                .ToListAsync(ct),
+        };
 
         bool isChannelOwner = await db.Channels.AnyAsync(
             c => c.Id == broadcasterId && c.OwnerUserId == userId,
@@ -243,10 +246,11 @@ public sealed class RoleResolver(
         );
 
         // Acting as someone: the membership their own login would hold here, computed, never written.
-        ManagementRole? actingRole =
-            membership is null && !isChannelOwner
-                ? await actAsOverlay.ResolveAsync(userId, broadcasterId, ct)
-                : null;
+        ManagementRole? actingRole = (membership is null && !isChannelOwner) switch
+        {
+            true => await actAsOverlay.ResolveAsync(userId, broadcasterId, ct),
+            false => null,
+        };
 
         int communityLevel = standing?.LevelValue ?? 0;
         // The channel owner IS the Broadcaster on their own channel — no membership row needed (schema A.2:
@@ -256,12 +260,16 @@ public sealed class RoleResolver(
         // before the grant was refused) counts for no more than the highest grantable role, Editor, until changed.
         bool staleBroadcasterRow =
             membership?.ManagementRole == ManagementRole.Broadcaster && !isChannelOwner;
-        ManagementRole? storedRole = staleBroadcasterRow
-            ? ManagementRole.Editor
-            : membership?.ManagementRole;
-        int storedLevel = staleBroadcasterRow
-            ? ManagementRole.Editor.ToLevel()
-            : membership?.LevelValue ?? 0;
+        ManagementRole? storedRole = staleBroadcasterRow switch
+        {
+            true => ManagementRole.Editor,
+            false => membership?.ManagementRole,
+        };
+        int storedLevel = staleBroadcasterRow switch
+        {
+            true => ManagementRole.Editor.ToLevel(),
+            false => membership?.LevelValue ?? 0,
+        };
         ManagementRole? managementRole =
             storedRole ?? actingRole ?? (isChannelOwner ? ManagementRole.Broadcaster : null);
         int managementLevel = Math.Max(

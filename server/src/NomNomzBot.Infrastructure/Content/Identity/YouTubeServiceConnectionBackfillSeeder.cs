@@ -144,21 +144,25 @@ public sealed class YouTubeServiceConnectionBackfillSeeder : ISeeder
             return false;
         }
 
-        string? refreshToken = service.RefreshToken is null
-            ? null
-            : await _tokenProtector.TryUnprotectAsync(
+        string? refreshToken = (service.RefreshToken is null) switch
+        {
+            true => null,
+            false => await _tokenProtector.TryUnprotectAsync(
                 service.RefreshToken,
                 new(subject, Provider, "refresh"),
                 ct
-            );
+            ),
+        };
 
-        string? clientId = service.ClientId is null
-            ? null
-            : await _tokenProtector.TryUnprotectAsync(
+        string? clientId = (service.ClientId is null) switch
+        {
+            true => null,
+            false => await _tokenProtector.TryUnprotectAsync(
                 service.ClientId,
                 new(subject, Provider, "client_id"),
                 ct
-            );
+            ),
+        };
 
         Result<IntegrationConnectionDto> connection = await _vault.UpsertConnectionAsync(
             new(

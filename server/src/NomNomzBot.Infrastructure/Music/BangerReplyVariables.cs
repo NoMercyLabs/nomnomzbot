@@ -34,9 +34,11 @@ internal static class BangerReplyVariables
         {
             ["user"] = user,
             ["track.name"] = trackName,
-            ["track.artist"] = string.IsNullOrWhiteSpace(trackArtist)
-                ? "Unknown artist"
-                : trackArtist,
+            ["track.artist"] = string.IsNullOrWhiteSpace(trackArtist) switch
+            {
+                true => "Unknown artist",
+                false => trackArtist,
+            },
             ["playlist.name"] = playlistName,
         };
 

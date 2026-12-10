@@ -149,11 +149,13 @@ internal sealed class ViewerData
         Result<IReadOnlyList<LeaderboardConfigDto>> configs = await boards.ListConfigsAsync(
             _broadcasterId
         );
-        LeaderboardConfigDto? balanceBoard = configs.IsSuccess
-            ? configs.Value.FirstOrDefault(c =>
+        LeaderboardConfigDto? balanceBoard = configs.IsSuccess switch
+        {
+            true => configs.Value.FirstOrDefault(c =>
                 string.Equals(c.Metric, "balance", StringComparison.OrdinalIgnoreCase)
-            )
-            : null;
+            ),
+            false => null,
+        };
         if (balanceBoard is null)
             return [];
 

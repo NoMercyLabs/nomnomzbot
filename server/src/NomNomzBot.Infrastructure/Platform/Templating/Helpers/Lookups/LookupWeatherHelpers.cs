@@ -58,8 +58,11 @@ internal sealed class LookupWeatherHelpers()
         if (await call.Sources.Weather.GetAsync(city, call.Language, call.Ct) is not { } report)
             return call.Fallback(LookupFallbacks.Weather);
 
-        return field is null
-            ? $"{report.Place.Name}: {Fields["temp"](report, call.Culture)}, {Fields["condition"](report, call.Culture)}"
-            : Fields[field](report, call.Culture);
+        return (field is null) switch
+        {
+            true =>
+                $"{report.Place.Name}: {Fields["temp"](report, call.Culture)}, {Fields["condition"](report, call.Culture)}",
+            false => Fields[field](report, call.Culture),
+        };
     }
 }

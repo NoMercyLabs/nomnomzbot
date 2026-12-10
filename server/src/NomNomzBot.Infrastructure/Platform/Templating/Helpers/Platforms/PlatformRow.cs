@@ -39,9 +39,11 @@ internal sealed record PlatformRow(
 )
 {
     public TemplateHelperFreshness Freshness =>
-        Sources == PlatformSources.None
-            ? TemplateHelperFreshness.Seed
-            : TemplateHelperFreshness.Cached;
+        (Sources == PlatformSources.None) switch
+        {
+            true => TemplateHelperFreshness.Seed,
+            false => TemplateHelperFreshness.Cached,
+        };
 
     /// <summary>The surfaces that declare the form; all but the viewer surface unless the form narrows it.</summary>
     public IReadOnlyList<TemplateHelperContext> Contexts { get; init; } =
@@ -86,15 +88,19 @@ internal sealed record PlatformRow(
             1,
             1,
             call =>
-                PlatformNames.Find(call.Args[0]) is { } platform
-                    ? render(call, platform)
-                    : Task.FromResult<string?>(null)
+                PlatformNames.Find(call.Args[0]) switch
+                {
+                    { } platform => render(call, platform),
+                    _ => Task.FromResult<string?>(null),
+                }
         );
 
     public Task<string?> RenderAsync(PlatformCall call) =>
-        call.Args.Count < MinArgs || call.Args.Count > MaxArgs
-            ? Task.FromResult<string?>(null)
-            : Render(call);
+        (call.Args.Count < MinArgs || call.Args.Count > MaxArgs) switch
+        {
+            true => Task.FromResult<string?>(null),
+            false => Render(call),
+        };
 
     public TemplateHelperEntry ToEntry() =>
         new(Key, Contexts, new LocalizedText("template.helper." + Key), EventScoped: EventScoped)

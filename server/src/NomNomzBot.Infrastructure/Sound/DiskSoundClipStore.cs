@@ -133,12 +133,16 @@ internal sealed class DiskSoundClipStore : ISoundClipStore
     {
         string forwardedHost = request.Headers["X-Forwarded-Host"].ToString();
         string forwardedProto = request.Headers["X-Forwarded-Proto"].ToString();
-        string host = !string.IsNullOrWhiteSpace(forwardedHost)
-            ? forwardedHost.Split(',')[0].Trim()
-            : request.Host.ToString();
-        string scheme = !string.IsNullOrWhiteSpace(forwardedProto)
-            ? forwardedProto.Split(',')[0].Trim()
-            : request.Scheme;
+        string host = !string.IsNullOrWhiteSpace(forwardedHost) switch
+        {
+            true => forwardedHost.Split(',')[0].Trim(),
+            false => request.Host.ToString(),
+        };
+        string scheme = !string.IsNullOrWhiteSpace(forwardedProto) switch
+        {
+            true => forwardedProto.Split(',')[0].Trim(),
+            false => request.Scheme,
+        };
         return $"{scheme}://{host}";
     }
 }

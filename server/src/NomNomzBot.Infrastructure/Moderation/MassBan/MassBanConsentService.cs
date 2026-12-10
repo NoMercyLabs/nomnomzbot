@@ -111,9 +111,11 @@ public sealed class MassBanConsentService : IMassBanConsentService
         List<(MassBanChannelPlan Plan, MassBanBatch? Batch)> rows = [];
         foreach (MassBanChannelPlan channel in plan.Value)
         {
-            MassBanBatch? batch = channel.IsIncluded
-                ? NewBatch(operatorUserId, operatorDisplayName, channel, cleaned.Value, now)
-                : null;
+            MassBanBatch? batch = channel.IsIncluded switch
+            {
+                true => NewBatch(operatorUserId, operatorDisplayName, channel, cleaned.Value, now),
+                false => null,
+            };
             if (batch is not null)
                 _db.MassBanBatches.Add(batch);
             rows.Add((channel, batch));
@@ -291,10 +293,11 @@ public sealed class MassBanConsentService : IMassBanConsentService
                 .Select(t =>
                     t with
                     {
-                        Reason =
-                            t.Reason.Length > MaxReasonLength
-                                ? t.Reason[..MaxReasonLength]
-                                : t.Reason,
+                        Reason = (t.Reason.Length > MaxReasonLength) switch
+                        {
+                            true => t.Reason[..MaxReasonLength],
+                            false => t.Reason,
+                        },
                     }
                 ),
         ];

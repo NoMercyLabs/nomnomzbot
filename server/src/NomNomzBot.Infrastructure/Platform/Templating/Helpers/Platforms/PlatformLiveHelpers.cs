@@ -33,9 +33,14 @@ internal sealed class PlatformLiveHelpers()
             "3",
             PlatformSources.Status,
             async call =>
-                (await call.Data.LinksAsync()).Count == 0
-                    ? PlatformText.Nothing
-                    : PlatformText.Count(call, (await PlatformText.LiveAsync(call.Data)).Count)
+                ((await call.Data.LinksAsync()).Count == 0) switch
+                {
+                    true => PlatformText.Nothing,
+                    false => PlatformText.Count(
+                        call,
+                        (await PlatformText.LiveAsync(call.Data)).Count
+                    ),
+                }
         ),
         PlatformRow.OfPlatform(
             "platform.isLive",

@@ -34,9 +34,11 @@ public sealed class ViewerAnalyticsService(IApplicationDbContext db) : IViewerAn
                 && p.DeletedAt == null,
             ct
         );
-        return profile is null
-            ? Result.Failure<ViewerProfileDto>("Viewer profile not found.", "NOT_FOUND")
-            : Result.Success(ToDto(profile));
+        return (profile is null) switch
+        {
+            true => Result.Failure<ViewerProfileDto>("Viewer profile not found.", "NOT_FOUND"),
+            false => Result.Success(ToDto(profile)),
+        };
     }
 
     public async Task<Result<PagedList<ViewerProfileListItemDto>>> ListProfilesAsync(
@@ -144,11 +146,13 @@ public sealed class ViewerAnalyticsService(IApplicationDbContext db) : IViewerAn
             s => s.BroadcasterId == broadcasterId && s.UserId == twitchUserId,
             ct
         );
-        return streak is null
-            ? Result.Failure<WatchStreakDto>("Viewer has no streak yet.", "NOT_FOUND")
-            : Result.Success(
+        return (streak is null) switch
+        {
+            true => Result.Failure<WatchStreakDto>("Viewer has no streak yet.", "NOT_FOUND"),
+            false => Result.Success(
                 new WatchStreakDto(streak.CurrentStreak, streak.MaxStreak, streak.LastSeenDate)
-            );
+            ),
+        };
     }
 
     public async Task<Result> SetAnalyticsOptOutAsync(

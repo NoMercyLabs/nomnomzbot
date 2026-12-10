@@ -100,10 +100,11 @@ public sealed class ChatEmoteCatalogue : IChatEmoteCatalogue
         // (BTTV/FFZ/7TV are plain text codes any sender may type) — is exactly what the bot can genuinely send.
         // Each pass tags its origin where it is added (the cached lists are shared between operators, so the tag is
         // set on a copy per request). "Own" needs the operator's Twitch id; the bot never has one.
-        string? operatorTwitchId =
-            sender == ChatEmoteSender.Operator
-                ? await _identity.GetTwitchUserIdAsync(operatorUserId, ct)
-                : null;
+        string? operatorTwitchId = (sender == ChatEmoteSender.Operator) switch
+        {
+            true => await _identity.GetTwitchUserIdAsync(operatorUserId, ct),
+            false => null,
+        };
 
         List<ChatEmote> all = [];
         if (sender == ChatEmoteSender.Operator)
@@ -187,9 +188,11 @@ public sealed class ChatEmoteCatalogue : IChatEmoteCatalogue
             ct
         );
 
-        return owners.TryGetValue(twitchId, out ChatEmoteOwner? owner)
-            ? owner.Login ?? string.Empty
-            : string.Empty;
+        return owners.TryGetValue(twitchId, out ChatEmoteOwner? owner) switch
+        {
+            true => owner.Login ?? string.Empty,
+            false => string.Empty,
+        };
     }
 
     public async Task<Result<IReadOnlyList<ChatEmote>>> GetForPersonAsync(

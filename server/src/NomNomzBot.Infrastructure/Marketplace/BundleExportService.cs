@@ -570,12 +570,17 @@ public class BundleExportService : IBundleExportService
             {
                 // Export the live (current) version's project, falling back to the newest saved version
                 // for a script that never published a valid one — the same read GetProjectAsync makes.
-                CodeScriptVersion? version = script.CurrentVersionId is { } currentId
-                    ? await _db.CodeScriptVersions.FirstOrDefaultAsync(v => v.Id == currentId, ct)
-                    : await _db
+                CodeScriptVersion? version = script.CurrentVersionId switch
+                {
+                    { } currentId => await _db.CodeScriptVersions.FirstOrDefaultAsync(
+                        v => v.Id == currentId,
+                        ct
+                    ),
+                    _ => await _db
                         .CodeScriptVersions.Where(v => v.CodeScriptId == script.Id)
                         .OrderByDescending(v => v.Version)
-                        .FirstOrDefaultAsync(ct);
+                        .FirstOrDefaultAsync(ct),
+                };
                 if (version is null)
                     return Result.Failure<System.IO.Stream>(
                         $"Code script '{script.Name}' has no saved version to export.",

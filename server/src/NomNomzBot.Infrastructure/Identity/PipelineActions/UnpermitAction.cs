@@ -96,9 +96,11 @@ public sealed class UnpermitAction : ICommandAction
 
         string targetLabel = PermitCommandSupport.TargetLabel(ctx);
         return ActionResult.Success(
-            selector is null
-                ? $"Revoked all permits from {targetLabel}."
-                : $"Revoked {selector} from {targetLabel}."
+            (selector is null) switch
+            {
+                true => $"Revoked all permits from {targetLabel}.",
+                false => $"Revoked {selector} from {targetLabel}.",
+            }
         );
     }
 }

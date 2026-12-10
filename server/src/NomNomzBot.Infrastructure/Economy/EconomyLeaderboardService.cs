@@ -347,9 +347,11 @@ public sealed class EconomyLeaderboardService(IApplicationDbContext db, TimeProv
         List<ViewerTotal> top =
         [
             .. (
-                metric == "spent"
-                    ? totals.OrderBy(t => t.Total) // most negative = most spent
-                    : totals.OrderByDescending(t => t.Total)
+                (metric == "spent") switch
+                {
+                    true => totals.OrderBy(t => t.Total),
+                    false => totals.OrderByDescending(t => t.Total),
+                }
             ).Take(take),
         ];
 

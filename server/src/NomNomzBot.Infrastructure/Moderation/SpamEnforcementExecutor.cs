@@ -371,8 +371,10 @@ public sealed class SpamEnforcementExecutor
             ct
         );
 
-        return config is { IsSuccess: true, Value.HeatTimeoutSeconds: > 0 }
-            ? config.Value.HeatTimeoutSeconds
-            : FallbackTimeoutSeconds;
+        return (config is { IsSuccess: true, Value.HeatTimeoutSeconds: > 0 }) switch
+        {
+            true => config.Value.HeatTimeoutSeconds,
+            false => FallbackTimeoutSeconds,
+        };
     }
 }

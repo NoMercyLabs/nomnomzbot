@@ -134,9 +134,11 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
         if (raised.IsSuccess)
             return await PostMessagePayloadAsync(botToken, targetChannelId, payload, ct);
 
-        return raised.ErrorCode == "DISCORD_CANNOT_RAISE_PERMISSIONS"
-            ? Result.Failure<string>(raised.ErrorMessage, raised.ErrorCode)
-            : posted;
+        return (raised.ErrorCode == "DISCORD_CANNOT_RAISE_PERMISSIONS") switch
+        {
+            true => Result.Failure<string>(raised.ErrorMessage, raised.ErrorCode),
+            false => posted,
+        };
     }
 
     /// <summary>
@@ -296,9 +298,14 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
             {
                 DiscordMessageResponse? body =
                     await response.Content.ReadFromJsonAsync<DiscordMessageResponse>(WireJson, ct);
-                return body is null || string.IsNullOrEmpty(body.Id)
-                    ? Result.Failure<string>("Discord returned no DM channel id.", "DISCORD_ERROR")
-                    : Result.Success(body.Id);
+                return (body is null || string.IsNullOrEmpty(body.Id)) switch
+                {
+                    true => Result.Failure<string>(
+                        "Discord returned no DM channel id.",
+                        "DISCORD_ERROR"
+                    ),
+                    false => Result.Success(body.Id),
+                };
             }
             catch (JsonException ex)
             {
@@ -452,9 +459,12 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
     {
         int bounded = Math.Clamp(limit, 1, 1000);
         string guildPath = $"guilds/{Uri.EscapeDataString(guildId)}/members";
-        string path = string.IsNullOrWhiteSpace(query)
-            ? $"{guildPath}?limit={bounded}"
-            : $"{guildPath}/search?query={Uri.EscapeDataString(query.Trim())}&limit={bounded}";
+        string path = string.IsNullOrWhiteSpace(query) switch
+        {
+            true => $"{guildPath}?limit={bounded}",
+            false =>
+                $"{guildPath}/search?query={Uri.EscapeDataString(query.Trim())}&limit={bounded}",
+        };
 
         Result<List<DiscordMemberProfileWire>> members = await GetAsync<
             List<DiscordMemberProfileWire>
@@ -504,9 +514,11 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
     {
         DiscordMemberUserWire user = member.User!;
         string displayName = member.Nick ?? user.GlobalName ?? user.Username;
-        string? avatarUrl = user.Avatar is null
-            ? null
-            : $"https://cdn.discordapp.com/avatars/{user.Id}/{user.Avatar}.png";
+        string? avatarUrl = (user.Avatar is null) switch
+        {
+            true => null,
+            false => $"https://cdn.discordapp.com/avatars/{user.Id}/{user.Avatar}.png",
+        };
 
         return new DiscordGuildMemberDto(user.Id, user.Username, displayName, avatarUrl);
     }
@@ -583,9 +595,14 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
             {
                 DiscordInviteWire? body =
                     await response.Content.ReadFromJsonAsync<DiscordInviteWire>(WireJson, ct);
-                return body is null || string.IsNullOrEmpty(body.Code)
-                    ? Result.Failure<string>("Discord returned no invite code.", "DISCORD_ERROR")
-                    : Result.Success(body.Code);
+                return (body is null || string.IsNullOrEmpty(body.Code)) switch
+                {
+                    true => Result.Failure<string>(
+                        "Discord returned no invite code.",
+                        "DISCORD_ERROR"
+                    ),
+                    false => Result.Success(body.Code),
+                };
             }
             catch (JsonException ex)
             {
@@ -717,9 +734,15 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
                 channel.PermissionOverwrites
             );
             bool canPost = canView && canSend;
-            (string? code, string? reason) = canPost
-                ? (null, null)
-                : BuildChannelUnavailableReason(canView, canSend, channel.Name ?? channel.Id);
+            (string? code, string? reason) = canPost switch
+            {
+                true => (null, null),
+                false => BuildChannelUnavailableReason(
+                    canView,
+                    canSend,
+                    channel.Name ?? channel.Id
+                ),
+            };
             dtos.Add(
                 new(
                     channel.Id,
@@ -956,9 +979,11 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
             try
             {
                 T? body = await response.Content.ReadFromJsonAsync<T>(WireJson, ct);
-                return body is null
-                    ? Result.Failure<T>("Discord returned an empty body.", "DISCORD_ERROR")
-                    : Result.Success(body);
+                return (body is null) switch
+                {
+                    true => Result.Failure<T>("Discord returned an empty body.", "DISCORD_ERROR"),
+                    false => Result.Success(body),
+                };
             }
             catch (JsonException ex)
             {
@@ -1004,9 +1029,14 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
             {
                 DiscordMessageResponse? body =
                     await response.Content.ReadFromJsonAsync<DiscordMessageResponse>(WireJson, ct);
-                return body is null || string.IsNullOrEmpty(body.Id)
-                    ? Result.Failure<string>("Discord returned no message id.", "DISCORD_ERROR")
-                    : Result.Success(body.Id);
+                return (body is null || string.IsNullOrEmpty(body.Id)) switch
+                {
+                    true => Result.Failure<string>(
+                        "Discord returned no message id.",
+                        "DISCORD_ERROR"
+                    ),
+                    false => Result.Success(body.Id),
+                };
             }
             catch (JsonException ex)
             {
@@ -1050,9 +1080,11 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
 
         using (response)
         {
-            return response.IsSuccessStatusCode
-                ? Result.Success()
-                : await MapPostErrorAsync(response, ct);
+            return response.IsSuccessStatusCode switch
+            {
+                true => Result.Success(),
+                false => await MapPostErrorAsync(response, ct),
+            };
         }
     }
 
@@ -1153,9 +1185,11 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
 
     /// <summary>Restricts mentions to only the one ping role (never @everyone / @here / arbitrary users).</summary>
     private static DiscordAllowedMentions? BuildAllowedMentions(string? pingRoleId) =>
-        string.IsNullOrEmpty(pingRoleId)
-            ? new([], [])
-            : new DiscordAllowedMentions([], [pingRoleId]);
+        string.IsNullOrEmpty(pingRoleId) switch
+        {
+            true => new([], []),
+            false => new DiscordAllowedMentions([], [pingRoleId]),
+        };
 
     private static DiscordEmbedPayload ToWireEmbed(DiscordEmbedDto embed, DateTimeOffset? sentAt) =>
         new(
@@ -1164,12 +1198,15 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
             ParseColor(embed.Color),
             embed.ThumbnailUrl is null ? null : new DiscordEmbedMedia(embed.ThumbnailUrl),
             embed.ImageUrl is null ? null : new DiscordEmbedMedia(embed.ImageUrl),
-            embed.FooterText is null
-                ? null
-                : new DiscordEmbedFooter(embed.FooterText, embed.FooterIconUrl),
-            embed.Fields is null
-                ? null
-                :
+            (embed.FooterText is null) switch
+            {
+                true => null,
+                false => new DiscordEmbedFooter(embed.FooterText, embed.FooterIconUrl),
+            },
+            (embed.Fields is null) switch
+            {
+                true => null,
+                false =>
                 [
                     .. embed.Fields.Select(f => new DiscordEmbedFieldPayload(
                         f.Name,
@@ -1177,10 +1214,17 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
                         f.Inline
                     )),
                 ],
+            },
             embed.TitleUrl,
-            string.IsNullOrWhiteSpace(embed.AuthorName)
-                ? null
-                : new DiscordEmbedAuthor(embed.AuthorName, embed.AuthorUrl, embed.AuthorIconUrl),
+            string.IsNullOrWhiteSpace(embed.AuthorName) switch
+            {
+                true => null,
+                false => new DiscordEmbedAuthor(
+                    embed.AuthorName,
+                    embed.AuthorUrl,
+                    embed.AuthorIconUrl
+                ),
+            },
             embed.ShowTimestamp ? TimestampOf(sentAt) : null
         );
 
@@ -1205,10 +1249,11 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
         )
             return null;
 
-        string label =
-            embed.ButtonLabel.Length > MaxButtonLabelLength
-                ? embed.ButtonLabel[..MaxButtonLabelLength]
-                : embed.ButtonLabel;
+        string label = (embed.ButtonLabel.Length > MaxButtonLabelLength) switch
+        {
+            true => embed.ButtonLabel[..MaxButtonLabelLength],
+            false => embed.ButtonLabel,
+        };
 
         return
         [
@@ -1233,9 +1278,11 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
             System.Globalization.NumberStyles.HexNumber,
             System.Globalization.CultureInfo.InvariantCulture,
             out int value
-        )
-            ? value
-            : null;
+        ) switch
+        {
+            true => value,
+            false => null,
+        };
     }
 
     // ─── Discord wire DTOs (System.Text.Json — Discord's own snake/camel wire) ─

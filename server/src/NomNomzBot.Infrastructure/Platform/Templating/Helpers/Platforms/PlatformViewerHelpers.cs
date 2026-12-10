@@ -25,9 +25,11 @@ internal sealed class PlatformViewerHelpers()
             {
                 List<(PlatformLink Link, int Viewers)> counted =
                     await PlatformText.WithViewersAsync(call.Data);
-                return counted.Count == 0
-                    ? PlatformText.Nothing
-                    : PlatformText.Count(call, counted.Sum(c => (long)c.Viewers));
+                return (counted.Count == 0) switch
+                {
+                    true => PlatformText.Nothing,
+                    false => PlatformText.Count(call, counted.Sum(c => (long)c.Viewers)),
+                };
             }
         ),
         Of(AuthEnums.Platform.Twitch, "42"),
@@ -57,10 +59,12 @@ internal sealed class PlatformViewerHelpers()
                 (PlatformLink Link, int Viewers) one = counted.FirstOrDefault(c =>
                     c.Link.Provider == platform.Key
                 );
-                return one.Link is null || total == 0
-                    ? PlatformText.Nothing
-                    : Math.Round(100.0 * one.Viewers / total, MidpointRounding.AwayFromZero)
-                        .ToString("0", CultureInfo.InvariantCulture) + "%";
+                return (one.Link is null || total == 0) switch
+                {
+                    true => PlatformText.Nothing,
+                    false => Math.Round(100.0 * one.Viewers / total, MidpointRounding.AwayFromZero)
+                        .ToString("0", CultureInfo.InvariantCulture) + "%",
+                };
             }
         )
     )
@@ -71,9 +75,13 @@ internal sealed class PlatformViewerHelpers()
             sample,
             PlatformSources.Status,
             async call =>
-                await call.Data.ConnectionAsync(provider)
-                    is { Status: { IsLive: true, Viewers: { } viewers } }
-                    ? PlatformText.Count(call, viewers)
-                    : PlatformText.Nothing
+                await call.Data.ConnectionAsync(provider) switch
+                {
+                    { Status: { IsLive: true, Viewers: { } viewers } } => PlatformText.Count(
+                        call,
+                        viewers
+                    ),
+                    _ => PlatformText.Nothing,
+                }
         );
 }

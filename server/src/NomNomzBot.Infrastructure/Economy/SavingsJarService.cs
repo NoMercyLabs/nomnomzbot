@@ -356,8 +356,9 @@ public sealed class SavingsJarService(
                 broadcasterId,
                 ct
             );
-            long alreadyThisStream = streamStart is { } since
-                ? await db
+            long alreadyThisStream = streamStart switch
+            {
+                { } since => await db
                     .JarContributions.Where(c =>
                         c.JarId == request.JarId
                         && c.SourceBroadcasterId == broadcasterId
@@ -365,8 +366,9 @@ public sealed class SavingsJarService(
                         && c.CreatedAt >= since
                     )
                     .SumAsync(c => (long?)c.Amount, ct)
-                    ?? 0
-                : 0;
+                    ?? 0,
+                _ => 0,
+            };
             if (alreadyThisStream + request.Amount > cap)
                 return Result.Failure<JarMovementDto>(
                     "Contribution would exceed the per-stream cap.",

@@ -115,7 +115,12 @@ internal static class WebhookAdapterHelpers
     /// invariant <see cref="IFormattable"/> form while strings pass through unchanged.
     /// </summary>
     private static string ScalarText(JToken token) =>
-        token is JValue { Value: IFormattable formattable }
-            ? formattable.ToString(null, CultureInfo.InvariantCulture)
-            : token.ToString();
+        token switch
+        {
+            JValue { Value: IFormattable formattable } => formattable.ToString(
+                null,
+                CultureInfo.InvariantCulture
+            ),
+            _ => token.ToString(),
+        };
 }

@@ -177,10 +177,11 @@ public sealed class CurrencyEarningService(
         List<EarnResultDto> results = [];
         foreach (WatchTimeViewer viewer in request.Viewers)
         {
-            long units =
-                viewer.PresenceVerified && request.WindowSeconds > 0
-                    ? viewer.PresentSeconds / request.WindowSeconds
-                    : 0;
+            long units = (viewer.PresenceVerified && request.WindowSeconds > 0) switch
+            {
+                true => viewer.PresentSeconds / request.WindowSeconds,
+                false => 0,
+            };
             if (units <= 0)
             {
                 results.Add(new(viewer.ViewerUserId, 0, false));

@@ -28,9 +28,11 @@ internal static class TemplateHelperDescriptions
 
     /// <summary>The first line of the row's English help text; empty when the row has none.</summary>
     public static string Of(TemplateHelperEntry entry) =>
-        Strings.Value.TryGetValue(entry.Description.Key.Replace('.', '_'), out string? text)
-            ? FirstLine(text)
-            : string.Empty;
+        Strings.Value.TryGetValue(entry.Description.Key.Replace('.', '_'), out string? text) switch
+        {
+            true => FirstLine(text),
+            false => string.Empty,
+        };
 
     private static string FirstLine(string text) =>
         text.Replace("\\'", "'", StringComparison.Ordinal)

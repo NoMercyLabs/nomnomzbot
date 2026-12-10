@@ -38,7 +38,9 @@ public static class QuoteFormatter
     /// else just the text — no numbering or game context, since neither reads naturally aloud.
     /// </summary>
     public static string FormatSpoken(QuoteDto quote) =>
-        string.IsNullOrWhiteSpace(quote.QuotedDisplayName)
-            ? quote.Text
-            : $"{quote.QuotedDisplayName} said: {quote.Text}";
+        string.IsNullOrWhiteSpace(quote.QuotedDisplayName) switch
+        {
+            true => quote.Text,
+            false => $"{quote.QuotedDisplayName} said: {quote.Text}",
+        };
 }

@@ -377,11 +377,14 @@ public class BundleImportService : IBundleImportService
                     Description = export.Description,
                     TriggerKind = export.TriggerKind,
                     IsEnabled = export.IsEnabled && !hasRunCode,
-                    GraphJsonCache = graphJson is not null
-                        ? System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(
-                            graphJson
-                        )
-                        : null,
+                    GraphJsonCache = (graphJson is not null) switch
+                    {
+                        true =>
+                            System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(
+                                graphJson
+                            ),
+                        false => null,
+                    },
                 };
                 Result<PipelineDto> createdPipeline = await _pipelines.CreateAsync(
                     channelId,
@@ -470,9 +473,11 @@ public class BundleImportService : IBundleImportService
                     MinPermissionLevel = PermissionLevelNames.ToName(export.MinPermissionLevel),
                     TemplateResponse = export.TemplateResponse,
                     TemplateResponses = export.TemplateResponses?.ToList(),
-                    PipelineId = export.PipelineName is not null
-                        ? pipelineIdsByName.GetValueOrDefault(export.PipelineName)
-                        : null,
+                    PipelineId = (export.PipelineName is not null) switch
+                    {
+                        true => pipelineIdsByName.GetValueOrDefault(export.PipelineName),
+                        false => null,
+                    },
                     CooldownSeconds = export.CooldownSeconds,
                     UserCooldownSeconds = export.UserCooldownSeconds,
                     Description = export.Description,
@@ -529,9 +534,11 @@ public class BundleImportService : IBundleImportService
                         IsEnabled = export.IsEnabled,
                         ResponseType = export.ResponseType,
                         Message = export.Message,
-                        PipelineId = export.PipelineName is not null
-                            ? pipelineIdsByName.GetValueOrDefault(export.PipelineName)
-                            : null,
+                        PipelineId = (export.PipelineName is not null) switch
+                        {
+                            true => pipelineIdsByName.GetValueOrDefault(export.PipelineName),
+                            false => null,
+                        },
                         Metadata = export.Metadata.ToDictionary(kv => kv.Key, kv => kv.Value),
                         SpeakWithTts = export.SpeakWithTts,
                     },
@@ -605,9 +612,11 @@ public class BundleImportService : IBundleImportService
                         Response = export.Response,
                         TimerDurationSeconds = export.TimerDurationSeconds,
                         SpeaksViaTts = export.SpeaksViaTts,
-                        PipelineId = export.PipelineName is not null
-                            ? pipelineIdsByName.GetValueOrDefault(export.PipelineName)
-                            : null,
+                        PipelineId = (export.PipelineName is not null) switch
+                        {
+                            true => pipelineIdsByName.GetValueOrDefault(export.PipelineName),
+                            false => null,
+                        },
                     },
                     pushToTwitch: false,
                     ct
@@ -689,9 +698,11 @@ public class BundleImportService : IBundleImportService
                     {
                         Name = name,
                         Messages = [.. export.Messages],
-                        PipelineId = export.PipelineName is not null
-                            ? pipelineIdsByName.GetValueOrDefault(export.PipelineName)
-                            : null,
+                        PipelineId = (export.PipelineName is not null) switch
+                        {
+                            true => pipelineIdsByName.GetValueOrDefault(export.PipelineName),
+                            false => null,
+                        },
                         IntervalMinutes = export.IntervalMinutes,
                         MinChatActivity = export.MinChatActivity,
                         IsEnabled = export.IsEnabled,
@@ -763,9 +774,11 @@ public class BundleImportService : IBundleImportService
                         CaseSensitive = export.CaseSensitive,
                         IsEnabled = export.IsEnabled,
                         Response = export.Response,
-                        PipelineId = export.PipelineName is not null
-                            ? pipelineIdsByName.GetValueOrDefault(export.PipelineName)
-                            : null,
+                        PipelineId = (export.PipelineName is not null) switch
+                        {
+                            true => pipelineIdsByName.GetValueOrDefault(export.PipelineName),
+                            false => null,
+                        },
                         CooldownSeconds = export.CooldownSeconds,
                         // Bundle exports still store the ladder int; the create request takes the name.
                         MinPermissionLevel = PermissionLevelNames.ToName(export.MinPermissionLevel),
@@ -1446,9 +1459,13 @@ public class BundleImportService : IBundleImportService
                             || !Validate(item, export.SchemaVersion, export.Name, issues)
                         )
                             break;
-                        ZipArchiveEntry? audioEntry = string.IsNullOrWhiteSpace(export.AudioPath)
-                            ? null
-                            : archive.GetEntry(export.AudioPath);
+                        ZipArchiveEntry? audioEntry = string.IsNullOrWhiteSpace(
+                            export.AudioPath
+                        ) switch
+                        {
+                            true => null,
+                            false => archive.GetEntry(export.AudioPath),
+                        };
                         if (audioEntry is null)
                         {
                             issues.Add(
@@ -1479,9 +1496,11 @@ public class BundleImportService : IBundleImportService
                             break;
                         ZipArchiveEntry? payloadEntry = string.IsNullOrWhiteSpace(
                             export.PayloadPath
-                        )
-                            ? null
-                            : archive.GetEntry(export.PayloadPath);
+                        ) switch
+                        {
+                            true => null,
+                            false => archive.GetEntry(export.PayloadPath),
+                        };
                         if (payloadEntry is null)
                         {
                             issues.Add(
@@ -1706,9 +1725,11 @@ public class BundleImportService : IBundleImportService
     )
         where TExport : class
     {
-        ZipArchiveEntry? entry = string.IsNullOrWhiteSpace(item.Path)
-            ? null
-            : archive.GetEntry(item.Path);
+        ZipArchiveEntry? entry = string.IsNullOrWhiteSpace(item.Path) switch
+        {
+            true => null,
+            false => archive.GetEntry(item.Path),
+        };
         if (entry is null)
         {
             issues.Add($"Item '{item.Name}' has no entry at '{item.Path}'.");
@@ -1800,13 +1821,14 @@ public class BundleImportService : IBundleImportService
             switch (type)
             {
                 case BundleFormat.CommandType:
-                    string? commandName =
-                        name.Length > 0
-                            ? name
-                            : await _db
-                                .Commands.Where(c => c.BroadcasterId == broadcasterId && c.Id == id)
-                                .Select(c => c.Name)
-                                .FirstOrDefaultAsync(ct);
+                    string? commandName = (name.Length > 0) switch
+                    {
+                        true => name,
+                        false => await _db
+                            .Commands.Where(c => c.BroadcasterId == broadcasterId && c.Id == id)
+                            .Select(c => c.Name)
+                            .FirstOrDefaultAsync(ct),
+                    };
                     if (commandName is not null)
                         await _commands.DeleteAsync(channelId, commandName, cancellationToken: ct);
                     break;
@@ -1891,13 +1913,11 @@ public class BundleImportService : IBundleImportService
     {
         for (int attempt = 1; attempt <= 100; attempt++)
         {
-            string suffix = freeText
-                ? attempt == 1
-                    ? " (bundle)"
-                    : $" (bundle {attempt})"
-                : attempt == 1
-                    ? "-bundle"
-                    : $"-bundle-{attempt}";
+            string suffix = freeText switch
+            {
+                true => attempt == 1 ? " (bundle)" : $" (bundle {attempt})",
+                false => attempt == 1 ? "-bundle" : $"-bundle-{attempt}",
+            };
             int room = maxLength - suffix.Length;
             string trimmed = baseName.Length > room ? baseName[..room] : baseName;
             string candidate = trimmed + suffix;

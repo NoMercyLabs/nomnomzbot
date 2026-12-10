@@ -59,12 +59,14 @@ public sealed class ByokTtsProviderFactory : IByokTtsProviderFactory
         if (provider == "edge")
         {
             ITtsProvider? edge = _sharedProviders.OfType<EdgeTtsProvider>().FirstOrDefault();
-            return edge is not null
-                ? Result.Success(edge)
-                : Result.Failure<ITtsProvider>(
+            return (edge is not null) switch
+            {
+                true => Result.Success(edge),
+                false => Result.Failure<ITtsProvider>(
                     "The edge TTS provider is not registered.",
                     "SERVICE_UNAVAILABLE"
-                );
+                ),
+            };
         }
 
         if (provider is not ("azure" or "elevenlabs"))

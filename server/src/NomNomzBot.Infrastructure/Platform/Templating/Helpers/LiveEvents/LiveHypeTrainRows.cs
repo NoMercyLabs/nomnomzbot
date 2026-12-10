@@ -55,9 +55,13 @@ internal static class LiveHypeTrainRows
             key,
             "false",
             async call =>
-                call.Args.Count == 0
-                    ? LiveText.Flag(await Data(call).CurrentAsync() is { } train && test(train))
-                    : null
+                (call.Args.Count == 0) switch
+                {
+                    true => LiveText.Flag(
+                        await Data(call).CurrentAsync() is { } train && test(train)
+                    ),
+                    false => null,
+                }
         );
 
     private static LiveEventRow Row(

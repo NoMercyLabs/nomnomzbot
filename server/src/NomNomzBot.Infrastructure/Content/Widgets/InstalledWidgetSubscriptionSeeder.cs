@@ -61,9 +61,14 @@ public sealed class InstalledWidgetSubscriptionSeeder : ISeeder
                 .. defaults.Except(widget.EventSubscriptions, StringComparer.Ordinal),
             ];
             string key = keyByItemId[widget.GalleryItemId!.Value];
-            IReadOnlyList<string> retired = Retired.TryGetValue(key, out IReadOnlyList<string>? r)
-                ? r
-                : [];
+            IReadOnlyList<string> retired = Retired.TryGetValue(
+                key,
+                out IReadOnlyList<string>? r
+            ) switch
+            {
+                true => r,
+                false => [],
+            };
             if (missing.Count > 0 || widget.EventSubscriptions.Intersect(retired).Any())
                 widget.EventSubscriptions =
                 [

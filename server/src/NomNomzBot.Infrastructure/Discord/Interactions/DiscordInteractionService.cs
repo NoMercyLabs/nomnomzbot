@@ -124,9 +124,23 @@ public sealed class DiscordInteractionService : IDiscordInteractionService
             ct
         );
 
-        Result toggled = optedIn
-            ? await _roles.OptOutMemberAsync(role.BroadcasterId, roleId, memberId, ButtonSource, ct)
-            : await _roles.OptInMemberAsync(role.BroadcasterId, roleId, memberId, ButtonSource, ct);
+        Result toggled = optedIn switch
+        {
+            true => await _roles.OptOutMemberAsync(
+                role.BroadcasterId,
+                roleId,
+                memberId,
+                ButtonSource,
+                ct
+            ),
+            false => await _roles.OptInMemberAsync(
+                role.BroadcasterId,
+                roleId,
+                memberId,
+                ButtonSource,
+                ct
+            ),
+        };
         if (toggled.IsFailure)
         {
             // The opt-in row may already be updated (the role push into the guild is best-effort) — tell the
@@ -141,9 +155,11 @@ public sealed class DiscordInteractionService : IDiscordInteractionService
 
         return Result.Success(
             Ephemeral(
-                optedIn
-                    ? $"Notifications off — the **{roleLabel}** role was removed."
-                    : $"Notifications on — the **{roleLabel}** role was added."
+                optedIn switch
+                {
+                    true => $"Notifications off — the **{roleLabel}** role was removed.",
+                    false => $"Notifications on — the **{roleLabel}** role was added.",
+                }
             )
         );
     }

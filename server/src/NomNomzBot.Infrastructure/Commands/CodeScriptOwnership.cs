@@ -37,8 +37,10 @@ public static class CodeScriptOwnership
                     s.Id == codeScriptId && s.BroadcasterId == broadcasterId && s.DeletedAt == null,
                 ct
             );
-        return owned
-            ? Result.Success()
-            : Result.Failure("That code script does not exist in this channel.", ErrorCode);
+        return owned switch
+        {
+            true => Result.Success(),
+            false => Result.Failure("That code script does not exist in this channel.", ErrorCode),
+        };
     }
 }

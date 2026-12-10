@@ -55,10 +55,15 @@ internal sealed class ActivityData
             await BroadcastFetch.RunAsync<
                 IChannelAnalyticsService,
                 IReadOnlyList<ChannelAnalyticsDailyDto>
-            >(scopes, (api, token) => api.GetDailySeriesAsync(channelId, today, today, token), ct)
-                is { } days
-                ? (long?)days.Sum(d => d.TotalMessages)
-                : null
+            >(
+                scopes,
+                (api, token) => api.GetDailySeriesAsync(channelId, today, today, token),
+                ct
+            ) switch
+            {
+                { } days => (long?)days.Sum(d => d.TotalMessages),
+                _ => null,
+            }
         );
         _topToday = new(async ct =>
             (
@@ -86,10 +91,11 @@ internal sealed class ActivityData
                 (api, token) =>
                     api.GetChattersAsync(channelId, new TwitchPageRequest(PageSize: 1), token),
                 ct
-            )
-                is { } page
-                ? (long?)page.Total
-                : null
+            ) switch
+            {
+                { } page => (long?)page.Total,
+                _ => null,
+            }
         );
         _chatHours = new(ct =>
             BroadcastFetch.RunAsync<IChannelAnalyticsService, ChannelChatHoursDto>(

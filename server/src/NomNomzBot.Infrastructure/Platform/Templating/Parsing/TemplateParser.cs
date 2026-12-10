@@ -90,10 +90,11 @@ public static class TemplateParser
             if (current == '{')
             {
                 int tokenStart = position;
-                TemplateNode? token =
-                    depth + 1 > MaxDepth
-                        ? ReadLiteralGroup(text, ref position)
-                        : ReadPlaceholder(text, ref position, depth + 1);
+                TemplateNode? token = (depth + 1 > MaxDepth) switch
+                {
+                    true => ReadLiteralGroup(text, ref position),
+                    false => ReadPlaceholder(text, ref position, depth + 1),
+                };
                 if (token is PlaceholderNode)
                 {
                     Flush(text, textStart, tokenStart, plain, nodes);

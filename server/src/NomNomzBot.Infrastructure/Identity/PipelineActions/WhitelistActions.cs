@@ -59,9 +59,11 @@ internal static class WhitelistCommandSupport
             ctx.BroadcasterId,
             ctx.CancellationToken
         );
-        return level is { IsSuccess: true, Value: >= BroadcasterLevel }
-            ? Result.Success(invokerId)
-            : Result.Failure<Guid>($"{verb}: only the broadcaster may do this", "FORBIDDEN");
+        return (level is { IsSuccess: true, Value: >= BroadcasterLevel }) switch
+        {
+            true => Result.Success(invokerId),
+            false => Result.Failure<Guid>($"{verb}: only the broadcaster may do this", "FORBIDDEN"),
+        };
     }
 
     public static Task<Result<Guid>> ResolveTargetAsync(
@@ -111,12 +113,14 @@ internal static class WhitelistCommandSupport
                 $"{verb}: the target user could not be resolved",
                 user.ErrorCode
             );
-        return Guid.TryParse(user.Value.Id, out Guid id)
-            ? Result.Success(id)
-            : Result.Failure<Guid>(
+        return Guid.TryParse(user.Value.Id, out Guid id) switch
+        {
+            true => Result.Success(id),
+            false => Result.Failure<Guid>(
                 $"{verb}: the target user could not be resolved",
                 "VALIDATION_FAILED"
-            );
+            ),
+        };
     }
 }
 
@@ -204,11 +208,13 @@ public sealed class WhitelistAction : ICommandAction
             standing,
             ctx.CancellationToken
         );
-        return saved.IsSuccess
-            ? ActionResult.Success(
+        return saved.IsSuccess switch
+        {
+            true => ActionResult.Success(
                 $"Granted {levelName} to {WhitelistCommandSupport.TargetLabel(ctx)}."
-            )
-            : ActionResult.Failure(saved.ErrorMessage ?? "whitelist: save failed");
+            ),
+            false => ActionResult.Failure(saved.ErrorMessage ?? "whitelist: save failed"),
+        };
     }
 }
 

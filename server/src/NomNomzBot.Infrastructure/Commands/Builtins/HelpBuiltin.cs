@@ -86,10 +86,11 @@ public sealed class HelpBuiltin : IBuiltinCommand
         if (isBuiltin && ToneTemplateCatalog.Contains(BuiltinResponseSlots.Help.Key, lineSlot))
             return Result.Success(await ComposeAsync(context, lineSlot, requestedName, null, ct));
 
-        string slot =
-            lookup.IsSuccess || isBuiltin
-                ? BuiltinResponseSlots.Help.NoDescription
-                : BuiltinResponseSlots.Help.Unknown;
+        string slot = (lookup.IsSuccess || isBuiltin) switch
+        {
+            true => BuiltinResponseSlots.Help.NoDescription,
+            false => BuiltinResponseSlots.Help.Unknown,
+        };
         return Result.Success(await ComposeAsync(context, slot, requestedName, null, ct));
     }
 

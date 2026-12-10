@@ -44,9 +44,14 @@ public sealed record DateExpressionContext(Instant Now, DateTimeZone Zone, Cultu
         if (zone is not null)
             return zone;
 
-        return TimeZoneInfo.TryConvertWindowsIdToIanaId(timezoneId.Trim(), out string? ianaId)
-            ? DateTimeZoneProviders.Tzdb.GetZoneOrNull(ianaId)
-            : null;
+        return TimeZoneInfo.TryConvertWindowsIdToIanaId(
+            timezoneId.Trim(),
+            out string? ianaId
+        ) switch
+        {
+            true => DateTimeZoneProviders.Tzdb.GetZoneOrNull(ianaId),
+            false => null,
+        };
     }
 
     /// <summary>Finds a culture by language tag. Null when the runtime does not know it.</summary>

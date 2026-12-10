@@ -128,10 +128,11 @@ public sealed class ChatColorAssignmentService : IChatColorAssignmentService
             now,
             ct
         );
-        Dictionary<string, HashSet<(string, string)>> chattersByColor =
-            windows.Count == 0
-                ? []
-                : await CountChattersByColorAsync(db, broadcasterId, windows, ct);
+        Dictionary<string, HashSet<(string, string)>> chattersByColor = (windows.Count == 0) switch
+        {
+            true => [],
+            false => await CountChattersByColorAsync(db, broadcasterId, windows, ct),
+        };
 
         return ChatColorPalette.Colors.OrderBy(c => CountOf(chattersByColor, c)).First();
     }
@@ -140,9 +141,11 @@ public sealed class ChatColorAssignmentService : IChatColorAssignmentService
         Dictionary<string, HashSet<(string, string)>> chattersByColor,
         string color
     ) =>
-        chattersByColor.TryGetValue(color, out HashSet<(string, string)>? chatters)
-            ? chatters.Count
-            : 0;
+        chattersByColor.TryGetValue(color, out HashSet<(string, string)>? chatters) switch
+        {
+            true => chatters.Count,
+            false => 0,
+        };
 
     private static async Task<List<(DateTime Start, DateTime End)>> ReadStreamWindowsAsync(
         IApplicationDbContext db,

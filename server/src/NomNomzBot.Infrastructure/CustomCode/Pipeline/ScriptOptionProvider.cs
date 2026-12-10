@@ -48,9 +48,11 @@ internal sealed class ScriptOptionProvider : IPipelineOptionProvider
         );
         if (request.IsValueLookup)
         {
-            Guid valueId = OwnedIdCodec.TryDecode(request.Value, out Guid decoded)
-                ? decoded
-                : Guid.Empty;
+            Guid valueId = OwnedIdCodec.TryDecode(request.Value, out Guid decoded) switch
+            {
+                true => decoded,
+                false => Guid.Empty,
+            };
             query = query.Where(s => s.Id == valueId);
         }
         else if (!string.IsNullOrWhiteSpace(request.Search))

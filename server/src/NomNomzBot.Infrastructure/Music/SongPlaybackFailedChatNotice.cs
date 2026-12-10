@@ -44,9 +44,11 @@ public sealed class SongPlaybackFailedChatNotice : IEventHandler<SongPlaybackFai
     )
     {
         SongRequestEntry? request = RequestFor(@event.BroadcasterId.ToString(), @event.TrackUri);
-        string title = request?.TrackName is { Length: > 0 } requested
-            ? requested
-            : @event.TrackName;
+        string title = request?.TrackName switch
+        {
+            { Length: > 0 } requested => requested,
+            _ => @event.TrackName,
+        };
         string message =
             $"\"{title}\" could not be played, so song requests moved on to the next one.";
         string? requester = PlayingRequester.Of(
@@ -68,8 +70,10 @@ public sealed class SongPlaybackFailedChatNotice : IEventHandler<SongPlaybackFai
             return inFlight;
 
         SongRequestEntry? playing = _queueStore.GetPlayingRequest(broadcasterId);
-        return string.Equals(playing?.TrackUri, trackUri, StringComparison.Ordinal)
-            ? playing
-            : null;
+        return string.Equals(playing?.TrackUri, trackUri, StringComparison.Ordinal) switch
+        {
+            true => playing,
+            false => null,
+        };
     }
 }

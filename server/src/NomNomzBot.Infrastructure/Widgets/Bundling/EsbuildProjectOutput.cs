@@ -80,17 +80,22 @@ internal sealed record EsbuildProjectOutput(string Code, string? Css, string? Ou
                 string path = import.GetProperty("path").GetString() ?? string.Empty;
                 bool external =
                     import.TryGetProperty("external", out JsonElement flag) && flag.GetBoolean();
-                bool refused = external
-                    ? CodeImports.Contains(import.GetProperty("kind").GetString() ?? string.Empty)
-                        && !allowedPackages.Contains(path)
-                    : IsOutside(path);
+                bool refused = external switch
+                {
+                    true => CodeImports.Contains(
+                        import.GetProperty("kind").GetString() ?? string.Empty
+                    ) && !allowedPackages.Contains(path),
+                    false => IsOutside(path),
+                };
                 if (!refused)
                     continue;
 
                 // What the author wrote; the resolved path would tell where the server keeps its files.
-                return import.TryGetProperty("original", out JsonElement original)
-                    ? original.GetString()
-                    : path;
+                return import.TryGetProperty("original", out JsonElement original) switch
+                {
+                    true => original.GetString(),
+                    false => path,
+                };
             }
         }
         return null;

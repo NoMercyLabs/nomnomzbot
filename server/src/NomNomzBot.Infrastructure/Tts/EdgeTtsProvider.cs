@@ -624,9 +624,11 @@ public sealed class EdgeTtsProvider : ITtsProvider
     // spaces out camel-cased variant words so multi-word names read naturally.
     private static string DeriveGivenName(string shortName, string locale)
     {
-        string name = shortName.StartsWith(locale + "-", StringComparison.OrdinalIgnoreCase)
-            ? shortName[(locale.Length + 1)..]
-            : shortName;
+        string name = shortName.StartsWith(locale + "-", StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => shortName[(locale.Length + 1)..],
+            false => shortName,
+        };
         if (name.EndsWith("Neural", StringComparison.Ordinal))
             name = name[..^"Neural".Length];
         if (name.Length == 0)

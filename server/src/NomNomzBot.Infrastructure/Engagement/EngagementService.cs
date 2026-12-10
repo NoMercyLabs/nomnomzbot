@@ -278,9 +278,11 @@ public sealed class EngagementService : IEngagementService
     }
 
     private static string? SerializeMilestones(IReadOnlyList<int>? milestones) =>
-        milestones is null || milestones.Count == 0
-            ? null
-            : JsonSerializer.Serialize(milestones.Distinct().OrderBy(m => m).ToArray());
+        (milestones is null || milestones.Count == 0) switch
+        {
+            true => null,
+            false => JsonSerializer.Serialize(milestones.Distinct().OrderBy(m => m).ToArray()),
+        };
 
     private static EngagementConfigDto ToDto(EngagementConfig c) =>
         new(

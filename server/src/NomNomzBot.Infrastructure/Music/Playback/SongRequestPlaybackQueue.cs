@@ -38,9 +38,11 @@ public sealed class SongRequestPlaybackQueue(FairQueue<SongRequestEntry> queue) 
             return false;
 
         bool isHead = ReferenceEquals(queue.Peek(), entry);
-        bool removed = isHead
-            ? queue.Dequeue() is not null
-            : queue.RemoveFirst(e => ReferenceEquals(e, entry));
+        bool removed = isHead switch
+        {
+            true => queue.Dequeue() is not null,
+            false => queue.RemoveFirst(e => ReferenceEquals(e, entry)),
+        };
         if (removed)
             _removed[itemId] = entry;
 

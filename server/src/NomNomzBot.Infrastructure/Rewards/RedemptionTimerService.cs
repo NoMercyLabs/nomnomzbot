@@ -346,9 +346,14 @@ public sealed class RedemptionTimerService : IRedemptionTimerService
 
     /// <summary>The live countdown value: exact while paused/terminal, clock-derived while running.</summary>
     internal static int LiveRemaining(RedemptionTimer timer, DateTime nowUtc) =>
-        timer is { Status: RedemptionTimerStatus.Running, RunningSince: { } since }
-            ? Math.Max(0, timer.RemainingSeconds - (int)(nowUtc - since).TotalSeconds)
-            : timer.RemainingSeconds;
+        timer switch
+        {
+            { Status: RedemptionTimerStatus.Running, RunningSince: { } since } => Math.Max(
+                0,
+                timer.RemainingSeconds - (int)(nowUtc - since).TotalSeconds
+            ),
+            _ => timer.RemainingSeconds,
+        };
 
     private static RedemptionTimerDto ToDto(RedemptionTimer t, DateTime nowUtc) =>
         new(

@@ -446,9 +446,11 @@ public sealed class TwitchEventSubHostedService
 
             bool successorLive = await _conduits.WaitForSuccessorShardAsync(SuccessorShardWait, ct);
             _logger.LogInformation(
-                successorLive
-                    ? "EventSub: successor shard is live — handing over without a gap."
-                    : "EventSub: successor shard did not come up; closing our shard anyway."
+                successorLive switch
+                {
+                    true => "EventSub: successor shard is live — handing over without a gap.",
+                    false => "EventSub: successor shard did not come up; closing our shard anyway.",
+                }
             );
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -625,9 +627,11 @@ public sealed class TwitchEventSubHostedService
 
         // In conduit mode the shard session IS the transport: every conduit subscription's notifications
         // arrive on it, so the bot's own session is only opened later if a topic falls back to it.
-        Result<EventSubTransportHandle> started = _conduitMode
-            ? await _transport.EnsureSessionAsync(EventSubOwnerKeys.ConduitShard, ct)
-            : await _transport.StartAsync(ct);
+        Result<EventSubTransportHandle> started = _conduitMode switch
+        {
+            true => await _transport.EnsureSessionAsync(EventSubOwnerKeys.ConduitShard, ct),
+            false => await _transport.StartAsync(ct),
+        };
         if (started.IsFailure)
         {
             _logger.LogWarning("EventSub transport failed to start: {Error}", started.ErrorMessage);
@@ -940,9 +944,11 @@ public sealed class TwitchEventSubHostedService
         // event so a per-broadcaster consumer can act on it (a welcome needs no user token, so it is never
         // read as proof the broadcaster's grant is alive); the shared
         // bot session carries no single tenant, so it stays the platform sentinel.
-        Guid connectedBroadcasterId = Guid.TryParse(ownerKey, out Guid parsedOwner)
-            ? parsedOwner
-            : Guid.Empty;
+        Guid connectedBroadcasterId = Guid.TryParse(ownerKey, out Guid parsedOwner) switch
+        {
+            true => parsedOwner,
+            false => Guid.Empty,
+        };
 
         await _eventBus.PublishAsync(
             new EventSubConnectedEvent
@@ -1296,9 +1302,11 @@ public sealed class TwitchEventSubHostedService
         CancellationToken ct
     )
     {
-        Guid disconnectedBroadcasterId = Guid.TryParse(ownerKey, out Guid parsedOwner)
-            ? parsedOwner
-            : Guid.Empty;
+        Guid disconnectedBroadcasterId = Guid.TryParse(ownerKey, out Guid parsedOwner) switch
+        {
+            true => parsedOwner,
+            false => Guid.Empty,
+        };
 
         await _eventBus.PublishAsync(
             new EventSubDisconnectedEvent
@@ -1388,13 +1396,15 @@ public sealed class TwitchEventSubHostedService
                 failures.Add($"{eventType}: {result.ErrorMessage}");
         }
 
-        return failures.Count == 0
-            ? Result.Success()
-            : Result.Failure(
+        return (failures.Count == 0) switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
                 $"Failed to subscribe {failures.Count} event type(s).",
                 "SERVICE_UNAVAILABLE",
                 string.Join("; ", failures)
-            );
+            ),
+        };
     }
 
     public async Task<Result> UnsubscribeAllAsync(
@@ -1437,11 +1447,13 @@ public sealed class TwitchEventSubHostedService
             // non-WebSocket transports report connected via their own liveness.
             // In conduit mode the shard session carries every subscription, so "connected" means that session
             // is open AND bound to a shard — an unbound session receives nothing.
-            bool connected = _conduitMode
-                ? _transport.CurrentSessionId(EventSubOwnerKeys.ConduitShard) is not null
-                    && _conduits?.ClaimedShardId is not null
-                : (_transport as WebSocketEventSubTransport)?.SessionId is not null
-                    || _transport.Kind != EventSubTransportKind.WebSocket;
+            bool connected = _conduitMode switch
+            {
+                true => _transport.CurrentSessionId(EventSubOwnerKeys.ConduitShard) is not null
+                    && _conduits?.ClaimedShardId is not null,
+                false => (_transport as WebSocketEventSubTransport)?.SessionId is not null
+                    || _transport.Kind != EventSubTransportKind.WebSocket,
+            };
             DateTimeOffset? lastReconnect = (
                 _transport as WebSocketEventSubTransport
             )?.LastReconnectAt;
@@ -1501,9 +1513,11 @@ public sealed class TwitchEventSubHostedService
         // one inbox, one subscription, every channel). It has no Twitch channel id; its condition slot is
         // filled by the bot's own user id below.
         bool isPlatformTenant = broadcasterId == Guid.Empty;
-        string? twitchId = isPlatformTenant
-            ? null
-            : await resolver.GetTwitchChannelIdAsync(broadcasterId, ct);
+        string? twitchId = isPlatformTenant switch
+        {
+            true => null,
+            false => await resolver.GetTwitchChannelIdAsync(broadcasterId, ct),
+        };
         if (twitchId is null && !isPlatformTenant)
             return Result.Failure<EventSubSubscriptionDto>(
                 "No Twitch channel id for the tenant.",
@@ -1516,9 +1530,16 @@ public sealed class TwitchEventSubHostedService
         // A moderator-plane topic on a channel with no broadcaster token is authorized by the highest-ranked
         // moderator who holds their own Twitch grant. The system uses the highest authority it has; what each
         // person may see and change stays decided by their own role.
-        EventSubActingModerator? acting = isPlatformTenant
-            ? null
-            : await ActingModeratorForAsync(scope.ServiceProvider, broadcasterId, eventType, ct);
+        EventSubActingModerator? acting = isPlatformTenant switch
+        {
+            true => null,
+            false => await ActingModeratorForAsync(
+                scope.ServiceProvider,
+                broadcasterId,
+                eventType,
+                ct
+            ),
+        };
 
         // IgnoreQueryFilters: a row retired by UnsubscribeAllAsync (suspend) is soft-deleted but still holds its
         // key in the unique index, which ignores DeletedAt. Missing it here would INSERT a duplicate (23505).
@@ -1750,9 +1771,11 @@ public sealed class TwitchEventSubHostedService
         bool authorizationFailure =
             missingScope is null && IsMissingAuthorizationMessage(created.ErrorDetail);
         bool beta = row.Version == EventSubTopicRules.BetaVersion;
-        List<string>? grantedAtFailure = authorizationFailure
-            ? await GetOwnerGrantedScopesAsync(db, broadcasterId, tokenOwner, ct)
-            : null;
+        List<string>? grantedAtFailure = authorizationFailure switch
+        {
+            true => await GetOwnerGrantedScopesAsync(db, broadcasterId, tokenOwner, ct),
+            false => null,
+        };
 
         // Twitch's unnamed refusal of a scope-gated topic: when the stored grants lack the scope the topic
         // needs, record it as that missing scope, so the streamer is told exactly what to grant.
@@ -1965,9 +1988,11 @@ public sealed class TwitchEventSubHostedService
             EventType = _conditionBuilder.GetWireType(eventType),
             Version = version,
             Condition = condition,
-            UserAccessTokenOwner = actingModeratorTwitchUserId is null
-                ? tokenOwner
-                : EventSubTokenOwnerKind.Moderator,
+            UserAccessTokenOwner = (actingModeratorTwitchUserId is null) switch
+            {
+                true => tokenOwner,
+                false => EventSubTokenOwnerKind.Moderator,
+            },
         };
         Result<TwitchSubscriptionResult> created = await CreateOnConduitAsync(
             request,
@@ -2126,11 +2151,14 @@ public sealed class TwitchEventSubHostedService
         EventSubSubscription? fresh = await db
             .EventSubSubscriptions.AsNoTracking()
             .FirstOrDefaultAsync(s => s.Id == rowId, ct);
-        return
+        return (
             fresh is { Status: "enabled", TwitchSubscriptionId: not null }
             && fresh.ConduitId == conduitId
-            ? fresh
-            : null;
+        ) switch
+        {
+            true => fresh,
+            false => null,
+        };
     }
 
     /// <summary>
@@ -2174,16 +2202,18 @@ public sealed class TwitchEventSubHostedService
     {
         Result<IReadOnlyList<TwitchSubscriptionResult>> listed =
             await _transport.ListConduitSubscriptionsAsync(request.TwitchBroadcasterUserId, ct);
-        return listed.IsFailure
-            ? null
-            : listed.Value.FirstOrDefault(s =>
+        return listed.IsFailure switch
+        {
+            true => null,
+            false => listed.Value.FirstOrDefault(s =>
                 s.Status == "enabled"
                 && s.ConduitId == conduitId
                 && s.Type == request.EventType
                 && s.Version == request.Version
                 && s.Condition is not null
                 && SameCondition(s.Condition, request.Condition)
-            );
+            ),
+        };
     }
 
     /// <summary>The <c>id=…</c> Twitch appends to a 409 body, or null when the body names none.</summary>
@@ -2448,13 +2478,18 @@ public sealed class TwitchEventSubHostedService
             if (!staleSession && !staleConduit && !notDesired)
                 continue;
 
-            Result del = live.ConduitId is not null
-                ? await _transport.DeleteConduitSubscriptionAsync(live.TwitchSubscriptionId, ct)
-                : await _transport.DeleteSubscriptionAsync(
+            Result del = (live.ConduitId is not null) switch
+            {
+                true => await _transport.DeleteConduitSubscriptionAsync(
+                    live.TwitchSubscriptionId,
+                    ct
+                ),
+                false => await _transport.DeleteSubscriptionAsync(
                     live.TwitchSubscriptionId,
                     DeleteOwnerFor(owned.EventType, owned.BroadcasterId),
                     ct
-                );
+                ),
+            };
             if (del.IsFailure)
             {
                 errors.Add($"delete {live.TwitchSubscriptionId}: {del.ErrorMessage}");
@@ -2495,9 +2530,11 @@ public sealed class TwitchEventSubHostedService
         string? botTwitchUserId = await LoadBotTwitchUserIdAsync(db, ct);
         string? conditionSubject =
             (
-                broadcasterId == Guid.Empty
-                    ? null
-                    : await resolver.GetTwitchChannelIdAsync(broadcasterId, ct)
+                (broadcasterId == Guid.Empty) switch
+                {
+                    true => null,
+                    false => await resolver.GetTwitchChannelIdAsync(broadcasterId, ct),
+                }
             ) ?? botTwitchUserId;
 
         // Re-create rows that are desired (Enabled) but Twitch no longer has.
@@ -2574,9 +2611,11 @@ public sealed class TwitchEventSubHostedService
     {
         Result<IReadOnlyList<TwitchSubscriptionResult>> listed =
             await _transport.ListSubscriptionsAsync(broadcasterId, ct);
-        return listed.IsFailure
-            ? null
-            : FindLiveMatch(listed.Value, wireType, version, condition, currentSessionId);
+        return listed.IsFailure switch
+        {
+            true => null,
+            false => FindLiveMatch(listed.Value, wireType, version, condition, currentSessionId),
+        };
     }
 
     /// <summary>
@@ -2591,16 +2630,18 @@ public sealed class TwitchEventSubHostedService
         IReadOnlyDictionary<string, string> condition,
         string? currentSessionId
     ) =>
-        currentSessionId is null
-            ? null
-            : live.FirstOrDefault(s =>
+        (currentSessionId is null) switch
+        {
+            true => null,
+            false => live.FirstOrDefault(s =>
                 s.Status == "enabled"
                 && s.SessionId == currentSessionId
                 && s.Type == wireType
                 && s.Version == version
                 && s.Condition is not null
                 && SameCondition(s.Condition, condition)
-            );
+            ),
+        };
 
     private static bool SameCondition(
         IReadOnlyDictionary<string, string> left,
@@ -2624,9 +2665,11 @@ public sealed class TwitchEventSubHostedService
         CancellationToken ct
     )
     {
-        EventSubTransportKind kind = live.ConduitId is null
-            ? EventSubTransportKind.WebSocket
-            : EventSubTransportKind.Conduit;
+        EventSubTransportKind kind = (live.ConduitId is null) switch
+        {
+            true => EventSubTransportKind.WebSocket,
+            false => EventSubTransportKind.Conduit,
+        };
         row.TwitchSubscriptionId = live.TwitchSubscriptionId;
         row.SessionId = live.SessionId;
         row.ConduitId = live.ConduitId;
@@ -2716,21 +2759,25 @@ public sealed class TwitchEventSubHostedService
                 failures.Add($"{ownerKey}: {reopened.ErrorMessage}");
         }
 
-        return failures.Count == 0
-            ? Result.Success()
-            : Result.Failure(
+        return (failures.Count == 0) switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
                 $"Failed to reopen {failures.Count} of {ownerKeys.Count} EventSub session(s).",
                 "SERVICE_UNAVAILABLE",
                 string.Join("; ", failures)
-            );
+            ),
+        };
     }
 
     // ── Internals ───────────────────────────────────────────────────────────
 
     private EventSubTokenOwnerKind TokenOwnerFor(string eventType) =>
-        _conditionBuilder.RequiresBroadcasterToken(eventType)
-            ? EventSubTokenOwnerKind.Broadcaster
-            : EventSubTokenOwnerKind.Bot;
+        _conditionBuilder.RequiresBroadcasterToken(eventType) switch
+        {
+            true => EventSubTokenOwnerKind.Broadcaster,
+            false => EventSubTokenOwnerKind.Bot,
+        };
 
     /// <summary>
     /// The error code a failed topic is held under until its owner's grant set changes, or null when it may be
@@ -2781,9 +2828,11 @@ public sealed class TwitchEventSubHostedService
         {
             if (granted is null)
                 return null;
-            return granted.Contains(blockedScope, StringComparer.OrdinalIgnoreCase)
-                ? null
-                : TwitchErrorCodes.MissingScope;
+            return granted.Contains(blockedScope, StringComparer.OrdinalIgnoreCase) switch
+            {
+                true => null,
+                false => TwitchErrorCodes.MissingScope,
+            };
         }
 
         // An unnamed authorization refusal is remembered: it is retried when the owner's grant set changes, or
@@ -2794,9 +2843,14 @@ public sealed class TwitchEventSubHostedService
         if (row.Version == EventSubTopicRules.BetaVersion || granted is null)
             return TwitchErrorCodes.Unauthorized;
 
-        return GrantFingerprintMatches(ExtractAuthorizationGrantFingerprint(row.LastError), granted)
-            ? TwitchErrorCodes.Unauthorized
-            : null;
+        return GrantFingerprintMatches(
+            ExtractAuthorizationGrantFingerprint(row.LastError),
+            granted
+        ) switch
+        {
+            true => TwitchErrorCodes.Unauthorized,
+            false => null,
+        };
     }
 
     // The refusal time is stamped into LastError ("[at:<unix seconds>]"); a row from before the stamp falls back
@@ -2828,9 +2882,11 @@ public sealed class TwitchEventSubHostedService
         recorded is not null
         && string.Equals(
             recorded,
-            recorded.StartsWith("h:", StringComparison.Ordinal)
-                ? GrantHash(granted)
-                : GrantFingerprint(granted),
+            recorded.StartsWith("h:", StringComparison.Ordinal) switch
+            {
+                true => GrantHash(granted),
+                false => GrantFingerprint(granted),
+            },
             StringComparison.Ordinal
         );
 
@@ -2868,13 +2924,15 @@ public sealed class TwitchEventSubHostedService
         string twitchSubscriptionId,
         CancellationToken ct
     ) =>
-        row.ConduitId is not null
-            ? _transport.DeleteConduitSubscriptionAsync(twitchSubscriptionId, ct)
-            : _transport.DeleteSubscriptionAsync(
+        (row.ConduitId is not null) switch
+        {
+            true => _transport.DeleteConduitSubscriptionAsync(twitchSubscriptionId, ct),
+            false => _transport.DeleteSubscriptionAsync(
                 twitchSubscriptionId,
                 DeleteOwnerFor(row.EventType, row.BroadcasterId),
                 ct
-            );
+            ),
+        };
 
     /// <summary>
     /// Deletes THIS owner's subscriptions still registered at Twitch under a DEAD WebSocket session before
@@ -3195,12 +3253,14 @@ public sealed class TwitchEventSubHostedService
     // authorization failure was recorded" apart from "still the same grants, don't re-POST yet". "unknown" is
     // reserved for a null grant set so it is never confused with a real (possibly empty) scope list.
     private static string GrantFingerprint(List<string>? scopes) =>
-        scopes is null
-            ? "unknown"
-            : string.Join(
+        (scopes is null) switch
+        {
+            true => "unknown",
+            false => string.Join(
                 ',',
                 scopes.Select(s => s.ToLowerInvariant()).OrderBy(s => s, StringComparer.Ordinal)
-            );
+            ),
+        };
 
     // Recovers the fingerprint embedded in an authorization-failure LastError by ExtractMissingScope's sibling
     // write path above ("... [grants:<fingerprint>]"), so the pre-create gate can compare it to the live grant

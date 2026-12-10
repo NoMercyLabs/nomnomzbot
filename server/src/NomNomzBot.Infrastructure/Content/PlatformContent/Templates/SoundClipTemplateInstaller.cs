@@ -65,9 +65,13 @@ public sealed partial class SoundClipTemplateInstaller(
             a => a.Id == parsed.Value.AssetId,
             ct
         );
-        return assetExists
-            ? Result.Success()
-            : Failure("The audio file this template names is not in the platform audio library.");
+        return assetExists switch
+        {
+            true => Result.Success(),
+            false => Failure(
+                "The audio file this template names is not in the platform audio library."
+            ),
+        };
     }
 
     public async Task<Result<InstalledPlatformTemplateDto>> InstallAsync(

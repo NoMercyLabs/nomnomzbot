@@ -37,9 +37,11 @@ public static class MdnsServiceProfileFactory
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(port, 0);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(port, 65535);
 
-        string instanceName = string.IsNullOrWhiteSpace(displayName)
-            ? Environment.MachineName
-            : displayName.Trim();
+        string instanceName = string.IsNullOrWhiteSpace(displayName) switch
+        {
+            true => Environment.MachineName,
+            false => displayName.Trim(),
+        };
 
         // ServiceProfile fills in the host A/AAAA + SRV + PTR records; passing no explicit addresses lets it bind to
         // the host's link-local interfaces at announce time (re-resolved on interface change by the hosted service).

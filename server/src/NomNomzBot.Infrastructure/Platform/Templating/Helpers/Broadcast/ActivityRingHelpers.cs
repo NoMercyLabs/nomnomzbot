@@ -20,13 +20,25 @@ internal sealed class ActivityRingHelpers()
             "activity.mpm",
             "18",
             call =>
-                call.Args.Count == 0 ? Number(call.Data.Recent(TimeSpan.FromMinutes(1)).Count, call)
-                : BroadcastText.TryCount(call.Args[0], MaxMinutes, out int minutes)
-                    ? Number(
-                        PerMinute(call.Data.Recent(TimeSpan.FromMinutes(minutes)).Count, minutes),
-                        call
-                    )
-                : null,
+                (call.Args.Count == 0) switch
+                {
+                    true => Number(call.Data.Recent(TimeSpan.FromMinutes(1)).Count, call),
+                    false => BroadcastText.TryCount(
+                        call.Args[0],
+                        MaxMinutes,
+                        out int minutes
+                    ) switch
+                    {
+                        true => Number(
+                            PerMinute(
+                                call.Data.Recent(TimeSpan.FromMinutes(minutes)).Count,
+                                minutes
+                            ),
+                            call
+                        ),
+                        false => null,
+                    },
+                },
             minArgs: 0,
             maxArgs: 1
         ),
@@ -39,15 +51,17 @@ internal sealed class ActivityRingHelpers()
             "activity.chatters.active",
             "12",
             call =>
-                BroadcastText.TryCount(call.Args[0], MaxMinutes, out int minutes)
-                    ? Number(
+                BroadcastText.TryCount(call.Args[0], MaxMinutes, out int minutes) switch
+                {
+                    true => Number(
                         call.Data.Recent(TimeSpan.FromMinutes(minutes))
                             .Select(e => e.UserId)
                             .Distinct()
                             .Count(),
                         call
-                    )
-                    : null,
+                    ),
+                    false => null,
+                },
             minArgs: 1,
             maxArgs: 1
         ),

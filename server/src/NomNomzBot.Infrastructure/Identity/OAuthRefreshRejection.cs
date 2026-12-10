@@ -110,10 +110,11 @@ internal static class OAuthRefreshRejection
         if (refusedForGood)
             return new(RefreshRejectionKind.Refused, safeCode);
 
-        RefreshRejectionKind kind =
-            response.StatusCode == HttpStatusCode.Unauthorized
-                ? RefreshRejectionKind.Counted
-                : RefreshRejectionKind.Transient;
+        RefreshRejectionKind kind = (response.StatusCode == HttpStatusCode.Unauthorized) switch
+        {
+            true => RefreshRejectionKind.Counted,
+            false => RefreshRejectionKind.Transient,
+        };
         return new(kind, safeCode);
     }
 

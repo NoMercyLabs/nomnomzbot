@@ -27,9 +27,11 @@ internal sealed class MusicQueuePlaceHelpers()
                 "music.queue.position",
                 "3",
                 (queue, call) =>
-                    FirstOf(queue, call.Data.User) is { } mine
-                        ? StreamText.Plain(mine.Number)
-                        : null
+                    FirstOf(queue, call.Data.User) switch
+                    {
+                        { } mine => StreamText.Plain(mine.Number),
+                        _ => null,
+                    }
             )
             .ForViewer(TemplateHelperScope.Viewer),
         MusicRow
@@ -37,9 +39,11 @@ internal sealed class MusicQueuePlaceHelpers()
                 "music.queue.position.ordinal",
                 "3rd",
                 (queue, call) =>
-                    FirstOf(queue, call.Data.User) is { } mine
-                        ? mine.Number.Ordinalize(call.Culture)
-                        : null
+                    FirstOf(queue, call.Data.User) switch
+                    {
+                        { } mine => mine.Number.Ordinalize(call.Culture),
+                        _ => null,
+                    }
             )
             .ForViewer(TemplateHelperScope.Viewer),
         MusicRow
@@ -57,13 +61,15 @@ internal sealed class MusicQueuePlaceHelpers()
                 "about 15:38",
                 MusicSources.Snapshot | MusicSources.NowPlaying,
                 async call =>
-                    await WaitSecondsAsync(call) is { } seconds
-                        ? "about "
+                    await WaitSecondsAsync(call) switch
+                    {
+                        { } seconds => "about "
                             + StreamText.LocalTime(
                                 call.Now.AddSeconds(seconds + RoundToMinute),
                                 call.Timezone
-                            )
-                        : null
+                            ),
+                        _ => null,
+                    }
             )
             .ForViewer(TemplateHelperScope.Viewer),
         MusicRow
@@ -78,10 +84,11 @@ internal sealed class MusicQueuePlaceHelpers()
                 "music.queue.mine.titles",
                 "Song C, Song E",
                 (queue, call) =>
-                    Of(queue, call.Data.User).Select(item => item.Title).ToList()
-                        is { Count: > 0 } titles
-                        ? string.Join(", ", titles)
-                        : null
+                    Of(queue, call.Data.User).Select(item => item.Title).ToList() switch
+                    {
+                        { Count: > 0 } titles => string.Join(", ", titles),
+                        _ => null,
+                    }
             )
             .ForViewer(TemplateHelperScope.Viewer),
         MusicRow
@@ -104,9 +111,11 @@ internal sealed class MusicQueuePlaceHelpers()
                 "music.queue.target.count",
                 "1",
                 (queue, call) =>
-                    call.Data.Target.Length > 0
-                        ? StreamText.Plain(Of(queue, call.Data.Target).Count())
-                        : null
+                    (call.Data.Target.Length > 0) switch
+                    {
+                        true => StreamText.Plain(Of(queue, call.Data.Target).Count()),
+                        false => null,
+                    }
             )
             .ForViewer(TemplateHelperScope.Viewer)
             .OnlyIn(
@@ -147,9 +156,11 @@ internal sealed class MusicQueuePlaceHelpers()
             return null;
 
         long before = queue.Take(mine).Sum(item => (long)item.DurationSec);
-        long left = await call.Data.NowPlayingAsync() is { } now
-            ? Math.Max(0, now.DurationMs - now.ProgressMs) / 1000
-            : 0;
+        long left = await call.Data.NowPlayingAsync() switch
+        {
+            { } now => Math.Max(0, now.DurationMs - now.ProgressMs) / 1000,
+            _ => 0,
+        };
         return before + left;
     }
 }

@@ -72,10 +72,12 @@ public class MusicConfigService : IMusicConfigService
             cancellationToken
         );
 
-        MusicConfigData current = existing is not null
-            ? JsonSerializer.Deserialize<MusicConfigData>(existing.Value ?? "{}")
-                ?? new MusicConfigData()
-            : new();
+        MusicConfigData current = (existing is not null) switch
+        {
+            true => JsonSerializer.Deserialize<MusicConfigData>(existing.Value ?? "{}")
+                ?? new MusicConfigData(),
+            false => new(),
+        };
 
         if (request.IsEnabled.HasValue)
             current.IsEnabled = request.IsEnabled.Value;

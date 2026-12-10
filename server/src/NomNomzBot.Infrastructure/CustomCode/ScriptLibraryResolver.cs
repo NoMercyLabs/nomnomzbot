@@ -80,12 +80,14 @@ public static partial class ScriptLibraryResolver
                 "VALIDATION_FAILED"
             );
         Dictionary<string, CodeScript> libraries = await LoadLibrariesAsync(db, broadcasterId, ct);
-        return libraries.TryGetValue(slug, out CodeScript? taken)
-            ? Result.Failure(
+        return libraries.TryGetValue(slug, out CodeScript? taken) switch
+        {
+            true => Result.Failure(
                 $"The library \"{taken.Name}\" already uses the import name '{LibraryPrefix}{slug}'. Pick another name.",
                 "ALREADY_EXISTS"
-            )
-            : null;
+            ),
+            false => null,
+        };
     }
 
     /// <param name="ownLibraryName">The name of the library being built, so importing itself is a cycle; null for a
@@ -286,9 +288,11 @@ public static partial class ScriptLibraryResolver
         );
         Dictionary<string, string>? files = ProjectJson.DeserializeFiles(version?.FilesJson);
         ProjectManifest? manifest = ProjectJson.DeserializeManifest(version?.ManifestJson);
-        return files is null || manifest is null || !files.ContainsKey(manifest.Entry)
-            ? null
-            : new(manifest.Entry, files);
+        return (files is null || manifest is null || !files.ContainsKey(manifest.Entry)) switch
+        {
+            true => null,
+            false => new(manifest.Entry, files),
+        };
     }
 
     private static string StripExtension(string path) => path[..^Path.GetExtension(path).Length];

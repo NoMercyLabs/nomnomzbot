@@ -69,20 +69,24 @@ internal sealed class ActivityDayHelpers()
             "analytics",
             call => call.Data.ChatHoursAsync(call.Ct),
             (grid, call) =>
-                Busiest(grid, c => c.DayOfWeek) is { } day
-                    ? call.Culture.DateTimeFormat.GetDayName((DayOfWeek)day)
-                    : null
+                Busiest(grid, c => c.DayOfWeek) switch
+                {
+                    { } day => call.Culture.DateTimeFormat.GetDayName((DayOfWeek)day),
+                    _ => null,
+                }
         )
     )
 {
     /// <summary>The bucket (hour or weekday) with the most messages; a tie goes to the earliest bucket.</summary>
     private static int? Busiest(ChannelChatHoursDto grid, Func<ChatHourCellDto, int> bucket) =>
-        grid.Cells.Count == 0
-            ? null
-            : grid
+        (grid.Cells.Count == 0) switch
+        {
+            true => null,
+            false => grid
                 .Cells.GroupBy(bucket)
                 .OrderByDescending(g => g.Sum(c => c.Messages))
                 .ThenBy(g => g.Key)
                 .First()
-                .Key;
+                .Key,
+        };
 }

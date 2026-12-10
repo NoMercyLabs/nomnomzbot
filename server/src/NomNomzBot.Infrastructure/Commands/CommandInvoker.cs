@@ -160,9 +160,17 @@ public sealed class CommandInvoker(
                     "VALIDATION_FAILED"
                 );
 
-            return bound.Kind == BindingTargetKind.Command
-                ? await RunCommandAsync(broadcasterId, bound, context, visited, cancellationToken)
-                : await RunActionAsync(broadcasterId, bound, context, cancellationToken);
+            return (bound.Kind == BindingTargetKind.Command) switch
+            {
+                true => await RunCommandAsync(
+                    broadcasterId,
+                    bound,
+                    context,
+                    visited,
+                    cancellationToken
+                ),
+                false => await RunActionAsync(broadcasterId, bound, context, cancellationToken),
+            };
         }
 
         return command.Tier switch
@@ -235,9 +243,11 @@ public sealed class CommandInvoker(
 
         bool sent = await chat.SendMessageAsync(broadcasterId, reply, cancellationToken);
         return Result.Success(
-            sent
-                ? new InvocationOutcome(true, reply, null)
-                : new InvocationOutcome(false, null, "The reply could not be sent to chat.")
+            sent switch
+            {
+                true => new InvocationOutcome(true, reply, null),
+                false => new InvocationOutcome(false, null, "The reply could not be sent to chat."),
+            }
         );
     }
 
@@ -291,9 +301,10 @@ public sealed class CommandInvoker(
         CancellationToken cancellationToken
     )
     {
-        PipelineEntity? pipeline = command.PipelineId is null
-            ? null
-            : await db
+        PipelineEntity? pipeline = (command.PipelineId is null) switch
+        {
+            true => null,
+            false => await db
                 .Pipelines.AsNoTracking()
                 .FirstOrDefaultAsync(
                     p =>
@@ -301,7 +312,8 @@ public sealed class CommandInvoker(
                         && p.BroadcasterId == broadcasterId
                         && p.IsEnabled,
                     cancellationToken
-                );
+                ),
+        };
         if (pipeline is null || string.IsNullOrEmpty(pipeline.GraphJsonCache))
             return Errors.NotFound<InvocationOutcome>(
                 "Pipeline",
@@ -446,9 +458,13 @@ public sealed class CommandInvoker(
 
         // A timer, schedule, reward or event binding reaches here with no endpoint to have opened a sanction.
         // Running the action is what the broadcaster configured, so it names that; an outer sanction wins.
-        using IDisposable? claimed = sanctions.Current is null
-            ? sanctions.Begin(OutboundSanction.ChannelConfiguration($"action:{target.ActionType}"))
-            : null;
+        using IDisposable? claimed = (sanctions.Current is null) switch
+        {
+            true => sanctions.Begin(
+                OutboundSanction.ChannelConfiguration($"action:{target.ActionType}")
+            ),
+            false => null,
+        };
         Result<WidgetActionOutcome> run = await ownerActions.RunAsync(
             new OwnerActionRequest(
                 broadcasterId,

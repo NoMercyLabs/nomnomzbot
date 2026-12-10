@@ -116,9 +116,11 @@ public sealed class QuoteBuiltin : IBuiltinCommand
         // capability check. A denial here is a graceful degrade (silently fall back to the normal read), so
         // the failure's error message is deliberately discarded rather than surfaced.
         Result<Guid> invoker = await AuthorizeAsync(context, WriteCapability, "add quotes", ct);
-        return invoker.IsSuccess
-            ? await AddAsAuthorizedAsync(context, string.Empty, invoker.Value, ct)
-            : await ReadAsync(context, ct);
+        return invoker.IsSuccess switch
+        {
+            true => await AddAsAuthorizedAsync(context, string.Empty, invoker.Value, ct),
+            false => await ReadAsync(context, ct),
+        };
     }
 
     /// <summary><c>!quote</c> / <c>!quote &lt;n&gt;</c> — always replies, even when the quote/library is absent.</summary>
@@ -129,9 +131,11 @@ public sealed class QuoteBuiltin : IBuiltinCommand
     {
         int? number = ParseNumber(context.Args);
 
-        Result<QuoteDto> result = number is null
-            ? await _quotes.GetRandomAsync(context.BroadcasterId, ct)
-            : await _quotes.GetAsync(context.BroadcasterId, number.Value, ct);
+        Result<QuoteDto> result = (number is null) switch
+        {
+            true => await _quotes.GetRandomAsync(context.BroadcasterId, ct),
+            false => await _quotes.GetAsync(context.BroadcasterId, number.Value, ct),
+        };
 
         if (result.IsSuccess)
         {
@@ -150,15 +154,17 @@ public sealed class QuoteBuiltin : IBuiltinCommand
         }
 
         // A miss is never silence — distinguish "no quotes yet" from "that number doesn't exist".
-        return number is null
-            ? await ReplyAsync(
+        return (number is null) switch
+        {
+            true => await ReplyAsync(
                 context,
                 BuiltinResponseSlots.Quote.Empty,
                 "There are no quotes yet.",
                 null,
                 ct
-            )
-            : await NotFoundAsync(context, number.Value, ct);
+            ),
+            false => await NotFoundAsync(context, number.Value, ct),
+        };
     }
 
     /// <summary>
@@ -201,15 +207,17 @@ public sealed class QuoteBuiltin : IBuiltinCommand
     )
     {
         Result<Guid> invoker = await AuthorizeAsync(context, WriteCapability, "add quotes", ct);
-        return invoker.IsFailure
-            ? await DeniedAsync(
+        return invoker.IsFailure switch
+        {
+            true => await DeniedAsync(
                 context,
                 invoker,
                 BuiltinResponseSlots.Quote.NoAddPermission,
                 "You don't have permission to add quotes.",
                 ct
-            )
-            : await AddAsAuthorizedAsync(context, rest, invoker.Value, ct);
+            ),
+            false => await AddAsAuthorizedAsync(context, rest, invoker.Value, ct),
+        };
     }
 
     /// <summary>
@@ -256,15 +264,17 @@ public sealed class QuoteBuiltin : IBuiltinCommand
                 ct
             );
 
-        return added.ErrorCode == "VALIDATION_FAILED"
-            ? await InvalidTextAsync(context, ct)
-            : await ReplyAsync(
+        return (added.ErrorCode == "VALIDATION_FAILED") switch
+        {
+            true => await InvalidTextAsync(context, ct),
+            false => await ReplyAsync(
                 context,
                 BuiltinResponseSlots.Quote.AddFailed,
                 "I couldn't add that quote.",
                 null,
                 ct
-            );
+            ),
+        };
     }
 
     /// <summary><c>!quote edit|update &lt;n&gt; &lt;text&gt;</c> — re-bodies a quote, keeping its attribution.</summary>
@@ -316,15 +326,17 @@ public sealed class QuoteBuiltin : IBuiltinCommand
                 ct
             );
 
-        return edited.ErrorCode == "VALIDATION_FAILED"
-            ? await InvalidTextAsync(context, ct)
-            : await ReplyAsync(
+        return (edited.ErrorCode == "VALIDATION_FAILED") switch
+        {
+            true => await InvalidTextAsync(context, ct),
+            false => await ReplyAsync(
                 context,
                 BuiltinResponseSlots.Quote.EditFailed,
                 "I couldn't update that quote.",
                 null,
                 ct
-            );
+            ),
+        };
     }
 
     /// <summary><c>!quote del|delete|remove &lt;n&gt;</c> — soft-deletes a quote; its number is never reused.</summary>
@@ -355,15 +367,17 @@ public sealed class QuoteBuiltin : IBuiltinCommand
             );
 
         Result deleted = await _quotes.DeleteAsync(context.BroadcasterId, number.Value, ct);
-        return deleted.IsSuccess
-            ? await ReplyAsync(
+        return deleted.IsSuccess switch
+        {
+            true => await ReplyAsync(
                 context,
                 BuiltinResponseSlots.Quote.Deleted,
                 "Deleted quote #{quote.number}.",
                 NumberVars(number.Value),
                 ct
-            )
-            : await NotFoundAsync(context, number.Value, ct);
+            ),
+            false => await NotFoundAsync(context, number.Value, ct),
+        };
     }
 
     private async Task<Result<string>> ReplyAsync(
@@ -420,15 +434,17 @@ public sealed class QuoteBuiltin : IBuiltinCommand
         string forbiddenFallback,
         CancellationToken ct
     ) =>
-        failure.ErrorCode == "NOT_FOUND"
-            ? ReplyAsync(
+        (failure.ErrorCode == "NOT_FOUND") switch
+        {
+            true => ReplyAsync(
                 context,
                 BuiltinResponseSlots.Quote.AccountUnresolved,
                 "Your account could not be resolved — try again.",
                 null,
                 ct
-            )
-            : ReplyAsync(context, forbiddenSlot, forbiddenFallback, null, ct);
+            ),
+            false => ReplyAsync(context, forbiddenSlot, forbiddenFallback, null, ct),
+        };
 
     private static Dictionary<string, string> QuoteVars(QuoteDto quote) =>
         new(StringComparer.OrdinalIgnoreCase)
@@ -470,9 +486,11 @@ public sealed class QuoteBuiltin : IBuiltinCommand
             capability,
             ct
         );
-        return allowed is { IsSuccess: true, Value: true }
-            ? Result.Success(invokerId)
-            : Result.Failure<Guid>($"You don't have permission to {verb}.", "FORBIDDEN");
+        return (allowed is { IsSuccess: true, Value: true }) switch
+        {
+            true => Result.Success(invokerId),
+            false => Result.Failure<Guid>($"You don't have permission to {verb}.", "FORBIDDEN"),
+        };
     }
 
     /// <summary>Splits args into a lowercase leading verb and the trimmed remainder.</summary>
@@ -480,9 +498,11 @@ public sealed class QuoteBuiltin : IBuiltinCommand
     {
         string trimmed = args.Trim();
         int space = trimmed.IndexOf(' ');
-        return space < 0
-            ? (trimmed.ToLowerInvariant(), string.Empty)
-            : (trimmed[..space].ToLowerInvariant(), trimmed[(space + 1)..].Trim());
+        return (space < 0) switch
+        {
+            true => (trimmed.ToLowerInvariant(), string.Empty),
+            false => (trimmed[..space].ToLowerInvariant(), trimmed[(space + 1)..].Trim()),
+        };
     }
 
     /// <summary>The first whitespace-delimited token of <paramref name="args"/> as a quote number, or null.</summary>

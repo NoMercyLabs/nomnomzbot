@@ -58,9 +58,11 @@ internal sealed class TranslatedEventSamples
 
     /// <summary>The translated sample for <paramref name="descriptor"/>, or null when no translator produced one.</summary>
     public string? SampleFor(EventDescriptor descriptor, SdkContext context) =>
-        _byEventType.TryGetValue(descriptor.ClrType, out IDomainEvent? translated)
-            ? DomainEventSampleWriter.Write(translated, context)
-            : null;
+        _byEventType.TryGetValue(descriptor.ClrType, out IDomainEvent? translated) switch
+        {
+            true => DomainEventSampleWriter.Write(translated, context),
+            false => null,
+        };
 
     private static Dictionary<Type, IDomainEvent> Translate(
         IReadOnlyList<EventDescriptor> descriptors

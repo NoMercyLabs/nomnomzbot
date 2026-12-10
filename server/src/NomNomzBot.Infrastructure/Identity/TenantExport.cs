@@ -89,10 +89,11 @@ internal static class TenantExport
         where TEntity : class
     {
         ParameterExpression parameter = Expression.Parameter(typeof(TEntity), "e");
-        ConstantExpression value =
-            tenantProperty.PropertyType == typeof(Guid?)
-                ? Expression.Constant(broadcasterId, typeof(Guid?))
-                : Expression.Constant(broadcasterId);
+        ConstantExpression value = (tenantProperty.PropertyType == typeof(Guid?)) switch
+        {
+            true => Expression.Constant(broadcasterId, typeof(Guid?)),
+            false => Expression.Constant(broadcasterId),
+        };
         Expression<Func<TEntity, bool>> predicate = Expression.Lambda<Func<TEntity, bool>>(
             Expression.Equal(Expression.Property(parameter, tenantProperty), value),
             parameter

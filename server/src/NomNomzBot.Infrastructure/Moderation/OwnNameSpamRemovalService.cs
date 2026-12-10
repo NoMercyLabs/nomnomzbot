@@ -31,11 +31,13 @@ public sealed class OwnNameSpamRemovalService(
     )
     {
         User? user = await db.Users.FirstOrDefaultAsync(u => u.Id == moderatorUserId, ct);
-        return user is null
-            ? UserNotFound()
-            : Result.Success(
+        return (user is null) switch
+        {
+            true => UserNotFound(),
+            false => Result.Success(
                 new OwnNameSpamRemovalEverywhereDto(user.RemovesSpamInOwnNameEverywhere)
-            );
+            ),
+        };
     }
 
     public async Task<Result<OwnNameSpamRemovalEverywhereDto>> SetEverywhereAsync(

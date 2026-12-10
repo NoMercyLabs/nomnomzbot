@@ -178,12 +178,11 @@ public sealed partial class PlaybackDirector
         _reports.Remove(EngineKind.YouTube);
         await SendSpotifyReturnAsync(1, skip, ct);
 
-        return _reports.GetValueOrDefault(EngineKind.Spotify) is { } last
-            ? last with
-            {
-                IsPlaying = true,
-            }
-            : null;
+        return _reports.GetValueOrDefault(EngineKind.Spotify) switch
+        {
+            { } last => last with { IsPlaying = true },
+            _ => null,
+        };
     }
 
     /// <summary>A video starting now keeps Spotify paused: the return waits for that video's end.</summary>

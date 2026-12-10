@@ -252,15 +252,16 @@ internal static partial class SettingsValuesJson
     }
 
     private static string? KindOf(Node callee) =>
-        callee
-            is MemberExpression
+        callee switch
+        {
+            MemberExpression
             {
                 Computed: false,
                 Property: Identifier kind,
                 Object: Identifier { Name: FieldObject }
-            }
-            ? kind.Name
-            : null;
+            } => kind.Name,
+            _ => null,
+        };
 
     private static ObjectExpressionJson.Problem? WriteDefault(Utf8JsonWriter writer, Node value)
     {

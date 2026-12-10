@@ -34,10 +34,11 @@ internal static class PlatformTemplateNames
         for (int n = 2; n <= MaxAttempts; n++)
         {
             string suffix = $"{separator}{n}";
-            string head =
-                trimmed.Length + suffix.Length > maxLength
-                    ? trimmed[..(maxLength - suffix.Length)]
-                    : trimmed;
+            string head = (trimmed.Length + suffix.Length > maxLength) switch
+            {
+                true => trimmed[..(maxLength - suffix.Length)],
+                false => trimmed,
+            };
             string candidate = head + suffix;
             if (!await isTaken(candidate))
                 return candidate;

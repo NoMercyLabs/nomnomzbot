@@ -76,9 +76,11 @@ internal static class StreamText
 
     /// <summary><c>2:15:00</c>; below an hour <c>15:00</c>.</summary>
     public static string Clock(TimeSpan span) =>
-        span.TotalHours >= 1
-            ? $"{(long)span.TotalHours}:{span.Minutes:00}:{span.Seconds:00}"
-            : $"{span.Minutes}:{span.Seconds:00}";
+        (span.TotalHours >= 1) switch
+        {
+            true => $"{(long)span.TotalHours}:{span.Minutes:00}:{span.Seconds:00}",
+            false => $"{span.Minutes}:{span.Seconds:00}",
+        };
 
     /// <summary>The span as hours with at most two decimals (<c>2.25</c>).</summary>
     public static string Hours(TimeSpan span) =>
@@ -91,14 +93,23 @@ internal static class StreamText
     public static string Ago(DateTimeOffset then, DateTimeOffset now, CultureInfo culture)
     {
         TimeSpan span = now - then;
-        TimeSpan rounded =
-            span.TotalDays >= 1
-                ? TimeSpan.FromDays(Math.Round(span.TotalDays, MidpointRounding.AwayFromZero))
-            : span.TotalHours >= 1
-                ? TimeSpan.FromHours(Math.Round(span.TotalHours, MidpointRounding.AwayFromZero))
-            : span.TotalMinutes >= 1
-                ? TimeSpan.FromMinutes(Math.Round(span.TotalMinutes, MidpointRounding.AwayFromZero))
-            : span;
+        TimeSpan rounded = (span.TotalDays >= 1) switch
+        {
+            true => TimeSpan.FromDays(Math.Round(span.TotalDays, MidpointRounding.AwayFromZero)),
+            false => (span.TotalHours >= 1) switch
+            {
+                true => TimeSpan.FromHours(
+                    Math.Round(span.TotalHours, MidpointRounding.AwayFromZero)
+                ),
+                false => (span.TotalMinutes >= 1) switch
+                {
+                    true => TimeSpan.FromMinutes(
+                        Math.Round(span.TotalMinutes, MidpointRounding.AwayFromZero)
+                    ),
+                    false => span,
+                },
+            },
+        };
         return (now - rounded).Humanize(now, culture);
     }
 
@@ -125,9 +136,11 @@ internal static class StreamText
     public static string Cut(string text, int max)
     {
         StringInfo info = new(text);
-        return info.LengthInTextElements <= max
-            ? text
-            : info.SubstringByTextElements(0, max).TrimEnd() + Ellipsis;
+        return (info.LengthInTextElements <= max) switch
+        {
+            true => text,
+            false => info.SubstringByTextElements(0, max).TrimEnd() + Ellipsis,
+        };
     }
 
     /// <summary>The Twitch directory slug of a category name: lowercase, words joined by one dash.</summary>

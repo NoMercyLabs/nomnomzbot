@@ -686,9 +686,11 @@ public class RewardService : IRewardService
 
         // Optimistic local update so the queue re-list drops it from the pending lane immediately; the matching
         // EventSub redemption.update folds the same status through the projection (idempotent), confirming it.
-        row.Status = twitchStatus.Equals("FULFILLED", StringComparison.OrdinalIgnoreCase)
-            ? "fulfilled"
-            : "canceled";
+        row.Status = twitchStatus.Equals("FULFILLED", StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => "fulfilled",
+            false => "canceled",
+        };
         row.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
         return Result.Success();
@@ -1422,15 +1424,21 @@ public class RewardService : IRewardService
     private static void ApplyTwitchConfirmedFields(Reward reward, TwitchCustomReward confirmed)
     {
         reward.BackgroundColor = confirmed.BackgroundColor;
-        reward.MaxPerStream = confirmed.MaxPerStreamSetting.IsEnabled
-            ? confirmed.MaxPerStreamSetting.MaxPerStream
-            : null;
-        reward.MaxPerUserPerStream = confirmed.MaxPerUserPerStreamSetting.IsEnabled
-            ? confirmed.MaxPerUserPerStreamSetting.MaxPerUserPerStream
-            : null;
-        reward.GlobalCooldownSeconds = confirmed.GlobalCooldownSetting.IsEnabled
-            ? confirmed.GlobalCooldownSetting.GlobalCooldownSeconds
-            : null;
+        reward.MaxPerStream = confirmed.MaxPerStreamSetting.IsEnabled switch
+        {
+            true => confirmed.MaxPerStreamSetting.MaxPerStream,
+            false => null,
+        };
+        reward.MaxPerUserPerStream = confirmed.MaxPerUserPerStreamSetting.IsEnabled switch
+        {
+            true => confirmed.MaxPerUserPerStreamSetting.MaxPerUserPerStream,
+            false => null,
+        };
+        reward.GlobalCooldownSeconds = confirmed.GlobalCooldownSetting.IsEnabled switch
+        {
+            true => confirmed.GlobalCooldownSetting.GlobalCooldownSeconds,
+            false => null,
+        };
     }
 
     /// <summary>Clamps a requested countdown to sane bounds: 0/negative clears it; the ceiling is 24h.</summary>

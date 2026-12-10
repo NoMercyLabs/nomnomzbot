@@ -125,12 +125,14 @@ public sealed class IntegrationStatusService : IIntegrationStatusService
         // S003 — only Spotify observes/reports a live auth status today; other providers surface null
         // until they wire the same classification. Skipped entirely when Spotify isn't connected —
         // AuthStatus only ever qualifies an already-connected entry.
-        string? spotifyAuthStatus = connectedServiceNames.Contains("spotify")
-            ? await _music.GetActiveProviderAuthStatusAsync(
+        string? spotifyAuthStatus = connectedServiceNames.Contains("spotify") switch
+        {
+            true => await _music.GetActiveProviderAuthStatusAsync(
                 broadcasterId.ToString(),
                 cancellationToken
-            )
-            : null;
+            ),
+            false => null,
+        };
 
         List<ChannelIntegrationDto> result =
         [

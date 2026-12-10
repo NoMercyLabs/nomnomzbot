@@ -98,9 +98,11 @@ public sealed class ModerationProjectionService(
             ct
         );
 
-        Guid? moderatorUserId = string.IsNullOrEmpty(moderatorTwitchUserId)
-            ? null
-            : await ResolveUserIdAsync(provider, moderatorTwitchUserId, ct);
+        Guid? moderatorUserId = string.IsNullOrEmpty(moderatorTwitchUserId) switch
+        {
+            true => null,
+            false => await ResolveUserIdAsync(provider, moderatorTwitchUserId, ct),
+        };
 
         db.ModerationHistoryEntries.Add(
             new()
@@ -432,10 +434,12 @@ public sealed class ModerationProjectionService(
         score.TrustScore = Math.Clamp((decimal)trust, 0m, 100m);
 
         // Heat: exponential decay since the last heat event, then the delta, clamped to [0, 100].
-        decimal decayed = score is { LastHeatEventAt: { } last, HeatScore: > 0m }
-            ? score.HeatScore
-                * (decimal)Math.Pow(0.5, (nowUtc - last).TotalHours / policy.HeatHalfLifeHours)
-            : 0m;
+        decimal decayed = score switch
+        {
+            { LastHeatEventAt: { } last, HeatScore: > 0m } => score.HeatScore
+                * (decimal)Math.Pow(0.5, (nowUtc - last).TotalHours / policy.HeatHalfLifeHours),
+            _ => 0m,
+        };
         decimal before = decayed;
         decimal after = Math.Clamp(decayed + heatDelta, 0m, 100m);
         score.HeatScore = after;
@@ -467,9 +471,11 @@ public sealed class ModerationProjectionService(
             broadcasterId.ToString(),
             ct
         );
-        return config is { IsSuccess: true, Value.HeatTimeoutThreshold: > 0 }
-            ? config.Value.HeatTimeoutThreshold
-            : DefaultHeatThreshold;
+        return (config is { IsSuccess: true, Value.HeatTimeoutThreshold: > 0 }) switch
+        {
+            true => config.Value.HeatTimeoutThreshold,
+            false => DefaultHeatThreshold,
+        };
     }
 
     /// <summary>The recorded action shape (the fields every writer of <c>moderation_action</c> rows shares).</summary>

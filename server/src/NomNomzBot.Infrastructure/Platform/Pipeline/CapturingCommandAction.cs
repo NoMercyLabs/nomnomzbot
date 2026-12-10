@@ -52,9 +52,11 @@ public sealed class CapturingCommandAction(
         ActionDefinition action
     )
     {
-        string argsPreview = action.Parameters is { Count: > 0 }
-            ? JsonSerializer.Serialize(action.Parameters, PreviewOpts)
-            : "(no parameters)";
+        string argsPreview = (action.Parameters is { Count: > 0 }) switch
+        {
+            true => JsonSerializer.Serialize(action.Parameters, PreviewOpts),
+            false => "(no parameters)",
+        };
         sink.Record(inner.ActionType, argsPreview);
 
         // Chat actions carry the one piece of output an author most wants to eyeball. Resolve the template for real

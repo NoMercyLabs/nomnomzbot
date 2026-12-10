@@ -306,9 +306,11 @@ public sealed class ObsRequestBatchAction(IObsControlService obs) : ObsActionBas
         if (result.IsFailure)
             return FailFrom(ctx, result, "OBS batch failed");
         int failed = result.Value.Count(r => !r.Ok);
-        return failed == 0
-            ? ActionResult.Success($"batch ok ({result.Value.Count} requests)")
-            : ActionResult.Failure($"{failed}/{result.Value.Count} batch requests failed");
+        return (failed == 0) switch
+        {
+            true => ActionResult.Success($"batch ok ({result.Value.Count} requests)"),
+            false => ActionResult.Failure($"{failed}/{result.Value.Count} batch requests failed"),
+        };
     }
 }
 
@@ -358,8 +360,10 @@ public sealed class ObsCallVendorAction(IObsControlService obs) : ObsActionBase(
         );
         if (response.IsFailure)
             return FailFrom(ctx, response, "vendor call failed");
-        return response.Value.Ok
-            ? ActionResult.Success($"vendor '{vendor}' '{type}' ok")
-            : ActionResult.Failure(response.Value.Error ?? "vendor call rejected");
+        return response.Value.Ok switch
+        {
+            true => ActionResult.Success($"vendor '{vendor}' '{type}' ok"),
+            false => ActionResult.Failure(response.Value.Error ?? "vendor call rejected"),
+        };
     }
 }

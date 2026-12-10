@@ -311,9 +311,11 @@ public sealed class BillingTierAdminService(
             BillingTier? billed = billedTierIdByChannel.TryGetValue(
                 channel.Id,
                 out Guid billedTierId
-            )
-                ? tiers.GetValueOrDefault(billedTierId)
-                : baseTier;
+            ) switch
+            {
+                true => tiers.GetValueOrDefault(billedTierId),
+                false => baseTier,
+            };
             BillingTier? effective = EffectiveTierRule.Pick(
                 billed,
                 compedTierByChannel.GetValueOrDefault(channel.Id)

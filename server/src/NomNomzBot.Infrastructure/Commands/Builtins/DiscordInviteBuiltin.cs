@@ -45,9 +45,11 @@ public sealed class DiscordInviteBuiltin(
         Result<IReadOnlyList<DiscordGuildConnectionDto>> connections =
             await guilds.GetConnectionsAsync(context.BroadcasterId, ct);
 
-        DiscordGuildConnectionDto? active = connections.IsSuccess
-            ? connections.Value.FirstOrDefault(c => c.IsLinkActive)
-            : null;
+        DiscordGuildConnectionDto? active = connections.IsSuccess switch
+        {
+            true => connections.Value.FirstOrDefault(c => c.IsLinkActive),
+            false => null,
+        };
 
         if (active is null)
             return Result.Success(
@@ -61,9 +63,11 @@ public sealed class DiscordInviteBuiltin(
         Result<IReadOnlyList<DiscordPostableChannelDto>> channels =
             await gateway.GetPostableGuildChannelsAsync(context.BroadcasterId, active.GuildId, ct);
 
-        DiscordPostableChannelDto? target = channels.IsSuccess
-            ? channels.Value.FirstOrDefault(c => c.CanPost)
-            : null;
+        DiscordPostableChannelDto? target = channels.IsSuccess switch
+        {
+            true => channels.Value.FirstOrDefault(c => c.CanPost),
+            false => null,
+        };
 
         if (target is null)
             return Result.Success(
@@ -111,10 +115,12 @@ public sealed class DiscordInviteBuiltin(
                 Personality = context.Personality,
                 BuiltinKey = BuiltinResponseSlots.Discord.Key,
                 Slot = slot,
-                NeutralFallback =
-                    slot == BuiltinResponseSlots.Discord.NotConnected
-                        ? "This channel doesn't have a Discord server linked yet."
-                        : "The Discord invite isn't available right now — try again in a moment.",
+                NeutralFallback = (slot == BuiltinResponseSlots.Discord.NotConnected) switch
+                {
+                    true => "This channel doesn't have a Discord server linked yet.",
+                    false =>
+                        "The Discord invite isn't available right now — try again in a moment.",
+                },
             },
             ct
         );

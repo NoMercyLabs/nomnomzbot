@@ -134,9 +134,15 @@ internal static class TtsViewerWords
                 continue;
 
             segments.Add(
-                viewer
-                    ? new(text, Speaker: TtsSpeaker.Viewer, SpeakerTwitchUserId: viewerTwitchUserId)
-                    : new(text, Speaker: TtsSpeaker.Bot)
+                viewer switch
+                {
+                    true => new(
+                        text,
+                        Speaker: TtsSpeaker.Viewer,
+                        SpeakerTwitchUserId: viewerTwitchUserId
+                    ),
+                    false => new(text, Speaker: TtsSpeaker.Bot),
+                }
             );
         }
 

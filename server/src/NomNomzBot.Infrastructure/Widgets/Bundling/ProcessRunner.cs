@@ -26,9 +26,11 @@ public sealed class ProcessRunner : IProcessRunner
 
     /// <summary>The esbuild timeout: <c>Widgets:EsbuildTimeoutSeconds</c>, or <see cref="DefaultTimeout"/>.</summary>
     public static TimeSpan EsbuildTimeout(IConfiguration configuration) =>
-        configuration.GetValue<int?>("Widgets:EsbuildTimeoutSeconds") is > 0 and int seconds
-            ? TimeSpan.FromSeconds(seconds)
-            : DefaultTimeout;
+        configuration.GetValue<int?>("Widgets:EsbuildTimeoutSeconds") switch
+        {
+            > 0 and int seconds => TimeSpan.FromSeconds(seconds),
+            _ => DefaultTimeout,
+        };
 
     public async Task<ProcessRunResult> RunAsync(
         ProcessRunRequest request,

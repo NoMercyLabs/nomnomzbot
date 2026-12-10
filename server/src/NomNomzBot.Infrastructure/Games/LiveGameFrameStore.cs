@@ -50,13 +50,11 @@ public sealed class LiveGameFrameStore
             broadcasterId,
             _ => new(sessionId, gameKey, frame, null, terminal),
             (_, current) =>
-                current.SessionId == sessionId
-                    ? current with
-                    {
-                        Latest = frame,
-                        Terminal = terminal,
-                    }
-                    : new(sessionId, gameKey, frame, null, terminal)
+                (current.SessionId == sessionId) switch
+                {
+                    true => current with { Latest = frame, Terminal = terminal },
+                    false => new(sessionId, gameKey, frame, null, terminal),
+                }
         );
 
     public bool TryGet(

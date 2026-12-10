@@ -47,7 +47,9 @@ internal static class TtsMonthlyAllowance
         int characters,
         CancellationToken ct
     ) =>
-        characters > 0
-            ? usage.RecordAsync(broadcasterId, MetricKey, characters, ct)
-            : Task.FromResult(Result.Success());
+        (characters > 0) switch
+        {
+            true => usage.RecordAsync(broadcasterId, MetricKey, characters, ct),
+            false => Task.FromResult(Result.Success()),
+        };
 }

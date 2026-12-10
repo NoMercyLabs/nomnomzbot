@@ -67,12 +67,14 @@ internal static class EmoteText
 
     /// <summary>The most used code and its count; a tie goes to the code that sorts first. Null when nothing was used.</summary>
     public static KeyValuePair<string, int>? Top(Dictionary<string, int> counts) =>
-        counts.Count == 0
-            ? null
-            : counts
+        (counts.Count == 0) switch
+        {
+            true => null,
+            false => counts
                 .OrderByDescending(pair => pair.Value)
                 .ThenBy(pair => pair.Key, StringComparer.Ordinal)
-                .First();
+                .First(),
+        };
 
     /// <summary>The words of a message, in order.</summary>
     public static string[] Words(string text) =>

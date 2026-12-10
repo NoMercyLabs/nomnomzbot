@@ -51,16 +51,18 @@ public static class PipelineGraphBuilder
                 .Conditions.OrderBy(c => c.Order)
                 .FirstOrDefault();
 
-            object? conditionNode = firstCondition is null
-                ? null
-                : new
+            object? conditionNode = (firstCondition is null) switch
+            {
+                true => null,
+                false => new
                 {
                     type = firstCondition.ConditionType,
                     @operator = firstCondition.Operator ?? "eq",
                     left = firstCondition.LeftOperand ?? string.Empty,
                     right = firstCondition.RightOperand ?? string.Empty,
                     negate = firstCondition.Negate,
-                };
+                },
+            };
 
             JsonElement? blockConfigNode = null;
             if (!string.IsNullOrEmpty(step.BlockConfigJson))

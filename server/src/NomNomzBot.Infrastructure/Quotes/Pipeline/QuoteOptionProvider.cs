@@ -41,9 +41,11 @@ internal sealed class QuoteOptionProvider : IPipelineOptionProvider
         PipelineOptionQuery request,
         CancellationToken ct = default
     ) =>
-        request.IsValueLookup
-            ? FindSavedAsync(broadcasterId, request.Value!, ct)
-            : ListAsync(broadcasterId, request, ct);
+        request.IsValueLookup switch
+        {
+            true => FindSavedAsync(broadcasterId, request.Value!, ct),
+            false => ListAsync(broadcasterId, request, ct),
+        };
 
     private async Task<Result<PipelineOptionListResult>> ListAsync(
         Guid broadcasterId,

@@ -18,17 +18,22 @@ internal sealed class ScheduleVacationHelpers()
             "schedule.vacation",
             "Fri 6 Nov - Sun 15 Nov",
             (view, call) =>
-                view.Vacation is { } v
-                    ? $"{BroadcastText.ShortDate(v.StartTime, call.Timezone, call.Culture)} - "
-                        + BroadcastText.ShortDate(v.EndTime, call.Timezone, call.Culture)
-                    : string.Empty
+                view.Vacation switch
+                {
+                    { } v =>
+                        $"{BroadcastText.ShortDate(v.StartTime, call.Timezone, call.Culture)} - "
+                            + BroadcastText.ShortDate(v.EndTime, call.Timezone, call.Culture),
+                    _ => string.Empty,
+                }
         ),
         ScheduleRows.Over(
             "schedule.vacation.until",
             "Sunday 15 November",
             (view, call) =>
-                view.Vacation is { } v
-                    ? BroadcastText.DayAndDate(v.EndTime, call.Timezone, call.Culture)
-                    : string.Empty
+                view.Vacation switch
+                {
+                    { } v => BroadcastText.DayAndDate(v.EndTime, call.Timezone, call.Culture),
+                    _ => string.Empty,
+                }
         )
     );

@@ -63,7 +63,9 @@ public sealed class ScriptExecutionMeter(IUsageMeteringService usage, TimeProvid
         string executionId,
         CancellationToken cancellationToken = default
     ) =>
-        elapsedMs <= 0
-            ? Task.FromResult(Result.Success())
-            : usage.RecordAsync(broadcasterId, MetricKey, elapsedMs, cancellationToken);
+        (elapsedMs <= 0) switch
+        {
+            true => Task.FromResult(Result.Success()),
+            false => usage.RecordAsync(broadcasterId, MetricKey, elapsedMs, cancellationToken),
+        };
 }

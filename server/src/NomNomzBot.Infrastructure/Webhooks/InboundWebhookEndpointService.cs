@@ -80,9 +80,11 @@ public sealed class InboundWebhookEndpointService(
     )
     {
         InboundWebhookEndpoint? endpoint = await FindAsync(broadcasterId, endpointId, ct);
-        return endpoint is null
-            ? Result.Failure<InboundWebhookEndpointDto>("Endpoint not found.", "NOT_FOUND")
-            : Result.Success(ToDto(endpoint));
+        return (endpoint is null) switch
+        {
+            true => Result.Failure<InboundWebhookEndpointDto>("Endpoint not found.", "NOT_FOUND"),
+            false => Result.Success(ToDto(endpoint)),
+        };
     }
 
     public async Task<Result<InboundWebhookEndpointDto>> CreateAsync(
@@ -124,9 +126,11 @@ public sealed class InboundWebhookEndpointService(
             AdapterKind = request.Adapter,
             TargetPipelineId = request.TargetPipelineId,
             TargetEventType = request.TargetEventType,
-            GenericConfigJson = request.GenericConfig is null
-                ? null
-                : JsonConvert.SerializeObject(request.GenericConfig),
+            GenericConfigJson = (request.GenericConfig is null) switch
+            {
+                true => null,
+                false => JsonConvert.SerializeObject(request.GenericConfig),
+            },
             IsEnabled = request.IsEnabled,
             ReceiveCount = 0,
             CreatedAt = now,
@@ -300,9 +304,11 @@ public sealed class InboundWebhookEndpointService(
             e.UpdatedAt,
             // Non-secret custom-adapter signing config (header names, JSON paths) — surfaced so the dashboard can
             // pre-fill the inbound edit form. The verification secret is never part of this and stays sealed.
-            string.IsNullOrEmpty(e.GenericConfigJson)
-                ? null
-                : JsonConvert.DeserializeObject<GenericInboundConfig>(e.GenericConfigJson)
+            string.IsNullOrEmpty(e.GenericConfigJson) switch
+            {
+                true => null,
+                false => JsonConvert.DeserializeObject<GenericInboundConfig>(e.GenericConfigJson),
+            }
         )
         {
             Target = e.GetBindingTarget(),

@@ -115,11 +115,13 @@ public sealed class LoginProviderRegistry : ILoginProviderRegistry
     {
         string normalized = key.ToLowerInvariant();
         LoginProviderDescriptor? descriptor = Descriptors.FirstOrDefault(d => d.Key == normalized);
-        return descriptor is null
-            ? Result.Failure<LoginProviderDescriptor>(
+        return (descriptor is null) switch
+        {
+            true => Result.Failure<LoginProviderDescriptor>(
                 $"Unknown login provider '{key}'.",
                 "UNKNOWN_PROVIDER"
-            )
-            : Result.Success(descriptor);
+            ),
+            false => Result.Success(descriptor),
+        };
     }
 }

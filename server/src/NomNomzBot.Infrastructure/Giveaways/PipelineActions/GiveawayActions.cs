@@ -56,9 +56,11 @@ public sealed class OpenGiveawayAction(IGiveawayService giveaways) : ICommandAct
             giveawayId,
             ctx.CancellationToken
         );
-        return opened.IsSuccess
-            ? ActionResult.Success(opened.Value.Title)
-            : ActionResult.Failure(opened.ErrorMessage ?? "open_giveaway failed.");
+        return opened.IsSuccess switch
+        {
+            true => ActionResult.Success(opened.Value.Title),
+            false => ActionResult.Failure(opened.ErrorMessage ?? "open_giveaway failed."),
+        };
     }
 }
 
@@ -88,13 +90,18 @@ public sealed class DrawGiveawayAction(IGiveawayService giveaways, IApplicationD
         ActionDefinition action
     )
     {
-        Guid? giveawayId = OwnedIdCodec.TryDecode(action.GetString("giveaway_id"), out Guid parsed)
-            ? parsed
-            : await GiveawayActionSupport.ResolveActiveAsync(
+        Guid? giveawayId = OwnedIdCodec.TryDecode(
+            action.GetString("giveaway_id"),
+            out Guid parsed
+        ) switch
+        {
+            true => parsed,
+            false => await GiveawayActionSupport.ResolveActiveAsync(
                 db,
                 ctx.BroadcasterId,
                 ctx.CancellationToken
-            );
+            ),
+        };
         if (giveawayId is null)
             return ActionResult.Failure("No active giveaway to draw.");
 
@@ -142,13 +149,18 @@ public sealed class EnterGiveawayAction(IGiveawayService giveaways, IApplication
         if (!Guid.TryParse(ctx.TriggeredByUserId, out Guid viewerUserId))
             return ActionResult.Failure("enter_giveaway requires a valid triggering viewer.");
 
-        Guid? giveawayId = OwnedIdCodec.TryDecode(action.GetString("giveaway_id"), out Guid parsed)
-            ? parsed
-            : await GiveawayActionSupport.ResolveActiveAsync(
+        Guid? giveawayId = OwnedIdCodec.TryDecode(
+            action.GetString("giveaway_id"),
+            out Guid parsed
+        ) switch
+        {
+            true => parsed,
+            false => await GiveawayActionSupport.ResolveActiveAsync(
                 db,
                 ctx.BroadcasterId,
                 ctx.CancellationToken
-            );
+            ),
+        };
         if (giveawayId is null)
             return ActionResult.Failure("No active giveaway to enter.");
 
@@ -158,9 +170,11 @@ public sealed class EnterGiveawayAction(IGiveawayService giveaways, IApplication
             viewerUserId,
             ctx.CancellationToken
         );
-        return entered.IsSuccess
-            ? ActionResult.Success(entered.Value.TicketCount.ToString())
-            : ActionResult.Failure(entered.ErrorMessage ?? "enter_giveaway failed.");
+        return entered.IsSuccess switch
+        {
+            true => ActionResult.Success(entered.Value.TicketCount.ToString()),
+            false => ActionResult.Failure(entered.ErrorMessage ?? "enter_giveaway failed."),
+        };
     }
 }
 

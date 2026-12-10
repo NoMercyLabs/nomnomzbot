@@ -174,9 +174,14 @@ public sealed class BillingTierService(
             .Select(s => (Guid?)s.TierId)
             .FirstOrDefaultAsync(ct);
 
-        BillingTier? billedTier = tierId is { } id
-            ? await db.BillingTiers.FirstOrDefaultAsync(t => t.Id == id && t.DeletedAt == null, ct)
-            : await FindUnsubscribedTierAsync(ct);
+        BillingTier? billedTier = tierId switch
+        {
+            { } id => await db.BillingTiers.FirstOrDefaultAsync(
+                t => t.Id == id && t.DeletedAt == null,
+                ct
+            ),
+            _ => await FindUnsubscribedTierAsync(ct),
+        };
 
         BillingTier? compedTier = await ResolveLiveGrantTierAsync(broadcasterId, ct);
         return EffectiveTierRule.Pick(billedTier, compedTier);

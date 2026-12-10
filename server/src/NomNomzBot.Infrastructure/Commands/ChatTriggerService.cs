@@ -225,12 +225,14 @@ public sealed class ChatTriggerService : IChatTriggerService
     /// empty sentinel (which clears the binding).
     /// </summary>
     private static BindingTarget? PipelineTargetOf(Guid? pipelineId) =>
-        pipelineId is null
-            ? null
-            : new(
+        (pipelineId is null) switch
+        {
+            true => null,
+            false => new(
                 BindingTargetKind.Pipeline,
                 pipelineId == Guid.Empty ? null : pipelineId.Value.ToString()
-            );
+            ),
+        };
 
     /// <summary>True when the target leaves something bound (a pipeline target without an id clears it).</summary>
     private static bool Binds(BindingTarget? target) =>

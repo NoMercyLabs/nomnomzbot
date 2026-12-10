@@ -46,13 +46,14 @@ internal sealed class OverlayImageSourceFetcher(IHttpClientFactory httpClients)
 
                 if (IsRedirect(response, out Uri? target))
                 {
-                    Uri? next =
-                        hop < MaxRedirects
-                            ? OverlayImageSourcePolicy.Allow(
-                                new Uri(current, target).AbsoluteUri,
-                                ownOrigin
-                            )
-                            : null;
+                    Uri? next = (hop < MaxRedirects) switch
+                    {
+                        true => OverlayImageSourcePolicy.Allow(
+                            new Uri(current, target).AbsoluteUri,
+                            ownOrigin
+                        ),
+                        false => null,
+                    };
                     if (next is null)
                         return Refused("The image redirects somewhere that is not allowed.");
 
@@ -60,9 +61,11 @@ internal sealed class OverlayImageSourceFetcher(IHttpClientFactory httpClients)
                     continue;
                 }
 
-                return response.IsSuccessStatusCode
-                    ? await ReadCappedAsync(response, ct)
-                    : FetchFailed($"The image host answered {(int)response.StatusCode}.");
+                return response.IsSuccessStatusCode switch
+                {
+                    true => await ReadCappedAsync(response, ct),
+                    false => FetchFailed($"The image host answered {(int)response.StatusCode}."),
+                };
             }
         }
         catch (HttpRequestException ex)

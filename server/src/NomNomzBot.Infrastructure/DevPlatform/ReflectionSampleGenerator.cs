@@ -76,9 +76,11 @@ internal sealed class ReflectionSampleGenerator
             {
                 ["sampleKey"] = ValueFor(classified.DictValueType!, propertyName, ancestors),
             },
-            SdkReflection.TypeCategory.Object => ancestors.Contains(classified.Underlying)
-                ? new JsonObject()
-                : BuildObjectSample(classified.Underlying, ancestors),
+            SdkReflection.TypeCategory.Object => ancestors.Contains(classified.Underlying) switch
+            {
+                true => new JsonObject(),
+                false => BuildObjectSample(classified.Underlying, ancestors),
+            },
             _ => null,
         };
     }

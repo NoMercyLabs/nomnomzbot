@@ -131,9 +131,11 @@ public sealed class MediaSharePlaybackService(
             return await PassThroughAsync(broadcasterId, "play", ct);
 
         MediaShareRequestDto? loaded = await LoadNextAsync(broadcasterId, ct);
-        return loaded is null
-            ? Result.Failure<MediaPlayerStateDto>("The media queue is empty.", "NOT_FOUND")
-            : Result.Success(store.Get(broadcasterId));
+        return (loaded is null) switch
+        {
+            true => Result.Failure<MediaPlayerStateDto>("The media queue is empty.", "NOT_FOUND"),
+            false => Result.Success(store.Get(broadcasterId)),
+        };
     }
 
     private async Task<Result<MediaPlayerStateDto>> PassThroughAsync(

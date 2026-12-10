@@ -158,8 +158,10 @@ public sealed class ModiversaryTriggerSource
     private static string FormatYears(int months)
     {
         double years = months / 12.0;
-        return Math.Abs(years - Math.Round(years)) < 0.05
-            ? ((int)Math.Round(years)).ToString()
-            : years.ToString("0.0");
+        return (Math.Abs(years - Math.Round(years)) < 0.05) switch
+        {
+            true => ((int)Math.Round(years)).ToString(),
+            false => years.ToString("0.0"),
+        };
     }
 }

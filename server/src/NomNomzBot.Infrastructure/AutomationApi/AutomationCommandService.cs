@@ -241,9 +241,11 @@ public class AutomationCommandService : IAutomationCommandService
         IReadOnlyDictionary<string, string> inputs
     )
     {
-        Dictionary<string, string> variables = request.Variables is null
-            ? new()
-            : new Dictionary<string, string>(request.Variables);
+        Dictionary<string, string> variables = (request.Variables is null) switch
+        {
+            true => new(),
+            false => new Dictionary<string, string>(request.Variables),
+        };
         variables["automation.correlation_id"] = correlationId.ToString();
         foreach ((string name, string value) in inputs)
             variables[name] = value;
@@ -363,15 +365,19 @@ public class AutomationCommandService : IAutomationCommandService
                 request.Text,
                 ct
             );
-            return replySent
-                ? Result.Success()
-                : Result.Failure("The chat reply could not be sent.", "SERVICE_UNAVAILABLE");
+            return replySent switch
+            {
+                true => Result.Success(),
+                false => Result.Failure("The chat reply could not be sent.", "SERVICE_UNAVAILABLE"),
+            };
         }
 
         bool sent = await _chat.SendMessageAsync(principal.BroadcasterId, request.Text, ct);
-        return sent
-            ? Result.Success()
-            : Result.Failure("The chat message could not be sent.", "SERVICE_UNAVAILABLE");
+        return sent switch
+        {
+            true => Result.Success(),
+            false => Result.Failure("The chat message could not be sent.", "SERVICE_UNAVAILABLE"),
+        };
     }
 
     public async Task<Result<AutomationNowPlayingDto>> GetNowPlayingAsync(
@@ -702,11 +708,13 @@ public class AutomationCommandService : IAutomationCommandService
         bool needsMusicControl,
         Guid? creatorUserId
     ) =>
-        needsMusicControl
-            ? OutboundSanction.UserAction(MusicControlActionKey, creatorUserId)
-            : OutboundSanction.ChannelConfiguration(
+        needsMusicControl switch
+        {
+            true => OutboundSanction.UserAction(MusicControlActionKey, creatorUserId),
+            false => OutboundSanction.ChannelConfiguration(
                 $"automation:{target.Kind.ToString().ToLowerInvariant()}:{target.ActionType ?? target.Id}"
-            );
+            ),
+        };
 
     private async Task<bool> NeedsMusicControlAsync(ResolvedTarget resolved, CancellationToken ct)
     {
@@ -818,9 +826,11 @@ public class AutomationCommandService : IAutomationCommandService
                 ct
             );
 
-            return pipeline is null
-                ? Errors.NotFound<ResolvedTarget>("Pipeline", target.Id!)
-                : Result.Success(new ResolvedTarget(target, pipeline));
+            return (pipeline is null) switch
+            {
+                true => Errors.NotFound<ResolvedTarget>("Pipeline", target.Id!),
+                false => Result.Success(new ResolvedTarget(target, pipeline)),
+            };
         }
 
         // A command id that is not a guid is a built-in key: it has no row to look up here.
@@ -842,12 +852,14 @@ public class AutomationCommandService : IAutomationCommandService
             if (!exists)
                 return Errors.NotFound<ResolvedTarget>("Command", target.Id!);
 
-            PipelineEntity? bound = boundPipelineId is null
-                ? null
-                : await _db.Pipelines.FirstOrDefaultAsync(
+            PipelineEntity? bound = (boundPipelineId is null) switch
+            {
+                true => null,
+                false => await _db.Pipelines.FirstOrDefaultAsync(
                     p => p.BroadcasterId == principal.BroadcasterId && p.Id == boundPipelineId,
                     ct
-                );
+                ),
+            };
 
             return Result.Success(new ResolvedTarget(target, bound));
         }

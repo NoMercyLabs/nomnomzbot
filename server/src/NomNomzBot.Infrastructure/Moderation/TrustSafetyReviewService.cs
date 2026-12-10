@@ -304,9 +304,12 @@ public sealed class TrustSafetyReviewService(
         );
 
     private static string ReversalPreviewFor(SpamDetection d, string channelName) =>
-        d.OverturnedAt is not null
-            ? "Already reversed."
-            : $"Removes the automatic Twitch timeout issued against {d.SubjectDisplayName} in {channelName}.";
+        (d.OverturnedAt is not null) switch
+        {
+            true => "Already reversed.",
+            false =>
+                $"Removes the automatic Twitch timeout issued against {d.SubjectDisplayName} in {channelName}.",
+        };
 
     private async Task<Dictionary<Guid, string>> ChannelNamesAsync(
         List<Guid> broadcasterIds,
@@ -341,8 +344,13 @@ public sealed class TrustSafetyReviewService(
         );
         if (allowed.IsFailure)
             return allowed;
-        return allowed.Value
-            ? Result.Success()
-            : Result.Failure($"Requires {IamPermissionKeys.TrustSafetyReview}.", "FORBIDDEN");
+        return allowed.Value switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
+                $"Requires {IamPermissionKeys.TrustSafetyReview}.",
+                "FORBIDDEN"
+            ),
+        };
     }
 }

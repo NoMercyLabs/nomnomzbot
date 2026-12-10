@@ -129,13 +129,17 @@ public sealed class ActingModeratorResolverService(
             ?? await AccountWideYesAsync(moderators, ct)
             ?? await StreamerYesAsync(channel.TwitchChannelId, moderators, ct);
 
-        return optedIn is { } moderatorUserId
-            ? Result.Success(new ActingModerator(moderatorUserId, channel.TwitchChannelId))
-            : Result.Failure<ActingModerator>(
+        return optedIn switch
+        {
+            { } moderatorUserId => Result.Success(
+                new ActingModerator(moderatorUserId, channel.TwitchChannelId)
+            ),
+            _ => Result.Failure<ActingModerator>(
                 "This channel is not onboarded and none of its signed-in moderators has turned on spam "
                     + "removal in their own name, so the bot takes no automatic action there.",
                 "NOT_OPTED_IN"
-            );
+            ),
+        };
     }
 
     // A moderator who turned on "remove spam in my name" for this channel (Stoney, 2026-11-19).

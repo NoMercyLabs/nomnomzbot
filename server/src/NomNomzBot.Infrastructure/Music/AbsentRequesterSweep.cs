@@ -83,9 +83,11 @@ public sealed class AbsentRequesterSweep(
         [
             .. awaySince.Where(pair => now - pair.Value >= limit).Select(pair => pair.Key),
         ];
-        return expired.Count == 0
-            ? 0
-            : await RemoveAsync(scope.ServiceProvider, broadcasterId, expired, ct);
+        return (expired.Count == 0) switch
+        {
+            true => 0,
+            false => await RemoveAsync(scope.ServiceProvider, broadcasterId, expired, ct),
+        };
     }
 
     private async Task<IReadOnlyDictionary<SongRequestEntry, DateTime>> AdvanceClocksAsync(

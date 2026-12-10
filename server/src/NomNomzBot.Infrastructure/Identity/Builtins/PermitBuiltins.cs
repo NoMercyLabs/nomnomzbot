@@ -73,12 +73,14 @@ internal static class PermitBuiltinSupport
             PermitIssueActionKey,
             ct
         );
-        return mayIssue is { IsSuccess: true, Value: true }
-            ? Result.Success(invokerId)
-            : Result.Failure<Guid>(
+        return (mayIssue is { IsSuccess: true, Value: true }) switch
+        {
+            true => Result.Success(invokerId),
+            false => Result.Failure<Guid>(
                 $"{verb}: you are not allowed to manage permits (needs {PermitIssueActionKey})",
                 ForbiddenCode
-            );
+            ),
+        };
     }
 
     /// <summary>
@@ -328,15 +330,17 @@ public sealed class PermitBuiltin : IBuiltinCommand
                 ct
             );
             if (granted.IsFailure)
-                return PermitBuiltinSupport.IsRefusal(granted)
-                    ? await ReplyAsync(
+                return PermitBuiltinSupport.IsRefusal(granted) switch
+                {
+                    true => await ReplyAsync(
                         context,
                         BuiltinResponseSlots.Permit.RoleTooHigh,
                         "Cannot permit a role above your own level.",
                         null,
                         ct
-                    )
-                    : await GrantFailedAsync(context, ct);
+                    ),
+                    false => await GrantFailedAsync(context, ct),
+                };
 
             return await ReplyAsync(
                 context,
@@ -364,15 +368,17 @@ public sealed class PermitBuiltin : IBuiltinCommand
             ("user", target.Value.Label)
         );
         if (grantedCapability.IsFailure)
-            return PermitBuiltinSupport.IsRefusal(grantedCapability)
-                ? await ReplyAsync(
+            return PermitBuiltinSupport.IsRefusal(grantedCapability) switch
+            {
+                true => await ReplyAsync(
                     context,
                     BuiltinResponseSlots.Permit.CapabilityDenied,
                     "You can't permit '{permit.capability}' — it must exist, be delegable, and be one you hold yourself.",
                     capabilityVars,
                     ct
-                )
-                : await GrantFailedAsync(context, ct);
+                ),
+                false => await GrantFailedAsync(context, ct),
+            };
 
         return await ReplyAsync(
             context,
@@ -567,15 +573,16 @@ public sealed class UnpermitBuiltin : IBuiltinCommand
                 ct
             );
 
-        return selector is null
-            ? await ReplyAsync(
+        return (selector is null) switch
+        {
+            true => await ReplyAsync(
                 context,
                 BuiltinResponseSlots.Unpermit.RevokedAll,
                 "Revoked all permits from {user}.",
                 PermitBuiltinSupport.Vars(("user", target.Value.Label)),
                 ct
-            )
-            : await ReplyAsync(
+            ),
+            false => await ReplyAsync(
                 context,
                 BuiltinResponseSlots.Unpermit.Revoked,
                 "Revoked {permit.capability} from {user}.",
@@ -584,7 +591,8 @@ public sealed class UnpermitBuiltin : IBuiltinCommand
                     ("user", target.Value.Label)
                 ),
                 ct
-            );
+            ),
+        };
     }
 
     private Task<Result<string>> ReplyAsync(

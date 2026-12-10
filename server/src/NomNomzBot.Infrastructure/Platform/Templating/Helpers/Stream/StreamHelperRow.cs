@@ -35,9 +35,13 @@ internal readonly record struct StreamHelperCall(
 
     /// <summary>How long the channel has been live; null when it is offline or its start is unknown.</summary>
     public TimeSpan? Uptime =>
-        Channel is { IsLive: true, WentLiveAt: { } since }
-            ? TimeSpan.FromTicks(Math.Max(0, (Scope.Now - since).Ticks))
-            : null;
+        Channel switch
+        {
+            { IsLive: true, WentLiveAt: { } since } => TimeSpan.FromTicks(
+                Math.Max(0, (Scope.Now - since).Ticks)
+            ),
+            _ => null,
+        };
 }
 
 /// <summary>

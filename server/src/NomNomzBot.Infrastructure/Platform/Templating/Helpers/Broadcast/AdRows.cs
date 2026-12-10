@@ -31,9 +31,11 @@ internal static class AdRows
             Source,
             TemplateHelperFreshness.Cached,
             async call =>
-                await call.Data.ScheduleAsync(call.Ct) is { } schedule
-                    ? print(schedule, call)
-                    : null
+                await call.Data.ScheduleAsync(call.Ct) switch
+                {
+                    { } schedule => print(schedule, call),
+                    _ => null,
+                }
         );
 
     /// <summary>A row over a moment of the schedule (unix seconds, 0 when there is none).</summary>
@@ -47,8 +49,10 @@ internal static class AdRows
             key,
             sample,
             (schedule, call) =>
-                moment(schedule) is > 0 and int unix
-                    ? print(DateTimeOffset.FromUnixTimeSeconds(unix), call)
-                    : null
+                moment(schedule) switch
+                {
+                    > 0 and int unix => print(DateTimeOffset.FromUnixTimeSeconds(unix), call),
+                    _ => null,
+                }
         );
 }

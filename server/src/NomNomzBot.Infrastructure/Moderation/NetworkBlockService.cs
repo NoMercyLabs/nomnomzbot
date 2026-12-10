@@ -352,9 +352,14 @@ public sealed class NetworkBlockService(
         );
         if (allowed.IsFailure)
             return allowed;
-        return allowed.Value
-            ? Result.Success()
-            : Result.Failure($"Requires {IamPermissionKeys.NetworkBlockManage}.", "FORBIDDEN");
+        return allowed.Value switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
+                $"Requires {IamPermissionKeys.NetworkBlockManage}.",
+                "FORBIDDEN"
+            ),
+        };
     }
 
     private static NetworkBlockDto ToDto(NetworkBlock b) =>
@@ -375,8 +380,10 @@ public sealed class NetworkBlockService(
             b.LiftAttemptedAt,
             b.LiftedAt,
             b.RestoredChannelCount,
-            string.IsNullOrEmpty(b.LiftFailedChannelIds)
-                ? []
-                : b.LiftFailedChannelIds.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            string.IsNullOrEmpty(b.LiftFailedChannelIds) switch
+            {
+                true => [],
+                false => b.LiftFailedChannelIds.Split(',', StringSplitOptions.RemoveEmptyEntries),
+            }
         );
 }

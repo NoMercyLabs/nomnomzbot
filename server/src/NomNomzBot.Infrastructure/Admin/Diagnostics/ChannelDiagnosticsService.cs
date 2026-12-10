@@ -137,8 +137,10 @@ public sealed class ChannelDiagnosticsService(
         );
         if (allowed.IsFailure)
             return allowed;
-        return allowed.Value
-            ? Result.Success()
-            : Result.Failure($"Requires {IamPermissionKeys.TenantRead}.", "FORBIDDEN");
+        return allowed.Value switch
+        {
+            true => Result.Success(),
+            false => Result.Failure($"Requires {IamPermissionKeys.TenantRead}.", "FORBIDDEN"),
+        };
     }
 }

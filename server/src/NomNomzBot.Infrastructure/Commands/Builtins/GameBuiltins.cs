@@ -165,9 +165,13 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
             await ReplyAsync(
                 context,
                 won ? BuiltinResponseSlots.Game.Won : BuiltinResponseSlots.Game.Lost,
-                won
-                    ? $"You won {outcome.PayoutAmount} on {GameType} (bet {outcome.BetAmount})! Balance: {outcome.BalanceAfter}"
-                    : $"You lost {outcome.BetAmount} on {GameType}. Balance: {outcome.BalanceAfter}",
+                won switch
+                {
+                    true =>
+                        $"You won {outcome.PayoutAmount} on {GameType} (bet {outcome.BetAmount})! Balance: {outcome.BalanceAfter}",
+                    false =>
+                        $"You lost {outcome.BetAmount} on {GameType}. Balance: {outcome.BalanceAfter}",
+                },
                 ct,
                 new Dictionary<string, string>
                 {

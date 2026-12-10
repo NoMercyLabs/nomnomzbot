@@ -130,9 +130,14 @@ public sealed class TenantMemberDirectoryService(IApplicationDbContext db)
     )
     {
         ManagementRole? role = roles.TryGetValue(person.Id, out ManagementRole r) ? r : null;
-        CommunityStanding? standing = standings.TryGetValue(person.Id, out CommunityStanding s)
-            ? s
-            : null;
+        CommunityStanding? standing = standings.TryGetValue(
+            person.Id,
+            out CommunityStanding s
+        ) switch
+        {
+            true => s,
+            false => null,
+        };
         string relation =
             isOwner ? OwnerRelation
             : role is not null ? ManagerRelation

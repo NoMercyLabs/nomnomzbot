@@ -83,9 +83,15 @@ internal sealed class PeopleProfileHelpers()
             PeopleRow.Map(
                 d => d.ProfileAsync(),
                 (p, call) =>
-                    p?.FirstSeenAt is { } first
-                        ? PeopleText.Relative(PeopleText.Utc(first), call.Now, call.Culture)
-                        : string.Empty
+                    p?.FirstSeenAt switch
+                    {
+                        { } first => PeopleText.Relative(
+                            PeopleText.Utc(first),
+                            call.Now,
+                            call.Culture
+                        ),
+                        _ => string.Empty,
+                    }
             )
         ),
         PeopleRow.Live(
@@ -96,9 +102,11 @@ internal sealed class PeopleProfileHelpers()
             PeopleRow.Map(
                 d => d.ProfileAsync(),
                 (p, call) =>
-                    p?.LastSeenAt is { } last
-                        ? PeopleText.Date(PeopleText.Utc(last), call.Scope.Timezone)
-                        : string.Empty
+                    p?.LastSeenAt switch
+                    {
+                        { } last => PeopleText.Date(PeopleText.Utc(last), call.Scope.Timezone),
+                        _ => string.Empty,
+                    }
             )
         ) with
         {
@@ -112,9 +120,15 @@ internal sealed class PeopleProfileHelpers()
             PeopleRow.Map(
                 d => d.ProfileAsync(),
                 (p, call) =>
-                    p?.LastSeenAt is { } last
-                        ? PeopleText.Relative(PeopleText.Utc(last), call.Now, call.Culture)
-                        : string.Empty
+                    p?.LastSeenAt switch
+                    {
+                        { } last => PeopleText.Relative(
+                            PeopleText.Utc(last),
+                            call.Now,
+                            call.Culture
+                        ),
+                        _ => string.Empty,
+                    }
             )
         ),
         PeopleRow.Live(

@@ -84,8 +84,10 @@ public sealed class PlayBuiltin : IBuiltinCommand
             new(link) { ApproveWithoutReview = true },
             ct
         );
-        return result.IsFailure
-            ? await _replies.FailureAsync(context, result.ErrorCode, ct)
-            : await _replies.SubmittedAsync(context, result.Value, ct);
+        return result.IsFailure switch
+        {
+            true => await _replies.FailureAsync(context, result.ErrorCode, ct),
+            false => await _replies.SubmittedAsync(context, result.Value, ct),
+        };
     }
 }

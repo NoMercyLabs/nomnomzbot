@@ -157,7 +157,11 @@ public sealed class StripeWebhookHandler(
         };
 
     private static DateTimeOffset? Unix(JToken? token) =>
-        token is JValue { Type: JTokenType.Integer } v
-            ? DateTimeOffset.FromUnixTimeSeconds((long)v.Value!)
-            : null;
+        token switch
+        {
+            JValue { Type: JTokenType.Integer } v => DateTimeOffset.FromUnixTimeSeconds(
+                (long)v.Value!
+            ),
+            _ => null,
+        };
 }

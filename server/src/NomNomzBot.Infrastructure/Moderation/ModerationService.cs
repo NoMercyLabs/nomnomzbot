@@ -588,9 +588,11 @@ public class ModerationService : IModerationService
             .Select(c => c.TwitchChannelId)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return string.IsNullOrEmpty(broadcasterTwitchId)
-            ? Errors.ChannelNotFound<string>(tenantId.ToString())
-            : Result.Success(broadcasterTwitchId);
+        return string.IsNullOrEmpty(broadcasterTwitchId) switch
+        {
+            true => Errors.ChannelNotFound<string>(tenantId.ToString()),
+            false => Result.Success(broadcasterTwitchId),
+        };
     }
 
     private Task<Result<ModerationActionResult>> RecordActionAsync(
@@ -920,9 +922,11 @@ public class ModerationService : IModerationService
                         user.UserId,
                         string.IsNullOrEmpty(user.UserName) ? user.UserLogin : user.UserName,
                         string.IsNullOrEmpty(user.Reason) ? null : user.Reason,
-                        string.IsNullOrEmpty(user.ModeratorName)
-                            ? user.ModeratorLogin
-                            : user.ModeratorName,
+                        string.IsNullOrEmpty(user.ModeratorName) switch
+                        {
+                            true => user.ModeratorLogin,
+                            false => user.ModeratorName,
+                        },
                         user.CreatedAt.UtcDateTime
                     )
                 );
@@ -1261,9 +1265,11 @@ public class ModerationService : IModerationService
             request.CreatedAt.UtcDateTime,
             request.ResolvedAt?.UtcDateTime,
             // Twitch omits the resolving moderator + note until the request is resolved.
-            string.IsNullOrEmpty(request.ModeratorName)
-                ? null
-                : request.ModeratorName,
+            string.IsNullOrEmpty(request.ModeratorName) switch
+            {
+                true => null,
+                false => request.ModeratorName,
+            },
             string.IsNullOrEmpty(request.ResolutionText) ? null : request.ResolutionText
         );
 

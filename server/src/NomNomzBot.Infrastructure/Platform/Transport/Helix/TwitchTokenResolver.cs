@@ -217,10 +217,16 @@ public sealed class TwitchTokenResolver(
 
         // A personal viewer/moderator grant (no channel) refreshes by its own connection id; the
         // (null, twitch) pair names many users and must never pick the row.
-        TokenResult? refreshed = context
-            is { BroadcasterId: null, ServiceName: UserProvider, ConnectionId: { } connectionId }
-            ? await authService.RefreshConnectionAsync(connectionId, ct)
-            : await authService.RefreshTokenAsync(context.BroadcasterId, context.ServiceName, ct);
+        TokenResult? refreshed = context switch
+        {
+            { BroadcasterId: null, ServiceName: UserProvider, ConnectionId: { } connectionId } =>
+                await authService.RefreshConnectionAsync(connectionId, ct),
+            _ => await authService.RefreshTokenAsync(
+                context.BroadcasterId,
+                context.ServiceName,
+                ct
+            ),
+        };
 
         if (refreshed is null)
         {
@@ -412,9 +418,11 @@ public sealed class TwitchTokenResolver(
 
         // A personal (no channel) Twitch grant is rate-limited per account, so it keys by the account id.
         bool isPersonal = connection.BroadcasterId is null && connection.Provider == UserProvider;
-        string bucketKey = isPersonal
-            ? DeriveBucketKey($"{UserProvider}:{connection.ProviderAccountId}", null)
-            : DeriveBucketKey(connection.Provider, connection.BroadcasterId);
+        string bucketKey = isPersonal switch
+        {
+            true => DeriveBucketKey($"{UserProvider}:{connection.ProviderAccountId}", null),
+            false => DeriveBucketKey(connection.Provider, connection.BroadcasterId),
+        };
 
         string accessToken = token.Value.Value;
         if (

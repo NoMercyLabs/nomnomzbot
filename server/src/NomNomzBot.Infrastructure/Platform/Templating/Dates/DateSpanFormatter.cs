@@ -94,9 +94,11 @@ public static class DateSpanFormatter
             SpanUnit.Minutes => ((long)elapsed.TotalMinutes, TimeUnit.Minute),
             _ => ((long)elapsed.TotalSeconds, TimeUnit.Second),
         };
-        return numberOnly
-            ? count.ToString(CultureInfo.InvariantCulture)
-            : Words(word, count, culture);
+        return numberOnly switch
+        {
+            true => count.ToString(CultureInfo.InvariantCulture),
+            false => Words(word, count, culture),
+        };
     }
 
     private static Period CalendarCount(
@@ -120,9 +122,11 @@ public static class DateSpanFormatter
                 .Where(part => part.Count != 0)
                 .Select(part => Words(part.Word, part.Count, culture)),
         ];
-        return words.Count == 0
-            ? TimeSpan.Zero.Humanize(culture: culture)
-            : string.Join(Separator, words);
+        return (words.Count == 0) switch
+        {
+            true => TimeSpan.Zero.Humanize(culture: culture),
+            false => string.Join(Separator, words),
+        };
     }
 
     private static string Words(TimeUnit unit, long count, CultureInfo culture) =>

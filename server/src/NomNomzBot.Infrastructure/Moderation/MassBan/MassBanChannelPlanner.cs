@@ -219,9 +219,11 @@ public sealed class MassBanChannelPlanner
             return MassBanChannelStatus.NotOptedIn;
         if (!holdsWhileLive || !isLive)
             return MassBanChannelStatus.Banning;
-        return usesBot
-            ? MassBanChannelStatus.AwaitingApproval
-            : MassBanChannelStatus.HeldUntilOffline;
+        return usesBot switch
+        {
+            true => MassBanChannelStatus.AwaitingApproval,
+            false => MassBanChannelStatus.HeldUntilOffline,
+        };
     }
 
     private async Task<HashSet<string>> LoadModeratorOptInsAsync(

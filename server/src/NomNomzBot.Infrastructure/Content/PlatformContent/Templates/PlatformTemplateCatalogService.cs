@@ -89,9 +89,11 @@ public sealed class PlatformTemplateCatalogService(
     {
         PlatformContentDefinition? definition =
             await db.PlatformContentDefinitions.FirstOrDefaultAsync(d => d.Id == definitionId, ct);
-        IPlatformTemplateInstaller? installer = definition is null
-            ? null
-            : FindInstaller(definition.Kind);
+        IPlatformTemplateInstaller? installer = (definition is null) switch
+        {
+            true => null,
+            false => FindInstaller(definition.Kind),
+        };
         if (
             definition is null
             || installer is null

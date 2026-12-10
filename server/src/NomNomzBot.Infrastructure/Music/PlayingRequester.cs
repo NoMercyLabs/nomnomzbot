@@ -55,8 +55,10 @@ internal static class PlayingRequester
 
         SongRequestEntry? playing = queueStore.GetPlayingRequest(broadcasterId);
 
-        return string.Equals(playing?.TrackUri, playingTrackUri, StringComparison.Ordinal)
-            ? playing?.RequestedBy
-            : null;
+        return string.Equals(playing?.TrackUri, playingTrackUri, StringComparison.Ordinal) switch
+        {
+            true => playing?.RequestedBy,
+            false => null,
+        };
     }
 }

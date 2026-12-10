@@ -67,9 +67,11 @@ public sealed class StreamelementsSupporterSource : ISupporterSource
             Tier: null,
             Quantity: null,
             ItemsJson: null,
-            MessageText: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("data.message"))
-                ? null
-                : fields.GetValueOrDefault("data.message"),
+            MessageText: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("data.message")) switch
+            {
+                true => null,
+                false => fields.GetValueOrDefault("data.message"),
+            },
             IsRecurring: false,
             ProviderTransactionId: transactionId,
             PayloadJson: rawPayload

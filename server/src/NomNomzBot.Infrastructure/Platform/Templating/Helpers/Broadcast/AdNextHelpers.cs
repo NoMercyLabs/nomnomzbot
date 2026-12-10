@@ -53,8 +53,10 @@ internal sealed class AdNextHelpers()
             "ads",
             TemplateHelperFreshness.Cached,
             async call =>
-                await call.Data.ScheduleAsync(call.Ct) is { } s
-                    ? PeopleText.Flag(s.NextAdAt > 0)
-                    : null
+                await call.Data.ScheduleAsync(call.Ct) switch
+                {
+                    { } s => PeopleText.Flag(s.NextAdAt > 0),
+                    _ => null,
+                }
         )
     );

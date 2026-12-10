@@ -106,9 +106,11 @@ public sealed class PipelineTestRunService(
                 boundInputs.ErrorMessage!,
                 boundInputs.ErrorCode!
             );
-        string graphJson = string.IsNullOrWhiteSpace(found.GraphJsonCache)
-            ? "{}"
-            : found.GraphJsonCache;
+        string graphJson = string.IsNullOrWhiteSpace(found.GraphJsonCache) switch
+        {
+            true => "{}",
+            false => found.GraphJsonCache,
+        };
 
         Guid? runPipelineId = pipelineId;
         if (request.Graph is { } draft)
@@ -155,16 +157,20 @@ public sealed class PipelineTestRunService(
 
         CaptureSink sink = new();
         // Dry: every side-effecting action is captured. Live: the real action set runs, unchanged.
-        List<ICommandAction> runActions = live
-            ? [.. actions]
-            :
+        List<ICommandAction> runActions = live switch
+        {
+            true => [.. actions],
+            false =>
             [
                 .. actions.Select(a =>
-                    PassthroughActionTypes.Contains(a.ActionType)
-                        ? a
-                        : new CapturingCommandAction(a, sink, resolver)
+                    PassthroughActionTypes.Contains(a.ActionType) switch
+                    {
+                        true => a,
+                        false => new CapturingCommandAction(a, sink, resolver),
+                    }
                 ),
-            ];
+            ],
+        };
 
         // A fresh engine over the SAME real dependencies but the chosen action-set — the real engine logic
         // (step order, conditions, {last.*} wiring, concurrency/timeout) is exercised unchanged.
@@ -178,9 +184,11 @@ public sealed class PipelineTestRunService(
             timeProvider
         );
 
-        TestRunTrigger trigger = live
-            ? TestRunTrigger.Live(request.Variables, currentUser)
-            : TestRunTrigger.Dry(request.Variables, broadcasterId);
+        TestRunTrigger trigger = live switch
+        {
+            true => TestRunTrigger.Live(request.Variables, currentUser),
+            false => TestRunTrigger.Dry(request.Variables, broadcasterId),
+        };
         foreach ((string name, string value) in boundInputs.Value)
             trigger.Variables[name] = value;
 
@@ -248,12 +256,14 @@ public sealed class PipelineTestRunService(
                 Trace = result.Trace,
                 Mode = mode,
                 RealSteps = live ? [.. result.StepLogs.Select(l => l.ActionType)] : [],
-                Warnings = live
-                    ? LiveRunOverlayWarnings.For(
+                Warnings = live switch
+                {
+                    true => LiveRunOverlayWarnings.For(
                         result.StepLogs,
                         overlays.IsOverlayConnected(broadcasterId)
-                    )
-                    : [],
+                    ),
+                    false => [],
+                },
             }
         );
     }

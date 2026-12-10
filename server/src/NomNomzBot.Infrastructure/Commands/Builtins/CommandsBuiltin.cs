@@ -131,15 +131,17 @@ public sealed class CommandsBuiltin : IBuiltinCommand
             new PaginationParams(Page: 1, PageSize: PaginationParams.MaxPageSize),
             ct
         );
-        IEnumerable<(string Name, string Trigger)> custom = customResult.IsSuccess
-            ? customResult
+        IEnumerable<(string Name, string Trigger)> custom = customResult.IsSuccess switch
+        {
+            true => customResult
                 .Value.Items.Where(c =>
                     c.IsEnabled
                     && c.MatchMode != "Regex"
                     && CallerMeets(context, c.MinPermissionLevel)
                 )
-                .Select(c => (c.Name, PrefixOf(c, context.CommandPrefix) + c.Name))
-            : [];
+                .Select(c => (c.Name, PrefixOf(c, context.CommandPrefix) + c.Name)),
+            false => [],
+        };
 
         IBuiltinCommandService builtins =
             _serviceProvider.GetRequiredService<IBuiltinCommandService>();

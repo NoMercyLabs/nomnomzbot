@@ -163,9 +163,11 @@ public sealed class ChannelAnalyticsService(IApplicationDbContext db, TimeProvid
                 .GroupBy(e => e.ViewerUserId)
                 .Select(g => new TopViewerDto(
                     g.Key,
-                    profileByUser.TryGetValue(g.Key, out ViewerProfile? p)
-                        ? p.DisplayNameSnapshot
-                        : null,
+                    profileByUser.TryGetValue(g.Key, out ViewerProfile? p) switch
+                    {
+                        true => p.DisplayNameSnapshot,
+                        false => null,
+                    },
                     g.Sum(e => MetricValue(e, metric))
                 ))
                 .OrderByDescending(d => d.MetricValue)

@@ -54,16 +54,18 @@ internal static class WeatherText
     private static readonly string[] CompassNl = ["N", "NO", "O", "ZO", "Z", "ZW", "W", "NW"];
 
     public static string Condition(int code, CultureInfo culture) =>
-        Codes.TryGetValue(code, out (string English, string Dutch, string Emoji) text)
-            ? NumberCulture.IsDutch(culture)
-                ? text.Dutch
-                : text.English
-            : string.Empty;
+        Codes.TryGetValue(code, out (string English, string Dutch, string Emoji) text) switch
+        {
+            true => NumberCulture.IsDutch(culture) ? text.Dutch : text.English,
+            false => string.Empty,
+        };
 
     public static string Emoji(int code) =>
-        Codes.TryGetValue(code, out (string English, string Dutch, string Emoji) text)
-            ? text.Emoji
-            : string.Empty;
+        Codes.TryGetValue(code, out (string English, string Dutch, string Emoji) text) switch
+        {
+            true => text.Emoji,
+            false => string.Empty,
+        };
 
     /// <summary>The eight-point compass name of a wind that blows FROM <paramref name="degrees"/>.</summary>
     public static string Direction(double degrees, CultureInfo culture)

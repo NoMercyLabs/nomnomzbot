@@ -715,17 +715,20 @@ internal static class SdkRuntimeSurface
     private static void AppendVarKeyType(StringBuilder sb, IReadOnlyList<string> keys)
     {
         sb.AppendLine("/** The variable keys this script's trigger always sets. */");
-        string union =
-            keys.Count == 0
-                ? "never"
-                : string.Join(
-                    " | ",
-                    keys.Select(key =>
-                        key.Contains("${", StringComparison.Ordinal)
-                            ? $"`{key}`"
-                            : $"'{key.Replace("'", "\\'")}'"
-                    )
-                );
+        string union = (keys.Count == 0) switch
+        {
+            true => "never",
+            false => string.Join(
+                " | ",
+                keys.Select(key =>
+                    key.Contains("${", StringComparison.Ordinal) switch
+                    {
+                        true => $"`{key}`",
+                        false => $"'{key.Replace("'", "\\'")}'",
+                    }
+                )
+            ),
+        };
         sb.AppendLine($"type NnzVarKey = {union};");
         sb.AppendLine();
     }

@@ -109,13 +109,15 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
         List<ObsOverlayInstallEntry> entries = [];
         foreach (ObsOverlayPlacement placement in placements.DistinctBy(p => p.Key))
             entries.Add(
-                known.Contains(placement.SceneName)
-                    ? await PlaceOneAsync(broadcasterId, placement, overlayOrigin, ct)
-                    : Failed(
+                known.Contains(placement.SceneName) switch
+                {
+                    true => await PlaceOneAsync(broadcasterId, placement, overlayOrigin, ct),
+                    false => Failed(
                         placement.Key,
                         placement.SourceName ?? placement.Key,
                         $"OBS has no scene named \"{placement.SceneName}\"."
-                    )
+                    ),
+                }
             );
 
         ObsSourceStreamState? state = await CheckOnStreamAsync(
@@ -178,9 +180,11 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
         CancellationToken ct
     )
     {
-        string? chosen = string.IsNullOrWhiteSpace(placement.SourceName)
-            ? null
-            : placement.SourceName.Trim();
+        string? chosen = string.IsNullOrWhiteSpace(placement.SourceName) switch
+        {
+            true => null,
+            false => placement.SourceName.Trim(),
+        };
         ObsOverlayInstallEntry entry = await InstallOneAsync(
             broadcasterId,
             placement.Key,
@@ -242,9 +246,11 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
         return new(
             key,
             sourceName,
-            result.Value == ObsBrowserSourceOutcome.Created
-                ? ObsOverlayInstallOutcome.Created
-                : ObsOverlayInstallOutcome.Updated,
+            (result.Value == ObsBrowserSourceOutcome.Created) switch
+            {
+                true => ObsOverlayInstallOutcome.Created,
+                false => ObsOverlayInstallOutcome.Updated,
+            },
             null
         );
     }
@@ -286,9 +292,11 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
             return Result.Success(false);
 
         Result added = await obs.AddSceneItemAsync(broadcasterId, sceneName, sourceName, ct);
-        return added.IsFailure
-            ? Result.Failure<bool>(added.ErrorMessage!, added.ErrorCode!)
-            : Result.Success(true);
+        return added.IsFailure switch
+        {
+            true => Result.Failure<bool>(added.ErrorMessage!, added.ErrorCode!),
+            false => Result.Success(true),
+        };
     }
 
     // The widget's own address carries its secret token; only its path and query are kept, on the origin the

@@ -66,11 +66,13 @@ public partial class WidgetGalleryService(
             .. FirstPartyWidgetCatalogue.SystemSurfaceNaturalKeys,
             .. WidgetKeyAliases.RetiredToCanonical.Keys,
         ];
-        IQueryable<WidgetGalleryItem> query = queueRead
-            ? db.WidgetGalleryItems.Where(i => i.ReviewStatus == request.ReviewStatus)
-            : db.WidgetGalleryItems.Where(i =>
+        IQueryable<WidgetGalleryItem> query = queueRead switch
+        {
+            true => db.WidgetGalleryItems.Where(i => i.ReviewStatus == request.ReviewStatus),
+            false => db.WidgetGalleryItems.Where(i =>
                 i.ReviewStatus == VerifiedStatus && !hiddenKeys.Contains(i.NaturalKey!)
-            );
+            ),
+        };
 
         if (!string.IsNullOrWhiteSpace(request.Framework))
             query = query.Where(i => i.Framework == request.Framework);
@@ -373,9 +375,11 @@ public partial class WidgetGalleryService(
             !Uri.TryCreate(raw.Trim(), UriKind.Absolute, out Uri? uri)
             || uri.Scheme != Uri.UriSchemeHttps
             || !string.Equals(
-                uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase)
-                    ? uri.Host[4..]
-                    : uri.Host,
+                uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) switch
+                {
+                    true => uri.Host[4..],
+                    false => uri.Host,
+                },
                 "github.com",
                 StringComparison.OrdinalIgnoreCase
             )
@@ -392,9 +396,11 @@ public partial class WidgetGalleryService(
                 "VALIDATION_FAILED"
             );
 
-        string repo = segments[1].EndsWith(".git", StringComparison.OrdinalIgnoreCase)
-            ? segments[1][..^4]
-            : segments[1];
+        string repo = segments[1].EndsWith(".git", StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => segments[1][..^4],
+            false => segments[1],
+        };
         return Result.Success($"https://github.com/{segments[0]}/{repo}");
     }
 
@@ -402,12 +408,14 @@ public partial class WidgetGalleryService(
     private static Result<string> NormalizeCommitSha(string raw)
     {
         string normalized = raw.Trim().ToLowerInvariant();
-        return FullCommitSha().IsMatch(normalized)
-            ? Result.Success(normalized)
-            : Result.Failure<string>(
+        return FullCommitSha().IsMatch(normalized) switch
+        {
+            true => Result.Success(normalized),
+            false => Result.Failure<string>(
                 "The pinned commit must be a full 40-character hex sha.",
                 "VALIDATION_FAILED"
-            );
+            ),
+        };
     }
 
     private static GalleryItemSummary ToSummary(WidgetGalleryItem i) =>
@@ -450,7 +458,9 @@ public partial class WidgetGalleryService(
     // Only a first-party row whose natural key is a real catalogue entry has translation keys; a community
     // submission can never claim one, however its natural key is spelled.
     private static FirstPartyWidgetDefinition? CatalogueEntry(WidgetGalleryItem i) =>
-        i is { TrustTier: "first_party", NaturalKey: not null }
-            ? FirstPartyWidgetCatalogue.Find(i.NaturalKey)
-            : null;
+        (i is { TrustTier: "first_party", NaturalKey: not null }) switch
+        {
+            true => FirstPartyWidgetCatalogue.Find(i.NaturalKey),
+            false => null,
+        };
 }

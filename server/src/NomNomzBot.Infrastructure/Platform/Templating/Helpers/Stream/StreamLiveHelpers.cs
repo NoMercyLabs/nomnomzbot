@@ -44,25 +44,31 @@ internal sealed class StreamLiveHelpers()
             "stream.uptime.since",
             "live since 13:15",
             (channel, call) =>
-                StartedAt(channel, call) is { } start
-                    ? "live since " + StreamText.LocalTime(start, channel.Timezone)
-                    : null
+                StartedAt(channel, call) switch
+                {
+                    { } start => "live since " + StreamText.LocalTime(start, channel.Timezone),
+                    _ => null,
+                }
         ),
         StreamHelperRow.Memory(
             "stream.startedAt.local",
             "13:15",
             (channel, call) =>
-                StartedAt(channel, call) is { } start
-                    ? StreamText.LocalTime(start, channel.Timezone)
-                    : null
+                StartedAt(channel, call) switch
+                {
+                    { } start => StreamText.LocalTime(start, channel.Timezone),
+                    _ => null,
+                }
         ),
         StreamHelperRow.Memory(
             "stream.startedAt.relative",
             "2 hours ago",
             (channel, call) =>
-                StartedAt(channel, call) is { } start
-                    ? StreamText.Ago(start, call.Scope.Now, call.Culture)
-                    : null
+                StartedAt(channel, call) switch
+                {
+                    { } start => StreamText.Ago(start, call.Scope.Now, call.Culture),
+                    _ => null,
+                }
         ),
         StreamHelperRow.Memory(
             "stream.status",
@@ -73,9 +79,11 @@ internal sealed class StreamLiveHelpers()
             "stream.id",
             "40123456789",
             (channel, _) =>
-                channel.IsLive && !string.IsNullOrEmpty(channel.CurrentStreamId)
-                    ? channel.CurrentStreamId
-                    : null
+                (channel.IsLive && !string.IsNullOrEmpty(channel.CurrentStreamId)) switch
+                {
+                    true => channel.CurrentStreamId,
+                    false => null,
+                }
         ),
         StreamHelperRow.Memory(
             "stream.title.short",
@@ -91,17 +99,21 @@ internal sealed class StreamLiveHelpers()
             "stream.game.short",
             "Software and Game Development",
             (channel, _) =>
-                !string.IsNullOrWhiteSpace(channel.CurrentGame)
-                    ? StreamText.Cut(channel.CurrentGame, GameMax)
-                    : null
+                !string.IsNullOrWhiteSpace(channel.CurrentGame) switch
+                {
+                    true => StreamText.Cut(channel.CurrentGame, GameMax),
+                    false => null,
+                }
         ),
         StreamHelperRow.Memory(
             "stream.game.link",
             "https://twitch.tv/directory/category/software-and-game-development",
             (channel, _) =>
-                StreamText.Slug(channel.CurrentGame ?? string.Empty) is { Length: > 0 } slug
-                    ? "https://twitch.tv/directory/category/" + slug
-                    : null
+                StreamText.Slug(channel.CurrentGame ?? string.Empty) switch
+                {
+                    { Length: > 0 } slug => "https://twitch.tv/directory/category/" + slug,
+                    _ => null,
+                }
         ),
         StreamHelperRow.Memory(
             "stream.viewers.compact",

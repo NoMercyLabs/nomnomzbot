@@ -178,13 +178,17 @@ public sealed class AuthService : IAuthService
     )
     {
         if (role == TwitchLoginRole.Broadcaster)
-            return broadcasterHint is { } channel
-                ? await WidenedStreamerScopesAsync(channel, ct)
-                : TwitchLoginScopes.For(role);
+            return broadcasterHint switch
+            {
+                { } channel => await WidenedStreamerScopesAsync(channel, ct),
+                _ => TwitchLoginScopes.For(role),
+            };
 
-        return userHint is { } person
-            ? await WidenedPersonalScopesAsync(role, person, ct)
-            : TwitchLoginScopes.For(role);
+        return userHint switch
+        {
+            { } person => await WidenedPersonalScopesAsync(role, person, ct),
+            _ => TwitchLoginScopes.For(role),
+        };
     }
 
     /// <summary>
@@ -883,12 +887,14 @@ public sealed class AuthService : IAuthService
         );
         if (entitlement.IsFailure)
             return Result.Failure(entitlement.ErrorMessage, entitlement.ErrorCode);
-        return entitlement.Value.AllowsCustomBotName
-            ? Result.Success()
-            : Result.Failure(
+        return entitlement.Value.AllowsCustomBotName switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
                 "This channel's plan does not include its own bot account.",
                 "NOT_ENTITLED"
-            );
+            ),
+        };
     }
 
     /// <summary>
@@ -1446,8 +1452,9 @@ public sealed class AuthService : IAuthService
                 );
         }
 
-        BotAccount? bot = usesSharedBot
-            ? await _db
+        BotAccount? bot = usesSharedBot switch
+        {
+            true => await _db
                 .BotAccounts.IgnoreQueryFilters()
                 .FirstOrDefaultAsync(
                     b =>
@@ -1456,10 +1463,11 @@ public sealed class AuthService : IAuthService
                         && b.IsActive
                         && b.DeletedAt == null,
                     cancellationToken
-                )
-            : await _db
+                ),
+            false => await _db
                 .BotAccounts.IgnoreQueryFilters()
-                .FirstOrDefaultAsync(b => b.Id == authorization!.BotAccountId, cancellationToken);
+                .FirstOrDefaultAsync(b => b.Id == authorization!.BotAccountId, cancellationToken),
+        };
         if (bot?.ConnectionId is null)
             return Result.Success(
                 new BotStatusDto(false, null, null, null, UsesSharedBot: usesSharedBot)
@@ -1567,9 +1575,11 @@ public sealed class AuthService : IAuthService
         string clientId = Uri.EscapeDataString(app.ClientId);
         string scope = Uri.EscapeDataString(string.Join(' ', scopes));
         string redirectUri = Uri.EscapeDataString($"{publicBaseUrl}/api/v1/auth/twitch/callback");
-        string stateParam = state is not null
-            ? $"&state={Uri.EscapeDataString(state)}"
-            : string.Empty;
+        string stateParam = (state is not null) switch
+        {
+            true => $"&state={Uri.EscapeDataString(state)}",
+            false => string.Empty,
+        };
         string verify = forceVerify ? "&force_verify=true" : string.Empty;
 
         return Result.Success(

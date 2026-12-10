@@ -137,9 +137,11 @@ public sealed class OverlayModerationRetractionHandler
         CancellationToken ct
     )
     {
-        Guid? authorUserId = string.IsNullOrEmpty(authorPlatformUserId)
-            ? null
-            : await ResolveUserIdAsync(authorPlatformUserId, ct);
+        Guid? authorUserId = string.IsNullOrEmpty(authorPlatformUserId) switch
+        {
+            true => null,
+            false => await ResolveUserIdAsync(authorPlatformUserId, ct),
+        };
 
         await _eventBus.PublishAsync(
             new OverlayContentRetractedEvent

@@ -76,9 +76,11 @@ internal sealed class EngineCommandGuard(
             ct
         );
 
-        return result.Outcome == EngineControlOutcome.Done
-            ? EngineControlResult.Done
-            : EngineControlResult.BlockedBy(result.Block!.Value);
+        return (result.Outcome == EngineControlOutcome.Done) switch
+        {
+            true => EngineControlResult.Done,
+            false => EngineControlResult.BlockedBy(result.Block!.Value),
+        };
     }
 
     public async Task<EngineControlResult<T>> ControlAsync<T>(

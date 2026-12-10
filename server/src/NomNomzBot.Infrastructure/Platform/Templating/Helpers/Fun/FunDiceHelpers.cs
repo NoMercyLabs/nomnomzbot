@@ -26,9 +26,11 @@ internal sealed class FunDiceHelpers()
 
     /// <summary><c>dice[:sides]</c> or <c>dice:NdS</c>: the sum of the rolls.</summary>
     private static string? Total(FunCall call) =>
-        FunDiceSpec.TryParse(call.Args, call.Scope.TextCountLimit, out FunDiceSpec spec)
-            ? spec.Roll(call.Random).Sum().ToString(CultureInfo.InvariantCulture)
-            : null;
+        FunDiceSpec.TryParse(call.Args, call.Scope.TextCountLimit, out FunDiceSpec spec) switch
+        {
+            true => spec.Roll(call.Random).Sum().ToString(CultureInfo.InvariantCulture),
+            false => null,
+        };
 
     /// <summary><c>dice.detail:NdS</c>: every roll, then the total. One die is just its number.</summary>
     private static string? Detail(FunCall call)

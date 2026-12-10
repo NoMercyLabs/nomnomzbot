@@ -59,9 +59,11 @@ internal sealed class MusicHistoryHelpers()
                 "9",
                 MusicSources.Profile,
                 async call =>
-                    await call.Data.TotalRequestsAsync() is { } total
-                        ? StreamText.Plain(total)
-                        : null
+                    await call.Data.TotalRequestsAsync() switch
+                    {
+                        { } total => StreamText.Plain(total),
+                        _ => null,
+                    }
             )
             .ForViewer(TemplateHelperScope.Viewer),
         MusicRow
@@ -69,9 +71,11 @@ internal sealed class MusicHistoryHelpers()
                 "music.user.requests.stream",
                 "2",
                 (history, call) =>
-                    SinceLive(history, call) is { } stream
-                        ? StreamText.Plain(stream.Count(item => IsUser(item, call)))
-                        : null
+                    SinceLive(history, call) switch
+                    {
+                        { } stream => StreamText.Plain(stream.Count(item => IsUser(item, call))),
+                        _ => null,
+                    }
             )
             .ForViewer(TemplateHelperScope.Viewer),
         MusicRow

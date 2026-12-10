@@ -107,9 +107,11 @@ public class AutomationPairingService : IAutomationPairingService
         if (string.IsNullOrWhiteSpace(request.DeviceLabel))
             return Errors.ValidationFailed("A device label is required.").ToTyped<PairingCodeDto>();
 
-        IReadOnlyList<string> scopes = request.Scopes is { Count: > 0 }
-            ? request.Scopes
-            : DefaultScopes;
+        IReadOnlyList<string> scopes = (request.Scopes is { Count: > 0 }) switch
+        {
+            true => request.Scopes,
+            false => DefaultScopes,
+        };
         foreach (string scope in scopes)
             if (!KnownScopes.Contains(scope))
                 return Errors
@@ -146,19 +148,23 @@ public class AutomationPairingService : IAutomationPairingService
             GuardWindow,
             ct
         );
-        RateLimitLease globalLease = clientLease.IsAcquired
-            ? await _rateLimiter.AcquireAsync(
+        RateLimitLease globalLease = clientLease.IsAcquired switch
+        {
+            true => await _rateLimiter.AcquireAsync(
                 "automation:pair:global",
                 RedeemsGlobalPerMinute,
                 GuardWindow,
                 ct
-            )
-            : clientLease;
+            ),
+            false => clientLease,
+        };
         if (!clientLease.IsAcquired || !globalLease.IsAcquired)
         {
-            TimeSpan retryAfter = clientLease.IsAcquired
-                ? globalLease.RetryAfter
-                : clientLease.RetryAfter;
+            TimeSpan retryAfter = clientLease.IsAcquired switch
+            {
+                true => globalLease.RetryAfter,
+                false => clientLease.RetryAfter,
+            };
             int retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
             return Result.Failure<PairingRedemptionDto>(
                 $"Too many pairing attempts — retry in {retryAfterSeconds}s.",
@@ -364,9 +370,11 @@ public class AutomationPairingService : IAutomationPairingService
         CancellationToken ct
     )
     {
-        string deviceName = string.IsNullOrWhiteSpace(device.Name)
-            ? device.Kind.Trim()
-            : device.Name.Trim();
+        string deviceName = string.IsNullOrWhiteSpace(device.Name) switch
+        {
+            true => device.Kind.Trim(),
+            false => device.Name.Trim(),
+        };
         string tokenName = $"{device.Kind.Trim()}: {deviceName}";
         DateTime expiresAt = _clock.GetUtcNow().UtcDateTime.Add(PairedTokenLifetime);
 

@@ -136,16 +136,18 @@ public sealed class PipelineStepReferenceScanner : IPipelineStepReferenceScanner
         HashSet<Guid> pipelineIds,
         CancellationToken ct
     ) =>
-        pipelineIds.Count == 0
-            ? []
-            : await _db
+        (pipelineIds.Count == 0) switch
+        {
+            true => [],
+            false => await _db
                 .Pipelines.Where(pipeline =>
                     pipeline.BroadcasterId == broadcasterId && pipelineIds.Contains(pipeline.Id)
                 )
                 .OrderBy(pipeline => pipeline.Name)
                 .Select(pipeline => pipeline.Name)
                 .Take(MaxSampleNames)
-                .ToListAsync(ct);
+                .ToListAsync(ct),
+        };
 
     private readonly record struct FieldReadout(bool Matched, bool HasUnresolvableValue);
 

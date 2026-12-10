@@ -32,7 +32,9 @@ internal static class EffectiveTierRule
 
     /// <summary>The billed tier, unless a comped tier ranks strictly higher.</summary>
     public static BillingTier? Pick(BillingTier? billed, BillingTier? comped) =>
-        comped is not null && (billed is null || comped.SortOrder > billed.SortOrder)
-            ? comped
-            : billed;
+        (comped is not null && (billed is null || comped.SortOrder > billed.SortOrder)) switch
+        {
+            true => comped,
+            false => billed,
+        };
 }

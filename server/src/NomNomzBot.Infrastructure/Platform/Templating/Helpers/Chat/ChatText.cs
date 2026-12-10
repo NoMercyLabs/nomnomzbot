@@ -28,9 +28,13 @@ internal static class ChatText
     {
         string name = BareName(typed);
         string? user = call.Seed("user");
-        return user is not null && string.Equals(name, user, StringComparison.OrdinalIgnoreCase)
-            ? ChatMentionName.For(user, call.Seed("user.name"))
-            : name;
+        return (
+            user is not null && string.Equals(name, user, StringComparison.OrdinalIgnoreCase)
+        ) switch
+        {
+            true => ChatMentionName.For(user, call.Seed("user.name")),
+            false => name,
+        };
     }
 
     /// <summary>A span in whole seconds as the largest units that fit: <c>3s</c>, <c>10m</c>, <c>1h 30m</c>, <c>2d</c>.</summary>

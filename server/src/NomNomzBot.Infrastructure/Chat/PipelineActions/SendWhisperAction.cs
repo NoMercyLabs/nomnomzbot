@@ -115,11 +115,13 @@ public sealed class SendWhisperAction : ICommandAction
             message,
             ctx.CancellationToken
         );
-        return sent.IsSuccess
-            ? ActionResult.Success(message)
-            : ActionResult.Failure(
+        return sent.IsSuccess switch
+        {
+            true => ActionResult.Success(message),
+            false => ActionResult.Failure(
                 $"send_whisper to '{target.Value.DisplayName}' failed: {sent.ErrorMessage}"
-            );
+            ),
+        };
     }
 
     private async Task<string> RenderAsync(PipelineExecutionContext ctx, string? template) =>
@@ -137,19 +139,23 @@ public sealed class SendWhisperAction : ICommandAction
         CancellationToken ct
     )
     {
-        Result<IReadOnlyList<TwitchUser>> lookup = recipient.All(char.IsAsciiDigit)
-            ? await _users.GetUsersByIdsAsync([recipient], ct)
-            : await _users.GetUsersByLoginsAsync([recipient.ToLowerInvariant()], ct);
+        Result<IReadOnlyList<TwitchUser>> lookup = recipient.All(char.IsAsciiDigit) switch
+        {
+            true => await _users.GetUsersByIdsAsync([recipient], ct),
+            false => await _users.GetUsersByLoginsAsync([recipient.ToLowerInvariant()], ct),
+        };
         if (lookup.IsFailure)
             return Result.Failure<TwitchUser>(
                 $"send_whisper could not look up '{recipient}' on Twitch: {lookup.ErrorMessage}"
             );
 
         TwitchUser? found = lookup.Value.FirstOrDefault();
-        return found is null
-            ? Result.Failure<TwitchUser>(
+        return (found is null) switch
+        {
+            true => Result.Failure<TwitchUser>(
                 $"send_whisper recipient '{recipient}' was not found on Twitch"
-            )
-            : Result.Success(found);
+            ),
+            false => Result.Success(found),
+        };
     }
 }

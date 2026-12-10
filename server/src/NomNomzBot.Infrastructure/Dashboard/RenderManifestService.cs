@@ -98,14 +98,20 @@ public sealed class RenderManifestService : IRenderManifestService
         }
 
         // ── Integrations — best-effort, entitled callers only ────────────────
-        IReadOnlyList<ChannelIntegrationDto> integrations = held.Contains(IntegrationReadAction)
-            ? await ResolveIntegrationsAsync(broadcasterId, cancellationToken)
-            : [];
+        IReadOnlyList<ChannelIntegrationDto> integrations = held.Contains(
+            IntegrationReadAction
+        ) switch
+        {
+            true => await ResolveIntegrationsAsync(broadcasterId, cancellationToken),
+            false => [],
+        };
 
         // ── Scopes — best-effort, entitled callers only ──────────────────────
-        MissingScopesDto scopes = held.Contains(ScopeDiagnosticsReadAction)
-            ? await ResolveScopesAsync(broadcasterId, cancellationToken)
-            : EmptyScopes();
+        MissingScopesDto scopes = held.Contains(ScopeDiagnosticsReadAction) switch
+        {
+            true => await ResolveScopesAsync(broadcasterId, cancellationToken),
+            false => EmptyScopes(),
+        };
 
         return Result.Success(new RenderManifestDto(access.Value, features, integrations, scopes));
     }

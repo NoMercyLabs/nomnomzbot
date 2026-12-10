@@ -45,9 +45,11 @@ public sealed class CharsTemplateHelpers : LogicHelperProvider
         CancellationToken cancellationToken
     )
     {
-        string name = node.Key.StartsWith(KeyPrefix, StringComparison.OrdinalIgnoreCase)
-            ? node.Key[KeyPrefix.Length..]
-            : node.Key;
+        string name = node.Key.StartsWith(KeyPrefix, StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => node.Key[KeyPrefix.Length..],
+            false => node.Key,
+        };
         return Result(
             node.Arguments.Count == 0 && Characters.TryGetValue(name, out string? text)
                 ? text

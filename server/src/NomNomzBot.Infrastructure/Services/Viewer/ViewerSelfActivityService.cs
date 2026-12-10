@@ -101,9 +101,11 @@ public sealed class ViewerSelfActivityService(
             .Select(c =>
                 c with
                 {
-                    LastUsedAt = lastUsed.TryGetValue(Normalize(c.Name), out DateTime at)
-                        ? at
-                        : null,
+                    LastUsedAt = lastUsed.TryGetValue(Normalize(c.Name), out DateTime at) switch
+                    {
+                        true => at,
+                        false => null,
+                    },
                 }
             )
             .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)

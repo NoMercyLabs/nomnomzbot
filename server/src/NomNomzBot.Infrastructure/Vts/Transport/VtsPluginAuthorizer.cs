@@ -119,9 +119,11 @@ public sealed class VtsPluginAuthorizer : IVtsPluginAuthorizer
                     string? replyId = doc.RootElement.TryGetProperty(
                         "requestID",
                         out JsonElement idEl
-                    )
-                        ? idEl.GetString()
-                        : null;
+                    ) switch
+                    {
+                        true => idEl.GetString(),
+                        false => null,
+                    };
                     if (replyId != requestId)
                         continue; // unrelated frame (an event) — keep waiting
 
@@ -131,9 +133,11 @@ public sealed class VtsPluginAuthorizer : IVtsPluginAuthorizer
                     {
                         string message = doc
                             .RootElement.GetProperty("data")
-                            .TryGetProperty("message", out JsonElement messageEl)
-                            ? messageEl.GetString() ?? "VTube Studio denied the plugin."
-                            : "VTube Studio denied the plugin.";
+                            .TryGetProperty("message", out JsonElement messageEl) switch
+                        {
+                            true => messageEl.GetString() ?? "VTube Studio denied the plugin.",
+                            false => "VTube Studio denied the plugin.",
+                        };
                         return Result.Failure(message, "VTS_DENIED");
                     }
 

@@ -42,16 +42,20 @@ internal static class MusicControlResult
     /// <summary>The provider a Favorite (like or save) writes to: the playing item's own provider, so a
     /// YouTube video is liked on YouTube even while Spotify is the active provider.</summary>
     public static string FavoriteProvider(NowPlaying nowPlaying, string activeProvider) =>
-        string.IsNullOrWhiteSpace(nowPlaying.Provider)
-            ? activeProvider
-            : nowPlaying.Provider.ToLowerInvariant();
+        string.IsNullOrWhiteSpace(nowPlaying.Provider) switch
+        {
+            true => activeProvider,
+            false => nowPlaying.Provider.ToLowerInvariant(),
+        };
 
     public static ActionResult FromMusicResult(Result result, string successOutput) =>
-        result.IsSuccess
-            ? ActionResult.Success(successOutput)
-            : ActionResult.Failure(
+        result.IsSuccess switch
+        {
+            true => ActionResult.Success(successOutput),
+            false => ActionResult.Failure(
                 result.ErrorCode ?? result.ErrorMessage ?? "music action failed"
-            );
+            ),
+        };
 
     /// <summary>Sends a favorite write through the write queue; a sent write publishes the overlay event, a held
     /// one succeeds with <paramref name="heldOutput"/> and publishes nothing until it goes out.</summary>
@@ -96,9 +100,11 @@ internal static class MusicControlResult
     )
     {
         string? provider = await music.GetActiveProviderKeyAsync(broadcasterId.ToString(), ct);
-        return provider is null
-            ? Result.Failure<string>("no active music provider", "CAPABILITY_UNSUPPORTED")
-            : Result.Success(provider);
+        return (provider is null) switch
+        {
+            true => Result.Failure<string>("no active music provider", "CAPABILITY_UNSUPPORTED"),
+            false => Result.Success(provider),
+        };
     }
 
     /// <summary>Resolves the current track's provider URI, or a typed failure when nothing is playing —
@@ -110,9 +116,14 @@ internal static class MusicControlResult
     )
     {
         NowPlaying? nowPlaying = await music.GetNowPlayingAsync(broadcasterId.ToString(), ct);
-        return nowPlaying is null
-            ? Result.Failure<NowPlaying>("nothing is currently playing", "CAPABILITY_UNSUPPORTED")
-            : Result.Success(nowPlaying);
+        return (nowPlaying is null) switch
+        {
+            true => Result.Failure<NowPlaying>(
+                "nothing is currently playing",
+                "CAPABILITY_UNSUPPORTED"
+            ),
+            false => Result.Success(nowPlaying),
+        };
     }
 
     /// <summary>Publishes <see cref="TrackSavedChangedEvent"/> right after a successful save/unsave/toggle —
@@ -218,10 +229,11 @@ public sealed class MusicPlayPauseAction : ICommandAction
             await _music.GetNowPlayingAsync(broadcasterId, ctx.CancellationToken)
         )?.IsPlaying;
 
-        Result result =
-            isPlaying == true
-                ? await _music.PauseAsync(broadcasterId, ctx.CancellationToken)
-                : await _music.PlayAsync(broadcasterId, ctx.CancellationToken);
+        Result result = (isPlaying == true) switch
+        {
+            true => await _music.PauseAsync(broadcasterId, ctx.CancellationToken),
+            false => await _music.PlayAsync(broadcasterId, ctx.CancellationToken),
+        };
         return MusicControlResult.FromMusicResult(result, isPlaying == true ? "paused" : "playing");
     }
 }
@@ -430,9 +442,11 @@ internal static class MusicVolumeStep
         );
         MusicDeviceDto? active =
             devices.FirstOrDefault(d => d.IsActive) ?? devices.FirstOrDefault();
-        return active is null
-            ? Result.Failure<int>("no active playback device", "CAPABILITY_UNSUPPORTED")
-            : Result.Success(active.VolumePercent);
+        return (active is null) switch
+        {
+            true => Result.Failure<int>("no active playback device", "CAPABILITY_UNSUPPORTED"),
+            false => Result.Success(active.VolumePercent),
+        };
     }
 }
 
@@ -462,11 +476,11 @@ public sealed class MusicVolumeUpAction : ICommandAction
         ActionDefinition action
     )
     {
-        int step = MusicSetVolumeAction.ResolveIntParam(action, "step", ctx.Variables)
-            is int s
-                and not 0
-            ? s
-            : 10;
+        int step = MusicSetVolumeAction.ResolveIntParam(action, "step", ctx.Variables) switch
+        {
+            int s and not 0 => s,
+            _ => 10,
+        };
         Result<int> current = await MusicVolumeStep.CurrentVolumeAsync(
             _music,
             ctx.BroadcasterId,
@@ -511,11 +525,11 @@ public sealed class MusicVolumeDownAction : ICommandAction
         ActionDefinition action
     )
     {
-        int step = MusicSetVolumeAction.ResolveIntParam(action, "step", ctx.Variables)
-            is int s
-                and not 0
-            ? s
-            : 10;
+        int step = MusicSetVolumeAction.ResolveIntParam(action, "step", ctx.Variables) switch
+        {
+            int s and not 0 => s,
+            _ => 10,
+        };
         Result<int> current = await MusicVolumeStep.CurrentVolumeAsync(
             _music,
             ctx.BroadcasterId,
@@ -577,11 +591,11 @@ public sealed class MusicVolumeMuteAction : ICommandAction
             action,
             "unmuteVolume",
             ctx.Variables
-        )
-            is int v
-                and not 0
-            ? v
-            : 50;
+        ) switch
+        {
+            int v and not 0 => v,
+            _ => 50,
+        };
         Result<int> current = await MusicVolumeStep.CurrentVolumeAsync(
             _music,
             ctx.BroadcasterId,
@@ -1131,9 +1145,11 @@ public sealed class MusicAddToPlaylistAction : ICommandAction
                 result.ErrorCode ?? result.ErrorMessage ?? "music action failed"
             );
         return ActionResult.Success(
-            result.Value == MusicWriteOutcome.Held
-                ? $"added to playlist {playlistId} after the stream"
-                : $"added to playlist {playlistId}"
+            (result.Value == MusicWriteOutcome.Held) switch
+            {
+                true => $"added to playlist {playlistId} after the stream",
+                false => $"added to playlist {playlistId}",
+            }
         );
     }
 }

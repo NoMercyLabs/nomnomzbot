@@ -24,20 +24,24 @@ public sealed class DefaultLegacyDatabaseLocator : ILegacyDatabaseLocator
     public Result<string> Resolve()
     {
         string? overridePath = Environment.GetEnvironmentVariable("NOMNOMZ_LEGACY_DB");
-        string path = !string.IsNullOrWhiteSpace(overridePath)
-            ? overridePath
-            : Path.Combine(
+        string path = !string.IsNullOrWhiteSpace(overridePath) switch
+        {
+            true => overridePath,
+            false => Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "NoMercyBot",
                 "data",
                 "database.sqlite"
-            );
+            ),
+        };
 
-        return File.Exists(path)
-            ? Result.Success(path)
-            : Result.Failure<string>(
+        return File.Exists(path) switch
+        {
+            true => Result.Success(path),
+            false => Result.Failure<string>(
                 $"Legacy database not found at '{path}'. Set NOMNOMZ_LEGACY_DB to its location.",
                 "LEGACY_DB_NOT_FOUND"
-            );
+            ),
+        };
     }
 }

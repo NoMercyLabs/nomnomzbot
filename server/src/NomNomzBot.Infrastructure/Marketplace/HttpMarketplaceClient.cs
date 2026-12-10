@@ -122,9 +122,13 @@ public sealed class HttpMarketplaceClient : IMarketplaceClient
             WireItem? wire = BundleConventions.Deserialize<WireItem>(
                 await response.Content.ReadAsStringAsync(ct)
             );
-            return wire is null
-                ? Unavailable<MarketplaceItemDto>("the marketplace answered with a malformed item")
-                : Result.Success(ToDto(wire));
+            return (wire is null) switch
+            {
+                true => Unavailable<MarketplaceItemDto>(
+                    "the marketplace answered with a malformed item"
+                ),
+                false => Result.Success(ToDto(wire)),
+            };
         }
         catch (Exception ex) when (IsTransport(ex, ct))
         {
@@ -284,13 +288,15 @@ public sealed class HttpMarketplaceClient : IMarketplaceClient
         WireSubmission? wire = BundleConventions.Deserialize<WireSubmission>(
             await response.Content.ReadAsStringAsync(ct)
         );
-        return wire is null
-            ? Unavailable<PublishSubmissionDto>(
+        return (wire is null) switch
+        {
+            true => Unavailable<PublishSubmissionDto>(
                 "the marketplace answered with a malformed submission"
-            )
-            : Result.Success(
+            ),
+            false => Result.Success(
                 new PublishSubmissionDto(wire.SubmissionId, wire.Status, wire.ReviewNote)
-            );
+            ),
+        };
     }
 
     private string? BaseUrl()

@@ -102,9 +102,11 @@ public sealed class RewardRedemptionProjection(IApplicationDbContext db) : IProj
     )
     {
         List<Redemption> rows = await (
-            broadcasterId is { } id
-                ? db.Redemptions.Where(r => r.BroadcasterId == id)
-                : db.Redemptions
+            broadcasterId switch
+            {
+                { } id => db.Redemptions.Where(r => r.BroadcasterId == id),
+                _ => db.Redemptions,
+            }
         ).ToListAsync(cancellationToken);
 
         // Pure read model — a rebuild hard-clears the channel's rows; the replay re-folds them from the journal.

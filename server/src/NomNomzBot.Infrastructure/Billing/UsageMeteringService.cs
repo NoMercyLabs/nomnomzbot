@@ -165,9 +165,11 @@ public sealed class UsageMeteringService(
     )
     {
         bool ownerUncapped = await IsOwnedByInstanceOwnerAsync(broadcasterId, ct);
-        long limit = ownerUncapped
-            ? -1
-            : (await tiers.GetLimitAsync(broadcasterId, metricKey, ct)).Value;
+        long limit = ownerUncapped switch
+        {
+            true => -1,
+            false => (await tiers.GetLimitAsync(broadcasterId, metricKey, ct)).Value,
+        };
         (DateTime periodStart, _) = CurrentMonth();
         long used = await db
             .UsageRecords.Where(u =>

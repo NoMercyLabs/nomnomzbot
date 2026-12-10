@@ -66,11 +66,13 @@ internal sealed class CommandInclude(IServiceScopeFactory scopes)
 
     /// <summary>A command by name, then by alias; the cache keys its commands by lower-case name.</summary>
     private static CachedCommand? Find(ChannelContext channel, string name) =>
-        channel.Commands.TryGetValue(name, out CachedCommand? found)
-            ? found
-            : channel.Commands.Values.FirstOrDefault(c =>
+        channel.Commands.TryGetValue(name, out CachedCommand? found) switch
+        {
+            true => found,
+            false => channel.Commands.Values.FirstOrDefault(c =>
                 c.Aliases.Contains(name, StringComparer.OrdinalIgnoreCase)
-            );
+            ),
+        };
 
     private static List<string> ChainOf(TemplateRenderScope scope) =>
         scope.Variables.TryGetValue(ChainKey, out string? chain) && chain.Length > 0

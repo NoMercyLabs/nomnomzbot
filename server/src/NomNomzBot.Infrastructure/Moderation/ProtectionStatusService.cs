@@ -115,9 +115,11 @@ public sealed class ProtectionStatusService(
             .Distinct()
             .ToListAsync(ct);
 
-        return connected.Count == 0
-            ? [channelProvider.ToLowerInvariant()]
-            : [.. connected.Select(p => p.ToLowerInvariant()).Distinct().Order()];
+        return (connected.Count == 0) switch
+        {
+            true => [channelProvider.ToLowerInvariant()],
+            false => [.. connected.Select(p => p.ToLowerInvariant()).Distinct().Order()],
+        };
     }
 
     private async Task<ProtectionCheckDto> BotModeratorAsync(Guid channelId, CancellationToken ct)
@@ -180,19 +182,21 @@ public sealed class ProtectionStatusService(
         new(ProtectionCheckKeys.SpamDefenseMode, state, null, reason);
 
     private ProtectionCheckDto AutomaticAction(string platform) =>
-        origin.Supports(platform)
-            ? new(
+        origin.Supports(platform) switch
+        {
+            true => new(
                 ProtectionCheckKeys.AutomaticAction,
                 ProtectionCheckStates.Ok,
                 platform,
                 $"Automatic moderation can act on {platform}."
-            )
-            : new(
+            ),
+            false => new(
                 ProtectionCheckKeys.AutomaticAction,
                 ProtectionCheckStates.Warning,
                 platform,
                 $"Automatic moderation cannot act on {platform}. Detections there are only recorded."
-            );
+            ),
+        };
 
     private async Task<ProtectionCheckDto> EventSubModerationAsync(
         Guid channelId,
@@ -213,19 +217,21 @@ public sealed class ProtectionStatusService(
             .ToListAsync(ct);
 
         List<string> missing = [.. ModerationTopics.Except(active)];
-        return missing.Count == 0
-            ? new(
+        return (missing.Count == 0) switch
+        {
+            true => new(
                 ProtectionCheckKeys.EventSubModeration,
                 ProtectionCheckStates.Ok,
                 AuthEnums.Platform.Twitch,
                 "Twitch is sending every moderation event."
-            )
-            : new(
+            ),
+            false => new(
                 ProtectionCheckKeys.EventSubModeration,
                 ProtectionCheckStates.Failing,
                 AuthEnums.Platform.Twitch,
                 $"Twitch is not sending these moderation events: {string.Join(", ", missing)}."
-            );
+            ),
+        };
     }
 
     private static async Task<ProtectionCheckDto> RunAsync(

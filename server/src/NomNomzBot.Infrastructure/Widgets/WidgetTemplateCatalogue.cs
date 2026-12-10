@@ -41,9 +41,11 @@ public static class WidgetTemplateCatalogue
     /// </summary>
     public static string StarterSource(string framework)
     {
-        return string.Equals(framework.Trim(), "vue", StringComparison.OrdinalIgnoreCase)
-            ? BlankVue
-            : Blank;
+        return string.Equals(framework.Trim(), "vue", StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => BlankVue,
+            false => Blank,
+        };
     }
 
     public static readonly IReadOnlyList<WidgetTemplate> All =

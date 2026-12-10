@@ -40,9 +40,14 @@ public sealed class WidgetSettingsSchemaProvider : IWidgetSettingsSchemaProvider
     public IReadOnlyList<WidgetSettingsSchema> GetAll() => _all;
 
     public WidgetSettingsSchema? GetByKey(string widgetKey) =>
-        _byKey.TryGetValue(WidgetKeyAliases.Canonical(widgetKey)!, out WidgetSettingsSchema? schema)
-            ? schema
-            : null;
+        _byKey.TryGetValue(
+            WidgetKeyAliases.Canonical(widgetKey)!,
+            out WidgetSettingsSchema? schema
+        ) switch
+        {
+            true => schema,
+            false => null,
+        };
 
     private static IReadOnlyList<WidgetSettingsField> FieldsOf(FirstPartyWidgetDefinition widget) =>
         [

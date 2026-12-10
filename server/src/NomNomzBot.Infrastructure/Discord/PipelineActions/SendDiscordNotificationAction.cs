@@ -89,8 +89,10 @@ public sealed class SendDiscordNotificationAction : ICommandAction
             );
 
         DiscordDispatchOutcomeDto outcome = result.Value;
-        return outcome.Status == "failed"
-            ? ActionResult.Failure(outcome.Error ?? "Discord post failed.")
-            : ActionResult.Success(outcome.PostedMessageId);
+        return (outcome.Status == "failed") switch
+        {
+            true => ActionResult.Failure(outcome.Error ?? "Discord post failed."),
+            false => ActionResult.Success(outcome.PostedMessageId),
+        };
     }
 }

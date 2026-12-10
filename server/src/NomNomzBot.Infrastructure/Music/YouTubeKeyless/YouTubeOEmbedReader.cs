@@ -41,14 +41,16 @@ public sealed class YouTubeOEmbedReader(IHttpClientFactory httpClientFactory) : 
             );
             JsonElement root = document.RootElement;
             string? title = StringProperty(root, "title");
-            return string.IsNullOrWhiteSpace(title)
-                ? new(YouTubeOEmbedStatus.Unreadable)
-                : new(
+            return string.IsNullOrWhiteSpace(title) switch
+            {
+                true => new(YouTubeOEmbedStatus.Unreadable),
+                false => new(
                     YouTubeOEmbedStatus.Found,
                     title.Trim(),
                     StringProperty(root, "author_name"),
                     StringProperty(root, "thumbnail_url")
-                );
+                ),
+            };
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException)
         {

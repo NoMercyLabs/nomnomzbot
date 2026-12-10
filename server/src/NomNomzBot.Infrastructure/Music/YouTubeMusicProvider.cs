@@ -470,9 +470,11 @@ public sealed class YouTubeMusicProvider
         if (video is null)
             return (
                 null,
-                IsVideoId(uriOrId.Trim())
-                    ? MusicProviderFailureReason.None
-                    : MusicProviderFailureReason.TrackMissing
+                IsVideoId(uriOrId.Trim()) switch
+                {
+                    true => MusicProviderFailureReason.None,
+                    false => MusicProviderFailureReason.TrackMissing,
+                }
             );
 
         // A live or upcoming broadcast is not a resolvable on-demand track.
@@ -569,9 +571,10 @@ public sealed class YouTubeMusicProvider
     {
         // The only provider-side queue is the player's one-slot "next" buffer (see AddToQueueAsync).
         YouTubeQueuedTrack? next = _playerState.PeekNext(broadcasterId);
-        IReadOnlyList<TrackInfo> queue = next is null
-            ? []
-            :
+        IReadOnlyList<TrackInfo> queue = (next is null) switch
+        {
+            true => [],
+            false =>
             [
                 new()
                 {
@@ -584,7 +587,8 @@ public sealed class YouTubeMusicProvider
                     Provider = ProviderName,
                     ProviderTrackId = next.VideoId,
                 },
-            ];
+            ],
+        };
         return Task.FromResult<IReadOnlyList<TrackInfo>?>(queue);
     }
 
@@ -706,9 +710,11 @@ public sealed class YouTubeMusicProvider
 
         string title = request.Name ?? existing.Snippet?.Title ?? string.Empty;
         string description = request.Description ?? existing.Snippet?.Description ?? string.Empty;
-        string privacyStatus = request.IsPublic is { } isPublic
-            ? (isPublic ? "public" : "private")
-            : existing.Status?.PrivacyStatus ?? "private";
+        string privacyStatus = request.IsPublic switch
+        {
+            { } isPublic => (isPublic ? "public" : "private"),
+            _ => existing.Status?.PrivacyStatus ?? "private",
+        };
 
         object body = new
         {
@@ -826,9 +832,11 @@ public sealed class YouTubeMusicProvider
         {
             if (pagesRead++ >= MaxContainsPages)
                 return Result.Success(false); // not found inside the budget: treated as not present.
-            string url = pageToken is null
-                ? baseUrl
-                : $"{baseUrl}&pageToken={Uri.EscapeDataString(pageToken)}";
+            string url = (pageToken is null) switch
+            {
+                true => baseUrl,
+                false => $"{baseUrl}&pageToken={Uri.EscapeDataString(pageToken)}",
+            };
             (HttpStatusCode? status, YouTubePlaylistItemListResponse? page) =
                 await GetManageJsonAsync<YouTubePlaylistItemListResponse>(
                     url,
@@ -1318,9 +1326,11 @@ public sealed class YouTubeMusicProvider
         new(
             playlist.Id ?? string.Empty,
             playlist.Snippet?.Title ?? string.Empty,
-            string.IsNullOrEmpty(playlist.Snippet?.Description)
-                ? null
-                : playlist.Snippet!.Description,
+            string.IsNullOrEmpty(playlist.Snippet?.Description) switch
+            {
+                true => null,
+                false => playlist.Snippet!.Description,
+            },
             string.Equals(
                 playlist.Status?.PrivacyStatus,
                 "public",
@@ -1527,13 +1537,21 @@ public sealed class YouTubeMusicProvider
         bool isNonVideoPage =
             !IsShortHost(url)
             && NonVideoPathPrefixes.Any(prefix =>
-                prefix == "@"
-                    ? firstSegment.StartsWith('@')
-                    : string.Equals(firstSegment, prefix, StringComparison.OrdinalIgnoreCase)
+                (prefix == "@") switch
+                {
+                    true => firstSegment.StartsWith('@'),
+                    false => string.Equals(
+                        firstSegment,
+                        prefix,
+                        StringComparison.OrdinalIgnoreCase
+                    ),
+                }
             );
-        return isNonVideoPage
-            ? MusicProviderFailureReason.UnsupportedContentType
-            : MusicProviderFailureReason.UnreadableLink;
+        return isNonVideoPage switch
+        {
+            true => MusicProviderFailureReason.UnsupportedContentType,
+            false => MusicProviderFailureReason.UnreadableLink,
+        };
     }
 
     private static Uri? YouTubeUrl(string value) => YouTubeVideoId.YouTubeUrl(value);

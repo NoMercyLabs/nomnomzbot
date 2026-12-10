@@ -99,9 +99,12 @@ public sealed class TemplateHelperValidator(ITemplateHelperRegistry registry)
             key,
             [.. extraKeys, .. validForContext.Where(e => e.Prefix is null).Select(e => e.Key)]
         );
-        return nearest is null
-            ? $"'{{{key}}}' is not a recognized template helper"
-            : $"'{{{key}}}' is not a recognized template helper (did you mean '{{{nearest}}}'?)";
+        return (nearest is null) switch
+        {
+            true => $"'{{{key}}}' is not a recognized template helper",
+            false =>
+                $"'{{{key}}}' is not a recognized template helper (did you mean '{{{nearest}}}'?)",
+        };
     }
 
     /// <summary>Cheapest-possible nearest-match: the registered literal key with the smallest Levenshtein

@@ -29,7 +29,9 @@ internal sealed class StreamGameHelpers()
     private const string BoxArtSize = "285x380";
 
     private static Task<TwitchGame?> CurrentGameAsync(StreamHelperCall call) =>
-        call.Channel?.CurrentGame is { Length: > 0 } game
-            ? call.Data.GameAsync(game, call.Ct)
-            : Task.FromResult<TwitchGame?>(null);
+        call.Channel?.CurrentGame switch
+        {
+            { Length: > 0 } game => call.Data.GameAsync(game, call.Ct),
+            _ => Task.FromResult<TwitchGame?>(null),
+        };
 }

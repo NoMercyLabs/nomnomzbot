@@ -90,9 +90,11 @@ internal sealed class TypeScriptDefinitionWriter
             {
                 string name = SdkReflection.JsonName(property);
                 bool nullable = SdkReflection.IsNullable(property);
-                string tsType = property.GetCustomAttribute<WireLiteralAttribute>() is { } literal
-                    ? string.Join(" | ", literal.Values.Select(v => $"'{v}'"))
-                    : TsType(property.PropertyType, nullable);
+                string tsType = property.GetCustomAttribute<WireLiteralAttribute>() switch
+                {
+                    { } literal => string.Join(" | ", literal.Values.Select(v => $"'{v}'")),
+                    _ => TsType(property.PropertyType, nullable),
+                };
                 string? doc = SummaryOf(property.DeclaringType, r => r.PropertySummary(property));
                 if (doc is not null)
                     lines.Add($"  /** {doc} */");
@@ -160,9 +162,11 @@ internal sealed class TypeScriptDefinitionWriter
         if (_widgetSettings is not null)
         {
             bool isScript = _context == SdkContext.Script;
-            settingsType = isScript
-                ? WidgetSettingsTypeWriter.ScriptInterfaceName
-                : WidgetSettingsTypeWriter.InterfaceName;
+            settingsType = isScript switch
+            {
+                true => WidgetSettingsTypeWriter.ScriptInterfaceName,
+                false => WidgetSettingsTypeWriter.InterfaceName,
+            };
             sb.AppendLine(
                 WidgetSettingsTypeWriter.Write(
                     _widgetSettings,
@@ -178,9 +182,11 @@ internal sealed class TypeScriptDefinitionWriter
             sb.AppendLine(WidgetSettingsTypeWriter.WriteOpen());
         }
         sb.AppendLine(
-            _context == SdkContext.Script
-                ? SdkRuntimeSurface.ScriptGlobals(_triggerKeys, settingsType)
-                : SdkRuntimeSurface.WidgetGlobals(customPayloadName, settingsType)
+            (_context == SdkContext.Script) switch
+            {
+                true => SdkRuntimeSurface.ScriptGlobals(_triggerKeys, settingsType),
+                false => SdkRuntimeSurface.WidgetGlobals(customPayloadName, settingsType),
+            }
         );
 
         return sb.ToString();
@@ -219,9 +225,11 @@ internal sealed class TypeScriptDefinitionWriter
     {
         if (entry.Variants is { Count: > 0 } variants)
             return string.Join(" | ", variants.Select(v => _interfaceNames[v]));
-        return entry.PayloadType is null
-            ? "Record<string, NnzJsonValue>"
-            : _interfaceNames[entry.PayloadType];
+        return (entry.PayloadType is null) switch
+        {
+            true => "Record<string, NnzJsonValue>",
+            false => _interfaceNames[entry.PayloadType],
+        };
     }
 
     private string? SummaryOf(Type? owner, Func<XmlDocSummaryReader, string?> read)

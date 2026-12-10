@@ -168,9 +168,11 @@ internal static class StreamMetricTypeScript
     }
 
     private static Type? ListElement(Type type) =>
-        type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>)
-            ? type.GetGenericArguments()[0]
-            : null;
+        (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>)) switch
+        {
+            true => type.GetGenericArguments()[0],
+            false => null,
+        };
 
     private static bool IsRecord(Type type) =>
         type.IsClass

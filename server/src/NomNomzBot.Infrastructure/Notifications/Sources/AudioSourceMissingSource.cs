@@ -68,9 +68,11 @@ public sealed class AudioSourceMissingSource(
         }
 
         return Result.Success<List<ActionRequiredItemDto>>(
-            presence.IsOverlayConnected(channelId) && !dismissedKeys.Contains(Key)
-                ? [ToItem(Key, live: false)]
-                : []
+            (presence.IsOverlayConnected(channelId) && !dismissedKeys.Contains(Key)) switch
+            {
+                true => [ToItem(Key, live: false)],
+                false => [],
+            }
         );
     }
 
@@ -85,12 +87,16 @@ public sealed class AudioSourceMissingSource(
             Id: id,
             Kind: "audio_source_missing",
             Severity: live ? "critical" : "warning",
-            TitleKey: live
-                ? "attention_audio_source_missing_live_title"
-                : "attention_audio_source_missing_title",
-            MessageKey: live
-                ? "attention_audio_source_missing_live_message"
-                : "attention_audio_source_missing_message",
+            TitleKey: live switch
+            {
+                true => "attention_audio_source_missing_live_title",
+                false => "attention_audio_source_missing_title",
+            },
+            MessageKey: live switch
+            {
+                true => "attention_audio_source_missing_live_message",
+                false => "attention_audio_source_missing_message",
+            },
             Parameters: new(),
             DetectedAt: clock.GetUtcNow().UtcDateTime,
             DeepLinkRoute: live ? "tts" : "overlays",

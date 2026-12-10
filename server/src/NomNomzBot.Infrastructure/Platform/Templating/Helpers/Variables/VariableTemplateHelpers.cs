@@ -52,9 +52,11 @@ public sealed partial class VariableTemplateHelpers : ITemplateHelperProvider
         CancellationToken cancellationToken
     ) =>
         ValueTask.FromResult(
-            node.Key.StartsWith(ReadPrefix, StringComparison.OrdinalIgnoreCase)
-                ? Read(scope, node)
-                : Set(scope, node)
+            node.Key.StartsWith(ReadPrefix, StringComparison.OrdinalIgnoreCase) switch
+            {
+                true => Read(scope, node),
+                false => Set(scope, node),
+            }
         );
 
     private static string? Read(TemplateRenderScope scope, HelperNode node) =>

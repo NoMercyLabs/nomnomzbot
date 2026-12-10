@@ -55,8 +55,10 @@ public abstract class NumberHelperProvider : ITemplateHelperProvider
         CancellationToken cancellationToken
     ) =>
         ValueTask.FromResult(
-            _groupByKey.TryGetValue(node.Key, out INumberHelperGroup? group)
-                ? group.TryRender(node, scope)
-                : null
+            _groupByKey.TryGetValue(node.Key, out INumberHelperGroup? group) switch
+            {
+                true => group.TryRender(node, scope),
+                false => null,
+            }
         );
 }

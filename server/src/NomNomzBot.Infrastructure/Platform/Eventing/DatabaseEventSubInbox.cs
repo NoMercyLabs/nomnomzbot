@@ -94,9 +94,11 @@ public sealed class DatabaseEventSubInbox(IServiceScopeFactory scopeFactory) : I
         scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
     private static DbSet<EventSubInboxMessage> Messages(IApplicationDbContext db) =>
-        db is DbContext context
-            ? context.Set<EventSubInboxMessage>()
-            : throw new InvalidOperationException(
+        db switch
+        {
+            DbContext context => context.Set<EventSubInboxMessage>(),
+            _ => throw new InvalidOperationException(
                 "The EventSub inbox needs an EF Core DbContext behind IApplicationDbContext."
-            );
+            ),
+        };
 }

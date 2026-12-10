@@ -123,12 +123,19 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
 
     private static Result<string> ExtractData(JsonDocument doc)
     {
-        string messageType = doc.RootElement.TryGetProperty("messageType", out JsonElement typeEl)
-            ? typeEl.GetString() ?? ""
-            : "";
-        JsonElement data = doc.RootElement.TryGetProperty("data", out JsonElement dataEl)
-            ? dataEl
-            : default;
+        string messageType = doc.RootElement.TryGetProperty(
+            "messageType",
+            out JsonElement typeEl
+        ) switch
+        {
+            true => typeEl.GetString() ?? "",
+            false => "",
+        };
+        JsonElement data = doc.RootElement.TryGetProperty("data", out JsonElement dataEl) switch
+        {
+            true => dataEl,
+            false => default,
+        };
         if (messageType == "APIError")
         {
             string message =
@@ -384,15 +391,19 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
                 string messageType = doc.RootElement.TryGetProperty(
                     "messageType",
                     out JsonElement typeEl
-                )
-                    ? typeEl.GetString() ?? ""
-                    : "";
+                ) switch
+                {
+                    true => typeEl.GetString() ?? "",
+                    false => "",
+                };
                 string? requestId = doc.RootElement.TryGetProperty(
                     "requestID",
                     out JsonElement idEl
-                )
-                    ? idEl.GetString()
-                    : null;
+                ) switch
+                {
+                    true => idEl.GetString(),
+                    false => null,
+                };
 
                 if (
                     requestId is not null
@@ -409,9 +420,14 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
 
                 if (messageType.EndsWith("Event", StringComparison.Ordinal))
                 {
-                    string payload = doc.RootElement.TryGetProperty("data", out JsonElement dataEl)
-                        ? dataEl.GetRawText()
-                        : "{}";
+                    string payload = doc.RootElement.TryGetProperty(
+                        "data",
+                        out JsonElement dataEl
+                    ) switch
+                    {
+                        true => dataEl.GetRawText(),
+                        false => "{}",
+                    };
                     VtsEventReceived received = new()
                     {
                         BroadcasterId = broadcasterId,

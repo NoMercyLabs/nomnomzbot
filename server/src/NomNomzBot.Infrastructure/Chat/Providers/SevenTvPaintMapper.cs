@@ -201,14 +201,16 @@ public static class SevenTvPaintMapper
         string.Join(", ", stops.Select(s => $"{s.Hex} {Number(s.At * 100)}%"));
 
     private static string? ShadowList(IReadOnlyList<Shadow> shadows) =>
-        shadows.Count == 0
-            ? null
-            : string.Join(
+        (shadows.Count == 0) switch
+        {
+            true => null,
+            false => string.Join(
                 ", ",
                 shadows.Select(s =>
                     $"{Number(s.OffsetX)}px {Number(s.OffsetY)}px {Number(s.Blur)}px {s.Hex}"
                 )
-            );
+            ),
+        };
 
     /// <summary>
     /// Invariant formatting, always. A machine with a comma decimal separator would otherwise emit

@@ -69,9 +69,11 @@ public sealed class ShopifySupporterSource : ISupporterSource
             Tier: null,
             Quantity: itemCount > 0 ? itemCount : null,
             ItemsJson: null,
-            MessageText: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("note"))
-                ? null
-                : fields.GetValueOrDefault("note"),
+            MessageText: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("note")) switch
+            {
+                true => null,
+                false => fields.GetValueOrDefault("note"),
+            },
             IsRecurring: false,
             ProviderTransactionId: transactionId,
             PayloadJson: rawPayload
@@ -90,9 +92,11 @@ public sealed class ShopifySupporterSource : ISupporterSource
 
         string? email =
             fields.GetValueOrDefault("email") ?? fields.GetValueOrDefault("contact_email");
-        return string.IsNullOrWhiteSpace(email)
-            ? "Anonymous"
-            : (email.Trim().Length > 100 ? email.Trim()[..100] : email.Trim());
+        return string.IsNullOrWhiteSpace(email) switch
+        {
+            true => "Anonymous",
+            false => (email.Trim().Length > 100 ? email.Trim()[..100] : email.Trim()),
+        };
     }
 
     /// <summary>A stable dedup id when Shopify omits every id — a hash over the identifying fields.</summary>

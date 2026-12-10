@@ -160,9 +160,11 @@ internal sealed record MusicRow(
         };
 
     public Task<string?> RenderAsync(MusicCall call) =>
-        call.Args.Count < MinArgs || call.Args.Count > MaxArgs
-            ? Task.FromResult<string?>(null)
-            : Render(call);
+        (call.Args.Count < MinArgs || call.Args.Count > MaxArgs) switch
+        {
+            true => Task.FromResult<string?>(null),
+            false => Render(call),
+        };
 
     public TemplateHelperEntry ToEntry() =>
         new(Key, Contexts, new LocalizedText("template.helper." + Key))

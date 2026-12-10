@@ -83,9 +83,11 @@ internal sealed class PeoplePointsHelpers()
             return null;
 
         long balance = await call.Data.BalanceAsync() ?? 0;
-        return balance != 1 && !string.IsNullOrWhiteSpace(config.CurrencyNamePlural)
-            ? config.CurrencyNamePlural
-            : config.CurrencyName;
+        return (balance != 1 && !string.IsNullOrWhiteSpace(config.CurrencyNamePlural)) switch
+        {
+            true => config.CurrencyNamePlural,
+            false => config.CurrencyName,
+        };
     }
 
     /// <summary>A row over the person's own entry of the ranking; empty when the person is not on it.</summary>
@@ -107,9 +109,11 @@ internal sealed class PeoplePointsHelpers()
             (ranking, call) =>
             {
                 LeaderboardEntryDto? own = OwnEntry(ranking, call.Who);
-                LeaderboardEntryDto? next = own is null
-                    ? null
-                    : ranking.FirstOrDefault(e => e.Rank == own.Rank - 1);
+                LeaderboardEntryDto? next = (own is null) switch
+                {
+                    true => null,
+                    false => ranking.FirstOrDefault(e => e.Rank == own.Rank - 1),
+                };
                 return own is not null && next is not null ? print(own, next) : string.Empty;
             }
         );

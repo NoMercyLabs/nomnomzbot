@@ -90,9 +90,11 @@ public sealed class StreamEndRepairSeeder : ISeeder
                 .Where(c => c.Id == row.ChannelId)
                 .Select(c => c.TwitchChannelId)
                 .FirstOrDefaultAsync(ct);
-            list = string.IsNullOrEmpty(twitchId)
-                ? []
-                : await TwitchArchiveReader.ReadAsync(_videos, twitchId, ct);
+            list = string.IsNullOrEmpty(twitchId) switch
+            {
+                true => [],
+                false => await TwitchArchiveReader.ReadAsync(_videos, twitchId, ct),
+            };
             archives[row.ChannelId] = list;
         }
 
@@ -157,9 +159,11 @@ public sealed class StreamEndRepairSeeder : ISeeder
                 _db,
                 row.ChannelId,
                 row,
-                !stampedWithNextStart && windowEnd == row.EndedAt
-                    ? windowEnd.AddTicks(1)
-                    : windowEnd,
+                (!stampedWithNextStart && windowEnd == row.EndedAt) switch
+                {
+                    true => windowEnd.AddTicks(1),
+                    false => windowEnd,
+                },
                 ct
             );
             DateTimeOffset? lastActivity =

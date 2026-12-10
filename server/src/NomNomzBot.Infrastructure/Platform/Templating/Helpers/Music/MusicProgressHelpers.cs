@@ -31,9 +31,11 @@ internal sealed class MusicProgressHelpers()
             "music.now.percent",
             "40%",
             (now, _) =>
-                MusicText.Fraction(now.ProgressMs, now.DurationMs) is { } fraction
-                    ? MusicText.Percent(fraction)
-                    : null
+                MusicText.Fraction(now.ProgressMs, now.DurationMs) switch
+                {
+                    { } fraction => MusicText.Percent(fraction),
+                    _ => null,
+                }
         ),
         MusicRow.Now("music.now.bar", "▬▬▬▬🔘▬▬▬▬▬▬ 1:23 / 3:30", PrintBar, maxArgs: 1)
     )
@@ -50,8 +52,10 @@ internal sealed class MusicProgressHelpers()
             return null;
 
         string bar = MusicText.ProgressBar(fraction, width);
-        return sized
-            ? bar
-            : $"{bar} {MusicText.Clock(now.ProgressMs)} / {MusicText.Clock(now.DurationMs)}";
+        return sized switch
+        {
+            true => bar,
+            false => $"{bar} {MusicText.Clock(now.ProgressMs)} / {MusicText.Clock(now.DurationMs)}",
+        };
     }
 }

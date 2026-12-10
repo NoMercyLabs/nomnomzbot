@@ -191,9 +191,11 @@ public sealed class ShoutoutSuggestionService(
         try
         {
             using JsonDocument json = JsonDocument.Parse(data);
-            return json.RootElement.TryGetProperty("toUserId", out JsonElement id)
-                ? id.GetString()
-                : null;
+            return json.RootElement.TryGetProperty("toUserId", out JsonElement id) switch
+            {
+                true => id.GetString(),
+                false => null,
+            };
         }
         catch (JsonException)
         {

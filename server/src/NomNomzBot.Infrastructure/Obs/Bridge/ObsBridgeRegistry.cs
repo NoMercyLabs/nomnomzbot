@@ -90,9 +90,11 @@ public sealed class ObsBridgeRegistry : IObsBridgeRegistry
         await _cache.GetAsync<List<BridgeEntry>>(Key(broadcasterId), ct) ?? [];
 
     private Task SaveAsync(Guid broadcasterId, List<BridgeEntry> entries, CancellationToken ct) =>
-        entries.Count == 0
-            ? _cache.RemoveAsync(Key(broadcasterId), ct)
-            : _cache.SetAsync(Key(broadcasterId), entries, EntryTtl, ct);
+        (entries.Count == 0) switch
+        {
+            true => _cache.RemoveAsync(Key(broadcasterId), ct),
+            false => _cache.SetAsync(Key(broadcasterId), entries, EntryTtl, ct),
+        };
 
     private async Task PublishStateAsync(
         Guid broadcasterId,

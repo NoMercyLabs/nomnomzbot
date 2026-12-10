@@ -115,8 +115,9 @@ public sealed class WhitelistBuiltin(
             standing,
             ct
         );
-        return saved.IsFailure
-            ? await WhitelistSupport.ReplyAsync(
+        return saved.IsFailure switch
+        {
+            true => await WhitelistSupport.ReplyAsync(
                 composer,
                 context,
                 verb,
@@ -124,8 +125,8 @@ public sealed class WhitelistBuiltin(
                 "The whitelist could not be saved.",
                 null,
                 ct
-            )
-            : await WhitelistSupport.ReplyAsync(
+            ),
+            false => await WhitelistSupport.ReplyAsync(
                 composer,
                 context,
                 verb,
@@ -136,7 +137,8 @@ public sealed class WhitelistBuiltin(
                     ("whitelist.level", levelName.ToLowerInvariant())
                 ),
                 ct
-            );
+            ),
+        };
     }
 }
 
@@ -219,8 +221,9 @@ public sealed class UnwhitelistBuiltin(
                 ct
             );
 
-        return removed.Value
-            ? await WhitelistSupport.ReplyAsync(
+        return removed.Value switch
+        {
+            true => await WhitelistSupport.ReplyAsync(
                 composer,
                 context,
                 verb,
@@ -228,8 +231,8 @@ public sealed class UnwhitelistBuiltin(
                 "@{user}'s permission override has been removed.",
                 vars,
                 ct
-            )
-            : await WhitelistSupport.ReplyAsync(
+            ),
+            false => await WhitelistSupport.ReplyAsync(
                 composer,
                 context,
                 verb,
@@ -237,7 +240,8 @@ public sealed class UnwhitelistBuiltin(
                 "@{user} had no permission override.",
                 vars,
                 ct
-            );
+            ),
+        };
     }
 }
 
@@ -271,8 +275,9 @@ internal static class WhitelistSupport
         string failedFallback,
         CancellationToken ct
     ) =>
-        failure.ErrorCode == PermitBuiltinSupport.TargetNotFoundCode
-            ? ReplyAsync(
+        (failure.ErrorCode == PermitBuiltinSupport.TargetNotFoundCode) switch
+        {
+            true => ReplyAsync(
                 composer,
                 context,
                 verb,
@@ -280,6 +285,7 @@ internal static class WhitelistSupport
                 "User \"{user}\" not found on Twitch.",
                 PermitBuiltinSupport.Vars(("user", failure.ErrorDetail ?? string.Empty)),
                 ct
-            )
-            : ReplyAsync(composer, context, verb, failedSlot, failedFallback, null, ct);
+            ),
+            false => ReplyAsync(composer, context, verb, failedSlot, failedFallback, null, ct),
+        };
 }

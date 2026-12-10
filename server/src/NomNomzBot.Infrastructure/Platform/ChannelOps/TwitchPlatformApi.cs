@@ -51,9 +51,11 @@ public sealed class TwitchPlatformApi : IPlatformApi
                 new(),
                 cancellationToken
             );
-            IReadOnlyList<TwitchSearchCategory> categories = search.IsSuccess
-                ? search.Value.Items
-                : [];
+            IReadOnlyList<TwitchSearchCategory> categories = search.IsSuccess switch
+            {
+                true => search.Value.Items,
+                false => [],
+            };
             TwitchSearchCategory? match =
                 categories.FirstOrDefault(c =>
                     string.Equals(c.Name, update.CategoryName, StringComparison.OrdinalIgnoreCase)
@@ -73,9 +75,11 @@ public sealed class TwitchPlatformApi : IPlatformApi
                 GameId: gameId,
                 Tags: update.Tags,
                 BroadcasterLanguage: update.Language,
-                ContentClassificationLabels: update.ContentLabels is not null
-                    ? ToLabelChoices(update.ContentLabels)
-                    : ToLabelChoices(update.ContentLabelChanges),
+                ContentClassificationLabels: (update.ContentLabels is not null) switch
+                {
+                    true => ToLabelChoices(update.ContentLabels),
+                    false => ToLabelChoices(update.ContentLabelChanges),
+                },
                 IsBrandedContent: update.IsBrandedContent
             ),
             cancellationToken
@@ -113,7 +117,12 @@ public sealed class TwitchPlatformApi : IPlatformApi
     private static List<TwitchContentClassificationLabelChoice>? ToLabelChoices(
         IReadOnlyDictionary<string, bool>? changes
     ) =>
-        changes is null
-            ? null
-            : [.. changes.Select(c => new TwitchContentClassificationLabelChoice(c.Key, c.Value))];
+        (changes is null) switch
+        {
+            true => null,
+            false =>
+            [
+                .. changes.Select(c => new TwitchContentClassificationLabelChoice(c.Key, c.Value)),
+            ],
+        };
 }

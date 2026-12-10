@@ -18,13 +18,15 @@ internal static class EventVariables
 {
     // The variables JSON stores every value as text; read a number or a string alike.
     public static string? ReadString(JsonElement root, string key) =>
-        root.TryGetProperty(key, out JsonElement value)
-            ? value.ValueKind switch
+        root.TryGetProperty(key, out JsonElement value) switch
+        {
+            true => value.ValueKind switch
             {
                 JsonValueKind.String => value.GetString(),
                 JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False =>
                     value.GetRawText(),
                 _ => null,
-            }
-            : null;
+            },
+            false => null,
+        };
 }

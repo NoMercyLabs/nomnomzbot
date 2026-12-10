@@ -64,9 +64,11 @@ public sealed class SevenTvUserPaintResolver : ISevenTvUserPaintResolver
             return cached;
 
         string? paintId = await FetchPaintIdAsync(twitchUserId, cancellationToken);
-        ChatPaint? paint = paintId is null
-            ? null
-            : await _catalogue.GetAsync(paintId, cancellationToken);
+        ChatPaint? paint = (paintId is null) switch
+        {
+            true => null,
+            false => await _catalogue.GetAsync(paintId, cancellationToken),
+        };
 
         // Cache both hits and misses: a chatter wearing no paint is looked up just as often as one who does,
         // and re-asking 7TV every message for someone with none would defeat the point of caching at all.

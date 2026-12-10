@@ -182,18 +182,20 @@ public class PipelineExecutionQueryService : IPipelineExecutionQueryService
         List<Guid> pipelineIds = [.. runs.Select(r => r.PipelineId).OfType<Guid>().Distinct()];
         List<Guid> personIds = [.. runs.Select(r => r.TriggeredByUserId).OfType<Guid>().Distinct()];
 
-        Dictionary<Guid, string> pipelines =
-            pipelineIds.Count == 0
-                ? []
-                : await _db
-                    .Pipelines.Where(p => pipelineIds.Contains(p.Id))
-                    .ToDictionaryAsync(p => p.Id, p => p.Name, ct);
-        Dictionary<Guid, string> people =
-            personIds.Count == 0
-                ? []
-                : await _db
-                    .Users.Where(u => personIds.Contains(u.Id))
-                    .ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
+        Dictionary<Guid, string> pipelines = (pipelineIds.Count == 0) switch
+        {
+            true => [],
+            false => await _db
+                .Pipelines.Where(p => pipelineIds.Contains(p.Id))
+                .ToDictionaryAsync(p => p.Id, p => p.Name, ct),
+        };
+        Dictionary<Guid, string> people = (personIds.Count == 0) switch
+        {
+            true => [],
+            false => await _db
+                .Users.Where(u => personIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct),
+        };
 
         return new(pipelines, people);
     }
@@ -214,9 +216,11 @@ public class PipelineExecutionQueryService : IPipelineExecutionQueryService
 
     private static PipelineExecutionDetailDto ToDetailDto(PipelineExecution entity, RunNames names)
     {
-        List<StepLogJson> raw = entity.StepLogsJson is null
-            ? []
-            : JsonSerializer.Deserialize<List<StepLogJson>>(entity.StepLogsJson) ?? [];
+        List<StepLogJson> raw = (entity.StepLogsJson is null) switch
+        {
+            true => [],
+            false => JsonSerializer.Deserialize<List<StepLogJson>>(entity.StepLogsJson) ?? [],
+        };
 
         List<PipelineExecutionStepLogDto> stepLogs =
         [

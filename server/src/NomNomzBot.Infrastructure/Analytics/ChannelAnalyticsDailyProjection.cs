@@ -200,7 +200,7 @@ public sealed class ChannelAnalyticsDailyProjection(
                             r =>
                                 !hasPeakCandidate ? r.PeakViewers
                                 : r.PeakViewers == null || peakViewersLocal > r.PeakViewers
-                                    ? peakViewersLocal
+                                    ? peakViewersLocal // expression tree
                                 : r.PeakViewers
                         ),
                 cancellationToken
@@ -232,18 +232,24 @@ public sealed class ChannelAnalyticsDailyProjection(
     )
     {
         List<ChannelAnalyticsDaily> rows = await (
-            broadcasterId is { } id
-                ? db.ChannelAnalyticsDailies.Where(r => r.BroadcasterId == id)
-                : db.ChannelAnalyticsDailies
+            broadcasterId switch
+            {
+                { } id => db.ChannelAnalyticsDailies.Where(r => r.BroadcasterId == id),
+                _ => db.ChannelAnalyticsDailies,
+            }
         ).ToListAsync(cancellationToken);
         db.ChannelAnalyticsDailies.RemoveRange(rows);
 
         // The distinctness/presence anchor is owned by this projection — it resets with the aggregate,
         // or a replay would see every chatter as "already counted".
         List<ChannelChatterDay> anchors = await (
-            broadcasterId is { } anchorTenant
-                ? db.ChannelChatterDays.Where(r => r.BroadcasterId == anchorTenant)
-                : db.ChannelChatterDays
+            broadcasterId switch
+            {
+                { } anchorTenant => db.ChannelChatterDays.Where(r =>
+                    r.BroadcasterId == anchorTenant
+                ),
+                _ => db.ChannelChatterDays,
+            }
         ).ToListAsync(cancellationToken);
         db.ChannelChatterDays.RemoveRange(anchors);
 
@@ -327,10 +333,13 @@ public sealed class ChannelAnalyticsDailyProjection(
 
             bool flipsChat = isChat && !anchor.Chatted;
             bool advances = @event.OccurredAt > anchor.LastSeenAt;
-            long secondsDelta =
+            long secondsDelta = (
                 advances && streamId is not null && anchor.LastStreamId == streamId
-                    ? (long)(@event.OccurredAt - anchor.LastSeenAt).TotalSeconds
-                    : 0;
+            ) switch
+            {
+                true => (long)(@event.OccurredAt - anchor.LastSeenAt).TotalSeconds,
+                false => 0,
+            };
 
             if (!flipsChat && !advances)
                 return (0, 0); // a stale/duplicate replay of an already-folded moment — nothing to change
@@ -426,8 +435,9 @@ public sealed class ChannelAnalyticsDailyProjection(
             );
         }
 
-        int affected = dbContext.Database.IsNpgsql()
-            ? await dbContext.Database.ExecuteSqlInterpolatedAsync(
+        int affected = dbContext.Database.IsNpgsql() switch
+        {
+            true => await dbContext.Database.ExecuteSqlInterpolatedAsync(
                 $"""
                 INSERT INTO "ChannelChatterDays"
                     ("BroadcasterId", "ActivityDate", "ChatterHash", "Chatted", "FirstSeenAt", "LastSeenAt", "LastStreamId")
@@ -436,8 +446,8 @@ public sealed class ChannelAnalyticsDailyProjection(
                 ON CONFLICT ("BroadcasterId", "ActivityDate", "ChatterHash") DO NOTHING
                 """,
                 ct
-            )
-            : await dbContext.Database.ExecuteSqlInterpolatedAsync(
+            ),
+            false => await dbContext.Database.ExecuteSqlInterpolatedAsync(
                 $"""
                 INSERT OR IGNORE INTO "ChannelChatterDays"
                     ("BroadcasterId", "ActivityDate", "ChatterHash", "Chatted", "FirstSeenAt", "LastSeenAt", "LastStreamId")
@@ -445,7 +455,8 @@ public sealed class ChannelAnalyticsDailyProjection(
                     ({broadcasterId}, {date}, {hash}, {isChat}, {occurredAt}, {occurredAt}, {streamId})
                 """,
                 ct
-            );
+            ),
+        };
 
         return affected > 0;
     }

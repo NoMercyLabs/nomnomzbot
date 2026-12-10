@@ -34,7 +34,9 @@ internal abstract class ListHelperGroup : IListHelperGroup
         ListSource source,
         CancellationToken cancellationToken
     ) =>
-        _rows.TryGetValue(node.Key, out ListHelperRow? row)
-            ? row.Render(new ListHelperCall(node.Arguments, source, cancellationToken))
-            : ValueTask.FromResult<string?>(null);
+        _rows.TryGetValue(node.Key, out ListHelperRow? row) switch
+        {
+            true => row.Render(new ListHelperCall(node.Arguments, source, cancellationToken)),
+            false => ValueTask.FromResult<string?>(null),
+        };
 }

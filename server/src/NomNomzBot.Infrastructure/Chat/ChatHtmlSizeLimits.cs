@@ -67,9 +67,11 @@ public static partial class ChatHtmlSizeLimits
             if (!allowedProperties.Contains(property) || !IsAllowedValue(value))
                 continue;
 
-            string? limited = LengthCaps.TryGetValue(property, out LengthCap cap)
-                ? LimitLength(value, cap)
-                : value;
+            string? limited = LengthCaps.TryGetValue(property, out LengthCap cap) switch
+            {
+                true => LimitLength(value, cap),
+                false => value,
+            };
             if (limited is not null)
                 kept.Add($"{property}: {limited}");
         }

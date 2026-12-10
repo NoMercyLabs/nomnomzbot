@@ -84,9 +84,11 @@ public sealed class JournalingEventBusDecorator : IEventBus
 
     private JournalActor? ReadActor<TEvent>(TEvent @event)
         where TEvent : class, IDomainEvent =>
-        @event is IActorAttributedEvent
-            ? _serviceProvider.GetService<IJournalActorAccessor>()?.Current
-            : null;
+        (@event is IActorAttributedEvent) switch
+        {
+            true => _serviceProvider.GetService<IJournalActorAccessor>()?.Current,
+            false => null,
+        };
 
     private async Task PublishChatAsync<TEvent>(
         TEvent @event,

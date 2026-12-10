@@ -163,8 +163,9 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
             return Result.Failure<ScheduledPipelineTaskDto>(valid.ErrorMessage!, valid.ErrorCode!);
 
         if (target.Kind == BindingTargetKind.Pipeline)
-            return Guid.TryParse(target.Id, out Guid pipelineId)
-                ? await ScheduleAsync(
+            return Guid.TryParse(target.Id, out Guid pipelineId) switch
+            {
+                true => await ScheduleAsync(
                     broadcasterId,
                     pipelineId,
                     delaySeconds,
@@ -173,11 +174,12 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
                     triggeredByDisplayName,
                     dedupeKey,
                     cancellationToken
-                )
-                : Result.Failure<ScheduledPipelineTaskDto>(
+                ),
+                false => Result.Failure<ScheduledPipelineTaskDto>(
                     "A pipeline target needs a pipeline id.",
                     "VALIDATION_FAILED"
-                );
+                ),
+            };
 
         return await PersistAsync(
             broadcasterId,
@@ -251,15 +253,17 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
 
         // Dedupe: an existing PENDING task with the same key is REPLACED in place (its due time + payload updated),
         // so re-scheduling the same deferred action never stacks a second run.
-        ScheduledPipelineTask? existing = dedupeKey is null
-            ? null
-            : await _db.ScheduledPipelineTasks.FirstOrDefaultAsync(
+        ScheduledPipelineTask? existing = (dedupeKey is null) switch
+        {
+            true => null,
+            false => await _db.ScheduledPipelineTasks.FirstOrDefaultAsync(
                 t =>
                     t.BroadcasterId == broadcasterId
                     && t.DedupeKey == dedupeKey
                     && t.Status == ScheduledPipelineTaskStatus.Pending,
                 cancellationToken
-            );
+            ),
+        };
 
         ScheduledPipelineTask task;
         if (existing is not null)
@@ -432,9 +436,11 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
             Dictionary<string, string>? parsed = JsonSerializer.Deserialize<
                 Dictionary<string, string>
             >(variablesJson, JsonOpts);
-            return parsed is null
-                ? new(StringComparer.OrdinalIgnoreCase)
-                : new Dictionary<string, string>(parsed, StringComparer.OrdinalIgnoreCase);
+            return (parsed is null) switch
+            {
+                true => new(StringComparer.OrdinalIgnoreCase),
+                false => new Dictionary<string, string>(parsed, StringComparer.OrdinalIgnoreCase),
+            };
         }
         catch (JsonException)
         {

@@ -38,8 +38,14 @@ internal static class TargetArgument
         if (login.Length == 0)
             return null;
 
-        return string.Equals(login, context.TriggeringUserLogin, StringComparison.OrdinalIgnoreCase)
-            ? null
-            : login.ToLowerInvariant();
+        return string.Equals(
+            login,
+            context.TriggeringUserLogin,
+            StringComparison.OrdinalIgnoreCase
+        ) switch
+        {
+            true => null,
+            false => login.ToLowerInvariant(),
+        };
     }
 }

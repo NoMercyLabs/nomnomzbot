@@ -90,13 +90,15 @@ public static class TemplateTreeRenderer
                 continue;
             }
 
-            RenderedToken token = placeholder.IsStatic
-                ? RenderedToken.FromStatic(placeholder, _ => false)
-                : new RenderedToken(
+            RenderedToken token = placeholder.IsStatic switch
+            {
+                true => RenderedToken.FromStatic(placeholder, _ => false),
+                false => new RenderedToken(
                     Render(placeholder.Key, evaluate),
                     placeholder.Arguments?.Select(a => Render(a, evaluate)).ToList(),
                     placeholder.Raw
-                );
+                ),
+            };
             builder.Append(evaluate(token) ?? AsWritten(placeholder, token));
         }
         return builder.ToString();

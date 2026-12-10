@@ -81,14 +81,16 @@ public sealed class WaitForEventAction : ICommandAction
     )
     {
         string? rawEventName = action.GetString("event_name");
-        string eventName = string.IsNullOrWhiteSpace(rawEventName)
-            ? string.Empty
-            : await _resolver.ResolveAsync(
+        string eventName = string.IsNullOrWhiteSpace(rawEventName) switch
+        {
+            true => string.Empty,
+            false => await _resolver.ResolveAsync(
                 rawEventName,
                 ctx.Variables,
                 ctx.BroadcasterId,
                 ctx.CancellationToken
-            );
+            ),
+        };
         if (string.IsNullOrWhiteSpace(eventName))
             return ActionResult.Failure("wait_for_event requires a non-empty event_name");
 
@@ -106,9 +108,11 @@ public sealed class WaitForEventAction : ICommandAction
                 ctx.BroadcasterId,
                 ctx.CancellationToken
             );
-            timeoutSeconds = int.TryParse(resolvedTimeout, out int parsed)
-                ? parsed
-                : DefaultTimeoutSeconds;
+            timeoutSeconds = int.TryParse(resolvedTimeout, out int parsed) switch
+            {
+                true => parsed,
+                false => DefaultTimeoutSeconds,
+            };
         }
 
         if (timeoutSeconds <= 0)

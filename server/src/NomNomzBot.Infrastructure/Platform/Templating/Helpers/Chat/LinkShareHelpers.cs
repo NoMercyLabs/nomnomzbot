@@ -35,9 +35,12 @@ internal sealed class LinkShareHelpers()
             2,
             2,
             call =>
-                IsHostName(ParsedArgument.Word(call.Args[0]))
-                    ? $"https://{ParsedArgument.Word(call.Args[0])}/share?text={Uri.EscapeDataString(call.Args[1])}"
-                    : null
+                IsHostName(ParsedArgument.Word(call.Args[0])) switch
+                {
+                    true =>
+                        $"https://{ParsedArgument.Word(call.Args[0])}/share?text={Uri.EscapeDataString(call.Args[1])}",
+                    false => null,
+                }
         )
     )
 {

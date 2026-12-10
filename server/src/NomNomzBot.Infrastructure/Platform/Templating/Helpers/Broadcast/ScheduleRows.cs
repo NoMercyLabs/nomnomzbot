@@ -50,9 +50,11 @@ internal static class ScheduleRows
             sample,
             // The segment on air now has started: the next stream is the first one still ahead.
             (view, call) =>
-                view.Upcoming.FirstOrDefault(s => s.StartTime > call.Now) is { } next
-                    ? print(next, call)
-                    : null,
+                view.Upcoming.FirstOrDefault(s => s.StartTime > call.Now) switch
+                {
+                    { } next => print(next, call),
+                    _ => null,
+                },
             args
         );
 

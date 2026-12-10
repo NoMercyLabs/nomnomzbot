@@ -100,9 +100,11 @@ public sealed class ViewerEngagementDailyProjection(
     )
     {
         List<ViewerEngagementDaily> rows = await (
-            broadcasterId is { } id
-                ? db.ViewerEngagementDailies.Where(r => r.BroadcasterId == id)
-                : db.ViewerEngagementDailies
+            broadcasterId switch
+            {
+                { } id => db.ViewerEngagementDailies.Where(r => r.BroadcasterId == id),
+                _ => db.ViewerEngagementDailies,
+            }
         ).ToListAsync(cancellationToken);
         db.ViewerEngagementDailies.RemoveRange(rows);
         await db.SaveChangesAsync(cancellationToken);

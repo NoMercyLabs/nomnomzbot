@@ -80,9 +80,11 @@ internal sealed class TwitchUserOptionProvider : IPipelineOptionProvider
     {
         string label =
             profile.DisplayNameSnapshot ?? profile.UsernameSnapshot ?? profile.ViewerTwitchUserId;
-        string? secondaryText = profile.UsernameSnapshot is null
-            ? null
-            : $"@{profile.UsernameSnapshot}";
+        string? secondaryText = (profile.UsernameSnapshot is null) switch
+        {
+            true => null,
+            false => $"@{profile.UsernameSnapshot}",
+        };
 
         return new PipelineOption(
             profile.ViewerTwitchUserId,

@@ -48,9 +48,11 @@ internal sealed class WebhookEventTypeOptionProvider : IPipelineOptionProvider
             _endpoints.GetEventCatalogue();
 
         return Task.FromResult(
-            catalogue.IsFailure
-                ? PipelineOptionPage.Unavailable(catalogue.ErrorMessage!)
-                : PipelineOptionPage.Of(catalogue.Value.Select(ToOption), request)
+            catalogue.IsFailure switch
+            {
+                true => PipelineOptionPage.Unavailable(catalogue.ErrorMessage!),
+                false => PipelineOptionPage.Of(catalogue.Value.Select(ToOption), request),
+            }
         );
     }
 

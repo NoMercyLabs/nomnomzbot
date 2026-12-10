@@ -22,14 +22,16 @@ internal static class LiveRunOverlayWarnings
 {
     /// <summary>One warning per executed overlay step when no browser source is attached; empty when one is.</summary>
     public static List<string> For(IEnumerable<StepExecutionLog> stepLogs, bool overlayConnected) =>
-        overlayConnected
-            ? []
-            :
+        overlayConnected switch
+        {
+            true => [],
+            false =>
             [
                 .. stepLogs
                     .Where(l => OverlayOutputActions.IsOverlayOutput(l.ActionType))
                     .Select(l =>
                         $"Step {l.StepIndex} ({l.ActionType}) shows on a browser source, and none is attached to this channel, so its output could not be seen."
                     ),
-            ];
+            ],
+        };
 }

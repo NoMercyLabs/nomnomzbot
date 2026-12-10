@@ -25,8 +25,10 @@ internal static class TrackLinks
         if (string.IsNullOrWhiteSpace(uri))
             return string.Empty;
 
-        return uri.StartsWith(SpotifyUriPrefix, StringComparison.Ordinal)
-            ? $"https://open.spotify.com/track/{uri[SpotifyUriPrefix.Length..]}"
-            : uri;
+        return uri.StartsWith(SpotifyUriPrefix, StringComparison.Ordinal) switch
+        {
+            true => $"https://open.spotify.com/track/{uri[SpotifyUriPrefix.Length..]}",
+            false => uri,
+        };
     }
 }

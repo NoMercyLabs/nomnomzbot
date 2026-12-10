@@ -68,12 +68,14 @@ internal sealed class ObsFilterOptionProvider : IPipelineOptionProvider
                 source,
                 ct
             );
-            return one.IsFailure
-                ? Result.Failure<List<ObsFilterDto>>(
+            return one.IsFailure switch
+            {
+                true => Result.Failure<List<ObsFilterDto>>(
                     one.ErrorMessage!,
                     one.ErrorCode ?? "OBS_UNAVAILABLE"
-                )
-                : Result.Success<List<ObsFilterDto>>([.. one.Value]);
+                ),
+                false => Result.Success<List<ObsFilterDto>>([.. one.Value]),
+            };
         }
 
         Result<IReadOnlyList<ObsSceneItemDto>> items = await ObsSceneItems.ReadAsync(

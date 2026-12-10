@@ -30,9 +30,13 @@ internal abstract class TextHelperGroup : ITextHelperGroup
     public IReadOnlyList<TemplateHelperEntry> Entries { get; }
 
     public string? TryRender(HelperNode node, TemplateRenderScope scope) =>
-        _rows.TryGetValue(node.Key, out TextHelperRow? row)
-            ? row.Render(WithinLimit(node.Arguments, row.AmplifierArgument, scope.TextCountLimit))
-            : null;
+        _rows.TryGetValue(node.Key, out TextHelperRow? row) switch
+        {
+            true => row.Render(
+                WithinLimit(node.Arguments, row.AmplifierArgument, scope.TextCountLimit)
+            ),
+            false => null,
+        };
 
     /// <summary>
     /// The arguments with the count at <paramref name="index"/> cut down to <paramref name="limit"/>, so a viewer's

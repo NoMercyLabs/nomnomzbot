@@ -91,9 +91,11 @@ public sealed class SpotifyPlaybackEngine(
         return await GuardedStartAsync(
             lease,
             async () =>
-                await HoldsFirstAsync(lease, item, ct)
-                    ? await SkipHeldAsync(lease, ct)
-                    : await lease.StartTrack.StartTrackAsync(broadcasterId, item.Uri, ct),
+                (await HoldsFirstAsync(lease, item, ct)) switch
+                {
+                    true => await SkipHeldAsync(lease, ct),
+                    false => await lease.StartTrack.StartTrackAsync(broadcasterId, item.Uri, ct),
+                },
             "Spotify could not start the track.",
             ct
         );
@@ -309,9 +311,10 @@ public sealed class SpotifyPlaybackEngine(
         TrackInfo? current = await lease.Provider.GetCurrentTrackAsync(broadcasterId, ct);
         _lastPoll = current;
 
-        return current is null
-            ? null
-            : new EngineReport(
+        return (current is null) switch
+        {
+            true => null,
+            false => new EngineReport(
                 EngineKind.Spotify,
                 current.TrackUri,
                 current.IsPlaying,
@@ -320,7 +323,8 @@ public sealed class SpotifyPlaybackEngine(
                 current.DeviceId,
                 current.VolumePercent,
                 current.TrackName
-            );
+            ),
+        };
     }
 
     private async Task CommandAsync(Func<IMusicProvider, Task> command, CancellationToken ct)
@@ -334,9 +338,11 @@ public sealed class SpotifyPlaybackEngine(
         new(
             EngineKind.Spotify,
             async ct =>
-                await lease.ConnectionGate.IsConnectedAsync(broadcasterId, ct)
-                    ? null
-                    : EngineBlockReason.NotConnected
+                (await lease.ConnectionGate.IsConnectedAsync(broadcasterId, ct)) switch
+                {
+                    true => null,
+                    false => EngineBlockReason.NotConnected,
+                }
         );
 
     private static bool EndedSince(TrackInfo last, TrackInfo? now)

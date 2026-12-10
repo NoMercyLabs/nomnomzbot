@@ -152,15 +152,21 @@ public sealed class AutoModRuleCache : IAutoModRuleCache
 
         return new()
         {
-            Name = root.TryGetProperty("Name", out JsonElement n)
-                ? n.GetString() ?? string.Empty
-                : string.Empty,
-            Type = root.TryGetProperty("Type", out JsonElement t)
-                ? t.GetString() ?? string.Empty
-                : string.Empty,
-            Action = root.TryGetProperty("Action", out JsonElement a)
-                ? a.GetString() ?? "timeout"
-                : "timeout",
+            Name = root.TryGetProperty("Name", out JsonElement n) switch
+            {
+                true => n.GetString() ?? string.Empty,
+                false => string.Empty,
+            },
+            Type = root.TryGetProperty("Type", out JsonElement t) switch
+            {
+                true => t.GetString() ?? string.Empty,
+                false => string.Empty,
+            },
+            Action = root.TryGetProperty("Action", out JsonElement a) switch
+            {
+                true => a.GetString() ?? "timeout",
+                false => "timeout",
+            },
             IsEnabled = !root.TryGetProperty("IsEnabled", out JsonElement e) || e.GetBoolean(),
             DurationSeconds =
                 root.TryGetProperty("DurationSeconds", out JsonElement d)

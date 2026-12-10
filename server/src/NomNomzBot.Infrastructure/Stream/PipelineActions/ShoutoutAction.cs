@@ -401,9 +401,11 @@ public sealed class ShoutoutAction : ICommandAction
             new(PageSize: 1),
             ct
         );
-        TwitchStream? live = streams.IsSuccess
-            ? streams.Value.Items.FirstOrDefault(s => s.UserId == target.Id)
-            : null;
+        TwitchStream? live = streams.IsSuccess switch
+        {
+            true => streams.Value.Items.FirstOrDefault(s => s.UserId == target.Id),
+            false => null,
+        };
         if (live is not null)
             return new(
                 string.IsNullOrWhiteSpace(live.GameName) ? FallbackGame : live.GameName,
@@ -413,9 +415,11 @@ public sealed class ShoutoutAction : ICommandAction
 
         Result<IReadOnlyList<TwitchChannelInformation>> lookup =
             await _channels.GetChannelInformationByTwitchIdsAsync([target.Id], ct);
-        TwitchChannelInformation? info = lookup.IsSuccess
-            ? lookup.Value.FirstOrDefault(c => c.BroadcasterId == target.Id)
-            : null;
+        TwitchChannelInformation? info = lookup.IsSuccess switch
+        {
+            true => lookup.Value.FirstOrDefault(c => c.BroadcasterId == target.Id),
+            false => null,
+        };
         return new(
             string.IsNullOrWhiteSpace(info?.GameName) ? FallbackGame : info.GameName,
             info?.Title ?? string.Empty,
@@ -448,9 +452,11 @@ public sealed class ShoutoutAction : ICommandAction
         );
 
         // A target that itself shouts someone out must not run the channel's target again, or it would loop.
-        BindingTarget? response = ctx.Variables.ContainsKey(ResponseMarker)
-            ? null
-            : selection.Response;
+        BindingTarget? response = ctx.Variables.ContainsKey(ResponseMarker) switch
+        {
+            true => null,
+            false => selection.Response,
+        };
         TargetState state = await ResolveTargetStateAsync(target, ctx.CancellationToken);
         Dictionary<string, string> seed = new(ctx.Variables, StringComparer.OrdinalIgnoreCase)
         {

@@ -286,7 +286,14 @@ public sealed class CryptoKeySubjectKeyStore : ISubjectKeyStore
         };
 
     private static int ParseKeyVersion(string keyVersion) =>
-        int.TryParse(keyVersion, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v)
-            ? v
-            : 1;
+        int.TryParse(
+            keyVersion,
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out int v
+        ) switch
+        {
+            true => v,
+            false => 1,
+        };
 }

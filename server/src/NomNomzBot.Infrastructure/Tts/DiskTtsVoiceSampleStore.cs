@@ -54,9 +54,11 @@ public sealed class DiskTtsVoiceSampleStore : ITtsVoiceSampleStore
                 facts,
                 cancellationToken: cancellationToken
             );
-            return read is null || audio.Length == 0
-                ? null
-                : new TtsResult(audio, read.DurationMs, read.VoiceId, read.Provider);
+            return (read is null || audio.Length == 0) switch
+            {
+                true => null,
+                false => new TtsResult(audio, read.DurationMs, read.VoiceId, read.Provider),
+            };
         }
         catch (Exception ex) when (ex is IOException or JsonException)
         {

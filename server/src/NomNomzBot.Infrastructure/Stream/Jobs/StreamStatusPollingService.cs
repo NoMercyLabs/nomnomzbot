@@ -302,14 +302,16 @@ public sealed class StreamStatusPollingService : BackgroundService
         Guid broadcasterId,
         Result<TwitchStream> result
     ) =>
-        result.IsSuccess && !string.IsNullOrEmpty(result.Value.Id)
-            ? new StreamViewerCountSampledEvent
+        (result.IsSuccess && !string.IsNullOrEmpty(result.Value.Id)) switch
+        {
+            true => new StreamViewerCountSampledEvent
             {
                 BroadcasterId = broadcasterId,
                 ViewerCount = result.Value.ViewerCount,
                 StreamId = result.Value.Id,
-            }
-            : null;
+            },
+            false => null,
+        };
 
     /// <summary>
     /// Folds a live viewer-count sample into the stream row's <c>PeakViewers</c>: true (and stamps) only

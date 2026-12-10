@@ -50,8 +50,10 @@ internal static class QuoteText
         if (string.IsNullOrWhiteSpace(timezone))
             return TimeZoneInfo.Utc;
 
-        return TimeZoneInfo.TryFindSystemTimeZoneById(timezone, out TimeZoneInfo? zone)
-            ? zone
-            : TimeZoneInfo.Utc;
+        return TimeZoneInfo.TryFindSystemTimeZoneById(timezone, out TimeZoneInfo? zone) switch
+        {
+            true => zone,
+            false => TimeZoneInfo.Utc,
+        };
     }
 }

@@ -87,12 +87,14 @@ internal static class RaidScoring
         RaidCategoryRule? preferred = rules.PreferredCategories.FirstOrDefault(c =>
             c.Name.Equals(stream.GameName, StringComparison.OrdinalIgnoreCase)
         );
-        return preferred is not null
-            ? new RaidScoreReason(preferred.Weight, preferred.Label)
-            : new RaidScoreReason(
+        return (preferred is not null) switch
+        {
+            true => new RaidScoreReason(preferred.Weight, preferred.Label),
+            false => new RaidScoreReason(
                 rules.OtherCategoryWeight,
                 $"{rules.OtherCategoryLabel} ({stream.GameName})"
-            );
+            ),
+        };
     }
 
     /// <summary>The first keyword rule the stream's tags or title match, in the channel's own order.</summary>
@@ -124,9 +126,11 @@ internal static class RaidScoring
         RaidRecencyStep? step = recency
             .Steps.OrderBy(s => s.WithinDays)
             .FirstOrDefault(s => ago < TimeSpan.FromDays(s.WithinDays));
-        return step is not null
-            ? new RaidScoreReason(step.Weight, RaidedLabel(when, step.Note))
-            : new RaidScoreReason(recency.OlderWeight, RaidedLabel(when, recency.OlderNote));
+        return (step is not null) switch
+        {
+            true => new RaidScoreReason(step.Weight, RaidedLabel(when, step.Note)),
+            false => new RaidScoreReason(recency.OlderWeight, RaidedLabel(when, recency.OlderNote)),
+        };
     }
 
     private static string RaidedLabel(string when, string note) =>
@@ -152,12 +156,14 @@ internal static class RaidScoring
             );
         }
 
-        return imbalance == 0
-            ? new RaidScoreReason(
+        return (imbalance == 0) switch
+        {
+            true => new RaidScoreReason(
                 balance.ReciprocalWeight,
                 $"reciprocal (in:{inCount}/out:{outCount})"
-            )
-            : null;
+            ),
+            false => null,
+        };
     }
 
     /// <summary>Compact age: "1mo", "2w", "5d" or "today".</summary>

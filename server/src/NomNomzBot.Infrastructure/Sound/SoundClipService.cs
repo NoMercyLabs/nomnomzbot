@@ -93,9 +93,11 @@ internal sealed class SoundClipService : ISoundClipService
             ct
         );
 
-        return clip is null
-            ? Result<SoundClipDto>.Failure("Sound clip not found.", "NOT_FOUND")
-            : Result<SoundClipDto>.Success(ToDto(clip));
+        return (clip is null) switch
+        {
+            true => Result<SoundClipDto>.Failure("Sound clip not found.", "NOT_FOUND"),
+            false => Result<SoundClipDto>.Success(ToDto(clip)),
+        };
     }
 
     public async Task<Result<SoundClipDto>> UploadAsync(
@@ -335,15 +337,17 @@ internal sealed class SoundClipService : ISoundClipService
         CancellationToken ct = default
     )
     {
-        SoundClip? clip = OwnedIdCodec.TryDecode(clipRef, out Guid clipId)
-            ? await _db.SoundClips.FirstOrDefaultAsync(
+        SoundClip? clip = OwnedIdCodec.TryDecode(clipRef, out Guid clipId) switch
+        {
+            true => await _db.SoundClips.FirstOrDefaultAsync(
                 c => c.BroadcasterId == broadcasterId && c.Id == clipId && c.IsEnabled,
                 ct
-            )
-            : await _db.SoundClips.FirstOrDefaultAsync(
+            ),
+            false => await _db.SoundClips.FirstOrDefaultAsync(
                 c => c.BroadcasterId == broadcasterId && c.Name == clipRef && c.IsEnabled,
                 ct
-            );
+            ),
+        };
 
         if (clip is null)
             return Result<SoundPlaybackDto>.Failure(
@@ -359,9 +363,11 @@ internal sealed class SoundClipService : ISoundClipService
         if (!mixResult.IsSuccess)
             return Result<SoundPlaybackDto>.Failure(mixResult.ErrorMessage, mixResult.ErrorCode);
 
-        int baseVolume = volumeOverride.HasValue
-            ? Math.Clamp(volumeOverride.Value, 0, 100)
-            : clip.DefaultVolume;
+        int baseVolume = volumeOverride.HasValue switch
+        {
+            true => Math.Clamp(volumeOverride.Value, 0, 100),
+            false => clip.DefaultVolume,
+        };
         int volume = mixResult.Value.ApplyToClipVolume(baseVolume);
 
         return Result<SoundPlaybackDto>.Success(

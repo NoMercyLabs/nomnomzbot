@@ -99,11 +99,15 @@ public sealed class ShoutoutSender : IShoutoutSender
                 cancellationToken
             );
 
-        string? chosen =
-            !string.IsNullOrWhiteSpace(templateOverride) ? templateOverride
-            : !string.IsNullOrWhiteSpace(perTargetOverride?.MessageTemplate)
-                ? perTargetOverride.MessageTemplate
-            : null;
+        string? chosen = !string.IsNullOrWhiteSpace(templateOverride) switch
+        {
+            true => templateOverride,
+            false => !string.IsNullOrWhiteSpace(perTargetOverride?.MessageTemplate) switch
+            {
+                true => perTargetOverride.MessageTemplate,
+                false => null,
+            },
+        };
 
         // The shouting channel's own choice to run a target replaces its reply text, so it also wins over the
         // shouted channel's self-managed template. Only this channel's row is read: another tenant's target
@@ -113,11 +117,19 @@ public sealed class ShoutoutSender : IShoutoutSender
         string? template =
             chosen
             ?? (
-                response is not null ? null
-                : !string.IsNullOrWhiteSpace(targetChannel?.ShoutoutTemplate)
-                    ? targetChannel.ShoutoutTemplate
-                : !string.IsNullOrWhiteSpace(channel?.ShoutoutTemplate) ? channel.ShoutoutTemplate
-                : null
+                (response is not null) switch
+                {
+                    true => null,
+                    false => !string.IsNullOrWhiteSpace(targetChannel?.ShoutoutTemplate) switch
+                    {
+                        true => targetChannel.ShoutoutTemplate,
+                        false => !string.IsNullOrWhiteSpace(channel?.ShoutoutTemplate) switch
+                        {
+                            true => channel.ShoutoutTemplate,
+                            false => null,
+                        },
+                    },
+                }
             );
         return new(template, PersonalityTone.Normalize(channel?.Personality), response);
     }
@@ -245,9 +257,11 @@ public sealed class ShoutoutSender : IShoutoutSender
         {
             string failure =
                 $"the shoutout announcement for {rawUserId} was not posted: {announceResult.ErrorMessage}";
-            return IsTransient(announceResult.ErrorCode)
-                ? ActionResult.RetryableFailure(failure)
-                : ActionResult.Failure(failure);
+            return IsTransient(announceResult.ErrorCode) switch
+            {
+                true => ActionResult.RetryableFailure(failure),
+                false => ActionResult.Failure(failure),
+            };
         }
         return ActionResult.Success(
             replayUncertain ? "announced (native outcome unconfirmed)"
@@ -357,9 +371,11 @@ public sealed class ShoutoutSender : IShoutoutSender
     private static ActionResult NativeFailureOutcome(Result native, string rawUserId)
     {
         string failure = $"the native shoutout for {rawUserId} was not sent: {native.ErrorMessage}";
-        return IsTransient(native.ErrorCode)
-            ? ActionResult.RetryableFailure(failure)
-            : ActionResult.Failure(failure);
+        return IsTransient(native.ErrorCode) switch
+        {
+            true => ActionResult.RetryableFailure(failure),
+            false => ActionResult.Failure(failure),
+        };
     }
 
     internal static string DeliveryKey(

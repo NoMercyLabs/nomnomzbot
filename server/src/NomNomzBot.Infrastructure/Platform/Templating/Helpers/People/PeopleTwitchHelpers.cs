@@ -69,9 +69,11 @@ internal sealed class PeopleTwitchHelpers()
             PeopleRow.Map(
                 d => d.Twitch.UserAsync(),
                 (u, call) =>
-                    u is null
-                        ? string.Empty
-                        : PeopleText.Raw(PeopleText.Days(u.CreatedAt, call.Now))
+                    (u is null) switch
+                    {
+                        true => string.Empty,
+                        false => PeopleText.Raw(PeopleText.Days(u.CreatedAt, call.Now)),
+                    }
             )
         ),
         PeopleRow.Live(

@@ -73,9 +73,11 @@ internal sealed class MusicTrackOptionProvider : IPipelineOptionProvider
         PipelineOptionPage.Option(
             track.Uri,
             track.Name,
-            string.IsNullOrWhiteSpace(track.Album)
-                ? track.Artist
-                : $"{track.Artist} - {track.Album}",
+            string.IsNullOrWhiteSpace(track.Album) switch
+            {
+                true => track.Artist,
+                false => $"{track.Artist} - {track.Album}",
+            },
             track.ImageUrl
         );
 }

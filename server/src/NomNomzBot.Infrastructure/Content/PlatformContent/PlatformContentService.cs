@@ -395,10 +395,11 @@ public sealed class PlatformContentService(
         CancellationToken ct = default
     )
     {
-        string permission =
-            request.Mode == PlatformContentPublishModes.Force
-                ? IamPermissionKeys.ContentPublishForce
-                : IamPermissionKeys.ContentPublish;
+        string permission = (request.Mode == PlatformContentPublishModes.Force) switch
+        {
+            true => IamPermissionKeys.ContentPublishForce,
+            false => IamPermissionKeys.ContentPublish,
+        };
 
         if (
             request.Mode == PlatformContentPublishModes.Force
@@ -414,9 +415,11 @@ public sealed class PlatformContentService(
             permission,
             null,
             ct,
-            justification: request.Mode == PlatformContentPublishModes.Force
-                ? request.PublishNote
-                : null,
+            justification: (request.Mode == PlatformContentPublishModes.Force) switch
+            {
+                true => request.PublishNote,
+                false => null,
+            },
             breakGlass: request.Mode == PlatformContentPublishModes.Force
         );
         if (gate.IsFailure)
@@ -585,12 +588,14 @@ public sealed class PlatformContentService(
             ct
         );
 
-        return outcome == IamOutcome.Failed
-            ? Result.Failure<PlatformContentPublishJobDto>(
+        return (outcome == IamOutcome.Failed) switch
+        {
+            true => Result.Failure<PlatformContentPublishJobDto>(
                 failureReason ?? "Publish failed.",
                 "INTERNAL_ERROR"
-            )
-            : Result.Success(ToDto(job));
+            ),
+            false => Result.Success(ToDto(job)),
+        };
     }
 
     public async Task<Result<PlatformContentPublishJobDto>> GetPublishJobAsync(
@@ -645,9 +650,11 @@ public sealed class PlatformContentService(
         await uow.SaveChangesAsync(ct);
 
         IPlatformTemplateInstaller? installer = FindTemplateInstaller(definition.Kind);
-        return installer is null
-            ? Result.Success()
-            : await installer.ReleaseRetiredAsync(definition.Id, ct);
+        return (installer is null) switch
+        {
+            true => Result.Success(),
+            false => await installer.ReleaseRetiredAsync(definition.Id, ct),
+        };
     }
 
     public async Task<Result<IReadOnlyList<EventResponsePresetDto>>> ListEventResponseTypesAsync(
@@ -696,12 +703,14 @@ public sealed class PlatformContentService(
             return Result.Failure(error!, "VALIDATION_FAILED");
 
         Result<VueSfcOutput> compiled = vueCompiler.Compile(payload!.SourceCode, "widget.vue");
-        return compiled.IsFailure
-            ? Result.Failure(
+        return compiled.IsFailure switch
+        {
+            true => Result.Failure(
                 $"Widget source failed to compile: {compiled.ErrorMessage}",
                 "VALIDATION_FAILED"
-            )
-            : Result.Success();
+            ),
+            false => Result.Success(),
+        };
     }
 
     /// <summary>Pipeline kind's publish gate: the payload must at least be well-formed JSON before the
@@ -750,12 +759,14 @@ public sealed class PlatformContentService(
             payload!.SourceCode,
             ct
         );
-        return compiled.IsFailure
-            ? Result.Failure(
+        return compiled.IsFailure switch
+        {
+            true => Result.Failure(
                 $"Code script source failed to compile: {compiled.ErrorMessage}",
                 "VALIDATION_FAILED"
-            )
-            : Result.Success();
+            ),
+            false => Result.Success(),
+        };
     }
 
     // A code-script payload is one TypeScript/JavaScript source: bundle it as a one-file project (types stripped)
@@ -771,9 +782,11 @@ public sealed class PlatformContentService(
             sourceCode
         );
         Result<string> bundled = await scriptBundler.BundleAsync(files, manifest.Entry, ct);
-        return bundled.IsFailure
-            ? Result.Failure<ScriptCompilation>(bundled.ErrorMessage!, bundled.ErrorCode)
-            : await scriptExecutor.CompileAsync(bundled.Value, ct);
+        return bundled.IsFailure switch
+        {
+            true => Result.Failure<ScriptCompilation>(bundled.ErrorMessage!, bundled.ErrorCode),
+            false => await scriptExecutor.CompileAsync(bundled.Value, ct),
+        };
     }
 
     // --- Selection / fan-out -------------------------------------------------------------------------
@@ -830,9 +843,11 @@ public sealed class PlatformContentService(
     {
         IReadOnlyList<PlatformContentCopy> copies = await ListCopiesAsync(definition, ct);
         int edited = copies.Count(c => c.SourceHash != c.LiveHash);
-        int behind = currentVersion is { } current
-            ? copies.Count(c => c.SourceVersion is { } copied && copied < current)
-            : 0;
+        int behind = currentVersion switch
+        {
+            { } current => copies.Count(c => c.SourceVersion is { } copied && copied < current),
+            _ => 0,
+        };
         return new PlatformContentInstallSummaryDto(copies.Count, behind, edited);
     }
 
@@ -927,15 +942,21 @@ public sealed class PlatformContentService(
         [
             .. installed.Select(row =>
             {
-                int? latest = latestVersionNumbers.TryGetValue(row.Id, out int number)
-                    ? number
-                    : null;
-                string liveHash = row.IsSourceCustomized(latest)
-                    ? PlatformContentHash.ComputeHash($$"""{"customizedSource":"{{row.Id}}"}""")
-                    : WidgetContentPayload.ComputeSettingsHash(
+                int? latest = latestVersionNumbers.TryGetValue(row.Id, out int number) switch
+                {
+                    true => number,
+                    false => null,
+                };
+                string liveHash = row.IsSourceCustomized(latest) switch
+                {
+                    true => PlatformContentHash.ComputeHash(
+                        $$"""{"customizedSource":"{{row.Id}}"}"""
+                    ),
+                    false => WidgetContentPayload.ComputeSettingsHash(
                         row.Settings,
                         row.EventSubscriptions
-                    );
+                    ),
+                };
                 return new PlatformContentCopy(
                     row.Id,
                     row.BroadcasterId,
@@ -1013,9 +1034,11 @@ public sealed class PlatformContentService(
                     && sourceByVersionId.TryGetValue(vid, out string? src)
                         ? src
                         : null;
-                string liveHash = liveSource is null
-                    ? PlatformContentHash.ComputeHash(string.Empty)
-                    : CodeScriptContentPayload.ComputeSourceHash(liveSource);
+                string liveHash = (liveSource is null) switch
+                {
+                    true => PlatformContentHash.ComputeHash(string.Empty),
+                    false => CodeScriptContentPayload.ComputeSourceHash(liveSource),
+                };
                 return new PlatformContentCopy(
                     row.Id,
                     row.BroadcasterId,
@@ -1328,9 +1351,11 @@ public sealed class PlatformContentService(
         string sourceHash = payload.ComputeSourceHash();
         foreach (CodeScript row in targets)
         {
-            int nextVersion = maxVersionByScriptId.TryGetValue(row.Id, out int maxVersion)
-                ? maxVersion + 1
-                : 1;
+            int nextVersion = maxVersionByScriptId.TryGetValue(row.Id, out int maxVersion) switch
+            {
+                true => maxVersion + 1,
+                false => 1,
+            };
             CodeScriptVersion newVersion = new()
             {
                 CodeScriptId = row.Id,
@@ -1375,10 +1400,11 @@ public sealed class PlatformContentService(
                 TargetResource = $"{definition.Kind}:{definition.Key}@v{version.Version}",
                 Justification = justification,
                 BreakGlass = permission == IamPermissionKeys.ContentPublishForce,
-                Outcome =
-                    job.Status == PlatformContentPublishJobStatuses.Failed
-                        ? IamOutcome.Partial
-                        : outcome,
+                Outcome = (job.Status == PlatformContentPublishJobStatuses.Failed) switch
+                {
+                    true => IamOutcome.Partial,
+                    false => outcome,
+                },
                 OccurredAt = DateTime.UtcNow,
                 AffectedTenantCount = job.ConfirmedAffectedCount,
                 PublishJobId = job.Id,
@@ -1465,9 +1491,11 @@ public sealed class PlatformContentService(
         );
         if (allowed.IsFailure)
             return allowed;
-        return allowed.Value
-            ? Result.Success()
-            : Result.Failure($"Requires {permissionKey}.", "FORBIDDEN");
+        return allowed.Value switch
+        {
+            true => Result.Success(),
+            false => Result.Failure($"Requires {permissionKey}.", "FORBIDDEN"),
+        };
     }
 
     // --- Mapping -----------------------------------------------------------------------------------------

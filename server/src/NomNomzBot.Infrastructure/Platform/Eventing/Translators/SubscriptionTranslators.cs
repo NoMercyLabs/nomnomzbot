@@ -49,13 +49,15 @@ public sealed class ChannelSubscribeTranslator(
         };
 
         // A gift recipient is never followed by a resub message; a self-sub may be (SubscriptionActPairing).
-        return subscribed.IsGift
-            ? PublishAsync(subscribed, ct)
-            : pairing.HoldAsync(
+        return subscribed.IsGift switch
+        {
+            true => PublishAsync(subscribed, ct),
+            false => pairing.HoldAsync(
                 subscribed.BroadcasterId,
                 subscribed.UserId,
                 () => PublishAsync(subscribed, CancellationToken.None)
-            );
+            ),
+        };
     }
 }
 

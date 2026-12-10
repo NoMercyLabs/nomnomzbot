@@ -104,9 +104,11 @@ public sealed class CommandUsageProjection(IApplicationDbContext db, ViewerResol
     )
     {
         List<CommandUsage> rows = await (
-            broadcasterId is { } id
-                ? db.CommandUsages.Where(u => u.BroadcasterId == id)
-                : db.CommandUsages
+            broadcasterId switch
+            {
+                { } id => db.CommandUsages.Where(u => u.BroadcasterId == id),
+                _ => db.CommandUsages,
+            }
         ).ToListAsync(cancellationToken);
 
         db.CommandUsages.RemoveRange(rows);

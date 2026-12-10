@@ -102,9 +102,11 @@ public sealed class OfflineRewardService(
         bool isLive,
         CancellationToken cancellationToken = default
     ) =>
-        isLive
-            ? EnableMarkedAsync(broadcasterId, cancellationToken)
-            : DisableForOfflineAsync(broadcasterId, cancellationToken);
+        isLive switch
+        {
+            true => EnableMarkedAsync(broadcasterId, cancellationToken),
+            false => DisableForOfflineAsync(broadcasterId, cancellationToken),
+        };
 
     // A refusal (a reward another app created, a revoked scope, Helix down) is logged and skipped: the row
     // keeps its old state, so the next edge retries it, and one bad reward never stops the rest.

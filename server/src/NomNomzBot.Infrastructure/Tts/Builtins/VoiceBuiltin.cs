@@ -118,24 +118,28 @@ public sealed class VoiceBuiltin : IBuiltinCommand
             "clear" or "reset" or "default" => await ClearAsync(context, ct),
             "current" => await ShowAsync(context, ct),
             "languages" or "langs" => await LanguagesAsync(context, ct),
-            "get" => rest.Length == 0
-                ? await ReplyAsync(
+            "get" => (rest.Length == 0) switch
+            {
+                true => await ReplyAsync(
                     context,
                     BuiltinResponseSlots.Voice.GetUsage,
                     "Usage: !voice get <language> (e.g. !voice get en or !voice get en-US)",
                     null,
                     ct
-                )
-                : await VoicesForLanguageAsync(context, rest, ct),
-            "set" => rest.Length == 0
-                ? await ReplyAsync(
+                ),
+                false => await VoicesForLanguageAsync(context, rest, ct),
+            },
+            "set" => (rest.Length == 0) switch
+            {
+                true => await ReplyAsync(
                     context,
                     BuiltinResponseSlots.Voice.SetUsage,
                     "Usage: !voice set <name> (e.g. !voice set Ana, !voice set en-US-AnaNeural)",
                     null,
                     ct
-                )
-                : await SetOwnOrNamedAsync(context, rest, ct),
+                ),
+                false => await SetOwnOrNamedAsync(context, rest, ct),
+            },
             "roulette" => await RouletteAsync(context, ct),
             _ => await SetAsync(context, args, bare: true, ct: ct),
         };
@@ -190,7 +194,7 @@ public sealed class VoiceBuiltin : IBuiltinCommand
         [
             .. catalogue.Where(v =>
                 query.Contains('-')
-                    ? string.Equals(v.Locale, query, StringComparison.OrdinalIgnoreCase)
+                    ? string.Equals(v.Locale, query, StringComparison.OrdinalIgnoreCase) // expression tree
                     : v.Locale.StartsWith(query + "-", StringComparison.OrdinalIgnoreCase)
                         || string.Equals(v.Locale, query, StringComparison.OrdinalIgnoreCase)
             ),
@@ -208,8 +212,9 @@ public sealed class VoiceBuiltin : IBuiltinCommand
         // mid-list and leaving the viewer thinking that is all of them.
         const int shown = 12;
         string names = string.Join(", ", matches.Take(shown).Select(SpeakerName));
-        return matches.Count > shown
-            ? await ReplyAsync(
+        return (matches.Count > shown) switch
+        {
+            true => await ReplyAsync(
                 context,
                 BuiltinResponseSlots.Voice.VoicesMore,
                 "{voice.language} voices: {voice.list} (+{voice.more} more). Pick one with !voice set <name>.",
@@ -219,14 +224,15 @@ public sealed class VoiceBuiltin : IBuiltinCommand
                     ("voice.more", (matches.Count - shown).ToString())
                 ),
                 ct
-            )
-            : await ReplyAsync(
+            ),
+            false => await ReplyAsync(
                 context,
                 BuiltinResponseSlots.Voice.Voices,
                 "{voice.language} voices: {voice.list}",
                 Vars(("voice.language", query.ToUpperInvariant()), ("voice.list", names)),
                 ct
-            );
+            ),
+        };
     }
 
     /// <summary>Picks a random catalogue voice and keeps it - the pick is saved, not a one-off.</summary>
@@ -303,9 +309,11 @@ public sealed class VoiceBuiltin : IBuiltinCommand
         int lastDash = name.LastIndexOf('-');
         if (lastDash >= 0)
             name = name[(lastDash + 1)..];
-        return name.EndsWith("Neural", StringComparison.OrdinalIgnoreCase)
-            ? name[..^"Neural".Length]
-            : name;
+        return name.EndsWith("Neural", StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => name[..^"Neural".Length],
+            false => name,
+        };
     }
 
     private async Task<Result<string>> ShowAsync(
@@ -328,21 +336,23 @@ public sealed class VoiceBuiltin : IBuiltinCommand
             );
         IReadOnlyList<TtsVoiceDto> catalogue = await AllVoicesAsync(ct);
         TtsVoiceDto? channelDefault = catalogue.FirstOrDefault(v => v.IsDefault);
-        return channelDefault is null
-            ? await ReplyAsync(
+        return (channelDefault is null) switch
+        {
+            true => await ReplyAsync(
                 context,
                 BuiltinResponseSlots.Voice.CurrentNone,
                 "No voice set. Use !voice get <language> to find voices.",
                 null,
                 ct
-            )
-            : await ReplyAsync(
+            ),
+            false => await ReplyAsync(
                 context,
                 BuiltinResponseSlots.Voice.CurrentDefault,
                 "Using default: {voice.name}. Set custom voice with !voice set <name>",
                 Vars(("voice.name", channelDefault.DisplayName)),
                 ct
-            );
+            ),
+        };
     }
 
     private async Task<Result<string>> ClearAsync(
@@ -364,15 +374,17 @@ public sealed class VoiceBuiltin : IBuiltinCommand
                 ct
             );
 
-        return cleared.ErrorCode == FeatureDisabledCode
-            ? await DisabledAsync(context, ct)
-            : await ReplyAsync(
+        return (cleared.ErrorCode == FeatureDisabledCode) switch
+        {
+            true => await DisabledAsync(context, ct),
+            false => await ReplyAsync(
                 context,
                 BuiltinResponseSlots.Voice.ClearFailed,
                 "I couldn't reset your voice.",
                 null,
                 ct
-            );
+            ),
+        };
     }
 
     private static bool IsSetWord(string word) =>
@@ -481,11 +493,13 @@ public sealed class VoiceBuiltin : IBuiltinCommand
             [login.ToLowerInvariant()],
             ct
         );
-        TwitchUser? account = lookup.IsSuccess
-            ? lookup.Value.FirstOrDefault(u =>
+        TwitchUser? account = lookup.IsSuccess switch
+        {
+            true => lookup.Value.FirstOrDefault(u =>
                 string.Equals(u.Login, login, StringComparison.OrdinalIgnoreCase)
-            )
-            : null;
+            ),
+            false => null,
+        };
         if (account is null)
             return null;
 
@@ -512,21 +526,23 @@ public sealed class VoiceBuiltin : IBuiltinCommand
             ct
         );
         if (matches.IsFailure || matches.Value.Items.Count == 0)
-            return bare
-                ? await ReplyAsync(
+            return bare switch
+            {
+                true => await ReplyAsync(
                     context,
                     BuiltinResponseSlots.Voice.UnknownCommand,
                     "Unknown voice command. Use: !voice languages | !voice get <language> | !voice set <name> | !voice current | !voice roulette",
                     null,
                     ct
-                )
-                : await ReplyAsync(
+                ),
+                false => await ReplyAsync(
                     context,
                     BuiltinResponseSlots.Voice.NoMatch,
                     "Voice '{query}' not found. Use !voice get <language> to see available voices.",
                     Vars(("query", query)),
                     ct
-                );
+                ),
+            };
 
         IReadOnlyList<TtsVoiceDto> candidates = Candidates(matches.Value.Items, query);
         if (candidates.Count > 1)
@@ -562,21 +578,23 @@ public sealed class VoiceBuiltin : IBuiltinCommand
             return await SetFailedAsync(context, set, ct);
 
         int total = matches.Value.TotalCount;
-        return total > 1
-            ? await ReplyAsync(
+        return (total > 1) switch
+        {
+            true => await ReplyAsync(
                 context,
                 BuiltinResponseSlots.Voice.SetMany,
                 "Your TTS voice is now {voice.name} [{voice.locale} {voice.gender}]. ({voice.count} matched — add a word to narrow it, or !voice clear to reset.)",
                 PickVars(pick, total),
                 ct
-            )
-            : await ReplyAsync(
+            ),
+            false => await ReplyAsync(
                 context,
                 BuiltinResponseSlots.Voice.Set,
                 "✅ Voice set to {voice.name}!",
                 PickVars(pick),
                 ct
-            );
+            ),
+        };
     }
 
     private async Task<Result<string>> AssignToViewerAsync(
@@ -616,15 +634,17 @@ public sealed class VoiceBuiltin : IBuiltinCommand
         Result failure,
         CancellationToken ct
     ) =>
-        failure.ErrorCode == FeatureDisabledCode
-            ? DisabledAsync(context, ct)
-            : ReplyAsync(
+        (failure.ErrorCode == FeatureDisabledCode) switch
+        {
+            true => DisabledAsync(context, ct),
+            false => ReplyAsync(
                 context,
                 BuiltinResponseSlots.Voice.SetFailed,
                 "I couldn't set that voice.",
                 null,
                 ct
-            );
+            ),
+        };
 
     private Task<Result<string>> DisabledAsync(
         BuiltinCommandContext context,

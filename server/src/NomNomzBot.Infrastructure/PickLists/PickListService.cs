@@ -363,9 +363,11 @@ public sealed partial class PickListService : IPickListService
                 "VALIDATION_FAILED"
             );
 
-        string? trimmedDescription = string.IsNullOrWhiteSpace(description)
-            ? null
-            : description.Trim();
+        string? trimmedDescription = string.IsNullOrWhiteSpace(description) switch
+        {
+            true => null,
+            false => description.Trim(),
+        };
         if (trimmedDescription is { Length: > MaxDescriptionLength })
             return Result.Failure<ValidatedInput>(
                 $"Pick list description cannot exceed {MaxDescriptionLength} characters.",

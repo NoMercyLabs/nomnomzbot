@@ -24,8 +24,11 @@ internal sealed class CharityDonationHelpers()
             "charity.donations.latest",
             "ViewerOne (€10.00)",
             (page, call) =>
-                page.Items.Count == 0
-                    ? null
-                    : $"{page.Items[0].UserName} ({LiveText.Money(page.Items[0].Amount, call.Culture)})"
+                (page.Items.Count == 0) switch
+                {
+                    true => null,
+                    false =>
+                        $"{page.Items[0].UserName} ({LiveText.Money(page.Items[0].Amount, call.Culture)})",
+                }
         )
     );

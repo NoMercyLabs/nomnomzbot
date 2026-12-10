@@ -43,9 +43,11 @@ internal sealed class PlaybackDeadlineTimer : IDisposable
         _logger = logger;
 
         // The first input creates this timer; it must not keep that request's context for its whole life.
-        using AsyncFlowControl? noFlow = ExecutionContext.IsFlowSuppressed()
-            ? null
-            : ExecutionContext.SuppressFlow();
+        using AsyncFlowControl? noFlow = ExecutionContext.IsFlowSuppressed() switch
+        {
+            true => null,
+            false => ExecutionContext.SuppressFlow(),
+        };
         _timer = time.CreateTimer(_ => _ = TickAsync(), null, TickInterval, TickInterval);
     }
 

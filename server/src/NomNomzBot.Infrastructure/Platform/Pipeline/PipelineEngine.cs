@@ -183,14 +183,15 @@ public sealed class PipelineEngine : IPipelineEngine
         // A pipeline runs because the broadcaster built and enabled it. That is the basis for anything it
         // goes on to do to a third party — and naming the pipeline is what lets them trace an outbound
         // change back to the thing they configured. An outer sanction (a dashboard "run now") wins.
-        using IDisposable? sanction =
-            _sanctions is null || _sanctions.Current is not null
-                ? null
-                : _sanctions.Begin(
-                    Application.Contracts.Security.OutboundSanction.ChannelConfiguration(
-                        $"pipeline:{request.PipelineId?.ToString() ?? "inline"}"
-                    )
-                );
+        using IDisposable? sanction = (_sanctions is null || _sanctions.Current is not null) switch
+        {
+            true => null,
+            false => _sanctions.Begin(
+                Application.Contracts.Security.OutboundSanction.ChannelConfiguration(
+                    $"pipeline:{request.PipelineId?.ToString() ?? "inline"}"
+                )
+            ),
+        };
 
         DateTimeOffset startedAt = _timeProvider.GetUtcNow();
 
@@ -219,12 +220,14 @@ public sealed class PipelineEngine : IPipelineEngine
 
         // Concurrency gate — tiered/resource-aware when a provider is wired in (S-CONCURRENCY-DRAIN),
         // falling back to the fixed default for callers (mostly tests) that don't supply one.
-        int maxConcurrentPerChannel = _concurrencyLimit is null
-            ? MaxConcurrentPerChannel
-            : await _concurrencyLimit.ResolveMaxConcurrentPerChannelAsync(
+        int maxConcurrentPerChannel = (_concurrencyLimit is null) switch
+        {
+            true => MaxConcurrentPerChannel,
+            false => await _concurrencyLimit.ResolveMaxConcurrentPerChannelAsync(
                 request.BroadcasterId,
                 ct
-            );
+            ),
+        };
 
         int current = _activeCount.AddOrUpdate(request.BroadcasterId, 1, (_, v) => v + 1);
         if (current > maxConcurrentPerChannel)
@@ -305,9 +308,11 @@ public sealed class PipelineEngine : IPipelineEngine
             return invalid;
         }
 
-        int totalLeaves = isTreeRun
-            ? treeRows!.Count(r => r.BlockKind is null)
-            : definition!.Steps.Count;
+        int totalLeaves = isTreeRun switch
+        {
+            true => treeRows!.Count(r => r.BlockKind is null),
+            false => definition!.Steps.Count,
+        };
         if (totalLeaves == 0)
         {
             _activeCount.AddOrUpdate(request.BroadcasterId, 0, (_, v) => Math.Max(0, v - 1));
@@ -339,9 +344,11 @@ public sealed class PipelineEngine : IPipelineEngine
             AutoSpeakChatReplies =
                 request.SpeakWithTts == true
                 && !(
-                    isTreeRun
-                        ? treeRows!.Any(step => step.ActionType == "play_tts")
-                        : definition!.Steps.Any(step => step.Action.Type == "play_tts")
+                    isTreeRun switch
+                    {
+                        true => treeRows!.Any(step => step.ActionType == "play_tts"),
+                        false => definition!.Steps.Any(step => step.Action.Type == "play_tts"),
+                    }
                 ),
         };
 
@@ -364,9 +371,11 @@ public sealed class PipelineEngine : IPipelineEngine
         PipelineExecutionResult result;
         try
         {
-            result = isTreeRun
-                ? await RunTreeAsync(execCtx, treeRows!, startedAt, linkedCts.Token)
-                : await RunStepsAsync(execCtx, definition!, startedAt, linkedCts.Token);
+            result = isTreeRun switch
+            {
+                true => await RunTreeAsync(execCtx, treeRows!, startedAt, linkedCts.Token),
+                false => await RunStepsAsync(execCtx, definition!, startedAt, linkedCts.Token),
+            };
         }
         catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
         {
@@ -471,9 +480,11 @@ public sealed class PipelineEngine : IPipelineEngine
         }
 
         Guid runStateId = Guid.NewGuid();
-        Guid triggeredByUserId = Guid.TryParse(request.TriggeredByUserId, out Guid parsed)
-            ? parsed
-            : Guid.Empty;
+        Guid triggeredByUserId = Guid.TryParse(request.TriggeredByUserId, out Guid parsed) switch
+        {
+            true => parsed,
+            false => Guid.Empty,
+        };
 
         PipelineRunState runState = new()
         {
@@ -491,9 +502,11 @@ public sealed class PipelineEngine : IPipelineEngine
             AccumulatedRuntimeMs = (int)result.Duration.TotalMilliseconds,
             SuspendedAt = _timeProvider.GetUtcNow(),
             WaitEventName = result.SuspendWaitEventName,
-            WaitTimeoutAt = result.SuspendWaitTimeoutSeconds is int secs
-                ? _timeProvider.GetUtcNow().AddSeconds(secs)
-                : null,
+            WaitTimeoutAt = result.SuspendWaitTimeoutSeconds switch
+            {
+                int secs => _timeProvider.GetUtcNow().AddSeconds(secs),
+                _ => null,
+            },
         };
 
         _db.PipelineRunStates.Add(runState);
@@ -597,14 +610,16 @@ public sealed class PipelineEngine : IPipelineEngine
         // suspended at was the very first thing at the top level with an empty cursor path) — either
         // way there is nothing to relocate past, so resume with no cursor at all rather than trying to
         // match a step id that was never recorded.
-        PipelineResumeCursor? resume = runState.SuspendedAtStepId is { } suspendedLeafId
-            ? new()
+        PipelineResumeCursor? resume = runState.SuspendedAtStepId switch
+        {
+            { } suspendedLeafId => new()
             {
                 Path = cursorPath,
                 Index = 0,
                 SuspendedLeafStepId = suspendedLeafId,
-            }
-            : null;
+            },
+            _ => null,
+        };
 
         using CancellationTokenSource timeoutCts = new(remaining);
         using CancellationTokenSource linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
@@ -647,9 +662,11 @@ public sealed class PipelineEngine : IPipelineEngine
             // stale, and clear them entirely when the new suspension wasn't a wait (e.g. a nested
             // sub-pipeline suspending on the caller's behalf with no event name of its own).
             runState.WaitEventName = result.SuspendWaitEventName;
-            runState.WaitTimeoutAt = result.SuspendWaitTimeoutSeconds is int secs
-                ? _timeProvider.GetUtcNow().AddSeconds(secs)
-                : null;
+            runState.WaitTimeoutAt = result.SuspendWaitTimeoutSeconds switch
+            {
+                int secs => _timeProvider.GetUtcNow().AddSeconds(secs),
+                _ => null,
+            };
             result = new()
             {
                 ExecutionId = result.ExecutionId,
@@ -848,9 +865,11 @@ public sealed class PipelineEngine : IPipelineEngine
 
             PipelineStepDefinition step = definition.Steps[i];
             DateTimeOffset stepStart = _timeProvider.GetUtcNow();
-            Dictionary<string, string>? traceBefore = ctx.Trace is null
-                ? null
-                : PipelineTraceCollector.Snapshot(ctx.Variables);
+            Dictionary<string, string>? traceBefore = (ctx.Trace is null) switch
+            {
+                true => null,
+                false => PipelineTraceCollector.Snapshot(ctx.Variables),
+            };
 
             void TraceStep() =>
                 ctx.Trace?.RecordLeaf(
@@ -931,9 +950,11 @@ public sealed class PipelineEngine : IPipelineEngine
             // (e.g. `play_tts` with continue_on_error, then a `redemption_refund` gated by a comparison on
             // {last.success} == false). Without this a pipeline could proceed past a failure but never react
             // to it — the generic building block behind the legacy "refund on failed queue / empty TTS" flows.
-            ctx.Variables[PipelineEngineVariables.LastSuccess] = actionResult.Succeeded
-                ? "true"
-                : "false";
+            ctx.Variables[PipelineEngineVariables.LastSuccess] = actionResult.Succeeded switch
+            {
+                true => "true",
+                false => "false",
+            };
             ctx.Variables[PipelineEngineVariables.LastOutput] = actionResult.Output ?? string.Empty;
             ctx.Variables[PipelineEngineVariables.LastError] =
                 actionResult.ErrorMessage ?? string.Empty;
@@ -1164,9 +1185,11 @@ public sealed class PipelineEngine : IPipelineEngine
             }
         }
 
-        return resolvedParams is null
-            ? action
-            : new ActionDefinition { Type = action.Type, Parameters = resolvedParams };
+        return (resolvedParams is null) switch
+        {
+            true => action,
+            false => new ActionDefinition { Type = action.Type, Parameters = resolvedParams },
+        };
     }
 
     /// <summary>
@@ -1350,13 +1373,17 @@ public sealed class PipelineEngine : IPipelineEngine
                 _ => null,
             },
             SuspendedAtStepId = state.SuspendRequested ? state.SuspendStepId : null,
-            SuspendCursorJson = state.SuspendRequested
-                ? JsonSerializer.Serialize(walk.LivePath, JsonOpts)
-                : null,
+            SuspendCursorJson = state.SuspendRequested switch
+            {
+                true => JsonSerializer.Serialize(walk.LivePath, JsonOpts),
+                false => null,
+            },
             SuspendWaitEventName = state.SuspendRequested ? state.SuspendWaitEventName : null,
-            SuspendWaitTimeoutSeconds = state.SuspendRequested
-                ? state.SuspendWaitTimeoutSeconds
-                : null,
+            SuspendWaitTimeoutSeconds = state.SuspendRequested switch
+            {
+                true => state.SuspendWaitTimeoutSeconds,
+                false => null,
+            },
         };
     }
 
@@ -1608,9 +1635,11 @@ public sealed class PipelineEngine : IPipelineEngine
 
             case "if":
             {
-                bool matched = resumeFrame is not null
-                    ? resumeFrame.Branch == "then"
-                    : await EvaluateConditionTreeAsync(ctx, step.Conditions);
+                bool matched = (resumeFrame is not null) switch
+                {
+                    true => resumeFrame.Branch == "then",
+                    false => await EvaluateConditionTreeAsync(ctx, step.Conditions),
+                };
                 ctx.Trace?.BeginBlock(step.Id.ToString(), "if", matched ? "then" : "else");
                 List<PipelineTreeNode> arm =
                 [
@@ -1779,9 +1808,11 @@ public sealed class PipelineEngine : IPipelineEngine
             }
         );
 
-        ctx.Variables[PipelineEngineVariables.LastSuccess] = actionResult.Succeeded
-            ? "true"
-            : "false";
+        ctx.Variables[PipelineEngineVariables.LastSuccess] = actionResult.Succeeded switch
+        {
+            true => "true",
+            false => "false",
+        };
         ctx.Variables[PipelineEngineVariables.LastOutput] = actionResult.Output ?? string.Empty;
         ctx.Variables[PipelineEngineVariables.LastError] =
             actionResult.ErrorMessage ?? string.Empty;
@@ -2026,10 +2057,11 @@ public sealed class PipelineEngine : IPipelineEngine
 
         bool leftIsNumeric = double.TryParse(switchValue, out double leftNum);
         bool rightIsNumeric = double.TryParse(match, out double rightNum);
-        int comparison =
-            leftIsNumeric && rightIsNumeric
-                ? leftNum.CompareTo(rightNum)
-                : string.Compare(switchValue, match, StringComparison.OrdinalIgnoreCase);
+        int comparison = (leftIsNumeric && rightIsNumeric) switch
+        {
+            true => leftNum.CompareTo(rightNum),
+            false => string.Compare(switchValue, match, StringComparison.OrdinalIgnoreCase),
+        };
 
         return op switch
         {
@@ -2052,11 +2084,14 @@ public sealed class PipelineEngine : IPipelineEngine
         if (string.IsNullOrEmpty(raw))
             return string.Empty;
 
-        string key =
+        string key = (
             raw.StartsWith("{{", StringComparison.Ordinal)
             && raw.EndsWith("}}", StringComparison.Ordinal)
-                ? raw[2..^2].Trim()
-                : raw;
+        ) switch
+        {
+            true => raw[2..^2].Trim(),
+            false => raw,
+        };
 
         return ctx.Variables.GetValueOrDefault(key, raw);
     }
@@ -2089,20 +2124,21 @@ public sealed class PipelineEngine : IPipelineEngine
             ];
         }
 
-        System.Diagnostics.Stopwatch? loopClock = config.MaxLoopRuntimeSeconds.HasValue
-            ? System.Diagnostics.Stopwatch.StartNew()
-            : null;
+        System.Diagnostics.Stopwatch? loopClock = config.MaxLoopRuntimeSeconds.HasValue switch
+        {
+            true => System.Diagnostics.Stopwatch.StartNew(),
+            false => null,
+        };
 
         // Resuming: jump straight to the recorded iteration — every earlier pass already ran and
         // committed its effects before suspension (S-PIPE-TREE-d3a). Fresh runs start at 0 as before.
         int index = resumeFrame?.LoopIndex ?? 0;
         PipelineTraceStepDto? traceRow = ctx.Trace?.BeginBlock(node.Step.Id.ToString(), "loop");
-        string previousItem =
-            resumeFrame is not null && index > 0
-                ? mode == "foreach"
-                    ? items[index - 1]
-                    : (index - 1).ToString()
-                : string.Empty;
+        string previousItem = (resumeFrame is not null && index > 0) switch
+        {
+            true => mode == "foreach" ? items[index - 1] : (index - 1).ToString(),
+            false => string.Empty,
+        };
 
         while (true)
         {
@@ -2510,26 +2546,27 @@ public sealed class PipelineEngine : IPipelineEngine
 
         // Step logs exclude StepExecutionLog.Output — it can carry chat/user content — per the
         // append-only, PII-excluded contract on PipelineExecution.StepLogsJson.
-        string? stepLogsJson =
-            result.StepLogs.Count == 0
-                ? null
-                : JsonSerializer.Serialize(
-                    result.StepLogs.Select(l => new
+        string? stepLogsJson = (result.StepLogs.Count == 0) switch
+        {
+            true => null,
+            false => JsonSerializer.Serialize(
+                result.StepLogs.Select(l => new
+                {
+                    l.StepIndex,
+                    l.ActionType,
+                    l.Succeeded,
+                    DurationMs = (int)l.Duration.TotalMilliseconds,
+                    l.ErrorMessage,
+                    HostCalls = l.HostCalls.Select(h => new
                     {
-                        l.StepIndex,
-                        l.ActionType,
-                        l.Succeeded,
-                        DurationMs = (int)l.Duration.TotalMilliseconds,
-                        l.ErrorMessage,
-                        HostCalls = l.HostCalls.Select(h => new
-                        {
-                            h.Name,
-                            h.DurationMs,
-                            h.Ok,
-                            h.Error,
-                        }),
-                    })
-                );
+                        h.Name,
+                        h.DurationMs,
+                        h.Ok,
+                        h.Error,
+                    }),
+                })
+            ),
+        };
 
         PipelineExecution row = new()
         {

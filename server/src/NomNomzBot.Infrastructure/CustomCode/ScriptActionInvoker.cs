@@ -36,10 +36,14 @@ public sealed class ScriptActionInvoker(Guid broadcasterId, IOwnerActionService 
 
     /// <summary>The action type a gate key names, or null when the key is not an action gate key.</summary>
     public static string? ActionTypeOf(string capabilityKey) =>
-        capabilityKey.StartsWith(KeyPrefix, StringComparison.Ordinal)
-        && capabilityKey.Length > KeyPrefix.Length
-            ? capabilityKey[KeyPrefix.Length..]
-            : null;
+        (
+            capabilityKey.StartsWith(KeyPrefix, StringComparison.Ordinal)
+            && capabilityKey.Length > KeyPrefix.Length
+        ) switch
+        {
+            true => capabilityKey[KeyPrefix.Length..],
+            false => null,
+        };
 
     /// <summary>
     /// <paramref name="args"/> are the optional parameters object and the optional variables object, both JSON.
@@ -65,9 +69,11 @@ public sealed class ScriptActionInvoker(Guid broadcasterId, IOwnerActionService 
         Dictionary<string, string> variables = (rawVariables ?? []).ToDictionary(
             v => v.Key,
             v =>
-                v.Value.ValueKind == JsonValueKind.String
-                    ? v.Value.GetString() ?? string.Empty
-                    : v.Value.GetRawText()
+                (v.Value.ValueKind == JsonValueKind.String) switch
+                {
+                    true => v.Value.GetString() ?? string.Empty,
+                    false => v.Value.GetRawText(),
+                }
         );
 
         Result<WidgetActionOutcome> run = ownerActions
@@ -96,12 +102,14 @@ public sealed class ScriptActionInvoker(Guid broadcasterId, IOwnerActionService 
         );
         return (
             json,
-            outcome.Succeeded
-                ? null
-                : new(
+            outcome.Succeeded switch
+            {
+                true => null,
+                false => new(
                     ScriptHostErrorCodes.UpstreamFailed,
                     outcome.Error ?? $"'{actionType}' failed."
-                )
+                ),
+            }
         );
     }
 

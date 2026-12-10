@@ -75,9 +75,10 @@ public sealed class ViewerProfileService(
             h => h.BroadcasterId == broadcasterId && h.SubjectUserId == userId,
             ct
         );
-        UserModerationHistorySummaryDto? historySummary = modHistory is null
-            ? null
-            : new(
+        UserModerationHistorySummaryDto? historySummary = (modHistory is null) switch
+        {
+            true => null,
+            false => new(
                 modHistory.TimeoutCount,
                 modHistory.BanCount,
                 modHistory.WarningCount,
@@ -85,15 +86,18 @@ public sealed class ViewerProfileService(
                 modHistory.FirstSeenAt,
                 modHistory.LastActionAt,
                 modHistory.LastActionType
-            );
+            ),
+        };
 
         UserTrustScore? trustScore = await db.UserTrustScores.FirstOrDefaultAsync(
             s => s.BroadcasterId == broadcasterId && s.SubjectUserId == userId,
             ct
         );
-        UserTrustSummaryDto? trust = trustScore is null
-            ? null
-            : new(trustScore.TrustScore, trustScore.HeatScore, trustScore.ComputedAt);
+        UserTrustSummaryDto? trust = (trustScore is null) switch
+        {
+            true => null,
+            false => new(trustScore.TrustScore, trustScore.HeatScore, trustScore.ComputedAt),
+        };
 
         Result<ViewerProfileDto> activityResult = await analytics.GetProfileAsync(
             broadcasterId,
@@ -129,9 +133,11 @@ public sealed class ViewerProfileService(
             new PaginationParams(1, RecentQuotesPageSize),
             ct
         );
-        IReadOnlyList<QuoteDto> recentQuotes = quotesResult.IsSuccess
-            ? quotesResult.Value.Items
-            : [];
+        IReadOnlyList<QuoteDto> recentQuotes = quotesResult.IsSuccess switch
+        {
+            true => quotesResult.Value.Items,
+            false => [],
+        };
         int totalQuoteCount = quotesResult.IsSuccess ? quotesResult.Value.TotalCount : 0;
 
         return Result.Success(
@@ -139,12 +145,14 @@ public sealed class ViewerProfileService(
                 identity,
                 historySummary,
                 trust,
-                activityResult.IsSuccess
-                    ? activityResult.Value with
+                activityResult.IsSuccess switch
+                {
+                    true => activityResult.Value with
                     {
                         TotalBitsCheered = await SumCheeredBitsAsync(broadcasterId, user, ct),
-                    }
-                    : null,
+                    },
+                    false => null,
+                },
                 streakResult.IsSuccess ? streakResult.Value : null,
                 economy,
                 viewerPermits,
@@ -325,15 +333,17 @@ public sealed class ViewerProfileService(
         User user,
         CancellationToken ct
     ) =>
-        user.TwitchUserId is null
-            ? 0
-            : await db
+        (user.TwitchUserId is null) switch
+        {
+            true => 0,
+            false => await db
                 .ChatMessages.Where(m =>
                     m.BroadcasterId == broadcasterId
                     && m.Provider == AuthEnums.Platform.Twitch
                     && m.UserId == user.TwitchUserId
                 )
-                .SumAsync(m => (long)(m.BitsAmount ?? 0), ct);
+                .SumAsync(m => (long)(m.BitsAmount ?? 0), ct),
+        };
 
     // User.CreatedAt is when the bot first stored the person (often an import), a cross-channel date. It
     // is only the answer when this channel holds no fact of its own.
@@ -387,9 +397,10 @@ public sealed class ViewerProfileService(
                 a => a.BroadcasterId == broadcasterId && a.ViewerUserId == userId,
                 ct
             );
-        CurrencyAccountDto? wallet = account is null
-            ? null
-            : new CurrencyAccountDto(
+        CurrencyAccountDto? wallet = (account is null) switch
+        {
+            true => null,
+            false => new CurrencyAccountDto(
                 account.Id,
                 account.ViewerUserId,
                 account.ViewerTwitchUserId,
@@ -400,7 +411,8 @@ public sealed class ViewerProfileService(
                 account.LifetimeSpent,
                 account.IsFrozen,
                 account.LastActivityAt
-            );
+            ),
+        };
 
         int entryCount = await db.GiveawayEntries.CountAsync(
             e => e.BroadcasterId == broadcasterId && e.ViewerUserId == userId,
@@ -428,9 +440,11 @@ public sealed class ViewerProfileService(
             broadcasterId,
             ct
         );
-        List<PermitGrantDto> ownGrants = allGrants.IsSuccess
-            ? [.. allGrants.Value.Where(g => g.UserId == userId)]
-            : [];
+        List<PermitGrantDto> ownGrants = allGrants.IsSuccess switch
+        {
+            true => [.. allGrants.Value.Where(g => g.UserId == userId)],
+            false => [],
+        };
 
         Domain.Economy.Entities.ViewerAgeConsent? consent = await db
             .ViewerAgeConsents.Where(c =>
@@ -496,12 +510,22 @@ public sealed class ViewerProfileService(
         if (!history.IsSuccess)
             return new ViewerRaidsDto(0, 0);
 
-        int raidedUs = history.Value.Incoming.TryGetValue(user.TwitchUserId, out RaidStats? from)
-            ? from.Count
-            : 0;
-        int weRaided = history.Value.Outgoing.TryGetValue(user.TwitchUserId, out RaidStats? to)
-            ? to.Count
-            : 0;
+        int raidedUs = history.Value.Incoming.TryGetValue(
+            user.TwitchUserId,
+            out RaidStats? from
+        ) switch
+        {
+            true => from.Count,
+            false => 0,
+        };
+        int weRaided = history.Value.Outgoing.TryGetValue(
+            user.TwitchUserId,
+            out RaidStats? to
+        ) switch
+        {
+            true => to.Count,
+            false => 0,
+        };
         return new ViewerRaidsDto(raidedUs, weRaided);
     }
 

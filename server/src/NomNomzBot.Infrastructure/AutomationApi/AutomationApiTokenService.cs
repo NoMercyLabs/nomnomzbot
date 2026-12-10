@@ -129,9 +129,11 @@ public class AutomationApiTokenService : IAutomationApiTokenService
             TokenHash = hash,
             TokenPrefix = prefix,
             ScopesJson = JsonSerializer.Serialize(Normalize(request.Scopes)),
-            AllowedTargetsJson = allowedTargets.Value is { Count: > 0 }
-                ? BindingTargetJson.SerializeList(allowedTargets.Value)
-                : null,
+            AllowedTargetsJson = (allowedTargets.Value is { Count: > 0 }) switch
+            {
+                true => BindingTargetJson.SerializeList(allowedTargets.Value),
+                false => null,
+            },
             ExpiresAt = request.ExpiresAt,
             CreatedByUserId = createdByUserId,
         };

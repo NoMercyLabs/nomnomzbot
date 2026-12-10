@@ -197,9 +197,11 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
         // so no second lazy-load is needed here for a command's own PrefixMode/MatchMode resolution.
         ChannelContext? ctx = channelCtx;
 
-        (CachedCommand? resolvedCommand, string resolvedArgs) = ctx is not null
-            ? ResolveAuthoredCommand(ctx, text, commandPrefix)
-            : (null, string.Empty);
+        (CachedCommand? resolvedCommand, string resolvedArgs) = (ctx is not null) switch
+        {
+            true => ResolveAuthoredCommand(ctx, text, commandPrefix),
+            false => (null, string.Empty),
+        };
 
         if (resolvedCommand is null && !defaultPrefixed)
         {
@@ -320,15 +322,27 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
 
             // The channel's own floor and cooldown for this built-in (dashboard → Commands → built-in),
             // falling back to the catalogue's. The rights floor ignores channel settings entirely.
-            int minPermissionLevel = isReserved
-                ? builtin.DefaultMinPermissionLevel
-                : ctx.BuiltinMinPermissionLevel(commandName, builtin.DefaultMinPermissionLevel);
-            int cooldownSeconds = isReserved
-                ? builtin.DefaultCooldownSeconds
-                : ctx.BuiltinCooldownSeconds(commandName, builtin.DefaultCooldownSeconds);
-            int userCooldownSeconds = isReserved
-                ? builtin.DefaultUserCooldownSeconds
-                : ctx.BuiltinUserCooldownSeconds(commandName, builtin.DefaultUserCooldownSeconds);
+            int minPermissionLevel = isReserved switch
+            {
+                true => builtin.DefaultMinPermissionLevel,
+                false => ctx.BuiltinMinPermissionLevel(
+                    commandName,
+                    builtin.DefaultMinPermissionLevel
+                ),
+            };
+            int cooldownSeconds = isReserved switch
+            {
+                true => builtin.DefaultCooldownSeconds,
+                false => ctx.BuiltinCooldownSeconds(commandName, builtin.DefaultCooldownSeconds),
+            };
+            int userCooldownSeconds = isReserved switch
+            {
+                true => builtin.DefaultUserCooldownSeconds,
+                false => ctx.BuiltinUserCooldownSeconds(
+                    commandName,
+                    builtin.DefaultUserCooldownSeconds
+                ),
+            };
 
             if (!await level.MeetsAsync(minPermissionLevel))
             {
@@ -799,10 +813,11 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
                             )
                         )
                         {
-                            string args =
-                                text.Length > trigger.Length
-                                    ? text[(trigger.Length + 1)..].Trim()
-                                    : string.Empty;
+                            string args = (text.Length > trigger.Length) switch
+                            {
+                                true => text[(trigger.Length + 1)..].Trim(),
+                                false => string.Empty,
+                            };
                             return (candidate, args);
                         }
                         break;
@@ -1658,9 +1673,11 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
 
     private static bool TriggerMatches(CachedChatTrigger trigger, string text)
     {
-        StringComparison comparison = trigger.CaseSensitive
-            ? StringComparison.Ordinal
-            : StringComparison.OrdinalIgnoreCase;
+        StringComparison comparison = trigger.CaseSensitive switch
+        {
+            true => StringComparison.Ordinal,
+            false => StringComparison.OrdinalIgnoreCase,
+        };
         try
         {
             return trigger.MatchType switch

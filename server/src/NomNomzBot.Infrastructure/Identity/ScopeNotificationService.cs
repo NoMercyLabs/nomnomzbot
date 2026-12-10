@@ -322,8 +322,10 @@ public sealed class ScopeNotificationService : IScopeNotificationService
     private static string DescribePurpose(ChannelMissingScope gap)
     {
         string? feature = gap.Feature ?? FeatureScopeMap.FeatureForScope(gap.Scope);
-        return feature is null
-            ? "use a feature you have on"
-            : FeatureScopeMap.DescribeFeature(feature);
+        return (feature is null) switch
+        {
+            true => "use a feature you have on",
+            false => FeatureScopeMap.DescribeFeature(feature),
+        };
     }
 }

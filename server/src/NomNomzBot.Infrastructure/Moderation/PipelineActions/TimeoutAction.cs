@@ -77,8 +77,10 @@ public sealed class TimeoutAction : ICommandAction
             reason,
             ctx.CancellationToken
         );
-        return timedOut.IsSuccess
-            ? ActionResult.Success($"Timed out {userId} for {duration}s")
-            : ActionResult.Failure($"timeout: {timedOut.ErrorMessage}");
+        return timedOut.IsSuccess switch
+        {
+            true => ActionResult.Success($"Timed out {userId} for {duration}s"),
+            false => ActionResult.Failure($"timeout: {timedOut.ErrorMessage}"),
+        };
     }
 }

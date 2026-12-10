@@ -59,8 +59,9 @@ public sealed class FunTemplateHelpers : ITemplateHelperProvider
         HelperNode node,
         CancellationToken cancellationToken
     ) =>
-        _rows.TryGetValue(node.Key, out FunRow? row)
-            ? row.Render(
+        _rows.TryGetValue(node.Key, out FunRow? row) switch
+        {
+            true => row.Render(
                 new FunCall(
                     node.Arguments,
                     scope,
@@ -68,8 +69,9 @@ public sealed class FunTemplateHelpers : ITemplateHelperProvider
                     new ListSource(_scopes, scope.BroadcasterId),
                     cancellationToken
                 )
-            )
-            : ValueTask.FromResult<string?>(null);
+            ),
+            false => ValueTask.FromResult<string?>(null),
+        };
 }
 
 internal static class FunGroups

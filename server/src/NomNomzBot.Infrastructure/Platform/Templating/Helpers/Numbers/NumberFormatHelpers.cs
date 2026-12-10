@@ -41,9 +41,11 @@ internal sealed class NumberFormatHelpers()
         )
             return null;
 
-        return places < 0
-            ? value.ToString("#,##0.##########", culture)
-            : NumberText.Round(value, places).ToString("N" + places, culture);
+        return (places < 0) switch
+        {
+            true => value.ToString("#,##0.##########", culture),
+            false => NumberText.Round(value, places).ToString("N" + places, culture),
+        };
     }
 
     /// <summary><c>num.parse:text</c>: a number with an optional k, M, B or T suffix, as the plain number.</summary>
@@ -60,14 +62,20 @@ internal sealed class NumberFormatHelpers()
             text = text[..^1];
         }
 
-        return NumberArguments.TryNumber(text, out decimal value)
-            ? NumberText.Plain(value * multiplier)
-            : null;
+        return NumberArguments.TryNumber(text, out decimal value) switch
+        {
+            true => NumberText.Plain(value * multiplier),
+            false => null,
+        };
     }
 
     /// <summary><c>num.bytes:n</c>: a size in the largest fitting unit, <c>1.5 KB</c>.</summary>
     private static string? Bytes(decimal value) =>
-        value < 0
-            ? null
-            : ByteSize.FromBytes((double)value).ToString("0.##", CultureInfo.InvariantCulture);
+        (value < 0) switch
+        {
+            true => null,
+            false => ByteSize
+                .FromBytes((double)value)
+                .ToString("0.##", CultureInfo.InvariantCulture),
+        };
 }

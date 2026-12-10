@@ -38,16 +38,18 @@ internal static class LiveText
 
     /// <summary><c>██████░░░░ 60%</c>; null when there is no total to measure against.</summary>
     public static string? Bar(long part, long whole) =>
-        whole <= 0
-            ? null
-            : MeterBars.Draw(
+        (whole <= 0) switch
+        {
+            true => null,
+            false => MeterBars.Draw(
                 (decimal)part * 100 / whole,
                 MeterBars.DefaultWidth,
                 MeterBars.Full,
                 MeterBars.Empty
             )
                 + " "
-                + Percent(part, whole);
+                + Percent(part, whole),
+        };
 
     /// <summary>Time left until <paramref name="end"/> in the short style (<c>4m 10s</c>); <c>0s</c> once passed.</summary>
     public static string TimeLeft(DateTimeOffset end, DateTimeOffset now) =>
@@ -61,8 +63,10 @@ internal static class LiveText
     {
         decimal value = amount.Value / (decimal)Math.Pow(10, amount.DecimalPlaces);
         string number = value.ToString("N" + amount.DecimalPlaces, culture);
-        return NumberCurrencies.TrySymbol(amount.Currency, out string symbol)
-            ? symbol + number
-            : $"{number} {amount.Currency}";
+        return NumberCurrencies.TrySymbol(amount.Currency, out string symbol) switch
+        {
+            true => symbol + number,
+            false => $"{number} {amount.Currency}",
+        };
     }
 }

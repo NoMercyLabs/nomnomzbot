@@ -200,12 +200,14 @@ public sealed partial class NamedCounterService : INamedCounterService
     private static Result<string> NormalizeKey(string key)
     {
         string slug = key.Trim().ToLowerInvariant();
-        return KeyPattern().IsMatch(slug)
-            ? Result.Success(slug)
-            : Result.Failure<string>(
+        return KeyPattern().IsMatch(slug) switch
+        {
+            true => Result.Success(slug),
+            false => Result.Failure<string>(
                 "Counter keys are 1-50 character slugs: lowercase letters, digits, '_' or '-'.",
                 "VALIDATION_FAILED"
-            );
+            ),
+        };
     }
 
     [GeneratedRegex("^[a-z0-9_-]{1,50}$")]

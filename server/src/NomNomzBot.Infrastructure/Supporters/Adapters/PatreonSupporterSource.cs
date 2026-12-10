@@ -105,9 +105,16 @@ public sealed class PatreonSupporterSource : ISupporterSource
 
     /// <summary>Patreon amounts are already in minor units (cents); parse straight through, no scaling.</summary>
     private static long? ParseCents(string? cents) =>
-        long.TryParse(cents, NumberStyles.Integer, CultureInfo.InvariantCulture, out long value)
-            ? value
-            : null;
+        long.TryParse(
+            cents,
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out long value
+        ) switch
+        {
+            true => value,
+            false => null,
+        };
 
     /// <summary>
     /// Patreon carries no per-event id, so dedupe on the member + its last charge: a redelivery of the same

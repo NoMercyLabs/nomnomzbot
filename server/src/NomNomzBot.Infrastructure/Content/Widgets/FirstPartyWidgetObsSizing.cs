@@ -250,33 +250,39 @@ public static class FirstPartyWidgetObsSizing
             Number(saved, FirstPartyWidgetCatalogue.EdgeOffsetSettingKey)
             ?? DefaultEdge(definition);
         double Side(int index) =>
-            Number(saved, FirstPartyWidgetCatalogue.MarginSettingKeys[index]) is >= 0 and { } margin
-                ? Math.Min(margin, 2000)
-                : edge;
+            Number(saved, FirstPartyWidgetCatalogue.MarginSettingKeys[index]) switch
+            {
+                >= 0 and { } margin => Math.Min(margin, 2000),
+                _ => edge,
+            };
 
         return (Side(first), Side(second));
     }
 
     private static string? Text(IReadOnlyDictionary<string, object> settings, string key) =>
-        settings.TryGetValue(key, out object? value)
-            ? value switch
+        settings.TryGetValue(key, out object? value) switch
+        {
+            true => value switch
             {
                 string text => text,
                 JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
                 _ => null,
-            }
-            : null;
+            },
+            false => null,
+        };
 
     private static bool? Flag(IReadOnlyDictionary<string, object> settings, string key) =>
-        settings.TryGetValue(key, out object? value)
-            ? value switch
+        settings.TryGetValue(key, out object? value) switch
+        {
+            true => value switch
             {
                 bool flag => flag,
                 JsonElement { ValueKind: JsonValueKind.True } => true,
                 JsonElement { ValueKind: JsonValueKind.False } => false,
                 _ => null,
-            }
-            : null;
+            },
+            false => null,
+        };
 
     private static int ChatBoxHeight(
         FirstPartyWidgetDefinition definition,

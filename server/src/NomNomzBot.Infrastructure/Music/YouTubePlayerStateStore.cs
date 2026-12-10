@@ -153,12 +153,11 @@ public sealed class YouTubePlayerStateStore : IYouTubePlayerStateStore
             if (since > ResumeWindow)
                 return null;
             // The song kept time while no page played it; past its end the player reports ENDED by itself.
-            return last.State == YouTubePlayerState.Playing
-                ? last with
-                {
-                    PositionMs = last.PositionMs + (long)since.TotalMilliseconds,
-                }
-                : last;
+            return (last.State == YouTubePlayerState.Playing) switch
+            {
+                true => last with { PositionMs = last.PositionMs + (long)since.TotalMilliseconds },
+                false => last,
+            };
         }
     }
 
@@ -198,9 +197,11 @@ public sealed class YouTubePlayerStateStore : IYouTubePlayerStateStore
     {
         ChannelPlayer player = PlayerOf(broadcasterId);
         lock (player)
-            return string.Equals(player.Pushed?.VideoId, videoId, StringComparison.Ordinal)
-                ? player.Pushed
-                : null;
+            return string.Equals(player.Pushed?.VideoId, videoId, StringComparison.Ordinal) switch
+            {
+                true => player.Pushed,
+                false => null,
+            };
     }
 
     public bool HasPushed(Guid broadcasterId)
@@ -214,9 +215,13 @@ public sealed class YouTubePlayerStateStore : IYouTubePlayerStateStore
     {
         ChannelPlayer player = PlayerOf(broadcasterId);
         lock (player)
-            return player.AwaitingAnswer && _clock.GetUtcNow() - player.PushedAt < Staleness
-                ? player.Pushed
-                : null;
+            return (
+                player.AwaitingAnswer && _clock.GetUtcNow() - player.PushedAt < Staleness
+            ) switch
+            {
+                true => player.Pushed,
+                false => null,
+            };
     }
 
     public void SetNext(Guid broadcasterId, YouTubeQueuedTrack track)

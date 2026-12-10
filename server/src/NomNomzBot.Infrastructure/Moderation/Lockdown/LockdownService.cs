@@ -247,9 +247,11 @@ public sealed class LockdownService : ILockdownService
         CancellationToken ct
     )
     {
-        HashSet<LockdownControl> drivable = adapter is null
-            ? []
-            : known.Supported.Where(adapter.Drives.Contains).ToHashSet();
+        HashSet<LockdownControl> drivable = (adapter is null) switch
+        {
+            true => [],
+            false => known.Supported.Where(adapter.Drives.Contains).ToHashSet(),
+        };
         PlatformLockdownCapabilities capabilities = new(key, drivable);
         List<LockdownControl> wanted = requested.Distinct().ToList();
 
@@ -382,17 +384,22 @@ public sealed class LockdownService : ILockdownService
         List<LockdownControl> leftBehind = Deserialize<LockdownControl>(
             window.RestorationFailedControlsJson
         );
-        List<EngagedControl> toRestore =
-            leftBehind.Count > 0
-                ? engaged.Where(e => leftBehind.Contains(e.Control)).ToList()
-                : engaged;
+        List<EngagedControl> toRestore = (leftBehind.Count > 0) switch
+        {
+            true => engaged.Where(e => leftBehind.Contains(e.Control)).ToList(),
+            false => engaged,
+        };
 
         List<LockdownControl> failed = [];
         foreach (EngagedControl control in toRestore)
         {
-            Result restored = adapter is null
-                ? Result.Failure("No adapter for this platform.", "NOT_SUPPORTED")
-                : await TryAsync(() => adapter.RestoreAsync(window.BroadcasterId, control, ct));
+            Result restored = (adapter is null) switch
+            {
+                true => Result.Failure("No adapter for this platform.", "NOT_SUPPORTED"),
+                false => await TryAsync(() =>
+                    adapter.RestoreAsync(window.BroadcasterId, control, ct)
+                ),
+            };
             if (restored.IsFailure)
             {
                 failed.Add(control.Control);

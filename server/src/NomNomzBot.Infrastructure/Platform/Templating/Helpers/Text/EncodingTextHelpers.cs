@@ -37,9 +37,11 @@ internal sealed partial class EncodingTextHelpers()
     private static string? FromBase64(string text)
     {
         byte[] bytes = new byte[text.Length];
-        return Convert.TryFromBase64String(text, bytes, out int written)
-            ? Encoding.UTF8.GetString(bytes, 0, written)
-            : null;
+        return Convert.TryFromBase64String(text, bytes, out int written) switch
+        {
+            true => Encoding.UTF8.GetString(bytes, 0, written),
+            false => null,
+        };
     }
 
     private static string StripTags(string text) =>

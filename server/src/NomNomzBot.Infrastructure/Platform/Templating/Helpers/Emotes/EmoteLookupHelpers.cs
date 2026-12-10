@@ -139,8 +139,10 @@ internal sealed class EmoteCheermoteHelpers()
             .OrderByDescending(t => t.MinBits)
             .FirstOrDefault();
 
-        return tier is null
-            ? string.Empty
-            : cheermote!.Prefix + tier.MinBits.ToString(CultureInfo.InvariantCulture);
+        return (tier is null) switch
+        {
+            true => string.Empty,
+            false => cheermote!.Prefix + tier.MinBits.ToString(CultureInfo.InvariantCulture),
+        };
     }
 }

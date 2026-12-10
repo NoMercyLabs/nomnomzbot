@@ -149,9 +149,11 @@ internal sealed class ChatData
         Result<TwitchChatSettings> found = await scope
             .ServiceProvider.GetRequiredService<ITwitchChatApi>()
             .GetChatSettingsAsync(_broadcasterId);
-        return found.IsFailure
-            ? ChatRead<TwitchChatSettings>.Failed
-            : ChatRead<TwitchChatSettings>.Of(found.Value);
+        return found.IsFailure switch
+        {
+            true => ChatRead<TwitchChatSettings>.Failed,
+            false => ChatRead<TwitchChatSettings>.Of(found.Value),
+        };
     }
 
     private async Task<ChatRead<TwitchPinnedChatMessage>> LoadPinnedAsync()
@@ -162,9 +164,11 @@ internal sealed class ChatData
             .GetPinnedMessagesAsync(_broadcasterId);
         if (found.IsSuccess)
             return ChatRead<TwitchPinnedChatMessage>.Of(found.Value);
-        return found.ErrorCode == TwitchErrorCodes.NotFound
-            ? ChatRead<TwitchPinnedChatMessage>.Of(null)
-            : ChatRead<TwitchPinnedChatMessage>.Failed;
+        return (found.ErrorCode == TwitchErrorCodes.NotFound) switch
+        {
+            true => ChatRead<TwitchPinnedChatMessage>.Of(null),
+            false => ChatRead<TwitchPinnedChatMessage>.Failed,
+        };
     }
 
     private async Task<ChatRead<IReadOnlyList<string>>> LoadSharedAsync()
@@ -174,9 +178,11 @@ internal sealed class ChatData
             .ServiceProvider.GetRequiredService<ITwitchChatAssetsApi>()
             .GetSharedChatSessionAsync(_broadcasterId);
         if (session.IsFailure)
-            return session.ErrorCode == TwitchErrorCodes.NotFound
-                ? ChatRead<IReadOnlyList<string>>.Of([])
-                : ChatRead<IReadOnlyList<string>>.Failed;
+            return (session.ErrorCode == TwitchErrorCodes.NotFound) switch
+            {
+                true => ChatRead<IReadOnlyList<string>>.Of([]),
+                false => ChatRead<IReadOnlyList<string>>.Failed,
+            };
 
         List<string> others =
         [
@@ -190,13 +196,15 @@ internal sealed class ChatData
         Result<IReadOnlyList<TwitchUser>> users = await scope
             .ServiceProvider.GetRequiredService<ITwitchUsersApi>()
             .GetUsersByIdsAsync(others);
-        return users.IsFailure
-            ? ChatRead<IReadOnlyList<string>>.Failed
-            : ChatRead<IReadOnlyList<string>>.Of([
+        return users.IsFailure switch
+        {
+            true => ChatRead<IReadOnlyList<string>>.Failed,
+            false => ChatRead<IReadOnlyList<string>>.Of([
                 .. others
                     .Select(id => users.Value.FirstOrDefault(u => u.Id == id)?.DisplayName)
                     .OfType<string>(),
-            ]);
+            ]),
+        };
     }
 
     private async Task<HashSet<string>> LoadEmoteCodesAsync() =>

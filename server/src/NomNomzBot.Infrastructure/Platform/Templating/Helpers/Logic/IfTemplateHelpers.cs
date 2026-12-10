@@ -103,9 +103,13 @@ public sealed class IfTemplateHelpers : LogicHelperProvider
             await LogicArguments.RenderAsync(node, 0, cancellationToken)
         );
         bool decided = all ? !first : first;
-        bool condition = decided
-            ? first
-            : LogicArguments.IsTrue(await LogicArguments.RenderAsync(node, 1, cancellationToken));
+        bool condition = decided switch
+        {
+            true => first,
+            false => LogicArguments.IsTrue(
+                await LogicArguments.RenderAsync(node, 1, cancellationToken)
+            ),
+        };
         return await BranchAsync(node, condition, 2, 3, cancellationToken);
     }
 
@@ -185,9 +189,11 @@ public sealed class IfTemplateHelpers : LogicHelperProvider
         if (holds is null)
             return null;
 
-        return holds.Value
-            ? await operandAndThen.Value.Tail()
-            : await LogicArguments.RenderOrEmptyAsync(node, 1, cancellationToken);
+        return holds.Value switch
+        {
+            true => await operandAndThen.Value.Tail(),
+            false => await LogicArguments.RenderOrEmptyAsync(node, 1, cancellationToken),
+        };
     }
 
     private static async ValueTask<string?> BranchAsync(

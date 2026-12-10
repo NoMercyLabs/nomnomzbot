@@ -120,9 +120,11 @@ public sealed class CurrencyBalanceProjection(IApplicationDbContext db) : IProje
         // Balance is NOT purely replay-safe — resetting it would leave accounts at 0 until replay completes.
         // We zero the columns here so replay can rebuild from the full event history.
         List<CurrencyAccount> accounts = await (
-            broadcasterId is { } id
-                ? db.CurrencyAccounts.Where(a => a.BroadcasterId == id)
-                : db.CurrencyAccounts
+            broadcasterId switch
+            {
+                { } id => db.CurrencyAccounts.Where(a => a.BroadcasterId == id),
+                _ => db.CurrencyAccounts,
+            }
         ).ToListAsync(cancellationToken);
 
         foreach (CurrencyAccount account in accounts)

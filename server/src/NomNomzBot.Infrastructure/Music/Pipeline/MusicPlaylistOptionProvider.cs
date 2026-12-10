@@ -52,9 +52,11 @@ internal sealed class MusicPlaylistOptionProvider : IPipelineOptionProvider
         if (provider.IsFailure)
             return Result.Success(
                 PipelineOptionListResult.Unavailable(
-                    provider.ErrorCode == "INVALID_PROVIDER"
-                        ? provider.ErrorMessage!
-                        : "No music provider is connected."
+                    (provider.ErrorCode == "INVALID_PROVIDER") switch
+                    {
+                        true => provider.ErrorMessage!,
+                        false => "No music provider is connected.",
+                    }
                 )
             );
 

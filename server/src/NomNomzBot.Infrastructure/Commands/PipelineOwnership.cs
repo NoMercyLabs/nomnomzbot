@@ -45,8 +45,10 @@ public static class PipelineOwnership
                     && p.DeletedAt == null,
                 ct
             );
-        return owned
-            ? Result.Success()
-            : Result.Failure("That pipeline does not exist in this channel.", ErrorCode);
+        return owned switch
+        {
+            true => Result.Success(),
+            false => Result.Failure("That pipeline does not exist in this channel.", ErrorCode),
+        };
     }
 }

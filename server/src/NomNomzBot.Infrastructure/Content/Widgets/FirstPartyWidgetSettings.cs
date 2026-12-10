@@ -75,9 +75,11 @@ internal static class FirstPartyWidgetSettings
             $"{widgetKey}.vue",
             (CallExpression)call
         );
-        return fields.IsSuccess
-            ? fields.Value
-            : throw Unreadable(widgetKey, fields.ErrorMessage ?? "");
+        return fields.IsSuccess switch
+        {
+            true => fields.Value,
+            false => throw Unreadable(widgetKey, fields.ErrorMessage ?? ""),
+        };
     }
 
     // The call up to its closing bracket. A type argument (field.json<Colors>) is TypeScript, so it becomes spaces.

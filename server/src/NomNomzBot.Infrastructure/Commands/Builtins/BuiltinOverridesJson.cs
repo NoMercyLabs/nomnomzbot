@@ -86,12 +86,14 @@ internal static class BuiltinOverridesJson
 
         return JsonSerializer.Serialize(
             new Payload(
-                overrides.Responses.Count == 0
-                    ? null
-                    : new SortedDictionary<string, string>(
+                (overrides.Responses.Count == 0) switch
+                {
+                    true => null,
+                    false => new SortedDictionary<string, string>(
                         overrides.Responses.ToDictionary(),
                         StringComparer.Ordinal
                     ),
+                },
                 overrides.SpeakWithTts ? true : null,
                 overrides.CooldownSeconds,
                 overrides.UserCooldownSeconds,
@@ -121,10 +123,11 @@ internal static class BuiltinOverridesJson
             {
                 foreach (JsonProperty entry in map.EnumerateObject())
                 {
-                    string? template =
-                        entry.Value.ValueKind == JsonValueKind.String
-                            ? entry.Value.GetString()
-                            : null;
+                    string? template = (entry.Value.ValueKind == JsonValueKind.String) switch
+                    {
+                        true => entry.Value.GetString(),
+                        false => null,
+                    };
                     if (!string.IsNullOrWhiteSpace(template))
                         responses[entry.Name] = template;
                 }

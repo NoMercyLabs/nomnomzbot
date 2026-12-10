@@ -44,9 +44,11 @@ public sealed class PlaybackEngineFactory(
     /// director-driven command with no sanction in force claims the channel's playback configuration.
     /// </summary>
     private IDisposable? ClaimPlaybackBasis() =>
-        sanctions.Current is not null
-            ? null
-            : sanctions.Begin(OutboundSanction.ChannelConfiguration(PlaybackBasis));
+        (sanctions.Current is not null) switch
+        {
+            true => null,
+            false => sanctions.Begin(OutboundSanction.ChannelConfiguration(PlaybackBasis)),
+        };
 
     private EngineLease Open(string providerKey, bool withDispatcher)
     {
@@ -56,9 +58,11 @@ public sealed class PlaybackEngineFactory(
             IMusicProvider provider = scope
                 .ServiceProvider.GetServices<IMusicProvider>()
                 .Single(candidate => candidate.Provider == providerKey);
-            IYouTubePlayerDispatcher? dispatcher = withDispatcher
-                ? scope.ServiceProvider.GetRequiredService<IYouTubePlayerDispatcher>()
-                : null;
+            IYouTubePlayerDispatcher? dispatcher = withDispatcher switch
+            {
+                true => scope.ServiceProvider.GetRequiredService<IYouTubePlayerDispatcher>(),
+                false => null,
+            };
 
             return new(provider, dispatcher, scope, ClaimPlaybackBasis());
         }

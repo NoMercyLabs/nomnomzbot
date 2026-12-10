@@ -121,9 +121,11 @@ public sealed class PermitAction : ICommandAction
                 "!permit",
                 ctx.CancellationToken
             );
-            return granted.IsSuccess
-                ? ActionResult.Success($"Granted {role} to {targetLabel}.")
-                : ActionResult.Failure(granted.ErrorMessage ?? "permit: role grant failed");
+            return granted.IsSuccess switch
+            {
+                true => ActionResult.Success($"Granted {role} to {targetLabel}."),
+                false => ActionResult.Failure(granted.ErrorMessage ?? "permit: role grant failed"),
+            };
         }
 
         Result<PermitGrantDto> grantedCapability = await _permits.GrantCapabilityAsync(
@@ -135,10 +137,12 @@ public sealed class PermitAction : ICommandAction
             "!permit",
             ctx.CancellationToken
         );
-        return grantedCapability.IsSuccess
-            ? ActionResult.Success($"Granted {token} to {targetLabel}.")
-            : ActionResult.Failure(
+        return grantedCapability.IsSuccess switch
+        {
+            true => ActionResult.Success($"Granted {token} to {targetLabel}."),
+            false => ActionResult.Failure(
                 grantedCapability.ErrorMessage ?? "permit: capability grant failed"
-            );
+            ),
+        };
     }
 }

@@ -107,9 +107,11 @@ public sealed partial class PlaybackDirector
     /// <summary>What is left of the reported track now: the report ages while no new one arrives.</summary>
     private int RemainingMs(EngineReport report)
     {
-        double agedMs = _reportAt.TryGetValue(report.Engine, out DateTimeOffset at)
-            ? (_time.GetUtcNow() - at).TotalMilliseconds
-            : 0;
+        double agedMs = _reportAt.TryGetValue(report.Engine, out DateTimeOffset at) switch
+        {
+            true => (_time.GetUtcNow() - at).TotalMilliseconds,
+            false => 0,
+        };
 
         return (int)Math.Max(0, report.DurationMs - report.ProgressMs - agedMs);
     }

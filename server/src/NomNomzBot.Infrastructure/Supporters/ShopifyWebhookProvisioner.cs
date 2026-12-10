@@ -217,11 +217,13 @@ public sealed class ShopifyWebhookProvisioner : ISupporterProviderProvisioner
             content,
             ct
         );
-        return response.IsSuccessStatusCode
-            ? Result.Success()
-            : Result.Failure(
+        return response.IsSuccessStatusCode switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
                 $"Shopify webhook creation failed ({(int)response.StatusCode}).",
                 "PROVISIONING_FAILED"
-            );
+            ),
+        };
     }
 }

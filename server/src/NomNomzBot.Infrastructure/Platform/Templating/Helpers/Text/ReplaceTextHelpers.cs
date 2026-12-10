@@ -51,7 +51,9 @@ internal sealed class ReplaceTextHelpers()
     }
 
     private static string? Remove(IReadOnlyList<string> args) =>
-        args.Count == 2
-            ? Replace([args[0], args[1], ""], StringComparison.Ordinal, all: true)
-            : null;
+        (args.Count == 2) switch
+        {
+            true => Replace([args[0], args[1], ""], StringComparison.Ordinal, all: true),
+            false => null,
+        };
 }

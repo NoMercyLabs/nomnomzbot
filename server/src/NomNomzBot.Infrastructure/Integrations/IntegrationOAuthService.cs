@@ -170,9 +170,12 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
             + $"&scope={Uri.EscapeDataString(string.Join(' ', scopes))}"
             + $"&state={Uri.EscapeDataString(state)}"
             + (
-                descriptor.UsesPkce
-                    ? $"&code_challenge={Uri.EscapeDataString(codeChallenge)}&code_challenge_method=S256"
-                    : string.Empty
+                descriptor.UsesPkce switch
+                {
+                    true =>
+                        $"&code_challenge={Uri.EscapeDataString(codeChallenge)}&code_challenge_method=S256",
+                    false => string.Empty,
+                }
             )
             // Google requires these to return a refresh token; Spotify ignores them.
             + "&access_type=offline&prompt=consent";
@@ -284,9 +287,11 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
                 entry.ActingUserId,
                 // A shop-scoped connection remembers its shop — later provider API calls (webhook
                 // provisioning, order reads) need the domain, not just the numeric shop id.
-                SettingsJson: entry.ShopDomain is null
-                    ? null
-                    : JsonSerializer.Serialize(new { shopDomain = entry.ShopDomain })
+                SettingsJson: (entry.ShopDomain is null) switch
+                {
+                    true => null,
+                    false => JsonSerializer.Serialize(new { shopDomain = entry.ShopDomain }),
+                }
             ),
             cancellationToken
         );
@@ -440,10 +445,11 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
             );
             Result<OAuthProviderDescriptor> descriptor = _registry.Resolve(provider, broadcasterId);
 
-            IReadOnlyList<string> grantedSets =
-                c is not null && descriptor.IsSuccess
-                    ? GrantedScopeSets(descriptor.Value, c.Scopes)
-                    : [];
+            IReadOnlyList<string> grantedSets = (c is not null && descriptor.IsSuccess) switch
+            {
+                true => GrantedScopeSets(descriptor.Value, c.Scopes),
+                false => [],
+            };
 
             bool connected = c is not null && c.Status == AuthEnums.IntegrationStatus.Connected;
             statuses.Add(
@@ -538,11 +544,13 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
     {
         Result<IReadOnlyList<IntegrationConnectionDto>> connections =
             await _vault.ListConnectionsAsync(broadcasterId, cancellationToken);
-        IntegrationConnectionDto? held = connections.IsSuccess
-            ? connections.Value.FirstOrDefault(c =>
+        IntegrationConnectionDto? held = connections.IsSuccess switch
+        {
+            true => connections.Value.FirstOrDefault(c =>
                 string.Equals(c.Provider, provider, StringComparison.OrdinalIgnoreCase)
-            )
-            : null;
+            ),
+            false => null,
+        };
         if (held is null)
             return requested;
 
@@ -552,9 +560,11 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
     private static string RedirectUriFor(string publicOrigin, OAuthProviderDescriptor descriptor)
     {
         string root = $"{publicOrigin.TrimEnd('/')}/api/v1";
-        return descriptor.ReturnsToSignIn
-            ? $"{root}/auth/{descriptor.CredentialsProvider ?? descriptor.Provider}/callback"
-            : $"{root}/integrations/{descriptor.Provider}/callback";
+        return descriptor.ReturnsToSignIn switch
+        {
+            true => $"{root}/auth/{descriptor.CredentialsProvider ?? descriptor.Provider}/callback",
+            false => $"{root}/integrations/{descriptor.Provider}/callback",
+        };
     }
 
     /// <summary>Substitutes a shop-scoped endpoint template's <c>{shop}</c> with the sanitized shop name.</summary>
@@ -630,10 +640,11 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
         if (json is null || string.IsNullOrEmpty(json.AccessToken))
             return null;
 
-        DateTime? expiresAt =
-            json.ExpiresIn > 0
-                ? _timeProvider.GetUtcNow().UtcDateTime.AddSeconds(json.ExpiresIn)
-                : null;
+        DateTime? expiresAt = (json.ExpiresIn > 0) switch
+        {
+            true => _timeProvider.GetUtcNow().UtcDateTime.AddSeconds(json.ExpiresIn),
+            false => null,
+        };
         return new(json.AccessToken, json.RefreshToken, expiresAt, json.Scope);
     }
 
@@ -762,9 +773,11 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
     }
 
     private static IReadOnlyList<string> SplitScopes(string? scope) =>
-        string.IsNullOrWhiteSpace(scope)
-            ? []
-            : scope.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries);
+        string.IsNullOrWhiteSpace(scope) switch
+        {
+            true => [],
+            false => scope.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries),
+        };
 
     private static string Base64UrlBytes(byte[] bytes) =>
         Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');

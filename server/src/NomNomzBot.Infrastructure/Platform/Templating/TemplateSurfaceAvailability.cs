@@ -255,9 +255,11 @@ public static class TemplateSurfaceAvailability
                 AllSurfaces
                     .Where(surface => entries.All(entry => entry.Contexts.Contains(surface)))
                     .Select(surface =>
-                        surface == TemplateHelperContext.Discord
-                            ? "Discord posts"
-                            : SurfaceName(surface)
+                        (surface == TemplateHelperContext.Discord) switch
+                        {
+                            true => "Discord posts",
+                            false => SurfaceName(surface),
+                        }
                     )
             );
             return Result<string>.Success($"Works in: {surfaces}.");
@@ -273,11 +275,13 @@ public static class TemplateSurfaceAvailability
         string key,
         ITemplateHelperRegistry registry
     ) =>
-        key.EndsWith(".*", StringComparison.Ordinal)
-            ? registry.All.Where(entry =>
+        key.EndsWith(".*", StringComparison.Ordinal) switch
+        {
+            true => registry.All.Where(entry =>
                 entry.Key.StartsWith(key[..^1], StringComparison.OrdinalIgnoreCase)
-            )
-            : registry.All.Where(entry => entry.Matches(key));
+            ),
+            false => registry.All.Where(entry => entry.Matches(key)),
+        };
 
     private static bool Applies(Rule rule, string key, TemplateHelperContext surface) =>
         (rule.Surfaces.Length == 0 || rule.Surfaces.Contains(surface))

@@ -34,9 +34,11 @@ public static class DateCalculator
             OffsetStep offset => offset.Parts.Aggregate(current, AddPart),
             BoundaryStep boundary => Snap(current, boundary),
             WeekdayStep weekday => current.Zone.AtLeniently(
-                weekday.Next
-                    ? current.LocalDateTime.Next(weekday.Day)
-                    : current.LocalDateTime.Previous(weekday.Day)
+                weekday.Next switch
+                {
+                    true => current.LocalDateTime.Next(weekday.Day),
+                    false => current.LocalDateTime.Previous(weekday.Day),
+                }
             ),
             ZoneStep zone => current.WithZone(zone.Zone),
             _ => current,

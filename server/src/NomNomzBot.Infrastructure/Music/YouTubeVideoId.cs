@@ -76,9 +76,11 @@ internal static class YouTubeVideoId
         if (url.Scheme != Uri.UriSchemeHttp && url.Scheme != Uri.UriSchemeHttps)
             return null;
 
-        string host = url.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase)
-            ? url.Host[4..]
-            : url.Host;
+        string host = url.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => url.Host[4..],
+            false => url.Host,
+        };
         bool isYouTubeHost =
             string.Equals(host, "youtu.be", StringComparison.OrdinalIgnoreCase)
             || string.Equals(host, "youtube.com", StringComparison.OrdinalIgnoreCase)

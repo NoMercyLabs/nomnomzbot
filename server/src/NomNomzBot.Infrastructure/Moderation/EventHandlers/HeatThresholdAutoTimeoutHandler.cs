@@ -117,10 +117,11 @@ public sealed class HeatThresholdAutoTimeoutHandler : IEventHandler<UserHeatThre
             return;
         }
 
-        int seconds =
-            config.Value.HeatTimeoutSeconds > 0
-                ? config.Value.HeatTimeoutSeconds
-                : DefaultTimeoutSeconds;
+        int seconds = (config.Value.HeatTimeoutSeconds > 0) switch
+        {
+            true => config.Value.HeatTimeoutSeconds,
+            false => DefaultTimeoutSeconds,
+        };
 
         string reason =
             $"Automatic: moderation heat reached {@event.HeatScore:0} (threshold {@event.Threshold}).";
@@ -155,9 +156,11 @@ public sealed class HeatThresholdAutoTimeoutHandler : IEventHandler<UserHeatThre
                     null,
                     ct
                 );
-                error = result.IsFailure
-                    ? result.ErrorMessage ?? "The platform refused the timeout."
-                    : null;
+                error = result.IsFailure switch
+                {
+                    true => result.ErrorMessage ?? "The platform refused the timeout.",
+                    false => null,
+                };
             }
         }
         else
@@ -220,9 +223,11 @@ public sealed class HeatThresholdAutoTimeoutHandler : IEventHandler<UserHeatThre
             reason,
             ct
         );
-        return outcome.Status == InboundModerationStatus.Done
-            ? null
-            : outcome.Reason ?? $"{@event.SubjectProvider} did not apply the timeout.";
+        return (outcome.Status == InboundModerationStatus.Done) switch
+        {
+            true => null,
+            false => outcome.Reason ?? $"{@event.SubjectProvider} did not apply the timeout.",
+        };
     }
 
     private async Task FlagForHumanAsync(

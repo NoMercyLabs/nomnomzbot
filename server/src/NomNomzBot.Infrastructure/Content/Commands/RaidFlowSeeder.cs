@@ -76,9 +76,11 @@ public sealed class RaidFlowSeeder : ISeeder
     /// </summary>
     public async Task SeedAsync(Guid? broadcasterId, CancellationToken ct = default)
     {
-        List<Guid> channelIds = broadcasterId is { } id
-            ? [id]
-            : await _db.Channels.Select(c => c.Id).ToListAsync(ct);
+        List<Guid> channelIds = broadcasterId switch
+        {
+            { } id => [id],
+            _ => await _db.Channels.Select(c => c.Id).ToListAsync(ct),
+        };
 
         if (channelIds.Count == 0)
             return;
@@ -140,12 +142,14 @@ public sealed class RaidFlowSeeder : ISeeder
 
             stubs.TryGetValue(channelId, out Command? stub);
 
-            Pipeline? pipeline = stub?.PipelineId is { } stubPipelineId
-                ? await _db.Pipelines.FirstOrDefaultAsync(
+            Pipeline? pipeline = stub?.PipelineId switch
+            {
+                { } stubPipelineId => await _db.Pipelines.FirstOrDefaultAsync(
                     p => p.Id == stubPipelineId && p.BroadcasterId == channelId,
                     ct
-                )
-                : null;
+                ),
+                _ => null,
+            };
 
             if (pipeline is null)
             {

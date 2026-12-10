@@ -259,9 +259,11 @@ public sealed class ChatMessageDecorator : IChatMessageDecorator
         try
         {
             Result<LinkPolicy> allowlist = await _linkAllowlist.GetAsync(message.BroadcasterId, ct);
-            return allowlist is { IsSuccess: true, Value: not null }
-                ? allowlist.Value
-                : LinkPolicy.Default;
+            return (allowlist is { IsSuccess: true, Value: not null }) switch
+            {
+                true => allowlist.Value,
+                false => LinkPolicy.Default,
+            };
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -366,11 +368,13 @@ public sealed class ChatMessageDecorator : IChatMessageDecorator
             broadcasterId.ToString(),
             ct
         );
-        Dictionary<string, bool> toggles = features.IsSuccess
-            ? features
+        Dictionary<string, bool> toggles = features.IsSuccess switch
+        {
+            true => features
                 .Value.GroupBy(feature => feature.FeatureKey)
-                .ToDictionary(group => group.Key, group => group.Last().IsEnabled)
-            : [];
+                .ToDictionary(group => group.Key, group => group.Last().IsEnabled),
+            false => [],
+        };
 
         HashSet<string> enabled = new(StringComparer.Ordinal);
         foreach ((string key, bool defaultOn) in DecorationFeatures)

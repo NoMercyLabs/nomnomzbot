@@ -115,9 +115,11 @@ public sealed class ObsWidgetSourceResizer(
             @event.Settings.TryGetValue(
                 FirstPartyWidgetCatalogue.AnchorSettingKey,
                 out object? rawAnchor
-            )
-                ? rawAnchor.ToString()
-                : null
+            ) switch
+            {
+                true => rawAnchor.ToString(),
+                false => null,
+            }
         );
         bool keepWidth =
             @event.Settings.TryGetValue(
@@ -364,9 +366,11 @@ public sealed class ObsWidgetSourceResizer(
         if (response is not { IsSuccess: true } || !response.Value.Ok)
             return [];
 
-        return response.Value.ResponseData?.GetValueOrDefault(key) is string json
-            ? JsonSerializer.Deserialize<List<JsonElement>>(json) ?? []
-            : [];
+        return response.Value.ResponseData?.GetValueOrDefault(key) switch
+        {
+            string json => JsonSerializer.Deserialize<List<JsonElement>>(json) ?? [],
+            _ => [],
+        };
     }
 
     private async Task<(double Width, double Height)> ReadCanvasAsync(
@@ -417,9 +421,11 @@ public sealed class ObsWidgetSourceResizer(
 
         try
         {
-            using JsonDocument doc = raw is string json
-                ? JsonDocument.Parse(json)
-                : JsonDocument.Parse(JsonSerializer.Serialize(raw));
+            using JsonDocument doc = raw switch
+            {
+                string json => JsonDocument.Parse(json),
+                _ => JsonDocument.Parse(JsonSerializer.Serialize(raw)),
+            };
             JsonElement root = doc.RootElement;
             double Get(string name, double fallback = 0) =>
                 root.TryGetProperty(name, out JsonElement el)
@@ -441,9 +447,11 @@ public sealed class ObsWidgetSourceResizer(
                 CropBottom = Get("cropBottom"),
                 SourceWidth = Get("sourceWidth"),
                 SourceHeight = Get("sourceHeight"),
-                BoundsType = root.TryGetProperty("boundsType", out JsonElement bounds)
-                    ? bounds.GetString() ?? "OBS_BOUNDS_NONE"
-                    : "OBS_BOUNDS_NONE",
+                BoundsType = root.TryGetProperty("boundsType", out JsonElement bounds) switch
+                {
+                    true => bounds.GetString() ?? "OBS_BOUNDS_NONE",
+                    false => "OBS_BOUNDS_NONE",
+                },
             };
         }
         catch (JsonException)

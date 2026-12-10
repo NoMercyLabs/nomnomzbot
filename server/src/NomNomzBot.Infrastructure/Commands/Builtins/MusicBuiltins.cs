@@ -52,9 +52,11 @@ public sealed class SkipBuiltin(
     )
     {
         string args = context.Args.Trim();
-        return args.Length == 0
-            ? await SkipCurrentTrackAsync(context, ct)
-            : await RemoveOwnQueuedRequestAsync(context, args, ct);
+        return (args.Length == 0) switch
+        {
+            true => await SkipCurrentTrackAsync(context, ct),
+            false => await RemoveOwnQueuedRequestAsync(context, args, ct),
+        };
     }
 
     /// <summary>Bare <c>!skip</c> — the pre-existing mod+ "skip what's playing now" behavior.</summary>
@@ -102,21 +104,23 @@ public sealed class SkipBuiltin(
         if (moderates)
             cooldowns.SetCooldown(channelKey, ModeratorWindowKey, ModeratorWindow);
 
-        string message = moderates
-            ? await composer.ComposeAsync(
+        string message = moderates switch
+        {
+            true => await composer.ComposeAsync(
                 context,
                 BuiltinKey,
                 BuiltinResponseSlots.Skip.Skipped,
                 "Skipped to the next track.",
                 ct: ct
-            )
-            : await composer.ComposeAsync(
+            ),
+            false => await composer.ComposeAsync(
                 context,
                 BuiltinKey,
                 BuiltinResponseSlots.Skip.SkippedOwn,
                 "Skipped your song.",
                 ct: ct
-            );
+            ),
+        };
         return Result.Success(message);
     }
 
@@ -456,10 +460,12 @@ public sealed class QueueBuiltin(IMusicService music, IBuiltinResponseComposer c
         List<int> positions = [];
         for (int i = 0; i < items.Count; i++)
         {
-            bool matches = target is null
-                ? IsNamed(items[i], context.TriggeringUserDisplayName)
-                    || IsNamed(items[i], context.TriggeringUserLogin)
-                : IsNamed(items[i], target);
+            bool matches = (target is null) switch
+            {
+                true => IsNamed(items[i], context.TriggeringUserDisplayName)
+                    || IsNamed(items[i], context.TriggeringUserLogin),
+                false => IsNamed(items[i], target),
+            };
             if (matches)
                 positions.Add(i);
         }
@@ -475,17 +481,21 @@ public sealed class QueueBuiltin(IMusicService music, IBuiltinResponseComposer c
     private static TimeSpan WaitBefore(MusicQueue queue, int position)
     {
         NowPlaying? current = queue.CurrentTrack;
-        int remainingMs = current is { IsPlaying: true }
-            ? Math.Max(0, current.DurationMs - current.ProgressMs)
-            : 0;
+        int remainingMs = (current is { IsPlaying: true }) switch
+        {
+            true => Math.Max(0, current.DurationMs - current.ProgressMs),
+            false => 0,
+        };
         long aheadMs = queue.Queue.Take(position).Sum(item => (long)item.DurationMs);
         return TimeSpan.FromMilliseconds(remainingMs + aheadMs);
     }
 
     private static string FormatWait(TimeSpan wait) =>
-        wait < TimeSpan.FromMinutes(1)
-            ? "up next"
-            : $"in ~{(int)Math.Ceiling(wait.TotalMinutes)} min";
+        (wait < TimeSpan.FromMinutes(1)) switch
+        {
+            true => "up next",
+            false => $"in ~{(int)Math.Ceiling(wait.TotalMinutes)} min",
+        };
 
     private static string RequesterSuffix(MusicQueueItem item) =>
         string.IsNullOrWhiteSpace(item.RequestedBy) ? string.Empty : $" ({item.RequestedBy})";
@@ -565,16 +575,18 @@ public sealed class VolumeBuiltin(
 
         Result volume = await music.SetVolumeAsync(context.BroadcasterId.ToString(), level, ct);
         return Result.Success(
-            volume.IsSuccess
-                ? await composer.ComposeAsync(
+            volume.IsSuccess switch
+            {
+                true => await composer.ComposeAsync(
                     context,
                     BuiltinResponseSlots.Volume.Key,
                     BuiltinResponseSlots.Volume.Set,
                     "Volume set to {volume.level}%.",
                     new Dictionary<string, string> { ["volume.level"] = level.ToString() },
                     ct
-                )
-                : await VolumeFailureReplyAsync(context, volume, ct)
+                ),
+                false => await VolumeFailureReplyAsync(context, volume, ct),
+            }
         );
     }
 
@@ -653,9 +665,11 @@ public sealed class CurrentSongBuiltin(IMusicService music, IBuiltinResponseComp
         bool wasRequested = !string.IsNullOrWhiteSpace(now.RequestedBy);
         string source = wasRequested ? "request" : "autoplay";
         string provider = string.IsNullOrWhiteSpace(now.Provider) ? "the playlist" : now.Provider;
-        string attribution = wasRequested
-            ? $"(requested by {now.RequestedBy})"
-            : $"(from {provider})";
+        string attribution = wasRequested switch
+        {
+            true => $"(requested by {now.RequestedBy})",
+            false => $"(from {provider})",
+        };
 
         string message = await composer.ComposeAsync(
             new()

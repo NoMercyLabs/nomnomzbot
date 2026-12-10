@@ -402,9 +402,11 @@ public sealed class MusicProviderManageApi : IMusicProviderManageApi
 
     /// <summary>Channel follows are provider subscriptions; artist/playlist follows are library writes (§3.10).</summary>
     private static MusicProviderCapabilities FollowCapability(MusicFollowTarget target) =>
-        target == MusicFollowTarget.Channel
-            ? MusicProviderCapabilities.Subscriptions
-            : MusicProviderCapabilities.Library;
+        (target == MusicFollowTarget.Channel) switch
+        {
+            true => MusicProviderCapabilities.Subscriptions,
+            false => MusicProviderCapabilities.Library,
+        };
 
     private Result<IMusicProviderManageApi> ResolveManageSurface(
         string provider,

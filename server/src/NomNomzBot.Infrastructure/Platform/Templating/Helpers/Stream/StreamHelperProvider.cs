@@ -80,16 +80,18 @@ public abstract class StreamHelperProvider : ITemplateHelperProvider
         HelperNode node,
         CancellationToken cancellationToken
     ) =>
-        _rows.TryGetValue(node.Key, out StreamHelperRow? row)
-            ? await row.Render(
+        _rows.TryGetValue(node.Key, out StreamHelperRow? row) switch
+        {
+            true => await row.Render(
                 new StreamHelperCall(
                     node,
                     scope,
                     StreamHelperData.For(scope, _scopes),
                     cancellationToken
                 )
-            )
-            : null;
+            ),
+            false => null,
+        };
 
     private static IEnumerable<IStreamHelperGroup> DiscoverGroups(string ns) =>
         typeof(StreamHelperProvider)

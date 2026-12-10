@@ -56,9 +56,11 @@ public sealed class ArgumentTemplateHelpers : ITemplateHelperProvider
         IReadOnlyCollection<HelperNode> nodes,
         CancellationToken cancellationToken
     ) =>
-        _users is null
-            ? ValueTask.CompletedTask
-            : _users.PrepareAsync(scope, nodes, cancellationToken);
+        (_users is null) switch
+        {
+            true => ValueTask.CompletedTask,
+            false => _users.PrepareAsync(scope, nodes, cancellationToken),
+        };
 
     public ValueTask<string?> RenderAsync(
         TemplateRenderScope scope,

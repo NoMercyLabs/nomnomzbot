@@ -127,9 +127,11 @@ public sealed class OwnerActionService(
                 Source = request.RateLimitPartition.StartsWith(
                     ScriptPartitionPrefix,
                     StringComparison.Ordinal
-                )
-                    ? "script"
-                    : "widget",
+                ) switch
+                {
+                    true => "script",
+                    false => "widget",
+                },
                 Error = executed.Outcome.Error ?? "The action failed.",
                 ErrorCode = executed.ErrorCode,
             },

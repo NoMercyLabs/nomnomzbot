@@ -189,8 +189,10 @@ internal sealed class PlatformData
         Result<IReadOnlyList<ChannelAnalyticsPlatformSummaryDto>> summary = await scope
             .ServiceProvider.GetRequiredService<IChannelAnalyticsService>()
             .GetPlatformSummaryAsync(_broadcasterId, from, to, CancellationToken.None);
-        return summary.IsSuccess
-            ? summary.Value.ToDictionary(s => s.Provider, StringComparer.OrdinalIgnoreCase)
-            : new Dictionary<string, ChannelAnalyticsPlatformSummaryDto>();
+        return summary.IsSuccess switch
+        {
+            true => summary.Value.ToDictionary(s => s.Provider, StringComparer.OrdinalIgnoreCase),
+            false => new Dictionary<string, ChannelAnalyticsPlatformSummaryDto>(),
+        };
     }
 }

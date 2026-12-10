@@ -113,9 +113,11 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
                 .Users.Where(u => u.Id == winner.ViewerUserId)
                 .Select(u => new { u.DisplayName, u.Username })
                 .FirstOrDefaultAsync(ct);
-            string mention = user is null
-                ? "winner"
-                : ChatMentionName.For(user.DisplayName, user.Username);
+            string mention = (user is null) switch
+            {
+                true => "winner",
+                false => ChatMentionName.For(user.DisplayName, user.Username),
+            };
 
             Result sent = await _chat.SendMessageAsync(
                 giveaway.BroadcasterId,

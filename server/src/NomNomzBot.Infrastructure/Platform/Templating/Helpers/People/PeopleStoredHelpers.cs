@@ -25,11 +25,11 @@ internal sealed class PeopleStoredHelpers()
             async call =>
             {
                 string? value = await call.Data.DataAsync(call.KeyTail, call.Ct);
-                return string.IsNullOrEmpty(value)
-                    ? call.Args.Count > 0
-                        ? call.Args[0]
-                        : string.Empty
-                    : value;
+                return string.IsNullOrEmpty(value) switch
+                {
+                    true => call.Args.Count > 0 ? call.Args[0] : string.Empty,
+                    false => value,
+                };
             }
         )
         {

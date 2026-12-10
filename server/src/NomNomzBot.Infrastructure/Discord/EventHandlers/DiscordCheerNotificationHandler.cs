@@ -47,9 +47,11 @@ public sealed class DiscordCheerNotificationHandler : DiscordTriggerNotification
     protected override Dictionary<string, string> TemplateDataOf(CheerEvent @event)
     {
         // An anonymous cheer has no login or id to show: the key holds the placeholder name only.
-        Dictionary<string, string> data = @event.IsAnonymous
-            ? new() { ["user"] = "Anonymous" }
-            : ViewerData(@event.UserId, @event.UserLogin, @event.UserDisplayName);
+        Dictionary<string, string> data = @event.IsAnonymous switch
+        {
+            true => new() { ["user"] = "Anonymous" },
+            false => ViewerData(@event.UserId, @event.UserLogin, @event.UserDisplayName),
+        };
         data["bits"] = @event.Bits.ToString();
         data["message"] = @event.Message;
         return data;

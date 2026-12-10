@@ -69,23 +69,27 @@ public sealed class TtsSetVoiceAction : ICommandAction
         SetUserVoiceDto request = new() { VoiceId = voiceId };
         string? targetUserId = TtsVoiceTargetSupport.ResolveTargetUserId(ctx, action);
 
-        Result<UserTtsVoiceDto> result = targetUserId is null
-            ? await _tts.SetOwnVoiceAsync(
+        Result<UserTtsVoiceDto> result = (targetUserId is null) switch
+        {
+            true => await _tts.SetOwnVoiceAsync(
                 ctx.BroadcasterId,
                 ctx.TriggeredByUserId,
                 request,
                 ctx.CancellationToken
-            )
-            : await _tts.SetUserVoiceAsync(
+            ),
+            false => await _tts.SetUserVoiceAsync(
                 ctx.BroadcasterId,
                 targetUserId,
                 request,
                 ctx.CancellationToken
-            );
+            ),
+        };
 
-        return result.IsSuccess
-            ? ActionResult.Success($"voice set to {voiceId}")
-            : ActionResult.Failure(result.ErrorMessage ?? "tts_set_voice failed");
+        return result.IsSuccess switch
+        {
+            true => ActionResult.Success($"voice set to {voiceId}"),
+            false => ActionResult.Failure(result.ErrorMessage ?? "tts_set_voice failed"),
+        };
     }
 }
 
@@ -128,21 +132,25 @@ public sealed class TtsClearVoiceAction : ICommandAction
     {
         string? targetUserId = TtsVoiceTargetSupport.ResolveTargetUserId(ctx, action);
 
-        Result cleared = targetUserId is null
-            ? await _tts.ClearOwnVoiceAsync(
+        Result cleared = (targetUserId is null) switch
+        {
+            true => await _tts.ClearOwnVoiceAsync(
                 ctx.BroadcasterId,
                 ctx.TriggeredByUserId,
                 ctx.CancellationToken
-            )
-            : await _tts.ClearUserVoiceAsync(
+            ),
+            false => await _tts.ClearUserVoiceAsync(
                 ctx.BroadcasterId,
                 targetUserId,
                 ctx.CancellationToken
-            );
+            ),
+        };
 
-        return cleared.IsSuccess
-            ? ActionResult.Success("voice cleared")
-            : ActionResult.Failure(cleared.ErrorMessage ?? "tts_clear_voice failed");
+        return cleared.IsSuccess switch
+        {
+            true => ActionResult.Success("voice cleared"),
+            false => ActionResult.Failure(cleared.ErrorMessage ?? "tts_clear_voice failed"),
+        };
     }
 }
 

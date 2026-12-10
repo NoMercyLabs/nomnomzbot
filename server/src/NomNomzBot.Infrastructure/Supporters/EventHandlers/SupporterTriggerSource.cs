@@ -78,9 +78,11 @@ public sealed class SupporterTriggerSource : IEventHandler<SupporterEventReceive
 
     /// <summary>Minor units → a human "12.34" (or "" when there is no amount).</summary>
     private static string FormatAmount(long? amountMinor) =>
-        amountMinor is { } minor
-            ? (minor / 100m).ToString("0.##", CultureInfo.InvariantCulture)
-            : string.Empty;
+        amountMinor switch
+        {
+            { } minor => (minor / 100m).ToString("0.##", CultureInfo.InvariantCulture),
+            _ => string.Empty,
+        };
 
     private Task RunBoundResponseAsync(
         Guid broadcasterId,

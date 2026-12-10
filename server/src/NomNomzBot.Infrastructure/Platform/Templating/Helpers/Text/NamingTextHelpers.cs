@@ -39,9 +39,11 @@ internal sealed partial class NamingTextHelpers()
     private static string Camel(string text)
     {
         List<string> words = WordsOf(text);
-        return words.Count == 0
-            ? string.Empty
-            : words[0].ToLowerInvariant() + string.Concat(words.Skip(1).Select(Capitalized));
+        return (words.Count == 0) switch
+        {
+            true => string.Empty,
+            false => words[0].ToLowerInvariant() + string.Concat(words.Skip(1).Select(Capitalized)),
+        };
     }
 
     private static string Pascal(string text) => string.Concat(WordsOf(text).Select(Capitalized));

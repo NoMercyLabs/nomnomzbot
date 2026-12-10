@@ -139,9 +139,11 @@ public sealed class BotModeratorStatusService(
             removedByStreamer && channel.BotModeratorRemovedAt is null
             || isModerator == true && channel.BotModeratorRemovedAt is not null;
         if (markerChanges)
-            channel.BotModeratorRemovedAt = removedByStreamer
-                ? clock.GetUtcNow().UtcDateTime
-                : null;
+            channel.BotModeratorRemovedAt = removedByStreamer switch
+            {
+                true => clock.GetUtcNow().UtcDateTime,
+                false => null,
+            };
 
         if (
             !markerChanges
@@ -156,9 +158,11 @@ public sealed class BotModeratorStatusService(
 
         channel.BotIsModerator = isModerator;
         channel.BotModeratorStatusBotUserId = botUserId;
-        channel.BotModeratorStatusChangedAt = isModerator is null
-            ? null
-            : clock.GetUtcNow().UtcDateTime;
+        channel.BotModeratorStatusChangedAt = (isModerator is null) switch
+        {
+            true => null,
+            false => clock.GetUtcNow().UtcDateTime,
+        };
         await db.SaveChangesAsync(cancellationToken);
 
         inbox.NotifyChanged(channel.Id);

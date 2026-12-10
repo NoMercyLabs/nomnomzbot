@@ -73,9 +73,16 @@ public sealed class SevenTvEmoteProvider : IThirdPartyEmoteProvider
     }
 
     private static ChatEmoteOwner? MapOwner(SevenTvOwner? owner) =>
-        string.IsNullOrEmpty(owner?.Id)
-            ? null
-            : new(owner.Id, owner.Username, owner.DisplayName, $"https://7tv.app/users/{owner.Id}");
+        string.IsNullOrEmpty(owner?.Id) switch
+        {
+            true => null,
+            false => new(
+                owner.Id,
+                owner.Username,
+                owner.DisplayName,
+                $"https://7tv.app/users/{owner.Id}"
+            ),
+        };
 
     private static IReadOnlyList<ChatEmote> Map(
         IReadOnlyList<SevenTvActiveEmote> emotes,
@@ -93,9 +100,11 @@ public sealed class SevenTvEmoteProvider : IThirdPartyEmoteProvider
                 continue;
 
             SevenTvHost host = emote.Data.Host;
-            string baseUrl = host.Url.StartsWith("//", StringComparison.Ordinal)
-                ? $"https:{host.Url}"
-                : host.Url;
+            string baseUrl = host.Url.StartsWith("//", StringComparison.Ordinal) switch
+            {
+                true => $"https:{host.Url}",
+                false => host.Url,
+            };
 
             Dictionary<string, string> urls = new();
             Dictionary<string, string> staticUrls = new();
@@ -110,9 +119,11 @@ public sealed class SevenTvEmoteProvider : IThirdPartyEmoteProvider
 
                 string scale = file.Name[..separator]; // "1x.webp" → "1"
                 urls[scale] = $"{baseUrl}/{file.Name}";
-                staticUrls[scale] = emote.Data.Animated
-                    ? $"{baseUrl}/{scale}x_static.webp"
-                    : urls[scale];
+                staticUrls[scale] = emote.Data.Animated switch
+                {
+                    true => $"{baseUrl}/{scale}x_static.webp",
+                    false => urls[scale],
+                };
             }
 
             if (urls.Count == 0)

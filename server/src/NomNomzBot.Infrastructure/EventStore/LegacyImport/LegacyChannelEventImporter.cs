@@ -192,8 +192,14 @@ public sealed class LegacyChannelEventImporter
             batch,
             cancellationToken
         );
-        return appended.IsFailure
-            ? Result.Failure(appended.ErrorMessage!, appended.ErrorCode, appended.ErrorDetail)
-            : Result.Success();
+        return appended.IsFailure switch
+        {
+            true => Result.Failure(
+                appended.ErrorMessage!,
+                appended.ErrorCode,
+                appended.ErrorDetail
+            ),
+            false => Result.Success(),
+        };
     }
 }

@@ -51,9 +51,11 @@ internal static class ValuePredicate
 
     /// <summary>The test result, or null when the operand is not a number (or not a valid pattern) for the operator.</summary>
     public static bool? Evaluate(string name, string left, string operand) =>
-        Operators.TryGetValue(name, out Func<string, string, bool?>? test)
-            ? test(left, operand)
-            : null;
+        Operators.TryGetValue(name, out Func<string, string, bool?>? test) switch
+        {
+            true => test(left, operand),
+            false => null,
+        };
 
     private static bool? Compare(string left, string operand, Func<double, double, bool> test) =>
         LogicArguments.TryNumber(left, out double a)

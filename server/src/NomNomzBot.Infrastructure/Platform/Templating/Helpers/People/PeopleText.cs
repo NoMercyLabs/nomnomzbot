@@ -69,10 +69,11 @@ internal static class PeopleText
         months = Math.Max(0, months);
 
         // Humanizer splits a span at 365 days a year and 30.44 days a month; 31 keeps a whole month a whole month.
-        TimeSpan span =
-            months > 0
-                ? TimeSpan.FromDays(((months / 12) * 365) + ((months % 12) * 31))
-                : TimeSpan.FromDays(Days(since, now));
+        TimeSpan span = (months > 0) switch
+        {
+            true => TimeSpan.FromDays(((months / 12) * 365) + ((months % 12) * 31)),
+            false => TimeSpan.FromDays(Days(since, now)),
+        };
         return span.Humanize(2, culture, maxUnit: TimeUnit.Year, minUnit: TimeUnit.Day);
     }
 

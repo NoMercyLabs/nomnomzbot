@@ -62,12 +62,14 @@ public sealed class TwitchEmoteUrlAdapter : IChatDecorationAdapter
     )
     {
         Dictionary<string, ChatEmote> known = new(StringComparer.Ordinal);
-        IReadOnlyList<ChatEmote>? channel = string.IsNullOrEmpty(twitchBroadcasterId)
-            ? null
-            : await _cache.GetAsync<IReadOnlyList<ChatEmote>>(
+        IReadOnlyList<ChatEmote>? channel = string.IsNullOrEmpty(twitchBroadcasterId) switch
+        {
+            true => null,
+            false => await _cache.GetAsync<IReadOnlyList<ChatEmote>>(
                 ChatEmoteCacheKeys.Channel(EmoteProvider.Twitch, twitchBroadcasterId),
                 ct
-            );
+            ),
+        };
         IReadOnlyList<ChatEmote>? global = await _cache.GetAsync<IReadOnlyList<ChatEmote>>(
             ChatEmoteCacheKeys.Global(EmoteProvider.Twitch),
             ct
@@ -86,9 +88,11 @@ public sealed class TwitchEmoteUrlAdapter : IChatDecorationAdapter
     )
     {
         bool animated = fragment.EmoteFormats.Contains("animated");
-        string? ownerId = string.IsNullOrEmpty(fragment.EmoteOwnerId)
-            ? null
-            : fragment.EmoteOwnerId;
+        string? ownerId = string.IsNullOrEmpty(fragment.EmoteOwnerId) switch
+        {
+            true => null,
+            false => fragment.EmoteOwnerId,
+        };
         known.TryGetValue(fragment.EmoteId!, out ChatEmote? cached);
 
         return new(

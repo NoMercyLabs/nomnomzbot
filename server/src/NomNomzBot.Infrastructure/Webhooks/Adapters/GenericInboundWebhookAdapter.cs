@@ -42,9 +42,11 @@ public sealed class GenericInboundWebhookAdapter(IInboundSignatureVerifier verif
         if (genericConfig is null)
             return Result.Success(new WebhookVerification(false, WebhookRejectReason.Malformed));
 
-        return genericConfig.SignatureHeaderName is null
-            ? VerifySharedSecret(request, secret, genericConfig)
-            : VerifyHmac(request, secret, genericConfig);
+        return (genericConfig.SignatureHeaderName is null) switch
+        {
+            true => VerifySharedSecret(request, secret, genericConfig),
+            false => VerifyHmac(request, secret, genericConfig),
+        };
     }
 
     public Result<ParsedInboundEvent> Parse(

@@ -177,15 +177,18 @@ public sealed class EventResponseDefaultsAdminService(
     private static string? StoredMessage(PlatformEventResponseDefault current, string? proposed)
     {
         string? normalized = Normalize(proposed);
-        return
+        return (
             current.Message is null
             && string.Equals(
                 normalized,
                 EventResponseToneCatalog.FirstInformative(current.EventType),
                 StringComparison.Ordinal
             )
-            ? null
-            : normalized;
+        ) switch
+        {
+            true => null,
+            false => normalized,
+        };
     }
 
     private async Task<PlatformDefaultBlastRadiusDto> CountAsync(

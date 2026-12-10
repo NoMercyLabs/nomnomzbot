@@ -217,11 +217,13 @@ public sealed class RunPipelineAction : ICommandAction
         );
         bool succeeded =
             detachedResult.Outcome is PipelineOutcome.Completed or PipelineOutcome.Stopped;
-        return succeeded
-            ? ActionResult.Success($"detached run {detachedResult.Outcome}")
-            : ActionResult.Failure(
+        return succeeded switch
+        {
+            true => ActionResult.Success($"detached run {detachedResult.Outcome}"),
+            false => ActionResult.Failure(
                 detachedResult.ErrorMessage ?? $"detached run {detachedResult.Outcome}"
-            );
+            ),
+        };
     }
 
     /// <summary>Legacy positional args — a callee reads these as <c>{{args.1}}</c>..<c>{{args.N}}</c>,
@@ -262,10 +264,11 @@ public sealed class RunPipelineAction : ICommandAction
 
         Dictionary<string, string> result = [];
         foreach (JsonProperty property in elem.EnumerateObject())
-            result[property.Name] =
-                property.Value.ValueKind == JsonValueKind.String
-                    ? property.Value.GetString() ?? ""
-                    : property.Value.ToString();
+            result[property.Name] = (property.Value.ValueKind == JsonValueKind.String) switch
+            {
+                true => property.Value.GetString() ?? "",
+                false => property.Value.ToString(),
+            };
         return result;
     }
 }

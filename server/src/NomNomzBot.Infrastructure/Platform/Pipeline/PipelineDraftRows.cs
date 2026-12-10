@@ -84,9 +84,10 @@ internal static class PipelineDraftRows
         Guid stepId,
         Guid broadcasterId
     ) =>
-        condition is null
-            ? []
-            :
+        (condition is null) switch
+        {
+            true => [],
+            false =>
             [
                 new()
                 {
@@ -104,5 +105,6 @@ internal static class PipelineDraftRows
                     ),
                     Order = 0,
                 },
-            ];
+            ],
+        };
 }

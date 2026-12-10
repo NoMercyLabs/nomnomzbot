@@ -57,8 +57,9 @@ public sealed class PipelineModerationService(
                 reason,
                 cancellationToken
             );
-            return banned
-                ? await ModerationActionRecord.WriteAsync(
+            return banned switch
+            {
+                true => await ModerationActionRecord.WriteAsync(
                     db,
                     broadcasterId,
                     "ban",
@@ -67,8 +68,9 @@ public sealed class PipelineModerationService(
                     durationSeconds: null,
                     moderatorId: null,
                     cancellationToken
-                )
-                : PlatformRefused("ban", tenant.Provider);
+                ),
+                false => PlatformRefused("ban", tenant.Provider),
+            };
         }
 
         if (tenant.OwnerUserId == Guid.Empty)
@@ -105,8 +107,9 @@ public sealed class PipelineModerationService(
                 reason,
                 cancellationToken
             );
-            return timedOut
-                ? await ModerationActionRecord.WriteAsync(
+            return timedOut switch
+            {
+                true => await ModerationActionRecord.WriteAsync(
                     db,
                     broadcasterId,
                     "timeout",
@@ -115,8 +118,9 @@ public sealed class PipelineModerationService(
                     durationSeconds,
                     moderatorId: null,
                     cancellationToken
-                )
-                : PlatformRefused("timeout", tenant.Provider);
+                ),
+                false => PlatformRefused("timeout", tenant.Provider),
+            };
         }
 
         if (tenant.OwnerUserId == Guid.Empty)

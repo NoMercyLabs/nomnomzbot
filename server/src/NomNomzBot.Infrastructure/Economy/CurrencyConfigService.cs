@@ -150,9 +150,11 @@ public sealed class CurrencyConfigService(
         rule.PerWindowCap = request.PerWindowCap;
         rule.PerStreamCap = request.PerStreamCap;
         rule.MinRoleLevel = request.MinRoleLevel;
-        rule.BonusConfigJson = request.BonusConfig is null
-            ? null
-            : JsonConvert.SerializeObject(request.BonusConfig);
+        rule.BonusConfigJson = (request.BonusConfig is null) switch
+        {
+            true => null,
+            false => JsonConvert.SerializeObject(request.BonusConfig),
+        };
         await db.SaveChangesAsync(ct);
         await eventBus.PublishAsync(
             new ChannelConfigChangedEvent
@@ -222,8 +224,12 @@ public sealed class CurrencyConfigService(
             r.PerStreamCap,
             r.MinRoleLevel,
             r.ConfigSchemaVersion,
-            r.BonusConfigJson is null
-                ? null
-                : JsonConvert.DeserializeObject<Dictionary<string, object?>>(r.BonusConfigJson)
+            (r.BonusConfigJson is null) switch
+            {
+                true => null,
+                false => JsonConvert.DeserializeObject<Dictionary<string, object?>>(
+                    r.BonusConfigJson
+                ),
+            }
         );
 }

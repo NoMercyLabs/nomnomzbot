@@ -95,9 +95,11 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
             && await gate.BlocksAsync(
                 new ViewerTextEntry(
                     @event.BroadcasterId,
-                    @event is IProviderScopedEvent scoped
-                        ? scoped.Provider
-                        : AuthEnums.Platform.Twitch,
+                    @event switch
+                    {
+                        IProviderScopedEvent scoped => scoped.Provider,
+                        _ => AuthEnums.Platform.Twitch,
+                    },
                     EventTypeKey,
                     userId,
                     GetUserLogin(@event) ?? userId,
@@ -342,12 +344,14 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
             // GetUserId returns the Twitch string id; ChannelEvent.UserId is the internal Users.Id Guid FK,
             // so resolve it (null when the event has no user or the user is not yet persisted).
             string? twitchUserId = GetUserId(@event);
-            Guid? userId = twitchUserId is null
-                ? null
-                : await db
+            Guid? userId = (twitchUserId is null) switch
+            {
+                true => null,
+                false => await db
                     .Users.Where(u => u.TwitchUserId == twitchUserId)
                     .Select(u => (Guid?)u.Id)
-                    .FirstOrDefaultAsync(ct);
+                    .FirstOrDefaultAsync(ct),
+            };
 
             db.ChannelEvents.Add(
                 new()

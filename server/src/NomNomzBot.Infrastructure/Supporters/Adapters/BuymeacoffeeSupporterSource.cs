@@ -69,15 +69,18 @@ public sealed class BuymeacoffeeSupporterSource : ISupporterSource
             fields.GetValueOrDefault("data.currency")
         );
 
-        string? tier =
+        string? tier = (
             type == "membership.started"
             && !string.IsNullOrWhiteSpace(fields.GetValueOrDefault("data.membership_level_name"))
-                ? SupporterAdapterHelpers.Trimmed(
-                    fields.GetValueOrDefault("data.membership_level_name"),
-                    string.Empty,
-                    50
-                )
-                : null;
+        ) switch
+        {
+            true => SupporterAdapterHelpers.Trimmed(
+                fields.GetValueOrDefault("data.membership_level_name"),
+                string.Empty,
+                50
+            ),
+            false => null,
+        };
 
         string transactionId =
             fields.GetValueOrDefault("event_id")

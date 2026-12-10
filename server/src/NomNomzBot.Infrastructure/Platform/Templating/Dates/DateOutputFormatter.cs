@@ -56,9 +56,11 @@ public static class DateOutputFormatter
         CultureInfo culture
     )
     {
-        ZonedDateTime? other = span.Other is null
-            ? context.Now.InZone(value.Zone)
-            : DateSourceReader.Read(span.Other, context);
+        ZonedDateTime? other = (span.Other is null) switch
+        {
+            true => context.Now.InZone(value.Zone),
+            false => DateSourceReader.Read(span.Other, context),
+        };
         if (other is null)
             return Result<string>.Failure(
                 $"'{span.Other}' is not a date",

@@ -83,10 +83,11 @@ internal sealed class SubTrainSeedProvider(IApplicationDbContext db, TimeProvide
             return null;
 
         string frameType = FrameTypeByEventType[row.Type];
-        object? payload =
-            frameType == "gift"
-                ? new SubTrainGiftPayload(Math.Max(1, ReadInt(data, "giftCount")))
-                : null;
+        object? payload = (frameType == "gift") switch
+        {
+            true => new SubTrainGiftPayload(Math.Max(1, ReadInt(data, "giftCount"))),
+            false => null,
+        };
         return new WidgetSeedFrame(frameType, payload, new DateTimeOffset(occurredAt));
     }
 

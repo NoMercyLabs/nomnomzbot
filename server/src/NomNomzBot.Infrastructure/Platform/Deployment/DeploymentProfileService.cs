@@ -161,10 +161,11 @@ public sealed class DeploymentProfileService : IDeploymentProfileService
 
         // Full requires the durable data tier to actually be up; anything short of that runs lite (SQLite +
         // in-process cache/bus), which is the zero-dependency default.
-        DeploymentMode detected =
-            postgresReachable && redisReachable
-                ? DeploymentMode.SelfHostFull
-                : DeploymentMode.SelfHostLite;
+        DeploymentMode detected = (postgresReachable && redisReachable) switch
+        {
+            true => DeploymentMode.SelfHostFull,
+            false => DeploymentMode.SelfHostLite,
+        };
 
         _logger.LogInformation(
             "Deployment mode auto-detected as {Mode} (postgres={Postgres}, redis={Redis}).",
@@ -211,9 +212,11 @@ public sealed class DeploymentProfileService : IDeploymentProfileService
             WasAutoDetected: wasAutoDetected,
             DbProvider: usesDurableTier ? DbProviderKind.Postgres : DbProviderKind.Sqlite,
             CacheProvider: usesDurableTier ? CacheProviderKind.Redis : CacheProviderKind.InMemory,
-            EventSubTransport: isSaas
-                ? EventSubTransportMode.ConduitWebhook
-                : EventSubTransportMode.WebSocket,
+            EventSubTransport: isSaas switch
+            {
+                true => EventSubTransportMode.ConduitWebhook,
+                false => EventSubTransportMode.WebSocket,
+            },
             CodeExecutor: isSaas ? CodeExecutorKind.Wasmtime : CodeExecutorKind.Jint,
             TokenVault: TokenVaultKind.LocalAes,
             ExposureModel: isSaas ? ExposureModelKind.ManagedEdge : ExposureModelKind.OptInTunnel,

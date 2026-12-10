@@ -64,9 +64,11 @@ internal sealed partial class XmlDocSummaryReader
     public string? TypeSummary(Type type) => Summary($"T:{DocName(type)}");
 
     public string? PropertySummary(PropertyInfo property) =>
-        property.DeclaringType is null
-            ? null
-            : Summary($"P:{DocName(property.DeclaringType)}.{property.Name}");
+        (property.DeclaringType is null) switch
+        {
+            true => null,
+            false => Summary($"P:{DocName(property.DeclaringType)}.{property.Name}"),
+        };
 
     private static string DocName(Type type) => (type.FullName ?? type.Name).Replace('+', '.');
 

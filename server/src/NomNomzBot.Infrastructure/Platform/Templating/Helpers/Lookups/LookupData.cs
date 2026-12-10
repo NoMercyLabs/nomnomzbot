@@ -94,18 +94,22 @@ internal sealed class LookupData
                                         new TwitchPageRequest(null, 1),
                                         c
                                     )
-                                )
-                                    is { IsSuccess: true } page
-                                    ? new LiveState(page.Value.Items.FirstOrDefault())
-                                    : null,
+                                ) switch
+                                {
+                                    { IsSuccess: true } page => new LiveState(
+                                        page.Value.Items.FirstOrDefault()
+                                    ),
+                                    _ => null,
+                                },
                             ct
                         )
                 )
         );
 
     public async Task<TwitchChannelInformation?> ChannelAsync(string login, CancellationToken ct) =>
-        await UserAsync(login, ct) is { } user
-            ? await Once(
+        await UserAsync(login, ct) switch
+        {
+            { } user => await Once(
                 "channel:" + user.Id,
                 () =>
                     _cache.GetOrFetchAsync(
@@ -125,33 +129,41 @@ internal sealed class LookupData
                                 ct
                             )
                     )
-            )
-            : null;
+            ),
+            _ => null,
+        };
 
     /// <summary>The follower count of the channel the template runs in; null without a channel.</summary>
     public async Task<int?> FollowerCountAsync(CancellationToken ct) =>
-        _broadcasterId is { } id
-            ? await Call<ITwitchChannelsApi, int?>(
+        _broadcasterId switch
+        {
+            { } id => await Call<ITwitchChannelsApi, int?>(
                 async (api, c) =>
-                    await api.GetChannelFollowerCountAsync(id, c) is { IsSuccess: true } count
-                        ? count.Value
-                        : null,
+                    await api.GetChannelFollowerCountAsync(id, c) switch
+                    {
+                        { IsSuccess: true } count => count.Value,
+                        _ => null,
+                    },
                 ct
-            )
-            : null;
+            ),
+            _ => null,
+        };
 
     /// <summary>Whether <paramref name="userTwitchId"/> follows the channel the template runs in, and since when.</summary>
     public async Task<FollowState?> FollowAsync(string userTwitchId, CancellationToken ct) =>
-        _broadcasterId is { } id
-            ? await Call<ITwitchChannelsApi, FollowState?>(
+        _broadcasterId switch
+        {
+            { } id => await Call<ITwitchChannelsApi, FollowState?>(
                 async (api, c) =>
-                    await api.GetChannelFollowerAsync(id, userTwitchId, c)
-                        is { IsSuccess: true } follow
-                        ? new FollowState(follow.Value)
-                        : null,
+                    await api.GetChannelFollowerAsync(id, userTwitchId, c) switch
+                    {
+                        { IsSuccess: true } follow => new FollowState(follow.Value),
+                        _ => null,
+                    },
                 ct
-            )
-            : null;
+            ),
+            _ => null,
+        };
 
     public Task<TwitchGame?> GameAsync(string name, CancellationToken ct) =>
         Once(
@@ -182,10 +194,11 @@ internal sealed class LookupData
                     () =>
                         Call<ITwitchGamesApi, TwitchGame?>(
                             async (api, c) =>
-                                await api.GetTopGamesAsync(new TwitchPageRequest(null, 1), c)
-                                    is { IsSuccess: true } page
-                                    ? page.Value.Items.FirstOrDefault()
-                                    : null,
+                                await api.GetTopGamesAsync(new TwitchPageRequest(null, 1), c) switch
+                                {
+                                    { IsSuccess: true } page => page.Value.Items.FirstOrDefault(),
+                                    _ => null,
+                                },
                             ct
                         )
                 )

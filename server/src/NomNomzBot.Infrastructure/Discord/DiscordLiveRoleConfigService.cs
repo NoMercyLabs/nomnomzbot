@@ -238,12 +238,14 @@ public sealed class DiscordLiveRoleConfigService : IDiscordLiveRoleConfigService
             ct
         );
 
-        return pickedByViewers
-            ? Result.Failure(
+        return pickedByViewers switch
+        {
+            true => Result.Failure(
                 "Viewers already pick that Discord role for pings. Choose a different role for the live role.",
                 "ROLE_IN_USE_AS_SELF_ASSIGN"
-            )
-            : Result.Success();
+            ),
+            false => Result.Success(),
+        };
     }
 
     // Discord has no live-role member to pick: the account Discord links to the streamer's Twitch is used. Only the

@@ -113,9 +113,11 @@ public sealed class StreamStatsService(
             .Streams.AsNoTracking()
             .Where(s => s.ChannelId == broadcasterId);
 
-        List<Domain.Stream.Entities.Stream> rows = streamId is null
-            ? await query.ToListAsync(cancellationToken)
-            : await query.Where(s => s.Id == streamId).ToListAsync(cancellationToken);
+        List<Domain.Stream.Entities.Stream> rows = (streamId is null) switch
+        {
+            true => await query.ToListAsync(cancellationToken),
+            false => await query.Where(s => s.Id == streamId).ToListAsync(cancellationToken),
+        };
 
         // Ordered in memory: SQLite cannot order a DateTimeOffset column.
         return rows.Where(s => s.StartedAt is not null)

@@ -137,8 +137,10 @@ public static class ScriptLibraryDependents
     {
         Dictionary<string, string>? files = ProjectJson.DeserializeFiles(filesJson);
         ProjectManifest? manifest = ProjectJson.DeserializeManifest(manifestJson);
-        return files is null || manifest is null
-            ? null
-            : new(id, name, kind, new(files, ProjectManifestDto.FromManifest(manifest)));
+        return (files is null || manifest is null) switch
+        {
+            true => null,
+            false => new(id, name, kind, new(files, ProjectManifestDto.FromManifest(manifest))),
+        };
     }
 }

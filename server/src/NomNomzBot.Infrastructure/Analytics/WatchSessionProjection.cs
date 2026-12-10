@@ -113,10 +113,11 @@ public sealed class WatchSessionProjection(
         while (true)
         {
             DateTime observedEndedAt = current.EndedAt ?? current.StartedAt;
-            watchSecondsDelta =
-                @event.OccurredAt > observedEndedAt
-                    ? (long)(@event.OccurredAt - observedEndedAt).TotalSeconds
-                    : 0;
+            watchSecondsDelta = (@event.OccurredAt > observedEndedAt) switch
+            {
+                true => (long)(@event.OccurredAt - observedEndedAt).TotalSeconds,
+                false => 0,
+            };
             finalEndedAt = watchSecondsDelta > 0 ? @event.OccurredAt : observedEndedAt;
             int messageIncrement = isChatMessage ? 1 : 0;
             finalDurationSeconds = current.DurationSeconds + watchSecondsDelta;
@@ -223,18 +224,22 @@ public sealed class WatchSessionProjection(
     )
     {
         List<WatchSession> rows = await (
-            broadcasterId is { } id
-                ? db.WatchSessions.Where(s => s.BroadcasterId == id)
-                : db.WatchSessions
+            broadcasterId switch
+            {
+                { } id => db.WatchSessions.Where(s => s.BroadcasterId == id),
+                _ => db.WatchSessions,
+            }
         ).ToListAsync(cancellationToken);
         db.WatchSessions.RemoveRange(rows);
 
         // This projection OWNS ViewerProfile.TotalWatchSeconds (it folds it in ApplyAsync), so it also zeroes it on a
         // rebuild — ViewerProfileProjection must not, or a partial rebuild of either projection would desync the field.
         List<ViewerProfile> profiles = await (
-            broadcasterId is { } pid
-                ? db.ViewerProfiles.Where(p => p.BroadcasterId == pid)
-                : db.ViewerProfiles
+            broadcasterId switch
+            {
+                { } pid => db.ViewerProfiles.Where(p => p.BroadcasterId == pid),
+                _ => db.ViewerProfiles,
+            }
         ).ToListAsync(cancellationToken);
         foreach (ViewerProfile profile in profiles)
             profile.TotalWatchSeconds = 0;

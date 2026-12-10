@@ -59,9 +59,11 @@ internal static class SdkSettingsDeclaration
             ProjectScriptSource.Script? script = content.Contains(
                 CallName,
                 StringComparison.Ordinal
-            )
-                ? ProjectScriptSource.Extract(path, content)
-                : null;
+            ) switch
+            {
+                true => ProjectScriptSource.Extract(path, content),
+                false => null,
+            };
             if (script is null)
                 continue;
 
@@ -135,23 +137,27 @@ internal static class SdkSettingsDeclaration
                 "defineSettings needs its settings written right in the call, like defineSettings({ rainbow: true }), not a variable or a call."
             );
 
-        (string? json, ObjectExpressionJson.Problem? problem) = IsFieldList(literal)
-            ? ObjectExpressionJson.Convert(literal)
-            : SettingsValuesJson.Convert(literal);
+        (string? json, ObjectExpressionJson.Problem? problem) = IsFieldList(literal) switch
+        {
+            true => ObjectExpressionJson.Convert(literal),
+            false => SettingsValuesJson.Convert(literal),
+        };
         if (problem is { } found)
             return Fail(call, found.Node, found.Message);
 
         Result<IReadOnlyList<WidgetSettingsField>> parsed = CustomWidgetSettingsDeclaration.Parse(
             json!
         );
-        return parsed.IsFailure
-            ? Fail(call, call.Node, parsed.ErrorMessage!)
-            : new(
+        return parsed.IsFailure switch
+        {
+            true => Fail(call, call.Node, parsed.ErrorMessage!),
+            false => new(
                 call.Path,
                 Position(call.Map, call.Node).Line,
                 parsed,
                 IsWholeForm: !IsFieldList(literal)
-            );
+            ),
+        };
     }
 
     // { fields: [{ key, type, default }] }, the shape of settings.json. A setting of its own named "fields" is never

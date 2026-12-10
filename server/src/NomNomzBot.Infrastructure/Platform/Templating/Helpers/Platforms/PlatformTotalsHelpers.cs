@@ -21,9 +21,11 @@ internal sealed class PlatformTotalsHelpers()
             "1,234",
             PlatformSources.Followers | PlatformSources.Links,
             async call =>
-                await call.Data.TwitchFollowersAsync() is { } followers
-                    ? PlatformText.Count(call, followers)
-                    : PlatformText.Nothing
+                await call.Data.TwitchFollowersAsync() switch
+                {
+                    { } followers => PlatformText.Count(call, followers),
+                    _ => PlatformText.Nothing,
+                }
         ),
         StreamTotal("platform.messages.stream", "120", s => s.TotalMessages),
         StreamTotal("platform.chatters.stream", "6", s => s.UniqueChatters)

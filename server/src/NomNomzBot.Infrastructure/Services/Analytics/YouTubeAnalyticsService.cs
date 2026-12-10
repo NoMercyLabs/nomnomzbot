@@ -141,9 +141,11 @@ public sealed class YouTubeAnalyticsService(
                 Whole(row, column, "estimatedMinutesWatched"),
                 Whole(row, column, "subscribersGained"),
                 Whole(row, column, "subscribersLost"),
-                column.TryGetValue(RevenueMetric, out int revenue)
-                    ? row[revenue].GetDecimal()
-                    : null
+                column.TryGetValue(RevenueMetric, out int revenue) switch
+                {
+                    true => row[revenue].GetDecimal(),
+                    false => null,
+                }
             )),
         ];
     }

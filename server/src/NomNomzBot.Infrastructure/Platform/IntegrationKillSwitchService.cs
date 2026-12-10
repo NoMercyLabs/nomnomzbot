@@ -44,9 +44,11 @@ public sealed class IntegrationKillSwitchService(
 
             // Opt-OUT semantics: no flag defined for this integration means it was never killed, so it is
             // available — the mirror image of the staged-rollout default (fail closed on an undefined flag).
-            return !eval.Exists || eval.Enabled
-                ? new IntegrationAvailability(true, null)
-                : new IntegrationAvailability(false, "integration_disabled");
+            return (!eval.Exists || eval.Enabled) switch
+            {
+                true => new IntegrationAvailability(true, null),
+                false => new IntegrationAvailability(false, "integration_disabled"),
+            };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

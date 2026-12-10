@@ -54,10 +54,12 @@ public sealed class RedemptionFulfillAction(IRewardService rewards) : ICommandAc
             RedemptionContext.ResolveRewardId(ctx),
             ctx.CancellationToken
         );
-        return result.IsSuccess
-            ? ActionResult.Success($"redemption {redemptionId} fulfilled")
-            : ActionResult.Failure(
+        return result.IsSuccess switch
+        {
+            true => ActionResult.Success($"redemption {redemptionId} fulfilled"),
+            false => ActionResult.Failure(
                 result.ErrorMessage ?? $"redemption {redemptionId} could not be fulfilled"
-            );
+            ),
+        };
     }
 }

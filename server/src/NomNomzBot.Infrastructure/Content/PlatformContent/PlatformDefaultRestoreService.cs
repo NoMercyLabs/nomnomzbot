@@ -48,9 +48,15 @@ public sealed class PlatformDefaultRestoreService(
         if (source.IsFailure)
             return source.WithValue<PlatformDefaultPreviewDto>(null!);
 
-        return kind == PlatformContentKinds.Pipeline
-            ? Result.Success(await PreviewPipelineAsync(source.Value, broadcasterId, rowId, ct))
-            : Result.Success(await PreviewTimerAsync(source.Value, broadcasterId, rowId, ct));
+        return (kind == PlatformContentKinds.Pipeline) switch
+        {
+            true => Result.Success(
+                await PreviewPipelineAsync(source.Value, broadcasterId, rowId, ct)
+            ),
+            false => Result.Success(
+                await PreviewTimerAsync(source.Value, broadcasterId, rowId, ct)
+            ),
+        };
     }
 
     public async Task<Result<PlatformDefaultPreviewDto>> RestoreAsync(
@@ -66,9 +72,11 @@ public sealed class PlatformDefaultRestoreService(
 
         Result restored = await uow.ExecuteInTransactionAsync(
             token =>
-                kind == PlatformContentKinds.Pipeline
-                    ? RestorePipelineAsync(broadcasterId, rowId, source.Value, token)
-                    : RestoreTimerAsync(broadcasterId, rowId, source.Value, token),
+                (kind == PlatformContentKinds.Pipeline) switch
+                {
+                    true => RestorePipelineAsync(broadcasterId, rowId, source.Value, token),
+                    false => RestoreTimerAsync(broadcasterId, rowId, source.Value, token),
+                },
             ct,
             shouldCommit: result => result.IsSuccess
         );
@@ -100,10 +108,13 @@ public sealed class PlatformDefaultRestoreService(
                 "VALIDATION_FAILED"
             );
 
-        (Guid? definitionId, int? installedVersion, string? installedHash, bool found) =
+        (Guid? definitionId, int? installedVersion, string? installedHash, bool found) = (
             kind == PlatformContentKinds.Pipeline
-                ? await PipelineProvenanceAsync(broadcasterId, rowId, ct)
-                : await TimerProvenanceAsync(broadcasterId, rowId, ct);
+        ) switch
+        {
+            true => await PipelineProvenanceAsync(broadcasterId, rowId, ct),
+            false => await TimerProvenanceAsync(broadcasterId, rowId, ct),
+        };
 
         if (!found)
             return Result.Failure<PlatformSource>($"That {kind} was not found.", "NOT_FOUND");
@@ -118,9 +129,14 @@ public sealed class PlatformDefaultRestoreService(
                 d => d.Id == definitionId.Value,
                 ct
             );
-        PlatformContentVersion? version = definition?.CurrentVersionId is { } versionId
-            ? await db.PlatformContentVersions.FirstOrDefaultAsync(v => v.Id == versionId, ct)
-            : null;
+        PlatformContentVersion? version = definition?.CurrentVersionId switch
+        {
+            { } versionId => await db.PlatformContentVersions.FirstOrDefaultAsync(
+                v => v.Id == versionId,
+                ct
+            ),
+            _ => null,
+        };
         if (definition is null || version is null)
             return Result.Failure<PlatformSource>(
                 "The platform default for this item is no longer published.",
@@ -139,14 +155,16 @@ public sealed class PlatformDefaultRestoreService(
     )
     {
         PipelineEntity? row = await FindPipelineAsync(broadcasterId, rowId, ct);
-        return row is null
-            ? (null, null, null, false)
-            : (
+        return (row is null) switch
+        {
+            true => (null, null, null, false),
+            false => (
                 row.PlatformSourceDefinitionId,
                 row.PlatformSourceVersion,
                 row.PlatformSourceHash,
                 true
-            );
+            ),
+        };
     }
 
     private async Task<(Guid?, int?, string?, bool)> TimerProvenanceAsync(
@@ -156,14 +174,16 @@ public sealed class PlatformDefaultRestoreService(
     )
     {
         DomainTimer? row = await FindTimerAsync(broadcasterId, rowId, ct);
-        return row is null
-            ? (null, null, null, false)
-            : (
+        return (row is null) switch
+        {
+            true => (null, null, null, false),
+            false => (
                 row.PlatformSourceDefinitionId,
                 row.PlatformSourceVersion,
                 row.PlatformSourceHash,
                 true
-            );
+            ),
+        };
     }
 
     private Task<PipelineEntity?> FindPipelineAsync(

@@ -78,9 +78,11 @@ public sealed class PlatformTemplateUpdateService(
                 db.PlatformContentDefinitions.Where(d => d.Id == definitionId)
             )
             .FirstOrDefaultAsync(ct);
-        IPlatformTemplateInstaller? installer = current is null
-            ? null
-            : FindInstaller(current.Definition.Kind);
+        IPlatformTemplateInstaller? installer = (current is null) switch
+        {
+            true => null,
+            false => FindInstaller(current.Definition.Kind),
+        };
         if (current is null || installer is null)
             return Result.Failure<PlatformTemplateUpdateDto>("Template not found.", "NOT_FOUND");
 

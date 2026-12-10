@@ -259,9 +259,14 @@ public sealed class GiveawayCodePoolService : IGiveawayCodePoolService
             GiveawayCodeProtection.Context(broadcasterId),
             ct
         );
-        return plaintext is null
-            ? Result.Failure<string>("The code could not be decrypted.", "SERVICE_UNAVAILABLE")
-            : Result.Success(plaintext);
+        return (plaintext is null) switch
+        {
+            true => Result.Failure<string>(
+                "The code could not be decrypted.",
+                "SERVICE_UNAVAILABLE"
+            ),
+            false => Result.Success(plaintext),
+        };
     }
 
     private Task<GiveawayCodePool?> FindPoolAsync(

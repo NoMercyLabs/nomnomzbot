@@ -379,12 +379,14 @@ public sealed class SharedBanService(
         Result<int> level = await roles.ResolveEffectiveLevelAsync(actorUserId, broadcasterId, ct);
         if (level.IsFailure)
             return level;
-        return level.Value >= SuperModFloor
-            ? Result.Success()
-            : Result.Failure(
+        return (level.Value >= SuperModFloor) switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
                 "Shared-ban settings require the SuperMod tier or above.",
                 "FORBIDDEN"
-            );
+            ),
+        };
     }
 
     private async Task<IReadOnlyList<SharedBanTrustedChannelDto>> TrustedListAsync(

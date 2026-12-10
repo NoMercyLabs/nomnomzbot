@@ -161,9 +161,11 @@ public static partial class DateExpressionParser
     private static Result<bool> ParseLanguage(string? argument, out CultureInfo? culture)
     {
         culture = DateExpressionContext.FindCulture(argument);
-        return culture is null
-            ? Fail<bool>($"'{argument}' is not a known language")
-            : Result<bool>.Success(true);
+        return (culture is null) switch
+        {
+            true => Fail<bool>($"'{argument}' is not a known language"),
+            false => Result<bool>.Success(true),
+        };
     }
 
     private static Result<bool> ParseOutput(string name, string? argument, out DateOutput? output)
@@ -176,9 +178,11 @@ public static partial class DateExpressionParser
             "until" or "since" => ParseNowSpan(argument),
             _ => ParseDiff(argument),
         };
-        return output is null
-            ? Fail<bool>($"'{name}:{argument}' is not a valid output step")
-            : Result<bool>.Success(true);
+        return (output is null) switch
+        {
+            true => Fail<bool>($"'{name}:{argument}' is not a valid output step"),
+            false => Result<bool>.Success(true),
+        };
     }
 
     private static SpanOutput? ParseNowSpan(string? argument)
@@ -194,11 +198,14 @@ public static partial class DateExpressionParser
     private static (string Body, bool NumberOnly) SplitNumberSuffix(string text)
     {
         int colon = text.LastIndexOf(':');
-        return
+        return (
             colon >= 0
             && text[(colon + 1)..].Trim().Equals(NumberSuffix, StringComparison.OrdinalIgnoreCase)
-            ? (text[..colon], true)
-            : (text, false);
+        ) switch
+        {
+            true => (text[..colon], true),
+            false => (text, false),
+        };
     }
 
     private static bool IsValidSpan(SpanUnit? unit, bool numberOnly) =>
@@ -219,9 +226,11 @@ public static partial class DateExpressionParser
         {
             SpanUnit? unit = ParseSpanUnit(body[(lastColon + 1)..]);
             if (unit is not null)
-                return IsValidSpan(unit, numberOnly)
-                    ? new SpanOutput(body[..lastColon].Trim(), unit.Value, numberOnly)
-                    : null;
+                return IsValidSpan(unit, numberOnly) switch
+                {
+                    true => new SpanOutput(body[..lastColon].Trim(), unit.Value, numberOnly),
+                    false => null,
+                };
             if (LooksLikeUnitWord(body[(lastColon + 1)..]))
                 return null;
         }

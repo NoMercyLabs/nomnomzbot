@@ -88,9 +88,11 @@ public sealed class PollEndedHandler
             ["poll.results"] = string.Join(
                 " | ",
                 e.Choices.Select(c =>
-                    total == 0
-                        ? $"{c.Title}: {c.Votes}"
-                        : $"{c.Title}: {c.Votes} ({Percent(c.Votes, total)}%)"
+                    (total == 0) switch
+                    {
+                        true => $"{c.Title}: {c.Votes}",
+                        false => $"{c.Title}: {c.Votes} ({Percent(c.Votes, total)}%)",
+                    }
                 )
             ),
         };

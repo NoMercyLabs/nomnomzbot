@@ -80,9 +80,11 @@ public sealed class SpokenAnnouncementHealSeeder(IApplicationDbContext db) : ISe
             .Where(s => s.ActionType == "send_message")
             .OrderBy(s => s.Order)
             .FirstOrDefault();
-        string? line = thanks is null
-            ? null
-            : JsonNode.Parse(thanks.ConfigJson)?["message"]?.GetValue<string>();
+        string? line = (thanks is null) switch
+        {
+            true => null,
+            false => JsonNode.Parse(thanks.ConfigJson)?["message"]?.GetValue<string>(),
+        };
 
         return string.IsNullOrWhiteSpace(line) || !line.Contains("{also_said}") ? null : line;
     }

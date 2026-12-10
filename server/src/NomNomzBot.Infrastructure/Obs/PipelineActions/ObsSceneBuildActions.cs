@@ -146,9 +146,11 @@ public sealed class ObsAddBrowserSourceAction(IObsControlService obs) : ObsActio
             return FailFrom(ctx, result, "OBS request failed");
 
         return ActionResult.Success(
-            result.Value == ObsBrowserSourceOutcome.Created
-                ? $"browser source '{sourceName}' added to '{scene}'"
-                : $"browser source '{sourceName}' updated"
+            (result.Value == ObsBrowserSourceOutcome.Created) switch
+            {
+                true => $"browser source '{sourceName}' added to '{scene}'",
+                false => $"browser source '{sourceName}' updated",
+            }
         );
     }
 }

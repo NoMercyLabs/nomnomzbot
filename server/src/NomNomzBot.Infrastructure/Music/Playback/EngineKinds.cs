@@ -24,8 +24,10 @@ public static class EngineKinds
         if (string.Equals(provider, "spotify", StringComparison.OrdinalIgnoreCase))
             return EngineKind.Spotify;
 
-        return trackUri.StartsWith("spotify:", StringComparison.OrdinalIgnoreCase)
-            ? EngineKind.Spotify
-            : EngineKind.YouTube;
+        return trackUri.StartsWith("spotify:", StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => EngineKind.Spotify,
+            false => EngineKind.YouTube,
+        };
     }
 }

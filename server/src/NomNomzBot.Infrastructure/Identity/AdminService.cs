@@ -758,9 +758,11 @@ public sealed class AdminService : IAdminService
             );
 
             double? errorRate = attempts == 0 ? null : (double)errors / attempts;
-            double? budgetRemaining = errorRate is null
-                ? null
-                : 1 - (errorRate.Value / allowedErrorRate);
+            double? budgetRemaining = (errorRate is null) switch
+            {
+                true => null,
+                false => 1 - (errorRate.Value / allowedErrorRate),
+            };
 
             items.Add(
                 new AdminTenantErrorBudgetDto(
@@ -929,13 +931,15 @@ public sealed class AdminService : IAdminService
                     upcast.ErrorCode
                 );
 
-            EventRecord current = upcast.Value.Changed
-                ? record with
+            EventRecord current = upcast.Value.Changed switch
+            {
+                true => record with
                 {
                     PayloadJson = upcast.Value.PayloadJson,
                     EventVersion = upcast.Value.ToVersion,
-                }
-                : record;
+                },
+                false => record,
+            };
 
             Result apply = await projection.ApplyAsync(current, ct);
             if (apply.IsFailure)
@@ -998,12 +1002,14 @@ public sealed class AdminService : IAdminService
     private Result<IProjection> ResolveProjection(string projectionName)
     {
         IProjection? projection = _projections.FirstOrDefault(p => p.Name == projectionName);
-        return projection is null
-            ? Result.Failure<IProjection>(
+        return (projection is null) switch
+        {
+            true => Result.Failure<IProjection>(
                 $"No projection registered with name '{projectionName}'.",
                 "PROJECTION_NOT_FOUND"
-            )
-            : Result.Success(projection);
+            ),
+            false => Result.Success(projection),
+        };
     }
 
     private static Result<string?> ValidateEventType(IProjection projection, string? eventType)

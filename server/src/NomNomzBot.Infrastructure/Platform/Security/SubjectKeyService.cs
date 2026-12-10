@@ -390,9 +390,16 @@ public sealed class SubjectKeyService : ISubjectKeyService
     }
 
     private static string NextKeyVersion(string keyVersion) =>
-        int.TryParse(keyVersion, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v)
-            ? (v + 1).ToString(CultureInfo.InvariantCulture)
-            : "2";
+        int.TryParse(
+            keyVersion,
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out int v
+        ) switch
+        {
+            true => (v + 1).ToString(CultureInfo.InvariantCulture),
+            false => "2",
+        };
 
     public async Task<Result> DestroyKeyAsync(
         Guid cryptoKeyId,

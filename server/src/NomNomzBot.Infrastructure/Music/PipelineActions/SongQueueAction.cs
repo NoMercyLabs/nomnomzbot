@@ -79,9 +79,11 @@ public sealed class SongQueueAction : ICommandAction
             .Queue.Take(max)
             .Select(
                 (t, i) =>
-                    t.RequestedBy is not null
-                        ? $"{i + 1}. {t.TrackName} ({t.RequestedBy})"
-                        : $"{i + 1}. {t.TrackName}"
+                    (t.RequestedBy is not null) switch
+                    {
+                        true => $"{i + 1}. {t.TrackName} ({t.RequestedBy})",
+                        false => $"{i + 1}. {t.TrackName}",
+                    }
             );
 
         ctx.RepliedToChat |= await _chat.SendMessageAsync(

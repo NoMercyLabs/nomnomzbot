@@ -53,10 +53,11 @@ public sealed class DisallowBuiltin : IBuiltinCommand
             context.TriggeringUserDisplayName,
             ct
         );
-        string slot =
-            decision.Status == MassBanDecisionStatus.NothingPending
-                ? BuiltinResponseSlots.Disallow.NothingPending
-                : BuiltinResponseSlots.Disallow.Declined;
+        string slot = (decision.Status == MassBanDecisionStatus.NothingPending) switch
+        {
+            true => BuiltinResponseSlots.Disallow.NothingPending,
+            false => BuiltinResponseSlots.Disallow.Declined,
+        };
         return Result.Success(await ReplyAsync(context, slot, decision.Accounts, ct));
     }
 

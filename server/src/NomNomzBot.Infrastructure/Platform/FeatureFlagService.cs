@@ -38,9 +38,11 @@ public sealed class FeatureFlagService(
 ) : IFeatureFlagService
 {
     public Task<bool> IsEnabledAsync(string flagKey, CancellationToken ct = default) =>
-        tenant.BroadcasterId is { } broadcasterId
-            ? IsEnabledForAsync(flagKey, broadcasterId, ct)
-            : EvaluateGlobalOnlyAsync(flagKey, ct);
+        tenant.BroadcasterId switch
+        {
+            { } broadcasterId => IsEnabledForAsync(flagKey, broadcasterId, ct),
+            _ => EvaluateGlobalOnlyAsync(flagKey, ct),
+        };
 
     public async Task<bool> IsEnabledForAsync(
         string flagKey,
@@ -74,14 +76,16 @@ public sealed class FeatureFlagService(
             ct
         );
         if (over is not null && (over.ExpiresAt is null || over.ExpiresAt > now))
-            return over.IsEnabled
-                ? new(true, true, null, null)
-                : new FeatureFlagEvaluation(
+            return over.IsEnabled switch
+            {
+                true => new(true, true, null, null),
+                false => new FeatureFlagEvaluation(
                     true,
                     false,
                     FeatureEntitlementReason.Unavailable,
                     null
-                );
+                ),
+            };
 
         // 2. Global toggle.
         if (!flag.IsEnabledGlobally)

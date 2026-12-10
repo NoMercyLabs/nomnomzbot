@@ -49,8 +49,10 @@ internal static partial class HlsPlaylistRewriter
         if (!Uri.TryCreate(source, uri, out Uri? absolute))
             return uri;
 
-        return absolute.AbsolutePath.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)
-            ? $"../{TwitchLivePlaylistAddress.Encode(absolute)}/index.m3u8"
-            : absolute.AbsoluteUri;
+        return absolute.AbsolutePath.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => $"../{TwitchLivePlaylistAddress.Encode(absolute)}/index.m3u8",
+            false => absolute.AbsoluteUri,
+        };
     }
 }

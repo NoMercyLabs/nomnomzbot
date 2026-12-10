@@ -56,13 +56,15 @@ internal static class HypeCharityPayload
     public static Money ReadMoney(JsonElement payload, string name)
     {
         JsonElement? amount = payload.GetObject(name);
-        return amount is null
-            ? new(0, 0, string.Empty)
-            : new Money(
+        return (amount is null) switch
+        {
+            true => new(0, 0, string.Empty),
+            false => new Money(
                 amount.Value.GetInt("value"),
                 amount.Value.GetInt("decimal_places"),
                 amount.Value.GetRequiredString("currency")
-            );
+            ),
+        };
     }
 }
 

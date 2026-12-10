@@ -46,9 +46,11 @@ public sealed class LeaderboardBuiltin(
             ct
         );
 
-        LeaderboardConfigDto? config = configs is { IsSuccess: true, Value.Count: > 0 }
-            ? configs.Value.FirstOrDefault(c => c.IsPublic) ?? configs.Value[0]
-            : null;
+        LeaderboardConfigDto? config = (configs is { IsSuccess: true, Value.Count: > 0 }) switch
+        {
+            true => configs.Value.FirstOrDefault(c => c.IsPublic) ?? configs.Value[0],
+            false => null,
+        };
 
         if (config is null)
         {

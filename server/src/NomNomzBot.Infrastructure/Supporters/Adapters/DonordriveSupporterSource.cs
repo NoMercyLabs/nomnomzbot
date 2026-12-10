@@ -63,9 +63,11 @@ public sealed class DonordriveSupporterSource : ISupporterSource
             Tier: null,
             Quantity: null,
             ItemsJson: null,
-            MessageText: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("message"))
-                ? null
-                : fields.GetValueOrDefault("message"),
+            MessageText: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("message")) switch
+            {
+                true => null,
+                false => fields.GetValueOrDefault("message"),
+            },
             IsRecurring: false,
             ProviderTransactionId: transactionId,
             PayloadJson: rawPayload
@@ -80,9 +82,11 @@ public sealed class DonordriveSupporterSource : ISupporterSource
             NumberStyles.Number,
             CultureInfo.InvariantCulture,
             out decimal value
-        )
-            ? (long)Math.Round(value * 100m, MidpointRounding.AwayFromZero)
-            : null;
+        ) switch
+        {
+            true => (long)Math.Round(value * 100m, MidpointRounding.AwayFromZero),
+            false => null,
+        };
 
     /// <summary>A stable dedup id when DonorDrive omits the donation id — a hash over the identifying fields.</summary>
     private static string CompositeId(Dictionary<string, string> fields)

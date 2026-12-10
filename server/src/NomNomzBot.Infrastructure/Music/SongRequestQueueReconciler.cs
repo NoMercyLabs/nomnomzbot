@@ -77,15 +77,17 @@ public sealed class SongRequestQueueReconciler : IEventHandler<PlaybackStateChan
     private static EngineSignal ToSignal(PlaybackStateChangedEvent @event, string trackUri)
     {
         EngineKind engine = EngineKinds.ForTrack(@event.Provider, trackUri);
-        return @event.TrackEnded
-            ? new TrackEnded(engine, trackUri)
-            : new EngineReport(
+        return @event.TrackEnded switch
+        {
+            true => new TrackEnded(engine, trackUri),
+            false => new EngineReport(
                 engine,
                 trackUri,
                 @event.IsPlaying,
                 @event.ProgressMs,
                 @event.DurationMs
-            );
+            ),
+        };
     }
 
     public async Task HandleAsync(

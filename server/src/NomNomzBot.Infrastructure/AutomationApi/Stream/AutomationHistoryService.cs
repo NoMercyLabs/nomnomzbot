@@ -98,9 +98,11 @@ public sealed class AutomationHistoryService(
 
         List<AutomationEventFrame> items = [];
         HistoryCursor? lastReturned = null;
-        DateTime afterAt = after is null
-            ? from.UtcDateTime
-            : new DateTime(after.AtTicks, DateTimeKind.Utc);
+        DateTime afterAt = (after is null) switch
+        {
+            true => from.UtcDateTime,
+            false => new DateTime(after.AtTicks, DateTimeKind.Utc),
+        };
         long afterId = after?.Id ?? 0;
 
         while (true)
@@ -155,22 +157,23 @@ public sealed class AutomationHistoryService(
                     .Select(candidate => ((ChatMessageReceivedEvent)candidate.Event).MessageId)
                     .Distinct(),
             ];
-            HashSet<string> visibleChatIds =
-                chatIds.Count == 0
-                    ? []
-                    :
-                    [
-                        .. await db
-                            .ChatMessages.IgnoreQueryFilters()
-                            .AsNoTracking()
-                            .Where(message =>
-                                message.BroadcasterId == principal.BroadcasterId
-                                && message.DeletedAt == null
-                                && chatIds.Contains(message.Id)
-                            )
-                            .Select(message => message.Id)
-                            .ToListAsync(ct),
-                    ];
+            HashSet<string> visibleChatIds = (chatIds.Count == 0) switch
+            {
+                true => [],
+                false =>
+                [
+                    .. await db
+                        .ChatMessages.IgnoreQueryFilters()
+                        .AsNoTracking()
+                        .Where(message =>
+                            message.BroadcasterId == principal.BroadcasterId
+                            && message.DeletedAt == null
+                            && chatIds.Contains(message.Id)
+                        )
+                        .Select(message => message.Id)
+                        .ToListAsync(ct),
+                ],
+            };
 
             foreach (
                 (

@@ -74,9 +74,13 @@ public sealed class InboundWebhookDispatcher(
         if (secret is null)
             return await EmitRejectAsync(endpoint, WebhookRejectReason.InvalidSignature, 403, ct);
 
-        GenericInboundConfig? genericConfig = endpoint.GenericConfigJson is null
-            ? null
-            : JsonConvert.DeserializeObject<GenericInboundConfig>(endpoint.GenericConfigJson);
+        GenericInboundConfig? genericConfig = (endpoint.GenericConfigJson is null) switch
+        {
+            true => null,
+            false => JsonConvert.DeserializeObject<GenericInboundConfig>(
+                endpoint.GenericConfigJson
+            ),
+        };
 
         WebhookVerification verification = adapter
             .Verify(request, Encoding.UTF8.GetBytes(secret), genericConfig)
@@ -225,9 +229,11 @@ public sealed class InboundWebhookDispatcher(
         bool hmacBound =
             kind == WebhookAdapterKind.Github
             || (kind == WebhookAdapterKind.Generic && config?.SignatureHeaderName is not null);
-        return hmacBound
-            ? providerEventId
-            : $"{Convert.ToHexStringLower(SHA256.HashData(rawBody))}:{providerEventId}";
+        return hmacBound switch
+        {
+            true => providerEventId,
+            false => $"{Convert.ToHexStringLower(SHA256.HashData(rawBody))}:{providerEventId}",
+        };
     }
 
     private static Guid WebhookEventId(Guid broadcasterId, Guid endpointId, string dedupKey) =>

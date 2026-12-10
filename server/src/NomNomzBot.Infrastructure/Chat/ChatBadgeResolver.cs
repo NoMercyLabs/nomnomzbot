@@ -93,9 +93,11 @@ public sealed class ChatBadgeResolver : IChatBadgeResolver
             IReadOnlyDictionary<string, string> urls = index.TryGetValue(
                 (badge.SetId, badge.Id),
                 out IReadOnlyDictionary<string, string>? found
-            )
-                ? found
-                : NoUrls;
+            ) switch
+            {
+                true => found,
+                false => NoUrls,
+            };
             resolved.Add(new(badge.SetId, badge.Id, badge.Info, urls));
         }
 

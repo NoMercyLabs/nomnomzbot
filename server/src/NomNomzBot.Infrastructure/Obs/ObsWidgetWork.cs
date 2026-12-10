@@ -45,9 +45,11 @@ public sealed class ObsWidgetWork(TimeProvider clock, ILogger<ObsWidgetWork> log
         Run(
             @event.BroadcasterId,
             () =>
-                _latest.TryRemove(@event.WidgetId, out WidgetSettingsChangedEvent? latest)
-                    ? resize(latest)
-                    : Task.CompletedTask
+                _latest.TryRemove(@event.WidgetId, out WidgetSettingsChangedEvent? latest) switch
+                {
+                    true => resize(latest),
+                    false => Task.CompletedTask,
+                }
         );
     }
 

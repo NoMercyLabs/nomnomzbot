@@ -473,9 +473,14 @@ public static class ResiliencePolicies
                                 ) == true
                                     ? broadcasterId
                                     : Guid.Empty;
-                            RateLimiter limiter = isBackgroundPoll
-                                ? pollLimiters.GetOrAdd(partition, _ => NewLimiter(180, 20))
-                                : interactiveLimiters.GetOrAdd(partition, _ => NewLimiter(270, 30));
+                            RateLimiter limiter = isBackgroundPoll switch
+                            {
+                                true => pollLimiters.GetOrAdd(partition, _ => NewLimiter(180, 20)),
+                                false => interactiveLimiters.GetOrAdd(
+                                    partition,
+                                    _ => NewLimiter(270, 30)
+                                ),
+                            };
                             return limiter.AcquireAsync(1, args.Context.CancellationToken);
                         },
                     }

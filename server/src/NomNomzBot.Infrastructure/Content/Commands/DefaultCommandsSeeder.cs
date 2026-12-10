@@ -70,9 +70,11 @@ public sealed class DefaultCommandsSeeder : ISeeder
     {
         await NormalizeChannelGuidCasingAsync(ct);
 
-        List<Guid> channelIds = broadcasterId is { } id
-            ? [id]
-            : await _db.Channels.Select(c => c.Id).ToListAsync(ct);
+        List<Guid> channelIds = broadcasterId switch
+        {
+            { } id => [id],
+            _ => await _db.Channels.Select(c => c.Id).ToListAsync(ct),
+        };
 
         if (channelIds.Count == 0)
             return;

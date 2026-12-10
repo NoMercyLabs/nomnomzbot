@@ -39,9 +39,11 @@ public sealed class InMemoryIntegrationCapabilityStore : IIntegrationCapabilityS
         _observations.TryGetValue(
             (broadcasterId, Normalize(provider)),
             out ConcurrentDictionary<string, bool>? forProvider
-        )
-            ? new Dictionary<string, bool>(forProvider)
-            : new Dictionary<string, bool>();
+        ) switch
+        {
+            true => new Dictionary<string, bool>(forProvider),
+            false => new Dictionary<string, bool>(),
+        };
 
     private static string Normalize(string provider) => provider.ToLowerInvariant();
 }

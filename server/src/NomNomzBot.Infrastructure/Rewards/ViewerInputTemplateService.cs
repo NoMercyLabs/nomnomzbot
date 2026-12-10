@@ -130,14 +130,16 @@ public sealed class ViewerInputTemplateService(
             broadcasterId,
             cancellationToken
         );
-        return config.IsSuccess
-            ? await TtsCharacterCap.ResolveAsync(
+        return config.IsSuccess switch
+        {
+            true => await TtsCharacterCap.ResolveAsync(
                 broadcasterId,
                 config.Value,
                 tiers,
                 cancellationToken
-            )
-            : TtsCharacterCap.DefaultCharacters;
+            ),
+            false => TtsCharacterCap.DefaultCharacters,
+        };
     }
 
     private async Task RefuseAsync(

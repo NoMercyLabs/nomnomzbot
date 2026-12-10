@@ -83,11 +83,13 @@ internal abstract class PeopleHelperProvider : ITemplateHelperProvider
             return null;
 
         (PeopleRow? row, string tail) = _index.Find(node.Key[prefix.Length..]);
-        return row is null
-            ? null
-            : await row.Render(
+        return (row is null) switch
+        {
+            true => null,
+            false => await row.Render(
                 new PeopleCall(data, node.Arguments, tail, scope, cancellationToken)
-            );
+            ),
+        };
     }
 }
 

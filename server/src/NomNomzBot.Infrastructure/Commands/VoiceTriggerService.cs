@@ -323,9 +323,11 @@ public sealed class VoiceTriggerService : IVoiceTriggerService
             .Select(c => c.OverlayToken)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return token is null
-            ? Errors.NotFound<string>("Channel", broadcasterId)
-            : Result.Success(token);
+        return (token is null) switch
+        {
+            true => Errors.NotFound<string>("Channel", broadcasterId),
+            false => Result.Success(token),
+        };
     }
 
     // Tells every open dashboard of the channel to refetch the voice-trigger list.

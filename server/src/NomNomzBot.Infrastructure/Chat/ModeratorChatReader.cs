@@ -163,8 +163,9 @@ internal sealed class ModeratorChatReader : IEventSubNotificationSink
         JsonElement @event,
         CancellationToken ct
     ) =>
-        Holds(twitchBroadcasterUserId)
-            ? _pipeline.OnNotificationAsync(
+        Holds(twitchBroadcasterUserId) switch
+        {
+            true => _pipeline.OnNotificationAsync(
                 messageId,
                 messageTimestamp,
                 subscriptionType,
@@ -172,8 +173,9 @@ internal sealed class ModeratorChatReader : IEventSubNotificationSink
                 twitchBroadcasterUserId,
                 @event,
                 ct
-            )
-            : Task.CompletedTask;
+            ),
+            false => Task.CompletedTask,
+        };
 
     public async Task OnRevocationAsync(
         string twitchSubscriptionId,

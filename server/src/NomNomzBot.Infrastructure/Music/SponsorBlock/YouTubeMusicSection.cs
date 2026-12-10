@@ -36,10 +36,11 @@ public sealed record YouTubeMusicSection(int StartMs, int EndMs)
         int knownDurationMs
     )
     {
-        double durationSeconds =
-            knownDurationMs > 0
-                ? knownDurationMs / 1000.0
-                : segments.Select(s => s.VideoDurationSeconds).DefaultIfEmpty(0).Max();
+        double durationSeconds = (knownDurationMs > 0) switch
+        {
+            true => knownDurationMs / 1000.0,
+            false => segments.Select(s => s.VideoDurationSeconds).DefaultIfEmpty(0).Max(),
+        };
 
         double musicStart = 0;
         foreach (SponsorBlockSegment segment in segments.OrderBy(s => s.StartSeconds))

@@ -81,9 +81,11 @@ public sealed class MessageActivityDailyProjection(
     )
     {
         List<MessageActivityDaily> rows = await (
-            broadcasterId is { } id
-                ? db.MessageActivityDailies.Where(r => r.BroadcasterId == id)
-                : db.MessageActivityDailies
+            broadcasterId switch
+            {
+                { } id => db.MessageActivityDailies.Where(r => r.BroadcasterId == id),
+                _ => db.MessageActivityDailies,
+            }
         ).ToListAsync(cancellationToken);
         db.MessageActivityDailies.RemoveRange(rows);
         await db.SaveChangesAsync(cancellationToken);

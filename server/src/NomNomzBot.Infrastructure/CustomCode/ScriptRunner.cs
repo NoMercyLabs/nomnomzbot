@@ -88,12 +88,14 @@ public sealed class ScriptRunner(
                 new(RunFailureKind.Limit, "sandbox.exec_ms", budget.Value.LimitMs)
             );
 
-        CodeScriptVersion? version = script.CurrentVersionId is { } versionId
-            ? await db.CodeScriptVersions.FirstOrDefaultAsync(
+        CodeScriptVersion? version = script.CurrentVersionId switch
+        {
+            { } versionId => await db.CodeScriptVersions.FirstOrDefaultAsync(
                 v => v.Id == versionId,
                 cancellationToken
-            )
-            : null;
+            ),
+            _ => null,
+        };
         if (version is null || version.ValidationStatus != "valid" || version.CompiledJs is null)
             return Faulted(
                 "Script has no valid published version.",
@@ -172,10 +174,11 @@ public sealed class ScriptRunner(
             cancellationToken
         );
 
-        ScriptDenialReason? denial =
-            outcome.Outcome == ScriptExecutionOutcome.Denied
-                ? ScriptDenialReason.CapabilityDenied
-                : null;
+        ScriptDenialReason? denial = (outcome.Outcome == ScriptExecutionOutcome.Denied) switch
+        {
+            true => ScriptDenialReason.CapabilityDenied,
+            false => null,
+        };
         return Result.Success(
             new ScriptRunResult(
                 outcome.Outcome,

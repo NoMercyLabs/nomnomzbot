@@ -47,9 +47,11 @@ public sealed class StreamingPlatformService(
                 "LAST_PLATFORM"
             );
 
-        return platform == AuthEnums.IntegrationProvider.Twitch
-            ? await eventSub.UnsubscribeAllAsync(broadcasterId, cancellationToken)
-            : Result.Success();
+        return (platform == AuthEnums.IntegrationProvider.Twitch) switch
+        {
+            true => await eventSub.UnsubscribeAllAsync(broadcasterId, cancellationToken),
+            false => Result.Success(),
+        };
     }
 
     /// <summary>True when the channel has a working login for a streaming platform besides <paramref name="platform"/>.</summary>

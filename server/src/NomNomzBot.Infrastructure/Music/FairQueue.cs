@@ -237,9 +237,11 @@ public sealed class FairQueue<T> : IFairQueue<T>
     {
         lock (_lock)
         {
-            _lastLocked = isLastLocked is null
-                ? null
-                : _queue.FirstOrDefault(e => isLastLocked(e.Item));
+            _lastLocked = (isLastLocked is null) switch
+            {
+                true => null,
+                false => _queue.FirstOrDefault(e => isLastLocked(e.Item)),
+            };
         }
     }
 

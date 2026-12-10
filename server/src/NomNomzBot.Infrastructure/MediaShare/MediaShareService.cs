@@ -517,9 +517,11 @@ public sealed class MediaShareService : IMediaShareService
         config.MaxQueueLength = request.MaxQueueLength;
         config.PerUserCooldownSeconds = request.PerUserCooldownSeconds;
         if (request.EligibilityJson is not null)
-            config.EligibilityJson = string.IsNullOrWhiteSpace(request.EligibilityJson)
-                ? null
-                : request.EligibilityJson;
+            config.EligibilityJson = string.IsNullOrWhiteSpace(request.EligibilityJson) switch
+            {
+                true => null,
+                false => request.EligibilityJson,
+            };
         await _db.SaveChangesAsync(ct);
 
         return Result.Success(ToConfigDto(config));
@@ -628,9 +630,14 @@ public sealed class MediaShareService : IMediaShareService
                     && (s.SubTier != null || s.Standing == CommunityStanding.Subscriber),
                 ct
             );
-        return isSub
-            ? Result.Success()
-            : Result.Failure("Media submissions are subscriber-only right now.", "NOT_ELIGIBLE");
+        return isSub switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
+                "Media submissions are subscriber-only right now.",
+                "NOT_ELIGIBLE"
+            ),
+        };
     }
 
     private Task PublishPlaybackAsync(

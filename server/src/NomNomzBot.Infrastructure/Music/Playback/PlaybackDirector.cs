@@ -136,9 +136,11 @@ public sealed partial class PlaybackDirector : IDisposable
             bool ignored = _ignored;
             await DrivePlannedHandOverAsync(ct);
             _ignored = ignored;
-            PlaybackInputOutcome outcome = _ignored
-                ? PlaybackInputOutcome.Ignored
-                : PlaybackInputOutcome.Applied;
+            PlaybackInputOutcome outcome = _ignored switch
+            {
+                true => PlaybackInputOutcome.Ignored,
+                false => PlaybackInputOutcome.Applied,
+            };
             await LineUpNextSpotifyAsync(input.GetType().Name, ct);
             _queue.LockThrough(PendingNextId());
             await ForgetFinishedHoldAsync(ct);
@@ -216,9 +218,13 @@ public sealed partial class PlaybackDirector : IDisposable
     /// stays the recorded basis.
     /// </summary>
     private IDisposable? ClaimQueueSanction() =>
-        _sanctions is null || _sanctions.Current is not null
-            ? null
-            : _sanctions.Begin(OutboundSanction.ChannelConfiguration("music:song_request_queue"));
+        (_sanctions is null || _sanctions.Current is not null) switch
+        {
+            true => null,
+            false => _sanctions.Begin(
+                OutboundSanction.ChannelConfiguration("music:song_request_queue")
+            ),
+        };
 
     public void Dispose()
     {
@@ -285,9 +291,11 @@ public sealed partial class PlaybackDirector : IDisposable
     }
 
     private Task MoveAsync(PlaybackState to, PlaybackInput input, string reason) =>
-        IsRepeatedTick(to, input)
-            ? Task.CompletedTask
-            : MoveAsync(to, input.GetType().Name, reason);
+        IsRepeatedTick(to, input) switch
+        {
+            true => Task.CompletedTask,
+            false => MoveAsync(to, input.GetType().Name, reason),
+        };
 
     /// <summary>
     /// The poller sends RequestAdded on every tick. One that changes neither the state nor the queue since the

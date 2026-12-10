@@ -23,9 +23,11 @@ internal sealed class MusicQueueHelpers()
             "music.queue.duration",
             "17m 20s",
             (queue, _) =>
-                queue.Count == 0
-                    ? null
-                    : MusicText.Short(queue.Sum(item => (long)item.DurationMs) / 1000)
+                (queue.Count == 0) switch
+                {
+                    true => null,
+                    false => MusicText.Short(queue.Sum(item => (long)item.DurationMs) / 1000),
+                }
         ),
         MusicRow.Queue(
             "music.queue.next",
@@ -36,17 +38,21 @@ internal sealed class MusicQueueHelpers()
             "music.queue.next.requester",
             "ViewerThree",
             (queue, _) =>
-                queue.Count > 0 && !string.IsNullOrWhiteSpace(queue[0].RequestedBy)
-                    ? queue[0].RequestedBy
-                    : null
+                (queue.Count > 0 && !string.IsNullOrWhiteSpace(queue[0].RequestedBy)) switch
+                {
+                    true => queue[0].RequestedBy,
+                    false => null,
+                }
         ),
         MusicRow.Queue(
             "music.queue.item",
             "Song C by Artist C",
             (queue, call) =>
-                MusicText.TryCount(call.Args[0], queue.Count, out int place)
-                    ? Described(queue[place - 1])
-                    : null,
+                MusicText.TryCount(call.Args[0], queue.Count, out int place) switch
+                {
+                    true => Described(queue[place - 1]),
+                    false => null,
+                },
             args: 1
         ),
         MusicRow.Queue(

@@ -68,8 +68,10 @@ public static class DateSourceReader
             CultureInfo.InvariantCulture,
             DateTimeStyles.None,
             out DateTimeOffset parsed
-        )
-            ? Instant.FromDateTimeOffset(parsed)
-            : null;
+        ) switch
+        {
+            true => Instant.FromDateTimeOffset(parsed),
+            false => null,
+        };
     }
 }

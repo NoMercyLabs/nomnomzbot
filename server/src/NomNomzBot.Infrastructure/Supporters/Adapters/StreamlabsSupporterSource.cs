@@ -67,9 +67,11 @@ public sealed class StreamlabsSupporterSource : ISupporterSource
             Tier: null,
             Quantity: null,
             ItemsJson: null,
-            MessageText: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("message"))
-                ? null
-                : fields.GetValueOrDefault("message"),
+            MessageText: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("message")) switch
+            {
+                true => null,
+                false => fields.GetValueOrDefault("message"),
+            },
             IsRecurring: false,
             ProviderTransactionId: transactionId,
             PayloadJson: rawPayload

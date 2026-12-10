@@ -37,9 +37,11 @@ public sealed class DiscordGiftSubscriptionNotificationHandler
 
     protected override Dictionary<string, string> TemplateDataOf(GiftSubscriptionEvent @event)
     {
-        Dictionary<string, string> data = @event.IsAnonymous
-            ? new() { ["user"] = "Anonymous" }
-            : ViewerData(@event.GifterUserId, @event.GifterLogin, @event.GifterDisplayName);
+        Dictionary<string, string> data = @event.IsAnonymous switch
+        {
+            true => new() { ["user"] = "Anonymous" },
+            false => ViewerData(@event.GifterUserId, @event.GifterLogin, @event.GifterDisplayName),
+        };
         data["count"] = @event.GiftCount.ToString();
         data["tier"] = DiscordTierLabel.Of(@event.Tier);
         return data;

@@ -28,8 +28,10 @@ internal sealed class NumberConvertHelpers()
         if (to.Equals("ft", StringComparison.OrdinalIgnoreCase))
             return NumberUnits.TryFeetAndInches(value, from, out string feet) ? feet : null;
 
-        return NumberUnits.TryConvert(value, from, to, out decimal result)
-            ? NumberText.Plain(NumberText.Round(result, Places))
-            : null;
+        return NumberUnits.TryConvert(value, from, to, out decimal result) switch
+        {
+            true => NumberText.Plain(NumberText.Round(result, Places)),
+            false => null,
+        };
     }
 }

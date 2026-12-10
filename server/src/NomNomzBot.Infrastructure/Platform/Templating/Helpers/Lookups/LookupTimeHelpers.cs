@@ -45,9 +45,11 @@ internal sealed class LookupTimeHelpers()
             return call.Fallback(LookupFallbacks.Time);
 
         GeoPlace? place = await call.Sources.Location.FindAsync(city, call.Language, call.Ct);
-        DateTimeZone? zone = place is null
-            ? null
-            : DateTimeZoneProviders.Tzdb.GetZoneOrNull(place.Timezone);
+        DateTimeZone? zone = (place is null) switch
+        {
+            true => null,
+            false => DateTimeZoneProviders.Tzdb.GetZoneOrNull(place.Timezone),
+        };
         if (zone is null)
             return call.Fallback(LookupFallbacks.Time);
 

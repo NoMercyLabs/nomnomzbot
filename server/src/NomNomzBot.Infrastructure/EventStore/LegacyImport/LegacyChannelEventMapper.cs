@@ -220,9 +220,11 @@ public sealed class LegacyChannelEventMapper
             realIdKey is not null && TryGuid(data, realIdKey) is { } realId
                 ? realId
                 : NameBasedGuid.Version5(LegacyImportNamespace, $"{tenant:N}:{row.Id}");
-        DateTime occurred = eventTimeKey is null
-            ? AsUtc(row.CreatedAt)
-            : EventTime(data, eventTimeKey, row);
+        DateTime occurred = (eventTimeKey is null) switch
+        {
+            true => AsUtc(row.CreatedAt),
+            false => EventTime(data, eventTimeKey, row),
+        };
         return new(eventId, tenant, new(occurred, TimeSpan.Zero));
     }
 
@@ -314,9 +316,10 @@ public sealed class LegacyChannelEventMapper
     private static FollowEvent? MapFollow(JObject data, EventEnvelope env)
     {
         string? userId = Str(data, "UserId");
-        return userId is null
-            ? null
-            : new FollowEvent
+        return (userId is null) switch
+        {
+            true => null,
+            false => new FollowEvent
             {
                 EventId = env.EventId,
                 BroadcasterId = env.Tenant,
@@ -325,7 +328,8 @@ public sealed class LegacyChannelEventMapper
                 UserDisplayName = Str(data, "UserName") ?? userId,
                 UserLogin = Str(data, "UserLogin") ?? userId,
                 FollowedAt = env.OccurredAt,
-            };
+            },
+        };
     }
 
     // ── subscriptions ───────────────────────────────────────────────────────────────────────────────────────
@@ -351,9 +355,10 @@ public sealed class LegacyChannelEventMapper
     private static ResubscriptionEvent? MapResub(JObject data, EventEnvelope env)
     {
         string? userId = Str(data, "UserId");
-        return userId is null
-            ? null
-            : new ResubscriptionEvent
+        return (userId is null) switch
+        {
+            true => null,
+            false => new ResubscriptionEvent
             {
                 EventId = env.EventId,
                 BroadcasterId = env.Tenant,
@@ -364,7 +369,8 @@ public sealed class LegacyChannelEventMapper
                 CumulativeMonths = Int(data, "CumulativeMonths") ?? 0,
                 StreakMonths = Int(data, "StreakMonths") ?? 0,
                 Message = (data["Message"] as JObject)?["Text"]?.Value<string>(),
-            };
+            },
+        };
     }
 
     private static GiftSubscriptionEvent MapGift(JObject data, EventEnvelope env)
@@ -414,9 +420,10 @@ public sealed class LegacyChannelEventMapper
     private static RaidEvent? MapRaid(JObject data, EventEnvelope env)
     {
         string? fromId = Str(data, "FromBroadcasterUserId");
-        return fromId is null
-            ? null
-            : new RaidEvent
+        return (fromId is null) switch
+        {
+            true => null,
+            false => new RaidEvent
             {
                 EventId = env.EventId,
                 BroadcasterId = env.Tenant,
@@ -425,16 +432,18 @@ public sealed class LegacyChannelEventMapper
                 FromDisplayName = Str(data, "FromBroadcasterUserName") ?? fromId,
                 FromLogin = Str(data, "FromBroadcasterUserLogin") ?? fromId,
                 ViewerCount = Int(data, "Viewers") ?? 0,
-            };
+            },
+        };
     }
 
     // ── moderator roster ────────────────────────────────────────────────────────────────────────────────────
     private static ModeratorAddedEvent? MapModeratorAdded(JObject data, EventEnvelope env)
     {
         string? userId = Str(data, "UserId");
-        return userId is null
-            ? null
-            : new ModeratorAddedEvent
+        return (userId is null) switch
+        {
+            true => null,
+            false => new ModeratorAddedEvent
             {
                 EventId = env.EventId,
                 BroadcasterId = env.Tenant,
@@ -442,15 +451,17 @@ public sealed class LegacyChannelEventMapper
                 UserId = userId,
                 UserDisplayName = Str(data, "UserName") ?? userId,
                 UserLogin = Str(data, "UserLogin") ?? userId,
-            };
+            },
+        };
     }
 
     private static ModeratorRemovedEvent? MapModeratorRemoved(JObject data, EventEnvelope env)
     {
         string? userId = Str(data, "UserId");
-        return userId is null
-            ? null
-            : new ModeratorRemovedEvent
+        return (userId is null) switch
+        {
+            true => null,
+            false => new ModeratorRemovedEvent
             {
                 EventId = env.EventId,
                 BroadcasterId = env.Tenant,
@@ -458,7 +469,8 @@ public sealed class LegacyChannelEventMapper
                 UserId = userId,
                 UserDisplayName = Str(data, "UserName") ?? userId,
                 UserLogin = Str(data, "UserLogin") ?? userId,
-            };
+            },
+        };
     }
 
     // ── ban / timeout ───────────────────────────────────────────────────────────────────────────────────────
@@ -489,9 +501,11 @@ public sealed class LegacyChannelEventMapper
             };
 
         DateTimeOffset? endsAt = ReadDateTimeOffset(data, "EndsAt");
-        int durationSeconds = endsAt is { } e
-            ? Math.Max(0, (int)(e - env.OccurredAt).TotalSeconds)
-            : 0;
+        int durationSeconds = endsAt switch
+        {
+            { } e => Math.Max(0, (int)(e - env.OccurredAt).TotalSeconds),
+            _ => 0,
+        };
 
         return new UserTimedOutEvent
         {
@@ -1074,9 +1088,11 @@ public sealed class LegacyChannelEventMapper
         // to DateTimeOffset throws (InvalidCast). A string token falls through to the parse.
         if (token.Type == JTokenType.Date)
             return new DateTimeOffset(token.Value<DateTime>().ToUniversalTime());
-        return DateTimeOffset.TryParse(token.Value<string>(), out DateTimeOffset parsed)
-            ? parsed
-            : null;
+        return DateTimeOffset.TryParse(token.Value<string>(), out DateTimeOffset parsed) switch
+        {
+            true => parsed,
+            false => null,
+        };
     }
 
     private static DateTime AsUtc(DateTime value) =>

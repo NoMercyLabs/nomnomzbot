@@ -207,15 +207,17 @@ public sealed class SetStreamInfoAction : ICommandAction
         if (applied.IsSuccess)
             return ActionResult.Success("stream info updated");
 
-        return applied.ErrorCode == TwitchErrorCodes.MissingScope
-            ? ActionResult.Failure(
+        return (applied.ErrorCode == TwitchErrorCodes.MissingScope) switch
+        {
+            true => ActionResult.Failure(
                 $"set_stream_info is missing a permission ({applied.ErrorMessage}); re-grant it from the dashboard's connection status",
                 applied.ErrorCode
-            )
-            : ActionResult.Failure(
+            ),
+            false => ActionResult.Failure(
                 applied.ErrorMessage ?? "set_stream_info failed on the platform",
                 applied.ErrorCode
-            );
+            ),
+        };
     }
 
     // A saved list is a JSON array of text; blank entries are dropped so an empty list means "unchanged".

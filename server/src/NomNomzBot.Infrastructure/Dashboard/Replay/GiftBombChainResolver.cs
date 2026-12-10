@@ -111,8 +111,10 @@ public sealed class GiftBombChainResolver
         GiftSubscriptionEvent bomb,
         GiftSubscriptionReceivedEvent gift
     ) =>
-        bomb.IsAnonymous
-            ? gift.IsAnonymous
-            : !gift.IsAnonymous
-                && string.Equals(gift.GifterUserId, bomb.GifterUserId, StringComparison.Ordinal);
+        bomb.IsAnonymous switch
+        {
+            true => gift.IsAnonymous,
+            false => !gift.IsAnonymous
+                && string.Equals(gift.GifterUserId, bomb.GifterUserId, StringComparison.Ordinal),
+        };
 }

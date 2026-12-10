@@ -58,9 +58,11 @@ internal sealed class BotCommandHelpers()
         BotCall call,
         Func<IReadOnlyList<BotCommand>, IReadOnlyList<BotCommand>, IReadOnlyList<BotCommand>> pick
     ) =>
-        await CommandsAsync(call, pick) is { } commands
-            ? BotCommands.Join(commands)
-            : BotText.Nothing;
+        await CommandsAsync(call, pick) switch
+        {
+            { } commands => BotCommands.Join(commands),
+            _ => BotText.Nothing,
+        };
 
     private static async Task<string?> CountAsync(BotCall call)
     {

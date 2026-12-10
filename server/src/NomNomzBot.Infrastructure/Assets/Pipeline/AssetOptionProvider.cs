@@ -72,20 +72,24 @@ internal sealed class AssetOptionProvider : IPipelineOptionProvider
             asset.Id.ToString(),
             asset.DisplayName,
             $"{asset.Kind} · {FormatSize(asset.SizeBytes)}",
-            ImageUrl: asset.Kind == "image"
-                ? $"/api/v1/assets/file/{asset.BroadcasterId}/{asset.Name}"
-                : null,
+            ImageUrl: (asset.Kind == "image") switch
+            {
+                true => $"/api/v1/assets/file/{asset.BroadcasterId}/{asset.Name}",
+                false => null,
+            },
             PipelineOptionState.Selectable
         );
 
     private static string FormatSize(long bytes) =>
-        bytes >= 1024 * 1024
-            ? string.Create(
+        (bytes >= 1024 * 1024) switch
+        {
+            true => string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
                 $"{bytes / (1024.0 * 1024.0):0.0} MB"
-            )
-            : string.Create(
+            ),
+            false => string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
                 $"{bytes / 1024.0:0.0} KB"
-            );
+            ),
+        };
 }

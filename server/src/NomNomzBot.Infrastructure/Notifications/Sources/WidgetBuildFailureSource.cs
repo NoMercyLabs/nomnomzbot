@@ -100,9 +100,11 @@ public sealed class WidgetBuildFailureSource(IApplicationDbContext db) : IAction
             Kind: "widget_build_failed",
             Severity: widget.ActiveVersionId is null ? "critical" : "warning",
             TitleKey: "attention_widget_build_failed_title",
-            MessageKey: widget.ActiveVersionId is null
-                ? "attention_widget_build_failed_nothing_live_message"
-                : "attention_widget_build_failed_message",
+            MessageKey: (widget.ActiveVersionId is null) switch
+            {
+                true => "attention_widget_build_failed_nothing_live_message",
+                false => "attention_widget_build_failed_message",
+            },
             Parameters: new()
             {
                 ["widgetName"] = widget.Name,

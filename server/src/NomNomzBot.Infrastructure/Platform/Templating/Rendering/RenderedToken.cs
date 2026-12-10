@@ -47,9 +47,11 @@ public sealed record RenderedToken(string Key, IReadOnlyList<string>? Arguments,
 
         return new RenderedToken(
             key,
-            isLazy(key.Trim())
-                ? RawArguments(node.Arguments)
-                : [.. node.Arguments.Select(PlaceholderNode.TextOf)],
+            isLazy(key.Trim()) switch
+            {
+                true => RawArguments(node.Arguments),
+                false => [.. node.Arguments.Select(PlaceholderNode.TextOf)],
+            },
             node.Raw
         );
     }

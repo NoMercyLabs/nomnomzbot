@@ -29,9 +29,11 @@ internal sealed class PlatformConnectedHelpers()
             "3",
             PlatformSources.Links,
             async call =>
-                await call.Data.LinksAsync() is { Count: > 0 } links
-                    ? PlatformText.Count(call, links.Count)
-                    : PlatformText.Nothing
+                await call.Data.LinksAsync() switch
+                {
+                    { Count: > 0 } links => PlatformText.Count(call, links.Count),
+                    _ => PlatformText.Nothing,
+                }
         ),
         PlatformRow.Custom(
             "platform.top",
@@ -49,8 +51,12 @@ internal sealed class PlatformConnectedHelpers()
             "Building a bot",
             PlatformSources.Status,
             async (call, platform) =>
-                await call.Data.ConnectionAsync(platform.Key) is { Status: { IsLive: true } status }
-                    ? PlatformText.NothingIfEmpty(status.Title)
-                    : PlatformText.Nothing
+                await call.Data.ConnectionAsync(platform.Key) switch
+                {
+                    { Status: { IsLive: true } status } => PlatformText.NothingIfEmpty(
+                        status.Title
+                    ),
+                    _ => PlatformText.Nothing,
+                }
         )
     );

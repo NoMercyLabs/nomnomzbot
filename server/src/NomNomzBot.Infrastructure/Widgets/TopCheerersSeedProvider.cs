@@ -39,9 +39,11 @@ internal sealed class TopCheerersSeedProvider(IApplicationDbContext db, IChannel
     )
     {
         bool sinceReset = WidgetSettingText.Read(widget, "range") == SinceResetRange;
-        DateTimeOffset? from = sinceReset
-            ? ResetMoment(widget)
-            : registry.Get(broadcasterId)?.WentLiveAt;
+        DateTimeOffset? from = sinceReset switch
+        {
+            true => ResetMoment(widget),
+            false => registry.Get(broadcasterId)?.WentLiveAt,
+        };
         if (!sinceReset && from is null)
             return [];
 
@@ -61,7 +63,9 @@ internal sealed class TopCheerersSeedProvider(IApplicationDbContext db, IChannel
             CultureInfo.InvariantCulture,
             DateTimeStyles.AssumeUniversal,
             out DateTimeOffset reset
-        )
-            ? reset
-            : null;
+        ) switch
+        {
+            true => reset,
+            false => null,
+        };
 }

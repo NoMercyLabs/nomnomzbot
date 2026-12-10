@@ -125,9 +125,11 @@ public sealed class ObsDirectConnectionKeeper : BackgroundService
             return;
         }
 
-        TimeSpan backoff = previous is null
-            ? InitialBackoff
-            : TimeSpan.FromTicks(Math.Min(previous.Backoff.Ticks * 2, MaxBackoff.Ticks));
+        TimeSpan backoff = (previous is null) switch
+        {
+            true => InitialBackoff,
+            false => TimeSpan.FromTicks(Math.Min(previous.Backoff.Ticks * 2, MaxBackoff.Ticks)),
+        };
         _retry[channel] = new(now + backoff, backoff);
     }
 

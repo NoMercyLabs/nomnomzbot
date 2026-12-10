@@ -51,9 +51,11 @@ internal sealed record EmoteRow(
     public bool ViewerText { get; init; }
 
     public TemplateHelperFreshness Freshness =>
-        Sources == EmoteSources.None
-            ? TemplateHelperFreshness.Pure
-            : TemplateHelperFreshness.Cached;
+        (Sources == EmoteSources.None) switch
+        {
+            true => TemplateHelperFreshness.Pure,
+            false => TemplateHelperFreshness.Cached,
+        };
 
     /// <summary>A row over a pool of emotes: it prints what <paramref name="print"/> makes of the pool.</summary>
     public static EmoteRow Over(
@@ -85,9 +87,11 @@ internal sealed record EmoteRow(
         };
 
     public Task<string?> RenderAsync(EmoteCall call) =>
-        call.Args.Count < MinArgs || call.Args.Count > MaxArgs
-            ? Task.FromResult<string?>(null)
-            : Render(call);
+        (call.Args.Count < MinArgs || call.Args.Count > MaxArgs) switch
+        {
+            true => Task.FromResult<string?>(null),
+            false => Render(call),
+        };
 
     public TemplateHelperEntry ToEntry() =>
         new(

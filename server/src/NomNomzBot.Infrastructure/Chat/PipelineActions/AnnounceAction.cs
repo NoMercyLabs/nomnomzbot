@@ -105,8 +105,12 @@ public sealed class AnnounceAction : ICommandAction
             ctx.CancellationToken
         );
         ctx.RepliedToChat |= result.IsSuccess;
-        return result.IsSuccess
-            ? ActionResult.Success(resolved)
-            : ActionResult.Failure($"announce could not be delivered: {result.ErrorMessage}");
+        return result.IsSuccess switch
+        {
+            true => ActionResult.Success(resolved),
+            false => ActionResult.Failure(
+                $"announce could not be delivered: {result.ErrorMessage}"
+            ),
+        };
     }
 }

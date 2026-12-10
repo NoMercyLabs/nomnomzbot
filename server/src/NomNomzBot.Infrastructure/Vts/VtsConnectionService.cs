@@ -64,9 +64,11 @@ public class VtsConnectionService : IVtsConnectionService
         }
 
         connection.Mode = request.Mode;
-        connection.Endpoint = string.IsNullOrWhiteSpace(request.Endpoint)
-            ? VtsConnectionDefaults.Endpoint
-            : request.Endpoint.Trim();
+        connection.Endpoint = string.IsNullOrWhiteSpace(request.Endpoint) switch
+        {
+            true => VtsConnectionDefaults.Endpoint,
+            false => request.Endpoint.Trim(),
+        };
         connection.IsEnabled = request.IsEnabled;
         if (request.EventSubscriptionsMask is { } mask)
             connection.EventSubscriptionsMask = mask;

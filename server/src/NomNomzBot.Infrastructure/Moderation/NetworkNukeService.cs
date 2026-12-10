@@ -244,9 +244,14 @@ public sealed class NetworkNukeService(
         Result<int> level = await roles.ResolveEffectiveLevelAsync(actorUserId, broadcasterId, ct);
         if (level.IsFailure)
             return level;
-        return level.Value >= SuperModFloor
-            ? Result.Success()
-            : Result.Failure("A network nuke requires the SuperMod tier or above.", "FORBIDDEN");
+        return (level.Value >= SuperModFloor) switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
+                "A network nuke requires the SuperMod tier or above.",
+                "FORBIDDEN"
+            ),
+        };
     }
 
     private static RecordEntity NukeLegRecord(

@@ -137,9 +137,11 @@ internal static class MathExpression
             )
                 _position++;
 
-            return NumberArguments.TryNumber(text[start.._position], out decimal value)
-                ? value
-                : null;
+            return NumberArguments.TryNumber(text[start.._position], out decimal value) switch
+            {
+                true => value,
+                false => null,
+            };
         }
 
         private decimal? ParseGroup()

@@ -48,9 +48,11 @@ public sealed class SessionRevocationService : ISessionRevocationService
         double expiryMinutes = double.TryParse(
             configuration["Jwt:ExpiryMinutes"] ?? configuration["Jwt:ExpirationMinutes"],
             out double parsed
-        )
-            ? parsed
-            : 60d;
+        ) switch
+        {
+            true => parsed,
+            false => 60d,
+        };
         _revocationRecordLifetime = TimeSpan.FromMinutes(expiryMinutes) + TimeSpan.FromMinutes(5);
     }
 

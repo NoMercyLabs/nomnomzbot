@@ -162,14 +162,20 @@ public sealed class ProjectionRunner : IProjectionRunner
         long applied = 0;
         while (true)
         {
-            Result<IReadOnlyList<EventRecord>> batch = projection.IsGlobal
-                ? await _journal.ReadAllAsync(checkpoint.LastPosition, BatchSize, cancellationToken)
-                : await _journal.ReadStreamAsync(
+            Result<IReadOnlyList<EventRecord>> batch = projection.IsGlobal switch
+            {
+                true => await _journal.ReadAllAsync(
+                    checkpoint.LastPosition,
+                    BatchSize,
+                    cancellationToken
+                ),
+                false => await _journal.ReadStreamAsync(
                     broadcasterId,
                     checkpoint.LastPosition,
                     BatchSize,
                     cancellationToken
-                );
+                ),
+            };
 
             if (batch.IsFailure)
                 return Result.Failure<long>(batch.ErrorMessage!, batch.ErrorCode);
@@ -259,15 +265,17 @@ public sealed class ProjectionRunner : IProjectionRunner
         if (upcast.IsFailure)
             return Result.Failure<EventRecord>(upcast.ErrorMessage!, upcast.ErrorCode);
 
-        return upcast.Value.Changed
-            ? Result.Success(
+        return upcast.Value.Changed switch
+        {
+            true => Result.Success(
                 record with
                 {
                     PayloadJson = upcast.Value.PayloadJson,
                     EventVersion = upcast.Value.ToVersion,
                 }
-            )
-            : Result.Success(record);
+            ),
+            false => Result.Success(record),
+        };
     }
 
     private async Task<Result<long>> FaultAsync(
@@ -365,12 +373,14 @@ public sealed class ProjectionRunner : IProjectionRunner
     private Result<IProjection> Resolve(string projectionName)
     {
         IProjection? projection = _projections.FirstOrDefault(p => p.Name == projectionName);
-        return projection is null
-            ? Result.Failure<IProjection>(
+        return (projection is null) switch
+        {
+            true => Result.Failure<IProjection>(
                 $"No projection registered with name '{projectionName}'.",
                 "PROJECTION_NOT_FOUND"
-            )
-            : Result.Success(projection);
+            ),
+            false => Result.Success(projection),
+        };
     }
 
     private static bool Subscribes(IProjection projection, string eventType) =>

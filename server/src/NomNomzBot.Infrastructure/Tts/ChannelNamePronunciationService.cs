@@ -46,9 +46,11 @@ public sealed class ChannelNamePronunciationService : IChannelNamePronunciationS
             c => c.Id == channelId,
             cancellationToken
         );
-        return channel is null
-            ? Errors.ChannelNotFound<ChannelNamePronunciationDto>(channelId.ToString())
-            : Result.Success(ToDto(channel));
+        return (channel is null) switch
+        {
+            true => Errors.ChannelNotFound<ChannelNamePronunciationDto>(channelId.ToString()),
+            false => Result.Success(ToDto(channel)),
+        };
     }
 
     public async Task<Result<ChannelNamePronunciationDto>> SetAsync(

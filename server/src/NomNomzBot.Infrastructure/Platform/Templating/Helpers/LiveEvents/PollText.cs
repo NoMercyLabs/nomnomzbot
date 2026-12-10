@@ -25,9 +25,11 @@ internal static class PollText
 
     /// <summary>The option with the most votes (the first on a tie), or null while nobody has voted.</summary>
     public static TwitchPollChoice? Leading(TwitchPoll poll) =>
-        poll.Choices.Count == 0 || TopVotes(poll) == 0
-            ? null
-            : poll.Choices.First(c => c.Votes == TopVotes(poll));
+        (poll.Choices.Count == 0 || TopVotes(poll) == 0) switch
+        {
+            true => null,
+            false => poll.Choices.First(c => c.Votes == TopVotes(poll)),
+        };
 
     public static bool IsTie(TwitchPoll poll) =>
         TopVotes(poll) > 0 && poll.Choices.Count(c => c.Votes == TopVotes(poll)) > 1;

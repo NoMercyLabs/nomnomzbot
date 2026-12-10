@@ -64,11 +64,14 @@ public sealed class JournaledDomainEventReader
 
         try
         {
-            return
-                JsonConvert.DeserializeObject(upcast.Value.PayloadJson, type)
-                    is IDomainEvent domainEvent
-                ? Result.Success(domainEvent)
-                : Result.Failure<IDomainEvent>("The journal payload is empty.", "PAYLOAD_INVALID");
+            return JsonConvert.DeserializeObject(upcast.Value.PayloadJson, type) switch
+            {
+                IDomainEvent domainEvent => Result.Success(domainEvent),
+                _ => Result.Failure<IDomainEvent>(
+                    "The journal payload is empty.",
+                    "PAYLOAD_INVALID"
+                ),
+            };
         }
         catch (JsonException ex)
         {

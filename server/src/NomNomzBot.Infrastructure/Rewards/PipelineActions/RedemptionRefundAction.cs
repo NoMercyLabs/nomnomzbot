@@ -54,10 +54,12 @@ public sealed class RedemptionRefundAction(IRewardService rewards) : ICommandAct
             RedemptionContext.ResolveRewardId(ctx),
             ctx.CancellationToken
         );
-        return result.IsSuccess
-            ? ActionResult.Success($"redemption {redemptionId} refunded")
-            : ActionResult.Failure(
+        return result.IsSuccess switch
+        {
+            true => ActionResult.Success($"redemption {redemptionId} refunded"),
+            false => ActionResult.Failure(
                 result.ErrorMessage ?? $"redemption {redemptionId} could not be refunded"
-            );
+            ),
+        };
     }
 }

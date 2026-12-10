@@ -65,10 +65,13 @@ public sealed class StreamRecapService(
         row.DataJson = JsonSerializer.Serialize(data);
 
         // Only a live stream is still on the OBS output the viewers get; an ended one never reads the present OBS.
-        StreamOutputResolution? resolution =
+        StreamOutputResolution? resolution = (
             output is not null && data.Stream.EndedAt is null
-                ? await output.ReadAsync(broadcasterId, cancellationToken)
-                : null;
+        ) switch
+        {
+            true => await output.ReadAsync(broadcasterId, cancellationToken),
+            false => null,
+        };
         if (resolution is not null)
         {
             row.OutputWidth = resolution.Width;
@@ -116,9 +119,14 @@ public sealed class StreamRecapService(
                 cancellationToken
             );
 
-        return row is null
-            ? Result.Failure<StreamRecapDto>("No recap was kept for this stream.", "NOT_FOUND")
-            : Result.Success(ToDto(row, Read(row)));
+        return (row is null) switch
+        {
+            true => Result.Failure<StreamRecapDto>(
+                "No recap was kept for this stream.",
+                "NOT_FOUND"
+            ),
+            false => Result.Success(ToDto(row, Read(row))),
+        };
     }
 
     private static StreamStatsDto Read(StreamRecap row) =>

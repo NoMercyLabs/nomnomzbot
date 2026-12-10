@@ -78,9 +78,11 @@ public sealed class ShoutoutReplayPresenter
             return EventResponseOutcome.None;
 
         int chat = await SendChatAsync(broadcasterId, stored.Announcement, ct);
-        int voice = stored.Spoke
-            ? await SpeakAsync(broadcasterId, stored, stored.Announcement, ct)
-            : 0;
+        int voice = stored.Spoke switch
+        {
+            true => await SpeakAsync(broadcasterId, stored, stored.Announcement, ct),
+            false => 0,
+        };
         int overlays = await ShowOverlayAsync(broadcasterId, stored, stored.Announcement, ct);
 
         return new(chat, voice, overlays);

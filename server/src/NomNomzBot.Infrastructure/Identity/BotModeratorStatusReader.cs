@@ -52,9 +52,11 @@ public sealed class BotModeratorStatusReader(
             return new(BotModeratorStanding.NotObserved, bot, null);
 
         return new(
-            status.IsModerator.Value
-                ? BotModeratorStanding.Moderator
-                : BotModeratorStanding.NotModerator,
+            status.IsModerator.Value switch
+            {
+                true => BotModeratorStanding.Moderator,
+                false => BotModeratorStanding.NotModerator,
+            },
             bot,
             status.ChangedAt
         );

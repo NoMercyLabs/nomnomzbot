@@ -59,12 +59,16 @@ public sealed class TreatstreamSupporterSource : ISupporterSource
             Currency: null,
             Tier: null,
             Quantity: 1,
-            ItemsJson: string.IsNullOrWhiteSpace(title)
-                ? null
-                : Newtonsoft.Json.JsonConvert.SerializeObject(new[] { title }),
-            MessageText: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("message"))
-                ? null
-                : fields.GetValueOrDefault("message"),
+            ItemsJson: string.IsNullOrWhiteSpace(title) switch
+            {
+                true => null,
+                false => Newtonsoft.Json.JsonConvert.SerializeObject(new[] { title }),
+            },
+            MessageText: string.IsNullOrWhiteSpace(fields.GetValueOrDefault("message")) switch
+            {
+                true => null,
+                false => fields.GetValueOrDefault("message"),
+            },
             IsRecurring: false,
             ProviderTransactionId: CompositeId(fields),
             PayloadJson: rawPayload

@@ -267,13 +267,17 @@ public sealed class WrapperPipelineMigrator
             .Select(c => c.Id)
             .Take(2)
             .ToListAsync(ct);
-        return owners.Count == 1
-            ? WrapperDecision.Rebind(owners[0])
-            : WrapperDecision.Keep(
-                owners.Count == 0
-                    ? "no command of the channel owns the pipeline"
-                    : "more than one command owns the pipeline"
-            );
+        return (owners.Count == 1) switch
+        {
+            true => WrapperDecision.Rebind(owners[0]),
+            false => WrapperDecision.Keep(
+                (owners.Count == 0) switch
+                {
+                    true => "no command of the channel owns the pipeline",
+                    false => "more than one command owns the pipeline",
+                }
+            ),
+        };
     }
 
     private static bool IsUntouched(Pipeline pipeline) =>

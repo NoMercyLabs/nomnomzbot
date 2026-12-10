@@ -72,10 +72,15 @@ internal sealed record FunRow(
     public TemplateHelperEntry ToEntry() =>
         new(
             Key,
-            Scope == TemplateHelperScope.Viewer ? ViewerContexts
-                : Freshness == TemplateHelperFreshness.Pure
-                    ? TemplateHelperContexts.StandardAndViewer
-                : TemplateHelperContexts.Standard,
+            (Scope == TemplateHelperScope.Viewer) switch
+            {
+                true => ViewerContexts,
+                false => (Freshness == TemplateHelperFreshness.Pure) switch
+                {
+                    true => TemplateHelperContexts.StandardAndViewer,
+                    false => TemplateHelperContexts.Standard,
+                },
+            },
             new LocalizedText("template.helper." + Key)
         )
         {

@@ -45,9 +45,11 @@ internal sealed class CounterKeyOptionProvider : IPipelineOptionProvider
         Result<PagedList<NamedCounterSummary>> read = await _counters.ListAsync(
             broadcasterId,
             term,
-            request.IsValueLookup
-                ? new PaginationParams(1, PaginationParams.MaxPageSize)
-                : request.Pagination,
+            request.IsValueLookup switch
+            {
+                true => new PaginationParams(1, PaginationParams.MaxPageSize),
+                false => request.Pagination,
+            },
             ct
         );
         if (read.IsFailure)

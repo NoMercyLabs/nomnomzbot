@@ -52,25 +52,35 @@ public sealed class PlaybackDirectorRegistry(
         PlaybackInput input,
         CancellationToken ct = default
     ) =>
-        input is RequestAdded or OutputAttached or OutputDetached
-        && instanceGate is { IsActiveInstance: false }
-            ? Task.FromResult(PlaybackInputOutcome.Ignored)
-            : ChannelOf(broadcasterId).Director.HandleAsync(input, ct);
+        (
+            input is RequestAdded or OutputAttached or OutputDetached
+            && instanceGate is { IsActiveInstance: false }
+        ) switch
+        {
+            true => Task.FromResult(PlaybackInputOutcome.Ignored),
+            false => ChannelOf(broadcasterId).Director.HandleAsync(input, ct),
+        };
 
     public PlaybackState StateOf(Guid channelId) =>
-        _channels.TryGetValue(channelId, out Lazy<ChannelPlayback>? channel)
-            ? channel.Value.Director.State
-            : PlaybackState.Idle;
+        _channels.TryGetValue(channelId, out Lazy<ChannelPlayback>? channel) switch
+        {
+            true => channel.Value.Director.State,
+            false => PlaybackState.Idle,
+        };
 
     public PlaybackLevel LevelOf(Guid channelId) =>
-        _channels.TryGetValue(channelId, out Lazy<ChannelPlayback>? channel)
-            ? channel.Value.Director.Level
-            : PlaybackLevel.Default;
+        _channels.TryGetValue(channelId, out Lazy<ChannelPlayback>? channel) switch
+        {
+            true => channel.Value.Director.Level,
+            false => PlaybackLevel.Default,
+        };
 
     public string? BlockedReasonOf(Guid channelId) =>
-        _channels.TryGetValue(channelId, out Lazy<ChannelPlayback>? channel)
-            ? channel.Value.Director.BlockedReason
-            : null;
+        _channels.TryGetValue(channelId, out Lazy<ChannelPlayback>? channel) switch
+        {
+            true => channel.Value.Director.BlockedReason,
+            false => null,
+        };
 
     public Task ReportAsync(
         Guid broadcasterId,

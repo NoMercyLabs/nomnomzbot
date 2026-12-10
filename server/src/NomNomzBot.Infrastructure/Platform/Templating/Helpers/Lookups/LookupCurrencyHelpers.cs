@@ -83,9 +83,11 @@ internal sealed partial class LookupCurrencyHelpers()
         if (Pair(call.Args[0], call.Args[1]) is not { } pair)
             return null;
 
-        return await call.Sources.Currency.GetRateAsync(pair.From, pair.To, call.Ct) is { } rate
-            ? rate.Rate.ToString("0.####", call.Culture)
-            : call.Fallback(LookupFallbacks.Currency);
+        return await call.Sources.Currency.GetRateAsync(pair.From, pair.To, call.Ct) switch
+        {
+            { } rate => rate.Rate.ToString("0.####", call.Culture),
+            _ => call.Fallback(LookupFallbacks.Currency),
+        };
     }
 
     private static async Task<string?> DateAsync(LookupCall call)
@@ -98,17 +100,23 @@ internal sealed partial class LookupCurrencyHelpers()
         if (Pair(from, to) is not { } pair)
             return null;
 
-        return await call.Sources.Currency.GetRateAsync(pair.From, pair.To, call.Ct) is { } rate
-            ? rate.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-            : call.Fallback(LookupFallbacks.Currency);
+        return await call.Sources.Currency.GetRateAsync(pair.From, pair.To, call.Ct) switch
+        {
+            { } rate => rate.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            _ => call.Fallback(LookupFallbacks.Currency),
+        };
     }
 
     private static (string From, string To)? Pair(string from, string to) =>
-        CodePattern().IsMatch(ParsedArgument.Word(from))
-        && CodePattern().IsMatch(ParsedArgument.Word(to))
-            ? (
+        (
+            CodePattern().IsMatch(ParsedArgument.Word(from))
+            && CodePattern().IsMatch(ParsedArgument.Word(to))
+        ) switch
+        {
+            true => (
                 ParsedArgument.Word(from).ToUpperInvariant(),
                 ParsedArgument.Word(to).ToUpperInvariant()
-            )
-            : null;
+            ),
+            false => null,
+        };
 }

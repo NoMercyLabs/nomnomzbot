@@ -61,9 +61,11 @@ public sealed class PlatformBotAdminService(
         bool usable = await readiness.IsPlatformBotConfiguredAsync(cancellationToken);
         return Result.Success(
             new PlatformBotAdminStatusDto(
-                usable
-                    ? PlatformBotConnectionState.ConnectedAndWorking
-                    : PlatformBotConnectionState.ConnectedTokenUnusable,
+                usable switch
+                {
+                    true => PlatformBotConnectionState.ConnectedAndWorking,
+                    false => PlatformBotConnectionState.ConnectedTokenUnusable,
+                },
                 bot.BotUsername,
                 bot.BotUsername
             )
@@ -148,12 +150,14 @@ public sealed class PlatformBotAdminService(
     )
     {
         int current = await CountAffectedChannelsAsync(cancellationToken);
-        return current == confirmedAffectedChannelCount
-            ? Result.Success()
-            : Result.Failure(
+        return (current == confirmedAffectedChannelCount) switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
                 "The affected-channel count changed since the last preview. Run preview again.",
                 "PREVIEW_STALE"
-            );
+            ),
+        };
     }
 
     /// <summary>Every channel with no active custom bot of its own — the set that speaks through the shared bot.</summary>
@@ -193,8 +197,13 @@ public sealed class PlatformBotAdminService(
         );
         if (allowed.IsFailure)
             return allowed;
-        return allowed.Value
-            ? Result.Success()
-            : Result.Failure($"Requires {IamPermissionKeys.PlatformBotManage}.", "FORBIDDEN");
+        return allowed.Value switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
+                $"Requires {IamPermissionKeys.PlatformBotManage}.",
+                "FORBIDDEN"
+            ),
+        };
     }
 }

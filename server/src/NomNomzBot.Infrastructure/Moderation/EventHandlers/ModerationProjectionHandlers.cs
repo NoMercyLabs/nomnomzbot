@@ -113,8 +113,9 @@ public sealed class AutoModDeniedProjectionHandler(IModerationProjectionService 
     private const string DeniedStatus = "denied";
 
     public Task HandleAsync(AutoModMessageUpdatedEvent @event, CancellationToken ct = default) =>
-        string.Equals(@event.Status, DeniedStatus, StringComparison.OrdinalIgnoreCase)
-            ? projections.ApplyActionAsync(
+        string.Equals(@event.Status, DeniedStatus, StringComparison.OrdinalIgnoreCase) switch
+        {
+            true => projections.ApplyActionAsync(
                 @event.BroadcasterId,
                 @event.UserId,
                 "automod_denied",
@@ -122,6 +123,7 @@ public sealed class AutoModDeniedProjectionHandler(IModerationProjectionService 
                 @event.ModeratorId,
                 @event.ModeratorDisplayName,
                 ct: ct
-            )
-            : Task.CompletedTask;
+            ),
+            false => Task.CompletedTask,
+        };
 }

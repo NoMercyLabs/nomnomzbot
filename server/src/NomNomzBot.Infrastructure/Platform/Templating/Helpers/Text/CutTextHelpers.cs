@@ -24,9 +24,13 @@ internal sealed class CutTextHelpers()
 
     /// <summary><c>{text.truncate:n|t}</c>: at most n elements, then one ellipsis when it cut.</summary>
     private static string? Truncate(IReadOnlyList<string> args) =>
-        args.Count == 2 && TextArguments.TryCount(args[0], out _)
-            ? TextTransformCatalog.Apply("truncate", args[1], ParsedArgument.Word(args[0])).Value
-            : null;
+        (args.Count == 2 && TextArguments.TryCount(args[0], out _)) switch
+        {
+            true => TextTransformCatalog
+                .Apply("truncate", args[1], ParsedArgument.Word(args[0]))
+                .Value,
+            false => null,
+        };
 
     /// <summary><c>{text.cut:t|max=n|end=s}</c>: the result, end included, is at most n elements.</summary>
     private static string? Cut(IReadOnlyList<string> args)
@@ -53,9 +57,11 @@ internal sealed class CutTextHelpers()
             return null;
 
         List<string> words = TextArguments.Words(args[0]);
-        return words.Count <= count
-            ? TextArguments.Join(words)
-            : TextArguments.Join(words.Take(count)) + "…";
+        return (words.Count <= count) switch
+        {
+            true => TextArguments.Join(words),
+            false => TextArguments.Join(words.Take(count)) + "…",
+        };
     }
 
     /// <summary>

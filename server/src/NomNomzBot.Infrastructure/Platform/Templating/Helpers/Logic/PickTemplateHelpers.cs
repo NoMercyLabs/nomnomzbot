@@ -61,12 +61,14 @@ public sealed class PickTemplateHelpers(Random random) : LogicHelperProvider
         if (items.Count == 0)
             return null;
 
-        return scope.IsViewerText
-            ? items[random.Next(items.Count)]
-            : NoImmediateRepeatPicker.Pick(
+        return scope.IsViewerText switch
+        {
+            true => items[random.Next(items.Count)],
+            false => NoImmediateRepeatPicker.Pick(
                 items,
                 $"template.pick:{scope.BroadcasterId}:{node.Raw}"
-            );
+            ),
+        };
     }
 
     /// <summary>
@@ -85,9 +87,11 @@ public sealed class PickTemplateHelpers(Random random) : LogicHelperProvider
 
         string raw = string.Join("|", node.Arguments);
         if (LogicArguments.IsPlainText(raw))
-            return PickOne(scope, node, SplitItems(raw)) is { } plain
-                ? LogicArguments.Unescape(plain)
-                : null;
+            return PickOne(scope, node, SplitItems(raw)) switch
+            {
+                { } plain => LogicArguments.Unescape(plain),
+                _ => null,
+            };
 
         List<string> rendered = [];
         for (int i = 0; i < node.Arguments.Count; i++)

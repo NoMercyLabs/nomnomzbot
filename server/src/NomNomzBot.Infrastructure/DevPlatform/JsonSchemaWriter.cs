@@ -71,9 +71,11 @@ internal sealed class JsonSchemaWriter
                 ["type"] = "object",
                 ["additionalProperties"] = SchemaFor(classified.DictValueType!, false, ancestors),
             },
-            SdkReflection.TypeCategory.Object => ancestors.Contains(classified.Underlying)
-                ? new() { ["type"] = "object" }
-                : BuildObjectSchema(classified.Underlying, ancestors),
+            SdkReflection.TypeCategory.Object => ancestors.Contains(classified.Underlying) switch
+            {
+                true => new() { ["type"] = "object" },
+                false => BuildObjectSchema(classified.Underlying, ancestors),
+            },
             _ => new(),
         };
 

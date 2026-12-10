@@ -41,12 +41,14 @@ internal static class PlatformTemplateJson
         try
         {
             T? parsed = JsonConvert.DeserializeObject<T>(json, Settings);
-            return parsed is null
-                ? Result.Failure<T>(
+            return (parsed is null) switch
+            {
+                true => Result.Failure<T>(
                     "The template payload is not a JSON object.",
                     "VALIDATION_FAILED"
-                )
-                : Result.Success(parsed);
+                ),
+                false => Result.Success(parsed),
+            };
         }
         catch (JsonException ex)
         {

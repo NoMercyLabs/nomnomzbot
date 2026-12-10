@@ -161,9 +161,10 @@ internal sealed class EmoteData
         Result<IReadOnlyList<TwitchChannelEmote>> found = await assets.GetChannelEmotesAsync(
             _broadcasterId
         );
-        return found.IsFailure
-            ? []
-            :
+        return found.IsFailure switch
+        {
+            true => [],
+            false =>
             [
                 .. found.Value.Select(e => new EmoteItem(
                     e.Name,
@@ -172,7 +173,8 @@ internal sealed class EmoteData
                     e.EmoteType,
                     e.Images.Url2x
                 )),
-            ];
+            ],
+        };
     }
 
     private async Task<IReadOnlyList<EmoteItem>> LoadGlobalAsync()
@@ -181,9 +183,10 @@ internal sealed class EmoteData
         ITwitchChatAssetsApi assets =
             scope.ServiceProvider.GetRequiredService<ITwitchChatAssetsApi>();
         Result<IReadOnlyList<TwitchGlobalEmote>> found = await assets.GetGlobalEmotesAsync();
-        return found.IsFailure
-            ? []
-            :
+        return found.IsFailure switch
+        {
+            true => [],
+            false =>
             [
                 .. found.Value.Select(e => new EmoteItem(
                     e.Name,
@@ -192,7 +195,8 @@ internal sealed class EmoteData
                     null,
                     e.Images.Url2x
                 )),
-            ];
+            ],
+        };
     }
 
     private async Task<IReadOnlyList<EmoteItem>> LoadThirdPartyAsync()
@@ -205,9 +209,11 @@ internal sealed class EmoteData
             Guid.Empty,
             ChatEmoteSender.Bot
         );
-        return found.IsFailure
-            ? []
-            : [.. found.Value.Where(e => e.Provider != EmoteProvider.Twitch).Select(ToItem)];
+        return found.IsFailure switch
+        {
+            true => [],
+            false => [.. found.Value.Where(e => e.Provider != EmoteProvider.Twitch).Select(ToItem)],
+        };
     }
 
     private async Task<IReadOnlyList<TwitchCheermote>> LoadCheermotesAsync()
@@ -276,9 +282,11 @@ internal sealed class EmoteData
 
     /// <summary>The medium picture (scale 2) when the network has one, else the largest it offers.</summary>
     private static string? ImageOf(IReadOnlyDictionary<string, string> urls) =>
-        urls.TryGetValue("2", out string? medium)
-            ? medium
-            : urls.OrderByDescending(pair => pair.Key, StringComparer.Ordinal)
+        urls.TryGetValue("2", out string? medium) switch
+        {
+            true => medium,
+            false => urls.OrderByDescending(pair => pair.Key, StringComparer.Ordinal)
                 .Select(pair => pair.Value)
-                .FirstOrDefault();
+                .FirstOrDefault(),
+        };
 }

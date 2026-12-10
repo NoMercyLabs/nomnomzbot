@@ -145,16 +145,22 @@ public sealed partial class StageEffectAction : ICommandAction
 
         return new(
             preset.Id,
-            preset.Uses.HasFlag(StagePresetFields.Text) && !string.IsNullOrEmpty(text)
-                ? Truncate(text)
-                : null,
+            (preset.Uses.HasFlag(StagePresetFields.Text) && !string.IsNullOrEmpty(text)) switch
+            {
+                true => Truncate(text),
+                false => null,
+            },
             durationMs > 0 ? Math.Min(durationMs, MaxDurationMs) : preset.DefaultDurationMs,
-            preset.Uses.HasFlag(StagePresetFields.Intensity) && intensity > 0
-                ? Math.Min(intensity, MaxIntensity)
-                : null,
-            preset.Uses.HasFlag(StagePresetFields.Color) && !string.IsNullOrEmpty(color)
-                ? color
-                : null
+            (preset.Uses.HasFlag(StagePresetFields.Intensity) && intensity > 0) switch
+            {
+                true => Math.Min(intensity, MaxIntensity),
+                false => null,
+            },
+            (preset.Uses.HasFlag(StagePresetFields.Color) && !string.IsNullOrEmpty(color)) switch
+            {
+                true => color,
+                false => null,
+            }
         );
     }
 

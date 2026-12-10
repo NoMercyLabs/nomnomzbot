@@ -32,28 +32,34 @@ internal sealed class FunRatingHelpers()
 
     /// <summary><c>love:a|b</c>: one score for the pair, the same whichever name comes first.</summary>
     private static string? Love(FunCall call) =>
-        Pair(call) is (string first, string second)
-            ? Score(
+        Pair(call) switch
+        {
+            (string first, string second) => Score(
                 call.Scope,
                 "love",
                 [.. new[] { first, second }.Order(StringComparer.OrdinalIgnoreCase)]
-            )
-            : null;
+            ),
+            _ => null,
+        };
 
     private static string? Rate(FunCall call) =>
-        Single(call) is string thing
-            ? (FunHash.Below(call.Scope, RateMax, "rate", thing) + 1).ToString(
+        Single(call) switch
+        {
+            string thing => (FunHash.Below(call.Scope, RateMax, "rate", thing) + 1).ToString(
                 CultureInfo.InvariantCulture
             )
                 + "/"
-                + RateMax.ToString(CultureInfo.InvariantCulture)
-            : null;
+                + RateMax.ToString(CultureInfo.InvariantCulture),
+            _ => null,
+        };
 
     /// <summary><c>percent:thing</c>: stable per viewer, thing and day.</summary>
     private static string? Percent(FunCall call) =>
-        Single(call) is string thing
-            ? Score(call.Scope, "percent", Viewer(call.Scope), thing)
-            : null;
+        Single(call) switch
+        {
+            string thing => Score(call.Scope, "percent", Viewer(call.Scope), thing),
+            _ => null,
+        };
 
     /// <summary><c>ship:a|b</c>: the first half of the first name and the last third of the second.</summary>
     private static string? Ship(FunCall call)
@@ -76,16 +82,22 @@ internal sealed class FunRatingHelpers()
 
     /// <summary>Two names, in the same order every time, so <c>a|b</c> and <c>b|a</c> hash alike.</summary>
     private static (string, string)? Pair(FunCall call) =>
-        call.Args.Count == 2
-        && ParsedArgument.Word(call.Args[0]).Length > 0
-        && ParsedArgument.Word(call.Args[1]).Length > 0
-            ? (ParsedArgument.Word(call.Args[0]), ParsedArgument.Word(call.Args[1]))
-            : null;
+        (
+            call.Args.Count == 2
+            && ParsedArgument.Word(call.Args[0]).Length > 0
+            && ParsedArgument.Word(call.Args[1]).Length > 0
+        ) switch
+        {
+            true => (ParsedArgument.Word(call.Args[0]), ParsedArgument.Word(call.Args[1])),
+            false => null,
+        };
 
     private static string? Single(FunCall call) =>
-        call.Args.Count == 1 && ParsedArgument.Word(call.Args[0]).Length > 0
-            ? ParsedArgument.Word(call.Args[0])
-            : null;
+        (call.Args.Count == 1 && ParsedArgument.Word(call.Args[0]).Length > 0) switch
+        {
+            true => ParsedArgument.Word(call.Args[0]),
+            false => null,
+        };
 
     private static string Viewer(TemplateRenderScope scope) =>
         scope.Variables.GetValueOrDefault("user.login")

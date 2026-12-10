@@ -234,11 +234,11 @@ public sealed class PronounSeeder : ISeeder
     {
         IReadOnlyList<PronounRecord>? fetched = await _alejoClient.FetchAsync(ct);
 
-        IReadOnlyList<Pronoun> source = fetched is { Count: > 0 }
-            // Live set: the mapped fetched pronouns plus the combos the API never lists.
-            ? [.. fetched.Select(Map), .. Combos]
-            // Offline: the bundled fallback (which already includes the combos).
-            : Fallback;
+        IReadOnlyList<Pronoun> source = (fetched is { Count: > 0 }) switch
+        {
+            true => [.. fetched.Select(Map), .. Combos],
+            false => Fallback,
+        };
 
         await UpsertAsync(source, ct);
     }
@@ -318,9 +318,11 @@ public sealed class PronounSeeder : ISeeder
         (string possessive, string genderedTerm) = KnownGrammar.TryGetValue(
             subject,
             out (string Possessive, string GenderedTerm) known
-        )
-            ? known
-            : ("their", "person");
+        ) switch
+        {
+            true => known,
+            false => ("their", "person"),
+        };
 
         return new()
         {

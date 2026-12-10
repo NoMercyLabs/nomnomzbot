@@ -194,9 +194,11 @@ public sealed class YouTubePlaybackEngine(
         new(
             EngineKind.YouTube,
             async ct =>
-                await lease.PlayerGate.HasPlayerAsync(broadcasterId, ct)
-                    ? null
-                    : EngineBlockReason.NoOutput
+                (await lease.PlayerGate.HasPlayerAsync(broadcasterId, ct)) switch
+                {
+                    true => null,
+                    false => EngineBlockReason.NoOutput,
+                }
         );
 
     /// <summary>
@@ -204,7 +206,9 @@ public sealed class YouTubePlaybackEngine(
     /// this engine did not start (the legacy hand-over pushed it) is named by the watch url a queue row carries.
     /// </summary>
     private string UriFor(string videoId) =>
-        _startedUri is not null && YouTubeVideoId.Extract(_startedUri) == videoId
-            ? _startedUri
-            : YouTubeMusicProvider.WatchUrl(videoId);
+        (_startedUri is not null && YouTubeVideoId.Extract(_startedUri) == videoId) switch
+        {
+            true => _startedUri,
+            false => YouTubeMusicProvider.WatchUrl(videoId),
+        };
 }

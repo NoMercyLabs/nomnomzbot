@@ -158,9 +158,11 @@ public sealed class IpcDevModeService : IIpcDevModeService
             );
         }
 
-        return matched
-            ? Result.Success()
-            : Result.Failure("The presented IPC key is not valid.", "FORBIDDEN");
+        return matched switch
+        {
+            true => Result.Success(),
+            false => Result.Failure("The presented IPC key is not valid.", "FORBIDDEN"),
+        };
     }
 
     /// <summary>32 CSPRNG bytes behind the <c>nnzb_ipc_</c> marker; stored form is SHA-256 lowercase hex.</summary>

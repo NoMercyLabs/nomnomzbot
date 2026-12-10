@@ -49,10 +49,12 @@ public sealed class DeleteMessageAction : ICommandAction
             messageId,
             ctx.CancellationToken
         );
-        return deleted
-            ? ActionResult.Success($"Deleted message {messageId}")
-            : ActionResult.Failure(
+        return deleted switch
+        {
+            true => ActionResult.Success($"Deleted message {messageId}"),
+            false => ActionResult.Failure(
                 $"delete_message: the platform did not delete message {messageId}"
-            );
+            ),
+        };
     }
 }

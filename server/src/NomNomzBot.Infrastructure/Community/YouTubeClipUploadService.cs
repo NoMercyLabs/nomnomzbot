@@ -129,9 +129,11 @@ public sealed class YouTubeClipUploadService(
             return $"A title has at most {MaxTitleLength} characters.";
         if (request.Description?.Length > MaxDescriptionLength)
             return $"A description has at most {MaxDescriptionLength} characters.";
-        return YouTubeVideoPrivacy.All.Contains(privacy)
-            ? null
-            : "The privacy is private, unlisted or public.";
+        return YouTubeVideoPrivacy.All.Contains(privacy) switch
+        {
+            true => null,
+            false => "The privacy is private, unlisted or public.",
+        };
     }
 
     /// <summary>The clip's landscape download, asked as the channel that owns the clip; null when Twitch gives none.</summary>
@@ -201,9 +203,11 @@ public sealed class YouTubeClipUploadService(
             return null;
 
         string body = await start.Content.ReadAsStringAsync(ct);
-        return body.Contains(LimitReason, StringComparison.Ordinal)
-            ? YouTubeClipUploadOutcome.LimitReached
-            : null;
+        return body.Contains(LimitReason, StringComparison.Ordinal) switch
+        {
+            true => YouTubeClipUploadOutcome.LimitReached,
+            false => null,
+        };
     }
 
     /// <summary>Sends the clip's bytes to the session; the new video's id, or null when YouTube did not take them.</summary>

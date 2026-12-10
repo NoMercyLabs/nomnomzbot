@@ -48,9 +48,11 @@ internal sealed class PeopleFollowHelpers()
             PeopleRow.Map(
                 d => d.FollowAsync(),
                 (f, call) =>
-                    f.FollowedAt is { } at
-                        ? PeopleText.Raw(PeopleText.Days(at, call.Now))
-                        : string.Empty
+                    f.FollowedAt switch
+                    {
+                        { } at => PeopleText.Raw(PeopleText.Days(at, call.Now)),
+                        _ => string.Empty,
+                    }
             )
         )
     );

@@ -61,12 +61,14 @@ public sealed class OperatorNetworkBanService : IOperatorNetworkBanService
                     reason,
                     ct
                 );
-                return ban.IsSuccess
-                    ? Result.Success()
-                    : Result.Failure(
+                return ban.IsSuccess switch
+                {
+                    true => Result.Success(),
+                    false => Result.Failure(
                         ban.ErrorMessage ?? "Twitch rejected the ban.",
                         ban.ErrorCode ?? "TWITCH_ERROR"
-                    );
+                    ),
+                };
             },
             ct
         );
@@ -110,12 +112,14 @@ public sealed class OperatorNetworkBanService : IOperatorNetworkBanService
                     term,
                     ct
                 );
-                return added.IsSuccess
-                    ? Result.Success()
-                    : Result.Failure(
+                return added.IsSuccess switch
+                {
+                    true => Result.Success(),
+                    false => Result.Failure(
                         added.ErrorMessage ?? "Twitch rejected the blocked term.",
                         added.ErrorCode ?? "TWITCH_ERROR"
-                    );
+                    ),
+                };
             },
             ct
         );
@@ -144,14 +148,16 @@ public sealed class OperatorNetworkBanService : IOperatorNetworkBanService
                 );
                 if (termId.IsFailure)
                     return termId;
-                return termId.Value is null
-                    ? Result.Success()
-                    : await _moderation.RemoveBlockedTermAsOperatorAsync(
+                return (termId.Value is null) switch
+                {
+                    true => Result.Success(),
+                    false => await _moderation.RemoveBlockedTermAsOperatorAsync(
                         operatorUserId,
                         channel.BroadcasterId,
                         termId.Value,
                         ct
-                    );
+                    ),
+                };
             },
             ct
         );

@@ -199,9 +199,11 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
     public async Task<Result> ConnectAsync(Guid broadcasterId, CancellationToken ct = default)
     {
         Result<ObsSession> session = await GetOrConnectAsync(broadcasterId, ct);
-        return session.IsSuccess
-            ? Result.Success()
-            : Result.Failure(session.ErrorMessage!, session.ErrorCode!);
+        return session.IsSuccess switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(session.ErrorMessage!, session.ErrorCode!),
+        };
     }
 
     private async Task<Result<JsonElement>> RoundTripAsync(
@@ -509,9 +511,14 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
                 switch (op)
                 {
                     case 7 or 9:
-                        string? requestId = d.TryGetProperty("requestId", out JsonElement idEl)
-                            ? idEl.GetString()
-                            : null;
+                        string? requestId = d.TryGetProperty(
+                            "requestId",
+                            out JsonElement idEl
+                        ) switch
+                        {
+                            true => idEl.GetString(),
+                            false => null,
+                        };
                         if (
                             requestId is not null
                             && session.Pending.TryGetValue(
@@ -523,9 +530,14 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
                         break;
                     case 5:
                         string eventType = d.GetProperty("eventType").GetString() ?? "";
-                        string dataJson = d.TryGetProperty("eventData", out JsonElement eventData)
-                            ? eventData.GetRawText()
-                            : "{}";
+                        string dataJson = d.TryGetProperty(
+                            "eventData",
+                            out JsonElement eventData
+                        ) switch
+                        {
+                            true => eventData.GetRawText(),
+                            false => "{}",
+                        };
                         ObsEventReceivedEvent received = new()
                         {
                             BroadcasterId = broadcasterId,

@@ -117,7 +117,9 @@ public sealed partial class PlayerButtonService(IApplicationDbContext db, IEvent
     }
 
     private static List<PlayerButtonDto> Parse(string? json) =>
-        string.IsNullOrWhiteSpace(json)
-            ? []
-            : JsonSerializer.Deserialize<List<PlayerButtonDto>>(json) ?? [];
+        string.IsNullOrWhiteSpace(json) switch
+        {
+            true => [],
+            false => JsonSerializer.Deserialize<List<PlayerButtonDto>>(json) ?? [],
+        };
 }

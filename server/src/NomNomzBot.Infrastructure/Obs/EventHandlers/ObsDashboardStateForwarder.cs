@@ -147,11 +147,12 @@ public sealed class ObsDashboardStateForwarder : IEventHandler<ObsEventReceivedE
             BroadcasterId = broadcasterId,
             Kind = kind,
             Active = GetBool(data, "outputActive"),
-            Paused =
-                kind == ObsStateKinds.Record
-                    ? GetString(data, "outputState")
-                        .Contains("PAUSED", StringComparison.OrdinalIgnoreCase)
-                    : null,
+            Paused = (kind == ObsStateKinds.Record) switch
+            {
+                true => GetString(data, "outputState")
+                    .Contains("PAUSED", StringComparison.OrdinalIgnoreCase),
+                false => null,
+            },
         };
 
     private static ObsDashboardStateChangedEvent? Input(
@@ -204,14 +205,16 @@ public sealed class ObsDashboardStateForwarder : IEventHandler<ObsEventReceivedE
         string kind,
         string name
     ) =>
-        name.Length == 0
-            ? null
-            : new()
+        (name.Length == 0) switch
+        {
+            true => null,
+            false => new()
             {
                 BroadcasterId = broadcasterId,
                 Kind = kind,
                 Name = name,
-            };
+            },
+        };
 
     private static ObsDashboardStateChangedEvent? NameList(
         Guid broadcasterId,

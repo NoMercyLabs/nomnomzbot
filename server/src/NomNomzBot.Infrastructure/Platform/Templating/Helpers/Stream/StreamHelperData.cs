@@ -224,9 +224,10 @@ internal sealed class StreamHelperData(
         );
 
     public Task<RaidHistory?> RaidHistoryAsync(CancellationToken ct) =>
-        twitchChannelId is not { } ownId
-            ? Task.FromResult<RaidHistory?>(null)
-            : Keep(
+        twitchChannelId switch
+        {
+            null => Task.FromResult<RaidHistory?>(null),
+            { } ownId => Keep(
                 "raids",
                 () =>
                     Fetch<IRaidHistoryReader, RaidHistory>(
@@ -234,13 +235,16 @@ internal sealed class StreamHelperData(
                             service.GetHistoryAsync(broadcasterId!.Value, ownId, token),
                         ct
                     )
-            );
+            ),
+        };
 
     /// <summary>The Twitch account of the channel itself (its creation date).</summary>
     public Task<TwitchUser?> OwnerAsync(CancellationToken ct) =>
-        twitchChannelId is not { } ownId
-            ? Task.FromResult<TwitchUser?>(null)
-            : UserByIdAsync(ownId, ct);
+        twitchChannelId switch
+        {
+            null => Task.FromResult<TwitchUser?>(null),
+            { } ownId => UserByIdAsync(ownId, ct),
+        };
 
     public Task<TwitchUser?> UserByIdAsync(string twitchUserId, CancellationToken ct) =>
         Keep(

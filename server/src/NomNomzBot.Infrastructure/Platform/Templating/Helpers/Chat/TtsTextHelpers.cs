@@ -72,9 +72,11 @@ internal sealed partial class TtsTextHelpers()
                         NumberStyles.None,
                         CultureInfo.InvariantCulture,
                         out long value
-                    )
-                        ? value.ToWords(culture)
-                        : match.Value
+                    ) switch
+                    {
+                        true => value.ToWords(culture),
+                        false => match.Value,
+                    }
             );
     }
 

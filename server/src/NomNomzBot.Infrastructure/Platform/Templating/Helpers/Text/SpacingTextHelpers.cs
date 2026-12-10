@@ -31,9 +31,14 @@ internal sealed class SpacingTextHelpers()
 {
     /// <summary><c>{text.spaced:t}</c> or <c>{text.spaced:t|sep}</c>: the separator goes between text elements.</summary>
     private static string? Spaced(IReadOnlyList<string> args) =>
-        args.Count is 1 or 2
-            ? string.Join(TextArguments.TextAt(args, 1, " "), TextArguments.Elements(args[0]))
-            : null;
+        (args.Count is 1 or 2) switch
+        {
+            true => string.Join(
+                TextArguments.TextAt(args, 1, " "),
+                TextArguments.Elements(args[0])
+            ),
+            false => null,
+        };
 
     private static string Reverse(string text)
     {

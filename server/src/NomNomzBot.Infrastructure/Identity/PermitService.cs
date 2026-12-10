@@ -244,14 +244,16 @@ public sealed class PermitService(
             .ActionDefinitions.Where(a => a.ActionKey == actionKeyOrRole)
             .Select(a => (Guid?)a.Id)
             .FirstOrDefaultAsync(ct);
-        return actionId is null
-            ? []
-            :
+        return (actionId is null) switch
+        {
+            true => [],
+            false =>
             [
                 .. active.Where(p =>
                     p.GrantType == PermitGrantType.Capability && p.ActionDefinitionId == actionId
                 ),
-            ];
+            ],
+        };
     }
 
     private async Task<Dictionary<Guid, string>> ResolveUsernamesAsync(
@@ -277,11 +279,13 @@ public sealed class PermitService(
                 .Select(g => g.ActionDefinitionId!.Value)
                 .Distinct(),
         ];
-        return actionIds.Count == 0
-            ? []
-            : await db
+        return (actionIds.Count == 0) switch
+        {
+            true => [],
+            false => await db
                 .ActionDefinitions.Where(a => actionIds.Contains(a.Id))
-                .ToDictionaryAsync(a => a.Id, a => a.ActionKey, ct);
+                .ToDictionaryAsync(a => a.Id, a => a.ActionKey, ct),
+        };
     }
 
     private async Task<string?> LookupUsernameAsync(Guid userId, CancellationToken ct) =>

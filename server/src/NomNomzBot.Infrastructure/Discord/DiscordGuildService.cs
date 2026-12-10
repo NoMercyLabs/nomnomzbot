@@ -84,12 +84,14 @@ public sealed class DiscordGuildService : IDiscordGuildService
     )
     {
         DiscordGuildConnection? connection = await FindAsync(broadcasterId, connectionId, ct);
-        return connection is null
-            ? Errors.NotFound<DiscordGuildConnectionDto>(
+        return (connection is null) switch
+        {
+            true => Errors.NotFound<DiscordGuildConnectionDto>(
                 "Discord connection",
                 connectionId.ToString()
-            )
-            : Result.Success(ToDto(connection));
+            ),
+            false => Result.Success(ToDto(connection)),
+        };
     }
 
     public async Task<Result<DiscordGuildConnectionDto>> UpsertFromOAuthAsync(
@@ -113,11 +115,14 @@ public sealed class DiscordGuildService : IDiscordGuildService
             return Errors.ChannelNotFound<DiscordGuildConnectionDto>(broadcasterId.ToString());
 
         // The installer's Discord id is kept only when Discord's own Twitch link says they are the streamer.
-        string? streamerDiscordUserId =
+        string? streamerDiscordUserId = (
             oauth.LinkedTwitchIds is null
             || (twitchChannelId is not null && oauth.LinkedTwitchIds.Contains(twitchChannelId))
-                ? oauth.InstalledByDiscordUserId
-                : null;
+        ) switch
+        {
+            true => oauth.InstalledByDiscordUserId,
+            false => null,
+        };
 
         // Retriable unit (Npgsql's retrying strategy rejects a bare Begin/Commit); the guild-linked event
         // publishes after the commit, so a retried attempt cannot announce a link twice.

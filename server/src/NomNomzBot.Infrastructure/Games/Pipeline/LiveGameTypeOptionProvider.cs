@@ -47,7 +47,9 @@ internal sealed class LiveGameTypeOptionProvider : IPipelineOptionProvider
         PipelineOptionPage.Option(key, manifest.DisplayName, PlayersOf(manifest));
 
     private static string PlayersOf(LiveGameManifest manifest) =>
-        manifest is { MinPlayers: 1, MaxPlayers: 1 }
-            ? "1 player"
-            : $"{manifest.MinPlayers}-{manifest.MaxPlayers} players";
+        (manifest is { MinPlayers: 1, MaxPlayers: 1 }) switch
+        {
+            true => "1 player",
+            false => $"{manifest.MinPlayers}-{manifest.MaxPlayers} players",
+        };
 }

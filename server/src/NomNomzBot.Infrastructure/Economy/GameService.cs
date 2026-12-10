@@ -78,9 +78,11 @@ public sealed class GameService(
     /// <summary>The per-user cooldown actually enforced: the configured value for a minigame, or at least the
     /// gambling floor for a gambling game.</summary>
     private static int EffectiveCooldownSeconds(GameConfig game) =>
-        game.Category == GameCategory.Gambling
-            ? Math.Max(game.CooldownSeconds, GamblingCooldownFloorSeconds)
-            : game.CooldownSeconds;
+        (game.Category == GameCategory.Gambling) switch
+        {
+            true => Math.Max(game.CooldownSeconds, GamblingCooldownFloorSeconds),
+            false => game.CooldownSeconds,
+        };
 
     public async Task<Result<IReadOnlyList<GameConfigDto>>> ListGamesAsync(
         Guid broadcasterId,
@@ -257,12 +259,16 @@ public sealed class GameService(
         game.PayoutMultiplier = request.PayoutMultiplier;
         game.CooldownSeconds = request.CooldownSeconds;
         game.MaxPlaysPerStream = request.MaxPlaysPerStream;
-        game.Permission = string.IsNullOrWhiteSpace(request.Permission)
-            ? GameConfigDefaults.Permission
-            : request.Permission;
-        game.ConfigJson = request.Config is null
-            ? null
-            : JsonConvert.SerializeObject(request.Config);
+        game.Permission = string.IsNullOrWhiteSpace(request.Permission) switch
+        {
+            true => GameConfigDefaults.Permission,
+            false => request.Permission,
+        };
+        game.ConfigJson = (request.Config is null) switch
+        {
+            true => null,
+            false => JsonConvert.SerializeObject(request.Config),
+        };
 
         await db.SaveChangesAsync(ct);
         return Result.Success(ToDto(game));
@@ -307,9 +313,11 @@ public sealed class GameService(
             game.Permission,
             ignoreCase: true,
             out CommunityStanding standing
-        )
-            ? standing.ToLevel()
-            : 0;
+        ) switch
+        {
+            true => standing.ToLevel(),
+            false => 0,
+        };
         if (request.RoleLevel < requiredLevel)
             return Result.Failure<GamePlayResultDto>(
                 "Insufficient role to play this game.",
@@ -387,9 +395,11 @@ public sealed class GameService(
 
         double winChance = (double)(game.WinChancePercent ?? 0m) / 100.0;
         bool won = randomizer.NextUnitInterval() < winChance;
-        long payout = won
-            ? (long)Math.Round(request.BetAmount * (double)(game.PayoutMultiplier ?? 0m))
-            : 0;
+        long payout = won switch
+        {
+            true => (long)Math.Round(request.BetAmount * (double)(game.PayoutMultiplier ?? 0m)),
+            false => 0,
+        };
         GameOutcome outcome = won ? GameOutcome.Win : GameOutcome.Lose;
 
         long balanceAfter = debit.Value.BalanceAfter;
@@ -762,14 +772,18 @@ public sealed class GameService(
             // what the bot actually applies.
             EffectiveCooldownSeconds(g),
             // The floor the category enforces; the category never lifts it (economy.md section 9).
-            g.Category == GameCategory.Gambling
-                ? GamblingCooldownFloorSeconds
-                : 0,
+            (g.Category == GameCategory.Gambling) switch
+            {
+                true => GamblingCooldownFloorSeconds,
+                false => 0,
+            },
             g.MaxPlaysPerStream,
             g.Permission,
-            g.ConfigJson is null
-                ? null
-                : JsonConvert.DeserializeObject<Dictionary<string, object?>>(g.ConfigJson)
+            (g.ConfigJson is null) switch
+            {
+                true => null,
+                false => JsonConvert.DeserializeObject<Dictionary<string, object?>>(g.ConfigJson),
+            }
         );
 
     private static GamePlayDto ToHistoryDto(GamePlay p) =>

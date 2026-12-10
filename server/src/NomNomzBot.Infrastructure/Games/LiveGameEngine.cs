@@ -346,9 +346,11 @@ public sealed class LiveGameEngine(
             )
             .OrderByDescending(s => s.CreatedAt)
             .FirstOrDefaultAsync(ct);
-        return session is null
-            ? Result.Failure<GameSessionDto>("No active live game session.", "NOT_FOUND")
-            : Result.Success(ToDto(session));
+        return (session is null) switch
+        {
+            true => Result.Failure<GameSessionDto>("No active live game session.", "NOT_FOUND"),
+            false => Result.Success(ToDto(session)),
+        };
     }
 
     public async Task<Result<PagedList<GameSessionDto>>> ListAsync(
@@ -760,14 +762,16 @@ public sealed class LiveGameEngine(
         CancellationToken ct
     )
     {
-        string phase = runtime.Terminal
-            ? "resolved"
-            : runtime.Phase switch
+        string phase = runtime.Terminal switch
+        {
+            true => "resolved",
+            false => runtime.Phase switch
             {
                 LiveGamePhase.Lobby => "lobby",
                 LiveGamePhase.Running => "running",
                 _ => "resolved",
-            };
+            },
+        };
         string eventType = $"game.{phase}";
         frameStore.Record(
             runtime.BroadcasterId,
@@ -809,9 +813,13 @@ public sealed class LiveGameEngine(
             config.MinBet,
             config.MaxBet,
             config.PayoutMultiplier,
-            config.ConfigJson is null
-                ? null
-                : JsonConvert.DeserializeObject<Dictionary<string, object?>>(config.ConfigJson)
+            (config.ConfigJson is null) switch
+            {
+                true => null,
+                false => JsonConvert.DeserializeObject<Dictionary<string, object?>>(
+                    config.ConfigJson
+                ),
+            }
         );
 
     internal static GameSessionDto ToDto(GameSession s) =>
@@ -823,11 +831,15 @@ public sealed class LiveGameEngine(
             s.StartedAt,
             s.JoinClosesAt,
             s.ResolvedAt,
-            s.StateJson is null
-                ? null
-                : JsonConvert.DeserializeObject<Dictionary<string, object?>>(s.StateJson),
-            s.OutcomeJson is null
-                ? null
-                : JsonConvert.DeserializeObject<Dictionary<string, object?>>(s.OutcomeJson)
+            (s.StateJson is null) switch
+            {
+                true => null,
+                false => JsonConvert.DeserializeObject<Dictionary<string, object?>>(s.StateJson),
+            },
+            (s.OutcomeJson is null) switch
+            {
+                true => null,
+                false => JsonConvert.DeserializeObject<Dictionary<string, object?>>(s.OutcomeJson),
+            }
         );
 }

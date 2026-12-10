@@ -86,9 +86,11 @@ public sealed class OutboundWebhookEndpointService(
     )
     {
         OutboundWebhookEndpoint? endpoint = await FindAsync(broadcasterId, endpointId, ct);
-        return endpoint is null
-            ? Result.Failure<OutboundWebhookEndpointDto>("Endpoint not found.", "NOT_FOUND")
-            : Result.Success(ToDto(endpoint));
+        return (endpoint is null) switch
+        {
+            true => Result.Failure<OutboundWebhookEndpointDto>("Endpoint not found.", "NOT_FOUND"),
+            false => Result.Success(ToDto(endpoint)),
+        };
     }
 
     public async Task<Result<PagedList<OutboundWebhookDeliveryDto>>> ListDeliveriesAsync(
@@ -201,9 +203,11 @@ public sealed class OutboundWebhookEndpointService(
             SubscribedEventTypesJson = JsonConvert.SerializeObject(request.SubscribedEventTypes),
             BodyTemplate = request.BodyTemplate,
             BodyIsJson = request.BodyIsJson,
-            CustomHeadersJson = request.CustomHeaders is null
-                ? null
-                : JsonConvert.SerializeObject(request.CustomHeaders),
+            CustomHeadersJson = (request.CustomHeaders is null) switch
+            {
+                true => null,
+                false => JsonConvert.SerializeObject(request.CustomHeaders),
+            },
             IsEnabled = request.IsEnabled,
             ConsecutiveFailureCount = 0,
             CreatedAt = now,
@@ -529,9 +533,11 @@ public sealed class OutboundWebhookEndpointService(
             );
         }
 
-        IEnumerable<JToken> tokens = parsed is JContainer container
-            ? container.DescendantsAndSelf()
-            : [parsed];
+        IEnumerable<JToken> tokens = parsed switch
+        {
+            JContainer container => container.DescendantsAndSelf(),
+            _ => [parsed],
+        };
         foreach (JToken leaf in tokens)
         {
             if (leaf.Type is not JTokenType.String)
