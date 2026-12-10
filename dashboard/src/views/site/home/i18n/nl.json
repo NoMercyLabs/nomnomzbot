@@ -2,12 +2,14 @@
   "site": {
     "home": {
       "title": "NomNomzBot: run je stream, niet je administratie",
-      "description": "Een gratis streambot voor Twitch, Kick, YouTube en X. Commando's, overlays, beloningen, muziek en moderatie in één dashboard. Host hem gratis zelf.",
+      "description": "Een gratis streambot voor Twitch, Kick en YouTube. Commando's, overlays, beloningen, muziek en moderatie in één dashboard. Host hem gratis zelf.",
       "brand": "NomNomzBot",
       "signIn": "Inloggen",
       "openDashboard": "Naar het dashboard",
       "comingSoon": "Binnenkort",
       "comingSoonNote": "Inloggen is nog niet open. Je kunt nu al je eigen bot zelf hosten.",
+      "selfHost": "Host hem gratis zelf",
+      "selfHostNote": "Inloggen bij de gehoste versie komt binnenkort.",
       "docs": "Documentatie",
       "docsUrl": "https://docs.nomnomz.bot",
       "github": "GitHub",
@@ -16,7 +18,7 @@
       "nav": {
         "label": "Hoofdmenu",
         "features": "Functies",
-        "deploy": "Zelf hosten of gehost",
+        "deploy": "Zelf hosten",
         "integrations": "Koppelingen",
         "open": "Menu openen",
         "close": "Menu sluiten"
@@ -26,8 +28,8 @@
         "titleLead": "Run je",
         "titleAccent": "stream.",
         "titleTail": "Sla het gedoe over.",
-        "subtitle": "NomNomzBot beantwoordt de chat, speelt je overlays af en houdt spam buiten. Hij bedient Twitch, Kick, YouTube en X vanuit één dashboard.",
-        "finePrint": "Gratis en zelf gehost. De code is openbaar (PolyForm Noncommercial). Geen creditcard, geen limiet op gebruikers."
+        "subtitle": "NomNomzBot beantwoordt de chat, speelt je overlays af en houdt spam buiten. Hij bedient Twitch, Kick en YouTube vanuit één dashboard.",
+        "finePrint": "Gratis zelf te hosten. De code is openbaar (PolyForm Noncommercial). Geen creditcard, geen limiet op gebruikers."
       },
       "areas": {
         "editor": {
@@ -223,11 +225,11 @@
         "obs": "OBS"
       },
       "cta": {
-        "title": "Verbind een platform. Binnen een minuut sta je live in het dashboard.",
-        "body": "Host het gratis, voor altijd. Het heeft niets nodig van de servers van NoMercy."
+        "title": "Jouw stream. Jouw bot. Gratis, voor altijd.",
+        "body": "Draai hem op je eigen computer. Hij heeft niets nodig van onze servers."
       },
       "footer": {
-        "text": "© NomNomzBot. Gratis software met openbare code (PolyForm Noncommercial).",
+        "text": "© NoMercy Labs. Gratis te gebruiken, met openbare code (PolyForm Noncommercial).",
         "privacy": "Privacybeleid",
         "terms": "Gebruiksvoorwaarden"
       }

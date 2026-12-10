@@ -2,12 +2,14 @@
   "site": {
     "home": {
       "title": "NomNomzBot: run your stream, not your admin work",
-      "description": "A free stream bot for Twitch, Kick, YouTube, and X. Commands, overlays, rewards, music, and moderation in one dashboard. Self-host it for free.",
+      "description": "A free stream bot for Twitch, Kick, and YouTube. Commands, overlays, rewards, music, and moderation in one dashboard. Self-host it for free.",
       "brand": "NomNomzBot",
       "signIn": "Sign in",
       "openDashboard": "Open dashboard",
       "comingSoon": "Coming soon",
       "comingSoonNote": "Sign-in is not open yet. You can self-host your own bot today.",
+      "selfHost": "Self-host it free",
+      "selfHostNote": "Hosted sign-in is coming soon.",
       "docs": "Documentation",
       "docsUrl": "https://docs.nomnomz.bot",
       "github": "GitHub",
@@ -16,7 +18,7 @@
       "nav": {
         "label": "Main",
         "features": "Features",
-        "deploy": "Self-host vs hosted",
+        "deploy": "Self-host",
         "integrations": "Integrations",
         "open": "Open menu",
         "close": "Close menu"
@@ -26,8 +28,8 @@
         "titleLead": "Run your",
         "titleAccent": "stream.",
         "titleTail": "Skip the busywork.",
-        "subtitle": "NomNomzBot answers chat, plays your overlays, and keeps the spam out. It runs Twitch, Kick, YouTube, and X from one dashboard.",
-        "finePrint": "Free and self-hosted. The code is public (PolyForm Noncommercial). No credit card, no seat limits."
+        "subtitle": "NomNomzBot answers chat, plays your overlays, and keeps the spam out. It runs Twitch, Kick, and YouTube from one dashboard.",
+        "finePrint": "Free to self-host. The code is public (PolyForm Noncommercial). No credit card, no seat limits."
       },
       "areas": {
         "editor": {
@@ -223,11 +225,11 @@
         "obs": "OBS"
       },
       "cta": {
-        "title": "Connect a platform. You're live in the dashboard in under a minute.",
-        "body": "Self-host it for free, forever. It needs nothing from NoMercy's servers."
+        "title": "Your stream. Your bot. Free, forever.",
+        "body": "Run it on your own computer. It needs nothing from our servers."
       },
       "footer": {
-        "text": "© NomNomzBot. Free software with public code (PolyForm Noncommercial).",
+        "text": "© NoMercy Labs. Free to use, with public code (PolyForm Noncommercial).",
         "privacy": "Privacy Policy",
         "terms": "Terms of Service"
       }

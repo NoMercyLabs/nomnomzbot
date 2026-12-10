@@ -65,9 +65,9 @@ useEventListener(window, 'message', (event: MessageEvent<{ __nnzDemoArea?: Area 
   drawn.value = true;
 });
 
-// With reduced motion the picture shows, which is there at once.
-const shown = computed(() =>
-  seen.value && (drawn.value || !live.value));
+// The sticker slaps on as soon as it is near the screen (seen). Until the live widget has drawn, its picture stands
+// in, so the reader never meets an empty spot that fills in late (aaoa, 2026-12-10: "some animations load slow").
+const poster = computed(() => live.value && !!area.value && !drawn.value);
 
 const { stop } = useIntersectionObserver(box, ([entry]) => {
   if (!entry?.isIntersecting) {
@@ -86,8 +86,8 @@ const { stop } = useIntersectionObserver(box, ([entry]) => {
   <div
     ref="box"
     aria-hidden="true"
-    :class="{ 'brand-slap': shown }"
-    :style="{ opacity: shown ? undefined : 0, width: ownWidth }"
+    :class="{ 'brand-slap': seen }"
+    :style="{ opacity: seen ? undefined : 0, width: ownWidth }"
   >
     <!-- The box takes the widget's measured size before it starts, so the start trigger watches where it paints. -->
     <div
@@ -96,6 +96,11 @@ const { stop } = useIntersectionObserver(box, ([entry]) => {
       :class="{ 'h-0 overflow-hidden': !area }"
       :style="area ? { aspectRatio: `${area.width} / ${area.height}` } : undefined"
     >
+      <img v-if="poster"
+           class="absolute inset-0 size-full object-contain object-top-left"
+           :src="`/brand/widgets/${name}.webp`"
+           alt=""
+      >
       <iframe
         v-if="seen"
         ref="frame"
@@ -103,6 +108,7 @@ const { stop } = useIntersectionObserver(box, ([entry]) => {
         title=""
         tabindex="-1"
         class="pointer-events-none absolute left-0 top-0 origin-top-left border-0 bg-transparent"
+        :class="{ 'opacity-0': !drawn }"
         :style="{
           width: `${FRAME.width}px`,
           height: `${FRAME.height}px`,

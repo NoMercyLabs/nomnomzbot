@@ -18,6 +18,9 @@ import { Button } from '@/components/ui/button';
 type Variant = InstanceType<typeof Button>['$props']['variant'];
 type Size = InstanceType<typeof Button>['$props']['size'];
 
+// Classes from the parent style the button, not the column that holds it and its note.
+defineOptions({ inheritAttrs: false });
+
 withDefaults(
   defineProps<{
     label: string;
@@ -38,7 +41,12 @@ const noteId = useId();
 
 <template>
   <div class="flex flex-col items-center gap-2">
-    <Button disabled :variant="variant" :size="size" :aria-describedby="noteId">{{ label }}</Button>
+    <Button v-bind="$attrs"
+            disabled
+            :variant="variant"
+            :size="size"
+            :aria-describedby="noteId"
+    >{{ label }}</Button>
     <p :id="noteId" class="text-sm text-muted-foreground" :class="showNote ? '' : 'sr-only'">
       {{ note }}
     </p>

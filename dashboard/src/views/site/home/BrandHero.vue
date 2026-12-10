@@ -208,7 +208,7 @@ function placeOf(floater: Floater, index: number): Record<string, string> {
       </h1>
       <p class="max-w-xl text-balance text-lg text-(--brand-muted)">{{ t('site.home.hero.subtitle') }}</p>
       <div class="flex flex-wrap items-center justify-center gap-4">
-        <HomeSignIn size="lg" show-note class="brand-button" />
+        <HomeSignIn size="lg" self-host-when-closed class="brand-button" />
         <a class="brand-button is-quiet" :href="t('site.home.githubUrl')" target="_blank" rel="noopener">{{
           t('site.home.viewSource')
         }}</a>

@@ -10,7 +10,8 @@
 -->
 <script setup lang="ts">
 // Every sign-in action on the home page. While sign-in is closed (see isSignInOpen) each one is the same
-// disabled "Coming soon" button with its note; once it is open each one is a link to the sign-in page.
+// disabled "Coming soon" button with its note, or, for a main action, a link to self-hosting; once it is open each
+// one is a link to the sign-in page.
 // A person who is already signed in gets "Open dashboard" instead, whatever the flag says.
 import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -24,10 +25,16 @@ import ComingSoonButton from '../components/ComingSoonButton.vue';
 
 type Props = InstanceType<typeof ComingSoonButton>['$props'];
 
+// The classes a parent passes style the button itself, never a wrapper around it and its note.
+defineOptions({ inheritAttrs: false });
+
 defineProps<{
   variant?: Props['variant'];
   size?: Props['size'];
   showNote?: boolean;
+  // A main call to action: while sign-in is closed it offers what a streamer can do today, self-hosting, instead of
+  // a disabled button.
+  selfHostWhenClosed?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -48,14 +55,29 @@ onMounted(() => {
 </script>
 
 <template>
-  <Button v-if="showDashboard" as-child :variant="variant" :size="size">
+  <Button v-if="showDashboard"
+          v-bind="$attrs"
+          as-child
+          :variant="variant"
+          :size="size"
+  >
     <RouterLink to="/app">{{ t('site.home.openDashboard') }}</RouterLink>
   </Button>
-  <Button v-else-if="open" as-child :variant="variant" :size="size">
+  <Button v-else-if="open"
+          v-bind="$attrs"
+          as-child
+          :variant="variant"
+          :size="size"
+  >
     <RouterLink :to="{ name: 'login' }">{{ t('site.home.signIn') }}</RouterLink>
   </Button>
+  <div v-else-if="selfHostWhenClosed" class="flex flex-col items-center gap-2">
+    <a v-bind="$attrs" :href="t('site.home.docsUrl')" target="_blank" rel="noopener">{{ t('site.home.selfHost') }}</a>
+    <p v-if="showNote" class="text-sm">{{ t('site.home.selfHostNote') }}</p>
+  </div>
   <ComingSoonButton
     v-else
+    v-bind="$attrs"
     :variant="variant"
     :size="size"
     :show-note="showNote"

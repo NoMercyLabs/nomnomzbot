@@ -96,7 +96,7 @@ describe('the site root', () => {
 
     expect(links).toEqual([
       'Features',
-      'Self-host vs hosted',
+      'Self-host',
       'Integrations',
       'Documentation',
       'GitHub',
@@ -220,5 +220,21 @@ describe.each([false, true])('with sign-in open = %s', (open) => {
 
     expect(links.length > 0).toBe(open);
     expect(closed.length > 0).toBe(!open);
+  });
+
+  // aaoa, 2026-12-10: the main action was a disabled button. While sign-in is closed, the hero and the closing call
+  // offer self-hosting instead, so the visitor always has a path that works.
+  it('offers self-hosting as the main action while sign-in is closed', async () => {
+    const { wrapper } = await openRoot();
+
+    const selfHost = wrapper
+      .findAll('a')
+      .filter((link) => link.text() === words.site.home.selfHost);
+
+    expect(selfHost.length).toBe(open
+      ? 0
+      : 2);
+
+    selfHost.forEach((link) => expect(link.attributes('href')).toBe(words.site.home.docsUrl));
   });
 });

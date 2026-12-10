@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The public home page (V20). One primary action per view region: the hero and the closing call
 // carry the main button; the header and the hosting card use outline buttons. Sign-in is closed for
-// now, so every sign-in action is a disabled "Coming soon" button (HomeSignIn). The page makes no
+// now, so the header shows a disabled "Coming soon" button and the main buttons lead to self-hosting (HomeSignIn). The page makes no
 // request: its previews are filled from the sample file.
 import { useI18n } from 'vue-i18n';
 
@@ -95,7 +95,7 @@ const { t } = useI18n();
               {{ t('site.home.cta.title') }}
             </h2>
             <p class="text-lg font-semibold">{{ t('site.home.cta.body') }}</p>
-            <HomeSignIn size="lg" show-note class="brand-button" />
+            <HomeSignIn size="lg" show-note self-host-when-closed class="brand-button" />
           </div>
         </section>
       </main>
