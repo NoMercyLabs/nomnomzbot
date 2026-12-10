@@ -17,6 +17,7 @@ import { legalPaths } from '@/views/site/legal/legalFacts';
 <template>
   <i18n-t
     keypath="site.login.terms"
+    scope="global"
     tag="p"
     class="text-center text-xs text-balance text-muted-foreground"
   >

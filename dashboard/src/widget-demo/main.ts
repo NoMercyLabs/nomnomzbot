@@ -153,6 +153,12 @@ async function start(): Promise<void> {
   setGlobals();
   const [theme] = await Promise.all([loadOverlayTheme(), loadSdk()]);
 
+  // The public site build has no bot behind it, so the image optimizer (/api/v1/overlay/images) answers 404 for
+  // every badge and avatar. There the widgets load each picture from its own address.
+  if (import.meta.env.MODE === 'site') {
+    window.NomNomz.image = (url) => url ?? '';
+  }
+
   addStyle(theme);
   const { default: component } = await widgets[file]!();
 

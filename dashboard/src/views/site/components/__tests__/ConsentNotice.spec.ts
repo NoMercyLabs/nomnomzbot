@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
@@ -52,5 +52,26 @@ describe('the consent notice', () => {
 
     expect(router.resolve('/terms-of-service').name).toBe('legal-terms');
     expect(router.resolve('/privacy-policy').name).toBe('legal-privacy');
+  });
+
+  // The login page logged "Not found parent scope" from vue-i18n: <i18n-t> looks for a parent scope by default.
+  it('reads the global messages without a vue-i18n warning', async () => {
+    i18n.global.mergeLocaleMessage('en', login);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{
+        path: '/',
+        component: { template: '<div />' },
+        children: [termsRoute, privacyRoute],
+      }],
+    });
+
+    mount(ConsentNotice, { global: { plugins: [i18n, router] } });
+
+    const scopeWarnings = warn.mock.calls.filter((call) => String(call[0]).includes('parent scope'));
+
+    warn.mockRestore();
+    expect(scopeWarnings).toEqual([]);
   });
 });

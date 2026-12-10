@@ -74,7 +74,7 @@ const platformsWidgets: PlacedWidget[] = [
 </script>
 
 <template>
-  <section id="features" class="flex scroll-mt-6 flex-col gap-24 md:gap-40">
+  <section id="features" class="flex scroll-mt-6 flex-col gap-24 md:gap-32">
     <h2 class="sr-only">{{ t('site.home.features.title') }}</h2>
     <FeatureShout area="commands" />
     <FeatureGlow area="editor" orbit="widgets" />

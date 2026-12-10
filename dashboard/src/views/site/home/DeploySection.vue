@@ -27,7 +27,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <section id="deploy" class="flex scroll-mt-6 flex-col gap-6">
+  <section id="deploy" class="flex scroll-mt-6 flex-col gap-12">
     <SectionHeading
       :title="t('site.home.deploy.title')"
       :description="t('site.home.deploy.subtitle')"

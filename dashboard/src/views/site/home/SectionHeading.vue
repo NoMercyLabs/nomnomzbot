@@ -9,30 +9,20 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The heading of one marketing section: a title and one line under it. level 2 is a section of the page (24px),
-// level 3 is a group inside a section (20px). It draws only the heading, never the section around it.
-withDefaults(
-  defineProps<{
-    title: string;
-    description?: string;
-    level?: 2 | 3;
-  }>(),
-  {
-    description: undefined,
-    level: 2,
-  },
-);
+// The heading of one marketing section: a title and one line under it, in the same loud type as the feature
+// headings above it (aaoa, 2026-12-10: "Run it your way" read smaller than every other heading). It draws only the
+// heading, never the section around it.
+defineProps<{
+  title: string;
+  description?: string;
+}>();
 </script>
 
 <template>
-  <div data-slot="section-heading" class="flex flex-col gap-2">
-    <component
-      :is="`h${level}`"
-      class="font-semibold"
-      :class="level === 2 ? 'text-2xl' : 'text-xl'"
-    >
+  <div data-slot="section-heading" class="flex flex-col gap-4 md:max-w-2xl">
+    <h2 class="text-balance text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
       {{ title }}
-    </component>
-    <p v-if="description" class="text-base text-muted-foreground">{{ description }}</p>
+    </h2>
+    <p v-if="description" class="text-pretty text-lg text-(--brand-muted)">{{ description }}</p>
   </div>
 </template>

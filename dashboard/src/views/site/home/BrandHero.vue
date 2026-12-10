@@ -191,7 +191,7 @@ function placeOf(floater: Floater, index: number): Record<string, string> {
       </div>
     </div>
 
-    <div class="relative z-20 mx-auto flex min-h-[88vh] max-w-4xl flex-col items-center justify-center gap-8 px-6 py-24 text-center md:pb-64 md:pt-48 xl:py-24 min-[112.5rem]:max-w-6xl">
+    <div class="relative z-20 mx-auto flex min-h-[88vh] max-w-4xl flex-col items-center justify-center gap-8 px-6 py-24 text-center md:pb-64 md:pt-48 xl:pb-40 xl:pt-24min-[112.5rem]:max-w-6xl">
       <!-- The designer's app icon from the brand Figma. It already carries the mouth, so no second mouth goes beside it. -->
       <div aria-hidden="true" class="mascot brand-bob relative">
         <img src="/brand/appicon.webp"
