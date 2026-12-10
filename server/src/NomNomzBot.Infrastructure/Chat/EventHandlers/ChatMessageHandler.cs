@@ -1914,12 +1914,25 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
     /// </summary>
     private async Task QueueAutoShoutoutAsync(ChatMessageReceivedEvent @event, CancellationToken ct)
     {
-        if (@event.Provider != AuthEnums.Platform.Twitch)
+        if (@event.Provider is not (AuthEnums.Platform.Twitch or AuthEnums.Platform.YouTube))
             return;
 
         try
         {
             using IServiceScope scope = _scopeFactory.CreateScope();
+            if (@event.Provider == AuthEnums.Platform.YouTube)
+            {
+                await scope
+                    .ServiceProvider.GetRequiredService<IYouTubeAutoShoutoutScheduler>()
+                    .TryEnqueueAsync(
+                        @event.BroadcasterId,
+                        @event.UserId,
+                        @event.UserDisplayName,
+                        ct
+                    );
+                return;
+            }
+
             IAutoShoutoutScheduler scheduler =
                 scope.ServiceProvider.GetRequiredService<IAutoShoutoutScheduler>();
             await scheduler.TryEnqueueAsync(

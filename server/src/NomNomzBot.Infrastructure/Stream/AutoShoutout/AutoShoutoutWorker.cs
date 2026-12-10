@@ -21,16 +21,19 @@ public sealed class AutoShoutoutWorker : BackgroundService
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
 
     private readonly IAutoShoutoutScheduler _scheduler;
+    private readonly IYouTubeAutoShoutoutScheduler _youTubeScheduler;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<AutoShoutoutWorker> _logger;
 
     public AutoShoutoutWorker(
         IAutoShoutoutScheduler scheduler,
+        IYouTubeAutoShoutoutScheduler youTubeScheduler,
         TimeProvider timeProvider,
         ILogger<AutoShoutoutWorker> logger
     )
     {
         _scheduler = scheduler;
+        _youTubeScheduler = youTubeScheduler;
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -43,6 +46,7 @@ public sealed class AutoShoutoutWorker : BackgroundService
             try
             {
                 await _scheduler.ProcessDueAsync(stoppingToken);
+                await _youTubeScheduler.ProcessDueAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

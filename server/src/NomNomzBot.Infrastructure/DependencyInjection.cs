@@ -479,6 +479,10 @@ public static class DependencyInjection
         services.AddScoped<IShoutoutSender, Stream.ShoutoutSender>();
         // A known streamer's first chat of a stream waits here for the old bot's auto-shoutout gates.
         services.AddSingleton<IAutoShoutoutScheduler, Stream.AutoShoutout.AutoShoutoutScheduler>();
+        services.AddSingleton<
+            IYouTubeAutoShoutoutScheduler,
+            Stream.AutoShoutout.YouTubeAutoShoutoutScheduler
+        >();
         services.AddScoped<
             Application.Raids.IRaidHistoryReader,
             Stream.RaidSuggestions.RaidHistoryReader
