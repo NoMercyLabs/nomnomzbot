@@ -396,7 +396,7 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
 
             // Only a gone chat or a lost scope ends the broadcast; a quota or server error keeps it live
             // and retries from the same cursor, so no line typed during the gap is lost.
-            if (page.IsFailure && page.ErrorCode is not ("NOT_FOUND" or "MISSING_SCOPE"))
+            if (page is { IsFailure: true, ErrorCode: not ("NOT_FOUND" or "MISSING_SCOPE") })
             {
                 retryDelay = TransientFailureBackoff;
                 continue;

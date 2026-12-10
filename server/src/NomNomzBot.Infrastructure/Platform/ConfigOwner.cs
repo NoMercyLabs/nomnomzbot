@@ -32,7 +32,7 @@ internal static class ConfigOwner
             .Channels.Where(c => c.Id == broadcasterId)
             .Select(c => new { c.Provider, c.OwnerUserId })
             .FirstOrDefaultAsync(ct);
-        if (row is null || row.Provider == AuthEnums.Platform.Twitch)
+        if (row is null or { Provider: AuthEnums.Platform.Twitch })
             return broadcasterId;
 
         Guid main = await db
