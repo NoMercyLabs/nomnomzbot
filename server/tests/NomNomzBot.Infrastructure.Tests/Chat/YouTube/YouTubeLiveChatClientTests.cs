@@ -616,6 +616,26 @@ public sealed class YouTubeLiveChatClientTests
         result.ErrorCode.Should().Be("MISSING_SCOPE");
     }
 
+    [Theory]
+    [InlineData("liveChatEnded")]
+    [InlineData("liveChatDisabled")]
+    public async Task ListMessages_maps_an_ended_chat_403_to_not_found_not_missing_scope(
+        string reason
+    )
+    {
+        StubHttpMessageHandler handler = new(
+            (
+                HttpStatusCode.Forbidden,
+                $$$"""{"error":{"code":403,"errors":[{"reason":"{{{reason}}}"}]}}"""
+            )
+        );
+        YouTubeLiveChatClient sut = Build(handler);
+
+        Result<YouTubeLiveChatPage> result = await sut.ListMessagesAsync(Token, "chat123", null);
+
+        result.ErrorCode.Should().Be("NOT_FOUND");
+    }
+
     [Fact]
     public async Task SendMessage_maps_a_403_with_rateLimitExceeded_to_quota_exceeded()
     {

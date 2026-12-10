@@ -472,9 +472,12 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
             return null;
 
         string? reason = await TryReadFirstReasonAsync(response, cancellationToken);
-        return reason is not null && QuotaReasons.Contains(reason)
-            ? "QUOTA_EXCEEDED"
-            : "MISSING_SCOPE";
+        if (reason is not null && QuotaReasons.Contains(reason))
+            return "QUOTA_EXCEEDED";
+        // Google answers an ended or disabled chat with 403; that is the stream ending, not lost access.
+        if (reason is "liveChatEnded" or "liveChatDisabled")
+            return "NOT_FOUND";
+        return "MISSING_SCOPE";
     }
 
     private static async Task<string?> TryReadFirstReasonAsync(
