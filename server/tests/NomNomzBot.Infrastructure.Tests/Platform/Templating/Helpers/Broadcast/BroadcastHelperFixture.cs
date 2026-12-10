@@ -16,6 +16,7 @@ using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Analytics;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Application.Dashboard.Services;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Templating;
@@ -75,6 +76,11 @@ internal sealed partial class BroadcastHelperFixture : IAsyncDisposable
         Stats = Substitute.For<IStreamStatsService>();
         Analytics = Substitute.For<IChannelAnalyticsService>();
         ChatAssets = Substitute.For<ITwitchChatAssetsApi>();
+        YouTubeTokens = Substitute.For<IYouTubeAccessTokenProvider>();
+        YouTubeTokens
+            .GetAccessTokenAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns((string?)null);
+        YouTubeChat = Substitute.For<IYouTubeLiveChatClient>();
         ConfigureActivity();
 
         ServiceCollection services = [];
@@ -84,6 +90,8 @@ internal sealed partial class BroadcastHelperFixture : IAsyncDisposable
             .AddSingleton(Stats)
             .AddSingleton(Analytics)
             .AddSingleton(ChatAssets)
+            .AddSingleton(YouTubeTokens)
+            .AddSingleton(YouTubeChat)
             .AddSingleton<TimeProvider>(Clock)
             .AddTemplateHelpers(typeof(TemplateResolver).Assembly);
         UseSeededActivityProvider(services);
@@ -112,6 +120,11 @@ internal sealed partial class BroadcastHelperFixture : IAsyncDisposable
     public IChannelAnalyticsService Analytics { get; }
 
     public ITwitchChatAssetsApi ChatAssets { get; }
+
+    /// <summary>Gives no token by default: the channel has no YouTube link until a test says so.</summary>
+    public IYouTubeAccessTokenProvider YouTubeTokens { get; }
+
+    public IYouTubeLiveChatClient YouTubeChat { get; }
 
     public ITemplateHelperRegistry Registry { get; }
 

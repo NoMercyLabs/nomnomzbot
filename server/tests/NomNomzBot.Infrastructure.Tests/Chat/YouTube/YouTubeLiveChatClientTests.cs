@@ -131,6 +131,57 @@ public sealed class YouTubeLiveChatClientTests
     }
 
     [Fact]
+    public async Task GetUpcomingBroadcasts_reads_the_scheduled_streams_in_start_order()
+    {
+        StubHttpMessageHandler handler = new(
+            (
+                HttpStatusCode.OK,
+                """
+                {
+                  "items": [
+                    {
+                      "id": "late",
+                      "snippet": {
+                        "title": "Late show",
+                        "scheduledStartTime": "2026-12-12T20:00:00Z",
+                        "scheduledEndTime": "2026-12-12T23:00:00Z"
+                      }
+                    },
+                    {
+                      "id": "early",
+                      "snippet": { "title": "Early show", "scheduledStartTime": "2026-12-11T18:00:00Z" }
+                    },
+                    { "id": "no-time", "snippet": { "title": "Never planned" } }
+                  ]
+                }
+                """
+            )
+        );
+        YouTubeLiveChatClient sut = Build(handler);
+
+        Result<IReadOnlyList<YouTubeUpcomingBroadcast>> result =
+            await sut.GetUpcomingBroadcastsAsync(Token);
+
+        handler.LastRequest!.RequestUri!.ToString().Should().Contain("broadcastStatus=upcoming");
+        result
+            .Value.Should()
+            .Equal(
+                new YouTubeUpcomingBroadcast(
+                    "early",
+                    "Early show",
+                    new DateTimeOffset(2026, 12, 11, 18, 0, 0, TimeSpan.Zero),
+                    null
+                ),
+                new YouTubeUpcomingBroadcast(
+                    "late",
+                    "Late show",
+                    new DateTimeOffset(2026, 12, 12, 20, 0, 0, TimeSpan.Zero),
+                    new DateTimeOffset(2026, 12, 12, 23, 0, 0, TimeSpan.Zero)
+                )
+            );
+    }
+
+    [Fact]
     public async Task GetActiveLiveChats_returns_an_empty_list_when_not_live()
     {
         // No active broadcast (or one with chat disabled) is a normal state — success with an empty list.

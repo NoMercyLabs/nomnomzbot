@@ -11,7 +11,9 @@
 
 using FluentAssertions;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Contracts.YouTube;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Broadcast;
@@ -194,5 +196,53 @@ public sealed class AdScheduleHelpersBehaviorTests
 
             rendered.Should().Be(entry.Sample, entry.Key);
         }
+    }
+
+    [Fact]
+    public async Task A_stream_scheduled_on_youtube_joins_the_twitch_schedule_in_start_order()
+    {
+        await using BroadcastHelperFixture fixture = new();
+        LinkYouTube(fixture);
+
+        string rendered = await fixture.RenderAsync("{schedule.list:2}");
+
+        rendered.Should().Be("Wed 19:00 YouTube Q&A · Fri 20:00 Bot night");
+        await fixture
+            .YouTubeChat.Received(1)
+            .GetUpcomingBroadcastsAsync("yt-token", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task When_twitch_does_not_answer_the_youtube_streams_still_show()
+    {
+        await using BroadcastHelperFixture fixture = new(failing: true);
+        LinkYouTube(fixture);
+
+        string rendered = await fixture.RenderAsync("{schedule.next.title}");
+
+        rendered.Should().Be("YouTube Q&A");
+    }
+
+    /// <summary>A YouTube link with one stream planned on Wednesday 2026-10-28 at 18:00Z (19:00 in Amsterdam).</summary>
+    private static void LinkYouTube(BroadcastHelperFixture fixture)
+    {
+        fixture
+            .YouTubeTokens.GetAccessTokenAsync(
+                BroadcastHelperFixture.ChannelA,
+                Arg.Any<CancellationToken>()
+            )
+            .Returns("yt-token");
+        fixture
+            .YouTubeChat.GetUpcomingBroadcastsAsync("yt-token", Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success<IReadOnlyList<YouTubeUpcomingBroadcast>>([
+                    new YouTubeUpcomingBroadcast(
+                        "yt-1",
+                        "YouTube Q&A",
+                        new DateTimeOffset(2026, 10, 28, 18, 0, 0, TimeSpan.Zero),
+                        null
+                    ),
+                ])
+            );
     }
 }

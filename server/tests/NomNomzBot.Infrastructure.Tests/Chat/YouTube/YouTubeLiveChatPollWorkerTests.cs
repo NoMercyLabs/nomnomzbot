@@ -1180,6 +1180,11 @@ public sealed class YouTubeLiveChatPollWorkerTests
 
         public int OwnChannelCalls { get; private set; }
 
+        public Task<Result<IReadOnlyList<YouTubeUpcomingBroadcast>>> GetUpcomingBroadcastsAsync(
+            string accessToken,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(Result.Success<IReadOnlyList<YouTubeUpcomingBroadcast>>([]));
+
         public Task<Result<YouTubeOwnChannel>> GetOwnChannelAsync(
             string accessToken,
             CancellationToken cancellationToken = default

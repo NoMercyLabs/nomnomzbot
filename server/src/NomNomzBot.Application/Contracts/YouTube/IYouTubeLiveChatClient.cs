@@ -42,6 +42,16 @@ public interface IYouTubeLiveChatClient
     );
 
     /// <summary>
+    /// The caller's scheduled broadcasts that have not started
+    /// (<c>GET liveBroadcasts?part=snippet&amp;broadcastStatus=upcoming</c>), earliest first. A broadcast
+    /// without a scheduled start is left out. An empty list means nothing is planned.
+    /// </summary>
+    Task<Result<IReadOnlyList<YouTubeUpcomingBroadcast>>> GetUpcomingBroadcastsAsync(
+        string accessToken,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Lists one page of a live chat's messages (<c>GET liveChatMessages?part=snippet,authorDetails</c>).
     /// Pass <paramref name="pageToken"/> = the previous page's <see cref="YouTubeLiveChatPage.NextPageToken"/>
     /// to continue (null for the first read). The caller MUST wait
@@ -142,6 +152,14 @@ public sealed record YouTubeActiveChat(
     string? Title,
     long? ConcurrentViewers = null,
     DateTimeOffset? StartedAt = null
+);
+
+/// <summary>A broadcast the streamer scheduled on YouTube. <see cref="ScheduledEnd"/> is null when no end is set.</summary>
+public sealed record YouTubeUpcomingBroadcast(
+    string BroadcastId,
+    string Title,
+    DateTimeOffset ScheduledStart,
+    DateTimeOffset? ScheduledEnd
 );
 
 /// <summary>One page of live-chat messages plus the paging cursor and the API-directed poll delay.</summary>

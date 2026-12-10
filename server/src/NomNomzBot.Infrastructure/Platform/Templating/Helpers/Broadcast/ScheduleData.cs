@@ -11,7 +11,9 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Contracts.YouTube;
 
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.Broadcast;
 
@@ -28,8 +30,10 @@ internal sealed class ScheduleData
     private const int PageSize = 25;
 
     private readonly BroadcastMemo<TwitchSchedule?> _schedule;
+    private readonly BroadcastMemo<IReadOnlyList<YouTubeUpcomingBroadcast>?> _youTube;
 
-    private ScheduleData(IServiceScopeFactory scopes, Guid broadcasterId) =>
+    private ScheduleData(IServiceScopeFactory scopes, Guid broadcasterId)
+    {
         _schedule = new(ct =>
             BroadcastFetch.RunAsync<ITwitchScheduleApi, TwitchSchedule>(
                 scopes,
@@ -41,6 +45,47 @@ internal sealed class ScheduleData
                     ),
                 ct
             )
+        );
+        _youTube = new(ct => ReadYouTubeAsync(scopes, broadcasterId, ct));
+    }
+
+    /// <summary>The streams scheduled on the channel's YouTube; null when it has no YouTube link or YouTube does not answer.</summary>
+    private static async Task<IReadOnlyList<YouTubeUpcomingBroadcast>?> ReadYouTubeAsync(
+        IServiceScopeFactory scopes,
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            using IServiceScope scope = scopes.CreateScope();
+            string? token = await scope
+                .ServiceProvider.GetRequiredService<IYouTubeAccessTokenProvider>()
+                .GetAccessTokenAsync(broadcasterId, ct);
+            if (token is null)
+                return null;
+
+            Result<IReadOnlyList<YouTubeUpcomingBroadcast>> read = await scope
+                .ServiceProvider.GetRequiredService<IYouTubeLiveChatClient>()
+                .GetUpcomingBroadcastsAsync(token, ct);
+            return read.IsSuccess ? read.Value : null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A YouTube scheduled stream as a schedule segment; with no planned end it ends when it starts.</summary>
+    private static TwitchScheduleSegment ToSegment(YouTubeUpcomingBroadcast broadcast) =>
+        new(
+            broadcast.BroadcastId,
+            broadcast.ScheduledStart,
+            broadcast.ScheduledEnd ?? broadcast.ScheduledStart,
+            broadcast.Title,
+            null,
+            null,
+            false
         );
 
     /// <summary>The render's schedule data; null when the render has no channel.</summary>
@@ -59,20 +104,28 @@ internal sealed class ScheduleData
 
     /// <summary>
     /// The schedule as of <paramref name="now"/>: canceled segments and segments that ended are dropped, the rest
-    /// is ordered by start. Null when Twitch does not answer.
+    /// is ordered by start. Streams scheduled on YouTube are merged in. Null when neither Twitch nor YouTube answers.
     /// </summary>
     public async Task<ScheduleView?> ViewAsync(DateTimeOffset now, CancellationToken ct)
     {
-        if (await _schedule.GetAsync(ct) is not { } schedule)
+        Task<TwitchSchedule?> twitchRead = _schedule.GetAsync(ct);
+        Task<IReadOnlyList<YouTubeUpcomingBroadcast>?> youTubeRead = _youTube.GetAsync(ct);
+        TwitchSchedule? schedule = await twitchRead;
+        IReadOnlyList<YouTubeUpcomingBroadcast>? youTube = await youTubeRead;
+        if (schedule is null && youTube is null)
             return null;
 
+        IEnumerable<TwitchScheduleSegment> twitchSegments = schedule?.Segments ?? [];
+        IEnumerable<TwitchScheduleSegment> youTubeSegments = (youTube ?? []).Select(ToSegment);
         List<TwitchScheduleSegment> upcoming =
         [
-            .. schedule
-                .Segments.Where(s => s.CanceledUntil is null && s.EndTime > now)
+            .. twitchSegments
+                .Where(s => s.CanceledUntil is null && s.EndTime > now)
+                .Concat(youTubeSegments.Where(s => s.EndTime >= now))
                 .OrderBy(s => s.StartTime),
         ];
-        TwitchScheduleVacation? vacation = schedule.Vacation is { } v && v.EndTime > now ? v : null;
+        TwitchScheduleVacation? vacation =
+            schedule?.Vacation is { } v && v.EndTime > now ? v : null;
         return new ScheduleView(upcoming, vacation);
     }
 }

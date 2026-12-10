@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
@@ -87,6 +88,58 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
 
         return Result.Success<IReadOnlyList<YouTubeActiveChat>>(active);
     }
+
+    public async Task<Result<IReadOnlyList<YouTubeUpcomingBroadcast>>> GetUpcomingBroadcastsAsync(
+        string accessToken,
+        CancellationToken cancellationToken = default
+    )
+    {
+        string url = $"{YouTubeApiBase}/liveBroadcasts?part=snippet&broadcastStatus=upcoming";
+
+        (HttpStatusCode? status, LiveBroadcastListResponse? body, string? errorCode) =
+            await GetAsync<LiveBroadcastListResponse>(url, accessToken, cancellationToken);
+
+        if (status is null)
+            return Result.Failure<IReadOnlyList<YouTubeUpcomingBroadcast>>(
+                "YouTube is temporarily unavailable.",
+                "SERVICE_UNAVAILABLE"
+            );
+        if (errorCode is not null)
+            return Result.Failure<IReadOnlyList<YouTubeUpcomingBroadcast>>(
+                DescribeErrorCode(errorCode),
+                errorCode
+            );
+
+        List<YouTubeUpcomingBroadcast> upcoming = [];
+        foreach (LiveBroadcastItem item in body?.Items ?? [])
+        {
+            if (!TryParseYouTubeTime(item.Snippet?.ScheduledStartTime, out DateTimeOffset start))
+                continue;
+            DateTimeOffset? end = null;
+            if (TryParseYouTubeTime(item.Snippet!.ScheduledEndTime, out DateTimeOffset parsedEnd))
+                end = parsedEnd;
+            upcoming.Add(
+                new YouTubeUpcomingBroadcast(
+                    item.Id ?? string.Empty,
+                    item.Snippet.Title ?? string.Empty,
+                    start,
+                    end
+                )
+            );
+        }
+
+        return Result.Success<IReadOnlyList<YouTubeUpcomingBroadcast>>([
+            .. upcoming.OrderBy(b => b.ScheduledStart),
+        ]);
+    }
+
+    private static bool TryParseYouTubeTime(string? raw, out DateTimeOffset value) =>
+        DateTimeOffset.TryParse(
+            raw,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal,
+            out value
+        );
 
     /// <summary><c>liveStreamingDetails.concurrentViewers</c> comes back as a decimal STRING on the wire
     /// (Google's uint64-as-string convention) — an unparsable or absent value degrades to null rather than
@@ -685,6 +738,9 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         // Carried over on a snippet update (the PUT replaces the snippet and the API requires it).
         [JsonPropertyName("scheduledStartTime")]
         public string? ScheduledStartTime { get; set; }
+
+        [JsonPropertyName("scheduledEndTime")]
+        public string? ScheduledEndTime { get; set; }
     }
 
     private sealed class LiveChatMessageListResponse
