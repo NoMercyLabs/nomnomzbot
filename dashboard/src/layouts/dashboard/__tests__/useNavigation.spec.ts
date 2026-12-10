@@ -9,10 +9,13 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
+
+import { queryClient } from '@/api/queryClient';
 
 import type { NavEntry } from '../navigation';
 import { useNavigation, type Navigation } from '../useNavigation';
@@ -21,7 +24,20 @@ import { useNavigation, type Navigation } from '../useNavigation';
 const held = vi.hoisted(() => ({
   keys: null as string[] | null,
   platform: null as string[] | null,
+  saas: true,
 }));
+
+// What the bot says about the deployment it runs as.
+vi.mock('@/api/system', async () => {
+  const { queryOptions } = await import('@tanstack/vue-query');
+
+  return {
+    systemStatusQuery: queryOptions({
+      queryKey: ['system', 'status'],
+      queryFn: async () => ({ isSaas: held.saas }),
+    }),
+  };
+});
 
 vi.mock('@/composables/usePlatformCan', () => ({
   usePlatformCan: () => ({
@@ -69,7 +85,8 @@ async function open(router: Router, path: string): Promise<Navigation> {
     },
   });
 
-  mount(host, { global: { plugins: [router] } });
+  queryClient.clear();
+  mount(host, { global: { plugins: [router, [VueQueryPlugin, { queryClient }]] } });
   await flushPromises();
 
   return navigation as Navigation;
@@ -87,6 +104,7 @@ const built: string[] = [
 beforeEach(() => {
   held.keys = null;
   held.platform = null;
+  held.saas = true;
   localStorage.clear();
 
   window.dispatchEvent(
@@ -205,6 +223,30 @@ describe('the dashboard navigation', () => {
     const shown = unknown.entries.value.map((entry) => entry.route);
 
     expect([...shown].sort()).toEqual([...adminPages].sort());
+  });
+
+  it('hides the Billing entry on a self-hosted instance, and keeps the other admin entries', async () => {
+    const adminPages = ['dashboard-admin-tenants', 'dashboard-admin-billing'];
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: adminPages.map((name) => ({
+        name,
+        path: `/${name}`,
+        component: page,
+        meta: { navMode: 'admin' },
+      })),
+    });
+
+    held.platform = ['tenant:read', 'billing:read'];
+    held.saas = false;
+    const selfHosted = await open(router, '/dashboard-admin-tenants');
+
+    expect(selfHosted.entries.value.map((entry) => entry.route)).toEqual(['dashboard-admin-tenants']);
+
+    held.saas = true;
+    const hosted = await open(router, '/dashboard-admin-tenants');
+
+    expect(hosted.entries.value.map((entry) => entry.route)).toEqual(adminPages);
   });
 
   it('hides an entry whose page has no route and drops a group left empty', async () => {

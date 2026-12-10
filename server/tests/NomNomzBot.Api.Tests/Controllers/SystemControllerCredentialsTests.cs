@@ -42,7 +42,8 @@ public sealed class SystemControllerCredentialsTests
             protector,
             Substitute.For<ISystemCredentialsProvider>(),
             Substitute.For<IHostEnvironment>(),
-            Substitute.For<ITwitchOAuthStateService>()
+            Substitute.For<ITwitchOAuthStateService>(),
+            Substitute.For<IDeploymentProfileService>()
         );
 
     [Fact]

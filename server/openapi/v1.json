@@ -158413,7 +158413,8 @@
       "SystemStatus": {
         "required": [
           "onboardingComplete",
-          "checks"
+          "checks",
+          "isSaas"
         ],
         "type": "object",
         "properties": {
@@ -158422,6 +158423,9 @@
           },
           "checks": {
             "$ref": "#/components/schemas/SystemChecks"
+          },
+          "isSaas": {
+            "type": "boolean"
           }
         },
         "description": "bool SystemStatusDto.OnboardingComplete is the ONLY gate the client routes onboarding vs. login off. It means\nthe operator has made a DELIBERATE, RECORDED decision about at least one platform's app — either BYOC\n(their own client id, saved) or an explicit \"use the shared app\" choice — never an incidental config/env\nfallback (the shipped public Twitch client id) alone. It is deployment-level setup, not who is signed in\nand not whether the platform bot is authorized. Bot authorization is per-channel work that happens after\nlogin; its live state is CheckItem SystemChecks.PlatformBot, reported separately so the wizard can\nstill show it without it ever blocking the client from reaching the login screen."

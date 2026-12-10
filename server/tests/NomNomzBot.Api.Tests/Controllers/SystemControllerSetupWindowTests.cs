@@ -68,7 +68,8 @@ public sealed class SystemControllerSetupWindowTests
             Substitute.For<ITokenProtector>(),
             credentials,
             Substitute.For<IHostEnvironment>(),
-            Substitute.For<ITwitchOAuthStateService>()
+            Substitute.For<ITwitchOAuthStateService>(),
+            Substitute.For<IDeploymentProfileService>()
         )
         {
             ControllerContext = new()

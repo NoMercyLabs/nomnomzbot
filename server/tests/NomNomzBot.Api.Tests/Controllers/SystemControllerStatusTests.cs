@@ -20,6 +20,7 @@ using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Domain.Enums.Deployment;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -147,6 +148,28 @@ public sealed class SystemControllerStatusTests
         status.OnboardingComplete.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(DeploymentMode.Saas, true)]
+    [InlineData(DeploymentMode.SelfHostLite, false)]
+    [InlineData(DeploymentMode.SelfHostFull, false)]
+    public async Task Status_reports_saas_only_for_the_hosted_deployment(
+        DeploymentMode mode,
+        bool expected
+    )
+    {
+        (SystemController controller, _) = Build(
+            clientId: "abc123",
+            secret: null,
+            botConnected: true,
+            decisionRecorded: true,
+            mode: mode
+        );
+
+        SystemController.SystemStatusDto status = await ReadStatus(controller);
+
+        status.IsSaas.Should().Be(expected);
+    }
+
     // ─── scaffolding ───────────────────────────────────────────────────────────
 
     private static async Task<SystemController.SystemStatusDto> ReadStatus(
@@ -166,9 +189,26 @@ public sealed class SystemControllerStatusTests
         string? clientId,
         string? secret,
         bool botConnected,
-        bool decisionRecorded
+        bool decisionRecorded,
+        DeploymentMode mode = DeploymentMode.SelfHostLite
     )
     {
+        IDeploymentProfileService deployment = Substitute.For<IDeploymentProfileService>();
+        deployment.Current.Returns(
+            new DeploymentProfileSnapshot(
+                Guid.NewGuid(),
+                mode,
+                false,
+                default,
+                default,
+                default,
+                default,
+                default,
+                default,
+                false,
+                default
+            )
+        );
         IAuthService authService = Substitute.For<IAuthService>();
         IApplicationDbContext db = Substitute.For<IApplicationDbContext>();
         ITokenProtector protector = Substitute.For<ITokenProtector>();
@@ -211,7 +251,8 @@ public sealed class SystemControllerStatusTests
             protector,
             credentials,
             env,
-            oauthState
+            oauthState,
+            deployment
         );
         return (controller, credentials);
     }

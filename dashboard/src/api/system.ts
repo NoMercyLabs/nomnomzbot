@@ -9,10 +9,31 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { queryOptions } from '@tanstack/vue-query';
 import createClient from 'openapi-fetch';
 
 import { isMixedContent } from '@/lib/botAddress';
+import { client } from './client';
 import type { paths } from './schema';
+
+type InstanceKind = { isSaas: boolean };
+
+// Whether this bot is the hosted deployment. A page that exists only for hosted billing reads it. A bot that
+// does not answer counts as not hosted, so a self-hosted install never shows a billing page by mistake.
+export const systemStatusQuery = queryOptions({
+  queryKey: ['system', 'status'],
+  queryFn: async (): Promise<InstanceKind> => {
+    try {
+      const { data } = await client.GET('/api/v{version}/system/status', {
+        params: { path: { version: '1' } },
+      });
+
+      return { isSaas: data?.data?.isSaas === true };
+    } catch {
+      return { isSaas: false };
+    }
+  },
+});
 
 export type BotProbe =
   | { state: 'ready'; onboardingComplete: boolean } |

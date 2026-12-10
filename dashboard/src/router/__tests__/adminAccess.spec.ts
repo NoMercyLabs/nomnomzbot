@@ -14,6 +14,7 @@ import type { RouteRecordRaw, Router } from 'vue-router';
 
 import { currentUserQuery, type CurrentUser } from '@/api/auth';
 import { queryClient } from '@/api/queryClient';
+import { systemStatusQuery } from '@/api/system';
 import { adminNav } from '@/layouts/dashboard/adminNavigation';
 import { adminPageKeys } from '@/views/dashboard/admin/adminKeys';
 import { adminOnly } from '@/views/dashboard/admin/route';
@@ -82,6 +83,8 @@ function sidebarAdminPages(): string[] {
 beforeEach(() => {
   queryClient.clear();
   http.GET.mockReset();
+  // The Billing page opens on a hosted instance only; these tests run as one.
+  queryClient.setQueryData(systemStatusQuery.queryKey, { isSaas: true });
 });
 
 describe('the platform admin route table', () => {

@@ -68,7 +68,8 @@ public sealed class SystemControllerBotOAuthLockTests
             Substitute.For<ITokenProtector>(),
             credentials,
             Substitute.For<IHostEnvironment>(),
-            oauthState
+            oauthState,
+            Substitute.For<IDeploymentProfileService>()
         )
         {
             ControllerContext = new()

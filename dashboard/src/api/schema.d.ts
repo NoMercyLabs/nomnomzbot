@@ -109322,6 +109322,7 @@ export interface components {
         SystemStatus: {
             onboardingComplete: boolean;
             checks: components["schemas"]["SystemChecks"];
+            isSaas: boolean;
         };
         /**
          * @description Wire shape for one entry of `GET /api/v1/templates/helpers?context=` (S042). string TemplateHelperDto.Key is

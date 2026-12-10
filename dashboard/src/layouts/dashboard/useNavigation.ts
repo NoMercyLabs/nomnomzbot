@@ -16,6 +16,7 @@ import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import { useChannelAccess } from '@/api/access';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { useSaasInstance } from '@/composables/useSaasInstance';
 import { isChannelPage, pageLocation, pageName, routeChannel } from '@/router/channelRoutes';
 import { adminPageKey } from '@/views/dashboard/admin/adminKeys';
 
@@ -54,6 +55,7 @@ export function useNavigation() {
   const { channelId, current } = useCurrentChannel();
   const access = useChannelAccess(channelId);
   const platform = usePlatformCan();
+  const instance = useSaasInstance();
 
   // An admin page the person holds no platform key for has no entry either.
   function holdsAdminKey(entry: NavEntry): boolean {
@@ -66,6 +68,9 @@ export function useNavigation() {
   function readable(entry: NavEntry): boolean {
     if (entry.back === true)
       return true;
+
+    if (!instance.holds(entry.route))
+      return false;
 
     if (!holdsAdminKey(entry))
       return false;

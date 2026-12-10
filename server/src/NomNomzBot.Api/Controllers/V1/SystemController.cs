@@ -44,6 +44,7 @@ public class SystemController : BaseController
     private readonly ISystemCredentialsProvider _credentials;
     private readonly IHostEnvironment _env;
     private readonly ITwitchOAuthStateService _oauthState;
+    private readonly IDeploymentProfileService _deployment;
 
     public SystemController(
         IAuthService authService,
@@ -52,7 +53,8 @@ public class SystemController : BaseController
         ITokenProtector protector,
         ISystemCredentialsProvider credentials,
         IHostEnvironment env,
-        ITwitchOAuthStateService oauthState
+        ITwitchOAuthStateService oauthState,
+        IDeploymentProfileService deployment
     )
     {
         _authService = authService;
@@ -62,6 +64,7 @@ public class SystemController : BaseController
         _credentials = credentials;
         _env = env;
         _oauthState = oauthState;
+        _deployment = deployment;
     }
 
     // ── DTOs ──────────────────────────────────────────────────────────────────
@@ -75,7 +78,8 @@ public class SystemController : BaseController
     /// login; its live state is <see cref="SystemChecks.PlatformBot"/>, reported separately so the wizard can
     /// still show it without it ever blocking the client from reaching the login screen.
     /// </summary>
-    public record SystemStatusDto(bool OnboardingComplete, SystemChecks Checks);
+    // IsSaas is true only for the hosted deployment. The dashboard hides the operator Billing page when it is false.
+    public record SystemStatusDto(bool OnboardingComplete, SystemChecks Checks, bool IsSaas);
 
     public record SystemChecks(
         CheckItem TwitchApp,
@@ -192,7 +196,14 @@ public class SystemController : BaseController
         );
 
         return Ok(
-            new StatusResponseDto<SystemStatusDto> { Data = new(onboardingComplete, checks) }
+            new StatusResponseDto<SystemStatusDto>
+            {
+                Data = new(
+                    onboardingComplete,
+                    checks,
+                    _deployment.Current.Mode == Domain.Enums.Deployment.DeploymentMode.Saas
+                ),
+            }
         );
     }
 
