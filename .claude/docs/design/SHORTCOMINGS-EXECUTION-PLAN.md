@@ -21,6 +21,25 @@ Slice IDs are stable; the order is the queue.
 
 ---
 
+## OWNER REQUEST 2026-12-10 — marketplace API integrations and a local agent (parked: after YouTube parity)
+
+Stoney, verbatim:
+- "i like to have full support for things like a hue light and home assistant, but i don't want to be the one who has to create every little feature request, so what i am thinking is to extend the marketplace with api integrations that hook frictionless into the user's code execution, api and overlays. all sanitized and validated ofcourse but this should let a developer provide a fully native implementation of tool x, y or z without making us do the work because there are 50 different standards for everything."
+- "one rule we have is that everything works on any place the bot runs. ... so we can provide a minimal proxy application that is low memory consuming, that also connects to obs and can replace the overlay control source and do the talking directly, basically like the stream deck does this currently."
+- "i like the bot control browser source to provide the same features if this is possible so both are an option, the reason i asked for obs control is to detect when it is open and it only forwards when obs is actually opened and responds. this closes a security hole where it can not do any action if the user is not intending to stream"
+- "fold in ... the api integration work (for later)" — start after the YouTube parity work.
+
+Settled in the design talk:
+- **Two local paths, one contract.** The OBS browser-source bridge (`ObsBridgeHostController`, `OBSRelayHub`) and a new low-memory local agent (Native AOT, tray only, outbound, paired by code) both serve local actions. The agent is the leader when present; the bridge is the fallback.
+- **OBS presence gate, on both paths.** A local action is forwarded only while the OBS link is identified and OBS answered a ping recently. The local side refuses with `OBS_NOT_RUNNING` (the real boundary); the server also checks an "OBS answered" heartbeat. Gap today: the bridge only sets a local "obs ready" status (`ObsBridgeHostController.cs:173`); the hub knows only `ConnectedAt`.
+- **What each path can reach.** Browser source: loopback WebSockets (OBS, VTube Studio, other local apps) and CORS-enabled web APIs. Agent: those plus LAN devices (Hue: no CORS, PUT/custom header, self-signed cert; plain http LAN behind mixed-content rules).
+- **New bundle item type `integration`:** hosts, vault auth, settings, actions, events, data sources, and a `reach` of `loopback` / `cors-web` / `lan`. The dashboard shows "works with the browser source" or "needs the agent" before install.
+- 🔒 Open for Stoney: the agent code-signing certificate (about €200–400 a year) and the v1 scope (proposed: OBS + LAN HTTP proxy + pairing + the `integration` item, with Hue as the reference integration).
+
+Slices are cut when the work starts.
+
+---
+
 ## OWNER REQUEST 2026-12-06 — sortable lists, a panelized editor, an editor that works on a phone
 
 Stoney, verbatim, with a screenshot of Home's Quick actions ("Poll or prediction" wrapped one word per line):
