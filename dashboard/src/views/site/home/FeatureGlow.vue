@@ -16,6 +16,7 @@ import { useI18n } from 'vue-i18n';
 
 import type { PlacedWidget } from './placedWidget';
 import type { PreviewArea } from './preview/previewAreas';
+import PointList from './PointList.vue';
 import RealScreen from './RealScreen.vue';
 
 defineProps<{ area: PreviewArea; orbit: PreviewArea }>();
@@ -41,7 +42,7 @@ const { t } = useI18n();
       <h3 class="text-balance text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
         {{ t(`site.home.areas.${area}.headline`) }}
       </h3>
-      <p class="max-w-[46ch] text-pretty text-lg text-(--brand-fg)">{{ t(`site.home.areas.${area}.pitch`) }}</p>
+      <PointList :messages="`site.home.areas.${area}.points`" class="max-w-[46ch] text-lg text-(--brand-fg)" />
     </div>
     <div class="stage relative flex flex-col gap-24 py-10">
       <div aria-hidden="true" class="glow absolute inset-[8%] rounded-full blur-[90px]" />
@@ -54,7 +55,7 @@ const { t } = useI18n();
         <div class="flex max-w-[46ch] flex-col gap-2">
           <h3 class="text-2xl font-extrabold tracking-tight">{{ t(`site.home.areas.${orbit}.headline`) }}</h3>
           <!-- Full text color: the muted one fails contrast on the violet glow behind this block. -->
-          <p class="text-pretty text-(--brand-fg)">{{ t(`site.home.areas.${orbit}.pitch`) }}</p>
+          <PointList :messages="`site.home.areas.${orbit}.points`" class="text-(--brand-fg)" />
         </div>
         <RealScreen :area="orbit" :widgets="orbitWidgets" class="isolate -rotate-1 lg:-ml-24">
           <!-- The one click the headline promises: "Add to scene" in the overlay's OBS dialog, where the bot puts the

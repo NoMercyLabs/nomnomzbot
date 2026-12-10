@@ -16,6 +16,7 @@ import { useI18n } from 'vue-i18n';
 
 import type { PlacedWidget } from './placedWidget';
 import type { PreviewArea } from './preview/previewAreas';
+import PointList from './PointList.vue';
 import RealScreen from './RealScreen.vue';
 
 // The ticker over the top-left corner; the live chat in the empty band between the settings' labels and their
@@ -57,7 +58,7 @@ const steps = computed<Step[]>(() =>
       <h3 class="text-balance text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
         {{ t(`site.home.areas.${area}.headline`) }}
       </h3>
-      <p class="text-pretty text-lg text-(--brand-muted)">{{ t(`site.home.areas.${area}.pitch`) }}</p>
+      <PointList :messages="`site.home.areas.${area}.points`" class="text-lg text-(--brand-muted)" />
     </div>
     <ol class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
       <li v-for="(step, index) in steps" :key="step.text" class="step group flex flex-col gap-3 border-t-4 pt-4">

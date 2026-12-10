@@ -15,6 +15,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { PreviewArea } from './preview/previewAreas';
+import PointList from './PointList.vue';
 import RealScreen from './RealScreen.vue';
 
 defineProps<{ area: PreviewArea }>();
@@ -36,7 +37,7 @@ const words = computed(() => (tm('site.home.shout') as Parameters<typeof rt>[0][
       <h3 class="text-balance text-3xl font-extrabold tracking-tight min-[112.5rem]:text-5xl">
         {{ t(`site.home.areas.${area}.headline`) }}
       </h3>
-      <p class="text-pretty text-(--brand-muted) min-[112.5rem]:text-xl">{{ t(`site.home.areas.${area}.pitch`) }}</p>
+      <PointList :messages="`site.home.areas.${area}.points`" class="text-(--brand-muted) min-[112.5rem]:text-xl" />
     </div>
     <!-- The real commands page under the words, unframed: the page is its own frame. -->
     <RealScreen

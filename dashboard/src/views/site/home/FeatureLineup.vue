@@ -19,6 +19,7 @@ import { useI18n } from 'vue-i18n';
 import { useScreenFrom } from '@/composables/useLayout';
 
 import type { LineupCan } from './placedWidget';
+import PointList from './PointList.vue';
 import RealScreen from './RealScreen.vue';
 
 const props = defineProps<{ cans: LineupCan[] }>();
@@ -80,7 +81,7 @@ function fanOf(index: number): Record<string, string> {
         <h3 class="text-balance text-xl/tight font-extrabold tracking-tight">
           {{ t(`site.home.areas.${can.area}.headline`) }}
         </h3>
-        <p class="text-pretty text-sm/relaxed opacity-80">{{ t(`site.home.areas.${can.area}.pitch`) }}</p>
+        <PointList :messages="`site.home.areas.${can.area}.points`" class="text-sm/relaxed opacity-80" />
       </article>
     </div>
 

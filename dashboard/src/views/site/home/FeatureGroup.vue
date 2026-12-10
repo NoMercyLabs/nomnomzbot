@@ -15,6 +15,7 @@ import { useI18n } from 'vue-i18n';
 
 import type { PlacedWidget } from './placedWidget';
 import type { PreviewArea } from './preview/previewAreas';
+import PointList from './PointList.vue';
 import RealScreen from './RealScreen.vue';
 
 defineProps<{ area: PreviewArea; widgets: PlacedWidget[] }>();
@@ -28,9 +29,7 @@ const { t } = useI18n();
       <h3 class="text-balance text-2xl/tight font-extrabold tracking-tight">
         {{ t(`site.home.areas.${area}.headline`) }}
       </h3>
-      <p class="text-pretty text-sm/relaxed text-(--brand-muted)">
-        {{ t(`site.home.areas.${area}.pitch`) }}
-      </p>
+      <PointList :messages="`site.home.areas.${area}.points`" class="text-sm/relaxed text-(--brand-muted)" />
     </div>
     <RealScreen :area="area" :widgets="widgets" class="lift isolate" />
   </article>

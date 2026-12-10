@@ -164,7 +164,7 @@ describe('the network', () => {
 });
 
 describe('the feature groups', () => {
-  it('tell every area once, each with its headline, its pitch and no button of its own', async () => {
+  it('tell every area once, each with its headline, three things it does and no button of its own', async () => {
     const { wrapper } = await openRoot();
     const groups = wrapper.findAll('[data-feature-group]');
     const areas = groups.map((group) => group.attributes('data-feature-group'));
@@ -177,10 +177,29 @@ describe('the feature groups', () => {
       const copy = words.site.home.areas[area];
 
       expect(group.text()).toContain(copy.headline);
-      expect(group.text()).toContain(copy.pitch);
+      // A viewer called one sentence per section "very uninformative": each area lists what it does, as items.
+      // A group can hold another (the editor holds the widgets), so only the items of this group count.
+      const points = group
+        .findAll('[data-slot="point"]')
+        .filter((item) => item.element.closest('[data-feature-group]') === group.element)
+        .map((item) => item.text());
+
+      expect(points).toEqual(copy.points);
+      expect(copy.points).toHaveLength(3);
       // The page has one loud action, the sign-in; a section never adds its own.
       expect(group.findAll('a, button')).toHaveLength(0);
     }
+  });
+
+  it('open with the three things that set the bot apart, right under the hero subtitle', async () => {
+    const { wrapper } = await openRoot();
+    const hero = wrapper.find('[data-slot="hero"]');
+    const points = hero.findAll('[data-slot="point"]').map((item) => item.text());
+
+    expect(points).toEqual(words.site.home.hero.points);
+    expect(points).toHaveLength(3);
+    // The fine print no longer repeats them.
+    expect(words.site.home.hero.finePrint).not.toMatch(/credit card|seat/i);
   });
 
   it('say once, above the groups, that the channel and the viewers are invented', async () => {

@@ -21,6 +21,7 @@ import { useScreenFrom } from '@/composables/useLayout';
 import { driftOf } from './drift';
 import HomeSignIn from './HomeSignIn.vue';
 import LiveWidget from './LiveWidget.vue';
+import PointList from './PointList.vue';
 import { savedArea } from './widgetArea';
 
 type Floater = {
@@ -191,7 +192,9 @@ function placeOf(floater: Floater, index: number): Record<string, string> {
       </div>
     </div>
 
-    <div class="relative z-20 mx-auto flex min-h-[88vh] max-w-4xl flex-col items-center justify-center gap-8 px-6 py-24 text-center md:pb-64 md:pt-48 xl:pb-40 xl:pt-24min-[112.5rem]:max-w-6xl">
+    <div class="relative z-20 mx-auto flex min-h-[88vh] max-w-4xl flex-col items-center justify-center gap-8 px-6 py-24 text-center md:pb-64 md:pt-48 xl:pb-40 xl:pt-24 min-[112.5rem]:max-w-6xl"
+         data-slot="hero"
+    >
       <!-- The designer's app icon from the brand Figma. It already carries the mouth, so no second mouth goes beside it. -->
       <div aria-hidden="true" class="mascot brand-bob relative">
         <img src="/brand/appicon.webp"
@@ -207,6 +210,8 @@ function placeOf(floater: Floater, index: number): Record<string, string> {
         {{ t('site.home.hero.titleTail') }}
       </h1>
       <p class="max-w-xl text-balance text-lg text-(--brand-muted)">{{ t('site.home.hero.subtitle') }}</p>
+      <!-- What sets the bot apart, each one a claim a visitor can check. Left-aligned so the check marks line up. -->
+      <PointList messages="site.home.hero.points" class="w-fit max-w-xl text-left font-bold" />
       <div class="flex flex-wrap items-center justify-center gap-4">
         <HomeSignIn size="lg" self-host-when-closed class="brand-button" />
         <a class="brand-button is-quiet" :href="t('site.home.githubUrl')" target="_blank" rel="noopener">{{
