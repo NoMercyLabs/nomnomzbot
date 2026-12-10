@@ -700,13 +700,8 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
             return;
         ChannelContext? ctx = await services
             .GetRequiredService<IChannelRegistry>()
-            .GetOrCreateAsync(
-                tenantId,
-                tenant.ExternalChannelId ?? tenantId.ToString(),
-                tenant.Name,
-                ct
-            );
-        if (ctx is null || ctx.IsLive)
+            .GetOrCreateAsync(tenantId, tenant.ExternalChannelId, tenant.Name, ct);
+        if (ctx.IsLive)
             return;
         Domain.Stream.Entities.Stream? open = await db
             .Streams.Where(s => s.ChannelId == tenantId && s.EndedAt == null)

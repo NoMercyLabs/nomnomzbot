@@ -982,7 +982,22 @@ public sealed class YouTubeLiveChatPollWorkerTests
         services.AddScoped<IPlatformChannelProvisioner, PlatformChannelProvisioner>();
         services.AddSingleton<IEventBus>(bus);
         // The publisher's blacklist gate (J.12) resolves the registry; an empty one = nobody blacklisted.
-        services.AddSingleton(NSubstitute.Substitute.For<IChannelRegistry>());
+        IChannelRegistry registry = NSubstitute.Substitute.For<IChannelRegistry>();
+        NSubstitute.SubstituteExtensions.Returns(
+            registry.GetOrCreateAsync(
+                NSubstitute.Arg.Any<Guid>(),
+                NSubstitute.Arg.Any<string>(),
+                NSubstitute.Arg.Any<string>(),
+                NSubstitute.Arg.Any<CancellationToken>()
+            ),
+            call => new ChannelContext
+            {
+                BroadcasterId = call.ArgAt<Guid>(0),
+                TwitchChannelId = call.ArgAt<string>(1),
+                ChannelName = call.ArgAt<string>(2),
+            }
+        );
+        services.AddSingleton(registry);
         services.AddSingleton<IBotSelfEchoGuard>(selfEchoGuard ?? new FakeBotSelfEchoGuard());
         // Sticker-image resolution (S-YT-STICKER-IMAGE) is irrelevant to this worker-seam suite — a no-op
         // stand-in keeps every existing case's DI intact without pulling in the asset-upload machinery.
