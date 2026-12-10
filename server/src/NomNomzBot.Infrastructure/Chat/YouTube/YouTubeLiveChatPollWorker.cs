@@ -339,7 +339,7 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
         // The dashboard's platformsLive reads the tenant row — stamp it live alongside the session.
         Channel? started = await SetTenantLiveAsync(db, tenantId, live: true, ct);
         if (started is not null)
-            await PublishOnlineAsync(services, started, active.Value[0].Title, ct);
+            await PublishOnlineAsync(services, started, active.Value[0], ct);
         else
             await RestoreLiveContextAsync(services, db, tenantId, ct);
 
@@ -682,11 +682,12 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
     private async Task PublishOnlineAsync(
         IServiceProvider services,
         Channel tenant,
-        string? broadcastTitle,
+        YouTubeActiveChat broadcast,
         CancellationToken ct
     )
     {
         DateTimeOffset now = _timeProvider.GetUtcNow();
+        string? broadcastTitle = broadcast.Title;
         await services
             .GetRequiredService<IEventBus>()
             .PublishAsync(
@@ -698,7 +699,8 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
                     BroadcasterDisplayName = tenant.Name,
                     StreamTitle = broadcastTitle ?? tenant.Title ?? string.Empty,
                     GameName = tenant.GameName ?? string.Empty,
-                    StartedAt = now,
+                    // A stream that began before the bot noticed keeps its real start, so uptime is right.
+                    StartedAt = broadcast.StartedAt ?? now,
                 },
                 ct
             );

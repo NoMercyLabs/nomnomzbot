@@ -80,7 +80,8 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
                     b.Id ?? string.Empty,
                     b.Snippet!.LiveChatId!,
                     b.Snippet.Title,
-                    ParseConcurrentViewers(b.LiveStreamingDetails?.ConcurrentViewers)
+                    ParseConcurrentViewers(b.LiveStreamingDetails?.ConcurrentViewers),
+                    b.LiveStreamingDetails?.ActualStartTime
                 )),
         ];
 
@@ -668,6 +669,9 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
     {
         [JsonPropertyName("concurrentViewers")]
         public string? ConcurrentViewers { get; set; }
+
+        [JsonPropertyName("actualStartTime")]
+        public DateTimeOffset? ActualStartTime { get; set; }
     }
 
     private sealed class LiveBroadcastSnippet

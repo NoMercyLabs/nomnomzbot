@@ -97,6 +97,40 @@ public sealed class YouTubeLiveChatClientTests
     }
 
     [Fact]
+    public async Task GetActiveLiveChats_carries_the_real_start_time_YouTube_reports()
+    {
+        StubHttpMessageHandler handler = new(
+            (
+                HttpStatusCode.OK,
+                """
+                {
+                  "items": [
+                    {
+                      "id": "bcast1",
+                      "snippet": { "liveChatId": "chat1", "title": "Main" },
+                      "liveStreamingDetails": { "actualStartTime": "2026-12-10T09:15:30Z" }
+                    },
+                    {
+                      "id": "bcast2",
+                      "snippet": { "liveChatId": "chat2", "title": "No start yet" }
+                    }
+                  ]
+                }
+                """
+            )
+        );
+        YouTubeLiveChatClient sut = Build(handler);
+
+        Result<IReadOnlyList<YouTubeActiveChat>> result = await sut.GetActiveLiveChatsAsync(Token);
+
+        result
+            .Value.Single(c => c.BroadcastId == "bcast1")
+            .StartedAt.Should()
+            .Be(new DateTimeOffset(2026, 12, 10, 9, 15, 30, TimeSpan.Zero));
+        result.Value.Single(c => c.BroadcastId == "bcast2").StartedAt.Should().BeNull();
+    }
+
+    [Fact]
     public async Task GetActiveLiveChats_returns_an_empty_list_when_not_live()
     {
         // No active broadcast (or one with chat disabled) is a normal state — success with an empty list.

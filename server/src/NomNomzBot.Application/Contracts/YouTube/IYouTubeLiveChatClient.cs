@@ -140,7 +140,8 @@ public sealed record YouTubeActiveChat(
     string BroadcastId,
     string LiveChatId,
     string? Title,
-    long? ConcurrentViewers = null
+    long? ConcurrentViewers = null,
+    DateTimeOffset? StartedAt = null
 );
 
 /// <summary>One page of live-chat messages plus the paging cursor and the API-directed poll delay.</summary>

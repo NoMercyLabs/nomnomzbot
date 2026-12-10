@@ -862,6 +862,32 @@ public sealed class YouTubeLiveChatPollWorkerTests
     // ── shared scaffolding ──────────────────────────────────────────────────
 
     [Fact]
+    public async Task Going_live_reports_the_start_time_YouTube_gives_not_the_poll_time()
+    {
+        (
+            YouTubeLiveChatPollWorker worker,
+            ScriptedLiveChatClient client,
+            RecordingEventBus bus,
+            _,
+            FakeTimeProvider time,
+            _
+        ) = await BuildConnectedAsync();
+        DateTimeOffset realStart = time.GetUtcNow().AddMinutes(-7);
+
+        client.LivenessResults.Enqueue(
+            Result.Success<IReadOnlyList<YouTubeActiveChat>>([
+                new("b1", "chat-1", "Live!", null, realStart),
+            ])
+        );
+        client.PageResults.Enqueue(Result.Success(new YouTubeLiveChatPage([], "tok-1", 1000)));
+
+        await worker.TickAsync(CancellationToken.None);
+
+        ChannelOnlineEvent online = bus.Published.OfType<ChannelOnlineEvent>().Single();
+        online.StartedAt.Should().Be(realStart);
+    }
+
+    [Fact]
     public async Task Going_live_and_ending_publish_the_shared_stream_events_once_each()
     {
         (
