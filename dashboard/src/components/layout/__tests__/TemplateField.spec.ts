@@ -51,6 +51,11 @@ const bot: { seen: string[]; channelHeaders: (string | null)[] } = vi.hoisted(()
       descriptionKey: 'template.helper.args',
       sample: 'hello',
     },
+    {
+      key: 'list.pick.<name>',
+      descriptionKey: 'template.helper.list_pick',
+      sample: 'a pun',
+    },
   ];
 
   const answers = {
@@ -67,6 +72,11 @@ const bot: { seen: string[]; channelHeaders: (string | null)[] } = vi.hoisted(()
       role: 'broadcaster',
     }],
     '/api/v1/channels/moderated': [],
+    '/api/v1/picklists': [{
+      id: 'list-1',
+      name: 'live-message',
+      items: ['We are live'],
+    }],
   } as const satisfies Record<string, unknown>;
 
   globalThis.fetch = (async (request: Request) => {
@@ -189,8 +199,17 @@ describe('the template field', () => {
 
     await type(area, 'Hi {');
 
-    expect(options()).toEqual(['user', 'user.name', 'channel', 'args.<n>']);
+    expect(options()).toEqual(['user', 'user.name', 'channel', 'args.<n>', 'list.pick.<name>', 'list.pick.live-message']);
     expect(document.activeElement).toBe(area);
+  });
+
+  // Stoney 2026-12-10: "this should also autocomplete the list options like the code editor".
+  it('suggests each pick list of the channel by its name', async () => {
+    const area = await host();
+
+    await type(area, 'Hi {list.pick.l');
+
+    expect(options()).toEqual(['list.pick.live-message']);
   });
 
   it('narrows the suggestions as the person keeps typing', async () => {
@@ -277,7 +296,7 @@ describe('the variables of the place', () => {
 
     await type(area, 'Hi {');
 
-    expect(options()).toEqual(['user', 'user.name', 'channel', 'args.<n>', 'greeting', 'tally']);
+    expect(options()).toEqual(['user', 'user.name', 'channel', 'args.<n>', 'list.pick.<name>', 'list.pick.live-message', 'greeting', 'tally']);
     expect(rowText('greeting')).toContain('{greeting}');
     expect(rowText('greeting')).toContain(i18n.global.t('template.field.variable'));
     expect(rowText('user')).not.toContain(i18n.global.t('template.field.variable'));
@@ -367,7 +386,7 @@ describe('the helper panel', () => {
     const rows: string[] = [...document.body.querySelectorAll('[data-template-panel] [data-helper-row]')]
       .map((row) => row.getAttribute('data-helper-row') ?? '');
 
-    expect(rows).toEqual(['user', 'user.name', 'channel', 'args.<n>']);
+    expect(rows).toEqual(['user', 'user.name', 'channel', 'args.<n>', 'list.pick.<name>']);
 
     (document.body.querySelector('[data-helper-row="user.name"]') as HTMLElement).click();
     await flushPromises();

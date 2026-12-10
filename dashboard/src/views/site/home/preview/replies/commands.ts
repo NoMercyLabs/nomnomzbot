@@ -146,4 +146,15 @@ export const commandReplies: FakeReply[] = [
   get(`${channelPath}/command-presets`, fixture(commandPresets)),
   get('/api/v1/templates/helpers', (url) =>
     helpersFor(url)),
+  // The template field offers each pick list as a {list.pick.<name>} helper.
+  get('/api/v1/picklists', list([
+    {
+      id: 'pl-1',
+      name: 'hype-lines',
+      description: null,
+      items: ['Let\'s go!', 'Hype train incoming!'],
+      createdAt: minutesAgo(4320),
+      updatedAt: minutesAgo(4320),
+    },
+  ])),
 ];
