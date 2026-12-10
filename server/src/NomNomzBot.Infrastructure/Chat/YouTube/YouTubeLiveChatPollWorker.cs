@@ -649,7 +649,12 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
                     null,
                     ct
                 ),
-                Badges = [],
+                Badges = PlatformChatBadges.ForYouTube(
+                    message.IsOwner,
+                    message.IsModerator,
+                    message.IsMember,
+                    message.IsVerified
+                ),
                 IsSubscriber = message.IsMember,
                 IsVip = false,
                 IsModerator = message.IsModerator,

@@ -283,7 +283,11 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
                 payload.Sender.Identity?.UsernameColor,
                 ct
             ),
-            Badges = [],
+            Badges = PlatformChatBadges.ForKick(
+                (payload.Sender.Identity?.Badges ?? [])
+                    .Where(b => !string.IsNullOrEmpty(b.Type))
+                    .Select(b => (b.Type!, b.Count))
+            ),
             IsSubscriber = badgeTypes.Contains("subscriber", StringComparer.OrdinalIgnoreCase),
             IsVip = badgeTypes.Contains("vip", StringComparer.OrdinalIgnoreCase),
             IsModerator = badgeTypes.Contains("moderator", StringComparer.OrdinalIgnoreCase),

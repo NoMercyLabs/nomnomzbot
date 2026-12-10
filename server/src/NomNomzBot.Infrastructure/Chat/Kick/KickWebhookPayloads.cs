@@ -49,6 +49,9 @@ internal sealed class KickBadge
 {
     [JsonPropertyName("type")]
     public string? Type { get; set; }
+
+    [JsonPropertyName("count")]
+    public int? Count { get; set; }
 }
 
 /// <summary><c>chat.message.sent</c>.</summary>

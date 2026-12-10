@@ -83,25 +83,35 @@ public sealed class ChatBadgeResolver : IChatBadgeResolver
             return [];
 
         Dictionary<(string Set, string Version), IReadOnlyDictionary<string, string>> index = new();
-        await IndexSetsAsync(index, ChatBadgeCacheKeys.Global, ct);
-        await EnsureChannelSetAsync(channelKey, warm, ct);
-        await IndexSetsAsync(index, channelKey, ct);
+        if (!badges.All(PlatformChatBadges.IsPlatformBadge))
+        {
+            await IndexSetsAsync(index, ChatBadgeCacheKeys.Global, ct);
+            await EnsureChannelSetAsync(channelKey, warm, ct);
+            await IndexSetsAsync(index, channelKey, ct);
+        }
 
         List<ResolvedChatBadge> resolved = new(badges.Count);
         foreach (ChatBadge badge in badges)
-        {
-            IReadOnlyDictionary<string, string> urls = index.TryGetValue(
-                (badge.SetId, badge.Id),
-                out IReadOnlyDictionary<string, string>? found
-            ) switch
-            {
-                true => found,
-                false => NoUrls,
-            };
-            resolved.Add(new(badge.SetId, badge.Id, badge.Info, urls));
-        }
+            resolved.Add(new(badge.SetId, badge.Id, badge.Info, UrlsFor(badge, index)));
 
         return resolved;
+    }
+
+    private static IReadOnlyDictionary<string, string> UrlsFor(
+        ChatBadge badge,
+        Dictionary<(string Set, string Version), IReadOnlyDictionary<string, string>> index
+    )
+    {
+        if (PlatformChatBadges.IsPlatformBadge(badge))
+            return PlatformChatBadges.UrlsFor(badge);
+        return index.TryGetValue(
+            (badge.SetId, badge.Id),
+            out IReadOnlyDictionary<string, string>? found
+        ) switch
+        {
+            true => found,
+            false => NoUrls,
+        };
     }
 
     private async Task EnsureChannelSetAsync(

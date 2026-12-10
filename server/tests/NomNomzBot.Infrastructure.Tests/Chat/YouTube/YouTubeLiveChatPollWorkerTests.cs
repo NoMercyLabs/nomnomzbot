@@ -26,6 +26,7 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Events;
+using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Chat.YouTube;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Tests.Common;
@@ -922,6 +923,54 @@ public sealed class YouTubeLiveChatPollWorkerTests
             .. bus.Published.OfType<ChatMessageReceivedEvent>(),
         ];
         published.Select(e => e.IsYouTubeChannelVerified).Should().Equal(true, false);
+    }
+
+    [Fact]
+    public async Task A_youtube_line_wears_its_roles_as_youtube_badges_and_a_viewer_wears_none()
+    {
+        (
+            YouTubeLiveChatPollWorker worker,
+            ScriptedLiveChatClient client,
+            RecordingEventBus bus,
+            _,
+            FakeTimeProvider time,
+            _
+        ) = await BuildConnectedAsync();
+        client.LivenessResults.Enqueue(
+            Result.Success<IReadOnlyList<YouTubeActiveChat>>([new("b1", "chat-1", "Live!")])
+        );
+        client.PageResults.Enqueue(Result.Success(new YouTubeLiveChatPage([], "tok-1", 1000)));
+        client.PageResults.Enqueue(
+            Result.Success(
+                new YouTubeLiveChatPage(
+                    [
+                        Message("r-1", "hi", isOwner: true, isMember: true, isVerified: true),
+                        Message("r-2", "hello"),
+                    ],
+                    "tok-2",
+                    1000
+                )
+            )
+        );
+
+        await worker.TickAsync(CancellationToken.None);
+        await worker.TickAsync(CancellationToken.None);
+        time.Advance(TimeSpan.FromSeconds(6));
+        await worker.TickAsync(CancellationToken.None);
+
+        List<ChatMessageReceivedEvent> published =
+        [
+            .. bus.Published.OfType<ChatMessageReceivedEvent>(),
+        ];
+        published[0]
+            .Badges.Select(b => b.SetId)
+            .Should()
+            .Equal(
+                PlatformChatBadges.YouTubeOwner,
+                PlatformChatBadges.YouTubeMember,
+                PlatformChatBadges.YouTubeVerified
+            );
+        published[1].Badges.Should().BeEmpty();
     }
 
     // ── shared scaffolding ──────────────────────────────────────────────────

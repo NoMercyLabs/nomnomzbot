@@ -20,6 +20,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Domain.Stream.Events;
+using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Chat.Kick;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -432,6 +433,25 @@ public sealed class KickWebhookIngestTests
         published.IsSubscriber.Should().BeTrue("the subscriber badge is present");
         published.IsBroadcaster.Should().BeFalse();
         published.IsVip.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_chat_message_wears_its_kick_badges_as_kick_badge_sets()
+    {
+        (KickWebhookIngest ingest, _, RecordingEventBus bus) = Build();
+
+        await ingest.HandleAsync("chat.message.sent", ChatBody);
+
+        ChatMessageReceivedEvent published = bus
+            .Published.OfType<ChatMessageReceivedEvent>()
+            .Should()
+            .ContainSingle()
+            .Subject;
+        published
+            .Badges.Select(b => b.SetId)
+            .Should()
+            .Equal(PlatformChatBadges.KickModerator, PlatformChatBadges.KickSubscriber);
+        published.Badges[1].Info.Should().Be("3", "Kick sends the subscribed months as count");
     }
 
     [Fact]

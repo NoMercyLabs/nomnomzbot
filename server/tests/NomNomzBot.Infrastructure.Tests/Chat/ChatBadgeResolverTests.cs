@@ -83,6 +83,28 @@ public sealed class ChatBadgeResolverTests
     }
 
     [Fact]
+    public async Task A_youtube_badge_resolves_to_its_own_built_in_icon_without_twitch()
+    {
+        FakeCache cache = new();
+        ITwitchChatAssetsApi assets = FailingAssets();
+
+        IReadOnlyList<ResolvedChatBadge> resolved = await Resolver(cache, assets)
+            .ResolveAsync(
+                Broadcaster,
+                [new(PlatformChatBadges.YouTubeModerator, "1"), new("youtube_unknown", "1")]
+            );
+
+        resolved.Should().HaveCount(2);
+        IReadOnlyDictionary<string, string> urls = resolved[0].Urls;
+        urls.Keys.Should().BeEquivalentTo(["1", "2", "4"]);
+        urls["1"].Should().StartWith("data:image/svg+xml,");
+        resolved[1].Urls.Should().BeEmpty("an unknown platform badge has no icon to show");
+        await assets
+            .DidNotReceiveWithAnyArgs()
+            .GetChannelChatBadgesAsync(Guid.Empty, CancellationToken.None);
+    }
+
+    [Fact]
     public async Task An_unwarmed_channel_resolves_its_own_badge_not_the_global_one()
     {
         FakeCache cache = new();
