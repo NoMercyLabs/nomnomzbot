@@ -18,6 +18,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Events;
 using NomNomzBot.Infrastructure.Music;
@@ -90,7 +91,7 @@ public sealed class ChannelOnlineHandler
         // stream.online EventSub payload has no title/game — fetch from Helix if empty
         string title = @event.StreamTitle;
         string gameName = @event.GameName;
-        if (string.IsNullOrEmpty(title))
+        if (string.IsNullOrEmpty(title) && @event.Provider == AuthEnums.Platform.Twitch)
         {
             ITwitchStreamsApi streams =
                 scope.ServiceProvider.GetRequiredService<ITwitchStreamsApi>();

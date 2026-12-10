@@ -25,6 +25,7 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Events;
+using NomNomzBot.Infrastructure.Stream;
 
 namespace NomNomzBot.Infrastructure.Chat.YouTube;
 
@@ -276,8 +277,12 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
                         )
                         .Select(c => c.Id)
                         .FirstOrDefaultAsync(ct);
-                    if (staleTenantId != Guid.Empty)
-                        await SetTenantLiveAsync(sweepDb, staleTenantId, live: false, ct);
+                    Channel? stale =
+                        staleTenantId == Guid.Empty
+                            ? null
+                            : await SetTenantLiveAsync(sweepDb, staleTenantId, live: false, ct);
+                    if (stale is not null)
+                        await PublishOfflineAsync(services, stale, ct);
                 }
             }
 
@@ -329,7 +334,11 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
         // to write into — YouTube has no notion of "the" chat across concurrent broadcasts.
         _sessions.SetLive(tenantId, broadcasterId, active.Value[0].LiveChatId);
         // The dashboard's platformsLive reads the tenant row — stamp it live alongside the session.
-        await SetTenantLiveAsync(db, tenantId, live: true, ct);
+        Channel? started = await SetTenantLiveAsync(db, tenantId, live: true, ct);
+        if (started is not null)
+            await PublishOnlineAsync(services, started, active.Value[0].Title, ct);
+        else
+            await RestoreLiveContextAsync(services, db, tenantId, ct);
 
         // Publish an initial viewer-count sample per broadcast that already carries one, from the SAME
         // read that just resolved liveness — no extra API call needed for this first sample.
@@ -374,6 +383,7 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
         List<string> ended = [];
         TimeSpan? offlineBackoff = null;
         TimeSpan? minPollDelay = null;
+        TimeSpan? retryDelay = null;
 
         foreach ((string broadcastId, BroadcastState bstate) in state.Broadcasts.ToList())
         {
@@ -383,6 +393,14 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
                 bstate.PageToken,
                 ct
             );
+
+            // Only a gone chat or a lost scope ends the broadcast; a quota or server error keeps it live
+            // and retries from the same cursor, so no line typed during the gap is lost.
+            if (page.IsFailure && page.ErrorCode is not ("NOT_FOUND" or "MISSING_SCOPE"))
+            {
+                retryDelay = TransientFailureBackoff;
+                continue;
+            }
 
             if (page.IsFailure)
             {
@@ -445,7 +463,8 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
         if (now >= state.NextViewerSampleUtc)
             await SampleViewerCountsAsync(services, state, accessToken, now, ct);
 
-        state.NextDueUtc = now + Max(minPollDelay ?? LivePollFloor, LivePollFloor);
+        TimeSpan nextDelay = Max(minPollDelay ?? LivePollFloor, LivePollFloor);
+        state.NextDueUtc = now + Max(nextDelay, retryDelay ?? TimeSpan.Zero);
     }
 
     /// <summary>The concurrent-viewer sampler: re-reads every tracked broadcast's
@@ -616,13 +635,16 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
         {
             _sessions.SetOffline(state.TenantId);
             IApplicationDbContext db = services.GetRequiredService<IApplicationDbContext>();
-            await SetTenantLiveAsync(db, state.TenantId, live: false, ct);
+            Channel? ended = await SetTenantLiveAsync(db, state.TenantId, live: false, ct);
+            if (ended is not null)
+                await PublishOfflineAsync(services, ended, ct);
         }
         state.GoOffline(nextDueUtc);
     }
 
-    /// <summary>Persists the platform tenant's live flag (no-op when already at the target state).</summary>
-    private static async Task SetTenantLiveAsync(
+    /// <summary>Persists the platform tenant's live flag. Returns the row only when the flag really
+    /// changed, so each transition is announced once (a restart mid-stream finds it already live).</summary>
+    private static async Task<Channel?> SetTenantLiveAsync(
         IApplicationDbContext db,
         Guid tenantId,
         bool live,
@@ -631,9 +653,92 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
     {
         Channel? tenant = await db.Channels.FirstOrDefaultAsync(c => c.Id == tenantId, ct);
         if (tenant is null || tenant.IsLive == live)
-            return;
+            return null;
         tenant.IsLive = live;
         await db.SaveChangesAsync(ct);
+        return tenant;
+    }
+
+    // The same canonical events Twitch EventSub and the Kick webhook publish, so the stream session,
+    // event responses, Discord go-live, timers and recap all react to YouTube too.
+    private async Task PublishOnlineAsync(
+        IServiceProvider services,
+        Channel tenant,
+        string? broadcastTitle,
+        CancellationToken ct
+    )
+    {
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        await services
+            .GetRequiredService<IEventBus>()
+            .PublishAsync(
+                new ChannelOnlineEvent
+                {
+                    Provider = AuthEnums.Platform.YouTube,
+                    BroadcasterId = tenant.Id,
+                    OccurredAt = now,
+                    BroadcasterDisplayName = tenant.Name,
+                    StreamTitle = broadcastTitle ?? tenant.Title ?? string.Empty,
+                    GameName = tenant.GameName ?? string.Empty,
+                    StartedAt = now,
+                },
+                ct
+            );
+    }
+
+    // After a restart mid-stream the stream is not announced again, but timers, uptime and the
+    // first-chat trigger read the in-memory live state, so it is rebuilt from the open stream row.
+    private static async Task RestoreLiveContextAsync(
+        IServiceProvider services,
+        IApplicationDbContext db,
+        Guid tenantId,
+        CancellationToken ct
+    )
+    {
+        Channel? tenant = await db.Channels.FirstOrDefaultAsync(c => c.Id == tenantId, ct);
+        if (tenant is null)
+            return;
+        ChannelContext? ctx = await services
+            .GetRequiredService<IChannelRegistry>()
+            .GetOrCreateAsync(
+                tenantId,
+                tenant.ExternalChannelId ?? tenantId.ToString(),
+                tenant.Name,
+                ct
+            );
+        if (ctx is null || ctx.IsLive)
+            return;
+        Domain.Stream.Entities.Stream? open = await db
+            .Streams.Where(s => s.ChannelId == tenantId && s.EndedAt == null)
+            .OrderByDescending(s => s.StartedAt)
+            .FirstOrDefaultAsync(ct);
+        ctx.IsLive = true;
+        ctx.CurrentStreamId = open?.Id;
+        ctx.WentLiveAt = open?.StartedAt;
+    }
+
+    private async Task PublishOfflineAsync(
+        IServiceProvider services,
+        Channel tenant,
+        CancellationToken ct
+    )
+    {
+        IChannelRegistry registry = services.GetRequiredService<IChannelRegistry>();
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        await services
+            .GetRequiredService<IEventBus>()
+            .PublishAsync(
+                new ChannelOfflineEvent
+                {
+                    Provider = AuthEnums.Platform.YouTube,
+                    BroadcasterId = tenant.Id,
+                    OccurredAt = now,
+                    BroadcasterDisplayName = tenant.Name,
+                    StreamDuration = StreamRunTime.Between(registry, tenant.Id, now),
+                    StreamStartedAt = StreamRunTime.StartOf(registry, tenant.Id),
+                },
+                ct
+            );
     }
 
     private static TimeSpan Max(TimeSpan a, TimeSpan b) => a >= b ? a : b;

@@ -162,6 +162,11 @@ public sealed class StreamStatusPollingService : BackgroundService
                         continue;
                     }
 
+                    // A YouTube tenant has no Twitch id: Helix answers "not found", which this poll would
+                    // read as offline mid-stream. Its live state belongs to YouTubeLiveChatPollWorker.
+                    if (dbChannel.Provider == AuthEnums.Platform.YouTube)
+                        continue;
+
                     bool wasLive = ctx.IsLive;
                     string? openStreamId = ctx.CurrentStreamId;
 

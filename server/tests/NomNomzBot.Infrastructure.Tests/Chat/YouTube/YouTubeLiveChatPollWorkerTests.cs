@@ -809,6 +809,126 @@ public sealed class YouTubeLiveChatPollWorkerTests
 
     // ── shared scaffolding ──────────────────────────────────────────────────
 
+    [Fact]
+    public async Task Going_live_and_ending_publish_the_shared_stream_events_once_each()
+    {
+        (
+            YouTubeLiveChatPollWorker worker,
+            ScriptedLiveChatClient client,
+            RecordingEventBus bus,
+            AuthDbContext db,
+            FakeTimeProvider time,
+            _
+        ) = await BuildConnectedAsync();
+
+        client.LivenessResults.Enqueue(
+            Result.Success<IReadOnlyList<YouTubeActiveChat>>([new("b1", "chat-1", "Live!")])
+        );
+        client.PageResults.Enqueue(Result.Success(new YouTubeLiveChatPage([], "tok-1", 1000)));
+        client.PageResults.Enqueue(
+            Result.Failure<YouTubeLiveChatPage>("The chat ended.", "NOT_FOUND")
+        );
+
+        await worker.TickAsync(CancellationToken.None); // → live
+        time.Advance(TimeSpan.FromSeconds(6));
+        await worker.TickAsync(CancellationToken.None); // bootstrap page, still live
+        time.Advance(TimeSpan.FromSeconds(6));
+        await worker.TickAsync(CancellationToken.None); // NOT_FOUND → offline
+
+        Channel tenant = await db
+            .Channels.IgnoreQueryFilters()
+            .SingleAsync(c => c.Provider == AuthEnums.Platform.YouTube);
+        ChannelOnlineEvent online = bus.Published.OfType<ChannelOnlineEvent>().Single();
+        online.Provider.Should().Be(AuthEnums.Platform.YouTube);
+        online.BroadcasterId.Should().Be(tenant.Id);
+        online.StreamTitle.Should().Be("Live!");
+        online.BroadcasterDisplayName.Should().Be("Streamer YT");
+        ChannelOfflineEvent offline = bus.Published.OfType<ChannelOfflineEvent>().Single();
+        offline.Provider.Should().Be(AuthEnums.Platform.YouTube);
+        offline.BroadcasterId.Should().Be(tenant.Id);
+    }
+
+    [Fact]
+    public async Task A_restart_mid_stream_does_not_announce_the_stream_a_second_time()
+    {
+        (
+            YouTubeLiveChatPollWorker worker,
+            ScriptedLiveChatClient client,
+            RecordingEventBus bus,
+            AuthDbContext db,
+            _,
+            _
+        ) = await BuildConnectedAsync();
+        db.Channels.Add(
+            new()
+            {
+                Id = Guid.Parse("0199b000-0000-7000-8000-0000000000c2"),
+                OwnerUserId = Owner,
+                Provider = AuthEnums.Platform.YouTube,
+                ExternalChannelId = "UCstreamer",
+                Name = "Streamer YT",
+                NameNormalized = "streamer yt",
+                IsOnboarded = true,
+                DeploymentMode = AuthEnums.DeploymentMode.Saas,
+                BillingTierKey = "free",
+                IsLive = true,
+            }
+        );
+        await db.SaveChangesAsync();
+        client.LivenessResults.Enqueue(
+            Result.Success<IReadOnlyList<YouTubeActiveChat>>([new("b1", "chat-1", "Live!")])
+        );
+
+        await worker.TickAsync(CancellationToken.None);
+
+        bus.Published.OfType<ChannelOnlineEvent>()
+            .Should()
+            .BeEmpty("the stream was already announced before the restart");
+    }
+
+    [Fact]
+    public async Task A_quota_or_server_error_keeps_the_stream_live_and_the_chat_cursor()
+    {
+        (
+            YouTubeLiveChatPollWorker worker,
+            ScriptedLiveChatClient client,
+            RecordingEventBus bus,
+            AuthDbContext db,
+            FakeTimeProvider time,
+            YouTubeLiveChatSessionRegistry sessions
+        ) = await BuildConnectedAsync();
+
+        client.LivenessResults.Enqueue(
+            Result.Success<IReadOnlyList<YouTubeActiveChat>>([new("b1", "chat-1", "Live!")])
+        );
+        client.PageResults.Enqueue(Result.Success(new YouTubeLiveChatPage([], "tok-1", 1000)));
+        client.PageResults.Enqueue(
+            Result.Failure<YouTubeLiveChatPage>("Quota used up.", "QUOTA_EXCEEDED")
+        );
+        client.PageResults.Enqueue(
+            Result.Success(new YouTubeLiveChatPage([Message("m-1", "still here")], "tok-2", 1000))
+        );
+
+        await worker.TickAsync(CancellationToken.None); // → live
+        await worker.TickAsync(CancellationToken.None); // bootstrap page
+        time.Advance(TimeSpan.FromSeconds(6));
+        await worker.TickAsync(CancellationToken.None); // quota error
+        time.Advance(TimeSpan.FromMinutes(5));
+        await worker.TickAsync(CancellationToken.None); // retry from the same cursor
+
+        Channel tenant = await db
+            .Channels.IgnoreQueryFilters()
+            .SingleAsync(c => c.Provider == AuthEnums.Platform.YouTube);
+        tenant.IsLive.Should().BeTrue("a quota or server error is not the end of the stream");
+        sessions.Get(tenant.Id).Should().NotBeNull();
+        bus.Published.OfType<ChannelOfflineEvent>().Should().BeEmpty();
+        client.PageTokensSeen.Should().Equal(null, "tok-1", "tok-1");
+        bus.Published.OfType<ChatMessageReceivedEvent>()
+            .Select(e => e.MessageId)
+            .Should()
+            .Equal("m-1");
+    }
+
     private static async Task<(
         YouTubeLiveChatPollWorker Worker,
         ScriptedLiveChatClient Client,
