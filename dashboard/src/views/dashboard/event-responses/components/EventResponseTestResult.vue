@@ -58,7 +58,7 @@ const chatLines = computed<string[]>(() => {
 function stepText(step: EventResponseTestResult['pipelineSteps'][number]): string {
   const outcome = step.succeeded
     ? t('dashboard.eventResponses.test.stepRan')
-    : t('dashboard.eventResponses.test.stepFailed', { reason: step.errorMessage ?? '' });
+    : t('dashboard.eventResponses.test.stepFailed');
 
   return `${step.actionType} - ${outcome}`;
 }
@@ -125,6 +125,9 @@ function stepText(step: EventResponseTestResult['pipelineSteps'][number]): strin
       <ul v-if="result.pipelineSteps.length > 0" class="grid gap-1">
         <li v-for="step in result.pipelineSteps" :key="step.index" data-test-step>
           <StatusBadge :tone="step.succeeded ? 'ok' : 'bad'" :label="stepText(step)" />
+          <span v-if="!step.succeeded && step.errorMessage" data-test-step-reason class="block pl-4 text-sm text-muted-foreground wrap-break-word">
+            {{ step.errorMessage }}
+          </span>
         </li>
       </ul>
       <p v-else class="text-sm text-muted-foreground">{{ $t('dashboard.eventResponses.test.stepsNone') }}</p>

@@ -91,7 +91,7 @@
         "steps": "Pipeline-stappen",
         "stepsNone": "Er liep geen pipeline-stap.",
         "stepRan": "gelopen",
-        "stepFailed": "mislukt: {reason}",
+        "stepFailed": "mislukt",
         "economy": "Deze test draait {steps} echt. Dit kan de punten veranderen van wie de test draait.",
         "warnings": {
           "no_overlay_source": "Open je overlay in OBS of een browser om de melding te zien. Er is geen overlay open, dus de melding kan nergens verschijnen.",

@@ -236,6 +236,10 @@ describe('Event response test button', () => {
       expect.stringContaining('send_message'),
       expect.stringContaining('No sound set'),
     ]);
+    // A long reason wraps on its own line: inside the one-line status badge it was cut off.
+    const reason = document.body.querySelector('[data-test-result] [data-test-step-reason]');
+    expect(reason?.textContent?.trim()).toBe('No sound set');
+    expect(reason?.closest('[data-slot="status-badge"]')).toBeNull();
   });
 
   it('says plainly when the response said or sent nothing', async () => {
