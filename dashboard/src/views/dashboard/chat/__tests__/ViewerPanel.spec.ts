@@ -140,7 +140,7 @@ vi.mock('@/api/client', () => ({
         body: options?.body,
       });
 
-      const { isRelay, ...account } = options?.body as { isRelay: boolean };
+      const { isRelay, ...account } = (options?.body ?? { isRelay: false }) as { isRelay: boolean };
 
       return actionOk
         ? { data: { data: isRelay
