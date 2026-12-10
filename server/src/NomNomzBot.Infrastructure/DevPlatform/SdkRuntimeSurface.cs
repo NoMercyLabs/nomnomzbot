@@ -517,10 +517,10 @@ internal static class SdkRuntimeSurface
         );
         sb.AppendLine("   *  sources never both act.");
         sb.AppendLine(
-            "   *  REJECTS (it never resolves false for these) when the overlay is not connected to the bot or the connection"
+            "   *  REJECTS (it never resolves false for these) when the overlay does not connect to the bot within 15 seconds"
         );
         sb.AppendLine(
-            "   *  drops mid-call, and when the bot refuses the claim: not authenticated, a widget that is not this channel's"
+            "   *  (a call made while the widget loads waits for the connection) or the connection drops mid-call, and when the bot refuses the claim: not authenticated, a widget that is not this channel's"
         );
         sb.AppendLine(
             "   *  (NOT_FOUND), or an empty key or one over 200 characters (VALIDATION_FAILED). Catch it, or an offline overlay"
