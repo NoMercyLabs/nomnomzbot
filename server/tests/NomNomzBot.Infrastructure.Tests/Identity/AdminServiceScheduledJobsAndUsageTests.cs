@@ -140,12 +140,11 @@ public sealed class AdminServiceScheduledJobsAndUsageTests
             TriggeredByUserId = "12345",
             TriggeredByDisplayName = "some_viewer",
             CreatedAt = Now,
-            FiredAt =
-                status switch
-                {
-                    ScheduledPipelineTaskStatus.Fired or ScheduledPipelineTaskStatus.Expired => Now,
-                    _ => null,
-                },
+            FiredAt = status switch
+            {
+                ScheduledPipelineTaskStatus.Fired or ScheduledPipelineTaskStatus.Expired => Now,
+                _ => null,
+            },
         };
         db.ScheduledPipelineTasks.Add(task);
         return task;
