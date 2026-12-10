@@ -277,10 +277,11 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
                         )
                         .Select(c => c.Id)
                         .FirstOrDefaultAsync(ct);
-                    Channel? stale =
-                        staleTenantId == Guid.Empty
-                            ? null
-                            : await SetTenantLiveAsync(sweepDb, staleTenantId, live: false, ct);
+                    Channel? stale = (staleTenantId == Guid.Empty) switch
+                    {
+                        true => null,
+                        false => await SetTenantLiveAsync(sweepDb, staleTenantId, live: false, ct),
+                    };
                     if (stale is not null)
                         await PublishOfflineAsync(services, stale, ct);
                 }

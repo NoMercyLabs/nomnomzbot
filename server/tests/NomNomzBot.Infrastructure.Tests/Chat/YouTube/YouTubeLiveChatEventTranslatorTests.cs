@@ -97,6 +97,8 @@ public sealed class YouTubeLiveChatEventTranslatorTests
         cheer.UserId.Should().Be("UCauthor");
         cheer.UserDisplayName.Should().Be("Author");
         cheer.Bits.Should().Be(500, "5,000,000 micros / 10,000 == 500 minor units ($5.00)");
+        cheer.Currency.Should().Be("USD");
+        cheer.AmountDisplay.Should().Be("$5.00", "the alert shows money, not 500 bits");
         cheer.Message.Should().Be("great stream!");
         cheer.IsAnonymous.Should().BeFalse();
         cheer.ImageUrl.Should().BeNull("a Super Chat carries no sticker — only Super Stickers do");

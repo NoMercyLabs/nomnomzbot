@@ -47,7 +47,7 @@ public static class YouTubeLiveChatEventTranslator
     public static async Task<IProviderScopedEvent?> TranslateAsync(
         YouTubeLiveChatMessage message,
         Guid tenantId,
-        Application.Contracts.YouTube.IYouTubeSuperStickerAssetResolver stickerAssetResolver,
+        IYouTubeSuperStickerAssetResolver stickerAssetResolver,
         CancellationToken cancellationToken = default
     ) =>
         message.SnippetType switch
@@ -62,6 +62,8 @@ public static class YouTubeLiveChatEventTranslator
                 Bits = (int)(superChat.AmountMicros / MicrosPerMinorUnit),
                 Message = superChat.UserComment,
                 IsAnonymous = false,
+                Currency = superChat.Currency,
+                AmountDisplay = superChat.AmountDisplayString,
             },
 
             "superStickerEvent" when message.SuperStickerDetails is { } superSticker =>
@@ -75,6 +77,8 @@ public static class YouTubeLiveChatEventTranslator
                     Bits = (int)(superSticker.AmountMicros / MicrosPerMinorUnit),
                     Message = superSticker.AltText,
                     IsAnonymous = false,
+                    Currency = superSticker.Currency,
+                    AmountDisplay = superSticker.AmountDisplayString,
                     ImageUrl = await stickerAssetResolver.ResolveAssetUrlAsync(
                         tenantId,
                         superSticker.StickerId,

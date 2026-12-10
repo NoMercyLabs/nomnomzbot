@@ -33,7 +33,9 @@ public sealed class CheerEventHandlerTests
 
     private static async Task<Dictionary<string, string>> VariablesForAsync(
         string message,
-        bool held = false
+        bool held = false,
+        string? currency = null,
+        string? amountDisplay = null
     )
     {
         IEventResponseExecutor executor = Substitute.For<IEventResponseExecutor>();
@@ -67,6 +69,8 @@ public sealed class CheerEventHandlerTests
                 Bits = 100,
                 Message = message,
                 IsAnonymous = false,
+                Currency = currency,
+                AmountDisplay = amountDisplay,
             }
         );
 
@@ -111,6 +115,21 @@ public sealed class CheerEventHandlerTests
 
         variables["user.provider"].Should().Be("twitch");
         variables["user.bits"].Should().Be("100");
+        variables["amount"].Should().Be("100 bits");
+        variables["currency"].Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_super_chat_names_the_money_it_carries()
+    {
+        Dictionary<string, string> variables = await VariablesForAsync(
+            "great stream",
+            currency: "EUR",
+            amountDisplay: "€5.00"
+        );
+
+        variables["amount"].Should().Be("€5.00");
+        variables["currency"].Should().Be("EUR");
     }
 
     [Fact]

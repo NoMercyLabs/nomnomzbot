@@ -54,6 +54,9 @@ public sealed class CheerEventHandler
             ["also_said"] = AlsoSaidClause.From(message),
             ["anonymous"] = e.IsAnonymous ? "true" : "false",
             ["provider"] = e.Provider,
+            // What the viewer paid, as the platform shows it: "$5.00" for a Super Chat, "500 bits" for a cheer.
+            ["amount"] = e.AmountDisplay ?? $"{e.Bits} bits",
+            ["currency"] = e.Currency ?? string.Empty,
         };
     }
 

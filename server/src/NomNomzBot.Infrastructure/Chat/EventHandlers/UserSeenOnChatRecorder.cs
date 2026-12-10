@@ -40,12 +40,13 @@ public sealed class UserSeenOnChatRecorder(IApplicationDbContext db)
             return;
 
         bool isTwitch = @event.Provider == AuthEnums.Platform.Twitch;
-        User? user = isTwitch
-            ? await db.Users.FirstOrDefaultAsync(
+        User? user = isTwitch switch
+        {
+            true => await db.Users.FirstOrDefaultAsync(
                 u => u.TwitchUserId == @event.UserId,
                 cancellationToken
-            )
-            : await db.Users.FirstOrDefaultAsync(
+            ),
+            false => await db.Users.FirstOrDefaultAsync(
                 u =>
                     db.UserIdentities.Any(i =>
                         i.UserId == u.Id
@@ -53,7 +54,8 @@ public sealed class UserSeenOnChatRecorder(IApplicationDbContext db)
                         && i.ProviderUserId == @event.UserId
                     ),
                 cancellationToken
-            );
+            ),
+        };
         if (user is null)
             return;
 

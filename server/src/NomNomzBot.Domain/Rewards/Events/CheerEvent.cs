@@ -48,4 +48,10 @@ public sealed class CheerEvent : DomainEventBase, IProviderScopedEvent
     /// Twitch/Kick cheers never set this: bits/Kicks carry no image concept.
     /// </summary>
     public string? ImageUrl { get; init; }
+
+    /// <summary>ISO currency of a paid YouTube Super Chat or Super Sticker; null for bits and Kicks.</summary>
+    public string? Currency { get; init; }
+
+    /// <summary>The amount as the platform shows it ("$5.00", "¥500"); null for bits and Kicks.</summary>
+    public string? AmountDisplay { get; init; }
 }
