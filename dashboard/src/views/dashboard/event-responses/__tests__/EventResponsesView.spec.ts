@@ -346,7 +346,7 @@ describe('Event responses page', () => {
 
     await open();
 
-    mounted.vm.$.appContext.config.errorHandler = (error: unknown): void => {
+    mounted!.vm.$.appContext.config.errorHandler = (error: unknown): void => {
       errors.push(error);
     };
 
