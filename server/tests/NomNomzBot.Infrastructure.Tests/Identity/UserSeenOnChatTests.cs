@@ -15,6 +15,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Chat.EventHandlers;
 using NomNomzBot.Infrastructure.Identity.Jobs;
 using NomNomzBot.Infrastructure.Tests.Community;
@@ -31,13 +32,19 @@ public sealed class UserSeenOnChatTests
 {
     private static readonly DateTime Now = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
 
-    private static ChatMessageReceivedEvent Message(string? color, DateTime at) =>
+    private static ChatMessageReceivedEvent Message(
+        string? color,
+        DateTime at,
+        string provider = AuthEnums.Platform.Twitch,
+        string userId = "42"
+    ) =>
         new()
         {
+            Provider = provider,
             MessageId = Guid.NewGuid().ToString(),
             BroadcasterId = Guid.NewGuid(),
             TwitchBroadcasterId = "1",
-            UserId = "42",
+            UserId = userId,
             UserDisplayName = "Chatter",
             UserLogin = "chatter",
             Message = "hi",
@@ -82,6 +89,30 @@ public sealed class UserSeenOnChatTests
         User stored = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id);
         stored.Color.Should().Be("#9146FF");
         stored.LastSeenAt.Should().Be(Now);
+    }
+
+    [Fact]
+    public async Task A_youtube_chat_message_moves_last_seen_through_the_identity_and_keeps_the_color()
+    {
+        User user = NewUser("tw-1", color: "#111111");
+        ViewerProfileServiceTestDbContext db = await SeedAsync(user);
+        db.UserIdentities.Add(
+            new()
+            {
+                UserId = user.Id,
+                Provider = AuthEnums.Platform.YouTube,
+                ProviderUserId = "UCviewer",
+                ProviderUsername = "viewer",
+            }
+        );
+        await db.SaveChangesAsync();
+        UserSeenOnChatRecorder recorder = new(db);
+
+        await recorder.HandleAsync(Message("#ABCDEF", Now, AuthEnums.Platform.YouTube, "UCviewer"));
+
+        User stored = await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id);
+        stored.LastSeenAt.Should().Be(Now);
+        stored.Color.Should().Be("#111111", "a YouTube color is one we assign, not the viewer's");
     }
 
     [Fact]

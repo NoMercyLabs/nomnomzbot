@@ -36,18 +36,31 @@ public sealed class UserSeenOnChatRecorder(IApplicationDbContext db)
         CancellationToken cancellationToken = default
     )
     {
-        if (@event.Provider != AuthEnums.Platform.Twitch || string.IsNullOrEmpty(@event.UserId))
+        if (string.IsNullOrEmpty(@event.UserId))
             return;
 
-        User? user = await db.Users.FirstOrDefaultAsync(
-            u => u.TwitchUserId == @event.UserId,
-            cancellationToken
-        );
+        bool isTwitch = @event.Provider == AuthEnums.Platform.Twitch;
+        User? user = isTwitch
+            ? await db.Users.FirstOrDefaultAsync(
+                u => u.TwitchUserId == @event.UserId,
+                cancellationToken
+            )
+            : await db.Users.FirstOrDefaultAsync(
+                u =>
+                    db.UserIdentities.Any(i =>
+                        i.UserId == u.Id
+                        && i.Provider == @event.Provider
+                        && i.ProviderUserId == @event.UserId
+                    ),
+                cancellationToken
+            );
         if (user is null)
             return;
 
         DateTime seenAt = @event.OccurredAt.UtcDateTime;
-        bool colorChanged = !string.IsNullOrEmpty(@event.ColorHex) && user.Color != @event.ColorHex;
+        // Only Twitch carries the viewer's own chosen color; other platforms get one we assign.
+        bool colorChanged =
+            isTwitch && !string.IsNullOrEmpty(@event.ColorHex) && user.Color != @event.ColorHex;
         bool seenStale = user.LastSeenAt is null || seenAt - user.LastSeenAt >= Throttle;
         if (!colorChanged && !seenStale)
             return;
