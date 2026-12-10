@@ -92,6 +92,38 @@ public sealed class SharedChatBanSharePublisherTests
         bus.Published.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("youtube")]
+    [InlineData("kick")]
+    public async Task A_ban_on_another_platform_is_never_offered_to_the_Twitch_shared_chat(
+        string provider
+    )
+    {
+        ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
+        db.SharedBanSettings.Add(new() { BroadcasterId = Origin, ShareOutgoingBans = true });
+        await db.SaveChangesAsync();
+        SharedChatSessionTracker sessions = new();
+        sessions.SetSession(Origin, new("session-9", "host-1", []));
+        RecordingEventBus bus = new();
+        UserBannedEvent ban = Ban();
+
+        await new SharedChatBanSharePublisher(db, NoSessionAtTwitch(db, sessions), bus).HandleAsync(
+            new()
+            {
+                Provider = provider,
+                BroadcasterId = ban.BroadcasterId,
+                TargetUserId = "UCtroll",
+                TargetDisplayName = ban.TargetDisplayName,
+                ModeratorUserId = ban.ModeratorUserId,
+            }
+        );
+
+        bus.Published.Should()
+            .BeEmpty(
+                "a YouTube or Kick user id is not a Twitch user id to ban in a Twitch session"
+            );
+    }
+
     [Fact]
     public async Task A_sharing_channel_that_Twitch_says_is_in_no_session_offers_nothing()
     {

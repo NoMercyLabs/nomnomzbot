@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat;
@@ -32,6 +33,10 @@ public sealed class SharedChatBanSharePublisher(
     public async Task HandleAsync(UserBannedEvent @event, CancellationToken ct = default)
     {
         if (@event.BroadcasterId == Guid.Empty)
+            return;
+
+        // Shared chat is a Twitch feature: a Kick or YouTube ban id is not a Twitch user id.
+        if (@event.Provider != AuthEnums.Platform.Twitch)
             return;
 
         // Cheap checks first: the Helix restore below is only worth a call for a channel that shares its bans.
