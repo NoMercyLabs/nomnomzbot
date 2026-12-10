@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .nnz-row and change min-height from 36px to 64px.
+  Try this first: in the style part at the bottom, find .nnz-row and change min-height from 3.262rem to 5.8rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -193,39 +193,36 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* As wide as the Now Playing card (616 px at scale 100), so the two stack as one column. The width follows the
-   scale setting and never passes the room the source has. The card is zoomed, so both limits are unzoomed px. */
+/* As wide as the Now Playing card (38.5rem), so the two stack as one column. The width follows the size setting
+   through the rem and never passes the room the source has. */
 .nnz-srqueue {
-  width: min(
-    calc(616px / var(--nnz-zoom)),
-    calc(100 * var(--nnz-vw, 1vw) / var(--nnz-z) - var(--nnz-inset-left) - var(--nnz-inset-right))
-  );
+  width: min(38.5rem, calc(100vw - var(--nnz-inset-left) - var(--nnz-inset-right)));
 }
 /* The margins are the free space around the card: the theme's shadow sits inside them, and a margin smaller than
    the shadow is raised to it so the shadow is never cut off. */
 .nnz-placed.nnz-srqueue {
-  --reach: calc(var(--nnz-shadow-reach) * var(--nnz-z));
+  --reach: var(--nnz-shadow-reach);
   --nnz-mt: max(var(--nnz-m-top, var(--nnz-edge)), var(--reach));
   --nnz-mr: max(var(--nnz-m-right, var(--nnz-edge)), var(--reach));
   --nnz-mb: max(var(--nnz-m-bottom, var(--nnz-edge)), var(--reach));
   --nnz-ml: max(var(--nnz-m-left, var(--nnz-edge)), var(--reach));
-  --nnz-inset: calc(max(var(--nnz-edge), var(--reach)) / var(--nnz-own-zoom));
-  --nnz-inset-top: calc(var(--nnz-mt) / var(--nnz-own-zoom));
-  --nnz-inset-right: calc(var(--nnz-mr) / var(--nnz-own-zoom));
-  --nnz-inset-bottom: calc(var(--nnz-mb) / var(--nnz-own-zoom));
-  --nnz-inset-left: calc(var(--nnz-ml) / var(--nnz-own-zoom));
+  --nnz-inset: max(var(--nnz-edge), var(--reach));
+  --nnz-inset-top: var(--nnz-mt);
+  --nnz-inset-right: var(--nnz-mr);
+  --nnz-inset-bottom: var(--nnz-mb);
+  --nnz-inset-left: var(--nnz-ml);
 }
 /* Every row, empty or filled, is as tall as the number badge row, so the card keeps one height as songs come. */
 .nnz-srqueue .nnz-row {
-  min-height: 36px;
+  min-height: 3.262rem;
   box-sizing: border-box;
 }
 .code {
   flex: none;
-  font-size: 12px;
+  font-size: 1.087rem;
   font-weight: 800;
-  letter-spacing: 1px;
-  padding: 1px 6px;
+  letter-spacing: 0.091rem;
+  padding: 0.091rem 0.544rem;
   border-radius: var(--nnz-radius-inner);
   color: var(--nnz-text);
   background: var(--nnz-track);

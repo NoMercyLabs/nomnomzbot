@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .card and change min-width from 280px to 480px.
+  Try this first: in the style part at the bottom, find .card and change min-width from 25.375rem to 43.5rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -221,10 +221,10 @@ onUnmounted(() => {
 /* The card lands like a sticker slapped on: it drops in big, squashes, wobbles around its tilt and settles. The
    picture bounces in a beat later and the points line slides in after it. Leaving, it lifts away and fades. */
 .card {
-  min-width: 280px;
-  max-width: 600px;
+  min-width: 25.375rem;
+  max-width: 54.375rem;
   opacity: 0;
-  translate: 0 -12px;
+  translate: 0 -1.087rem;
   transition: opacity var(--nnz-out) ease-in, translate var(--nnz-out) ease-in;
 }
 .card.show {
@@ -239,8 +239,8 @@ onUnmounted(() => {
   animation: redeem-slide 420ms 280ms var(--nnz-ease) both;
 }
 @keyframes redeem-land {
-  0% { opacity: 0; scale: 1.35; translate: 0 -28px; rotate: calc(var(--nnz-tilt, 0deg) - 8deg); }
-  45% { opacity: 1; scale: 0.94; translate: 0 2px; rotate: calc(var(--nnz-tilt, 0deg) + 3deg); }
+  0% { opacity: 0; scale: 1.35; translate: 0 -2.538rem; rotate: calc(var(--nnz-tilt, 0deg) - 8deg); }
+  45% { opacity: 1; scale: 0.94; translate: 0 0.181rem; rotate: calc(var(--nnz-tilt, 0deg) + 3deg); }
   70% { scale: 1.03; rotate: calc(var(--nnz-tilt, 0deg) - 1.5deg); }
   100% { scale: 1; translate: 0 0; rotate: var(--nnz-tilt, 0deg); }
 }
@@ -249,7 +249,7 @@ onUnmounted(() => {
   100% { scale: 1; rotate: 0deg; }
 }
 @keyframes redeem-slide {
-  0% { opacity: 0; translate: -10px 0; }
+  0% { opacity: 0; translate: -0.906rem 0; }
   100% { opacity: 1; translate: 0 0; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -262,7 +262,7 @@ onUnmounted(() => {
 .body {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.362rem;
   min-width: 0;
 }
 .input {

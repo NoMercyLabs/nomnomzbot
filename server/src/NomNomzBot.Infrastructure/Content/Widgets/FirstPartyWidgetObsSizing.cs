@@ -24,7 +24,7 @@ namespace NomNomzBot.Infrastructure.Content.Widgets;
 public static class FirstPartyWidgetObsSizing
 {
     /// <summary>
-    /// Pixels one chat message adds to the chat box at the 1.45 zoom of the theme. A message is a 30 px name row
+    /// Pixels one chat message adds to the chat box at the 1.45 card weight of the theme. A message is a 30 px name row
     /// and the text, with 8 px padding above and below, a 4 px border on each side (the sticker look), and text at
     /// 1.5 times the font size; messages wrap, so the text is counted as 1.5 lines on average. Plus the 16 px gap
     /// to the next one. At the default font size of 16: (1.5 lines x 1.5 x 16 + 30 + 16 + 8 + 16) x 1.45 = 154 px.
@@ -32,18 +32,20 @@ public static class FirstPartyWidgetObsSizing
     private const double ChatLineChrome = 30 + 16 + 8 + 16;
     private const double ChatAverageLines = 1.5;
     private const double ChatLineHeight = 1.5;
-    private const double ThemeZoom = 1.45;
+
+    /// <summary>A theme card draws one design pixel as 1.45 px (<c>--nnz-u</c> on <c>.nnz-card</c>).</summary>
+    private const double CardWeight = 1.45;
 
     /// <summary>The bottom padding and the shadow of the chat column, in px.</summary>
-    private const double ChatColumnExtra = 12 * ThemeZoom + 8;
+    private const double ChatColumnExtra = 12 * CardWeight + 8;
 
     /// <summary>
-    /// A list row at the zoom of the theme: a 24 px number plus 12 px padding, plus the 5 px gap to the next row.
+    /// A list row at the card weight of the theme: a 24 px number plus 12 px padding, plus the 5 px gap to the next row.
     /// (24 + 12 + 5) x 1.45 = 60 px.
     /// </summary>
     private const int RowPx = 60;
 
-    /// <summary>A poll choice: 8 px margin, a 17.5 px label row, 4 px gap and an 18 px bar, at the zoom: 69 px.</summary>
+    /// <summary>A poll choice: 8 px margin, a 17.5 px label row, 4 px gap and an 18 px bar, at the card weight: 69 px.</summary>
     private const int PollChoicePx = 69;
 
     private const string ChatBoxKey = "chat_box";
@@ -294,7 +296,7 @@ public static class FirstPartyWidgetObsSizing
         // A bigger font shows fewer lines in the same box; the box never grows for it.
         double fontSize = Math.Min(Number(saved, FontSizeKey) ?? DefaultFontSize, DefaultFontSize);
         double perMessage = Math.Ceiling(
-            (ChatAverageLines * ChatLineHeight * fontSize + ChatLineChrome) * ThemeZoom
+            (ChatAverageLines * ChatLineHeight * fontSize + ChatLineChrome) * CardWeight
         );
 
         return (int)Math.Ceiling(messages * perMessage + ChatColumnExtra);

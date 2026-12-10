@@ -339,13 +339,24 @@ public sealed class AnchorResizeCalculatorTests
     }
 
     [Fact]
-    public void Rotated_or_bounded_items_cannot_be_resized_safely()
+    public void Rotated_items_cannot_be_resized_safely_and_bounded_ones_are_made_unstretched()
     {
         AnchorResizeCalculator.IsSupported(Item(0, 0)).Should().BeTrue();
         AnchorResizeCalculator.IsSupported(Item(0, 0) with { Rotation = 90 }).Should().BeFalse();
+
+        SceneItemTransform bounded = Item(0, 0) with
+        {
+            BoundsType = "OBS_BOUNDS_STRETCH",
+            BoundsWidth = 2560,
+            BoundsHeight = 1440,
+        };
+        AnchorResizeCalculator.IsSupported(bounded).Should().BeTrue();
+        AnchorResizeCalculator.IsStretched(bounded).Should().BeTrue();
+        SceneItemTransform unstretched = AnchorResizeCalculator.Unstretched(bounded);
+        AnchorResizeCalculator.IsStretched(unstretched).Should().BeFalse();
         AnchorResizeCalculator
-            .IsSupported(Item(0, 0) with { BoundsType = "OBS_BOUNDS_STRETCH" })
+            .Box(unstretched)
             .Should()
-            .BeFalse();
+            .Be((bounded.PositionX, bounded.PositionY, 2560d, 1440d));
     }
 }

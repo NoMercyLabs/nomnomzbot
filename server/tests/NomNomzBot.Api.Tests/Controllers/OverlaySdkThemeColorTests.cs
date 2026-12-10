@@ -25,7 +25,7 @@ namespace NomNomzBot.Api.Tests.Controllers;
 /// settings reach the two layout variables. The script under test is the real one the overlay SDK serves, run
 /// against a recording stand-in for the page root.
 /// </summary>
-public sealed class OverlaySdkThemeColorTests
+public sealed partial class OverlaySdkThemeColorTests
 {
     private const string StartMarker = "var THEMES = ";
     private const string EndMarker = "applyTheme(currentSettings);";
@@ -354,17 +354,17 @@ public sealed class OverlaySdkThemeColorTests
     }
 
     [Fact]
-    public void The_edge_offset_and_scale_settings_set_the_two_layout_variables_and_clamp_scale()
+    public void The_edge_offset_and_size_settings_set_the_two_layout_variables_and_clamp_the_size()
     {
         Engine engine = ThemeEngine();
 
         Dictionary<string, string> styles = Applied(engine, "{ edgeOffset: 40, scale: 150 }");
-        styles["--nnz-edge"].Should().Be("40px");
-        styles["--nnz-scale"].Should().Be("1.5");
+        styles["--nnz-edge"].Should().Be("calc(40 * var(--nnz-px))");
+        styles["--nnz-size"].Should().Be("1.5");
 
-        Applied(engine, "{ scale: 900 }")["--nnz-scale"].Should().Be("2");
-        Applied(engine, "{ scale: 10 }")["--nnz-scale"].Should().Be("0.5");
-        Applied(engine, "{}").Keys.Should().NotContain(["--nnz-edge", "--nnz-scale"]);
+        Applied(engine, "{ scale: 900 }")["--nnz-size"].Should().Be("2");
+        Applied(engine, "{ scale: 10 }")["--nnz-size"].Should().Be("0.5");
+        Applied(engine, "{}").Keys.Should().NotContain(["--nnz-edge", "--nnz-size"]);
     }
 
     // Owner report 2026-11-26: one edge distance on every side doubles the gap between two widgets that
@@ -379,117 +379,178 @@ public sealed class OverlaySdkThemeColorTests
             "{ marginTop: 0, marginRight: 32, marginBottom: '', marginLeft: 5000 }"
         );
 
-        styles["--nnz-m-top"].Should().Be("0px");
-        styles["--nnz-m-right"].Should().Be("32px");
-        styles["--nnz-m-left"].Should().Be("2000px");
+        styles["--nnz-m-top"].Should().Be("calc(0 * var(--nnz-px))");
+        styles["--nnz-m-right"].Should().Be("calc(32 * var(--nnz-px))");
+        styles["--nnz-m-left"].Should().Be("calc(2000 * var(--nnz-px))");
         styles.Keys.Should().NotContain("--nnz-m-bottom");
         Applied(engine, "{ marginTop: -4 }").Keys.Should().NotContain("--nnz-m-top");
     }
 
-    // Audit 2026-11-26: the fit zoom made the page 1.239x, but 100vw inside it stayed 1280 px, so the Chat
-    // Box drew 1586 px wide and its cards were cut off on the right. The SDK hands the widgets one percent of
-    // the browser source in zoomed pixels, the unit a widget uses instead of vw and vh.
-    [Fact]
-    public void The_fit_zoom_gives_the_widgets_one_percent_of_the_browser_source_in_zoomed_pixels()
-    {
-        Engine engine = ThemeEngine();
-        engine.Execute("var window = { innerWidth: 1280, innerHeight: 720 };");
-
-        Dictionary<string, string> styles = Applied(
-            engine,
-            "{ designWidth: 1920, designHeight: 1080 }"
-        );
-        styles["zoom"].Should().Be("0.6666666666666666");
-        styles["--nnz-vw"].Should().Be("19.2px");
-        styles["--nnz-vh"].Should().Be("10.8px");
-
-        Applied(engine, "{}").Keys.Should().NotContain(["zoom", "--nnz-vw", "--nnz-vh"]);
-    }
-
-    // Stoney, live 2026-11-26: "i picked right bottom indeed, and its left aligned... its not moving to any
-    // corner". A 680 x 180 Now Playing in a bigger browser source zoomed up until it filled the source, so no
-    // anchor could move it (and the TTS card filled the canvas the same way). The fit only shrinks.
-    [Fact]
-    public void The_fit_zoom_never_grows_a_widget_past_its_design_size_so_the_anchor_can_place_it()
-    {
-        Engine engine = ThemeEngine();
-        engine.Execute("var window = { innerWidth: 1920, innerHeight: 1080 };");
-
-        Dictionary<string, string> styles = Applied(
-            engine,
-            "{ designWidth: 680, designHeight: 180 }"
-        );
-        styles["zoom"].Should().Be("1");
-        styles["--nnz-vw"].Should().Be("19.2px");
-        styles["--nnz-vh"].Should().Be("10.8px");
-    }
-
-    // Part B: a fixed overlay turns the whole-page shrink off with pageFit=false. It keeps its text size and
-    // anchors its own content; the page never zooms, and one percent of the source is the raw window percent.
+    // Stoney, 2026-12-10: "widgets should not scale, they should actually resize based on the actual css rules,
+    // not some fucky ass yolo scaling applied on top". The page is never zoomed: the root font size follows the
+    // OBS canvas height (canvasHeight in the address) and the Size (%) setting, and every length is rem.
     [Theory]
-    [InlineData("false")]
-    [InlineData("'false'")]
-    public void A_widget_with_page_fit_off_is_never_zoomed_whatever_the_browser_source_size(
-        string value
+    [InlineData(null, null, 16)]
+    [InlineData("1080", null, 16)]
+    [InlineData("1440", null, 21.333)]
+    [InlineData("1440", 150, 32)]
+    [InlineData("1080", 50, 8)]
+    public void The_root_font_size_follows_the_canvas_height_and_the_size_setting(
+        string? canvasHeight,
+        int? size,
+        double expectedPx
     )
     {
         Engine engine = ThemeEngine();
+        engine.Execute(
+            "params = { get: function (k) { return k === 'canvasHeight' ? "
+                + (canvasHeight is null ? "null" : $"'{canvasHeight}'")
+                + " : null; } };"
+        );
+
+        Dictionary<string, string> styles = Applied(
+            engine,
+            size is null ? "{}" : $"{{ scale: {size} }}"
+        );
+
+        string canvas = styles.GetValueOrDefault("--nnz-canvas-h", "1080px");
+        string factor = styles.GetValueOrDefault("--nnz-size", "1");
+        string css = OverlayThemeCss();
+        string pxRule = PxRule().Match(css).Groups["e"].Value;
+        string fontRule = RootFontRule().Match(css).Groups["e"].Value;
+        pxRule.Should().Be("var(--nnz-canvas-h, 1080px) / 1080");
+        fontRule.Should().Be("16 * var(--nnz-px) * var(--nnz-size, 1)");
+
+        string expression = fontRule
+            .Replace("var(--nnz-px)", "(" + pxRule + ")")
+            .Replace("var(--nnz-canvas-h, 1080px)", canvas.Replace("px", ""))
+            .Replace("var(--nnz-size, 1)", factor);
+        new Engine().Evaluate(expression).AsNumber().Should().BeApproximately(expectedPx, 0.001);
+        styles.Keys.Should().NotContain("zoom");
+    }
+
+    [Fact]
+    public void A_canvas_height_past_8K_is_capped_and_a_bad_one_falls_back_to_1080()
+    {
+        Engine engine = ThemeEngine();
+        engine.Execute(
+            "params = { get: function (k) { return k === 'canvasHeight' ? '99999' : null; } };"
+        );
+        Applied(engine, "{}")["--nnz-canvas-h"].Should().Be("8640px");
+
+        engine.Execute(
+            "params = { get: function (k) { return k === 'canvasHeight' ? 'abc' : null; } };"
+        );
+        Applied(engine, "{}").Keys.Should().NotContain("--nnz-canvas-h");
+    }
+
+    // Saved settings from the zoom era still carry designWidth, designHeight and pageFit. They keep working: the
+    // page reads none of them, so nothing zooms and no viewport unit is rewritten.
+    [Fact]
+    public void Old_saved_size_settings_never_zoom_the_page()
+    {
+        Engine engine = ThemeEngine();
         engine.Execute("var window = { innerWidth: 1280, innerHeight: 720 };");
 
         Dictionary<string, string> styles = Applied(
             engine,
-            "{ designWidth: 1920, designHeight: 1080, pageFit: " + value + " }"
+            "{ designWidth: 1920, designHeight: 1080, pageFit: false, scale: 120 }"
         );
 
-        styles.Keys.Should().NotContain("zoom");
-        styles["--nnz-vw"].Should().Be("12.8px");
-        styles["--nnz-vh"].Should().Be("7.2px");
+        styles.Keys.Should().NotContain(["zoom", "--nnz-vw", "--nnz-vh", "--nnz-scale"]);
+        styles["--nnz-size"].Should().Be("1.2");
     }
 
-    [Fact]
-    public void No_first_party_widget_sizes_itself_by_the_raw_viewport_that_the_fit_zoom_does_not_follow()
+    private static string OverlayThemeCss()
+    {
+        using Stream stream = typeof(FirstPartyWidgetCatalogue).Assembly.GetManifestResourceStream(
+            "NomNomzBot.Infrastructure.Widgets.Theme.overlay-theme.css"
+        )!;
+        using StreamReader reader = new(stream);
+        return reader.ReadToEnd();
+    }
+
+    [GeneratedRegex(
+        @"--nnz-px:\s*calc\((?<e>[^;]+)\);",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000
+    )]
+    private static partial Regex PxRule();
+
+    [GeneratedRegex(
+        @"html:has\(\.nnz-widget\)\s*\{\s*font-size:\s*calc\((?<e>[^;]+)\);",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000
+    )]
+    private static partial Regex RootFontRule();
+
+    // A CSS zoom property, or a script that sets one.
+    [GeneratedRegex(
+        @"(?<![\w-])zoom\s*:|\.style\.zoom\b|setProperty\(\s*[""']zoom[""']",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000
+    )]
+    private static partial Regex ZoomSite();
+
+    [GeneratedRegex(@"--nnz-v[wh]\b", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ZoomedViewportUnit();
+
+    private static IEnumerable<(string Name, string Source)> ShippedPages()
     {
         Assembly assets = typeof(FirstPartyWidgetCatalogue).Assembly;
-        List<string> offenders = [];
-        foreach (string name in assets.GetManifestResourceNames().Where(n => n.EndsWith(".vue")))
+        foreach (
+            string name in assets
+                .GetManifestResourceNames()
+                .Where(n => n.EndsWith(".vue") || n.EndsWith("overlay-theme.css"))
+        )
         {
             using Stream stream = assets.GetManifestResourceStream(name)!;
             using StreamReader reader = new(stream);
-            string source = reader.ReadToEnd();
-            offenders.AddRange(
-                Regex
-                    .Matches(source, @"(?<!var\(--nnz-v[wh], )(?<![\w.])[\d.]+v(w|h|min|max)\b")
-                    .Select(m => $"{name}: {m.Value}")
-            );
+            yield return (name, reader.ReadToEnd());
         }
+        yield return ("overlay-look.js", OverlayThemeController.LookScript);
+    }
 
-        offenders
+    private static List<string> ZoomSites(IEnumerable<(string Name, string Source)> pages) =>
+        [
+            .. pages.SelectMany(p =>
+                ZoomSite().Matches(p.Source).Select(m => $"{p.Name}: {m.Value}")
+            ),
+        ];
+
+    // The check itself is proven first: a planted zoom line is found.
+    [Fact]
+    public void The_zoom_check_finds_a_planted_zoom_line()
+    {
+        ZoomSites([("planted.vue", "<style>\n.card {\n  zoom: 1.45;\n}\n</style>")])
             .Should()
-            .BeEmpty(
-                "a widget writes calc(N * var(--nnz-vw, 1vw)) and calc(N * var(--nnz-vh, 1vh))"
-            );
+            .Equal("planted.vue: zoom:");
+        ZoomSites([("planted.js", "root.style.setProperty('zoom', '2');")])
+            .Should()
+            .ContainSingle();
     }
 
-    // Live 2026-11-26: Now Playing's box set width: calc(100% / var(--nnz-z)). Chromium 128+ already resolves a
-    // zoomed box's percentage against its zoomed share, so the zoom was divided out twice and the card covered
-    // two thirds of its slot, on the left. A zoomed part sizes by auto width or by --nnz-vw, never by % / zoom.
     [Fact]
-    public void No_first_party_widget_divides_a_percentage_by_the_zoom()
+    public void No_first_party_widget_page_the_theme_or_the_look_script_sets_a_zoom()
     {
-        Assembly assets = typeof(FirstPartyWidgetCatalogue).Assembly;
-        List<string> offenders = [];
-        foreach (string name in assets.GetManifestResourceNames().Where(n => n.EndsWith(".vue")))
-        {
-            using Stream stream = assets.GetManifestResourceStream(name)!;
-            using StreamReader reader = new(stream);
-            string source = reader.ReadToEnd();
-            offenders.AddRange(
-                Regex
-                    .Matches(source, @"[\d.]+%\s*/\s*var\(--nnz-(z|own-zoom)\)")
-                    .Select(m => $"{name}: {m.Value}")
-            );
-        }
+        List<(string Name, string Source)> pages = [.. ShippedPages()];
+        pages.Count.Should().BeGreaterThan(20, "every first-party widget page is checked");
 
-        offenders.Should().BeEmpty("a percentage on a zoomed part is already in zoomed pixels");
+        ZoomSites(pages).Should().BeEmpty("sizes come from rem and real CSS, never from a zoom");
+    }
+
+    // With no page zoom, plain vw and vh are one percent of the browser source again; the zoomed stand-ins are gone.
+    [Fact]
+    public void No_first_party_widget_uses_the_old_zoomed_viewport_units()
+    {
+        List<string> offenders =
+        [
+            .. ShippedPages()
+                .SelectMany(p =>
+                    ZoomedViewportUnit().Matches(p.Source).Select(m => $"{p.Name}: {m.Value}")
+                ),
+        ];
+
+        offenders.Should().BeEmpty("a widget writes plain vw and vh");
     }
 }

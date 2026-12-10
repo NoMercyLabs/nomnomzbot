@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .nnz-goal and change width from 520px to 900px.
+  Try this first: in the style part at the bottom, find .nnz-goal and change width from 47.125rem to 81.5rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -237,7 +237,7 @@ onUnmounted(() => {
 
 <style scoped>
 .nnz-goal {
-  width: 520px;
+  width: 47.125rem;
   color: var(--text);
 }
 .row {
@@ -245,10 +245,10 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: center;
   gap: var(--nnz-gap);
-  margin-bottom: 10px;
+  margin-bottom: 0.906rem;
 }
 .title {
-  font-size: 20px;
+  font-size: 1.813rem;
   color: var(--text);
 }
 .bar {
@@ -260,8 +260,8 @@ onUnmounted(() => {
 .foot {
   display: flex;
   justify-content: space-between;
-  margin-top: 8px;
-  font-size: 13px;
+  margin-top: 0.725rem;
+  font-size: 1.178rem;
 }
 .pct {
   font-weight: 700;
@@ -269,6 +269,6 @@ onUnmounted(() => {
 }
 .cadence {
   text-transform: uppercase;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.054rem;
 }
 </style>

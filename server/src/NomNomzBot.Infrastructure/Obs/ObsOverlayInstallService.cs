@@ -16,6 +16,7 @@ using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Infrastructure.Content.Widgets;
+using NomNomzBot.Infrastructure.Obs.Recovery;
 
 namespace NomNomzBot.Infrastructure.Obs;
 
@@ -42,6 +43,7 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
                 "NOT_FOUND"
             );
 
+        ObsCanvas? canvas = await ObsCanvas.ReadAsync(obs, broadcasterId, ct);
         if (!scenes.Value.Any(s => s.Name == IObsOverlayInstallService.NestedSceneName))
         {
             Result created = await obs.CreateSceneAsync(
@@ -65,6 +67,7 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
                     IObsOverlayInstallService.NestedSceneName,
                     name => SourcePrefix + name,
                     overlayOrigin,
+                    canvas,
                     ct
                 )
             );
@@ -106,12 +109,19 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
             return Result.Failure<ObsOverlayInstallResult>(scenes.ErrorMessage!, scenes.ErrorCode!);
 
         HashSet<string> known = scenes.Value.Select(s => s.Name).ToHashSet(StringComparer.Ordinal);
+        ObsCanvas? canvas = await ObsCanvas.ReadAsync(obs, broadcasterId, ct);
         List<ObsOverlayInstallEntry> entries = [];
         foreach (ObsOverlayPlacement placement in placements.DistinctBy(p => p.Key))
             entries.Add(
                 known.Contains(placement.SceneName) switch
                 {
-                    true => await PlaceOneAsync(broadcasterId, placement, overlayOrigin, ct),
+                    true => await PlaceOneAsync(
+                        broadcasterId,
+                        placement,
+                        overlayOrigin,
+                        canvas,
+                        ct
+                    ),
                     false => Failed(
                         placement.Key,
                         placement.SourceName ?? placement.Key,
@@ -177,6 +187,7 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
         Guid broadcasterId,
         ObsOverlayPlacement placement,
         string overlayOrigin,
+        ObsCanvas? canvas,
         CancellationToken ct
     )
     {
@@ -191,6 +202,7 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
             placement.SceneName,
             name => chosen ?? name,
             overlayOrigin,
+            canvas,
             ct
         );
         if (entry.Outcome != ObsOverlayInstallOutcome.Updated)
@@ -211,6 +223,7 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
         string sceneName,
         Func<string, string> nameFor,
         string overlayOrigin,
+        ObsCanvas? canvas,
         CancellationToken ct
     )
     {
@@ -225,6 +238,12 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
             return Failed(key, sourceName, "The overlay has no address yet.");
 
         ObsBrowserSource setup = widget.Value.ObsSetup ?? new(1920, 1080, false, false);
+        (int width, int height) = (canvas ?? ObsCanvas.Design).SourceSizeFor(
+            setup.Width,
+            setup.Height
+        );
+        if (canvas is not null)
+            url = ObsWidgetSourceAddress.WithCanvasHeight(url, canvas.Height);
 
         Result<ObsBrowserSourceOutcome> result = await obs.UpsertBrowserSourceAsync(
             broadcasterId,
@@ -232,8 +251,8 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
                 sceneName,
                 sourceName,
                 url,
-                setup.Width,
-                setup.Height,
+                width,
+                height,
                 setup.ControlAudioViaObs,
                 setup.ShutdownWhenHidden,
                 KeepExistingSize: widget.Value.ObsSetup is null
@@ -242,6 +261,8 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
         );
         if (result.IsFailure)
             return Failed(key, sourceName, result.ErrorMessage!);
+        if (result.Value == ObsBrowserSourceOutcome.Created)
+            await ShowUnscaledAsync(broadcasterId, sceneName, sourceName, ct);
 
         return new(
             key,
@@ -253,6 +274,45 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
             },
             null
         );
+    }
+
+    // The source is made at the canvas resolution, so it is shown 1:1: scale 1 and no bounding box. OBS would
+    // otherwise be free to draw it bigger, and a stretched page is a blurry page. Best effort: a refusal here
+    // leaves OBS's own default, which is the same.
+    private async Task ShowUnscaledAsync(
+        Guid broadcasterId,
+        string sceneName,
+        string sourceName,
+        CancellationToken ct
+    )
+    {
+        Result<IReadOnlyList<ObsSceneItemDto>> items = await obs.GetSceneItemListAsync(
+            broadcasterId,
+            sceneName,
+            ct
+        );
+        if (items.IsFailure)
+            return;
+
+        foreach (ObsSceneItemDto item in items.Value.Where(i => i.SourceName == sourceName))
+            await obs.RequestAsync(
+                broadcasterId,
+                new(
+                    "SetSceneItemTransform",
+                    new Dictionary<string, object?>
+                    {
+                        ["sceneName"] = sceneName,
+                        ["sceneItemId"] = item.SceneItemId,
+                        ["sceneItemTransform"] = new Dictionary<string, object?>
+                        {
+                            ["scaleX"] = 1.0,
+                            ["scaleY"] = 1.0,
+                            ["boundsType"] = "OBS_BOUNDS_NONE",
+                        },
+                    }
+                ),
+                ct
+            );
     }
 
     // A widget id names one of the channel's own widgets; anything else must be a system overlay key.

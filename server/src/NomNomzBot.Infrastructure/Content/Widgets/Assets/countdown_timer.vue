@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .time and change font-size from 52px to 96px.
+  Try this first: in the style part at the bottom, find .time and change font-size from 4.712rem to 8.7rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -177,17 +177,17 @@ onUnmounted(() => {
 
 <style scoped>
 .nnz-countdown {
-  min-width: 220px;
+  min-width: 19.938rem;
   text-align: center;
   pointer-events: none;
 }
 .time {
-  font-size: 52px;
+  font-size: 4.712rem;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 .done {
-  font-size: 32px;
+  font-size: 2.9rem;
   line-height: 1.2;
 }
 </style>

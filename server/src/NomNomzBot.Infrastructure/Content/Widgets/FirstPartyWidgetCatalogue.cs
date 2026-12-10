@@ -164,7 +164,10 @@ public static class FirstPartyWidgetCatalogue
     /// <summary>The size of the overlay in percent of its natural size.</summary>
     public const string ScaleSettingKey = "scale";
 
-    /// <summary>The browser source width the overlay is drawn for (read only; the page zooms to fill another size).</summary>
+    /// <summary>
+    /// The browser source width the overlay is drawn for on a 1920x1080 canvas (read only). OBS gets it times the
+    /// canvas height / 1080; the page itself never zooms.
+    /// </summary>
     public const string DesignWidthSettingKey = "designWidth";
 
     /// <summary>The browser source height the overlay is drawn for (read only).</summary>
@@ -175,18 +178,6 @@ public static class FirstPartyWidgetCatalogue
     /// spans whatever width the streamer gave it.
     /// </summary>
     public const string KeepSourceWidthSettingKey = "keepSourceWidth";
-
-    /// <summary>The effective setting that turns the whole-page zoom to the browser source off ("false").</summary>
-    public const string PageFitSettingKey = "pageFit";
-
-    /// <summary>
-    /// A fixed overlay says so in its own source: this text anywhere in a file of the widget's CURRENT version means
-    /// the page is never zoomed to the source and the widget pins its own content to its anchor. It is the version
-    /// that declares it, not the gallery key, so an installed widget still on its old bundle keeps the page zoom
-    /// that bundle relies on, and pointing a widget back to an old version brings the zoom back. Not a form
-    /// setting; the overlay gets <see cref="PageFitSettingKey"/> with its effective settings.
-    /// </summary>
-    public const string FixedOverlayMarker = "nnz-fixed-overlay";
 
     /// <summary>The nine places an overlay can sit in its browser source.</summary>
     public static readonly IReadOnlyList<string> Anchors =

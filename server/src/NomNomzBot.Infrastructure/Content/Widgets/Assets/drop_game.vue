@@ -643,7 +643,7 @@ onUnmounted(() => {
             <div v-if="isGone(flight)" class="plant" :style="plantStyle(flight)">
               <span
                 v-if="flight.score > 0"
-                class="name"
+                class="name nnz-plain"
                 :class="outlined ? 'is-outline' : 'nnz-pill'"
                 :style="plantNameStyle(flight)"
               >{{ flight.frame.player }}</span>
@@ -683,7 +683,7 @@ onUnmounted(() => {
               >
               <span v-else class="frame art" v-html="drawing(slots.payload.src)" />
               <span
-                class="name flying"
+                class="name nnz-plain flying"
                 :class="outlined ? 'is-outline' : 'nnz-pill'"
                 :style="labelStyle"
               >{{ flight.frame.player }}</span>
@@ -825,7 +825,6 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   box-shadow: none;
-  zoom: 1;
 }
 /* In flight the name rides above the canopy; on a miss it drops to just above the payload that stays. */
 .flying {

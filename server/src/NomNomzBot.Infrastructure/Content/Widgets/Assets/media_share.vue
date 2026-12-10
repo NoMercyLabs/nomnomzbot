@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .nnz-mediashare and change gap from 8px to 40px.
+  Try this first: in the style part at the bottom, find .nnz-mediashare and change gap from 0.725rem to 3.625rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -224,7 +224,7 @@ function pixels(style: CSSStyleDeclaration, name: string): number {
   return Number.parseFloat(style.getPropertyValue(name)) || 0;
 }
 
-/** How many screen pixels one of the element's own pixels takes, with every zoom. */
+/** How many screen pixels one of the element's own pixels takes, with every transform. */
 function screenScale(element: HTMLElement): number {
   const ownWidth = pixels(getComputedStyle(element), 'width');
 
@@ -673,12 +673,12 @@ onUnmounted(() => {
 
 <style scoped>
 /* Starts at the full browser source width less the edge offset; fitCard then narrows it so the 16:9 video
-   and the card's padding, border and title fit the height too. The card zoom multiplies the declared size. */
+   and the card's padding, border and title fit the height too. */
 .nnz-mediashare {
-  width: calc(100 * var(--nnz-vw, 1vw) / var(--nnz-z) - var(--nnz-inset-left) - var(--nnz-inset-right));
+  width: calc(100vw - var(--nnz-inset-left) - var(--nnz-inset-right));
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.725rem;
 }
 /* Hidden, not display:none, so a YouTube iframe still loads and plays while the frame is not shown. */
 .is-hidden {

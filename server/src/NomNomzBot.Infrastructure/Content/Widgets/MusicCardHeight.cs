@@ -18,10 +18,11 @@ namespace NomNomzBot.Infrastructure.Content.Widgets;
 /// </summary>
 internal static class MusicCardHeight
 {
-    /// <summary>One queue row (36 px) and the 5 px gap above it, at the 1.45 zoom of the theme.</summary>
+    /// <summary>One queue row (36 px) and the 5 px gap above it, at the 1.45 card weight of the theme.</summary>
     private const double QueueRow = 59.45;
 
-    private const double ThemeZoom = 1.45;
+    /// <summary>A theme card draws one design pixel as 1.45 px (<c>--nnz-u</c> on <c>.nnz-card</c>).</summary>
+    private const double CardWeight = 1.45;
 
     /// <summary>What the card layout is taller than the pill, without the progress bar.</summary>
     private const double CardLayoutExtra = 5.8;
@@ -34,7 +35,7 @@ internal static class MusicCardHeight
         double ShadowReach
     );
 
-    // ShadowReach is --nnz-shadow-reach of overlay-theme.css, before zoom.
+    // ShadowReach is --nnz-shadow-reach of overlay-theme.css in design pixels, before the card weight.
     private static readonly Look Sticker = new(141.9, 113.3, 21, 28.3, 10);
 
     private static readonly Dictionary<string, Look> Looks = new(StringComparer.Ordinal)
@@ -59,7 +60,7 @@ internal static class MusicCardHeight
 
     /// <summary>The screen pixels the theme's shadow needs around the card; a smaller margin is raised to it.</summary>
     public static double ShadowReach(string? theme, double scale) =>
-        Of(theme).ShadowReach * ThemeZoom * scale;
+        Of(theme).ShadowReach * CardWeight * scale;
 
     private static Look Of(string? theme) =>
         theme is not null && Looks.TryGetValue(theme, out Look? look) ? look : Sticker;

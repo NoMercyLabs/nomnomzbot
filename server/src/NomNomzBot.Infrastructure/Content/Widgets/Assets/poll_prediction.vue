@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .nnz-pollpred and change width from 340px to 600px.
+  Try this first: in the style part at the bottom, find .nnz-pollpred and change width from 30.813rem to 54.375rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -268,7 +268,7 @@ onUnmounted(() => {
 
 <style scoped>
 .nnz-pollpred {
-  width: 340px;
+  width: 30.813rem;
   pointer-events: none;
 }
 .head {
@@ -277,16 +277,16 @@ onUnmounted(() => {
   align-items: center;
 }
 .state {
-  font-size: 12px;
+  font-size: 1.087rem;
   font-weight: 800;
-  letter-spacing: 1px;
+  letter-spacing: 0.091rem;
 }
 .title {
-  margin: 2px 0 8px;
-  font-size: 20px;
+  margin: 0.181rem 0 0.725rem;
+  font-size: 1.813rem;
 }
 .choice {
-  margin-top: 8px;
+  margin-top: 0.725rem;
 }
 .choice.won .label,
 .choice.won .value {
@@ -296,8 +296,8 @@ onUnmounted(() => {
 .row {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 14px;
+  gap: 0.725rem;
+  font-size: 1.269rem;
   font-weight: 700;
 }
 .label {
@@ -311,7 +311,7 @@ onUnmounted(() => {
   font-variant-numeric: tabular-nums;
 }
 .track {
-  margin-top: 4px;
+  margin-top: 0.362rem;
   background: var(--track);
 }
 .fill {

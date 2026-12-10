@@ -11,7 +11,8 @@
 // and every colour the theme derives from it follows. An empty colour, "reset", a colour that is already
 // some theme's main colour (the default the settings form shows), or a default accent from before the
 // themes, all mean "the theme's own colour". The layout settings edgeOffset (px), scale (%) and the four side
-// margins (px; an empty side keeps the edge distance) set the layout variables the placed parts read.
+// margins (px; an empty side keeps the edge distance) set the layout variables the placed parts read. Nothing
+// here zooms or scales the page: lengths are rem, and the root font size follows the canvas height and the size.
 var THEMES = ["sticker", "ink", "print", "classic"];
 var MAIN_VAR = { sticker: "--nnz-accent", ink: "--nnz-accent", print: "--nnz-surface", classic: "--nnz-accent" };
 var MAIN_COLOR = { sticker: "#ff2d6f", ink: "#c8ff2e", print: "#d4ff3a", classic: "#9146ff" };
@@ -22,49 +23,35 @@ function isThemeOwnColor(color) {
   return !color || color === "reset" || LEGACY_ACCENTS.indexOf(color) >= 0
     || THEMES.some(function (t) { return MAIN_COLOR[t] === color; });
 }
+// A distance in canvas pixels of a 1080-high canvas: it grows with the canvas height like everything else.
+function canvasLength(px) {
+  return "calc(" + Math.min(px, 2000) + " * var(--nnz-px))";
+}
 function applyLayout(root, s) {
   var edge = Number(s.edgeOffset);
-  if (s.edgeOffset !== "" && s.edgeOffset != null && isFinite(edge) && edge >= 0) root.style.setProperty("--nnz-edge", Math.min(edge, 2000) + "px");
+  if (s.edgeOffset !== "" && s.edgeOffset != null && isFinite(edge) && edge >= 0) root.style.setProperty("--nnz-edge", canvasLength(edge));
   else root.style.removeProperty("--nnz-edge");
   ["Top", "Right", "Bottom", "Left"].forEach(function (side) {
     var raw = s["margin" + side];
     var px = Number(raw);
     var name = "--nnz-m-" + side.toLowerCase();
-    if (raw !== "" && raw != null && isFinite(px) && px >= 0) root.style.setProperty(name, Math.min(px, 2000) + "px");
+    if (raw !== "" && raw != null && isFinite(px) && px >= 0) root.style.setProperty(name, canvasLength(px));
     else root.style.removeProperty(name);
   });
-  var scale = Number(s.scale);
-  if (s.scale !== "" && s.scale != null && isFinite(scale) && scale > 0) root.style.setProperty("--nnz-scale", String(Math.min(200, Math.max(50, scale)) / 100));
-  else root.style.removeProperty("--nnz-scale");
-  applyFit(root, s);
+  // The Size (%) setting is a factor on the root font size; every first-party length is in rem, so it all follows.
+  var size = Number(s.scale);
+  if (s.scale !== "" && s.scale != null && isFinite(size) && size > 0) root.style.setProperty("--nnz-size", String(Math.min(200, Math.max(50, size)) / 100));
+  else root.style.removeProperty("--nnz-size");
+  applyCanvas(root);
 }
-// A first-party overlay is drawn for designWidth x designHeight; in a smaller browser source the whole
-// page zooms out so the overlay fits, without clipping. It never zooms in: in a bigger source the overlay
-// keeps its design size and its anchor places it. Under that zoom 1vw still measures the raw window, so
-// --nnz-vw and --nnz-vh hold one percent of it in zoomed pixels: a widget sizes by those.
-function applyFit(root, s) {
-  var w = Number(s.designWidth), h = Number(s.designHeight);
-  var vw = typeof window === "undefined" ? 0 : window.innerWidth, vh = typeof window === "undefined" ? 0 : window.innerHeight;
-  if (!(w > 0 && h > 0 && vw > 0 && vh > 0)) {
-    ["zoom", "--nnz-vw", "--nnz-vh"].forEach(function (v) { root.style.removeProperty(v); });
-    return;
-  }
-  // pageFit=false: a fixed overlay keeps its text size at any source size and pins its own content to
-  // its anchor, so the page never zooms. 1vw still reads as one percent of the window.
-  if (s.pageFit === false || s.pageFit === "false") {
-    root.style.removeProperty("zoom");
-    root.style.setProperty("--nnz-vw", Math.round(vw * 100) / 10000 + "px");
-    root.style.setProperty("--nnz-vh", Math.round(vh * 100) / 10000 + "px");
-    return;
-  }
-  var zoom = Math.min(1, vw / w, vh / h);
-  var percent = function (size) { return Math.round(size / zoom * 100) / 10000 + "px"; };
-  root.style.setProperty("zoom", String(zoom));
-  root.style.setProperty("--nnz-vw", percent(vw));
-  root.style.setProperty("--nnz-vh", percent(vh));
+// The OBS canvas height comes in the address (canvasHeight=1440): the installer writes it into the source URL,
+// because the canvas belongs to the OBS that shows the source, not to the widget. Without it the page is drawn
+// for a 1080-high canvas, which is what a preview and a plain browser get.
+function applyCanvas(root) {
+  var height = Number(params.get("canvasHeight"));
+  if (isFinite(height) && height > 0) root.style.setProperty("--nnz-canvas-h", Math.min(height, 8640) + "px");
+  else root.style.removeProperty("--nnz-canvas-h");
 }
-if (typeof window !== "undefined" && window.addEventListener)
-  window.addEventListener("resize", function () { applyFit(document.documentElement, currentSettings || {}); });
 // Text on a chosen color is black or white, whichever reads better (WCAG contrast against the color).
 function luminance(rgb) {
   var c = rgb.map(function (v) {

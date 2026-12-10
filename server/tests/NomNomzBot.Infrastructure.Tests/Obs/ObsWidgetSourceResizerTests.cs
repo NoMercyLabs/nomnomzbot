@@ -151,7 +151,7 @@ public sealed class ObsWidgetSourceResizerTests
                             new Dictionary<string, object?>
                             {
                                 ["sceneItemTransform"] =
-                                    "{\"positionX\":100,\"positionY\":1000,\"scaleX\":0.5,\"scaleY\":0.5,\"rotation\":0,\"alignment\":5,\"cropLeft\":0,\"cropRight\":0,\"cropTop\":0,\"cropBottom\":0,\"sourceWidth\":400,\"sourceHeight\":160,\"boundsType\":\"OBS_BOUNDS_NONE\"}",
+                                    "{\"positionX\":100,\"positionY\":920,\"scaleX\":1,\"scaleY\":1,\"rotation\":0,\"alignment\":5,\"cropLeft\":0,\"cropRight\":0,\"cropTop\":0,\"cropBottom\":0,\"sourceWidth\":400,\"sourceHeight\":160,\"boundsType\":\"OBS_BOUNDS_NONE\"}",
                             },
                             null
                         )
@@ -174,26 +174,32 @@ public sealed class ObsWidgetSourceResizerTests
             }
         );
 
-        // On screen the box is 200x80 with its bottom at y=1080. Growing to 400 source px (200x200 on screen) from
-        // the bottom-left point means the top moves up: position y = 1080 - 200 = 880.
+        // On screen the box is 400x160 with its bottom at y=1080. Growing to 400 px high from the bottom-left point
+        // means the top moves up: position y = 1080 - 400 = 680. The item stays at scale 1 with no bounds.
         ObsRequest move = sent.Single(r => r.RequestType == "SetSceneItemTransform");
         IReadOnlyDictionary<string, object?> transform =
             (IReadOnlyDictionary<string, object?>)move.RequestData!["sceneItemTransform"]!;
         transform["positionX"].Should().Be(100.0);
-        transform["positionY"].Should().Be(880.0);
-        transform.Should().NotContainKey("scaleX");
+        transform["positionY"].Should().Be(680.0);
+        transform["scaleX"].Should().Be(1.0);
+        transform["scaleY"].Should().Be(1.0);
+        transform["boundsType"].Should().Be("OBS_BOUNDS_NONE");
     }
 
     private static string TransformJson(
         double x,
         double y,
-        double scale = 0.5,
+        double scale = 1,
         double rotation = 0,
         string bounds = "OBS_BOUNDS_NONE",
-        double scaleX = double.NaN
+        double scaleX = double.NaN,
+        double sourceWidth = 400,
+        double sourceHeight = 160,
+        double boundsWidth = 0,
+        double boundsHeight = 0
     ) =>
         FormattableString.Invariant(
-            $"{{\"positionX\":{x},\"positionY\":{y},\"scaleX\":{(double.IsNaN(scaleX) ? scale : scaleX)},\"scaleY\":{scale},\"rotation\":{rotation},\"alignment\":5,\"cropLeft\":0,\"cropRight\":0,\"cropTop\":0,\"cropBottom\":0,\"sourceWidth\":400,\"sourceHeight\":160,\"boundsType\":\"{bounds}\"}}"
+            $"{{\"positionX\":{x},\"positionY\":{y},\"scaleX\":{(double.IsNaN(scaleX) ? scale : scaleX)},\"scaleY\":{scale},\"rotation\":{rotation},\"alignment\":5,\"cropLeft\":0,\"cropRight\":0,\"cropTop\":0,\"cropBottom\":0,\"sourceWidth\":{sourceWidth},\"sourceHeight\":{sourceHeight},\"boundsType\":\"{bounds}\",\"boundsWidth\":{boundsWidth},\"boundsHeight\":{boundsHeight}}}"
         );
 
     private sealed class Rig
@@ -202,6 +208,7 @@ public sealed class ObsWidgetSourceResizerTests
         public IObsControlService Obs = Substitute.For<IObsControlService>();
         public List<ObsRequest> Sent = [];
         public bool VideoSettingsFail;
+        public (double Width, double Height) Canvas = (1920, 1080);
         public HashSet<string> TransformFailScenes = [];
 
         // Group name -> the transform of the "Chat" item inside it. A scene's own item list does not show these.
@@ -260,8 +267,8 @@ public sealed class ObsWidgetSourceResizerTests
                                     true,
                                     new Dictionary<string, object?>
                                     {
-                                        ["baseWidth"] = 1920.0,
-                                        ["baseHeight"] = 1080.0,
+                                        ["baseWidth"] = Canvas.Width,
+                                        ["baseHeight"] = Canvas.Height,
                                     },
                                     null
                                 )
@@ -332,18 +339,23 @@ public sealed class ObsWidgetSourceResizerTests
 
         public (double X, double Y) MovedTo(string scene)
         {
-            ObsRequest move = Of("SetSceneItemTransform")
-                .Single(r => (string)r.RequestData!["sceneName"]! == scene);
-            IReadOnlyDictionary<string, object?> t =
-                (IReadOnlyDictionary<string, object?>)move.RequestData!["sceneItemTransform"]!;
+            IReadOnlyDictionary<string, object?> t = TransformSent(scene);
             return ((double)t["positionX"]!, (double)t["positionY"]!);
         }
 
+        public IReadOnlyDictionary<string, object?> TransformSent(string scene) =>
+            (IReadOnlyDictionary<string, object?>)
+                Of("SetSceneItemTransform")
+                    .Single(r => (string)r.RequestData!["sceneName"]! == scene)
+                    .RequestData!["sceneItemTransform"]!;
+
+        public IReadOnlyDictionary<string, object?> InputSettings() =>
+            (IReadOnlyDictionary<string, object?>)
+                Of("SetInputSettings").Single().RequestData!["inputSettings"]!;
+
         public (int W, int H) InputSize()
         {
-            IReadOnlyDictionary<string, object?> s =
-                (IReadOnlyDictionary<string, object?>)
-                    Of("SetInputSettings").Single().RequestData!["inputSettings"]!;
+            IReadOnlyDictionary<string, object?> s = InputSettings();
             return ((int)s["width"]!, (int)s["height"]!);
         }
     }
@@ -351,24 +363,18 @@ public sealed class ObsWidgetSourceResizerTests
     [Fact]
     public async Task With_several_scenes_the_smallest_size_wins_and_each_scene_keeps_its_own_anchor()
     {
-        // Scene A: scale 0.5 at the bottom-left (100, 1000): room above for 1000 / 0.5 -> wanted 400 fits.
-        // Scene B: scale 1 at (50, 200), box 200..360: only 360 px above its bottom point, so at most 360 source px high.
-        Rig rig = new(
-            new() { ["A"] = TransformJson(100, 1000), ["B"] = TransformJson(50, 200, 1) }
-        );
+        // Scene A: box 920..1080 at the bottom-left (100, 920): 1080 px above its bottom point, so 400 fits.
+        // Scene B: box 200..360 at (50, 200): only 360 px above its bottom point, so at most 360 px high.
+        Rig rig = new(new() { ["A"] = TransformJson(100, 920), ["B"] = TransformJson(50, 200) });
 
         await rig.RunAsync();
 
         rig.Outcome.Should().Be(ObsWidgetSourceResizer.Outcome.Resized);
         rig.InputSize().H.Should().Be(360);
         rig.Of("SetSceneItemTransform").Should().HaveCount(2);
-        rig.MovedTo("A").X.Should().Be(100);
-        rig.MovedTo("B").X.Should().Be(50);
-        // Alignment 5 is top-left, so a box bottom is position + height * scale, and it must not move.
-        double bottomA = 1000 + 160 * 0.5;
-        double bottomB = 200 + 160 * 1;
-        rig.MovedTo("A").Y.Should().BeApproximately(bottomA - rig.InputSize().H * 0.5, 0.6);
-        rig.MovedTo("B").Y.Should().BeApproximately(bottomB - rig.InputSize().H * 1, 1.1);
+        // Alignment 5 is top-left, so a box bottom is position + height, and it must not move.
+        rig.MovedTo("A").Should().Be((100d, 1080d - 360));
+        rig.MovedTo("B").Should().Be((50d, 0d));
     }
 
     // A full-width bar spans whatever width the streamer gave the source: a save sets the height only, and the
@@ -376,7 +382,7 @@ public sealed class ObsWidgetSourceResizerTests
     [Fact]
     public async Task A_full_width_overlay_keeps_the_source_width_and_only_gets_its_height()
     {
-        Rig rig = new(new() { ["A"] = TransformJson(100, 1000) });
+        Rig rig = new(new() { ["A"] = TransformJson(100, 920) });
 
         await rig.RunAsync("bottom-right", designWidth: 900, keepSourceWidth: true);
 
@@ -411,22 +417,7 @@ public sealed class ObsWidgetSourceResizerTests
         rig.Of("SetSceneItemTransform").Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task A_bounding_box_item_inside_a_group_keeps_the_source_size()
-    {
-        Rig rig = new(new())
-        {
-            Groups = new() { ["Overlays"] = TransformJson(0, 0, bounds: "OBS_BOUNDS_STRETCH") },
-        };
-
-        await rig.RunAsync();
-
-        rig.Outcome.Should().Be(ObsWidgetSourceResizer.Outcome.ResizedSomeSkipped);
-        rig.Of("SetInputSettings").Should().BeEmpty();
-        rig.Of("SetSceneItemTransform").Should().BeEmpty();
-    }
-
-    // On screen the box is 200x80 with its bottom at 1080; at 200x200 the same bottom puts the top at 880.
+    // On screen the box is 400x160 with its bottom at 1160; at 400x400 the same bottom puts the top at 760.
     [Fact]
     public async Task An_item_inside_a_group_keeps_its_anchor_point_too()
     {
@@ -436,7 +427,7 @@ public sealed class ObsWidgetSourceResizerTests
 
         rig.Outcome.Should().Be(ObsWidgetSourceResizer.Outcome.Resized);
         rig.InputSize().Should().Be((400, 400));
-        rig.MovedTo("Overlays").Should().Be((100d, 880d));
+        rig.MovedTo("Overlays").Should().Be((100d, 760d));
     }
 
     // Positions inside a group are measured from the group, not from the canvas, so 0 is no edge there. The box
@@ -452,26 +443,68 @@ public sealed class ObsWidgetSourceResizerTests
         rig.MovedTo("Overlays").Should().Be((0d, -240d));
     }
 
-    // A bounding box draws the source at the box size, whatever the source size is. A smaller source is then
-    // stretched up to the box, which makes a blurry picture on stream.
+    // Live 2026-12-10: the Media Share source was 427x260, stretched 6x by a bounding box to the 2560x1440 canvas,
+    // and "the whole overlay is pixelated". A stretched source is made the size it is drawn at, shown at scale 1
+    // with no bounds, and its box does not move.
     [Theory]
     [InlineData("OBS_BOUNDS_STRETCH")]
     [InlineData("OBS_BOUNDS_SCALE_INNER")]
-    public async Task A_source_shown_in_a_bounding_box_keeps_its_size(string bounds)
+    public async Task A_source_stretched_by_a_bounding_box_is_made_its_drawn_size_and_shown_unscaled(
+        string bounds
+    )
     {
         Rig rig = new(
             new()
             {
-                ["Boxed"] = TransformJson(0, 0, bounds: bounds),
-                ["Free"] = TransformJson(100, 1000),
+                ["Main"] = TransformJson(
+                    0,
+                    0,
+                    bounds: bounds,
+                    sourceWidth: 427,
+                    sourceHeight: 260,
+                    boundsWidth: 2560,
+                    boundsHeight: 1440
+                ),
             }
-        );
+        )
+        {
+            Canvas = (2560, 1440),
+        };
 
         await rig.RunAsync();
 
-        rig.Outcome.Should().Be(ObsWidgetSourceResizer.Outcome.ResizedSomeSkipped);
-        rig.Of("SetInputSettings").Should().BeEmpty();
-        rig.Of("SetSceneItemTransform").Should().BeEmpty();
+        rig.Outcome.Should().Be(ObsWidgetSourceResizer.Outcome.Resized);
+        rig.InputSize().Should().Be((2560, 1440));
+        rig.MovedTo("Main").Should().Be((0d, 0d));
+        IReadOnlyDictionary<string, object?> transform = rig.TransformSent("Main");
+        transform["scaleX"].Should().Be(1.0);
+        transform["scaleY"].Should().Be(1.0);
+        transform["boundsType"].Should().Be("OBS_BOUNDS_NONE");
+    }
+
+    [Fact]
+    public async Task A_source_scaled_up_without_bounds_is_made_its_drawn_size_and_its_box_stays_put()
+    {
+        // 400x160 at scale 2 is drawn 800x320 at (100, 760): its bottom is the canvas bottom.
+        Rig rig = new(new() { ["Main"] = TransformJson(100, 760, scale: 2) });
+
+        await rig.RunAsync();
+
+        rig.InputSize().Should().Be((800, 320));
+        rig.MovedTo("Main").Should().Be((100d, 760d));
+        rig.TransformSent("Main")["scaleX"].Should().Be(1.0);
+    }
+
+    [Fact]
+    public async Task On_a_1440p_canvas_the_design_size_is_scaled_by_the_canvas_height_over_1080()
+    {
+        Rig rig = new(new() { ["Main"] = TransformJson(100, 1280) }) { Canvas = (2560, 1440) };
+
+        await rig.RunAsync();
+
+        rig.InputSize().Should().Be((533, 533));
+        rig.MovedTo("Main").Should().Be((100d, 1440d - 533));
+        ((string)rig.InputSettings()["url"]!).Should().EndWith("&canvasHeight=1440");
     }
 
     [Theory]
@@ -482,22 +515,22 @@ public sealed class ObsWidgetSourceResizerTests
         string bad = kind switch
         {
             "rotated" => TransformJson(0, 0, rotation: 90),
-            _ => TransformJson(0, 0, scaleX: -0.5),
+            _ => TransformJson(0, 0, scaleX: -1),
         };
-        Rig rig = new(new() { ["Bad"] = bad, ["Good"] = TransformJson(100, 1000) });
+        Rig rig = new(new() { ["Bad"] = bad, ["Good"] = TransformJson(100, 920) });
 
         await rig.RunAsync();
 
         rig.Outcome.Should().Be(ObsWidgetSourceResizer.Outcome.ResizedSomeSkipped);
         rig.Of("SetSceneItemTransform").Should().ContainSingle();
-        rig.MovedTo("Good").Y.Should().Be(880);
+        rig.MovedTo("Good").Y.Should().Be(680);
         rig.InputSize().Should().Be((400, 400));
     }
 
     [Fact]
     public async Task When_the_canvas_cannot_be_read_the_plain_size_is_sent_and_nothing_moves()
     {
-        Rig rig = new(new() { ["A"] = TransformJson(100, 1000) }) { VideoSettingsFail = true };
+        Rig rig = new(new() { ["A"] = TransformJson(100, 920) }) { VideoSettingsFail = true };
 
         await rig.RunAsync();
 

@@ -74,6 +74,8 @@ public sealed record SceneItemTransform
     public double SourceWidth { get; init; }
     public double SourceHeight { get; init; }
     public string BoundsType { get; init; } = "OBS_BOUNDS_NONE";
+    public double BoundsWidth { get; init; }
+    public double BoundsHeight { get; init; }
 }
 
 /// <summary>
@@ -86,16 +88,49 @@ public static class AnchorResizeCalculator
 {
     private const double MinSize = 1;
 
+    private const string NoBounds = "OBS_BOUNDS_NONE";
+    private const double ScaleTolerance = 0.0001;
+
     /// <summary>
-    /// Rotated items, items in a bounding box mode and flipped items (OBS "Flip" is a negative scale; a zero or
-    /// non-finite scale cannot be divided by) are left alone.
+    /// Rotated items and flipped items (OBS "Flip" is a negative scale; a zero or non-finite scale cannot be
+    /// divided by) are left alone.
     /// </summary>
     public static bool IsSupported(SceneItemTransform item) =>
         double.IsFinite(item.ScaleX)
         && double.IsFinite(item.ScaleY)
         && item is { ScaleX: > 0, ScaleY: > 0 }
-        && Math.Abs(item.Rotation) < 0.001
-        && (string.IsNullOrEmpty(item.BoundsType) || item.BoundsType == "OBS_BOUNDS_NONE");
+        && Math.Abs(item.Rotation) < 0.001;
+
+    /// <summary>An item OBS draws at another size than its source: a bounding box, or a scale other than 1.</summary>
+    public static bool IsStretched(SceneItemTransform item) =>
+        !(string.IsNullOrEmpty(item.BoundsType) || item.BoundsType == NoBounds)
+        || Math.Abs(item.ScaleX - 1) > ScaleTolerance
+        || Math.Abs(item.ScaleY - 1) > ScaleTolerance;
+
+    /// <summary>
+    /// The same on-screen box drawn 1:1: the source gets the drawn size, the scale becomes 1 and the bounding box
+    /// goes. The position and the alignment stay, so the box does not move. The page then lays itself out at the
+    /// size it is shown at, instead of being stretched up from a smaller one.
+    /// </summary>
+    public static SceneItemTransform Unstretched(SceneItemTransform item)
+    {
+        (double width, double height) = (
+            string.IsNullOrEmpty(item.BoundsType) || item.BoundsType == NoBounds
+        ) switch
+        {
+            true => (Box(item).Width, Box(item).Height),
+            false => (item.BoundsWidth, item.BoundsHeight),
+        };
+
+        return item with
+        {
+            ScaleX = 1,
+            ScaleY = 1,
+            BoundsType = NoBounds,
+            SourceWidth = Math.Max(MinSize, width) + item.CropLeft + item.CropRight,
+            SourceHeight = Math.Max(MinSize, height) + item.CropTop + item.CropBottom,
+        };
+    }
 
     /// <summary>The on-screen box (left, top, width, height) in canvas pixels.</summary>
     public static (double Left, double Top, double Width, double Height) Box(

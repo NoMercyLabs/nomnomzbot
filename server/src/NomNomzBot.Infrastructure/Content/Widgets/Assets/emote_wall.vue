@@ -112,9 +112,9 @@ function spawn(url: string): void {
     style: {
       left: `${between(2, 94)}vw`,
       '--top': `${between(5, 85)}vh`,
-      width: `${width}px`,
+      width: `${width / 16}rem`,
       animationDuration: `${flightMs}ms`,
-      '--drift': `${between(-sway / 2, sway / 2)}px`,
+      '--drift': `${between(-sway / 2, sway / 2) / 16}rem`,
     },
   });
 
@@ -175,11 +175,11 @@ onUnmounted(() => {
   animation-fill-mode: forwards;
 }
 .anim-float .emote {
-  bottom: -80px;
+  bottom: -5rem;
   animation-name: nnz-float;
 }
 .anim-rain .emote {
-  top: -80px;
+  top: -5rem;
   animation-name: nnz-rain;
 }
 /* pop: appears in place, swells, then fades. */
@@ -190,20 +190,20 @@ onUnmounted(() => {
 }
 /* burst: thrown out from the middle of the screen. */
 .anim-burst .emote {
-  top: calc(50 * var(--nnz-vh, 1vh));
-  left: calc(50 * var(--nnz-vw, 1vw)) !important;
+  top: 50vh;
+  left: 50vw !important;
   animation-name: nnz-burst;
   animation-timing-function: cubic-bezier(0.1, 0.7, 0.3, 1);
 }
 /* bounce: drops in and bounces on the bottom edge. */
 .anim-bounce .emote {
-  top: -80px;
+  top: -5rem;
   animation-name: nnz-bounce;
 }
 /* wave: swims across the screen from left to right in a wave. */
 .anim-wave .emote {
   top: var(--top);
-  left: -80px !important;
+  left: -5rem !important;
   animation-name: nnz-wave;
 }
 @keyframes nnz-pop {
@@ -217,34 +217,34 @@ onUnmounted(() => {
   0% { transform: translate(0, 0) scale(0.2) rotate(0deg); opacity: 0; }
   10% { opacity: 1; }
   80% { opacity: 1; }
-  100% { transform: translate(var(--drift, 0px), calc(var(--drift, 0px) * -0.6)) scale(1.2) rotate(360deg); opacity: 0; }
+  100% { transform: translate(var(--drift, 0rem), calc(var(--drift, 0rem) * -0.6)) scale(1.2) rotate(360deg); opacity: 0; }
 }
 @keyframes nnz-bounce {
   0% { transform: translateY(0); opacity: 1; animation-timing-function: ease-in; }
-  35% { transform: translateY(calc(100 * var(--nnz-vh, 1vh) - 20px - 100%)); animation-timing-function: ease-out; }
-  50% { transform: translateY(calc(70 * var(--nnz-vh, 1vh) - 100%)); animation-timing-function: ease-in; }
-  65% { transform: translateY(calc(100 * var(--nnz-vh, 1vh) - 20px - 100%)); animation-timing-function: ease-out; }
-  75% { transform: translateY(calc(88 * var(--nnz-vh, 1vh) - 100%)); animation-timing-function: ease-in; }
-  85% { transform: translateY(calc(100 * var(--nnz-vh, 1vh) - 20px - 100%)); opacity: 1; }
-  100% { transform: translateY(calc(100 * var(--nnz-vh, 1vh) - 20px - 100%)); opacity: 0; }
+  35% { transform: translateY(calc(100vh - 1.25rem - 100%)); animation-timing-function: ease-out; }
+  50% { transform: translateY(calc(70vh - 100%)); animation-timing-function: ease-in; }
+  65% { transform: translateY(calc(100vh - 1.25rem - 100%)); animation-timing-function: ease-out; }
+  75% { transform: translateY(calc(88vh - 100%)); animation-timing-function: ease-in; }
+  85% { transform: translateY(calc(100vh - 1.25rem - 100%)); opacity: 1; }
+  100% { transform: translateY(calc(100vh - 1.25rem - 100%)); opacity: 0; }
 }
 @keyframes nnz-wave {
   0% { transform: translate(0, 0); }
-  25% { transform: translate(calc(27 * var(--nnz-vw, 1vw)), -40px); }
-  50% { transform: translate(calc(54 * var(--nnz-vw, 1vw)), 0); }
-  75% { transform: translate(calc(81 * var(--nnz-vw, 1vw)), 40px); }
-  100% { transform: translate(calc(100 * var(--nnz-vw, 1vw) + 160px), 0); }
+  25% { transform: translate(27vw, -2.5rem); }
+  50% { transform: translate(54vw, 0); }
+  75% { transform: translate(81vw, 2.5rem); }
+  100% { transform: translate(calc(100vw + 10rem), 0); }
 }
 @keyframes nnz-float {
   0% { transform: translate(0, 0) rotate(-6deg); opacity: 0; }
   10% { opacity: 1; }
   85% { opacity: 1; }
-  100% { transform: translate(var(--drift, 0px), calc(-100 * var(--nnz-vh, 1vh) - 160px)) rotate(6deg); opacity: 0; }
+  100% { transform: translate(var(--drift, 0rem), calc(-100vh - 10rem)) rotate(6deg); opacity: 0; }
 }
 @keyframes nnz-rain {
   0% { transform: translate(0, 0) rotate(6deg); opacity: 0; }
   10% { opacity: 1; }
   85% { opacity: 1; }
-  100% { transform: translate(var(--drift, 0px), calc(100 * var(--nnz-vh, 1vh) + 160px)) rotate(-6deg); opacity: 0; }
+  100% { transform: translate(var(--drift, 0rem), calc(100vh + 10rem)) rotate(-6deg); opacity: 0; }
 }
 </style>

@@ -5,7 +5,7 @@
   Have fun making changes to this file and make it your own!
 
   Try this first: turn on the indicator in the settings. Then find .dot in the style part at the bottom
-                  and change its width and height from 12px to 40px.
+                  and change its width and height from 0.75rem to 2.5rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -68,8 +68,8 @@ onUnmounted(() => {
 }
 
 .dot {
-  width: 12px;
-  height: 12px;
+  width: 0.75rem;
+  height: 0.75rem;
   border-radius: 50%;
   background: var(--nnz-accent); /* the overlay host resolves the widget's, the channel's or the theme's color */
   opacity: 0.25;

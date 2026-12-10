@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .avatar and change width and height from 32px to 64px.
+  Try this first: in the style part at the bottom, find .avatar and change width and height from 2.9rem to 5.8rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -260,11 +260,11 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
 }
 .banner {
   opacity: 0;
-  translate: 0 8px;
+  translate: 0 0.725rem;
   transition: opacity var(--nnz-out) ease, translate var(--nnz-in) var(--nnz-ease);
 }
 .banner.show {
@@ -280,12 +280,12 @@ onUnmounted(() => {
   0% {
     opacity: 0;
     scale: 1.25;
-    translate: 0 -18px;
+    translate: 0 -1.631rem;
   }
   60% {
     opacity: 1;
     scale: 0.96;
-    translate: 0 2px;
+    translate: 0 0.181rem;
   }
   100% {
     scale: 1;
@@ -312,23 +312,23 @@ onUnmounted(() => {
   }
 }
 .banner .nnz-title {
-  font-size: 20px;
+  font-size: 1.813rem;
 }
 .avatar {
-  width: 32px;
-  height: 32px;
+  width: 2.9rem;
+  height: 2.9rem;
 }
 .badge {
-  font-size: 20px;
+  font-size: 1.813rem;
   line-height: 1;
 }
 .name {
   font-weight: 800;
 }
 .holds {
-  font-size: 13px;
+  font-size: 1.178rem;
 }
 .idle {
-  font-size: 13px;
+  font-size: 1.178rem;
 }
 </style>

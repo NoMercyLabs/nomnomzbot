@@ -36,18 +36,18 @@
   --nnz-text: #121212;
   --nnz-muted: rgba(18, 18, 18, 0.68);
   --nnz-line: #121212;
-  --nnz-border: 4px solid #121212;
-  --nnz-radius: 22px;
-  --nnz-radius-inner: 10px;
-  --nnz-radius-pill: 22px;
-  --nnz-shadow: 6px 6px 0 var(--nnz-accent), 6px 6px 0 4px #121212;
+  --nnz-border: 0.362rem solid #121212;
+  --nnz-radius: 1.994rem;
+  --nnz-radius-inner: 0.906rem;
+  --nnz-radius-pill: 1.994rem;
+  --nnz-shadow: 0.544rem 0.544rem 0 var(--nnz-accent), 0.544rem 0.544rem 0 0.362rem #121212;
   /* How far the hard part of the shadow reaches past the box; a pinned widget keeps this room to the source edge. */
-  --nnz-shadow-reach: 10px;
+  --nnz-shadow-reach: 0.906rem;
   --nnz-chip-bg: #121212;
   --nnz-chip-text: #ffffff;
   --nnz-row-bg: transparent;
   --nnz-row-first-bg: rgba(18, 18, 18, 0.07);
-  --nnz-row-radius: 10px;
+  --nnz-row-radius: 0.906rem;
   --nnz-row-shadow: none;
   /* Accent as small type on the white card: a darker shade of the same accent, so it reads (4.5:1). */
   --nnz-accent-text: color-mix(in srgb, var(--nnz-accent) 78%, #121212);
@@ -57,14 +57,18 @@
   --nnz-fill: var(--nnz-accent);
   --nnz-title-shadow: none;
   --nnz-tilt: -1.5deg;
-  --nnz-pad: 12px 16px;
-  --nnz-gap: 10px;
-  /* Parts are drawn at this size on the 1920 x 1080 canvas, so a viewer on a phone can still read them. */
-  --nnz-zoom: 1.45;
-  /* The two layout settings every sized overlay has. The overlay SDK sets them from the widget's edgeOffset and scale. */
-  --nnz-edge: 4px;
-  --nnz-scale: 1;
-  --nnz-z: calc(var(--nnz-zoom) * var(--nnz-scale));
+  --nnz-pad: 1.087rem 1.45rem;
+  --nnz-gap: 0.906rem;
+  /*
+   * Sizes. Every first-party length is rem; nothing zooms or scales. One canvas pixel of a 1080-high canvas is
+   * --nnz-px, and the root font size is 16 of them times the Size setting (--nnz-size), so the whole widget grows
+   * with the OBS canvas (canvasHeight in the address, 1080 without it) and with Size. A card or a pill is drawn at
+   * 1.45 times that weight, so a viewer on a phone can still read it: --nnz-u is one design pixel where it is used.
+   */
+  --nnz-px: calc(var(--nnz-canvas-h, 1080px) / 1080);
+  --nnz-u: 0.0625rem;
+  /* The edge distance every sized overlay has. The overlay SDK sets it from the widget's edgeOffset. */
+  --nnz-edge: calc(4 * var(--nnz-px));
   --nnz-ease: cubic-bezier(0.2, 0.9, 0.3, 1.25);
   --nnz-in: 420ms;
   --nnz-out: 260ms;
@@ -79,11 +83,11 @@
   --nnz-muted: rgba(255, 255, 255, 0.72);
   --nnz-line: #ffffff;
   --nnz-border: 0 solid transparent;
-  --nnz-radius: 26px;
-  --nnz-radius-inner: 16px;
+  --nnz-radius: 2.356rem;
+  --nnz-radius-inner: 1.45rem;
   --nnz-radius-pill: 999px;
-  --nnz-shadow: 0 0 0 3px #ffffff, 0 10px 30px rgba(0, 0, 0, 0.6);
-  --nnz-shadow-reach: 10px;
+  --nnz-shadow: 0 0 0 0.272rem #ffffff, 0 0.906rem 2.719rem rgba(0, 0, 0, 0.6);
+  --nnz-shadow-reach: 0.906rem;
   --nnz-chip-bg: #ffffff;
   --nnz-chip-text: #121212;
   --nnz-row-bg: rgba(255, 255, 255, 0.07);
@@ -109,18 +113,18 @@
   --nnz-text: #ffffff;
   --nnz-muted: rgba(255, 255, 255, 0.7);
   --nnz-line: color-mix(in srgb, var(--nnz-accent) 30%, transparent);
-  --nnz-border: 1px solid var(--nnz-line);
-  --nnz-radius: 10px;
-  --nnz-radius-inner: 6px;
-  --nnz-radius-pill: 10px;
+  --nnz-border: 0.091rem solid var(--nnz-line);
+  --nnz-radius: 0.906rem;
+  --nnz-radius-inner: 0.544rem;
+  --nnz-radius-pill: 0.906rem;
   --nnz-shadow: none;
-  --nnz-shadow-reach: 0px;
+  --nnz-shadow-reach: 0rem;
   /* Type on an accent tile takes the ink the overlay picks for the chosen accent (black or white, whichever reads). */
   --nnz-chip-bg: var(--nnz-accent);
   --nnz-chip-text: var(--nnz-on-accent);
   --nnz-row-bg: rgba(255, 255, 255, 0.06);
   --nnz-row-first-bg: color-mix(in srgb, var(--nnz-accent) 22%, transparent);
-  --nnz-row-radius: 6px;
+  --nnz-row-radius: 0.544rem;
   --nnz-row-shadow: none;
   --nnz-accent-text: var(--nnz-accent);
   --nnz-num-bg: var(--nnz-accent);
@@ -145,29 +149,86 @@
   --nnz-text: #121212;
   --nnz-muted: rgba(18, 18, 18, 0.74);
   --nnz-line: #121212;
-  --nnz-border: 3px solid #121212;
-  --nnz-radius: 6px;
-  --nnz-radius-inner: 3px;
-  --nnz-radius-pill: 6px;
-  --nnz-shadow: 6px 6px 0 #121212;
-  --nnz-shadow-reach: 6px;
+  --nnz-border: 0.272rem solid #121212;
+  --nnz-radius: 0.544rem;
+  --nnz-radius-inner: 0.272rem;
+  --nnz-radius-pill: 0.544rem;
+  --nnz-shadow: 0.544rem 0.544rem 0 #121212;
+  --nnz-shadow-reach: 0.544rem;
   --nnz-chip-bg: #121212;
   --nnz-chip-text: var(--nnz-surface);
   --nnz-row-bg: transparent;
   --nnz-row-first-bg: rgba(18, 18, 18, 0.12);
-  --nnz-row-radius: 3px;
+  --nnz-row-radius: 0.272rem;
   /* Pink type on the lime would not read: accent type is the black ink, as it is when a color is chosen. */
   --nnz-accent-text: var(--nnz-text);
   --nnz-num-bg: #121212;
   --nnz-num-text: var(--nnz-surface);
   --nnz-track: rgba(18, 18, 18, 0.18);
   --nnz-fill: #121212;
-  --nnz-title-shadow: 1.5px 1.5px 0 rgba(255, 45, 111, 0.9);
+  --nnz-title-shadow: 0.136rem 0.136rem 0 rgba(255, 45, 111, 0.9);
   --nnz-tilt: 0deg;
   --nnz-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/*
+ * Plain weight: a part drawn at plain weight instead of card weight (the chat lines, the raid recap, the drop game's
+ * name). The theme lengths it reads are the same design at 1 / 1.45 of the card size.
+ */
+.nnz-plain,
+.nnz-plain .nnz-card,
+.nnz-plain .nnz-pill,
+.nnz-card.nnz-plain,
+.nnz-pill.nnz-plain {
+  --nnz-u: 0.0625rem;
+}
+.nnz-plain,
+[data-nnz-theme='sticker'] .nnz-plain {
+  --nnz-border: 0.25rem solid #121212;
+  --nnz-radius: 1.375rem;
+  --nnz-radius-inner: 0.625rem;
+  --nnz-radius-pill: 1.375rem;
+  --nnz-shadow: 0.375rem 0.375rem 0 var(--nnz-accent), 0.375rem 0.375rem 0 0.25rem #121212;
+  --nnz-shadow-reach: 0.625rem;
+  --nnz-row-radius: 0.625rem;
+  --nnz-pad: 0.75rem 1rem;
+  --nnz-gap: 0.625rem;
+}
+[data-nnz-theme='ink'] .nnz-plain {
+  --nnz-border: 0 solid transparent;
+  --nnz-radius: 1.625rem;
+  --nnz-radius-inner: 1rem;
+  --nnz-radius-pill: 999px;
+  --nnz-shadow: 0 0 0 0.188rem #ffffff, 0 0.625rem 1.875rem rgba(0, 0, 0, 0.6);
+  --nnz-shadow-reach: 0.625rem;
+  --nnz-row-radius: 999px;
+}
+[data-nnz-theme='classic'] .nnz-plain {
+  --nnz-border: 0.063rem solid var(--nnz-line);
+  --nnz-radius: 0.625rem;
+  --nnz-radius-inner: 0.375rem;
+  --nnz-radius-pill: 0.625rem;
+  --nnz-shadow: none;
+  --nnz-shadow-reach: 0rem;
+  --nnz-row-radius: 0.375rem;
+}
+[data-nnz-theme='print'] .nnz-plain {
+  --nnz-border: 0.188rem solid #121212;
+  --nnz-radius: 0.375rem;
+  --nnz-radius-inner: 0.188rem;
+  --nnz-radius-pill: 0.375rem;
+  --nnz-shadow: 0.375rem 0.375rem 0 #121212;
+  --nnz-shadow-reach: 0.375rem;
+  --nnz-row-radius: 0.188rem;
+  --nnz-title-shadow: 0.094rem 0.094rem 0 rgba(255, 45, 111, 0.9);
+}
+
 /* ── Parts ──────────────────────────────────────────────────────────────── */
+
+/* The root font size of a first-party widget page: 16 canvas pixels of a 1080-high canvas, times the Size setting. */
+html:has(.nnz-widget) {
+  font-size: calc(16 * var(--nnz-px) * var(--nnz-size, 1));
+}
 
 /* Every widget root carries .nnz-widget: it sets the type and the text colour for what is inside. */
 .nnz-widget {
@@ -190,14 +251,10 @@
   padding: var(--nnz-pad);
   overflow: hidden;
 }
+/* A card or a pill, and everything in it, is drawn at card weight. */
 .nnz-card,
 .nnz-pill {
-  zoom: var(--nnz-z);
-}
-.nnz-card .nnz-card,
-.nnz-card .nnz-pill,
-.nnz-pill .nnz-pill {
-  zoom: 1;
+  --nnz-u: 0.090625rem;
 }
 
 /* Print's surface: a lime gradient with halftone dots that fade in from the right, under the content. */
@@ -212,7 +269,8 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(rgba(18, 18, 18, 0.34) 34%, transparent 36%) 0 0 / 8px 8px;
+  background: radial-gradient(rgba(18, 18, 18, 0.34) 34%, transparent 36%) 0 0 / calc(8 * var(--nnz-u))
+    calc(8 * var(--nnz-u));
   -webkit-mask: linear-gradient(100deg, transparent 45%, #000 130%);
   mask: linear-gradient(100deg, transparent 45%, #000 130%);
 }
@@ -229,7 +287,7 @@
   border: var(--nnz-border);
   border-radius: var(--nnz-radius-pill);
   box-shadow: var(--nnz-shadow);
-  padding: 10px 20px 10px 12px;
+  padding: calc(10 * var(--nnz-u)) calc(20 * var(--nnz-u)) calc(10 * var(--nnz-u)) calc(12 * var(--nnz-u));
   overflow: hidden;
 }
 
@@ -243,19 +301,19 @@
   display: inline-block;
   background: var(--nnz-chip-bg);
   color: var(--nnz-chip-text);
-  font-size: 13px;
+  font-size: calc(13 * var(--nnz-u));
   font-weight: 800;
   letter-spacing: 0.02em;
   line-height: 1;
-  padding: 5px 11px;
+  padding: calc(5 * var(--nnz-u)) calc(11 * var(--nnz-u));
   border-radius: var(--nnz-radius-inner);
-  margin-bottom: 8px;
+  margin-bottom: calc(8 * var(--nnz-u));
 }
 
 /* The loud line: who did it, the song, the big number. */
 .nnz-title {
   font-weight: 800;
-  font-size: 26px;
+  font-size: calc(26 * var(--nnz-u));
   line-height: 1.08;
   letter-spacing: -0.02em;
   color: var(--nnz-text);
@@ -265,7 +323,7 @@
 /* The quiet line under it. */
 .nnz-sub {
   font-weight: 600;
-  font-size: 15px;
+  font-size: calc(15 * var(--nnz-u));
   color: var(--nnz-muted);
 }
 
@@ -278,16 +336,16 @@
 .nnz-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: calc(10 * var(--nnz-u));
   min-width: 0;
-  padding: 6px 10px;
+  padding: calc(6 * var(--nnz-u)) calc(10 * var(--nnz-u));
   border-radius: var(--nnz-row-radius);
   background: var(--nnz-row-bg);
-  font-size: 15px;
+  font-size: calc(15 * var(--nnz-u));
   font-weight: 700;
 }
 .nnz-row + .nnz-row {
-  margin-top: 5px;
+  margin-top: calc(5 * var(--nnz-u));
 }
 .nnz-row.is-first {
   background: var(--nnz-row-first-bg);
@@ -306,7 +364,7 @@
 .nnz-row .nnz-end {
   flex: none;
   margin-left: auto;
-  font-size: 13px;
+  font-size: calc(13 * var(--nnz-u));
   font-weight: 600;
   color: var(--nnz-muted);
 }
@@ -316,14 +374,14 @@
   flex: none;
   display: inline-grid;
   place-items: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 4px;
+  min-width: calc(24 * var(--nnz-u));
+  height: calc(24 * var(--nnz-u));
+  padding: 0 calc(4 * var(--nnz-u));
   box-sizing: border-box;
   border-radius: 999px;
   background: var(--nnz-num-bg);
   color: var(--nnz-num-text);
-  font-size: 13px;
+  font-size: calc(13 * var(--nnz-u));
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -331,7 +389,7 @@
 /* A progress bar. */
 .nnz-track {
   position: relative;
-  height: 14px;
+  height: calc(14 * var(--nnz-u));
   border-radius: 999px;
   background: var(--nnz-track);
   overflow: hidden;
@@ -345,15 +403,15 @@
 }
 [data-nnz-theme='sticker'] .nnz-track,
 [data-nnz-theme='print'] .nnz-track {
-  height: 18px;
-  border: 3px solid var(--nnz-line);
+  height: calc(18 * var(--nnz-u));
+  border: calc(3 * var(--nnz-u)) solid var(--nnz-line);
 }
 
 /* A round picture: an avatar, album art, an emote. */
 .nnz-avatar {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: calc(44 * var(--nnz-u));
+  height: calc(44 * var(--nnz-u));
   border-radius: var(--nnz-radius-inner);
   object-fit: cover;
   background: var(--nnz-track);
@@ -363,15 +421,15 @@
 }
 [data-nnz-theme='sticker'] .nnz-avatar,
 [data-nnz-theme='print'] .nnz-avatar {
-  border: 3px solid var(--nnz-line);
+  border: calc(3 * var(--nnz-u)) solid var(--nnz-line);
   box-sizing: border-box;
 }
 
 /* The bot's smirk, on an accent tile. One per widget at most: it marks the bot speaking. */
 .nnz-face {
   flex: none;
-  width: 52px;
-  height: 52px;
+  width: calc(52 * var(--nnz-u));
+  height: calc(52 * var(--nnz-u));
   border-radius: var(--nnz-radius-inner);
   background-color: var(--nnz-accent);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 36'%3E%3Cpath d='M4 20C4 9 16 6 31 6s25 0 25 11c0 12-12 15-27 15S4 31 4 20Z' fill='%23121212'/%3E%3Cpath d='M10 15h40c2 0 3 1 3 3H8c0-2 1-3 2-3Z' fill='%23fff'/%3E%3Cpath d='M9 22h43c0 4-8 6-21 6S9 26 9 22Z' fill='%23fff'/%3E%3Cpath d='M33 18l5 6 4-7' fill='none' stroke='%23121212' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -381,7 +439,7 @@
 }
 [data-nnz-theme='sticker'] .nnz-face,
 [data-nnz-theme='print'] .nnz-face {
-  border: 3px solid var(--nnz-line);
+  border: calc(3 * var(--nnz-u)) solid var(--nnz-line);
   box-sizing: border-box;
 }
 [data-nnz-theme='ink'] .nnz-face {
@@ -392,32 +450,22 @@
 /*
  * Placement: a sized overlay's root carries .nnz-placed and data-anchor (one of top-left, top, top-right, left,
  * center, right, bottom-left, bottom, bottom-right). It sits that far (--nnz-edge) from the browser source edge
- * it is anchored to. A zoomed card or pill scales its own offsets, so the offset is divided by its zoom and the
- * distance stays the real pixels the streamer set. The theme's shadow reach is added on top, so a hard shadow is
- * never cut off by the source edge. A side margin (--nnz-m-top, -right, -bottom, -left) replaces the edge
- * distance on that one side; on a centered axis the part moves by half the difference of its two margins.
+ * it is anchored to, in canvas pixels. The theme's shadow reach is added on top, so a hard shadow is never cut off
+ * by the source edge. A side margin (--nnz-m-top, -right, -bottom, -left) replaces the edge distance on that one
+ * side; on a centered axis the part moves by half the difference of its two margins.
  */
 .nnz-placed {
-  --nnz-own-zoom: 1;
   --nnz-mt: var(--nnz-m-top, var(--nnz-edge));
   --nnz-mr: var(--nnz-m-right, var(--nnz-edge));
   --nnz-mb: var(--nnz-m-bottom, var(--nnz-edge));
   --nnz-ml: var(--nnz-m-left, var(--nnz-edge));
-  --nnz-inset: calc(var(--nnz-edge) / var(--nnz-own-zoom) + var(--nnz-shadow-reach));
-  --nnz-inset-top: calc(var(--nnz-mt) / var(--nnz-own-zoom) + var(--nnz-shadow-reach));
-  --nnz-inset-right: calc(var(--nnz-mr) / var(--nnz-own-zoom) + var(--nnz-shadow-reach));
-  --nnz-inset-bottom: calc(var(--nnz-mb) / var(--nnz-own-zoom) + var(--nnz-shadow-reach));
-  --nnz-inset-left: calc(var(--nnz-ml) / var(--nnz-own-zoom) + var(--nnz-shadow-reach));
+  --nnz-inset: calc(var(--nnz-edge) + var(--nnz-shadow-reach));
+  --nnz-inset-top: calc(var(--nnz-mt) + var(--nnz-shadow-reach));
+  --nnz-inset-right: calc(var(--nnz-mr) + var(--nnz-shadow-reach));
+  --nnz-inset-bottom: calc(var(--nnz-mb) + var(--nnz-shadow-reach));
+  --nnz-inset-left: calc(var(--nnz-ml) + var(--nnz-shadow-reach));
   position: absolute;
   transform: translate(var(--nnz-tx, 0), var(--nnz-ty, 0));
-}
-.nnz-placed.nnz-card,
-.nnz-placed.nnz-pill,
-.nnz-placed.nnz-zoomed {
-  --nnz-own-zoom: var(--nnz-z);
-}
-.nnz-zoomed {
-  zoom: var(--nnz-z);
 }
 .nnz-placed[data-anchor^='top'] {
   top: var(--nnz-inset-top);
@@ -429,7 +477,7 @@
 .nnz-placed[data-anchor='center'],
 .nnz-placed[data-anchor='right'] {
   top: 50%;
-  --nnz-ty: calc(-50% + (var(--nnz-mt) - var(--nnz-mb)) / 2 / var(--nnz-own-zoom));
+  --nnz-ty: calc(-50% + (var(--nnz-mt) - var(--nnz-mb)) / 2);
 }
 .nnz-placed[data-anchor$='left'] {
   left: var(--nnz-inset-left);
@@ -441,7 +489,7 @@
 .nnz-placed[data-anchor='center'],
 .nnz-placed[data-anchor='bottom'] {
   left: 50%;
-  --nnz-tx: calc(-50% + (var(--nnz-ml) - var(--nnz-mr)) / 2 / var(--nnz-own-zoom));
+  --nnz-tx: calc(-50% + (var(--nnz-ml) - var(--nnz-mr)) / 2);
 }
 
 /* ── Motion: every widget enters and leaves the same way ────────────────── */
@@ -462,7 +510,7 @@
 @keyframes nnz-enter {
   from {
     opacity: 0;
-    translate: 0 -18px;
+    translate: 0 -1.125rem;
     scale: 0.94;
   }
   to {
@@ -478,7 +526,7 @@
   }
   to {
     opacity: 0;
-    translate: 0 -12px;
+    translate: 0 -0.75rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

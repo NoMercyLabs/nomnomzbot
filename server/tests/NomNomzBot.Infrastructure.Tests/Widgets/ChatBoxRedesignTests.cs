@@ -252,12 +252,8 @@ public sealed class ChatBoxRedesignTests
         root.Value.Should().NotContain("lines.value");
         root.Value.Should().NotContain("maxMessages");
         Styles.Should().NotContain("--nnz-z");
-        // The only zoom is the streamer's own "Size (%)" setting, never anything computed from the lines.
-        Regex
-            .Matches(Styles, @"zoom: var\([^)]*\)")
-            .Select(m => m.Value)
-            .Should()
-            .OnlyContain(v => v == "zoom: var(--nnz-scale)");
+        // No zoom at all: the streamer's "Size (%)" setting is the root font size, never a zoom.
+        Styles.Should().NotContain("zoom");
         Asset.Should().NotContain("nnz-zoomed");
     }
 
@@ -304,9 +300,8 @@ public sealed class ChatBoxRedesignTests
     // ── the anchor stays still ────────────────────────────────────────────
 
     [Fact]
-    public void The_widget_turns_the_whole_page_fit_off_in_its_defaults()
+    public void The_widget_is_pinned_to_the_bottom_left_in_its_defaults()
     {
-        Asset.Should().Contain(FirstPartyWidgetCatalogue.FixedOverlayMarker);
         Chat.DefaultSettings["anchor"].Should().Be("bottom-left");
     }
 

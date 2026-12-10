@@ -85,8 +85,8 @@ function pieceStyle(color: string, durationMs: number): Record<string, string> {
 
   return {
     left: `${between(0, 100)}%`,
-    width: `${size}px`,
-    height: `${size * 1.6}px`,
+    width: `${size / 16}rem`,
+    height: `${(size * 1.6) / 16}rem`,
     background: color,
     animationDelay: `${between(0, 0.4) * durationMs}ms`,
     animationDuration: `${between(0.4, 0.6) * durationMs}ms`,
@@ -204,11 +204,11 @@ onUnmounted(() => {
   animation: nnz-stage-shake 0.1s linear infinite;
 }
 @keyframes nnz-stage-shake {
-  0% { transform: translate(calc(var(--amp) * 1px), calc(var(--amp) * -0.5px)); }
-  25% { transform: translate(calc(var(--amp) * -1px), calc(var(--amp) * 0.5px)); }
-  50% { transform: translate(calc(var(--amp) * 0.5px), calc(var(--amp) * 1px)); }
-  75% { transform: translate(calc(var(--amp) * -0.5px), calc(var(--amp) * -1px)); }
-  100% { transform: translate(calc(var(--amp) * 1px), calc(var(--amp) * -0.5px)); }
+  0% { transform: translate(calc(var(--amp) * 0.0625rem), calc(var(--amp) * -0.03125rem)); }
+  25% { transform: translate(calc(var(--amp) * -0.0625rem), calc(var(--amp) * 0.03125rem)); }
+  50% { transform: translate(calc(var(--amp) * 0.03125rem), calc(var(--amp) * 0.0625rem)); }
+  75% { transform: translate(calc(var(--amp) * -0.03125rem), calc(var(--amp) * -0.0625rem)); }
+  100% { transform: translate(calc(var(--amp) * 0.0625rem), calc(var(--amp) * -0.03125rem)); }
 }
 
 /* run_across: from the left edge to the right edge once. */
@@ -219,7 +219,7 @@ onUnmounted(() => {
   white-space: nowrap;
   font-weight: 800;
   line-height: 1;
-  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.55); /* theme-exempt: the runner is free art on the stream; this shadow keeps a data-colored glyph readable */
+  text-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.55); /* theme-exempt: the runner is free art on the stream; this shadow keeps a data-colored glyph readable */
   transform: translateX(-100%);
   animation-name: nnz-run-across;
   animation-timing-function: linear;
@@ -230,21 +230,21 @@ onUnmounted(() => {
 [data-nnz-theme='sticker'] .runner,
 [data-nnz-theme='print'] .runner,
 [data-nnz-theme='ink'] .runner {
-  -webkit-text-stroke: 8px var(--nnz-line);
+  -webkit-text-stroke: 0.5rem var(--nnz-line);
   paint-order: stroke fill;
 }
 /* A drop-shadow filter shadows the outlined glyph as one shape; a text-shadow skips the outline and looks smeared. */
 [data-nnz-theme='sticker'] .runner {
   text-shadow: none;
-  filter: drop-shadow(6px 6px 0 var(--nnz-line));
+  filter: drop-shadow(0.375rem 0.375rem 0 var(--nnz-line));
 }
 [data-nnz-theme='print'] .runner {
   text-shadow: none;
-  filter: drop-shadow(8px 8px 0 var(--nnz-surface));
+  filter: drop-shadow(0.5rem 0.5rem 0 var(--nnz-surface));
 }
 @keyframes nnz-run-across {
   from { transform: translateX(-100%); }
-  to { transform: translateX(calc(100 * var(--nnz-vw, 1vw))); }
+  to { transform: translateX(100vw); }
 }
 
 /* confetti: pieces fall from above the top edge to below the bottom edge. */
@@ -254,8 +254,8 @@ onUnmounted(() => {
 }
 .piece {
   position: absolute;
-  top: calc(-5 * var(--nnz-vh, 1vh));
-  border-radius: 2px;
+  top: -5vh;
+  border-radius: 0.125rem;
   opacity: 0;
   animation-name: nnz-fall;
   animation-timing-function: ease-in;
@@ -263,14 +263,14 @@ onUnmounted(() => {
 }
 @keyframes nnz-fall {
   0% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
-  100% { opacity: 1; transform: translate(var(--drift), calc(110 * var(--nnz-vh, 1vh))) rotate(var(--spin)); }
+  100% { opacity: 1; transform: translate(var(--drift), 110vh) rotate(var(--spin)); }
 }
 
 /* shake: a tinted frame at the screen edge that shakes with the stage layer and fades out. */
 .rumble {
   position: absolute;
   inset: 0;
-  box-shadow: inset 0 0 calc(var(--amp) * 6px) calc(var(--amp) * 1px) var(--tint); /* theme-exempt: the edge glow is the shake effect itself, tinted from the effect data */
+  box-shadow: inset 0 0 calc(var(--amp) * 0.375rem) calc(var(--amp) * 0.0625rem) var(--tint); /* theme-exempt: the edge glow is the shake effect itself, tinted from the effect data */
   animation-name: nnz-fade-out;
   animation-timing-function: ease-out;
   animation-fill-mode: forwards;

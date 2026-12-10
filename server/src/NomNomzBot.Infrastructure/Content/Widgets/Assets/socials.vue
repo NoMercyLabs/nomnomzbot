@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .handle and change font-size from 20px to 40px.
+  Try this first: in the style part at the bottom, find .handle and change font-size from 1.813rem to 3.625rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -151,7 +151,7 @@ onUnmounted(() => {
   margin-bottom: 0;
 }
 .handle {
-  font-size: 20px;
+  font-size: 1.813rem;
   white-space: nowrap;
 }
 </style>

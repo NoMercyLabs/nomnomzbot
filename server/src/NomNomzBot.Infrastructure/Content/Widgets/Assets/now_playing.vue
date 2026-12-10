@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .nnz-nowplaying and change width from 616px to 900px.
+  Try this first: in the style part at the bottom, find .nnz-nowplaying and change width from 38.5rem to 56.25rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -191,7 +191,7 @@ function startTicking(): void {
   tickTimer = window.setInterval(tick, TICK_MS);
 }
 
-/** Only a title that is too long moves. Layout widths, because the move happens before the theme's zoom. */
+/** Only a title that is too long moves. Layout widths, in the same pixels as the move. */
 function moveLongTitle(): void {
   const title = titleElement.value;
   const text = marqueeElement.value;
@@ -346,9 +346,9 @@ onUnmounted(() => {
 <style scoped>
 /* The box keeps one width whatever the title length, so it never jumps between songs; the anchor puts it in its corner. */
 .nnz-placed.nnz-nowplaying {
-  /* The zoomed box inside carries the shadow, so its reach is zoomed too. The margins are the free space around
-     the card: the shadow sits inside them, and a margin smaller than the shadow is raised to it. */
-  --reach: calc(var(--nnz-shadow-reach) * var(--nnz-z));
+  /* The box inside carries the shadow. The margins are the free space around the card: the shadow sits inside
+     them, and a margin smaller than the shadow is raised to it. */
+  --reach: var(--nnz-shadow-reach);
   --nnz-mt: max(var(--nnz-m-top, var(--nnz-edge)), var(--reach));
   --nnz-mr: max(var(--nnz-m-right, var(--nnz-edge)), var(--reach));
   --nnz-mb: max(var(--nnz-m-bottom, var(--nnz-edge)), var(--reach));
@@ -358,14 +358,13 @@ onUnmounted(() => {
   --nnz-inset-right: var(--nnz-mr);
   --nnz-inset-bottom: var(--nnz-mb);
   --nnz-inset-left: var(--nnz-ml);
-  /* 616 px at scale 100; the box follows the scale setting and never passes the room the source has. */
-  width: min(calc(100% - var(--nnz-ml) - var(--nnz-mr)), calc(616px * var(--nnz-scale)));
+  /* The box follows the rem size and never passes the room the source has. */
+  width: min(calc(100% - var(--nnz-ml) - var(--nnz-mr)), 38.5rem);
 }
 .box {
   display: flex;
   align-items: stretch;
   gap: var(--nnz-gap);
-  /* No width: an auto width fills the slot in every Chromium zoom model; a percentage on a zoomed box does not. */
   box-sizing: border-box;
 }
 .meta {
@@ -375,7 +374,7 @@ onUnmounted(() => {
 .note {
   flex: none;
   align-self: center;
-  font-size: 20px;
+  font-size: 1.813rem;
 }
 /* The cover stretches to the text block's height; size containment keeps the picture's own size out of that height.
    The left padding matches the top and bottom padding, and the corner sits concentric inside the box's. */
@@ -394,19 +393,19 @@ onUnmounted(() => {
   display: block;
 }
 .art .note {
-  font-size: 28px;
+  font-size: 2.538rem;
 }
 .layout-pill .box {
-  padding-left: 10px;
+  padding-left: 0.906rem;
 }
 .layout-pill .art {
-  border-radius: max(4px, calc(var(--nnz-radius-pill) - 10px));
+  border-radius: max(0.362rem, calc(var(--nnz-radius-pill) - 0.906rem));
 }
 .layout-card .box {
-  padding-left: 12px;
+  padding-left: 1.087rem;
 }
 .layout-card .art {
-  border-radius: max(4px, calc(var(--nnz-radius) - 12px));
+  border-radius: max(0.362rem, calc(var(--nnz-radius) - 1.087rem));
 }
 .meta {
   min-width: 0;
@@ -426,7 +425,7 @@ onUnmounted(() => {
   justify-content: space-evenly;
 }
 .track {
-  font-size: 16px;
+  font-size: 1.45rem;
   font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
@@ -448,13 +447,13 @@ onUnmounted(() => {
   100% { transform: translateX(var(--marquee-distance, 0)); opacity: 0; }
 }
 .artist {
-  font-size: 13px;
+  font-size: 1.178rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .requester {
-  font-size: 12px;
+  font-size: 1.087rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -463,18 +462,18 @@ onUnmounted(() => {
   font-weight: 800;
 }
 .bar {
-  margin-top: 6px;
-  height: 8px;
+  margin-top: 0.544rem;
+  height: 0.725rem;
 }
 .layout-pill .bar {
-  margin-top: 4px;
-  height: 5px;
+  margin-top: 0.362rem;
+  height: 0.453rem;
 }
 .heart {
   position: absolute;
-  top: -12px;
-  right: -10px;
-  font-size: 16px;
+  top: -0.75rem;
+  right: -0.625rem;
+  font-size: 1rem;
   line-height: 1;
   pointer-events: none;
   background: var(--nnz-surface);
@@ -491,6 +490,6 @@ onUnmounted(() => {
   20% { transform: scale(1.4); opacity: 1; }
   35% { transform: scale(1); opacity: 1; }
   75% { transform: scale(1); opacity: 1; }
-  100% { transform: scale(0.8) translateY(-14px); opacity: 0; }
+  100% { transform: scale(0.8) translateY(-0.875rem); opacity: 0; }
 }
 </style>

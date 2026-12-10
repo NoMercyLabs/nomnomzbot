@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .chip and change font-size from 15px to 28px.
+  Try this first: in the style part at the bottom, find .chip and change font-size from 1.359rem to 2.5rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -19,7 +19,7 @@ import {
   useTemplateRef,
 } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -248,7 +248,7 @@ const horizontalStyle = computed(() => {
       '--tx': '0',
     };
 
-  const width = `min(${settings.width}px, calc(100% - ${MARGIN.left} - ${MARGIN.right}))`;
+  const width = `min(calc(${settings.width} * var(--nnz-px)), calc(100% - ${MARGIN.left} - ${MARGIN.right}))`;
 
   if (anchor.value.endsWith('left'))
     return {
@@ -466,7 +466,7 @@ onUnmounted(() => {
 
 <template>
   <div ref="band" class="nnz-widget nnz-ticker" :style="[verticalStyle, horizontalStyle]">
-    <!-- The slot moves and the pill inside it is zoomed by the theme. A moving pill would be zoomed off its place. -->
+    <!-- The slot moves and the pill inside it is drawn by the theme. -->
     <span
       v-for="slot in slots"
       :key="slot.key"
@@ -489,7 +489,7 @@ onUnmounted(() => {
   overflow: hidden;
   transform: translate(var(--tx), var(--ty));
   /* Room above and below for the look's shadow, which the clip would cut flat; the margin keeps the band in place. */
-  --room: calc(var(--nnz-shadow-reach, 8px) + 6px);
+  --room: calc(var(--nnz-shadow-reach, 0.5rem) + 0.375rem);
   padding-block: var(--room);
   margin-block: calc(var(--room) * -1);
   /* A chip scrolls in and out through a soft fade at each end, never past a hard cut. */
@@ -504,14 +504,14 @@ onUnmounted(() => {
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.725rem;
   white-space: nowrap;
-  padding-top: 6px;
-  padding-bottom: 6px;
-  font-size: 15px;
+  padding-top: 0.544rem;
+  padding-bottom: 0.544rem;
+  font-size: 1.359rem;
   font-weight: 700;
 }
 .icon {
-  font-size: 14px;
+  font-size: 1.269rem;
 }
 </style>

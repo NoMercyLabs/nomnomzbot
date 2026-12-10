@@ -4,17 +4,16 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .line and change padding from 12px 18px to 24px 36px.
+  Try this first: in the style part at the bottom, find .line and change padding from 0.75rem 1.125rem to 1.5rem 2.25rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
   Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
-<!-- nnz-fixed-overlay: this version pins itself to its anchor and never needs the page zoomed to the source. -->
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -385,7 +384,7 @@ function headStyle(line: ChatLine): Record<string, string> {
       style['background-color'] = colors[0] ?? '';
       text = readableTextColor(colors);
     } else {
-      style['text-shadow'] = '0 1px 3px rgba(0, 0, 0, 0.9)';
+      style['text-shadow'] = '0 0.063rem 0.188rem rgba(0, 0, 0, 0.9)';
     }
   } else if (image) {
     const spread: string = image.startsWith('repeating')
@@ -459,13 +458,13 @@ function nameStyle(line: ChatLine): Record<string, string> {
 
 const rootStyle = computed<Record<string, string>>(() => {
   const chatWidth = Math.max(360, settings.chatWidth || DEFAULT_CHAT_WIDTH);
-  const style: Record<string, string> = { 'font-size': `${fontSize.value}px` };
+  const style: Record<string, string> = { 'font-size': `${fontSize.value / 16}rem` };
 
   if (settings.fontFamily) {
     style['font-family'] = settings.fontFamily;
   }
 
-  style['--chat-width'] = `${chatWidth}px`;
+  style['--chat-width'] = `${chatWidth / 16}rem`;
 
   return style;
 });
@@ -1057,7 +1056,7 @@ onUnmounted(() => {
     <div
       v-for="(l, index) in shown"
       :key="l.id"
-      class="line"
+      class="line nnz-plain"
       :class="{ 'nnz-card': true, 'is-first': index === 0, 'is-last': index === shown.length - 1, faded: l.faded, [`role-${l.role}`]: !!l.role, cheer: l.isCheer }"
       :data-highlight="l.highlight || undefined"
       :data-size="l.look?.large ? 'large' : undefined"
@@ -1166,7 +1165,7 @@ onUnmounted(() => {
 
 <style scoped>
 /* The list IS the browser source and is pinned to its anchor: the lines stack from the anchor edge and grow away
-   from it, the text never changes size (the page is not zoomed), and a line that no longer fits is dropped from
+   from it, the text never changes size with the number of lines, and a line that no longer fits is dropped from
    the oldest end by the script. The padding keeps the border and the hard shadow of every card inside the clip. */
 .nnz-placed.nnz-chatbox {
   inset: 0;
@@ -1177,8 +1176,8 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 16px;
-  padding: calc(var(--nnz-mt) + 14px * var(--nnz-scale)) calc(var(--nnz-mr) + 14px * var(--nnz-scale)) calc(var(--nnz-mb) + 14px * var(--nnz-scale)) calc(var(--nnz-ml) + 14px * var(--nnz-scale));
+  gap: 1rem;
+  padding: calc(var(--nnz-mt) + 0.875rem) calc(var(--nnz-mr) + 0.875rem) calc(var(--nnz-mb) + 0.875rem) calc(var(--nnz-ml) + 0.875rem);
   overflow: hidden;
   pointer-events: none;
   font-size: 1em;
@@ -1245,7 +1244,7 @@ onUnmounted(() => {
   flex: none;
   width: fit-content;
   max-width: min(var(--chat-width), 100%);
-  padding: 12px 18px;
+  padding: 0.75rem 1.125rem;
   border-radius: var(--nnz-radius);
   word-break: break-word;
   opacity: 1;
@@ -1256,50 +1255,47 @@ onUnmounted(() => {
 }
 /* The classic proportions: the first chat box, drawn large enough to read on a stream. */
 .nnz-chatbox[data-look='classic'] {
-  gap: 12px;
+  gap: 0.75rem;
 }
 /* Classic is the plain dark panel of the first chat box, with no border. */
 .nnz-chatbox[data-look='classic'] .line {
   border: none;
-  border-radius: 15px;
+  border-radius: 0.938rem;
 }
 .nnz-chatbox[data-look='classic'] .avatar {
   width: 1.25em;
   height: 1.25em;
   border-radius: 50%;
 }
-/* The card part (.nnz-card from the theme) draws the surface, outline, shadow and print's halftone. The chat box drops
-   the theme's own zoom, so the text is the size of the setting at 100%, and only "Size (%)" draws the line bigger. */
-.line.nnz-card {
-  zoom: var(--nnz-scale);
-}
-/* So the line draws the theme's outline and shadow at the weight the zoomed widgets show them. The shadows stay
-   inside the list's 14px clip padding. */
+/* The card part (.nnz-card from the theme) draws the surface, outline, shadow and print's halftone. The line is at
+   plain weight (.nnz-plain), so the text is the size of the setting, and only "Size (%)" draws the line bigger. */
+/* So the line draws the theme's outline and shadow at the weight the card widgets show them. The shadows stay
+   inside the list's clip padding. */
 .nnz-chatbox[data-look='sticker'] .line {
-  border-width: 5px;
-  box-shadow: 7px 7px 0 var(--nnz-accent), 7px 7px 0 5px var(--nnz-line); /* theme-exempt: the theme's shadow at the weight a zoomed card shows */
+  border-width: 0.313rem;
+  box-shadow: 0.438rem 0.438rem 0 var(--nnz-accent), 0.438rem 0.438rem 0 0.313rem var(--nnz-line); /* theme-exempt: the theme's shadow at the weight a card shows */
 }
 .nnz-chatbox[data-look='print'] .line {
-  border-width: 4px;
-  box-shadow: 8px 8px 0 var(--nnz-line); /* theme-exempt: the theme's shadow at the weight a zoomed card shows */
+  border-width: 0.25rem;
+  box-shadow: 0.5rem 0.5rem 0 var(--nnz-line); /* theme-exempt: the theme's shadow at the weight a card shows */
 }
 .nnz-chatbox[data-look='ink'] .line {
-  box-shadow: 0 0 0 4px var(--nnz-line), var(--nnz-shadow); /* theme-exempt: the theme's ring at the weight a zoomed card shows */
+  box-shadow: 0 0 0 0.25rem var(--nnz-line), var(--nnz-shadow); /* theme-exempt: the theme's ring at the weight a card shows */
 }
 /* The name tag takes the theme's finish. */
 .nnz-chatbox[data-look='sticker'] .tag {
-  border: 3px solid var(--nnz-line);
+  border: 0.188rem solid var(--nnz-line);
 }
 .nnz-chatbox[data-look='print'] .tag {
-  border: 3px solid var(--nnz-line);
-  box-shadow: 3px 3px 0 var(--nnz-line); /* theme-exempt: the poster's hard shadow, smaller on the name tag */
+  border: 0.188rem solid var(--nnz-line);
+  box-shadow: 0.188rem 0.188rem 0 var(--nnz-line); /* theme-exempt: the poster's hard shadow, smaller on the name tag */
 }
 .nnz-chatbox[data-look='ink'] .tag {
   border-radius: var(--nnz-radius-pill);
 }
 .nnz-chatbox[data-look='sticker'] .avatar,
 .nnz-chatbox[data-look='print'] .avatar {
-  border: 3px solid var(--nnz-line);
+  border: 0.188rem solid var(--nnz-line);
 }
 .nnz-chatbox[data-look='ink'] .avatar {
   border-radius: 50%;
@@ -1352,13 +1348,13 @@ onUnmounted(() => {
   pointer-events: none;
   animation: effect-turn 4s linear infinite;
 }
-/* The ring: the gradient shows only in the 2px between the border box and the content box. */
+/* The ring: the gradient shows only in the thin gap between the border box and the content box. */
 .line[data-effect]::before {
-  padding: 2px;
+  padding: 0.125rem;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); /* theme-exempt: a mask, not a color */
 }
 .line[data-effect]::after {
-  filter: blur(10px);
+  filter: blur(0.625rem);
   opacity: 0.22;
 }
 @keyframes effect-turn {
@@ -1380,7 +1376,7 @@ onUnmounted(() => {
 /* Small muted mark under the reply, the way the song request card marks its source. */
 .requested-by {
   display: block;
-  margin-top: 4px;
+  margin-top: 0.25rem;
   font-size: 0.8em;
   line-height: 1.2;
   color: var(--nnz-muted);
@@ -1391,7 +1387,7 @@ onUnmounted(() => {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.02em;
-  padding: 1px 5px;
+  padding: 0.063rem 0.313rem;
   border-radius: calc(var(--nnz-radius-inner) / 2);
   color: #fff; /* theme-exempt: white on Twitch's own role colors */
   flex: none;
@@ -1413,16 +1409,16 @@ onUnmounted(() => {
   font-weight: 700;
   color: var(--nnz-chip-text);
   background: var(--nnz-chip-bg);
-  border-radius: 4px;
-  padding: 0 5px;
+  border-radius: 0.25rem;
+  padding: 0 0.313rem;
 }
 .platform {
   font-size: 0.8em;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.02em;
-  padding: 1px 5px;
-  border-radius: 4px;
+  padding: 0.063rem 0.313rem;
+  border-radius: 0.25rem;
   color: #fff; /* theme-exempt: white on the platform's own brand color */
   flex: none;
   opacity: 0.9;
@@ -1439,17 +1435,17 @@ onUnmounted(() => {
   display: block;
   font-size: 0.8em;
   color: var(--nnz-muted);
-  margin-bottom: 2px;
+  margin-bottom: 0.125rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .reply-arrow {
-  margin-right: 3px;
+  margin-right: 0.188rem;
 }
 .reply-user {
   font-weight: 700;
-  margin-right: 4px;
+  margin-right: 0.25rem;
 }
 .head {
   /* Block-level (not inline-flex) so the head row and the message body below it are separate lines —
@@ -1460,8 +1456,8 @@ onUnmounted(() => {
   width: fit-content;
   max-width: 100%;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: 0.5rem;
+  margin-bottom: 0.375rem;
 }
 /* The name and pronouns are one unit. In every theme but classic it is a filled name tag, the lead of the line; the
    theme gives it its outline and shadow. Without a chatter color it takes the theme's chip colors. */
@@ -1469,13 +1465,13 @@ onUnmounted(() => {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 8px;
+  column-gap: 0.5rem;
   min-width: 0;
   max-width: 100%;
 }
 .nnz-chatbox:not([data-look='classic']) .tag {
   box-sizing: border-box;
-  padding: 1px 12px;
+  padding: 0.063rem 0.75rem;
   border-radius: var(--nnz-radius-inner);
   background-color: var(--nnz-chip-bg);
   color: var(--nnz-chip-text);
@@ -1530,7 +1526,7 @@ onUnmounted(() => {
   font-size: 0.8em;
   color: var(--nnz-muted);
   font-variant-numeric: tabular-nums;
-  margin-right: 2px;
+  margin-right: 0.125rem;
 }
 .body {
   display: block;
@@ -1543,17 +1539,17 @@ onUnmounted(() => {
   height: 1.5em;
   width: auto;
   vertical-align: middle;
-  margin: 0 1px;
+  margin: 0 0.063rem;
 }
 /* Link/track card. Inline-flex so it sits in the message body like any other fragment rather than breaking
    the line, and capped in width so a long title cannot blow out the chat column. */
 .link-card {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   max-width: 100%;
-  padding: 4px 8px;
-  border-radius: 8px;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
   /* A link never takes the browser's own link colors (blue, then purple once visited): its surface and its text
      both come from the theme, so the card reads on print, dark and every other theme. */
   background: var(--nnz-surface);
@@ -1571,9 +1567,9 @@ onUnmounted(() => {
 }
 
 .link-card-art {
-  width: 40px;
-  height: 40px;
-  border-radius: 4px;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.25rem;
   object-fit: cover;
   flex: none;
 }
@@ -1605,7 +1601,7 @@ onUnmounted(() => {
   height: 1.5em;
   width: auto;
   vertical-align: middle;
-  margin: 0 1px;
+  margin: 0 0.063rem;
 }
 .cheer-bits {
   font-weight: 700;
@@ -1616,8 +1612,8 @@ onUnmounted(() => {
   max-width: 100%;
   max-height: 5em;
   width: auto;
-  border-radius: 6px;
-  margin: 4px 0 0;
+  border-radius: 0.375rem;
+  margin: 0.25rem 0 0;
 }
 .mention {
   /* A highlighted chip so a mention stands out even when the mentioned user has no known chat colour
@@ -1626,8 +1622,8 @@ onUnmounted(() => {
   /* The chip tints with the mentioned user's own colour, never the channel accent; a user with no colour keeps the
      inherited text colour, exactly like their own name in a chat line. */
   background: color-mix(in srgb, var(--mention-color, currentColor) 22%, transparent);
-  border-radius: 4px;
-  padding: 0 4px;
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
 }
 .link,
 .link:link,

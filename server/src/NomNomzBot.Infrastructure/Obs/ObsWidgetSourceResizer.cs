@@ -23,12 +23,12 @@ namespace NomNomzBot.Infrastructure.Obs;
 
 /// <summary>
 /// Saved settings can change the size an overlay is drawn for (the size percent, the number of rows). Every OBS
-/// browser source that shows the widget gets the new width and height, so a bigger overlay is never clipped. In
-/// every scene and group that holds the source the anchor point of the on-screen box stays where it is (see
-/// <see cref="AnchorResizeCalculator"/>): hand-set positions and scales are honoured, and a box in a scene is
-/// clamped to the canvas. Rotated and flipped items are not moved. A source shown in a bounding box anywhere, a group included,
-/// keeps its size and place. With OBS not connected nothing happens; the next Add to scene sets the size, and only
-/// the in-page part (content pinned to the anchor) applies.
+/// browser source that shows the widget gets the new width and height at the canvas resolution, so a bigger overlay
+/// is never clipped and OBS never stretches the page. In every scene and group that holds the source the anchor
+/// point of the on-screen box stays where it is (see <see cref="AnchorResizeCalculator"/>), and a box in a scene is
+/// clamped to the canvas. A stretched item (a bounding box or a scale other than 1) is made 1:1 at the size it is
+/// drawn at. Rotated and flipped items are not moved. With OBS not connected nothing happens; the next Add to scene
+/// sets the size, and only the in-page part (content pinned to the anchor) applies.
 /// </summary>
 public sealed class ObsWidgetSourceResizer(
     IObsControlService obs,
@@ -59,7 +59,7 @@ public sealed class ObsWidgetSourceResizer(
                 break;
             case Outcome.ResizedSomeSkipped:
                 logger?.LogWarning(
-                    "Widget {WidgetId} resized for {BroadcasterId}, but a rotated, flipped or bounded scene item was left untouched",
+                    "Widget {WidgetId} resized for {BroadcasterId}, but a rotated or flipped scene item was left untouched",
                     @event.WidgetId,
                     @event.BroadcasterId
                 );
@@ -85,7 +85,7 @@ public sealed class ObsWidgetSourceResizer(
         NoSource,
         Resized,
 
-        /// <summary>Resized, but at least one scene item (rotated or in a bounding box) was left untouched.</summary>
+        /// <summary>Resized, but at least one scene item (rotated or flipped) was left untouched.</summary>
         ResizedSomeSkipped,
     }
 
@@ -141,7 +141,7 @@ public sealed class ObsWidgetSourceResizer(
             found = true;
             skipped |= await ResizeSourceAsync(
                 @event.BroadcasterId,
-                source.Name,
+                source,
                 keepWidth ? null : width,
                 height,
                 anchor,
@@ -154,22 +154,35 @@ public sealed class ObsWidgetSourceResizer(
             : Outcome.Resized;
     }
 
-    // Returns true when a scene item was skipped. The input has one size, so the smallest size every scene allows
-    // is used; each scene then moves its item so the anchor point stays. One bounding box anywhere keeps the input
-    // as it is: the box draws the source at the box size, so a smaller source is only stretched into a blur.
+    // Returns true when a scene item was skipped. The design size is written for a 1920x1080 canvas, so the source
+    // gets it times the canvas height / 1080 and is shown at scale 1: the page draws its own text at that size.
+    // The input has one size, so the smallest size every scene allows is used; each scene then moves its item so
+    // the anchor point stays. An item OBS stretches (a bounding box, or a scale other than 1) is made 1:1 first:
+    // the source takes the size it is drawn at, so the picture keeps its place and size and gets sharp.
     // A null width leaves the width the source has now, and each item is anchored with that width.
     private async Task<bool> ResizeSourceAsync(
         Guid broadcasterId,
-        string sourceName,
-        int? width,
-        int height,
+        ObsBrowserSourceDto source,
+        int? designWidth,
+        int designHeight,
         ObsAnchor anchor,
         CancellationToken ct
     )
     {
+        string sourceName = source.Name;
         List<PlacedItem> items = [];
         bool skipped = false;
-        (double canvasW, double canvasH) = await ReadCanvasAsync(broadcasterId, ct);
+        ObsCanvas? canvas = await ObsCanvas.ReadAsync(obs, broadcasterId, ct);
+        (double canvasW, double canvasH) = canvas switch
+        {
+            null => (0d, 0d),
+            _ => (canvas.Width, canvas.Height),
+        };
+        (int scaledWidth, int height) = (canvas ?? ObsCanvas.Design).SourceSizeFor(
+            designWidth ?? 0,
+            designHeight
+        );
+        int? width = designWidth is null ? null : scaledWidth;
         Result<IReadOnlyList<ObsSceneDto>> scenes = await obs.GetScenesAsync(broadcasterId, ct);
         foreach (
             (string group, int itemId, SceneItemTransform transform) in await ReadGroupItemsAsync(
@@ -179,8 +192,6 @@ public sealed class ObsWidgetSourceResizer(
             )
         )
         {
-            if (IsBounded(transform))
-                return true;
             if (!AnchorResizeCalculator.IsSupported(transform))
             {
                 skipped = true;
@@ -214,8 +225,6 @@ public sealed class ObsWidgetSourceResizer(
                     );
                     if (transform is null)
                         continue;
-                    if (IsBounded(transform))
-                        return true;
                     if (!AnchorResizeCalculator.IsSupported(transform))
                     {
                         skipped = true;
@@ -226,6 +235,19 @@ public sealed class ObsWidgetSourceResizer(
                         items.Add(new(scene.Name, item.SceneItemId, transform, canvasW, canvasH));
                 }
             }
+
+        PlacedItem? stretched = items.FirstOrDefault(i =>
+            AnchorResizeCalculator.IsStretched(i.Transform)
+        );
+        items = items
+            .Select(i => i with { Transform = AnchorResizeCalculator.Unstretched(i.Transform) })
+            .ToList();
+        if (stretched is not null)
+        {
+            SceneItemTransform drawn = AnchorResizeCalculator.Unstretched(stretched.Transform);
+            width = (int)Math.Round(drawn.SourceWidth);
+            height = (int)Math.Round(drawn.SourceHeight);
+        }
 
         double finalWidth = width ?? double.PositiveInfinity;
         double finalHeight = height;
@@ -251,6 +273,11 @@ public sealed class ObsWidgetSourceResizer(
             size["width"] = newWidth;
             work.NoteOwnWidth(broadcasterId, sourceName, newWidth);
         }
+
+        // The page sizes its text from the canvas height in its address; the address holds the widget token, so
+        // it goes to OBS only and is never logged.
+        if (canvas is not null)
+            size["url"] = ObsWidgetSourceAddress.WithCanvasHeight(source.Url, canvas.Height);
 
         await obs.RequestAsync(
             broadcasterId,
@@ -288,6 +315,9 @@ public sealed class ObsWidgetSourceResizer(
                         {
                             ["positionX"] = moved.PositionX,
                             ["positionY"] = moved.PositionY,
+                            ["scaleX"] = 1.0,
+                            ["scaleY"] = 1.0,
+                            ["boundsType"] = "OBS_BOUNDS_NONE",
                         },
                     }
                 ),
@@ -297,9 +327,6 @@ public sealed class ObsWidgetSourceResizer(
 
         return skipped;
     }
-
-    private static bool IsBounded(SceneItemTransform transform) =>
-        transform.BoundsType != "OBS_BOUNDS_NONE";
 
     // A scene's item list shows a group as one item, not what is inside it, so groups are read on their own.
     private async Task<
@@ -373,26 +400,6 @@ public sealed class ObsWidgetSourceResizer(
         };
     }
 
-    private async Task<(double Width, double Height)> ReadCanvasAsync(
-        Guid broadcasterId,
-        CancellationToken ct
-    )
-    {
-        Result<ObsResponse> response = await obs.RequestAsync(
-            broadcasterId,
-            new("GetVideoSettings", null),
-            ct
-        );
-        if (response is not { IsSuccess: true } || !response.Value.Ok)
-            return (0, 0);
-
-        IReadOnlyDictionary<string, object?>? data = response.Value.ResponseData;
-        double w = NumberOf(data?.GetValueOrDefault("baseWidth"));
-        double h = NumberOf(data?.GetValueOrDefault("baseHeight"));
-
-        return w > 0 && h > 0 ? (w, h) : (0, 0);
-    }
-
     private async Task<SceneItemTransform?> ReadTransformAsync(
         Guid broadcasterId,
         string sceneName,
@@ -452,6 +459,8 @@ public sealed class ObsWidgetSourceResizer(
                     true => bounds.GetString() ?? "OBS_BOUNDS_NONE",
                     false => "OBS_BOUNDS_NONE",
                 },
+                BoundsWidth = Get("boundsWidth"),
+                BoundsHeight = Get("boundsHeight"),
             };
         }
         catch (JsonException)
@@ -459,16 +468,6 @@ public sealed class ObsWidgetSourceResizer(
             return null;
         }
     }
-
-    private static double NumberOf(object? value) =>
-        value switch
-        {
-            double d => d,
-            int i => i,
-            long l => l,
-            JsonElement { ValueKind: JsonValueKind.Number } el => el.GetDouble(),
-            _ => 0,
-        };
 
     private static bool TryInt(
         IReadOnlyDictionary<string, object> settings,

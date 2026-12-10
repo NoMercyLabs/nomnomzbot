@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .value and change font-size from 38px to 72px.
+  Try this first: in the style part at the bottom, find .value and change font-size from 3.444rem to 6.5rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -202,28 +202,28 @@ onUnmounted(unbind);
 
 <style scoped>
 .nnz-customdata {
-  min-width: 160px;
+  min-width: 14.5rem;
   text-align: center;
   pointer-events: none;
 }
 .value {
-  font-size: 38px;
+  font-size: 3.444rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .value.text {
-  font-size: 20px;
+  font-size: 1.813rem;
   line-height: 1.3;
   word-break: break-word;
 }
 .gauge .value {
-  margin-bottom: 8px;
+  margin-bottom: 0.725rem;
 }
 .bounds {
   display: flex;
   justify-content: space-between;
-  margin-top: 4px;
-  font-size: 12px;
+  margin-top: 0.362rem;
+  font-size: 1.087rem;
   font-variant-numeric: tabular-nums;
 }
 </style>

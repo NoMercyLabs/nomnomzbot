@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Collections.Specialized;
+using System.Globalization;
 using System.Web;
 
 namespace NomNomzBot.Infrastructure.Obs.Recovery;
@@ -35,5 +37,20 @@ internal static class ObsWidgetSourceAddress
 
         string? value = HttpUtility.ParseQueryString(uri.Query)["widgetId"];
         return Guid.TryParse(value, out widgetId);
+    }
+
+    /// <summary>
+    /// The address with <c>canvasHeight</c> set to the OBS canvas height. The widget page sizes its text from it,
+    /// so a 1440p canvas gets 1440p text instead of a 1080p page stretched up. Other parameters are kept.
+    /// </summary>
+    public static string WithCanvasHeight(string address, int canvasHeight)
+    {
+        if (canvasHeight <= 0 || !Uri.TryCreate(address, UriKind.Absolute, out Uri? uri))
+            return address;
+
+        NameValueCollection query = HttpUtility.ParseQueryString(uri.Query);
+        query["canvasHeight"] = canvasHeight.ToString(CultureInfo.InvariantCulture);
+        UriBuilder builder = new(uri) { Query = query.ToString() };
+        return builder.Uri.AbsoluteUri;
     }
 }

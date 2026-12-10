@@ -37,7 +37,7 @@ public sealed partial class OverlayThemeShadowReachTests
 
     // A bare 0 is a length too ("0 10px 30px" is offset 0, offset 10, blur 30); colors are stripped first.
     [GeneratedRegex(
-        @"(?<![\w.])-?\d+(?:\.\d+)?(?:px)?(?![\w.%])",
+        @"(?<![\w.])-?\d+(?:\.\d+)?(?:px|rem)?(?![\w.%])",
         RegexOptions.None,
         matchTimeoutMilliseconds: 1000
     )]
@@ -79,8 +79,13 @@ public sealed partial class OverlayThemeShadowReachTests
         return themes;
     }
 
+    // Lengths are rem now (16 px at a 1080p canvas); one decimal hides the rounding of the rem values.
     private static double Px(string length) =>
-        double.Parse(length.Replace("px", ""), CultureInfo.InvariantCulture);
+        length.EndsWith("rem", StringComparison.Ordinal) switch
+        {
+            true => Math.Round(double.Parse(length[..^3], CultureInfo.InvariantCulture) * 16, 1),
+            false => double.Parse(length.Replace("px", ""), CultureInfo.InvariantCulture),
+        };
 
     /// <summary>The farthest a hard shadow paints past the box: the larger offset plus the spread (blur is soft and left out).</summary>
     private static double ShadowReach(string shadow)
@@ -122,10 +127,6 @@ public sealed partial class OverlayThemeShadowReachTests
     [Fact]
     public void A_pinned_widget_sits_its_edge_offset_plus_the_shadow_reach_from_the_edge()
     {
-        Css()
-            .Should()
-            .Contain(
-                "--nnz-inset: calc(var(--nnz-edge) / var(--nnz-own-zoom) + var(--nnz-shadow-reach));"
-            );
+        Css().Should().Contain("--nnz-inset: calc(var(--nnz-edge) + var(--nnz-shadow-reach));");
     }
 }

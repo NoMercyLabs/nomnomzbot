@@ -44,6 +44,9 @@ public sealed class ObsOverlayInstallServiceTests
         public bool SourceShowing { get; set; } = true;
         public bool StudioMode { get; set; } = true;
 
+        /// <summary>The canvas OBS reports; null makes GetVideoSettings fail, so no size is scaled.</summary>
+        public (int Width, int Height)? Canvas { get; set; }
+
         public ObsResponse Answer(ObsRequest request)
         {
             Requests.Add(request);
@@ -112,6 +115,13 @@ public sealed class ObsOverlayInstallServiceTests
                 case "CreateSceneItem":
                     ItemsOf((string)data["sceneName"]!).Add((string)data["sourceName"]!);
                     return Ok(("sceneItemId", 9d));
+                case "GetVideoSettings" when Canvas is { } canvas:
+                    return Ok(
+                        ("baseWidth", (double)canvas.Width),
+                        ("baseHeight", (double)canvas.Height)
+                    );
+                case "SetSceneItemTransform":
+                    return Ok();
                 default:
                     return new(false, null, $"unexpected {request.RequestType}");
             }
@@ -263,20 +273,25 @@ public sealed class ObsOverlayInstallServiceTests
             .Should()
             .Equal(
                 "GetSceneList",
+                "GetVideoSettings",
                 "CreateScene",
                 "GetInputList",
                 "CreateInput",
+                "GetSceneItemList",
+                "SetSceneItemTransform",
                 "GetInputList",
                 "CreateInput",
+                "GetSceneItemList",
+                "SetSceneItemTransform",
                 "GetSceneItemList",
                 "CreateSceneItem",
                 "GetSourceActive"
             );
-        obs.Requests[1]
+        obs.Requests[2]
             .RequestData.Should()
             .BeEquivalentTo(new Dictionary<string, object?> { ["sceneName"] = Nested });
 
-        ObsRequest alerts = obs.Requests[3];
+        ObsRequest alerts = obs.Requests[4];
         alerts.RequestData!["sceneName"].Should().Be(Nested);
         alerts.RequestData["inputName"].Should().Be("NomNomzBot - Alerts");
         alerts.RequestData["inputKind"].Should().Be("browser_source");
@@ -294,7 +309,7 @@ public sealed class ObsOverlayInstallServiceTests
                 }
             );
 
-        ObsRequest audio = obs.Requests[5];
+        ObsRequest audio = obs.Requests[8];
         audio.RequestData!["inputName"].Should().Be("NomNomzBot - Bot Audio");
         audio
             .RequestData["inputSettings"]
@@ -310,7 +325,7 @@ public sealed class ObsOverlayInstallServiceTests
                 }
             );
 
-        obs.Requests[7]
+        obs.Requests[12]
             .RequestData.Should()
             .BeEquivalentTo(
                 new Dictionary<string, object?>
@@ -336,6 +351,61 @@ public sealed class ObsOverlayInstallServiceTests
             .And.NotContain("token");
     }
 
+    // Stoney, 2026-12-10: "the whole overlay is pixelated". A 1920-sized page on a 2560x1440 canvas was
+    // stretched by OBS. The source is made at the canvas size instead, and shown at scale 1 with no bounds.
+    [Fact]
+    public async Task On_a_1440p_canvas_the_source_is_made_at_the_canvas_size_and_shown_unscaled()
+    {
+        FakeObs fake = new() { Canvas = (2560, 1440) };
+        (ObsOverlayInstallService service, FakeObs obs) = Build(obs: fake);
+
+        Result<ObsOverlayInstallResult> result = await service.InstallAsync(
+            Channel,
+            "Main",
+            ["alerts"],
+            Origin
+        );
+
+        result.IsSuccess.Should().BeTrue();
+        obs.Inputs["NomNomzBot - Alerts"]["width"].Should().Be(2560);
+        obs.Inputs["NomNomzBot - Alerts"]["height"].Should().Be(1440);
+        obs.Inputs["NomNomzBot - Alerts"]["url"]
+            .Should()
+            .Be($"{Origin}/overlay?widgetId=alerts&token=SECRET-alerts&canvasHeight=1440");
+
+        ObsRequest transform = obs.Requests.Single(r => r.RequestType == "SetSceneItemTransform");
+        transform.RequestData!["sceneName"].Should().Be(Nested);
+        transform.RequestData["sceneItemId"].Should().Be(1);
+        transform
+            .RequestData["sceneItemTransform"]
+            .Should()
+            .BeEquivalentTo(
+                new Dictionary<string, object?>
+                {
+                    ["scaleX"] = 1.0,
+                    ["scaleY"] = 1.0,
+                    ["boundsType"] = "OBS_BOUNDS_NONE",
+                }
+            );
+    }
+
+    [Fact]
+    public async Task On_a_1440p_canvas_a_sized_widget_is_made_at_its_size_times_the_canvas_height_over_1080()
+    {
+        FakeObs fake = new() { Canvas = (2560, 1440) };
+        (ObsOverlayInstallService service, FakeObs obs) = Build(obs: fake);
+
+        await service.PlaceAsync(
+            Channel,
+            [new ObsOverlayPlacement(ChatBoxId.ToString(), "Main", null)],
+            Origin
+        );
+
+        obs.Inputs["Chat Box"]["width"].Should().Be(533);
+        obs.Inputs["Chat Box"]["height"].Should().Be(800);
+        ((string)obs.Inputs["Chat Box"]["url"]!).Should().EndWith("&canvasHeight=1440");
+    }
+
     [Fact]
     public async Task Second_install_updates_the_sources_and_creates_nothing_twice()
     {
@@ -354,13 +424,14 @@ public sealed class ObsOverlayInstallServiceTests
             .Should()
             .Equal(
                 "GetSceneList",
+                "GetVideoSettings",
                 "GetInputList",
                 "SetInputSettings",
                 "GetSceneItemList",
                 "GetSourceActive"
             );
-        obs.Requests[2].RequestData!["inputName"].Should().Be("NomNomzBot - Alerts");
-        obs.Requests[2]
+        obs.Requests[3].RequestData!["inputName"].Should().Be("NomNomzBot - Alerts");
+        obs.Requests[3]
             .RequestData!["inputSettings"]
             .Should()
             .BeEquivalentTo(

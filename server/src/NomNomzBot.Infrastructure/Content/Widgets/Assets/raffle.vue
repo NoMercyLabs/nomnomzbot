@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .count and change font-size from 34px to 64px.
+  Try this first: in the style part at the bottom, find .count and change font-size from 3.081rem to 5.8rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -105,8 +105,8 @@ type GameFrame =
   NnzWidgetEventMap['game.resolved'] |
   NnzWidgetEventMap['game.running'];
 
-/** The height of one name on the reel, in pixels. The style has the same number. */
-const ROW = 48;
+/** The height of one name on the reel, in rem. The style has the same number. */
+const ROW = 4.35;
 const SPINS = 4;
 const DRAW_MS = 2600;
 const DEFAULT_HIDE_MS = 12000;
@@ -135,7 +135,7 @@ const reel = computed(() => {
 });
 
 const reelStyle = computed(() => ({
-  '--stop': `translateY(-${(reel.value.length - 1) * ROW}px)`,
+  '--stop': `translateY(-${(reel.value.length - 1) * ROW}rem)`,
   animationDuration: `${DRAW_MS}ms`,
 }));
 
@@ -263,13 +263,13 @@ onUnmounted(() => {
 
 <style scoped>
 .nnz-raffle {
-  width: 720px;
+  width: 65.25rem;
 }
 .head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 0.906rem;
+  margin-bottom: 1.087rem;
 }
 .title {
   margin-bottom: 0;
@@ -280,25 +280,25 @@ onUnmounted(() => {
 }
 .count {
   flex: none;
-  font-size: 34px;
+  font-size: 3.081rem;
   font-weight: 900;
   line-height: 1;
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
 .count small {
-  font-size: 16px;
-  margin-left: 1px;
+  font-size: 1.45rem;
+  margin-left: 0.091rem;
 }
 .stage {
   display: flex;
-  gap: 18px;
+  gap: 1.631rem;
   align-items: center;
 }
 .potbox {
   flex: none;
-  min-width: 140px;
-  padding: 12px 16px;
+  min-width: 12.688rem;
+  padding: 1.087rem 1.45rem;
   border-radius: var(--nnz-radius-inner);
   background: var(--nnz-track);
   text-align: center;
@@ -308,7 +308,7 @@ onUnmounted(() => {
   display: block;
 }
 .potnum {
-  font-size: 40px;
+  font-size: 3.625rem;
   font-weight: 900;
   line-height: 1.05;
   margin: 0;
@@ -318,7 +318,7 @@ onUnmounted(() => {
   flex: 1;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 0.544rem;
 }
 .tickets b {
   color: var(--nnz-muted);
@@ -329,10 +329,10 @@ onUnmounted(() => {
   min-width: 0;
 }
 .window {
-  height: 48px;
+  height: 4.35rem;
   overflow: hidden;
   border-radius: var(--nnz-radius-inner);
-  border: 2px solid var(--nnz-track);
+  border: 0.181rem solid var(--nnz-track);
   transition: border-color 300ms;
 }
 .window.landed {
@@ -344,10 +344,10 @@ onUnmounted(() => {
   animation-fill-mode: forwards;
 }
 .name {
-  height: 48px;
-  line-height: 48px;
-  padding: 0 14px;
-  font-size: 26px;
+  height: 4.35rem;
+  line-height: 4.35rem;
+  padding: 0 1.269rem;
+  font-size: 2.356rem;
   font-weight: 900;
   white-space: nowrap;
   overflow: hidden;
@@ -355,7 +355,7 @@ onUnmounted(() => {
   color: var(--nnz-text);
 }
 .foot {
-  margin: 8px 0 0;
+  margin: 0.725rem 0 0;
   opacity: 0;
   transition: opacity 400ms;
 }
@@ -363,9 +363,9 @@ onUnmounted(() => {
   opacity: 1;
 }
 .chip {
-  font-size: 13px;
+  font-size: 1.178rem;
   font-weight: 700;
-  padding: 4px 10px;
+  padding: 0.362rem 0.906rem;
   border-radius: var(--nnz-radius-inner);
   background: var(--nnz-track);
   color: var(--nnz-text);

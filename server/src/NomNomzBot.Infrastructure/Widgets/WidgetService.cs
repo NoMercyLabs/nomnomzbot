@@ -947,7 +947,7 @@ public class WidgetService : IWidgetService
         );
         FirstPartyWidgetCatalogue.KeepPlace(gallery?.NaturalKey, widget.Settings, effective);
 
-        // The size the overlay is drawn for; the page zooms to fill a browser source of any other size.
+        // The size the overlay is drawn for on a 1080p canvas; the OBS resize reads it, the page does not.
         ObsBrowserSource? canvas = WidgetCanvasDeclaration.FromStored(filesJson);
         if (ObsSetupFor(gallery?.NaturalKey, widget.Settings, canvas) is { } design)
         {
@@ -959,30 +959,7 @@ public class WidgetService : IWidgetService
             && FirstPartyWidgetObsSizing.KeepsSourceWidth(definition, widget.Settings)
         )
             effective[FirstPartyWidgetCatalogue.KeepSourceWidthSettingKey] = true;
-        // Only a version whose own files declare it fixed turns the page zoom off (see FixedOverlayMarker).
-        if (DeclaresFixedOverlay(filesJson))
-            effective[FirstPartyWidgetCatalogue.PageFitSettingKey] = false;
         return effective;
-    }
-
-    // A file set that cannot be read declares nothing: the page zoom stays on.
-    internal static bool DeclaresFixedOverlay(string? filesJson)
-    {
-        try
-        {
-            return ProjectJson
-                    .DeserializeFiles(filesJson)
-                    ?.Values.Any(content =>
-                        content.Contains(
-                            FirstPartyWidgetCatalogue.FixedOverlayMarker,
-                            StringComparison.Ordinal
-                        )
-                    ) == true;
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
     }
 
     // Declared defaults first, saved values on top. An absent or invalid settings.json declares nothing, so the

@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .wave and change width from 4px to 12px.
+  Try this first: in the style part at the bottom, find .wave and change width from 0.362rem to 1.087rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -153,41 +153,41 @@ onUnmounted(() => {
 <style scoped>
 .nnz-ttscaption {
   display: flex;
-  max-width: 700px;
+  max-width: 63.438rem;
   pointer-events: none;
 }
 .indicator {
   display: inline-flex;
   align-items: flex-end;
-  gap: 3px;
-  height: 18px;
+  gap: 0.272rem;
+  height: 1.631rem;
   flex: none;
 }
 .wave {
-  width: 4px;
+  width: 0.362rem;
   border-radius: var(--nnz-radius-inner);
   background: var(--nnz-accent);
   animation: nnz-wave 0.9s ease-in-out infinite;
 }
-.w1 { height: 8px; }
-.w2 { height: 16px; animation-delay: 0.15s; }
-.w3 { height: 11px; animation-delay: 0.3s; }
+.w1 { height: 0.725rem; }
+.w2 { height: 1.45rem; animation-delay: 0.15s; }
+.w3 { height: 0.997rem; animation-delay: 0.3s; }
 @keyframes nnz-wave {
   0%, 100% { transform: scaleY(0.5); }
   50% { transform: scaleY(1); }
 }
 .speaker {
   flex: none;
-  font-size: 14px;
+  font-size: 1.269rem;
   font-weight: 800;
 }
 .voice {
-  margin-left: 4px;
-  font-size: 12px;
+  margin-left: 0.362rem;
+  font-size: 1.087rem;
 }
 .caption {
   min-width: 0;
-  font-size: 16px;
+  font-size: 1.45rem;
   line-height: 1.4;
   word-break: break-word;
 }

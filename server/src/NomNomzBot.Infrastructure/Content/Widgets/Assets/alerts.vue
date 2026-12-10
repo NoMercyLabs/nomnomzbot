@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .card and change min-width from 280px to 480px.
+  Try this first: in the style part at the bottom, find .card and change min-width from 25.375rem to 43.5rem.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -21,7 +21,7 @@ import {
   watch,
 } from 'vue';
 
-// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-scale and --nnz-m-top.
+// The page itself applies the theme and layout settings: the style part reads them as --nnz-edge, --nnz-m-top and the rem size.
 const settings = NomNomz.defineSettings({
   overlayTheme: field.select('sticker', {
     sticker: 'Sticker (white card, bold outline)',
@@ -440,19 +440,19 @@ onUnmounted(() => {
   pointer-events: none;
 }
 /* As wide as its one-line title. Without a set width, a card centered from left: 50% only gets the right half of
-   the source before the text wraps. The card is zoomed, so a share of the source is divided by that zoom. */
+   the source before the text wraps. */
 .card {
   width: max-content;
-  min-width: 280px;
-  max-width: calc(70 * var(--nnz-vw, 1vw) / var(--nnz-z));
+  min-width: 25.375rem;
+  max-width: 70vw;
   opacity: 0;
-  translate: 0 -18px;
+  translate: 0 -1.631rem;
   scale: 0.96;
   transition: opacity var(--nnz-out) ease-in, translate var(--nnz-in) var(--nnz-ease), scale var(--nnz-in) var(--nnz-ease);
 }
 /* An anchored card may use the whole source between its edge distances. */
 .card[data-anchor] {
-  max-width: calc(100 * var(--nnz-vw, 1vw) / var(--nnz-z) - var(--nnz-inset-left) - var(--nnz-inset-right));
+  max-width: calc(100vw - var(--nnz-inset-left) - var(--nnz-inset-right));
 }
 .card.show {
   opacity: 1;
@@ -462,14 +462,14 @@ onUnmounted(() => {
 .body {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.362rem;
   min-width: 0;
 }
 .sticker {
   display: block;
-  max-height: 120px;
+  max-height: 10.875rem;
   max-width: 100%;
-  margin-bottom: 6px;
+  margin-bottom: 0.544rem;
   border-radius: var(--nnz-radius-inner);
 }
 </style>

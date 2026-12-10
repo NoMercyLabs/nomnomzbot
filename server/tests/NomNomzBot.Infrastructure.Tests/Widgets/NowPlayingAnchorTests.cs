@@ -54,7 +54,7 @@ public sealed class NowPlayingAnchorTests
         source
             .Should()
             .Contain(
-                "  width: min(calc(100% - var(--nnz-ml) - var(--nnz-mr)), calc(616px * var(--nnz-scale)));\n}",
+                "  width: min(calc(100% - var(--nnz-ml) - var(--nnz-mr)), 38.5rem);\n}",
                 "the box keeps one width between songs and still fits a narrow browser source, inside its own left and right margins"
             );
     }
