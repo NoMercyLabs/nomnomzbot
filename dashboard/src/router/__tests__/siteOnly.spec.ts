@@ -92,12 +92,15 @@ describe('the public site router', () => {
     expect(wrapper.find('h1').text()).toBe('This page does not exist');
   });
 
-  it('puts Coming soon on every sign-in button of the home page and makes no request', async () => {
+  it('keeps the header sign-in on a disabled Coming soon, sends the main actions to self-hosting and makes no request', async () => {
     const { wrapper } = await visit('/');
     const signIn = wrapper.findAll('button').filter((button) => button.text() === 'Coming soon');
+    const selfHost = wrapper.findAll('a').filter((link) => link.text() === 'Self-host it free');
 
-    expect(signIn.length).toBeGreaterThanOrEqual(2);
+    expect(signIn.length).toBeGreaterThanOrEqual(1);
     expect(signIn.every((button) => button.attributes('disabled') !== undefined)).toBe(true);
+    expect(selfHost.length).toBeGreaterThanOrEqual(2);
+    expect(selfHost.every((link) => link.attributes('href') === 'https://docs.nomnomz.bot')).toBe(true);
     expect(fetched).not.toHaveBeenCalled();
   });
 
