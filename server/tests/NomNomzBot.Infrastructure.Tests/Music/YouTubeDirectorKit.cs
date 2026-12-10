@@ -147,9 +147,11 @@ internal static class YouTubeDirectorKit
             where TEvent : class, IDomainEvent
         {
             Published.Add(@event);
-            return _real is null
-                ? Task.CompletedTask
-                : _real.PublishAsync(@event, cancellationToken);
+            return (_real is null) switch
+            {
+                true => Task.CompletedTask,
+                false => _real.PublishAsync(@event, cancellationToken),
+            };
         }
 
         public void PublishFireAndForget<TEvent>(TEvent @event)

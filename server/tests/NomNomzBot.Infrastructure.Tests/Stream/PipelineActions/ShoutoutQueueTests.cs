@@ -482,9 +482,11 @@ public sealed class ShoutoutQueueTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(_ =>
-                ++announcementCalls == 1
-                    ? Result.Failure("connection dropped", TwitchErrorCodes.Transport)
-                    : Result.Success()
+                (++announcementCalls == 1) switch
+                {
+                    true => Result.Failure("connection dropped", TwitchErrorCodes.Transport),
+                    false => Result.Success(),
+                }
             );
 
         ActionResult result = await rig.Action.ExecuteAsync(Manual(), Step(ManualId));
@@ -736,9 +738,11 @@ public sealed class ShoutoutQueueTests
         int calls = 0;
         rig.Chat.SendShoutoutAsync(Channel, ManualId, Arg.Any<CancellationToken>())
             .Returns(_ =>
-                ++calls == 1
-                    ? Result.Failure("429", TwitchErrorCodes.RateLimited)
-                    : Result.Success()
+                (++calls == 1) switch
+                {
+                    true => Result.Failure("429", TwitchErrorCodes.RateLimited),
+                    false => Result.Success(),
+                }
             );
 
         await rig.Action.ExecuteAsync(Manual(), Step(ManualId));
@@ -951,9 +955,11 @@ public sealed class ShoutoutQueueTests
         int calls = 0;
         rig.Chat.SendShoutoutAsync(Channel, ManualId, Arg.Any<CancellationToken>())
             .Returns(_ =>
-                ++calls <= 3
-                    ? Result.Failure("429", TwitchErrorCodes.RateLimited)
-                    : Result.Success()
+                (++calls <= 3) switch
+                {
+                    true => Result.Failure("429", TwitchErrorCodes.RateLimited),
+                    false => Result.Success(),
+                }
             );
         StampGlobalCooldown(rig);
         await rig.Action.ExecuteAsync(Manual(), Step(ManualId));

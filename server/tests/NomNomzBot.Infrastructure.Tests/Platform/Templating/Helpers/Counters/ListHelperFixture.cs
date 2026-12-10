@@ -94,8 +94,9 @@ internal sealed class ListHelperFixture : IAsyncDisposable
     public ValueTask DisposeAsync() => _services.DisposeAsync();
 
     private static Result<PickListDto> Get(Guid broadcasterId, string name) =>
-        Lists[broadcasterId].TryGetValue(name, out string[]? items)
-            ? Result.Success(
+        Lists[broadcasterId].TryGetValue(name, out string[]? items) switch
+        {
+            true => Result.Success(
                 new PickListDto(
                     Guid.NewGuid(),
                     name,
@@ -104,13 +105,16 @@ internal sealed class ListHelperFixture : IAsyncDisposable
                     DateTime.UnixEpoch,
                     DateTime.UnixEpoch
                 )
-            )
-            : Result.Failure<PickListDto>("missing", "NOT_FOUND");
+            ),
+            false => Result.Failure<PickListDto>("missing", "NOT_FOUND"),
+        };
 
     private static Result<string> Pick(Guid broadcasterId, string name) =>
-        Lists[broadcasterId].TryGetValue(name, out string[]? items)
-            ? Result.Success(items[Random.Shared.Next(items.Length)])
-            : Result.Failure<string>("missing", "NOT_FOUND");
+        Lists[broadcasterId].TryGetValue(name, out string[]? items) switch
+        {
+            true => Result.Success(items[Random.Shared.Next(items.Length)]),
+            false => Result.Failure<string>("missing", "NOT_FOUND"),
+        };
 
     private static Result<PagedList<PickListDto>> Page(Guid broadcasterId) =>
         Result.Success(new PagedList<PickListDto>([], 1, 1, Lists[broadcasterId].Count));

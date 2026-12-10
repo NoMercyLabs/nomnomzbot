@@ -69,9 +69,11 @@ public sealed class TwitchEventSubReconnectTests
         // scopedContexts: one context per DI scope over one shared database, so two service paths that run at
         // once (welcome work vs. a subscribe) each track their own copy of a row, as in production.
         string database = $"eventsub-reconnect-{Guid.NewGuid():N}";
-        EventSubTestDbContext db = scopedContexts
-            ? EventSubTestDbContext.Shared(database)
-            : EventSubTestDbContext.New();
+        EventSubTestDbContext db = scopedContexts switch
+        {
+            true => EventSubTestDbContext.Shared(database),
+            false => EventSubTestDbContext.New(),
+        };
 
         ITwitchIdentityResolver resolver = Substitute.For<ITwitchIdentityResolver>();
         resolver
@@ -797,20 +799,22 @@ public sealed class TwitchEventSubReconnectTests
         EventSubSubscriptionRequest request,
         EventSubTransportHandle handle
     ) =>
-        refused(request.EventType)
-            ? Result.Failure<TwitchSubscriptionResult>(
+        refused(request.EventType) switch
+        {
+            true => Result.Failure<TwitchSubscriptionResult>(
                 "Twitch request failed (403).",
                 TwitchErrorCodes.TwitchError,
                 AuthorizationRefusal
-            )
-            : Result.Success(
+            ),
+            false => Result.Success(
                 Sub(
                     $"sub-{request.EventType}-{Guid.NewGuid():N}",
                     request.EventType,
                     handle.SessionId,
                     request.Version
                 )
-            );
+            ),
+        };
 
     [Fact]
     public async Task A_refused_beta_topic_is_attempted_once_across_reconnects_and_never_prompts_the_streamer()
@@ -1330,9 +1334,11 @@ public sealed class TwitchEventSubReconnectTests
         {
             CreatedTypes.Add(request.EventType);
             CreatedRequests.Add(request);
-            Result<TwitchSubscriptionResult> result = onCreate is not null
-                ? onCreate(request, handle)
-                : DefaultCreate(request, handle);
+            Result<TwitchSubscriptionResult> result = (onCreate is not null) switch
+            {
+                true => onCreate(request, handle),
+                false => DefaultCreate(request, handle),
+            };
             return Task.FromResult(result);
         }
 

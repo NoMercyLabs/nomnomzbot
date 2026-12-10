@@ -403,9 +403,11 @@ public sealed class DiscordOAuthControllerTests
                     Content = new StringContent(UserJson, Encoding.UTF8, "application/json"),
                 };
 
-            SentForm = request.Content is null
-                ? null
-                : await request.Content.ReadAsStringAsync(cancellationToken);
+            SentForm = (request.Content is null) switch
+            {
+                true => null,
+                false => await request.Content.ReadAsStringAsync(cancellationToken),
+            };
 
             return new HttpResponseMessage(TokenStatus)
             {

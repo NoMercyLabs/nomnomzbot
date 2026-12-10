@@ -100,9 +100,11 @@ public sealed class CustomDataSourcePushTests
         journal
             .GetByEventIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(ci =>
-                stored.TryGetValue(ci.ArgAt<Guid>(0), out EventRecord? found)
-                    ? Result.Success(found)
-                    : Result.Failure<EventRecord>("Not found.", "NOT_FOUND")
+                stored.TryGetValue(ci.ArgAt<Guid>(0), out EventRecord? found) switch
+                {
+                    true => Result.Success(found),
+                    false => Result.Failure<EventRecord>("Not found.", "NOT_FOUND"),
+                }
             );
         journal
             .AppendAsync(Arg.Any<AppendEventRequest>(), Arg.Any<CancellationToken>())
@@ -175,9 +177,11 @@ public sealed class CustomDataSourcePushTests
             CancellationToken cancellationToken = default
         ) =>
             Task.FromResult(
-                sealedEnvelope is not null && sealedEnvelope.StartsWith("sealed:")
-                    ? sealedEnvelope["sealed:".Length..]
-                    : null
+                (sealedEnvelope is not null && sealedEnvelope.StartsWith("sealed:")) switch
+                {
+                    true => sealedEnvelope["sealed:".Length..],
+                    false => null,
+                }
             );
     }
 

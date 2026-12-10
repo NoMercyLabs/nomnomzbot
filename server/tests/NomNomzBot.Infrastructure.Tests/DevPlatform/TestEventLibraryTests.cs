@@ -242,8 +242,10 @@ public sealed class TestEventLibraryTests
             JsonNode.Parse(DomainEventSampleWriter.Write(read, SdkContext.Script))!
         );
         JsonNode sent = Instants(JsonNode.Parse(variant.PayloadJson)!);
-        return JsonNode.DeepEquals(written, sent)
-            ? null
-            : $"writes out differently: {written.ToJsonString()} vs {sent.ToJsonString()}";
+        return JsonNode.DeepEquals(written, sent) switch
+        {
+            true => null,
+            false => $"writes out differently: {written.ToJsonString()} vs {sent.ToJsonString()}",
+        };
     }
 }

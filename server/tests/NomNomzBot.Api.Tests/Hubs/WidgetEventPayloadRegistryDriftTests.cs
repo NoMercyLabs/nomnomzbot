@@ -83,11 +83,12 @@ public sealed partial class WidgetEventPayloadRegistryDriftTests
 
             // A null registry type is a free-form frame; its sample is an anonymous object. A variant list means
             // the sample must be one of the frame records.
-            bool matches =
-                variants is not null ? variants.Contains(sampleType)
-                : expected is null
-                    ? sampleType.Name.Contains("AnonymousType", StringComparison.Ordinal)
-                : sampleType == expected;
+            bool matches = (variants, expected) switch
+            {
+                ({ } list, _) => list.Contains(sampleType),
+                (null, null) => sampleType.Name.Contains("AnonymousType", StringComparison.Ordinal),
+                _ => sampleType == expected,
+            };
             if (!matches)
                 mismatches.Add(
                     $"{name}: sample is {sampleType.Name}, registry says {(variants is not null ? string.Join(" | ", variants.Select(v => v.Name)) : expected?.Name ?? "free-form")}"
@@ -253,8 +254,10 @@ public sealed partial class WidgetEventPayloadRegistryDriftTests
 
         // A forwarded parameter (OverlayAlertBroadcast passes its own eventType on) names no event itself.
         Match constant = WidgetEventTypeConst().Match(fileText);
-        return argument == "WidgetEventType" && constant.Success
-            ? constant.Groups["value"].Value
-            : string.Empty;
+        return (argument == "WidgetEventType" && constant.Success) switch
+        {
+            true => constant.Groups["value"].Value,
+            false => string.Empty,
+        };
     }
 }

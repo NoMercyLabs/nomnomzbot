@@ -182,21 +182,23 @@ public sealed class ModerationServiceTwitchReadsTests
             .Returns(call =>
             {
                 string? after = call.Arg<TwitchPageRequest>().After;
-                return after is null
-                    ? Result.Success(
+                return (after is null) switch
+                {
+                    true => Result.Success(
                         new TwitchPage<TwitchBannedUser>(
                             [Banned("1", "A", "r", "M", expiresAt: null)],
                             NextCursor: "page2",
                             Total: 2
                         )
-                    )
-                    : Result.Success(
+                    ),
+                    false => Result.Success(
                         new TwitchPage<TwitchBannedUser>(
                             [Banned("2", "B", "r", "M", expiresAt: null)],
                             NextCursor: null,
                             Total: 2
                         )
-                    );
+                    ),
+                };
             });
 
         Result<List<BannedUserDto>> result = await NewService(moderation)

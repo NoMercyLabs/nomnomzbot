@@ -129,9 +129,15 @@ public sealed class ObsControlServiceTests
     public async Task A_failed_stream_or_record_read_is_an_error_never_off_air(string failing)
     {
         Harness harness = Build(request =>
-            request.RequestType == failing
-                ? new(false, null, "OBS said no.")
-                : new(true, new Dictionary<string, object?> { ["outputActive"] = true }, null)
+            (request.RequestType == failing) switch
+            {
+                true => new(false, null, "OBS said no."),
+                false => new(
+                    true,
+                    new Dictionary<string, object?> { ["outputActive"] = true },
+                    null
+                ),
+            }
         );
 
         Result<ObsStateDto> state = await harness.Service.GetStateAsync(Channel);
@@ -144,9 +150,11 @@ public sealed class ObsControlServiceTests
     public async Task Source_visibility_resolves_the_item_id_first_then_enables_with_it()
     {
         Harness h = Build(request =>
-            request.RequestType == "GetSceneItemId"
-                ? new(true, new Dictionary<string, object?> { ["sceneItemId"] = 42d }, null)
-                : new ObsResponse(true, null, null)
+            (request.RequestType == "GetSceneItemId") switch
+            {
+                true => new(true, new Dictionary<string, object?> { ["sceneItemId"] = 42d }, null),
+                false => new ObsResponse(true, null, null),
+            }
         );
 
         Result result = await h.Service.SetSourceVisibleAsync(
@@ -199,8 +207,9 @@ public sealed class ObsControlServiceTests
     public async Task Get_scene_item_list_parses_the_locked_flag_per_item()
     {
         Harness h = Build(request =>
-            request.RequestType == "GetSceneItemList"
-                ? new(
+            (request.RequestType == "GetSceneItemList") switch
+            {
+                true => new(
                     true,
                     new Dictionary<string, object?>
                     {
@@ -208,8 +217,9 @@ public sealed class ObsControlServiceTests
                             """[{"sceneItemId":1,"sourceName":"Webcam","sceneItemEnabled":true,"sceneItemLocked":true},{"sceneItemId":2,"sourceName":"Overlay","sceneItemEnabled":true}]""",
                     },
                     null
-                )
-                : new ObsResponse(true, null, null)
+                ),
+                false => new ObsResponse(true, null, null),
+            }
         );
 
         Result<IReadOnlyList<ObsSceneItemDto>> result = await h.Service.GetSceneItemListAsync(
@@ -257,9 +267,11 @@ public sealed class ObsControlServiceTests
     public async Task The_set_source_action_parses_config_and_fails_closed()
     {
         Harness h = Build(request =>
-            request.RequestType == "GetSceneItemId"
-                ? new(true, new Dictionary<string, object?> { ["sceneItemId"] = 7d }, null)
-                : new ObsResponse(true, null, null)
+            (request.RequestType == "GetSceneItemId") switch
+            {
+                true => new(true, new Dictionary<string, object?> { ["sceneItemId"] = 7d }, null),
+                false => new ObsResponse(true, null, null),
+            }
         );
         ObsSetSourceAction action = new(h.Service);
         PipelineExecutionContext ctx = NewContext();
@@ -304,13 +316,15 @@ public sealed class ObsControlServiceTests
                 currentScene = (string)request.RequestData!["sceneName"]!;
                 return new ObsResponse(true, null, null);
             }
-            return request.RequestType == "GetCurrentProgramScene"
-                ? new(
+            return (request.RequestType == "GetCurrentProgramScene") switch
+            {
+                true => new(
                     true,
                     new Dictionary<string, object?> { ["currentProgramSceneName"] = currentScene },
                     null
-                )
-                : new ObsResponse(true, null, null);
+                ),
+                false => new ObsResponse(true, null, null),
+            };
         });
         ObsSwitchSceneAction action = new(h.Service);
         PipelineExecutionContext ctx = NewContext();
@@ -404,8 +418,9 @@ public sealed class ObsControlServiceTests
     public async Task Get_scene_item_list_parses_id_name_and_enabled_state_per_item()
     {
         Harness h = Build(request =>
-            request.RequestType == "GetSceneItemList"
-                ? new(
+            (request.RequestType == "GetSceneItemList") switch
+            {
+                true => new(
                     true,
                     new Dictionary<string, object?>
                     {
@@ -413,8 +428,9 @@ public sealed class ObsControlServiceTests
                             """[{"sceneItemId":1,"sourceName":"Webcam","sceneItemEnabled":true},{"sceneItemId":2,"sourceName":"Chat Overlay","sceneItemEnabled":false}]""",
                     },
                     null
-                )
-                : new ObsResponse(true, null, null)
+                ),
+                false => new ObsResponse(true, null, null),
+            }
         );
 
         Result<IReadOnlyList<ObsSceneItemDto>> result = await h.Service.GetSceneItemListAsync(
@@ -451,9 +467,15 @@ public sealed class ObsControlServiceTests
     public async Task Get_virtual_cam_status_returns_the_real_output_active_flag()
     {
         Harness h = Build(request =>
-            request.RequestType == "GetVirtualCamStatus"
-                ? new(true, new Dictionary<string, object?> { ["outputActive"] = true }, null)
-                : new ObsResponse(true, null, null)
+            (request.RequestType == "GetVirtualCamStatus") switch
+            {
+                true => new(
+                    true,
+                    new Dictionary<string, object?> { ["outputActive"] = true },
+                    null
+                ),
+                false => new ObsResponse(true, null, null),
+            }
         );
 
         Result<ObsVirtualCamStatusDto> result = await h.Service.GetVirtualCamStatusAsync(Channel);
@@ -477,8 +499,9 @@ public sealed class ObsControlServiceTests
     public async Task Get_stats_parses_cpu_memory_fps_and_frame_counters()
     {
         Harness h = Build(request =>
-            request.RequestType == "GetStats"
-                ? new(
+            (request.RequestType == "GetStats") switch
+            {
+                true => new(
                     true,
                     new Dictionary<string, object?>
                     {
@@ -491,8 +514,9 @@ public sealed class ObsControlServiceTests
                         ["outputSkippedFrames"] = 1d,
                     },
                     null
-                )
-                : new ObsResponse(true, null, null)
+                ),
+                false => new ObsResponse(true, null, null),
+            }
         );
 
         Result<ObsStatsDto> result = await h.Service.GetStatsAsync(Channel);
@@ -592,8 +616,9 @@ public sealed class ObsControlServiceTests
     public async Task Get_scene_transition_list_parses_name_and_flags_the_current_one()
     {
         Harness h = Build(request =>
-            request.RequestType == "GetSceneTransitionList"
-                ? new(
+            (request.RequestType == "GetSceneTransitionList") switch
+            {
+                true => new(
                     true,
                     new Dictionary<string, object?>
                     {
@@ -602,8 +627,9 @@ public sealed class ObsControlServiceTests
                             """[{"transitionName":"Fade","transitionKind":"fade_transition","transitionFixed":false,"transitionConfigurable":true,"transitionKindEnabled":true},{"transitionName":"Cut","transitionKind":"cut_transition","transitionFixed":true,"transitionConfigurable":false,"transitionKindEnabled":true}]""",
                     },
                     null
-                )
-                : new ObsResponse(true, null, null)
+                ),
+                false => new ObsResponse(true, null, null),
+            }
         );
 
         Result<IReadOnlyList<ObsTransitionDto>> result =
@@ -633,8 +659,9 @@ public sealed class ObsControlServiceTests
     public async Task Get_source_filter_list_forwards_the_source_name_and_parses_each_filter()
     {
         Harness h = Build(request =>
-            request.RequestType == "GetSourceFilterList"
-                ? new(
+            (request.RequestType == "GetSourceFilterList") switch
+            {
+                true => new(
                     true,
                     new Dictionary<string, object?>
                     {
@@ -642,8 +669,9 @@ public sealed class ObsControlServiceTests
                             """[{"filterEnabled":true,"filterIndex":0,"filterKind":"chroma_key_filter_v2","filterName":"Chroma Key","filterSettings":{}},{"filterEnabled":false,"filterIndex":1,"filterKind":"color_filter_v2","filterName":"Color Correction","filterSettings":{}}]""",
                     },
                     null
-                )
-                : new ObsResponse(true, null, null)
+                ),
+                false => new ObsResponse(true, null, null),
+            }
         );
 
         Result<IReadOnlyList<ObsFilterDto>> result = await h.Service.GetSourceFilterListAsync(
@@ -681,8 +709,9 @@ public sealed class ObsControlServiceTests
     public async Task Get_hotkey_list_parses_every_hotkey_name()
     {
         Harness h = Build(request =>
-            request.RequestType == "GetHotkeyList"
-                ? new(
+            (request.RequestType == "GetHotkeyList") switch
+            {
+                true => new(
                     true,
                     new Dictionary<string, object?>
                     {
@@ -690,8 +719,9 @@ public sealed class ObsControlServiceTests
                             """["OBSBasic.StartStreaming","OBSBasic.StopStreaming","ReplayBuffer.Save"]""",
                     },
                     null
-                )
-                : new ObsResponse(true, null, null)
+                ),
+                false => new ObsResponse(true, null, null),
+            }
         );
 
         Result<IReadOnlyList<string>> result = await h.Service.GetHotkeyListAsync(Channel);
@@ -721,9 +751,15 @@ public sealed class ObsControlServiceTests
     public async Task Get_studio_mode_enabled_returns_the_real_studio_mode_flag()
     {
         Harness h = Build(request =>
-            request.RequestType == "GetStudioModeEnabled"
-                ? new(true, new Dictionary<string, object?> { ["studioModeEnabled"] = true }, null)
-                : new ObsResponse(true, null, null)
+            (request.RequestType == "GetStudioModeEnabled") switch
+            {
+                true => new(
+                    true,
+                    new Dictionary<string, object?> { ["studioModeEnabled"] = true },
+                    null
+                ),
+                false => new ObsResponse(true, null, null),
+            }
         );
 
         Result<ObsStudioModeStatusDto> result = await h.Service.GetStudioModeEnabledAsync(Channel);
@@ -854,8 +890,9 @@ public sealed class ObsControlServiceTests
     public async Task Get_scene_collections_parses_the_names_and_flags_the_current_one()
     {
         Harness h = Build(request =>
-            request.RequestType == "GetSceneCollectionList"
-                ? new(
+            (request.RequestType == "GetSceneCollectionList") switch
+            {
+                true => new(
                     true,
                     new Dictionary<string, object?>
                     {
@@ -863,8 +900,9 @@ public sealed class ObsControlServiceTests
                         ["sceneCollections"] = """["Chatting","Gaming"]""",
                     },
                     null
-                )
-                : new ObsResponse(true, null, null)
+                ),
+                false => new ObsResponse(true, null, null),
+            }
         );
 
         Result<IReadOnlyList<ObsSceneCollectionDto>> result =
@@ -892,8 +930,9 @@ public sealed class ObsControlServiceTests
     public async Task Get_profiles_parses_the_names_and_flags_the_current_one()
     {
         Harness h = Build(request =>
-            request.RequestType == "GetProfileList"
-                ? new(
+            (request.RequestType == "GetProfileList") switch
+            {
+                true => new(
                     true,
                     new Dictionary<string, object?>
                     {
@@ -901,8 +940,9 @@ public sealed class ObsControlServiceTests
                         ["profiles"] = """["Untitled","Low bitrate"]""",
                     },
                     null
-                )
-                : new ObsResponse(true, null, null)
+                ),
+                false => new ObsResponse(true, null, null),
+            }
         );
 
         Result<IReadOnlyList<ObsProfileDto>> result = await h.Service.GetProfilesAsync(Channel);

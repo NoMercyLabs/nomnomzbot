@@ -64,9 +64,11 @@ public sealed class ChatFilterTargetTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(
-                deleteSucceeds
-                    ? Result.Success()
-                    : Result.Failure("refused", "PLATFORM_ACTION_FAILED")
+                deleteSucceeds switch
+                {
+                    true => Result.Success(),
+                    false => Result.Failure("refused", "PLATFORM_ACTION_FAILED"),
+                }
             );
         moderation
             .TimeoutUserAsync(

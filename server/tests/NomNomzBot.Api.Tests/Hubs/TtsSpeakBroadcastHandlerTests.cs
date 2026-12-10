@@ -147,12 +147,14 @@ public sealed class TtsSpeakBroadcastHandlerTests
     }
 
     private static string? UserOf(object? data) =>
-        data is null
-            ? null
-            : JsonSerializer
+        (data is null) switch
+        {
+            true => null,
+            false => JsonSerializer
                 .SerializeToElement(data, OverlayWireJson.Options)
                 .GetProperty("user")
-                .GetString();
+                .GetString(),
+        };
 
     [Fact]
     public async Task Dispatched_utterance_stays_quiet_for_unsubscribed_widgets()

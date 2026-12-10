@@ -102,9 +102,12 @@ public sealed class TemplateParserTests
             PlaceholderNode helper => "H("
                 + Dump(helper.Key)
                 + (
-                    helper.Arguments is null
-                        ? string.Empty
-                        : ":" + string.Join("|", helper.Arguments.Select(a => $"[{Dump(a)}]"))
+                    (helper.Arguments is null) switch
+                    {
+                        true => string.Empty,
+                        false => ":"
+                            + string.Join("|", helper.Arguments.Select(a => $"[{Dump(a)}]")),
+                    }
                 )
                 + ")",
             _ => throw new InvalidOperationException(node.GetType().Name),

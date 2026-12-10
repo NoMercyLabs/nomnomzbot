@@ -54,16 +54,23 @@ internal sealed class EmoteHelperFixture : IAsyncDisposable
         Assets
             .GetChannelEmotesAsync(ChannelA, Arg.Any<CancellationToken>())
             .Returns(
-                assetsFail
-                    ? Result.Failure<IReadOnlyList<TwitchChannelEmote>>("down", "twitch_down")
-                    : Result.Success<IReadOnlyList<TwitchChannelEmote>>(ChannelEmotes())
+                assetsFail switch
+                {
+                    true => Result.Failure<IReadOnlyList<TwitchChannelEmote>>(
+                        "down",
+                        "twitch_down"
+                    ),
+                    false => Result.Success<IReadOnlyList<TwitchChannelEmote>>(ChannelEmotes()),
+                }
             );
         Assets
             .GetGlobalEmotesAsync(Arg.Any<CancellationToken>())
             .Returns(
-                assetsFail
-                    ? Result.Failure<IReadOnlyList<TwitchGlobalEmote>>("down", "twitch_down")
-                    : Result.Success<IReadOnlyList<TwitchGlobalEmote>>(GlobalEmotes())
+                assetsFail switch
+                {
+                    true => Result.Failure<IReadOnlyList<TwitchGlobalEmote>>("down", "twitch_down"),
+                    false => Result.Success<IReadOnlyList<TwitchGlobalEmote>>(GlobalEmotes()),
+                }
             );
 
         Catalogue = Substitute.For<IChatEmoteCatalogue>();
@@ -287,15 +294,17 @@ internal sealed class EmoteHelperFixture : IAsyncDisposable
             CancellationToken cancellationToken
         ) =>
             Task.FromResult(
-                side == ViewerSide.User
-                    ? new ViewerRef(
+                (side == ViewerSide.User) switch
+                {
+                    true => new ViewerRef(
                         ViewerOneId,
                         ViewerOneTwitchId,
                         "viewerone",
                         "ViewerOne",
                         "twitch"
-                    )
-                    : null
+                    ),
+                    false => null,
+                }
             );
     }
 }

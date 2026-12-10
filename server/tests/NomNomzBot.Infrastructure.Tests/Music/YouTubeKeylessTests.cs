@@ -231,9 +231,11 @@ public sealed class YouTubeKeylessTests
 
     private static string Renderer(string id, string title, string? length)
     {
-        string lengthPart = length is null
-            ? string.Empty
-            : $$""","lengthText":{"simpleText":"{{length}}"}""";
+        string lengthPart = (length is null) switch
+        {
+            true => string.Empty,
+            false => $$""","lengthText":{"simpleText":"{{length}}"}""",
+        };
         return $$$"""{"videoRenderer":{"videoId":"{{{id}}}","title":{"runs":[{"text":"{{{title}}}"}]},"ownerText":{"runs":[{"text":"Rick Astley"}]}{{{lengthPart}}}}}""";
     }
 

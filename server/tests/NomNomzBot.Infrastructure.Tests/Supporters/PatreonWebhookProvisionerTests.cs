@@ -100,11 +100,13 @@ public sealed class PatreonWebhookProvisionerTests
         vault
             .GetAccessTokenAsync(OAuthConnection, Arg.Any<CancellationToken>())
             .Returns(
-                vaultHasToken
-                    ? Result.Success(
+                vaultHasToken switch
+                {
+                    true => Result.Success(
                         new DecryptedTokenDto("patreon-access-token", "Bearer", null, false)
-                    )
-                    : Result.Failure<DecryptedTokenDto>("No token.", "NOT_FOUND")
+                    ),
+                    false => Result.Failure<DecryptedTokenDto>("No token.", "NOT_FOUND"),
+                }
             );
 
         PatreonWebhookProvisioner provisioner = new(
@@ -281,9 +283,11 @@ public sealed class PatreonWebhookProvisionerTests
             CancellationToken cancellationToken = default
         ) =>
             Task.FromResult(
-                sealedEnvelope is not null && sealedEnvelope.StartsWith("sealed:")
-                    ? sealedEnvelope["sealed:".Length..]
-                    : null
+                (sealedEnvelope is not null && sealedEnvelope.StartsWith("sealed:")) switch
+                {
+                    true => sealedEnvelope["sealed:".Length..],
+                    false => null,
+                }
             );
     }
 }

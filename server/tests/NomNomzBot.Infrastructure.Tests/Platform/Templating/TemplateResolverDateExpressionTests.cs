@@ -62,9 +62,11 @@ public sealed class TemplateResolverDateExpressionTests
         ListLogger logger = new();
         IServiceScopeFactory scopes = provider.GetRequiredService<IServiceScopeFactory>();
         TimeProvider clock = new FixedTimeProvider(FixedUtc);
-        TemplateResolver resolver = helpers is null
-            ? new TemplateResolver(scopes, registry, logger, clock)
-            : new TemplateResolver(scopes, registry, logger, clock, helpers);
+        TemplateResolver resolver = (helpers is null) switch
+        {
+            true => new TemplateResolver(scopes, registry, logger, clock),
+            false => new TemplateResolver(scopes, registry, logger, clock, helpers),
+        };
         return (resolver, logger);
     }
 

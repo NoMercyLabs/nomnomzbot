@@ -325,9 +325,11 @@ public sealed class TemplateSurfaceMatrixTests
             best = CellState.EmptyByData;
         }
 
-        return best == CellState.AsWritten && thrown.Length > 0
-            ? new(surface, key, CellState.Threw, thrown)
-            : new(surface, key, best);
+        return (best == CellState.AsWritten && thrown.Length > 0) switch
+        {
+            true => new(surface, key, CellState.Threw, thrown),
+            false => new(surface, key, best),
+        };
     }
 
     private static async Task<string> RenderOnAsync(

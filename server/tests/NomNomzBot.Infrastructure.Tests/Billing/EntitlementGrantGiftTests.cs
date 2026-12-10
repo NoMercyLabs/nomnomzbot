@@ -339,9 +339,11 @@ public sealed class EntitlementGrantGiftTests : IDisposable
         string why
     )
     {
-        DateTime? end = endDate is null
-            ? null
-            : DateTimeOffset.Parse(endDate, CultureInfo.InvariantCulture).UtcDateTime;
+        DateTime? end = (endDate is null) switch
+        {
+            true => null,
+            false => DateTimeOffset.Parse(endDate, CultureInfo.InvariantCulture).UtcDateTime,
+        };
 
         Result<EntitlementGrantDto> issued = await GiftAsync(months, forever, end);
 

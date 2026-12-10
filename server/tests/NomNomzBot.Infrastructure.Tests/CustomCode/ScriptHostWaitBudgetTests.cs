@@ -29,13 +29,15 @@ public sealed class ScriptHostWaitBudgetTests
     private sealed class SlowBridge(int waitMs, string? answer = "ok") : IScriptHostBridge
     {
         public HostImportDelegate Resolve(string capabilityKey) =>
-            capabilityKey == ScriptHostErrorCodes.LastErrorKey
-                ? (_, _, _) => null
-                : (_, _, ct) =>
+            (capabilityKey == ScriptHostErrorCodes.LastErrorKey) switch
+            {
+                true => (_, _, _) => null,
+                false => (_, _, ct) =>
                 {
                     Task.Delay(waitMs, ct).GetAwaiter().GetResult();
                     return answer;
-                };
+                },
+            };
     }
 
     private static ScriptExecutionRequest Request(string js, ScriptResourceBudget budget) =>
@@ -179,13 +181,15 @@ public sealed class ScriptHostWaitBudgetTests
     private sealed class FirstSlowBridge(Func<int> count) : IScriptHostBridge
     {
         public HostImportDelegate Resolve(string capabilityKey) =>
-            capabilityKey == ScriptHostErrorCodes.LastErrorKey
-                ? (_, _, _) => null
-                : (_, _, ct) =>
+            (capabilityKey == ScriptHostErrorCodes.LastErrorKey) switch
+            {
+                true => (_, _, _) => null,
+                false => (_, _, ct) =>
                 {
                     if (count() == 1)
                         Task.Delay(5000, ct).GetAwaiter().GetResult();
                     return "ok";
-                };
+                },
+            };
     }
 }

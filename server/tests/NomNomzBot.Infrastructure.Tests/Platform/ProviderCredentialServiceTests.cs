@@ -56,9 +56,14 @@ public sealed class ProviderCredentialServiceTests
         {
             string prefix = $"sealed[{Aad(context)}]:";
             return Task.FromResult(
-                sealedValue is not null && sealedValue.StartsWith(prefix, StringComparison.Ordinal)
-                    ? sealedValue[prefix.Length..]
-                    : null
+                (
+                    sealedValue is not null
+                    && sealedValue.StartsWith(prefix, StringComparison.Ordinal)
+                ) switch
+                {
+                    true => sealedValue[prefix.Length..],
+                    false => null,
+                }
             );
         }
 

@@ -49,9 +49,11 @@ public sealed class ReadinessTagScopeIntegrationTests : IAsyncDisposable
                         .AddCheck(
                             "db",
                             () =>
-                                s_dbHealthy
-                                    ? HealthCheckResult.Healthy()
-                                    : HealthCheckResult.Unhealthy("database unreachable"),
+                                s_dbHealthy switch
+                                {
+                                    true => HealthCheckResult.Healthy(),
+                                    false => HealthCheckResult.Unhealthy("database unreachable"),
+                                },
                             tags: ["db", "ready"]
                         )
                         // Mirrors the fix: eventsub is reported but NOT tagged ready — a background

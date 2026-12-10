@@ -49,12 +49,14 @@ public sealed class GiveawayActionsResourceIdTests
         new()
         {
             Type = type,
-            Parameters = giveawayId is null
-                ? new Dictionary<string, JsonElement>()
-                : new Dictionary<string, JsonElement>
+            Parameters = (giveawayId is null) switch
+            {
+                true => new Dictionary<string, JsonElement>(),
+                false => new Dictionary<string, JsonElement>
                 {
                     ["giveaway_id"] = JsonSerializer.SerializeToElement(giveawayId),
                 },
+            },
         };
 
     // ── open_giveaway (no db dependency — giveaway_id is Required, no active-giveaway fallback) ──

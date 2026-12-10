@@ -35,12 +35,14 @@ public sealed class RunCodeActionTests
         new()
         {
             Type = "run_code",
-            Parameters = id is { } g
-                ? new Dictionary<string, JsonElement>
+            Parameters = id switch
+            {
+                { } g => new Dictionary<string, JsonElement>
                 {
                     ["code_script_id"] = JsonSerializer.SerializeToElement(g.ToString()),
-                }
-                : null,
+                },
+                _ => null,
+            },
         };
 
     private static ActionDefinition ActionWithRawCodeScriptId(string codeScriptId) =>

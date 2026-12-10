@@ -124,9 +124,11 @@ public sealed class SchemaDtoStringShapeTests
         IReadOnlyCollection<string> machineProperties = MachineStringPropertiesByType.TryGetValue(
             sweptType,
             out IReadOnlyCollection<string>? declared
-        )
-            ? declared
-            : [];
+        ) switch
+        {
+            true => declared,
+            false => [],
+        };
 
         List<string> bareStringProperties =
         [

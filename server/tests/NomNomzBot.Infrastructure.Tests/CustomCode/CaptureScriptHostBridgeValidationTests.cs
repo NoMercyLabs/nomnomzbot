@@ -82,17 +82,21 @@ public sealed class CaptureScriptHostBridgeValidationTests
         widgets
             .GetAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(
-                widget is null
-                    ? Result.Failure<WidgetDetail>("Widget not found.", "NOT_FOUND")
-                    : Result.Success(widget)
+                (widget is null) switch
+                {
+                    true => Result.Failure<WidgetDetail>("Widget not found.", "NOT_FOUND"),
+                    false => Result.Success(widget),
+                }
             );
         IRewardService rewards = Substitute.For<IRewardService>();
         rewards
             .GetAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(
-                reward is null
-                    ? Result.Failure<RewardDetail>("Reward not found.", "NOT_FOUND")
-                    : Result.Success(reward)
+                (reward is null) switch
+                {
+                    true => Result.Failure<RewardDetail>("Reward not found.", "NOT_FOUND"),
+                    false => Result.Success(reward),
+                }
             );
         AuthDbContext db = AuthTestBuilder.NewContext();
         return new(

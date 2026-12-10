@@ -307,9 +307,11 @@ public sealed class ObsFloorAndBotManagerTests
 
         foreach (string member in BotManagerBundle.Members)
         {
-            bool found = member.EndsWith('*')
-                ? seeded.Any(k => k.StartsWith(member[..^1], StringComparison.Ordinal))
-                : seeded.Contains(member);
+            bool found = member.EndsWith('*') switch
+            {
+                true => seeded.Any(k => k.StartsWith(member[..^1], StringComparison.Ordinal)),
+                false => seeded.Contains(member),
+            };
             found.Should().BeTrue($"bundle member '{member}' must match a seeded key");
         }
     }

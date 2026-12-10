@@ -126,9 +126,11 @@ public sealed class AuthServiceReLoginKeepsFullGrantTests
         AuthService service = Build(
             db,
             vault,
-            reconnect
-                ? ["user:read:chat", "channel:manage:raids"]
-                : TwitchLoginScopes.For(TwitchLoginRole.Broadcaster)
+            reconnect switch
+            {
+                true => ["user:read:chat", "channel:manage:raids"],
+                false => TwitchLoginScopes.For(TwitchLoginRole.Broadcaster),
+            }
         );
 
         Result<AuthResultDto> result = await service.HandleTwitchCallbackAsync(

@@ -41,9 +41,11 @@ public sealed class SongClearRequesterActionTests
         new()
         {
             Type = "song_clear_requester",
-            Parameters = requester is null
-                ? null
-                : new() { ["requester"] = JsonSerializer.SerializeToElement(requester) },
+            Parameters = (requester is null) switch
+            {
+                true => null,
+                false => new() { ["requester"] = JsonSerializer.SerializeToElement(requester) },
+            },
         };
 
     [Fact]

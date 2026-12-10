@@ -169,18 +169,19 @@ internal sealed class LookupHelperFixture : IAsyncDisposable
             .Returns(call =>
             {
                 string id = call.Arg<IReadOnlyList<string>>()[0];
-                List<TwitchChannelInformation> info =
-                    id == "1002"
-                        ? [Information(id, "viewertwo", "Minecraft", "Building castles")]
-                        :
-                        [
-                            Information(
-                                id,
-                                "samplechannel",
-                                "Software and Game Development",
-                                "Building a bot"
-                            ),
-                        ];
+                List<TwitchChannelInformation> info = (id == "1002") switch
+                {
+                    true => [Information(id, "viewertwo", "Minecraft", "Building castles")],
+                    false =>
+                    [
+                        Information(
+                            id,
+                            "samplechannel",
+                            "Software and Game Development",
+                            "Building a bot"
+                        ),
+                    ],
+                };
                 return Result.Success<IReadOnlyList<TwitchChannelInformation>>(info);
             });
         Channels

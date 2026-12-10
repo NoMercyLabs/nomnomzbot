@@ -51,9 +51,11 @@ public sealed class VtsConnectionServiceTests
             .Returns(ci =>
             {
                 string? envelope = ci.ArgAt<string?>(0);
-                return envelope is not null && envelope.StartsWith("sealed(")
-                    ? envelope["sealed(".Length..^1]
-                    : null;
+                return (envelope is not null && envelope.StartsWith("sealed(")) switch
+                {
+                    true => envelope["sealed(".Length..^1],
+                    false => null,
+                };
             });
         return (new(db, protector), db);
     }

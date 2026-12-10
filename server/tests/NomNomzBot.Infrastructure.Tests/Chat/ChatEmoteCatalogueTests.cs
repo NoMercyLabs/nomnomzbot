@@ -1094,11 +1094,13 @@ public sealed class ChatEmoteCatalogueTests
         users
             .GetUsersByIdsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
             .Returns(call =>
-                call.Arg<IReadOnlyList<string>>().All(id => id.All(char.IsAsciiDigit))
-                    ? Result.Success<IReadOnlyList<TwitchUser>>([
+                call.Arg<IReadOnlyList<string>>().All(id => id.All(char.IsAsciiDigit)) switch
+                {
+                    true => Result.Success<IReadOnlyList<TwitchUser>>([
                         User("999", "thirdchan", "ThirdChan"),
-                    ])
-                    : Result.Failure<IReadOnlyList<TwitchUser>>("Invalid id", "BAD_REQUEST")
+                    ]),
+                    false => Result.Failure<IReadOnlyList<TwitchUser>>("Invalid id", "BAD_REQUEST"),
+                }
             );
         ChatEmoteOwnerDirectory directory = new(
             new FakeCache(),

@@ -44,13 +44,15 @@ public static class RestSurfaceExtractor
         ];
 
         int reflected = CountControllerActions();
-        string explanation =
-            entries.Count == reflected
-                ? string.Empty
-                : $"The endpoint data source holds {entries.Count} routes and the controller reflection counts {reflected} "
+        string explanation = (entries.Count == reflected) switch
+        {
+            true => string.Empty,
+            false =>
+                $"The endpoint data source holds {entries.Count} routes and the controller reflection counts {reflected} "
                     + "verb attributes. API versioning can map one action under several versions, and an action "
                     + "with several route templates gives several endpoints; the reflection counts each verb "
-                    + "attribute once and multiplies by the controller's class-level route attributes only.";
+                    + "attribute once and multiplies by the controller's class-level route attributes only.",
+        };
         return new(
             "rest.json",
             "rest",
@@ -93,15 +95,19 @@ public static class RestSurfaceExtractor
             KindBasis = "verb only: a POST that reads is still marked do",
             Verb = verb,
             Route = route,
-            Source = action is null
-                ? endpoint.DisplayName
-                : $"{action.ControllerTypeInfo.FullName}.{action.MethodInfo.Name}",
-            Request = action is null
-                ? null
-                : action
+            Source = (action is null) switch
+            {
+                true => endpoint.DisplayName,
+                false => $"{action.ControllerTypeInfo.FullName}.{action.MethodInfo.Name}",
+            },
+            Request = (action is null) switch
+            {
+                true => null,
+                false => action
                     .Parameters.Where(p => p.BindingInfo?.BindingSource == BindingSource.Body)
                     .Select(p => CapabilityDump.TypeName(p.ParameterType))
                     .FirstOrDefault(),
+            },
             Parameters = action
                 ?.Parameters.Where(p => p.BindingInfo?.BindingSource != BindingSource.Body)
                 .Select(p =>

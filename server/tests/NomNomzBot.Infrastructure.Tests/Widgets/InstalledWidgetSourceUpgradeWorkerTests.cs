@@ -519,9 +519,14 @@ public sealed class InstalledWidgetSourceUpgradeWorkerTests
             if (_held)
                 await _gate.Task;
             if (_everyV2Breaks)
-                return call % 2 == 1
-                    ? Result.Failure<WidgetBuildOutput>("esbuild exploded", "WIDGET_BUILD_FAILED")
-                    : throw new InvalidOperationException("esbuild missing");
+                return (call % 2 == 1) switch
+                {
+                    true => Result.Failure<WidgetBuildOutput>(
+                        "esbuild exploded",
+                        "WIDGET_BUILD_FAILED"
+                    ),
+                    false => throw new InvalidOperationException("esbuild missing"),
+                };
             if (_alertsFails && call == 1)
                 return Result.Failure<WidgetBuildOutput>("esbuild exploded", "WIDGET_BUILD_FAILED");
             if (_recapThrows && call == 2)

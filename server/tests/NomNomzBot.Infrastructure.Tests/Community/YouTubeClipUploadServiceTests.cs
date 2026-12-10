@@ -328,9 +328,11 @@ public sealed class YouTubeClipUploadServiceTests
             CancellationToken cancellationToken
         )
         {
-            byte[] bytes = request.Content is null
-                ? []
-                : await request.Content.ReadAsByteArrayAsync(cancellationToken);
+            byte[] bytes = (request.Content is null) switch
+            {
+                true => [],
+                false => await request.Content.ReadAsByteArrayAsync(cancellationToken),
+            };
             Requests.Add(
                 new(
                     request.Method.Method,

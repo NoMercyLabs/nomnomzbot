@@ -59,9 +59,14 @@ public sealed class GiveawayCodeCustodyTests
         {
             string prefix = $"enc({context.SubjectId}):";
             return Task.FromResult(
-                ciphertext is not null && ciphertext.StartsWith(prefix, StringComparison.Ordinal)
-                    ? ciphertext[prefix.Length..]
-                    : null
+                (
+                    ciphertext is not null
+                    && ciphertext.StartsWith(prefix, StringComparison.Ordinal)
+                ) switch
+                {
+                    true => ciphertext[prefix.Length..],
+                    false => null,
+                }
             );
         }
     }

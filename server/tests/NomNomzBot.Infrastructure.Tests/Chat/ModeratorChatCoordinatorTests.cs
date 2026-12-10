@@ -128,9 +128,14 @@ public sealed class ModeratorChatCoordinatorTests
                 string twitchId = call.ArgAt<string>(0);
                 _ensured.Add((twitchId, call.ArgAt<Guid>(3)));
                 return Task.FromResult(
-                    FailsAt(twitchId, ProvisionStep.Tenant)
-                        ? Result.Failure<Guid>("tenant insert failed", "TENANT_INSERT_FAILED")
-                        : Result.Success(TenantOf(twitchId))
+                    FailsAt(twitchId, ProvisionStep.Tenant) switch
+                    {
+                        true => Result.Failure<Guid>(
+                            "tenant insert failed",
+                            "TENANT_INSERT_FAILED"
+                        ),
+                        false => Result.Success(TenantOf(twitchId)),
+                    }
                 );
             });
         _channels
@@ -181,21 +186,22 @@ public sealed class ModeratorChatCoordinatorTests
 
         UserDto owner = OwnerOf(twitchId);
         return Result.Success(
-            FailsAt(twitchId, ProvisionStep.OwnerIdMalformed)
-                ? owner with
-                {
-                    Id = "not-a-guid",
-                }
-                : owner
+            FailsAt(twitchId, ProvisionStep.OwnerIdMalformed) switch
+            {
+                true => owner with { Id = "not-a-guid" },
+                false => owner,
+            }
         );
     }
 
     private Result<ChannelDto> RowFor(string tenantId)
     {
         string twitchId = _tenants.First(t => t.Value.ToString() == tenantId).Key;
-        return FailsAt(twitchId, ProvisionStep.TenantRead)
-            ? Result.Failure<ChannelDto>("channel row unreadable", "CHANNEL_READ_FAILED")
-            : Result.Success(ChannelOf(tenantId));
+        return FailsAt(twitchId, ProvisionStep.TenantRead) switch
+        {
+            true => Result.Failure<ChannelDto>("channel row unreadable", "CHANNEL_READ_FAILED"),
+            false => Result.Success(ChannelOf(tenantId)),
+        };
     }
 
     private static UserDto OwnerOf(string twitchId) =>

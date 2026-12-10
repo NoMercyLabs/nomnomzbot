@@ -38,9 +38,11 @@ public sealed class PlayTtsActionTests
         context.Variables["input"] = "dangerous words";
         context.Variables["input.held"] = "true";
 
-        ActionDefinition definition = segments
-            ? Action(("segments", new[] { new { text = "{input}" } }))
-            : Action(("text", "{input}"));
+        ActionDefinition definition = segments switch
+        {
+            true => Action(("segments", new[] { new { text = "{input}" } })),
+            false => Action(("text", "{input}")),
+        };
         ActionResult result = await action.ExecuteAsync(context, definition);
 
         result.Succeeded.Should().BeFalse();
@@ -719,9 +721,11 @@ public sealed class PlayTtsActionTests
             );
         dispatch = d;
         PlayTtsAction action = new(resolver, d);
-        ActionDefinition definition = rate is null
-            ? Action(("text", "hello"))
-            : Action(("text", "hello"), ("rate", rate));
+        ActionDefinition definition = (rate is null) switch
+        {
+            true => Action(("text", "hello")),
+            false => Action(("text", "hello"), ("rate", rate)),
+        };
         return action.ExecuteAsync(Context(), definition);
     }
 

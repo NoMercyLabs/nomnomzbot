@@ -1119,9 +1119,11 @@ public sealed class DiscordRestBotGatewayTests
             CancellationToken cancellationToken
         )
         {
-            string body = request.Content is null
-                ? string.Empty
-                : await request.Content.ReadAsStringAsync(cancellationToken);
+            string body = (request.Content is null) switch
+            {
+                true => string.Empty,
+                false => await request.Content.ReadAsStringAsync(cancellationToken),
+            };
             Sent.Add(($"{request.Method} {request.RequestUri!.AbsolutePath}", body));
             Calls++;
             HttpResponseMessage response = responses[Math.Min(_index, responses.Length - 1)];

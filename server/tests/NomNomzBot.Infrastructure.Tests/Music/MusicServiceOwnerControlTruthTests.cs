@@ -214,9 +214,11 @@ public sealed class MusicServiceOwnerControlTruthTests
             PlaybackInput input,
             CancellationToken ct = default
         ) =>
-            Ignore
-                ? Task.FromResult(PlaybackInputOutcome.Ignored)
-                : inner.SendAsync(broadcasterId, input, ct);
+            Ignore switch
+            {
+                true => Task.FromResult(PlaybackInputOutcome.Ignored),
+                false => inner.SendAsync(broadcasterId, input, ct),
+            };
     }
 
     [Fact]

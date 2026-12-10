@@ -733,9 +733,11 @@ public sealed class TwitchEventSubConduitHandoverTests : IDisposable
         (TwitchEventSubHostedService service, ShardTransport wire) = NewInstance(
             "solo",
             handle =>
-                handle.Kind == EventSubTransportKind.Conduit
-                    ? Conflict("live-on-conduit")
-                    : ShardTransport.Created(handle)
+                (handle.Kind == EventSubTransportKind.Conduit) switch
+                {
+                    true => Conflict("live-on-conduit"),
+                    false => ShardTransport.Created(handle),
+                }
         );
         await StartAsync(service);
         wire.ConduitListed.Add(
@@ -782,9 +784,11 @@ public sealed class TwitchEventSubConduitHandoverTests : IDisposable
         (TwitchEventSubHostedService service, ShardTransport wire) = NewInstance(
             "solo",
             handle =>
-                handle.Kind == EventSubTransportKind.Conduit && ++conduitCreates == 1
-                    ? Conflict("ws-stale")
-                    : ShardTransport.Created(handle)
+                (handle.Kind == EventSubTransportKind.Conduit && ++conduitCreates == 1) switch
+                {
+                    true => Conflict("ws-stale"),
+                    false => ShardTransport.Created(handle),
+                }
         );
         await StartAsync(service);
         wire.UserListed.Add(
@@ -865,13 +869,15 @@ public sealed class TwitchEventSubConduitHandoverTests : IDisposable
         (TwitchEventSubHostedService service, ShardTransport wire) = NewInstance(
             "solo",
             handle =>
-                handle.Kind == EventSubTransportKind.Conduit
-                    ? Result.Failure<TwitchSubscriptionResult>(
+                (handle.Kind == EventSubTransportKind.Conduit) switch
+                {
+                    true => Result.Failure<TwitchSubscriptionResult>(
                         "Forbidden",
                         TwitchErrorCodes.TwitchError,
                         "subscription missing proper authorization"
-                    )
-                    : ShardTransport.Created(handle)
+                    ),
+                    false => ShardTransport.Created(handle),
+                }
         );
         await StartAsync(service);
 
@@ -890,13 +896,15 @@ public sealed class TwitchEventSubConduitHandoverTests : IDisposable
     private static Result<TwitchSubscriptionResult> ConduitRefusesRestAccepts(
         EventSubTransportHandle handle
     ) =>
-        handle.Kind == EventSubTransportKind.Conduit
-            ? Result.Failure<TwitchSubscriptionResult>(
+        (handle.Kind == EventSubTransportKind.Conduit) switch
+        {
+            true => Result.Failure<TwitchSubscriptionResult>(
                 "Forbidden",
                 TwitchErrorCodes.TwitchError,
                 "subscription missing proper authorization"
-            )
-            : ShardTransport.Created(handle);
+            ),
+            false => ShardTransport.Created(handle),
+        };
 
     [Fact]
     public async Task A_refused_topic_is_posted_to_the_conduit_once_and_its_live_websocket_sub_is_left_alone()
@@ -1010,10 +1018,11 @@ public sealed class TwitchEventSubConduitHandoverTests : IDisposable
                 EnsuredOwners.Add(ownerKey);
             if (!_sessions.TryGetValue(ownerKey, out string? sessionId))
             {
-                sessionId =
-                    ownerKey == EventSubOwnerKeys.ConduitShard
-                        ? $"{name}-shard-{Interlocked.Increment(ref _shardSessions)}"
-                        : $"{name}-{ownerKey}";
+                sessionId = (ownerKey == EventSubOwnerKeys.ConduitShard) switch
+                {
+                    true => $"{name}-shard-{Interlocked.Increment(ref _shardSessions)}",
+                    false => $"{name}-{ownerKey}",
+                };
                 _sessions[ownerKey] = sessionId;
                 // Only the shard welcome matters here (it triggers the claim); an owner session's welcome
                 // work is covered by the reconnect tests.
@@ -1039,10 +1048,11 @@ public sealed class TwitchEventSubConduitHandoverTests : IDisposable
             CancellationToken ct = default
         )
         {
-            string where =
-                handle.Kind == EventSubTransportKind.Conduit
-                    ? $"conduit {handle.ConduitId}"
-                    : $"session {handle.SessionId}";
+            string where = (handle.Kind == EventSubTransportKind.Conduit) switch
+            {
+                true => $"conduit {handle.ConduitId}",
+                false => $"session {handle.SessionId}",
+            };
             Result<TwitchSubscriptionResult> result = onCreate?.Invoke(handle) ?? Created(handle);
             Requests.Add(request);
             if (result.IsSuccess)

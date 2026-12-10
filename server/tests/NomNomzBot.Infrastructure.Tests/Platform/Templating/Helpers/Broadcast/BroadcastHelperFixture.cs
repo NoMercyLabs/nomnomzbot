@@ -54,18 +54,22 @@ internal sealed partial class BroadcastHelperFixture : IAsyncDisposable
         Ads = Substitute.For<ITwitchAdsApi>();
         Ads.GetAdScheduleAsync(ChannelA, Arg.Any<CancellationToken>())
             .Returns(
-                failing
-                    ? Result.Failure<TwitchAdSchedule>("down", "twitch_error")
-                    : Result.Success(AdSchedule(noAd))
+                failing switch
+                {
+                    true => Result.Failure<TwitchAdSchedule>("down", "twitch_error"),
+                    false => Result.Success(AdSchedule(noAd)),
+                }
             );
 
         Schedule = Substitute.For<ITwitchScheduleApi>();
         Schedule
             .GetScheduleAsync(ChannelA, Arg.Any<TwitchPageRequest>(), Arg.Any<CancellationToken>())
             .Returns(
-                failing
-                    ? Result.Failure<TwitchSchedule>("down", "twitch_error")
-                    : Result.Success(ScheduleOf(vacation, segmentToday, segmentOnAir))
+                failing switch
+                {
+                    true => Result.Failure<TwitchSchedule>("down", "twitch_error"),
+                    false => Result.Success(ScheduleOf(vacation, segmentToday, segmentOnAir)),
+                }
             );
 
         Stats = Substitute.For<IStreamStatsService>();
@@ -154,16 +158,18 @@ internal sealed partial class BroadcastHelperFixture : IAsyncDisposable
     }
 
     private static TwitchAdSchedule AdSchedule(bool none) =>
-        none
-            ? new TwitchAdSchedule(0, 0, 0, 0, 0, 0)
-            : new TwitchAdSchedule(
+        none switch
+        {
+            true => new TwitchAdSchedule(0, 0, 0, 0, 0, 0),
+            false => new TwitchAdSchedule(
                 SnoozeCount: 2,
                 SnoozeRefreshAt: Unix(Now.AddMinutes(34)),
                 NextAdAt: Unix(Now.AddMinutes(12)),
                 Duration: 90,
                 LastAdAt: Unix(Now.AddMinutes(-48)),
                 PrerollFreeTime: 1200
-            );
+            ),
+        };
 
     private static int Unix(DateTimeOffset moment) => (int)moment.ToUnixTimeSeconds();
 

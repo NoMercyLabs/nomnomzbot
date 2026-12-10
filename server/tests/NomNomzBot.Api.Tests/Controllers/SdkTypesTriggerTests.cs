@@ -160,12 +160,25 @@ public sealed class SdkTypesTriggerTests
             CancellationToken cancellationToken = default
         ) =>
             Task.FromResult(
-                codeScriptId == FollowScript
-                    ? Result.Success<IReadOnlyList<string>>(["channel.follow", "command"])
-                : codeScriptId == LonelyScript ? Result.Success<IReadOnlyList<string>>([])
-                : codeScriptId == MysteryScript
-                    ? Result.Success<IReadOnlyList<string>>(["command", "channel.mystery"])
-                : Result.Failure<IReadOnlyList<string>>("Script not found.", "NOT_FOUND")
+                (codeScriptId == FollowScript) switch
+                {
+                    true => Result.Success<IReadOnlyList<string>>(["channel.follow", "command"]),
+                    false => (codeScriptId == LonelyScript) switch
+                    {
+                        true => Result.Success<IReadOnlyList<string>>([]),
+                        false => (codeScriptId == MysteryScript) switch
+                        {
+                            true => Result.Success<IReadOnlyList<string>>([
+                                "command",
+                                "channel.mystery",
+                            ]),
+                            false => Result.Failure<IReadOnlyList<string>>(
+                                "Script not found.",
+                                "NOT_FOUND"
+                            ),
+                        },
+                    },
+                }
             );
     }
 

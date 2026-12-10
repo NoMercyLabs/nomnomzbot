@@ -30,9 +30,11 @@ public sealed class UlidGuidModelBinderTests
             string.Equals(prefix, key, StringComparison.OrdinalIgnoreCase);
 
         public ValueProviderResult GetValue(string requested) =>
-            string.Equals(requested, key, StringComparison.OrdinalIgnoreCase)
-                ? result
-                : ValueProviderResult.None;
+            string.Equals(requested, key, StringComparison.OrdinalIgnoreCase) switch
+            {
+                true => result,
+                false => ValueProviderResult.None,
+            };
     }
 
     private static DefaultModelBindingContext ContextFor(Type modelType, ValueProviderResult value)

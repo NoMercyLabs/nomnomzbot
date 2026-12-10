@@ -151,9 +151,13 @@ public sealed class SdkTriggerTypesTests
             .. ChatMessageHandler
                 .BuildInitialVariables(chat, "20 6")
                 .Keys.Select(key =>
-                    key.StartsWith("args.", StringComparison.Ordinal) && key != "args.count"
-                        ? "args.${number}"
-                        : key
+                    (
+                        key.StartsWith("args.", StringComparison.Ordinal) && key != "args.count"
+                    ) switch
+                    {
+                        true => "args.${number}",
+                        false => key,
+                    }
                 )
                 .Distinct(StringComparer.Ordinal)
                 .OrderBy(key => key, StringComparer.Ordinal),

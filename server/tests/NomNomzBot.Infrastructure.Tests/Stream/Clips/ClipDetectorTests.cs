@@ -156,9 +156,11 @@ public sealed class ClipDetectorTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(_ =>
-                rig.ReadFails
-                    ? Result.Failure<TwitchPage<TwitchClip>>("down", "TWITCH_DOWN")
-                    : Result.Success(new TwitchPage<TwitchClip>([.. rig.Existing], null, 0))
+                rig.ReadFails switch
+                {
+                    true => Result.Failure<TwitchPage<TwitchClip>>("down", "TWITCH_DOWN"),
+                    false => Result.Success(new TwitchPage<TwitchClip>([.. rig.Existing], null, 0)),
+                }
             );
         return rig;
     }

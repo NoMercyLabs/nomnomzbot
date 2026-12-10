@@ -52,9 +52,11 @@ internal static class E2ESettings
 
     /// <summary>The session token, or a failure that names the variable to set.</summary>
     internal static string Token =>
-        Environment.GetEnvironmentVariable(TokenVariable) is { Length: > 0 } token
-            ? token
-            : throw new InvalidOperationException(
+        Environment.GetEnvironmentVariable(TokenVariable) switch
+        {
+            { Length: > 0 } token => token,
+            _ => throw new InvalidOperationException(
                 $"Set {TokenVariable} to a session token for {BaseUrl} (scripts/mint-jwt.py)."
-            );
+            ),
+        };
 }

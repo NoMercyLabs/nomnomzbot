@@ -37,17 +37,20 @@ internal static class BuiltinTestIdentities
             {
                 string provider = call.ArgAt<string>(0);
                 string providerUserId = call.ArgAt<string>(1);
-                Guid id =
-                    provider == AuthEnums.Platform.Twitch
-                        ? db
-                            .Users.Where(u => u.TwitchUserId == providerUserId)
-                            .Select(u => u.Id)
-                            .FirstOrDefault()
-                        : Guid.Empty;
+                Guid id = (provider == AuthEnums.Platform.Twitch) switch
+                {
+                    true => db
+                        .Users.Where(u => u.TwitchUserId == providerUserId)
+                        .Select(u => u.Id)
+                        .FirstOrDefault(),
+                    false => Guid.Empty,
+                };
                 return Task.FromResult(
-                    id == Guid.Empty
-                        ? Result.Failure<Guid>("No identity.", "IDENTITY_NOT_FOUND")
-                        : Result.Success(id)
+                    (id == Guid.Empty) switch
+                    {
+                        true => Result.Failure<Guid>("No identity.", "IDENTITY_NOT_FOUND"),
+                        false => Result.Success(id),
+                    }
                 );
             });
         return identities;

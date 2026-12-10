@@ -95,14 +95,15 @@ public sealed class ChatTriggerMatchingTests
             PipelineGraphJson = pipelineJson,
             CooldownSeconds = cooldownSeconds,
             MinPermissionLevel = minLevel,
-            CompiledRegex =
-                matchType == "regex"
-                    ? new Regex(
-                        pattern,
-                        caseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase,
-                        TimeSpan.FromMilliseconds(100)
-                    )
-                    : null,
+            CompiledRegex = (matchType == "regex") switch
+            {
+                true => new Regex(
+                    pattern,
+                    caseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase,
+                    TimeSpan.FromMilliseconds(100)
+                ),
+                false => null,
+            },
         };
 
     private static (

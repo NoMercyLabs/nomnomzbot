@@ -133,10 +133,11 @@ public sealed class PauseResumeBuiltinTests
         );
         IMusicService music = MusicAnswering(noPlayer, noPlayer);
 
-        Result<string> result =
-            command == "pause"
-                ? await Pause(music).ExecuteAsync(Ctx(ModeratorLevel))
-                : await Resume(music).ExecuteAsync(Ctx(ModeratorLevel));
+        Result<string> result = (command == "pause") switch
+        {
+            true => await Pause(music).ExecuteAsync(Ctx(ModeratorLevel)),
+            false => await Resume(music).ExecuteAsync(Ctx(ModeratorLevel)),
+        };
 
         result.Value.Should().Be("The music player isn't open — add the Audio widget to OBS.");
         result.Value.Should().NotContainEquivalentOf("spotify");
@@ -156,10 +157,11 @@ public sealed class PauseResumeBuiltinTests
         );
         IMusicService music = MusicAnswering(noDevice, noDevice);
 
-        Result<string> result =
-            command == "pause"
-                ? await Pause(music).ExecuteAsync(Ctx(ModeratorLevel))
-                : await Resume(music).ExecuteAsync(Ctx(ModeratorLevel));
+        Result<string> result = (command == "pause") switch
+        {
+            true => await Pause(music).ExecuteAsync(Ctx(ModeratorLevel)),
+            false => await Resume(music).ExecuteAsync(Ctx(ModeratorLevel)),
+        };
 
         result.Value.Should().Be("No Spotify device is playing — open Spotify on a device.");
     }

@@ -72,8 +72,9 @@ public sealed class ProcessRunnerTests
 
     // A child that records its own pid, then sleeps for a minute. Uses the shell every CI OS ships.
     private static ProcessRunRequest SleepingChild(string pidFile) =>
-        OperatingSystem.IsWindows()
-            ? new(
+        OperatingSystem.IsWindows() switch
+        {
+            true => new(
                 "powershell",
                 [
                     "-NoProfile",
@@ -81,8 +82,13 @@ public sealed class ProcessRunnerTests
                     $"Set-Content -LiteralPath '{pidFile}' -Value $PID; Start-Sleep -Seconds 60",
                 ],
                 StandardInput: null
-            )
-            : new("sh", ["-c", $"echo $$ > '{pidFile}'; exec sleep 60"], StandardInput: null);
+            ),
+            false => new(
+                "sh",
+                ["-c", $"echo $$ > '{pidFile}'; exec sleep 60"],
+                StandardInput: null
+            ),
+        };
 
     private static async Task AssertChildGoneAsync(string pidFile)
     {

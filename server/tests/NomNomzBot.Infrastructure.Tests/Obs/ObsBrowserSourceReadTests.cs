@@ -282,20 +282,22 @@ public sealed class ObsBrowserSourceReadTests
                 List<ObsResponse> answers =
                 [
                     .. batch.Requests.Select(r =>
-                        r.RequestType == "GetInputSettings"
-                            ? new ObsResponse(
+                        (r.RequestType == "GetInputSettings") switch
+                        {
+                            true => new ObsResponse(
                                 true,
                                 new Dictionary<string, object?>
                                 {
                                     ["inputSettings"] = """{"url":"https://a.test/overlay"}""",
                                 },
                                 null
-                            )
-                            : new ObsResponse(
+                            ),
+                            false => new ObsResponse(
                                 true,
                                 new Dictionary<string, object?> { ["videoActive"] = true },
                                 null
-                            )
+                            ),
+                        }
                     ),
                 ];
                 return Task.FromResult(Result.Success<IReadOnlyList<ObsResponse>>(answers));

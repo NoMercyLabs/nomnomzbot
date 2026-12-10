@@ -288,9 +288,11 @@ public sealed class TemplateHelperValidatorTests
         string generated = TemplateSurfaceAvailability.RenderMarkdown(registry);
 
         string documentPath = LocateSurfacesDocument();
-        string committed = File.Exists(documentPath)
-            ? File.ReadAllText(documentPath).Replace("\r\n", "\n")
-            : string.Empty;
+        string committed = File.Exists(documentPath) switch
+        {
+            true => File.ReadAllText(documentPath).Replace("\r\n", "\n"),
+            false => string.Empty,
+        };
         string scratchPath = Path.Combine(Path.GetTempPath(), "surfaces.generated.md");
         if (committed != generated)
             File.WriteAllText(scratchPath, generated);

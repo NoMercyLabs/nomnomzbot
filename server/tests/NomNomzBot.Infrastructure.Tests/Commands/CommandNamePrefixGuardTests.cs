@@ -310,9 +310,11 @@ public sealed class CommandNamePrefixGuardTests
             TwitchChannelId = "tw-777",
             ChannelName = "stoney_eagle",
         };
-        string[] templateResponses = persisted.TemplateResponse is { } single
-            ? [single]
-            : [.. persisted.TemplateResponses ?? []];
+        string[] templateResponses = persisted.TemplateResponse switch
+        {
+            { } single => [single],
+            _ => [.. persisted.TemplateResponses ?? []],
+        };
         CachedCommand cached = new()
         {
             Name = persisted.Name,

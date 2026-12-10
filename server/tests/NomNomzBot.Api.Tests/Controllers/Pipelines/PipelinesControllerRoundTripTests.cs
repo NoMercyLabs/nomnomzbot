@@ -274,9 +274,11 @@ public sealed class PipelinesControllerRoundTripTests : IAsyncDisposable
         // The wire response is only half the proof — S-PIPE-WRITE-SYMMETRY's whole point is that the
         // normalized PipelineStep/PipelineStepCondition rows (what PipelineEngine actually executes) are
         // ALSO populated, not just the GraphJsonCache the DTO happens to echo back.
-        Guid pipelineId = GuidUlidCodec.TryDecode(encodedId, out Guid decoded)
-            ? decoded
-            : Guid.Parse(encodedId);
+        Guid pipelineId = GuidUlidCodec.TryDecode(encodedId, out Guid decoded) switch
+        {
+            true => decoded,
+            false => Guid.Parse(encodedId),
+        };
 
         List<PipelineStep> persistedSteps =
         [

@@ -395,8 +395,9 @@ public sealed class FederationInboundGatewayTests
             CancellationToken cancellationToken = default
         ) =>
             Task.FromResult(
-                _seen.Contains(eventId)
-                    ? Result.Success(
+                _seen.Contains(eventId) switch
+                {
+                    true => Result.Success(
                         new EventRecord(
                             1,
                             eventId,
@@ -417,8 +418,9 @@ public sealed class FederationInboundGatewayTests
                             Now.UtcDateTime,
                             Now.UtcDateTime
                         )
-                    )
-                    : Result.Failure<EventRecord>("Not found.", "NOT_FOUND")
+                    ),
+                    false => Result.Failure<EventRecord>("Not found.", "NOT_FOUND"),
+                }
             );
 
         public Task<Result<IReadOnlyList<EventRecord>>> AppendBatchAsync(

@@ -31,9 +31,11 @@ public sealed class SdkTypeEmitterTests
     private static readonly string RawStringNewLine = """
         a
         b
-        """.Contains('\r')
-        ? "\r\n"
-        : "\n";
+        """.Contains('\r') switch
+    {
+        true => "\r\n",
+        false => "\n",
+    };
 
     private static SdkTypeEmitter RealEmitter() => new(new EventCatalog());
 

@@ -99,9 +99,11 @@ public sealed class AutomationPairingServiceTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(
-                rateLimited
-                    ? new(false, 0, TimeSpan.FromSeconds(42))
-                    : new RateLimitLease(true, 4, TimeSpan.Zero)
+                rateLimited switch
+                {
+                    true => new(false, 0, TimeSpan.FromSeconds(42)),
+                    false => new RateLimitLease(true, 4, TimeSpan.Zero),
+                }
             );
 
         return new()

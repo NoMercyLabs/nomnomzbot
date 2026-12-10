@@ -50,8 +50,9 @@ public sealed class VoiceTriggerServiceTests
         assets
             .GetAsync(Tenant, StickerAssetId, Arg.Any<CancellationToken>())
             .Returns(
-                assetExists
-                    ? Result.Success(
+                assetExists switch
+                {
+                    true => Result.Success(
                         new ChannelAssetDto(
                             StickerAssetId,
                             "boo",
@@ -62,8 +63,9 @@ public sealed class VoiceTriggerServiceTests
                             DateTime.UtcNow,
                             "/api/v1/assets/file/" + Tenant + "/boo"
                         )
-                    )
-                    : Result.Failure<ChannelAssetDto>("not found", "NOT_FOUND")
+                    ),
+                    false => Result.Failure<ChannelAssetDto>("not found", "NOT_FOUND"),
+                }
             );
         IEventBus eventBus = Substitute.For<IEventBus>();
         FakeTimeProvider clock = new(new DateTimeOffset(2026, 9, 14, 12, 0, 0, TimeSpan.Zero));

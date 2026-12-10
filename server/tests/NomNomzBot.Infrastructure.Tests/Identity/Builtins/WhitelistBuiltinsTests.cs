@@ -87,11 +87,13 @@ public sealed class WhitelistBuiltinsTests
         twitchUsers
             .GetUsersByLoginsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
             .Returns(call =>
-                call.ArgAt<IReadOnlyList<string>>(0).Contains("someone")
-                    ? Result.Success<IReadOnlyList<TwitchUser>>([
+                call.ArgAt<IReadOnlyList<string>>(0).Contains("someone") switch
+                {
+                    true => Result.Success<IReadOnlyList<TwitchUser>>([
                         new("tw-target", "someone", "Someone", "", "", "", "", "", 0, Now),
-                    ])
-                    : Result.Success<IReadOnlyList<TwitchUser>>([])
+                    ]),
+                    false => Result.Success<IReadOnlyList<TwitchUser>>([]),
+                }
             );
 
         IBuiltinResponseComposer composer = TestBuiltinComposer.Create();
@@ -249,10 +251,11 @@ public sealed class WhitelistBuiltinsTests
         Harness h = Build();
         BuiltinCommandContext context = Context("@someone vip", roleLevel: 10);
 
-        Result<string> reply =
-            command == "whitelist"
-                ? await h.Whitelist.ExecuteAsync(context)
-                : await h.Unwhitelist.ExecuteAsync(context);
+        Result<string> reply = (command == "whitelist") switch
+        {
+            true => await h.Whitelist.ExecuteAsync(context),
+            false => await h.Unwhitelist.ExecuteAsync(context),
+        };
 
         reply.Value.Should().Be(expected);
         (await h.Db.ChannelCommunityStandings.CountAsync()).Should().Be(0);
@@ -267,10 +270,11 @@ public sealed class WhitelistBuiltinsTests
     {
         Harness h = Build();
 
-        Result<string> reply =
-            command == "whitelist"
-                ? await h.Whitelist.ExecuteAsync(Context("@ghost vip"))
-                : await h.Unwhitelist.ExecuteAsync(Context("@ghost"));
+        Result<string> reply = (command == "whitelist") switch
+        {
+            true => await h.Whitelist.ExecuteAsync(Context("@ghost vip")),
+            false => await h.Unwhitelist.ExecuteAsync(Context("@ghost")),
+        };
 
         reply.Value.Should().Be("User \"ghost\" not found on Twitch.");
         (await h.Db.ChannelCommunityStandings.CountAsync()).Should().Be(0);

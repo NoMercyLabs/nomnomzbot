@@ -312,9 +312,11 @@ public sealed class OutboundWebhookDispatcherTests
             CancellationToken cancellationToken
         )
         {
-            Body = request.Content is null
-                ? null
-                : await request.Content.ReadAsStringAsync(cancellationToken);
+            Body = (request.Content is null) switch
+            {
+                true => null,
+                false => await request.Content.ReadAsStringAsync(cancellationToken),
+            };
             ContentType = request.Content?.Headers.ContentType?.MediaType;
             return new HttpResponseMessage(HttpStatusCode.OK);
         }

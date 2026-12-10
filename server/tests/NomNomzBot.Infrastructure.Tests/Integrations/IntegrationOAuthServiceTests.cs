@@ -1752,9 +1752,11 @@ public sealed class IntegrationOAuthServiceTests
                 LastIdentityShopifyHeader = request.Headers.TryGetValues(
                     "X-Shopify-Access-Token",
                     out IEnumerable<string>? values
-                )
-                    ? values.FirstOrDefault()
-                    : null;
+                ) switch
+                {
+                    true => values.FirstOrDefault(),
+                    false => null,
+                };
             }
 
             string body = isToken ? TokenJson : IdentityJson;

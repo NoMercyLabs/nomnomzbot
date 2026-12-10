@@ -261,9 +261,11 @@ public sealed class OverlayImagesTests : IDisposable
     public async Task A_redirect_to_an_allowed_host_is_followed()
     {
         (OverlayImagesController controller, CountingHandler handler) = Build(request =>
-            request.RequestUri!.Host == "static-cdn.jtvnw.net"
-                ? Redirect("https://cdn.7tv.app/final.png")
-                : Ok(Png(100))
+            (request.RequestUri!.Host == "static-cdn.jtvnw.net") switch
+            {
+                true => Redirect("https://cdn.7tv.app/final.png"),
+                false => Ok(Png(100)),
+            }
         );
 
         IActionResult result = await controller.Get(Cdn, 64, CancellationToken.None);

@@ -66,9 +66,11 @@ public sealed class OpenApiGetResponseTypesTests
             if (!path.Value.TryGetProperty("get", out JsonElement get))
                 continue;
 
-            string route = path.Name.StartsWith(ApiPrefix)
-                ? path.Name[ApiPrefix.Length..]
-                : path.Name;
+            string route = path.Name.StartsWith(ApiPrefix) switch
+            {
+                true => path.Name[ApiPrefix.Length..],
+                false => path.Name,
+            };
             if (NonJsonGets.ContainsKey(route))
                 continue;
 

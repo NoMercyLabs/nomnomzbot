@@ -104,9 +104,11 @@ public sealed class EngagementServiceTests
                 FirstTimeChatterEnabled = firstTime,
                 ReturningChatterEnabled = returning,
                 WatchStreakEnabled = streak,
-                StreakMilestonesJson = milestones is null
-                    ? null
-                    : System.Text.Json.JsonSerializer.Serialize(milestones),
+                StreakMilestonesJson = (milestones is null) switch
+                {
+                    true => null,
+                    false => System.Text.Json.JsonSerializer.Serialize(milestones),
+                },
                 GreetCooldownSeconds = cooldown,
             }
         );

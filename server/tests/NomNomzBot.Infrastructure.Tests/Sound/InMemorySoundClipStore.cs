@@ -43,9 +43,11 @@ internal sealed class InMemorySoundClipStore : ISoundClipStore
         CancellationToken ct = default
     ) =>
         Task.FromResult(
-            Blobs.TryGetValue(storageKey, out byte[]? bytes)
-                ? Result<System.IO.Stream>.Success(new MemoryStream(bytes))
-                : Result<System.IO.Stream>.Failure("Sound clip file not found.")
+            Blobs.TryGetValue(storageKey, out byte[]? bytes) switch
+            {
+                true => Result<System.IO.Stream>.Success(new MemoryStream(bytes)),
+                false => Result<System.IO.Stream>.Failure("Sound clip file not found."),
+            }
         );
 
     public Task<Result> DeleteAsync(string storageKey, CancellationToken ct = default)

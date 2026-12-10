@@ -395,10 +395,11 @@ public sealed class AutoModerationOriginPlatformTests
 
         Assert.Empty(h.Origin.ReceivedCalls());
         Assert.Single(h.Moderation.ReceivedCalls());
-        string expected =
-            action == "ban"
-                ? nameof(IModerationService.BanAsync)
-                : nameof(IModerationService.TimeoutAsync);
+        string expected = (action == "ban") switch
+        {
+            true => nameof(IModerationService.BanAsync),
+            false => nameof(IModerationService.TimeoutAsync),
+        };
         Assert.Equal(expected, h.Moderation.ReceivedCalls().Single().GetMethodInfo().Name);
     }
 }

@@ -189,9 +189,11 @@ public sealed class MusicServiceYouTubeMusicCategoryTests
         provider
             .ResolveTrackAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call =>
-                call.ArgAt<string>(1).Contains(FanUploadId, StringComparison.Ordinal)
-                    ? (upload, MusicProviderFailureReason.None)
-                    : (null, MusicProviderFailureReason.None)
+                call.ArgAt<string>(1).Contains(FanUploadId, StringComparison.Ordinal) switch
+                {
+                    true => (upload, MusicProviderFailureReason.None),
+                    false => (null, MusicProviderFailureReason.None),
+                }
             );
         provider
             .SearchAsync(

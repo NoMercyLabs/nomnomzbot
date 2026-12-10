@@ -87,10 +87,12 @@ public static class HubSurfaceExtractor
         }
 
         int reflected = ReflectedCount();
-        string explanation =
-            entries.Count == reflected
-                ? $"{mapped.Count} hubs mapped, every one found by reflection too."
-                : $"mapped entries {entries.Count}, reflected {reflected}: a hub type that is not mapped, or an unmapped method.";
+        string explanation = (entries.Count == reflected) switch
+        {
+            true => $"{mapped.Count} hubs mapped, every one found by reflection too.",
+            false =>
+                $"mapped entries {entries.Count}, reflected {reflected}: a hub type that is not mapped, or an unmapped method.",
+        };
         return new(
             "hubs.json",
             "hubs",

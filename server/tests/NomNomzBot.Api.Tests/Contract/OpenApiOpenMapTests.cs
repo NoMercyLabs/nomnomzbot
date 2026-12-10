@@ -63,11 +63,12 @@ public sealed class OpenApiOpenMapTests
         if (!node.TryGetProperty("type", out JsonElement type))
             return false;
 
-        bool isObject =
-            type.ValueKind == JsonValueKind.String
-                ? type.GetString() == "object"
-                : type.ValueKind == JsonValueKind.Array
-                    && type.EnumerateArray().Any(t => t.GetString() == "object");
+        bool isObject = (type.ValueKind == JsonValueKind.String) switch
+        {
+            true => type.GetString() == "object",
+            false => type.ValueKind == JsonValueKind.Array
+                && type.EnumerateArray().Any(t => t.GetString() == "object"),
+        };
 
         return isObject
             && !node.TryGetProperty("properties", out _)

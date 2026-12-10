@@ -116,9 +116,11 @@ public sealed class GdprBuiltinsTests
                 bool isDone =
                     request.BuiltinKey == BuiltinResponseSlots.Forgetme.Key
                     && request.Slot == BuiltinResponseSlots.Forgetme.Done;
-                return isDone && channelDoneText is not null
-                    ? channelDoneText
-                    : request.NeutralFallback;
+                return (isDone && channelDoneText is not null) switch
+                {
+                    true => channelDoneText,
+                    false => request.NeutralFallback,
+                };
             });
 
         FakeTimeProvider clock = new();

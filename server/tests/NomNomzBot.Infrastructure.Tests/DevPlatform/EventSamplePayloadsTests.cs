@@ -210,9 +210,11 @@ public sealed class EventSamplePayloadsTests
     )
     {
         JsonNode typeNode = propertySchema["type"]!;
-        IReadOnlyList<string> allowedTypes = typeNode is JsonArray typeArray
-            ? [.. typeArray.Select(t => t!.GetValue<string>())]
-            : [typeNode.GetValue<string>()];
+        IReadOnlyList<string> allowedTypes = typeNode switch
+        {
+            JsonArray typeArray => [.. typeArray.Select(t => t!.GetValue<string>())],
+            _ => [typeNode.GetValue<string>()],
+        };
 
         switch (value)
         {

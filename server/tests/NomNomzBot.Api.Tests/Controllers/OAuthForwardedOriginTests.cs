@@ -288,9 +288,11 @@ public sealed class OAuthForwardedOriginTests
         string expected
     )
     {
-        Result<BotStatusDto> outcome = succeeds
-            ? Result.Success(new BotStatusDto(true, "bot", "Bot", null))
-            : Result.Failure<BotStatusDto>("Wrong account.", "VALIDATION_FAILED");
+        Result<BotStatusDto> outcome = succeeds switch
+        {
+            true => Result.Success(new BotStatusDto(true, "bot", "Bot", null)),
+            false => Result.Failure<BotStatusDto>("Wrong account.", "VALIDATION_FAILED"),
+        };
         IAuthService auth = Substitute.For<IAuthService>();
         auth.HandleTwitchBotCallbackAsync(Arg.Any<OAuthCallbackDto>(), Arg.Any<CancellationToken>())
             .Returns(outcome);

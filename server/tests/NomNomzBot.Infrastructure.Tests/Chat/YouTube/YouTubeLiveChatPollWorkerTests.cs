@@ -1065,9 +1065,11 @@ public sealed class YouTubeLiveChatPollWorkerTests
                     "The request was canceled due to the configured HttpClient.Timeout of 100 seconds elapsing."
                 );
             return Task.FromResult(
-                LivenessResults.Count > 0
-                    ? LivenessResults.Dequeue()
-                    : Result.Success<IReadOnlyList<YouTubeActiveChat>>([])
+                (LivenessResults.Count > 0) switch
+                {
+                    true => LivenessResults.Dequeue(),
+                    false => Result.Success<IReadOnlyList<YouTubeActiveChat>>([]),
+                }
             );
         }
 

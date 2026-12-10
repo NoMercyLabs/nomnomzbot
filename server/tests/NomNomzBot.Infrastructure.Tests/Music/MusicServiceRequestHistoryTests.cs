@@ -228,12 +228,14 @@ public sealed class MusicServiceRequestHistoryTests
                 StringComparison.Ordinal
             );
 
-            HttpResponseMessage response = isSearch
-                ? new(HttpStatusCode.OK)
+            HttpResponseMessage response = isSearch switch
+            {
+                true => new(HttpStatusCode.OK)
                 {
                     Content = new StringContent(SearchJson, Encoding.UTF8, "application/json"),
-                }
-                : new(HttpStatusCode.NoContent);
+                },
+                false => new(HttpStatusCode.NoContent),
+            };
 
             return Task.FromResult(response);
         }

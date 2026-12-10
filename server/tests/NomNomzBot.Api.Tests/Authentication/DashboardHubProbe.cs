@@ -85,9 +85,13 @@ internal static class DashboardHubProbe
                 if (frame["type"]!.GetValue<int>() != 3)
                     continue;
                 await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, null, timeout.Token);
-                return frame["error"] is null
-                    ? frame["result"]
-                    : throw new InvalidOperationException(frame["error"]!.GetValue<string>());
+                return (frame["error"] is null) switch
+                {
+                    true => frame["result"],
+                    false => throw new InvalidOperationException(
+                        frame["error"]!.GetValue<string>()
+                    ),
+                };
             }
     }
 

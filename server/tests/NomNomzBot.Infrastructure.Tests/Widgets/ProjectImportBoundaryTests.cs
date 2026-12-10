@@ -99,10 +99,11 @@ public sealed class ProjectImportBoundaryTests : IClassFixture<VueSfcCompilerFix
         }
 
         string entry = project == "vue" ? "index.vue" : "index.html";
-        string source =
-            project == "vue"
-                ? $"<script setup lang=\"ts\">\n{code}</script>\n<template><p /></template>\n"
-                : $"<p></p><script type=\"module\">{code}</script>";
+        string source = (project == "vue") switch
+        {
+            true => $"<script setup lang=\"ts\">\n{code}</script>\n<template><p /></template>\n",
+            false => $"<p></p><script type=\"module\">{code}</script>",
+        };
         Result<WidgetBuildOutput> widget = await new EsbuildWidgetBuildService(
             new ProcessRunner(),
             _fixture.Compiler,

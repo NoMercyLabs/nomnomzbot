@@ -44,9 +44,11 @@ public sealed class PipelineConcurrencyLimitProviderTests
                 Mode: mode,
                 WasAutoDetected: true,
                 DbProvider: provider,
-                CacheProvider: provider == DbProviderKind.Postgres
-                    ? CacheProviderKind.Redis
-                    : CacheProviderKind.InMemory,
+                CacheProvider: (provider == DbProviderKind.Postgres) switch
+                {
+                    true => CacheProviderKind.Redis,
+                    false => CacheProviderKind.InMemory,
+                },
                 EventSubTransport: EventSubTransportMode.WebSocket,
                 CodeExecutor: CodeExecutorKind.Jint,
                 TokenVault: TokenVaultKind.LocalAes,

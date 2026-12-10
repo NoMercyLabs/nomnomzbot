@@ -154,9 +154,12 @@ public sealed class DirectObsTransportTests
     internal static void QueueHandshake(FakeObsSocket socket, bool withAuth = false)
     {
         socket.QueueIncoming(
-            withAuth
-                ? """{ "op": 0, "d": { "rpcVersion": 1, "authentication": { "challenge": "chal", "salt": "salt" } } }"""
-                : """{ "op": 0, "d": { "rpcVersion": 1 } }"""
+            withAuth switch
+            {
+                true =>
+                    """{ "op": 0, "d": { "rpcVersion": 1, "authentication": { "challenge": "chal", "salt": "salt" } } }""",
+                false => """{ "op": 0, "d": { "rpcVersion": 1 } }""",
+            }
         );
         socket.QueueIncoming("""{ "op": 2, "d": { "negotiatedRpcVersion": 1 } }""");
     }
@@ -440,8 +443,10 @@ public sealed class DirectObsTransportTests
             .RootElement.GetProperty("d")
             .GetProperty("requestId")
             .GetString()!;
-        string results = ok
-            ? $$"""
+        string results = ok switch
+        {
+            true =>
+                $$"""
                 [
                   { "requestType": "GetStreamStatus", "requestStatus": { "result": true, "code": 100 }, "responseData": { "outputActive": {{(
                     streamActive ? "true" : "false"
@@ -450,13 +455,14 @@ public sealed class DirectObsTransportTests
                     recordActive ? "true" : "false"
                 )}} } }
                 ]
-                """
-            : """
+                """,
+            false => """
                 [
                   { "requestType": "GetStreamStatus", "requestStatus": { "result": false, "code": 600, "comment": "not ready" } },
                   { "requestType": "GetRecordStatus", "requestStatus": { "result": false, "code": 600, "comment": "not ready" } }
                 ]
-                """;
+                """,
+        };
         socket.QueueIncoming(
             $$"""{ "op": 9, "d": { "requestId": "{{requestId}}", "results": {{results}} } }"""
         );
@@ -478,9 +484,11 @@ public sealed class DirectObsTransportTests
             .RootElement.GetProperty("d")
             .GetProperty("requestId")
             .GetString()!;
-        string status = ok
-            ? """{ "result": true, "code": 100 }"""
-            : $$"""{ "result": false, "code": 600, "comment": "{{comment}}" }""";
+        string status = ok switch
+        {
+            true => """{ "result": true, "code": 100 }""",
+            false => $$"""{ "result": false, "code": 600, "comment": "{{comment}}" }""",
+        };
         socket.QueueIncoming(
             $$"""{ "op": 7, "d": { "requestType": "x", "requestId": "{{requestId}}", "requestStatus": {{status}} } }"""
         );

@@ -141,9 +141,10 @@ public partial class LockdownServiceTests : IDisposable
             .Returns(call =>
             {
                 UpdateAutoModSettingsRequest patch = call.ArgAt<UpdateAutoModSettingsRequest>(1);
-                _autoMod = patch.OverallLevel is not null
-                    ? NewAutoMod(patch.OverallLevel.Value)
-                    : _autoMod with
+                _autoMod = (patch.OverallLevel is not null) switch
+                {
+                    true => NewAutoMod(patch.OverallLevel.Value),
+                    false => _autoMod with
                     {
                         OverallLevel = null,
                         Aggression = patch.Aggression ?? _autoMod.Aggression,
@@ -156,7 +157,8 @@ public partial class LockdownServiceTests : IDisposable
                         SexualitySexOrGender =
                             patch.SexualitySexOrGender ?? _autoMod.SexualitySexOrGender,
                         Swearing = patch.Swearing ?? _autoMod.Swearing,
-                    };
+                    },
+                };
                 return Task.FromResult(Result.Success(_autoMod));
             });
     }

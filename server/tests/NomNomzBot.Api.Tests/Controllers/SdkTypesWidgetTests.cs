@@ -62,9 +62,11 @@ public sealed class SdkTypesWidgetTests
                         "WIDGET_NO_SETTINGS_SCHEMA"
                     );
                 // OtherChannelsWidget belongs to another channel: the service finds no row for this one.
-                return widget == OwnWidget.ToString()
-                    ? Result.Success(Schema())
-                    : Result.Failure<WidgetSettingsSchema>("Widget not found.", "NOT_FOUND");
+                return (widget == OwnWidget.ToString()) switch
+                {
+                    true => Result.Success(Schema()),
+                    false => Result.Failure<WidgetSettingsSchema>("Widget not found.", "NOT_FOUND"),
+                };
             });
 
         ICurrentTenantService currentTenant = Substitute.For<ICurrentTenantService>();

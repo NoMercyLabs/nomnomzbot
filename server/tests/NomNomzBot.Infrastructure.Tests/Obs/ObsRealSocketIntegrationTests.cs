@@ -204,9 +204,14 @@ public sealed class ObsRealSocketIntegrationTests
                         JsonElement d = doc.RootElement.GetProperty("d");
                         string requestType = d.GetProperty("requestType").GetString()!;
                         string requestId = d.GetProperty("requestId").GetString()!;
-                        JsonElement data = d.TryGetProperty("requestData", out JsonElement rd)
-                            ? rd.Clone()
-                            : default;
+                        JsonElement data = d.TryGetProperty(
+                            "requestData",
+                            out JsonElement rd
+                        ) switch
+                        {
+                            true => rd.Clone(),
+                            false => default,
+                        };
                         _firstRequest.TrySetResult(new(requestType, data));
                         await SendJsonAsync(
                             ws,

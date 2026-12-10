@@ -49,9 +49,10 @@ public sealed class RaidHistoryReaderTests
             EventType = type,
             EventVersion = 1,
             Source = "eventsub",
-            Payload = encrypted
-                ? "ciphertext"
-                : JsonConvert.SerializeObject(
+            Payload = encrypted switch
+            {
+                true => "ciphertext",
+                false => JsonConvert.SerializeObject(
                     new Dictionary<string, object>
                     {
                         ["from_broadcaster_user_id"] = from,
@@ -59,6 +60,7 @@ public sealed class RaidHistoryReaderTests
                         ["viewers"] = 12,
                     }
                 ),
+            },
             PayloadIsEncrypted = encrypted,
             Metadata = "{}",
             OccurredAt = at,

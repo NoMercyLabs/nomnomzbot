@@ -899,10 +899,11 @@ public sealed class MusicStatePollingServiceTests
                     Id = Guid.NewGuid(),
                     BroadcasterId = channelId,
                     Provider = "spotify",
-                    Status =
-                        needsReauth?.Contains(channelId) == true
-                            ? AuthEnums.IntegrationStatus.NeedsReauth
-                            : AuthEnums.IntegrationStatus.Connected,
+                    Status = (needsReauth?.Contains(channelId) == true) switch
+                    {
+                        true => AuthEnums.IntegrationStatus.NeedsReauth,
+                        false => AuthEnums.IntegrationStatus.Connected,
+                    },
                     ProviderAccountId = $"spotify-{channelId:N}",
                 }
             );

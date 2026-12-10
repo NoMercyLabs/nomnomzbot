@@ -82,9 +82,11 @@ public sealed class SendWhisperActionTests
             );
 
         WhisperRecipientCap cap = new(TimeProvider.System);
-        IPlatformDirectMessageSender[] senders = twitchSender
-            ? [new TwitchWhisperDirectMessageSender(whispers)]
-            : [];
+        IPlatformDirectMessageSender[] senders = twitchSender switch
+        {
+            true => [new TwitchWhisperDirectMessageSender(whispers)],
+            false => [],
+        };
         SendWhisperAction action = new(
             TestTemplateResolver.Create(),
             users,

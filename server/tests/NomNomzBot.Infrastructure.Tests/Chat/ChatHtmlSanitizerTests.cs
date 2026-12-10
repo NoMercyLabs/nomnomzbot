@@ -240,12 +240,16 @@ public sealed class ChatHtmlSanitizerTests
             i =>
             {
                 bool offScheme = i % 2 == 0;
-                string html = offScheme
-                    ? $@"<p>{i}<img src=""http://x.example/{i}.gif""></p>"
-                    : $@"<p>{i}<img src=""https://x.example/{i}.gif""></p>";
-                string expected = offScheme
-                    ? $"<p>{i}</p>"
-                    : $@"<p>{i}<img src=""https://x.example/{i}.gif""></p>";
+                string html = offScheme switch
+                {
+                    true => $@"<p>{i}<img src=""http://x.example/{i}.gif""></p>",
+                    false => $@"<p>{i}<img src=""https://x.example/{i}.gif""></p>",
+                };
+                string expected = offScheme switch
+                {
+                    true => $"<p>{i}</p>",
+                    false => $@"<p>{i}<img src=""https://x.example/{i}.gif""></p>",
+                };
 
                 string clean = ChatHtmlSanitizer.Sanitize(html);
                 if (clean != expected)

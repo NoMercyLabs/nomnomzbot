@@ -60,22 +60,24 @@ public sealed class ProviderTemplateHelperTests
             NullLogger<NewSubscriptionEventHandler>.Instance
         );
 
-        NewSubscriptionEvent subEvent = provider is null
-            ? new()
+        NewSubscriptionEvent subEvent = (provider is null) switch
+        {
+            true => new()
             {
                 BroadcasterId = Channel,
                 UserId = "tw-42",
                 UserDisplayName = "SubTester",
                 Tier = "1000",
-            }
-            : new()
+            },
+            false => new()
             {
                 BroadcasterId = Channel,
                 UserId = provider == AuthEnums.Platform.Kick ? "kick-42" : "tw-42",
                 UserDisplayName = "SubTester",
                 Tier = "1000",
                 Provider = provider,
-            };
+            },
+        };
 
         await handler.HandleAsync(subEvent);
 

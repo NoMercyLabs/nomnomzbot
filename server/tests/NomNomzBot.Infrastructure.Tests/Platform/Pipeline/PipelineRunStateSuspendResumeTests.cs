@@ -71,9 +71,11 @@ public sealed class PipelineRunStateSuspendResumeTests
             ActionDefinition action
         ) =>
             Task.FromResult(
-                ctx.Variables.GetValueOrDefault("loop.index") == action.GetString("target")
-                    ? ActionResult.Suspend()
-                    : ActionResult.Success()
+                (ctx.Variables.GetValueOrDefault("loop.index") == action.GetString("target")) switch
+                {
+                    true => ActionResult.Suspend(),
+                    false => ActionResult.Success(),
+                }
             );
     }
 

@@ -97,18 +97,22 @@ public sealed class YouTubeServiceConnectionBackfillSeederTests
                 accessPlaintext,
                 new(subject, Provider, "access")
             ),
-            RefreshToken = refreshPlaintext is null
-                ? null
-                : await h.Protector.ProtectAsync(
+            RefreshToken = (refreshPlaintext is null) switch
+            {
+                true => null,
+                false => await h.Protector.ProtectAsync(
                     refreshPlaintext,
                     new(subject, Provider, "refresh")
                 ),
-            ClientId = clientIdPlaintext is null
-                ? null
-                : await h.Protector.ProtectAsync(
+            },
+            ClientId = (clientIdPlaintext is null) switch
+            {
+                true => null,
+                false => await h.Protector.ProtectAsync(
                     clientIdPlaintext,
                     new(subject, Provider, "client_id")
                 ),
+            },
             TokenExpiry = Expiry,
         };
         h.Db.Services.Add(service);

@@ -93,9 +93,11 @@ internal sealed class DirectorRig
         {
             FakeEngine[] pair = PairOf(broadcasterId);
             lock (_pairs)
-                return _realSpotify.TryGetValue(broadcasterId, out IPlaybackEngine? real)
-                    ? [real, pair.Single(engine => engine.Kind == EngineKind.YouTube)]
-                    : pair;
+                return _realSpotify.TryGetValue(broadcasterId, out IPlaybackEngine? real) switch
+                {
+                    true => [real, pair.Single(engine => engine.Kind == EngineKind.YouTube)],
+                    false => pair,
+                };
         }
 
         private FakeEngine[] PairOf(Guid broadcasterId)

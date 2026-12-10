@@ -62,9 +62,11 @@ public sealed class PipelineTestRunServiceTests
             .Returns(ci =>
                 Task.FromResult(
                     Result.Success(
-                        ci.ArgAt<object?>(0) is null
-                            ? null
-                            : JsonSerializer.Serialize(ci.ArgAt<object?>(0))
+                        (ci.ArgAt<object?>(0) is null) switch
+                        {
+                            true => null,
+                            false => JsonSerializer.Serialize(ci.ArgAt<object?>(0)),
+                        }
                     )
                 )
             );

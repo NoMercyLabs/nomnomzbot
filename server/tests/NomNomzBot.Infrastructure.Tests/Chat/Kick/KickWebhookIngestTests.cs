@@ -75,9 +75,11 @@ public sealed class KickWebhookIngestTests
         TimeProvider? clock = null
     )
     {
-        AuthDbContext db = databaseName is null
-            ? AuthTestBuilder.NewContext()
-            : AuthTestBuilder.NewContext(databaseName);
+        AuthDbContext db = (databaseName is null) switch
+        {
+            true => AuthTestBuilder.NewContext(),
+            false => AuthTestBuilder.NewContext(databaseName),
+        };
         // A second ingest on the same store must not re-seed the channel the first one already wrote.
         if (db.Channels.Any(c => c.Id == Tenant))
         {

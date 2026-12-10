@@ -107,14 +107,16 @@ public sealed class SoundTriggerMatchingTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(
-                resolveSucceeds
-                    ? Result<SoundPlaybackDto>.Success(
+                resolveSucceeds switch
+                {
+                    true => Result<SoundPlaybackDto>.Success(
                         new(ClipId, "https://cdn/clip.mp3", 80, 1200)
-                    )
-                    : Result<SoundPlaybackDto>.Failure(
+                    ),
+                    false => Result<SoundPlaybackDto>.Failure(
                         "Sound clip not found or disabled.",
                         "NOT_FOUND"
-                    )
+                    ),
+                }
             );
 
         ISoundClipOverlayNotifier overlay = Substitute.For<ISoundClipOverlayNotifier>();

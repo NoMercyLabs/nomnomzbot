@@ -364,9 +364,11 @@ public sealed class TwitchEventSubDormancyTests
         private int _calls;
 
         public Task<bool> IsPlatformBotConfiguredAsync(CancellationToken ct = default) =>
-            Interlocked.Increment(ref _calls) == failingCall
-                ? throw new InvalidOperationException("database briefly unavailable")
-                : Task.FromResult(true);
+            (Interlocked.Increment(ref _calls) == failingCall) switch
+            {
+                true => throw new InvalidOperationException("database briefly unavailable"),
+                false => Task.FromResult(true),
+            };
     }
 
     /// <summary>Captures the rendered log messages so a test can assert exactly which lines were emitted.</summary>

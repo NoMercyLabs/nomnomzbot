@@ -196,9 +196,12 @@ public sealed class NnzSdkBootstrapTests
     {
         RecordingBridge bridge = new(
             (key, _) =>
-                key == "user.get"
-                    ? "{\"id\":\"u9\",\"username\":\"nomz\",\"displayName\":\"Nomz\",\"avatarUrl\":null}"
-                    : null
+                (key == "user.get") switch
+                {
+                    true =>
+                        "{\"id\":\"u9\",\"username\":\"nomz\",\"displayName\":\"Nomz\",\"avatarUrl\":null}",
+                    false => null,
+                }
         );
 
         ScriptExecutionOutcomeResult r = await Run(
@@ -355,9 +358,11 @@ public sealed class NnzSdkBootstrapTests
     {
         RecordingBridge bridge = new(
             (key, _) =>
-                key == "tts.speak"
-                    ? "{\"voiceId\":\"en-US-ChristopherNeural\",\"characterCount\":10}"
-                    : null
+                (key == "tts.speak") switch
+                {
+                    true => "{\"voiceId\":\"en-US-ChristopherNeural\",\"characterCount\":10}",
+                    false => null,
+                }
         );
 
         ScriptExecutionOutcomeResult r = await Run(
@@ -471,9 +476,12 @@ public sealed class NnzSdkBootstrapTests
     {
         RecordingBridge bridge = new(
             (key, _) =>
-                key == "stats.viewer"
-                    ? "{\"messages\":420,\"watchtimeSeconds\":7200,\"firstSeen\":\"2026-01-05\",\"redemptions\":3,\"songRequests\":9,\"commands\":37}"
-                    : null
+                (key == "stats.viewer") switch
+                {
+                    true =>
+                        "{\"messages\":420,\"watchtimeSeconds\":7200,\"firstSeen\":\"2026-01-05\",\"redemptions\":3,\"songRequests\":9,\"commands\":37}",
+                    false => null,
+                }
         );
 
         ScriptExecutionOutcomeResult r = await Run(
@@ -607,9 +615,12 @@ public sealed class NnzSdkBootstrapTests
     {
         RecordingBridge bridge = new(
             (key, _) =>
-                key == "actions.invoke:tts_synthesize"
-                    ? "{\"success\":true,\"output\":\"ok\",\"error\":null,\"variables\":{\"a\":\"1\"}}"
-                    : null
+                (key == "actions.invoke:tts_synthesize") switch
+                {
+                    true =>
+                        "{\"success\":true,\"output\":\"ok\",\"error\":null,\"variables\":{\"a\":\"1\"}}",
+                    false => null,
+                }
         );
 
         ScriptExecutionOutcomeResult r = await Run(

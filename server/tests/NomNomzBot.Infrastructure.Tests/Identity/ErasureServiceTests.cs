@@ -149,9 +149,13 @@ public sealed class ErasureServiceTests
             string reason,
             CancellationToken cancellationToken = default
         ) =>
-            Refusing
-                ? Task.FromResult(Result.Failure("The vault is unavailable.", "VAULT_UNAVAILABLE"))
-                : inner.RevokeConnectionAsync(connectionId, reason, cancellationToken);
+            Refusing switch
+            {
+                true => Task.FromResult(
+                    Result.Failure("The vault is unavailable.", "VAULT_UNAVAILABLE")
+                ),
+                false => inner.RevokeConnectionAsync(connectionId, reason, cancellationToken),
+            };
 
         public Task<Result<IReadOnlyList<IntegrationConnectionDto>>> ListConnectionsAsync(
             Guid? broadcasterId,
@@ -234,11 +238,18 @@ public sealed class ErasureServiceTests
             string consentType,
             CancellationToken cancellationToken = default
         ) =>
-            consentType == refuseType
-                ? Task.FromResult(
+            (consentType == refuseType) switch
+            {
+                true => Task.FromResult(
                     Result.Failure("The consent ledger is unavailable.", "CONSENT_UNAVAILABLE")
-                )
-                : inner.WithdrawAsync(subjectUserId, broadcasterId, consentType, cancellationToken);
+                ),
+                false => inner.WithdrawAsync(
+                    subjectUserId,
+                    broadcasterId,
+                    consentType,
+                    cancellationToken
+                ),
+            };
 
         public Task<Result<bool>> HasActiveConsentAsync(
             Guid subjectUserId,

@@ -132,9 +132,11 @@ public sealed class PostQuoteActionTests
 
     private static ActionDefinition Action(int? number)
     {
-        Dictionary<string, JsonElement>? parameters = number is null
-            ? null
-            : new() { ["number"] = JsonSerializer.SerializeToElement(number.Value) };
+        Dictionary<string, JsonElement>? parameters = (number is null) switch
+        {
+            true => null,
+            false => new() { ["number"] = JsonSerializer.SerializeToElement(number.Value) },
+        };
         return new() { Type = "post_quote", Parameters = parameters };
     }
 

@@ -55,9 +55,13 @@ internal sealed class BotHelperFixture : IAsyncDisposable
         Builtins
             .ListAsync(ChannelA.ToString(), Arg.Any<CancellationToken>())
             .Returns(
-                set.BuiltinsFail
-                    ? Result.Failure<IReadOnlyList<BuiltinCommandDto>>("down", "UNAVAILABLE")
-                    : Result.Success<IReadOnlyList<BuiltinCommandDto>>(set.Builtins ?? Catalogue())
+                set.BuiltinsFail switch
+                {
+                    true => Result.Failure<IReadOnlyList<BuiltinCommandDto>>("down", "UNAVAILABLE"),
+                    false => Result.Success<IReadOnlyList<BuiltinCommandDto>>(
+                        set.Builtins ?? Catalogue()
+                    ),
+                }
             );
 
         Timers = Substitute.For<ITimerManagementService>();
@@ -68,9 +72,11 @@ internal sealed class BotHelperFixture : IAsyncDisposable
                 Arg.Any<CancellationToken>()
             )
             .Returns(
-                set.TimersFail
-                    ? Result.Failure<PagedList<TimerListItem>>("down", "UNAVAILABLE")
-                    : Result.Success(new PagedList<TimerListItem>(TimerRows(), 1, 100, 6))
+                set.TimersFail switch
+                {
+                    true => Result.Failure<PagedList<TimerListItem>>("down", "UNAVAILABLE"),
+                    false => Result.Success(new PagedList<TimerListItem>(TimerRows(), 1, 100, 6)),
+                }
             );
 
         Moderator = Substitute.For<IBotModeratorStatusReader>();
@@ -80,9 +86,11 @@ internal sealed class BotHelperFixture : IAsyncDisposable
 
         IConfiguration configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(
-                set.BaseUrl is null
-                    ? []
-                    : new Dictionary<string, string?> { ["App:BaseUrl"] = set.BaseUrl }
+                (set.BaseUrl is null) switch
+                {
+                    true => [],
+                    false => new Dictionary<string, string?> { ["App:BaseUrl"] = set.BaseUrl },
+                }
             )
             .Build();
 

@@ -139,9 +139,11 @@ public class FollowBotSweepServiceTests : IDisposable
             [
                 .. ids.Select(id => new FollowObservation(
                     id,
-                    _profiles.TryGetValue(id, out TwitchUser? profile)
-                        ? profile.Login
-                        : $"login{id}",
+                    _profiles.TryGetValue(id, out TwitchUser? profile) switch
+                    {
+                        true => profile.Login,
+                        false => $"login{id}",
+                    },
                     $"Login{id}",
                     Now
                 )),

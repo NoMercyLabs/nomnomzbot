@@ -85,9 +85,11 @@ public sealed class ControllerSecurityBaselineTests
             allPass,
             "Controllers missing [ApiController]: "
                 + (
-                    missingApiController.Count == 0
-                        ? "none"
-                        : string.Join(", ", missingApiController)
+                    (missingApiController.Count == 0) switch
+                    {
+                        true => "none",
+                        false => string.Join(", ", missingApiController),
+                    }
                 )
                 + " | Controllers missing an effective rate-limit policy: "
                 + (missingRateLimit.Count == 0 ? "none" : string.Join(", ", missingRateLimit))

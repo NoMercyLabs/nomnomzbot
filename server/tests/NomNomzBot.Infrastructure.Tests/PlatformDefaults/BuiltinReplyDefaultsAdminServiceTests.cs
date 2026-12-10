@@ -105,9 +105,11 @@ public sealed class BuiltinReplyDefaultsAdminServiceTests
 
     private static Task<string> ComposeAsync(Harness h, string slot, string? channelOverride)
     {
-        FakeChannelBuiltinReplies own = channelOverride is null
-            ? FakeChannelBuiltinReplies.None
-            : new FakeChannelBuiltinReplies().Set(Follower, Key, slot, channelOverride);
+        FakeChannelBuiltinReplies own = (channelOverride is null) switch
+        {
+            true => FakeChannelBuiltinReplies.None,
+            false => new FakeChannelBuiltinReplies().Set(Follower, Key, slot, channelOverride),
+        };
         return new BuiltinResponseComposer(h.Templates, h.Reader, own).ComposeAsync(
             new()
             {

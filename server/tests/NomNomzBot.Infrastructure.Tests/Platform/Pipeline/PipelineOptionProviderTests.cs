@@ -1248,9 +1248,14 @@ public sealed class PipelineOptionProviderTests
         {
             DiscordGuildMemberDto? member = _members.FirstOrDefault(m => m.Id == memberId);
             return Task.FromResult(
-                member is null
-                    ? Result.Failure<DiscordGuildMemberDto>("Unknown member", "DISCORD_NOT_FOUND")
-                    : Result.Success(member)
+                (member is null) switch
+                {
+                    true => Result.Failure<DiscordGuildMemberDto>(
+                        "Unknown member",
+                        "DISCORD_NOT_FOUND"
+                    ),
+                    false => Result.Success(member),
+                }
             );
         }
     }

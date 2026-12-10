@@ -48,27 +48,35 @@ internal sealed class LiveEventsHelperFixture : IAsyncDisposable
         HypeTrain
             .GetHypeTrainStatusAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(
-                idle
-                    ? Result.Failure<TwitchHypeTrainStatus>("none", "not_found")
-                    : Result.Success(TrainStatus(trainType, sharedTrain))
+                idle switch
+                {
+                    true => Result.Failure<TwitchHypeTrainStatus>("none", "not_found"),
+                    false => Result.Success(TrainStatus(trainType, sharedTrain)),
+                }
             );
 
         Goals = Substitute.For<ITwitchGoalsApi>();
         Goals
             .GetCreatorGoalsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(
-                idle
-                    ? Result.Failure<IReadOnlyList<TwitchCreatorGoal>>("none", "not_found")
-                    : Result.Success<IReadOnlyList<TwitchCreatorGoal>>(GoalList(withNewSubGoal))
+                idle switch
+                {
+                    true => Result.Failure<IReadOnlyList<TwitchCreatorGoal>>("none", "not_found"),
+                    false => Result.Success<IReadOnlyList<TwitchCreatorGoal>>(
+                        GoalList(withNewSubGoal)
+                    ),
+                }
             );
 
         Charity = Substitute.For<ITwitchCharityApi>();
         Charity
             .GetCharityCampaignAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(
-                idle
-                    ? Result.Failure<TwitchCharityCampaign>("none", "not_found")
-                    : Result.Success(Campaign())
+                idle switch
+                {
+                    true => Result.Failure<TwitchCharityCampaign>("none", "not_found"),
+                    false => Result.Success(Campaign()),
+                }
             );
         Charity
             .GetCharityCampaignDonationsAsync(
@@ -77,9 +85,11 @@ internal sealed class LiveEventsHelperFixture : IAsyncDisposable
                 Arg.Any<CancellationToken>()
             )
             .Returns(
-                idle
-                    ? Result.Failure<TwitchPage<TwitchCharityDonation>>("none", "not_found")
-                    : Result.Success(Donations())
+                idle switch
+                {
+                    true => Result.Failure<TwitchPage<TwitchCharityDonation>>("none", "not_found"),
+                    false => Result.Success(Donations()),
+                }
             );
 
         _services = new ServiceCollection()

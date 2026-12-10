@@ -779,16 +779,18 @@ public sealed class MusicServicePlaybackPublishTests
             if (isNowPlayingRead)
             {
                 NowPlayingReadCount++;
-                HttpResponseMessage response = CurrentTrackJson is null
-                    ? new(HttpStatusCode.NoContent)
-                    : new HttpResponseMessage(HttpStatusCode.OK)
+                HttpResponseMessage response = (CurrentTrackJson is null) switch
+                {
+                    true => new(HttpStatusCode.NoContent),
+                    false => new HttpResponseMessage(HttpStatusCode.OK)
                     {
                         Content = new StringContent(
                             CurrentTrackJson,
                             Encoding.UTF8,
                             "application/json"
                         ),
-                    };
+                    },
+                };
                 return Task.FromResult(response);
             }
 

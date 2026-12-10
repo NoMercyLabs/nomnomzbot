@@ -70,9 +70,11 @@ public sealed class OverlayTokenSweeperTests
                 IsEnabled = true,
                 OverlayToken = token,
                 PreviousOverlayToken = previous,
-                PreviousOverlayTokenExpiresAt = previous is null
-                    ? null
-                    : Clock.GetUtcNow().Add(previousLeft!.Value).UtcDateTime,
+                PreviousOverlayTokenExpiresAt = (previous is null) switch
+                {
+                    true => null,
+                    false => Clock.GetUtcNow().Add(previousLeft!.Value).UtcDateTime,
+                },
             };
             Db.Widgets.Add(widget);
             await Db.SaveChangesAsync();

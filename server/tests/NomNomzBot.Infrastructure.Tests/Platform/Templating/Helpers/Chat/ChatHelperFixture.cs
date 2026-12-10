@@ -59,15 +59,18 @@ internal sealed class ChatHelperFixture : IAsyncDisposable
         ChatApi
             .GetChatSettingsAsync(ChannelA, Arg.Any<CancellationToken>())
             .Returns(
-                modeReadFails
-                    ? Result.Failure<TwitchChatSettings>("down", "twitch_down")
-                    : Result.Success(Settings())
+                modeReadFails switch
+                {
+                    true => Result.Failure<TwitchChatSettings>("down", "twitch_down"),
+                    false => Result.Success(Settings()),
+                }
             );
         ChatApi
             .GetPinnedMessagesAsync(ChannelA, Arg.Any<CancellationToken>())
             .Returns(
-                pinned
-                    ? Result.Success(
+                pinned switch
+                {
+                    true => Result.Success(
                         new TwitchPinnedChatMessage(
                             "pin-1",
                             "Welcome to the stream",
@@ -76,8 +79,12 @@ internal sealed class ChatHelperFixture : IAsyncDisposable
                             true,
                             false
                         )
-                    )
-                    : Result.Failure<TwitchPinnedChatMessage>("none", TwitchErrorCodes.NotFound)
+                    ),
+                    false => Result.Failure<TwitchPinnedChatMessage>(
+                        "none",
+                        TwitchErrorCodes.NotFound
+                    ),
+                }
             );
 
         Assets = Substitute.For<ITwitchChatAssetsApi>();
@@ -90,8 +97,9 @@ internal sealed class ChatHelperFixture : IAsyncDisposable
         Assets
             .GetSharedChatSessionAsync(ChannelA, Arg.Any<CancellationToken>())
             .Returns(
-                shared
-                    ? Result.Success(
+                shared switch
+                {
+                    true => Result.Success(
                         new TwitchSharedChatSession(
                             "session-1",
                             ChannelTwitchId,
@@ -99,8 +107,12 @@ internal sealed class ChatHelperFixture : IAsyncDisposable
                             Now,
                             Now
                         )
-                    )
-                    : Result.Failure<TwitchSharedChatSession>("none", TwitchErrorCodes.NotFound)
+                    ),
+                    false => Result.Failure<TwitchSharedChatSession>(
+                        "none",
+                        TwitchErrorCodes.NotFound
+                    ),
+                }
             );
 
         ITwitchUsersApi users = Substitute.For<ITwitchUsersApi>();
@@ -119,13 +131,15 @@ internal sealed class ChatHelperFixture : IAsyncDisposable
         Tracker
             .GetActiveSession(ChannelA)
             .Returns(
-                shared
-                    ? new SharedChatSessionInfo(
+                shared switch
+                {
+                    true => new SharedChatSessionInfo(
                         "session-1",
                         ChannelTwitchId,
                         [ChannelTwitchId, "2002"]
-                    )
-                    : null
+                    ),
+                    false => null,
+                }
             );
 
         Lexicon = Substitute.For<ITtsLexiconService>();
@@ -261,9 +275,11 @@ internal sealed class ChatHelperFixture : IAsyncDisposable
             CancellationToken cancellationToken
         ) =>
             Task.FromResult<ViewerRef?>(
-                side == ViewerSide.User
-                    ? new ViewerRef(ViewerOneId, "1001", "viewerone", "ViewerOne", "twitch")
-                    : null
+                (side == ViewerSide.User) switch
+                {
+                    true => new ViewerRef(ViewerOneId, "1001", "viewerone", "ViewerOne", "twitch"),
+                    false => null,
+                }
             );
     }
 }

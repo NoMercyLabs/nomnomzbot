@@ -32,9 +32,11 @@ public sealed class LinkPreviewAdapterTests
         new()
         {
             SenderMayPreviewLinks = standing,
-            EnabledFeatures = enabled
-                ? new HashSet<string> { "use_link_preview" }
-                : new HashSet<string>(),
+            EnabledFeatures = enabled switch
+            {
+                true => new HashSet<string> { "use_link_preview" },
+                false => new HashSet<string>(),
+            },
             Fragments = [Text(text)],
         };
 

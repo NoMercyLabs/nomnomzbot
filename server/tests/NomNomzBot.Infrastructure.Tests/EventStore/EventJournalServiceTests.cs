@@ -100,11 +100,13 @@ public sealed class EventJournalServiceTests
             string sequenceName,
             CancellationToken cancellationToken = default
         ) =>
-            broadcasterId == refuseFor
-                ? Task.FromResult(
+            (broadcasterId == refuseFor) switch
+            {
+                true => Task.FromResult(
                     Result.Failure<long>("Sequence unavailable.", "SEQUENCE_UNAVAILABLE")
-                )
-                : inner.NextAsync(broadcasterId, sequenceName, cancellationToken);
+                ),
+                false => inner.NextAsync(broadcasterId, sequenceName, cancellationToken),
+            };
 
         public Task<Result<long>> NextBlockAsync(
             Guid broadcasterId,
@@ -112,11 +114,18 @@ public sealed class EventJournalServiceTests
             int count,
             CancellationToken cancellationToken = default
         ) =>
-            broadcasterId == refuseFor
-                ? Task.FromResult(
+            (broadcasterId == refuseFor) switch
+            {
+                true => Task.FromResult(
                     Result.Failure<long>("Sequence unavailable.", "SEQUENCE_UNAVAILABLE")
-                )
-                : inner.NextBlockAsync(broadcasterId, sequenceName, count, cancellationToken);
+                ),
+                false => inner.NextBlockAsync(
+                    broadcasterId,
+                    sequenceName,
+                    count,
+                    cancellationToken
+                ),
+            };
     }
 
     private static EventJournalService NewJournal(

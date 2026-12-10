@@ -130,8 +130,9 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
         };
 
     private static StreamStatsDto StatsOf(Guid broadcasterId) =>
-        broadcasterId == ChannelB
-            ? new StreamStatsDto
+        (broadcasterId == ChannelB) switch
+        {
+            true => new StreamStatsDto
             {
                 Stream = new StreamStatsWindowDto { Id = "b-1" },
                 PeakViewers = 9,
@@ -143,8 +144,8 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
                     Gift = 0,
                     Total = 1,
                 },
-            }
-            : new StreamStatsDto
+            },
+            false => new StreamStatsDto
             {
                 Stream = new StreamStatsWindowDto { Id = "40123456789" },
                 PeakViewers = 57,
@@ -180,7 +181,8 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
                     Total = 88,
                     Top = [new() { Name = "!hug", Count = 31 }],
                 },
-            };
+            },
+        };
 
     private static IChannelAnalyticsService AnalyticsFake()
     {
@@ -202,8 +204,9 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
             .GetStreamAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call =>
                 Task.FromResult(
-                    call.ArgAt<Guid>(0) == ChannelA && call.ArgAt<string>(1) == "s-ended"
-                        ? Result.Success(
+                    (call.ArgAt<Guid>(0) == ChannelA && call.ArgAt<string>(1) == "s-ended") switch
+                    {
+                        true => Result.Success(
                             new StreamAnalyticsDto(
                                 "s-ended",
                                 "Chill Saturday",
@@ -221,8 +224,9 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
                                 30,
                                 []
                             )
-                        )
-                        : Result.Failure<StreamAnalyticsDto>("missing", "NOT_FOUND")
+                        ),
+                        false => Result.Failure<StreamAnalyticsDto>("missing", "NOT_FOUND"),
+                    }
                 )
             );
         return analytics;
@@ -324,8 +328,9 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
             .Returns(call =>
                 Task.FromResult(
                     Result.Success(
-                        call.ArgAt<Guid>(0) == ChannelA
-                            ? new TwitchChannelInformation(
+                        (call.ArgAt<Guid>(0) == ChannelA) switch
+                        {
+                            true => new TwitchChannelInformation(
                                 "123456",
                                 "samplechannel",
                                 "SampleChannel",
@@ -337,8 +342,8 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
                                 ["English", "Coding"],
                                 [],
                                 false
-                            )
-                            : new TwitchChannelInformation(
+                            ),
+                            false => new TwitchChannelInformation(
                                 "654321",
                                 "otherchannel",
                                 "OtherChannel",
@@ -350,7 +355,8 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
                                 ["Nederlands"],
                                 ["MatureGame"],
                                 true
-                            )
+                            ),
+                        }
                     )
                 )
             );
@@ -385,9 +391,11 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
             .GetMemberCountAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call =>
                 Task.FromResult(
-                    call.ArgAt<Guid>(0) == ChannelA
-                        ? Result.Success(12)
-                        : Result.Failure<int>("not allowed", "NOT_AVAILABLE")
+                    (call.ArgAt<Guid>(0) == ChannelA) switch
+                    {
+                        true => Result.Success(12),
+                        false => Result.Failure<int>("not allowed", "NOT_AVAILABLE"),
+                    }
                 )
             );
         return members;
@@ -620,8 +628,9 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
             .Returns(call =>
                 Task.FromResult(
                     Result.Success(
-                        call.ArgAt<Guid>(0) == ChannelA
-                            ? new RaidHistory(
+                        (call.ArgAt<Guid>(0) == ChannelA) switch
+                        {
+                            true => new RaidHistory(
                                 new Dictionary<string, RaidStats>
                                 {
                                     ["777"] = new(
@@ -630,11 +639,12 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
                                     ),
                                 },
                                 new Dictionary<string, RaidStats> { ["777"] = new(5, LastEnded) }
-                            )
-                            : new RaidHistory(
+                            ),
+                            false => new RaidHistory(
                                 new Dictionary<string, RaidStats>(),
                                 new Dictionary<string, RaidStats>()
-                            )
+                            ),
+                        }
                     )
                 )
             );

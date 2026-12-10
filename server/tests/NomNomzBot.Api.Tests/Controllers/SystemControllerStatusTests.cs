@@ -185,9 +185,11 @@ public sealed class SystemControllerStatusTests
         credentials
             .GetAsync("twitch", Arg.Any<CancellationToken>())
             .Returns(
-                clientId is not null && secret is not null
-                    ? new SystemAppCredentials(clientId, secret)
-                    : null
+                (clientId is not null && secret is not null) switch
+                {
+                    true => new SystemAppCredentials(clientId, secret),
+                    false => null,
+                }
             );
         credentials
             .GetAsync(Arg.Is<string>(p => p != "twitch"), Arg.Any<CancellationToken>())

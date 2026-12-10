@@ -320,9 +320,11 @@ public sealed class PipelineEngineTreeExecutionTests
             BroadcasterId = broadcasterId,
             Name = name,
             TriggerKind = "manual",
-            ParameterNamesJson = parameterNames is null
-                ? null
-                : System.Text.Json.JsonSerializer.Serialize(parameterNames),
+            ParameterNamesJson = (parameterNames is null) switch
+            {
+                true => null,
+                false => System.Text.Json.JsonSerializer.Serialize(parameterNames),
+            },
         };
 
     private static PipelineStepCondition NewLeafCondition(

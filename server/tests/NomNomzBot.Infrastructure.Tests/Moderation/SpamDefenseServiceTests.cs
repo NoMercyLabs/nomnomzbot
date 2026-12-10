@@ -2001,9 +2001,11 @@ public class SpamDefenseServiceTests : IDisposable
     private static ITwitchChannelsApi FollowerApi(DateTimeOffset? followedAt)
     {
         ITwitchChannelsApi api = Substitute.For<ITwitchChannelsApi>();
-        TwitchChannelFollower? follower = followedAt is null
-            ? null
-            : new("v1", "viewer", "Viewer", followedAt.Value);
+        TwitchChannelFollower? follower = (followedAt is null) switch
+        {
+            true => null,
+            false => new("v1", "viewer", "Viewer", followedAt.Value),
+        };
         api.GetChannelFollowerAsync(
                 Arg.Any<Guid>(),
                 Arg.Any<string>(),

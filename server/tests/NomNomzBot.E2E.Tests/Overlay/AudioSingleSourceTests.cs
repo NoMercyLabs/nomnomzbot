@@ -145,9 +145,14 @@ public sealed class AudioSingleSourceTests : PageTest
             $"{E2ESettings.BaseUrl}/api/v1/widget-gallery/{galleryItemId}",
             new() { Headers = AuthHeaders() }
         );
-        return item.Status == 200
-            ? (await item.JsonAsync())!.Value.GetProperty("data").GetProperty("name").GetString()
-            : null;
+        return (item.Status == 200) switch
+        {
+            true => (await item.JsonAsync())!
+                .Value.GetProperty("data")
+                .GetProperty("name")
+                .GetString(),
+            false => null,
+        };
     }
 
     private async Task<List<JsonElement>> ListWidgetsAsync()

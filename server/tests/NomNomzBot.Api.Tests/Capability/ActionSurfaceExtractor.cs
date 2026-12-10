@@ -62,10 +62,12 @@ public static class ActionSurfaceExtractor
         [
             .. scanned.Except(registered).Select(t => t.Name).Order(StringComparer.Ordinal),
         ];
-        string explanation =
-            unregistered.Count == 0
-                ? string.Empty
-                : $"scan finds {scanned.Count}, registrations name {registered.Count}; not registered by type: {string.Join(", ", unregistered)}.";
+        string explanation = (unregistered.Count == 0) switch
+        {
+            true => string.Empty,
+            false =>
+                $"scan finds {scanned.Count}, registrations name {registered.Count}; not registered by type: {string.Join(", ", unregistered)}.",
+        };
         return new(
             "actions.json",
             "actions",

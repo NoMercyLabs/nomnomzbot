@@ -135,12 +135,14 @@ public sealed class TipeeeSupporterSourceTests
             CancellationToken cancellationToken
         ) =>
             Task.FromResult(
-                body is null
-                    ? new(HttpStatusCode.InternalServerError)
-                    : new HttpResponseMessage(HttpStatusCode.OK)
+                (body is null) switch
+                {
+                    true => new(HttpStatusCode.InternalServerError),
+                    false => new HttpResponseMessage(HttpStatusCode.OK)
                     {
                         Content = new StringContent(body, Encoding.UTF8, "application/json"),
-                    }
+                    },
+                }
             );
     }
 }

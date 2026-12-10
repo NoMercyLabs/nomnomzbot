@@ -227,10 +227,12 @@ public sealed class TemplateHelperProviderKeyOwnershipTests
         )
         {
             RenderedKeys.Add(node.Key);
-            string text =
-                node.Arguments.Count == 0
-                    ? $"count({node.Key["stubcount.".Length..]})"
-                    : $"count({node.Key["stubcount.".Length..]}:{string.Join(",", node.Arguments)})";
+            string text = (node.Arguments.Count == 0) switch
+            {
+                true => $"count({node.Key["stubcount.".Length..]})",
+                false =>
+                    $"count({node.Key["stubcount.".Length..]}:{string.Join(",", node.Arguments)})",
+            };
             return ValueTask.FromResult<string?>(text);
         }
     }

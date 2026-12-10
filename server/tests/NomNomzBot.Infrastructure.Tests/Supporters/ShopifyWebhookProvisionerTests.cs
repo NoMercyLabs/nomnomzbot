@@ -222,9 +222,11 @@ public sealed class ShopifyWebhookProvisionerTests
             LastAccessTokenHeader = request.Headers.TryGetValues(
                 "X-Shopify-Access-Token",
                 out IEnumerable<string>? values
-            )
-                ? values.FirstOrDefault()
-                : null;
+            ) switch
+            {
+                true => values.FirstOrDefault(),
+                false => null,
+            };
 
             if (request.Method == HttpMethod.Post)
             {
@@ -259,9 +261,11 @@ public sealed class ShopifyWebhookProvisionerTests
             CancellationToken cancellationToken = default
         ) =>
             Task.FromResult(
-                sealedEnvelope is not null && sealedEnvelope.StartsWith("sealed:")
-                    ? sealedEnvelope["sealed:".Length..]
-                    : null
+                (sealedEnvelope is not null && sealedEnvelope.StartsWith("sealed:")) switch
+                {
+                    true => sealedEnvelope["sealed:".Length..],
+                    false => null,
+                }
             );
     }
 }

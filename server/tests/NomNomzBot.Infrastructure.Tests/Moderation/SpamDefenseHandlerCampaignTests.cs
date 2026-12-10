@@ -119,9 +119,11 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
             {
                 _sanctionAtTimeout = _sanctions.Current;
                 return Task.FromResult(
-                    _timeoutSucceeds
-                        ? Result.Success(new ModerationActionResult(true, null))
-                        : Result.Failure<ModerationActionResult>("twitch_unavailable")
+                    _timeoutSucceeds switch
+                    {
+                        true => Result.Success(new ModerationActionResult(true, null)),
+                        false => Result.Failure<ModerationActionResult>("twitch_unavailable"),
+                    }
                 );
             });
 

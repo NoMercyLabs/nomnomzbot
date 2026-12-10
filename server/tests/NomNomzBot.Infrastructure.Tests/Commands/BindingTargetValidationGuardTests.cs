@@ -53,8 +53,12 @@ public sealed class BindingTargetValidationGuardTests
         )
             dir = dir.Parent;
 
-        return dir is null
-            ? throw new DirectoryNotFoundException("server/src not found above the test output.")
-            : Path.Combine(dir.FullName, "src");
+        return (dir is null) switch
+        {
+            true => throw new DirectoryNotFoundException(
+                "server/src not found above the test output."
+            ),
+            false => Path.Combine(dir.FullName, "src"),
+        };
     }
 }

@@ -223,9 +223,11 @@ public class AccountAgeGateExecutorTests
         _origin
             .DeleteMessageAsync(Channel, "youtube", "msg-1", Arg.Any<CancellationToken>())
             .Returns(
-                notSupported
-                    ? InboundModerationOutcome.NotSupported("youtube cannot delete here")
-                    : InboundModerationOutcome.Failed("youtube cannot delete here")
+                notSupported switch
+                {
+                    true => InboundModerationOutcome.NotSupported("youtube cannot delete here"),
+                    false => InboundModerationOutcome.Failed("youtube cannot delete here"),
+                }
             );
 
         SpamEnforcementOutcome outcome = await RunAsync(

@@ -500,9 +500,11 @@ public sealed class ChannelAnalyticsServiceTests
             ChannelId = Channel,
             Type = type,
             CreatedAt = at.UtcDateTime,
-            Data = bits is { } b
-                ? $$"""{"provider":"{{provider}}","bits":{{b}}}"""
-                : $$"""{"provider":"{{provider}}"}""",
+            Data = bits switch
+            {
+                { } b => $$"""{"provider":"{{provider}}","bits":{{b}}}""",
+                _ => $$"""{"provider":"{{provider}}"}""",
+            },
         };
 
     // ── Per-stream views ("stream by stream, not all-time") ──────────────────

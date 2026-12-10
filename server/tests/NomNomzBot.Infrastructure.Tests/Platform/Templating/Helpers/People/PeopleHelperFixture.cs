@@ -201,9 +201,11 @@ internal sealed class PeopleHelperFixture : IAsyncDisposable
                     profiles.TryGetValue(
                         (call.ArgAt<Guid>(0), call.ArgAt<Guid>(1)),
                         out ViewerProfileDto? p
-                    )
-                        ? Result.Success(p)
-                        : Result.Failure<ViewerProfileDto>("missing", "NOT_FOUND")
+                    ) switch
+                    {
+                        true => Result.Success(p),
+                        false => Result.Failure<ViewerProfileDto>("missing", "NOT_FOUND"),
+                    }
                 )
             );
         analytics
@@ -213,9 +215,11 @@ internal sealed class PeopleHelperFixture : IAsyncDisposable
                     streaks.TryGetValue(
                         (call.ArgAt<Guid>(0), call.ArgAt<Guid>(1)),
                         out WatchStreakDto? s
-                    )
-                        ? Result.Success(s)
-                        : Result.Failure<WatchStreakDto>("missing", "NOT_FOUND")
+                    ) switch
+                    {
+                        true => Result.Success(s),
+                        false => Result.Failure<WatchStreakDto>("missing", "NOT_FOUND"),
+                    }
                 )
             );
         return analytics;
@@ -263,9 +267,14 @@ internal sealed class PeopleHelperFixture : IAsyncDisposable
             .GetBalanceAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call =>
                 Task.FromResult(
-                    balances.TryGetValue((call.ArgAt<Guid>(0), call.ArgAt<Guid>(1)), out long b)
-                        ? Result.Success(b)
-                        : Result.Failure<long>("missing", "NOT_FOUND")
+                    balances.TryGetValue(
+                        (call.ArgAt<Guid>(0), call.ArgAt<Guid>(1)),
+                        out long b
+                    ) switch
+                    {
+                        true => Result.Success(b),
+                        false => Result.Failure<long>("missing", "NOT_FOUND"),
+                    }
                 )
             );
         return accounts;
@@ -370,9 +379,13 @@ internal sealed class PeopleHelperFixture : IAsyncDisposable
                             [],
                             1,
                             1,
-                            call.ArgAt<Guid>(0) == ChannelA && call.ArgAt<Guid>(1) == ViewerOne
-                                ? 3
-                                : 1
+                            (
+                                call.ArgAt<Guid>(0) == ChannelA && call.ArgAt<Guid>(1) == ViewerOne
+                            ) switch
+                            {
+                                true => 3,
+                                false => 1,
+                            }
                         )
                     )
                 )
@@ -392,11 +405,15 @@ internal sealed class PeopleHelperFixture : IAsyncDisposable
             .Returns(call =>
                 Task.FromResult(
                     Result.Success<string?>(
-                        call.ArgAt<Guid>(0) == ChannelA
-                        && call.ArgAt<Guid>(1) == ViewerOne
-                        && call.ArgAt<string>(2) == "color"
-                            ? "blue"
-                            : null
+                        (
+                            call.ArgAt<Guid>(0) == ChannelA
+                            && call.ArgAt<Guid>(1) == ViewerOne
+                            && call.ArgAt<string>(2) == "color"
+                        ) switch
+                        {
+                            true => "blue",
+                            false => null,
+                        }
                     )
                 )
             );
@@ -555,17 +572,21 @@ internal sealed class FakeViewerDirectory : IViewerDirectory
         CancellationToken cancellationToken
     ) =>
         Task.FromResult(
-            side == ViewerSide.User
-                ? seeds.ContainsKey("user.id")
-                    ? new ViewerRef(
+            (side == ViewerSide.User) switch
+            {
+                true => seeds.ContainsKey("user.id") switch
+                {
+                    true => new ViewerRef(
                         PeopleHelperFixture.ViewerOne,
                         "1001",
                         "viewerone",
                         "ViewerOne",
                         "twitch"
-                    )
-                    : null
-                : Target(seeds.GetValueOrDefault("target")?.TrimStart('@'))
+                    ),
+                    false => null,
+                },
+                false => Target(seeds.GetValueOrDefault("target")?.TrimStart('@')),
+            }
         );
 
     private static ViewerRef? Target(string? typed) =>

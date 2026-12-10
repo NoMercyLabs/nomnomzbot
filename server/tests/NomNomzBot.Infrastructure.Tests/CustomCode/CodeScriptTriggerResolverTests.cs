@@ -379,9 +379,11 @@ public sealed class CodeScriptTriggerResolverTests
             BroadcasterId = broadcaster,
             PipelineId = callerPipelineId,
             ActionType = "run_pipeline",
-            ConfigJson = mode is null
-                ? $$"""{"pipeline":"{{targetPipelineId}}"}"""
-                : $$"""{"pipeline":"{{targetPipelineId}}","mode":"{{mode}}"}""",
+            ConfigJson = (mode is null) switch
+            {
+                true => $$"""{"pipeline":"{{targetPipelineId}}"}""",
+                false => $$"""{"pipeline":"{{targetPipelineId}}","mode":"{{mode}}"}""",
+            },
             Order = 0,
         };
 

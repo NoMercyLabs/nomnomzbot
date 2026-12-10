@@ -215,12 +215,14 @@ public sealed class SupporterPollHostedServiceTests
             if (RespondNotModified && request.Headers.Contains("If-None-Match"))
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotModified));
             return Task.FromResult(
-                _responses.Count > 0
-                    ? _responses.Dequeue()
-                    : new(HttpStatusCode.OK)
+                (_responses.Count > 0) switch
+                {
+                    true => _responses.Dequeue(),
+                    false => new(HttpStatusCode.OK)
                     {
                         Content = new StringContent("[]", Encoding.UTF8, "application/json"),
-                    }
+                    },
+                }
             );
         }
     }
@@ -245,9 +247,11 @@ public sealed class SupporterPollHostedServiceTests
             CancellationToken cancellationToken = default
         ) =>
             Task.FromResult(
-                sealedEnvelope is not null && sealedEnvelope.StartsWith("sealed:")
-                    ? sealedEnvelope["sealed:".Length..]
-                    : null
+                (sealedEnvelope is not null && sealedEnvelope.StartsWith("sealed:")) switch
+                {
+                    true => sealedEnvelope["sealed:".Length..],
+                    false => null,
+                }
             );
     }
 }

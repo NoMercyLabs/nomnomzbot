@@ -67,9 +67,11 @@ internal sealed class RecordingVault : IIntegrationTokenVault
     {
         StoredTokens.Add(tokens);
         return Task.FromResult(
-            StoreTokensFailureCode is null
-                ? Result.Success()
-                : Result.Failure("The vault refused the tokens.", StoreTokensFailureCode)
+            (StoreTokensFailureCode is null) switch
+            {
+                true => Result.Success(),
+                false => Result.Failure("The vault refused the tokens.", StoreTokensFailureCode),
+            }
         );
     }
 
@@ -142,9 +144,11 @@ internal sealed class RecordingGateway : IDiscordBotGateway
     {
         Posts.Add((targetChannelId, message));
         return Task.FromResult(
-            PostResultsByChannel.TryGetValue(targetChannelId, out Result<string>? scripted)
-                ? scripted
-                : NextPostResult
+            PostResultsByChannel.TryGetValue(targetChannelId, out Result<string>? scripted) switch
+            {
+                true => scripted,
+                false => NextPostResult,
+            }
         );
     }
 
@@ -252,9 +256,11 @@ internal sealed class RecordingGateway : IDiscordBotGateway
     {
         ValidationChecks.Add((guildId, roleId));
         return Task.FromResult(
-            ValidationResultsByRole.TryGetValue(roleId, out Result? scripted)
-                ? scripted
-                : Result.Success()
+            ValidationResultsByRole.TryGetValue(roleId, out Result? scripted) switch
+            {
+                true => scripted,
+                false => Result.Success(),
+            }
         );
     }
 

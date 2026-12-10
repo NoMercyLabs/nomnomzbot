@@ -34,18 +34,22 @@ public sealed class RecordingHelixHandler(IEnumerable<Func<HttpResponseMessage>>
         CancellationToken cancellationToken
     )
     {
-        string? body = request.Content is null
-            ? null
-            : await request.Content.ReadAsStringAsync(cancellationToken);
+        string? body = (request.Content is null) switch
+        {
+            true => null,
+            false => await request.Content.ReadAsStringAsync(cancellationToken),
+        };
 
         Requests.Add(
             new(
                 request.Method,
                 request.RequestUri!,
                 request.Headers.Authorization?.Parameter,
-                request.Headers.TryGetValues("Client-Id", out IEnumerable<string>? clientIds)
-                    ? clientIds.FirstOrDefault()
-                    : null,
+                request.Headers.TryGetValues("Client-Id", out IEnumerable<string>? clientIds) switch
+                {
+                    true => clientIds.FirstOrDefault(),
+                    false => null,
+                },
                 body
             )
         );

@@ -148,9 +148,12 @@ public sealed class WaitForEventActionTests
             """{"mode":"repeat","count":1}""",
             0
         );
-        string waitConfig = timeoutSeconds is int t
-            ? $$"""{"type":"wait_for_event","event_name":"{{eventName}}","timeout_seconds":{{t}}}"""
-            : $$"""{"type":"wait_for_event","event_name":"{{eventName}}"}""";
+        string waitConfig = timeoutSeconds switch
+        {
+            int t =>
+                $$"""{"type":"wait_for_event","event_name":"{{eventName}}","timeout_seconds":{{t}}}""",
+            _ => $$"""{"type":"wait_for_event","event_name":"{{eventName}}"}""",
+        };
         PipelineStep wait = NewStep(
             pipelineId,
             wrapper.Id,

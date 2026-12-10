@@ -91,12 +91,14 @@ public sealed class MusicControllerLiveStateTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(
-                saved is { } value
-                    ? Result.Success<IReadOnlyList<bool>>([value])
-                    : Result.Failure<IReadOnlyList<bool>>(
+                saved switch
+                {
+                    { } value => Result.Success<IReadOnlyList<bool>>([value]),
+                    _ => Result.Failure<IReadOnlyList<bool>>(
                         "no saving here",
                         "CAPABILITY_UNSUPPORTED"
-                    )
+                    ),
+                }
             );
 
         return new MusicController(

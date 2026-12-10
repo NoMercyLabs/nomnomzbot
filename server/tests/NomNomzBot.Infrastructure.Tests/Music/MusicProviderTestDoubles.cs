@@ -377,9 +377,11 @@ internal sealed class NullChannelCredentialsResolver(ISystemCredentialsProvider 
             provider,
             cancellationToken
         );
-        return credentials is not null
-            ? Result.Success(credentials)
-            : Result.Failure<SystemAppCredentials>("PROVIDER_NOT_CONFIGURED");
+        return (credentials is not null) switch
+        {
+            true => Result.Success(credentials),
+            false => Result.Failure<SystemAppCredentials>("PROVIDER_NOT_CONFIGURED"),
+        };
     }
 }
 
@@ -431,9 +433,11 @@ internal sealed class RecordingHttpHandler : HttpMessageHandler
     {
         RequestUrls.Add($"{request.Method} {request.RequestUri}");
         RequestBodies.Add(
-            request.Content is null
-                ? string.Empty
-                : await request.Content.ReadAsStringAsync(cancellationToken)
+            (request.Content is null) switch
+            {
+                true => string.Empty,
+                false => await request.Content.ReadAsStringAsync(cancellationToken),
+            }
         );
 
         foreach (

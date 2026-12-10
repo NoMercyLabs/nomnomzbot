@@ -322,9 +322,11 @@ public sealed class PipelineModerationLogTests
         await using ModerationServiceTestDbContext _ = h.Db;
         // NSubstitute's default for Task<bool> is a completed false — the platform's "could not apply" answer.
 
-        ActionResult result = isBan
-            ? await h.Ban.ExecuteAsync(Context(), BanDefinition("spam"))
-            : await h.Timeout.ExecuteAsync(Context(), TimeoutDefinition(60, "spam"));
+        ActionResult result = isBan switch
+        {
+            true => await h.Ban.ExecuteAsync(Context(), BanDefinition("spam")),
+            false => await h.Timeout.ExecuteAsync(Context(), TimeoutDefinition(60, "spam")),
+        };
 
         result.Succeeded.Should().BeFalse();
         (await ActionRowsAsync(h.Db)).Should().BeEmpty();

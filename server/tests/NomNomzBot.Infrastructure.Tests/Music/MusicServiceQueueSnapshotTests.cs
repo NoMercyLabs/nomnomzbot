@@ -242,18 +242,20 @@ public sealed class MusicServiceQueueSnapshotTests
             string path = request.RequestUri!.AbsolutePath;
             // A pasted spotify:track: URI is looked up by id (the track answers under its own id), not searched.
             int tracksAt = path.LastIndexOf("/tracks/", StringComparison.Ordinal);
-            string? body =
-                path.EndsWith("/search", StringComparison.Ordinal)
-                    ? SearchJson(Interlocked.Increment(ref _searches))
-                : tracksAt >= 0 ? TrackJson(path[(tracksAt + "/tracks/".Length)..])
-                : null;
+            string? body = path.EndsWith("/search", StringComparison.Ordinal) switch
+            {
+                true => SearchJson(Interlocked.Increment(ref _searches)),
+                false => tracksAt >= 0 ? TrackJson(path[(tracksAt + "/tracks/".Length)..]) : null,
+            };
 
-            HttpResponseMessage response = body is null
-                ? new HttpResponseMessage(HttpStatusCode.NoContent)
-                : new(HttpStatusCode.OK)
+            HttpResponseMessage response = (body is null) switch
+            {
+                true => new HttpResponseMessage(HttpStatusCode.NoContent),
+                false => new(HttpStatusCode.OK)
                 {
                     Content = new StringContent(body, Encoding.UTF8, "application/json"),
-                };
+                },
+            };
             return Task.FromResult(response);
         }
     }

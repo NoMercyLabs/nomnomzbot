@@ -106,10 +106,12 @@ public sealed class WidgetJoinStateCoverageTests
         )
         {
             // A provider's key is a constant, so an instance built without its dependencies can still name it.
-            IWidgetSeedProvider seed = descriptor.ImplementationFactory is not null
-                ? (IWidgetSeedProvider)descriptor.ImplementationFactory(provider)
-                : (IWidgetSeedProvider)
-                    RuntimeHelpers.GetUninitializedObject(descriptor.ImplementationType!);
+            IWidgetSeedProvider seed = (descriptor.ImplementationFactory is not null) switch
+            {
+                true => (IWidgetSeedProvider)descriptor.ImplementationFactory(provider),
+                false => (IWidgetSeedProvider)
+                    RuntimeHelpers.GetUninitializedObject(descriptor.ImplementationType!),
+            };
             keys.Add(seed.NaturalKey);
         }
 

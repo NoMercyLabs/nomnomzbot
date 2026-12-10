@@ -37,9 +37,12 @@ internal sealed class ListLogger<T> : ILogger<T>
         Entries.Add(
             (
                 logLevel,
-                exception is null
-                    ? formatter(state, exception)
-                    : $"{formatter(state, exception)} | {exception.GetType().Name}: {exception.Message}"
+                (exception is null) switch
+                {
+                    true => formatter(state, exception),
+                    false =>
+                        $"{formatter(state, exception)} | {exception.GetType().Name}: {exception.Message}",
+                }
             )
         );
 

@@ -58,9 +58,11 @@ public sealed class SubTrainSeedProviderTests
 
     private static int Total(IReadOnlyList<WidgetSeedFrame> frames) =>
         frames.Sum(f =>
-            f.EventType == "gift"
-                ? JsonSerializer.SerializeToElement(f.Data).GetProperty("count").GetInt32()
-                : 1
+            (f.EventType == "gift") switch
+            {
+                true => JsonSerializer.SerializeToElement(f.Data).GetProperty("count").GetInt32(),
+                false => 1,
+            }
         );
 
     [Fact]

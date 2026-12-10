@@ -118,9 +118,11 @@ public sealed class SupporterConnectionServiceTests
             CancellationToken cancellationToken = default
         ) =>
             Task.FromResult(
-                sealedEnvelope is not null && sealedEnvelope.StartsWith("sealed:")
-                    ? sealedEnvelope["sealed:".Length..]
-                    : null
+                (sealedEnvelope is not null && sealedEnvelope.StartsWith("sealed:")) switch
+                {
+                    true => sealedEnvelope["sealed:".Length..],
+                    false => null,
+                }
             );
     }
 

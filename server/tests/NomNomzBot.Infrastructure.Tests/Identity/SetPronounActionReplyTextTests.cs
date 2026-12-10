@@ -61,9 +61,11 @@ public sealed class SetPronounActionReplyTextTests
     )
     {
         ITwitchUsersApi twitch = Substitute.For<ITwitchUsersApi>();
-        IReadOnlyList<TwitchUser> found = userFound
-            ? [new("42", "bob", "Bob", "", "", "", "", "", 0, DateTimeOffset.UnixEpoch)]
-            : [];
+        IReadOnlyList<TwitchUser> found = userFound switch
+        {
+            true => [new("42", "bob", "Bob", "", "", "", "", "", 0, DateTimeOffset.UnixEpoch)],
+            false => [],
+        };
         twitch
             .GetUsersByLoginsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success(found));

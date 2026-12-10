@@ -389,9 +389,11 @@ public sealed class MediaSharePlaybackServiceTests
         Guid waiting = Seed(h, "waiting", MediaShareStatus.Approved, 1);
         Guid done = Seed(h, "done", finished, null);
         h.Bus.OnPublish = @event =>
-            @event is MediaSharePlaybackChangedEvent { Status: MediaShareStatus.Approved }
-                ? h.Sut.SendCommandAsync(Channel, Cmd(MediaPlaybackCommands.Play))
-                : Task.CompletedTask;
+            (@event is MediaSharePlaybackChangedEvent { Status: MediaShareStatus.Approved }) switch
+            {
+                true => h.Sut.SendCommandAsync(Channel, Cmd(MediaPlaybackCommands.Play)),
+                false => Task.CompletedTask,
+            };
 
         Result<MediaPlayerStateDto> result = await h.Sut.SendCommandAsync(
             Channel,

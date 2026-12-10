@@ -178,9 +178,11 @@ public sealed class TemplateHelperProviderTests
         )
         {
             RenderCount++;
-            string? text = node.Arguments is ["none"]
-                ? null
-                : $"echo({string.Join(",", node.Arguments)})";
+            string? text = (node.Arguments is ["none"]) switch
+            {
+                true => null,
+                false => $"echo({string.Join(",", node.Arguments)})",
+            };
             return ValueTask.FromResult(text);
         }
     }

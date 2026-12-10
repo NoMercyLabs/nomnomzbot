@@ -415,11 +415,13 @@ public sealed class ActAsIdentitySwapTests : IAsyncLifetime
     }
 
     private static string? SetCookieHeader(HttpResponseMessage response, string name) =>
-        response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? values)
-            ? values
+        response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? values) switch
+        {
+            true => values
                 .FirstOrDefault(v => v.StartsWith(name + "=", StringComparison.Ordinal))
-                ?.ToLowerInvariant()
-            : null;
+                ?.ToLowerInvariant(),
+            false => null,
+        };
 
     private static string? CookieValue(HttpResponseMessage response, string name)
     {
@@ -441,9 +443,11 @@ public sealed class ActAsIdentitySwapTests : IAsyncLifetime
     private static string TwitchId(Guid channelId) => channelId.ToString("N")[^12..];
 
     private static Guid Decode(JsonNode id) =>
-        GuidUlidCodec.TryDecode(id.GetValue<string>(), out Guid guid)
-            ? guid
-            : throw new FormatException(id.GetValue<string>());
+        GuidUlidCodec.TryDecode(id.GetValue<string>(), out Guid guid) switch
+        {
+            true => guid,
+            false => throw new FormatException(id.GetValue<string>()),
+        };
 
     private static async Task SeedAsync(Infrastructure.Platform.Persistence.AppDbContext db)
     {

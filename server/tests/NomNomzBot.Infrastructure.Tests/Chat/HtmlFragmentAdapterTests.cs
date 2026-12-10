@@ -67,9 +67,11 @@ public sealed class HtmlFragmentAdapterTests
         new()
         {
             SenderMayRenderHtml = standing,
-            EnabledFeatures = enabled
-                ? new HashSet<string> { "use_chat_html" }
-                : new HashSet<string>(),
+            EnabledFeatures = enabled switch
+            {
+                true => new HashSet<string> { "use_chat_html" },
+                false => new HashSet<string>(),
+            },
             Fragments = [.. fragments],
         };
 

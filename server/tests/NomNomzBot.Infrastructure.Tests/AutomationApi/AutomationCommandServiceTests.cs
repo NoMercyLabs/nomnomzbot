@@ -133,9 +133,11 @@ public sealed class AutomationCommandServiceTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(
-                rateLimited
-                    ? new(false, 0, TimeSpan.FromSeconds(17))
-                    : new RateLimitLease(true, 10, TimeSpan.Zero)
+                rateLimited switch
+                {
+                    true => new(false, 0, TimeSpan.FromSeconds(17)),
+                    false => new RateLimitLease(true, 10, TimeSpan.Zero),
+                }
             );
 
         IChatProvider chat = Substitute.For<IChatProvider>();

@@ -134,9 +134,12 @@ internal sealed class ComposingHelperFixture : IAsyncDisposable
             .GetAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(call =>
                 Task.FromResult(
-                    Quotes[call.ArgAt<Guid>(0)].TryGetValue(call.ArgAt<int>(1), out QuoteDto? found)
-                        ? Result.Success(found)
-                        : Result.Failure<QuoteDto>("missing", "NOT_FOUND")
+                    Quotes[call.ArgAt<Guid>(0)]
+                        .TryGetValue(call.ArgAt<int>(1), out QuoteDto? found) switch
+                    {
+                        true => Result.Success(found),
+                        false => Result.Failure<QuoteDto>("missing", "NOT_FOUND"),
+                    }
                 )
             );
         quotes
@@ -167,20 +170,24 @@ internal sealed class ComposingHelperFixture : IAsyncDisposable
             .GetByNameAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call =>
                 Task.FromResult(
-                    call.ArgAt<string>(1) == "snacks"
-                        ? Result.Success(
+                    (call.ArgAt<string>(1) == "snacks") switch
+                    {
+                        true => Result.Success(
                             new PickListDto(
                                 Guid.NewGuid(),
                                 "snacks",
                                 null,
-                                call.ArgAt<Guid>(0) == ChannelA
-                                    ? ["chips", "cookies", "fruit"]
-                                    : ["tea"],
+                                (call.ArgAt<Guid>(0) == ChannelA) switch
+                                {
+                                    true => ["chips", "cookies", "fruit"],
+                                    false => ["tea"],
+                                },
                                 DateTime.UnixEpoch,
                                 DateTime.UnixEpoch
                             )
-                        )
-                        : Result.Failure<PickListDto>("missing", "NOT_FOUND")
+                        ),
+                        false => Result.Failure<PickListDto>("missing", "NOT_FOUND"),
+                    }
                 )
             );
         return lists;
@@ -251,9 +258,11 @@ internal sealed class ComposingHelperFixture : IAsyncDisposable
         command
             .ExecuteAsync(Arg.Any<BuiltinCommandContext>(), Arg.Any<CancellationToken>())
             .Returns(async call =>
-                key == "failing"
-                    ? Result.Failure<string>("refused", "FORBIDDEN")
-                    : Result.Success(await reply(call.Arg<BuiltinCommandContext>()))
+                (key == "failing") switch
+                {
+                    true => Result.Failure<string>("refused", "FORBIDDEN"),
+                    false => Result.Success(await reply(call.Arg<BuiltinCommandContext>())),
+                }
             );
         return command;
     }

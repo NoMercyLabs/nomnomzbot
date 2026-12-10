@@ -60,9 +60,11 @@ public static partial class ScriptGrantExtractor
                     key.FloorTier,
                     key.FeatureFlagKey,
                     key.SideEffecting,
-                    BridgeHandler = handled
-                        ? handler!.Method.Name
-                        : "none (no-op fallback in DispatchFixed)",
+                    BridgeHandler = handled switch
+                    {
+                        true => handler!.Method.Name,
+                        false => "none (no-op fallback in DispatchFixed)",
+                    },
                     Handled = handled,
                 }
             );

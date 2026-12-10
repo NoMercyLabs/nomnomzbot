@@ -253,16 +253,18 @@ internal sealed class ActAsTestHost : IAsyncDisposable
         iam.ResolvePrincipalAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(ci =>
                 Result.Success<IamPrincipalDto?>(
-                    ci.ArgAt<Guid>(0) == adminUserId
-                        ? new(
+                    (ci.ArgAt<Guid>(0) == adminUserId) switch
+                    {
+                        true => new(
                             AdminPrincipalId,
                             IamPrincipalType.Employee,
                             adminUserId,
                             "ops",
                             true,
                             null
-                        )
-                        : null
+                        ),
+                        false => null,
+                    }
                 )
             );
         iam.IsSaasDeploymentAsync(Arg.Any<CancellationToken>()).Returns(true);

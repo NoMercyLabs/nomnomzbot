@@ -119,12 +119,14 @@ public sealed class HeatThresholdAutoTimeoutHandlerTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(
-                timeoutFails
-                    ? Result.Failure<ModerationActionResult>(
+                timeoutFails switch
+                {
+                    true => Result.Failure<ModerationActionResult>(
                         "Twitch refused: missing scope moderator:manage:banned_users",
                         "PLATFORM_ERROR"
-                    )
-                    : Result.Success(new ModerationActionResult(true, null))
+                    ),
+                    false => Result.Success(new ModerationActionResult(true, null)),
+                }
             );
 
         ModerationQueueService queue = new(
@@ -246,10 +248,11 @@ public sealed class HeatThresholdAutoTimeoutHandlerTests
         InboundModerationStatus status
     )
     {
-        InboundModerationOutcome outcome =
-            status == InboundModerationStatus.Failed
-                ? InboundModerationOutcome.Failed("Kick refused: missing scope")
-                : InboundModerationOutcome.NotSupported("Kick cannot time out");
+        InboundModerationOutcome outcome = (status == InboundModerationStatus.Failed) switch
+        {
+            true => InboundModerationOutcome.Failed("Kick refused: missing scope"),
+            false => InboundModerationOutcome.NotSupported("Kick cannot time out"),
+        };
         IInboundOriginModerator origin = OriginSupporting("kick", outcome);
         (
             HeatThresholdAutoTimeoutHandler handler,

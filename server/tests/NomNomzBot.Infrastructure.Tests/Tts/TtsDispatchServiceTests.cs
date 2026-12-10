@@ -284,10 +284,13 @@ public sealed class TtsDispatchServiceTests
                 Task.FromResult(
                     new TtsSynthesisResult
                     {
-                        AudioData =
+                        AudioData = (
                             call.ArgAt<string>(1) == TtsVoice.FallbackDefaultVoiceId
-                                ? [1, 2, 3]
-                                : [],
+                        ) switch
+                        {
+                            true => [1, 2, 3],
+                            false => [],
+                        },
                         DurationMs = 500,
                         Provider = "edge",
                         VoiceId = call.ArgAt<string>(1),
@@ -329,9 +332,11 @@ public sealed class TtsDispatchServiceTests
                 return Task.FromResult(
                     new TtsSynthesisResult
                     {
-                        AudioData = parts.All(part => part.VoiceId == "eleven-voice")
-                            ? [1, 2, 3]
-                            : [],
+                        AudioData = parts.All(part => part.VoiceId == "eleven-voice") switch
+                        {
+                            true => [1, 2, 3],
+                            false => [],
+                        },
                         DurationMs = 500,
                         Provider = "elevenlabs",
                         VoiceId = parts[0].VoiceId,

@@ -60,11 +60,13 @@ internal sealed class PlatformHelperFixture : IAsyncDisposable
         Kick = Substitute.For<IKickApiClient>();
         Kick.GetChannelAsync("kick-token", 5555, Arg.Any<CancellationToken>())
             .Returns(
-                set.KickReadFails
-                    ? Result.Failure<KickChannel>("down", "UNAVAILABLE")
-                    : Result.Success(
+                set.KickReadFails switch
+                {
+                    true => Result.Failure<KickChannel>("down", "UNAVAILABLE"),
+                    false => Result.Success(
                         new KickChannel(5555, "Kick bot night", "Chatting", 7, true, 10)
-                    )
+                    ),
+                }
             );
 
         YouTubeSessions = new YouTubeLiveChatSessionRegistry();

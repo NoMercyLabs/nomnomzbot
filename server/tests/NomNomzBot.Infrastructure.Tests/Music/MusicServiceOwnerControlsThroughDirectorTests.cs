@@ -31,9 +31,11 @@ public sealed class MusicServiceOwnerControlsThroughDirectorTests
         new() { EngineKind.Spotify, EngineKind.YouTube };
 
     private static string UriOf(EngineKind engine) =>
-        engine == EngineKind.Spotify
-            ? "spotify:track:own1"
-            : "https://www.youtube.com/watch?v=own1";
+        (engine == EngineKind.Spotify) switch
+        {
+            true => "spotify:track:own1",
+            false => "https://www.youtube.com/watch?v=own1",
+        };
 
     /// <summary>The owner plays music on the given engine; the director observes it and goes Playing(engine, null).</summary>
     private static async Task<(

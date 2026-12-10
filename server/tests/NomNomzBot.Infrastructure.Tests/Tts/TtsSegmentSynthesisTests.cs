@@ -168,9 +168,11 @@ public sealed class TtsSegmentSynthesisTests
 
             string body = await request.Content!.ReadAsStringAsync(cancellationToken);
             Bodies.Add(body);
-            return body.Contains("express-as") || body.Contains("say-as")
-                ? new(HttpStatusCode.BadRequest)
-                : new(HttpStatusCode.OK) { Content = new ByteArrayContent(Frames(2, 0xA1)) };
+            return (body.Contains("express-as") || body.Contains("say-as")) switch
+            {
+                true => new(HttpStatusCode.BadRequest),
+                false => new(HttpStatusCode.OK) { Content = new ByteArrayContent(Frames(2, 0xA1)) },
+            };
         }
     }
 
@@ -529,9 +531,11 @@ public sealed class TtsSegmentSynthesisTests
         {
             string body = await request.Content!.ReadAsStringAsync(cancellationToken);
             Bodies.Add(body);
-            return body.Contains("<phoneme")
-                ? new(HttpStatusCode.BadRequest)
-                : new(HttpStatusCode.OK) { Content = new ByteArrayContent(Frames(2, 0xA1)) };
+            return body.Contains("<phoneme") switch
+            {
+                true => new(HttpStatusCode.BadRequest),
+                false => new(HttpStatusCode.OK) { Content = new ByteArrayContent(Frames(2, 0xA1)) },
+            };
         }
     }
 

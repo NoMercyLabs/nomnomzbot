@@ -54,9 +54,10 @@ public sealed class PipelineRunFailureShapeTests
         public string? LastErrorMessage => _lastError?.Message;
 
         public HostImportDelegate Resolve(string capabilityKey) =>
-            capabilityKey == ScriptHostErrorCodes.LastErrorKey
-                ? (_, _, _) => _lastError?.ToJson()
-                : (key, _, ct) =>
+            (capabilityKey == ScriptHostErrorCodes.LastErrorKey) switch
+            {
+                true => (_, _, _) => _lastError?.ToJson(),
+                false => (key, _, ct) =>
                 {
                     _lastError = null;
                     Task.Delay(waitMs, ct).GetAwaiter().GetResult();
@@ -64,7 +65,8 @@ public sealed class PipelineRunFailureShapeTests
                         return "ok";
                     _lastError = new(ScriptHostErrorCodes.UpstreamFailed, "provider is down");
                     return null;
-                };
+                },
+            };
     }
 
     // An action that stops the run from outside, the way a channel going offline does.

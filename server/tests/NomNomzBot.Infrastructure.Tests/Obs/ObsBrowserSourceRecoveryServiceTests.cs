@@ -106,9 +106,11 @@ public sealed class ObsBrowserSourceRecoveryServiceTests
             .Returns(call =>
             {
                 refreshed.Add(call.ArgAt<string>(1));
-                return refreshSucceeds
-                    ? Result.Success()
-                    : Result.Failure("OBS rejected the request.", "OBS_ERROR");
+                return refreshSucceeds switch
+                {
+                    true => Result.Success(),
+                    false => Result.Failure("OBS rejected the request.", "OBS_ERROR"),
+                };
             });
 
         IOverlayPresenceRegistry presence = Substitute.For<IOverlayPresenceRegistry>();

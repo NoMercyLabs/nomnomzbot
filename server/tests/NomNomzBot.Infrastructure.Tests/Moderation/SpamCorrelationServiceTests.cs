@@ -100,9 +100,11 @@ public class SpamCorrelationServiceTests : IDisposable
                 string targetUserId = call.ArgAt<string>(2);
                 _unbannedAccounts.Add(targetUserId);
                 return Task.FromResult(
-                    _accountsThatRefuseToRestore.Contains(targetUserId)
-                        ? Result.Failure<ModerationActionResult>("twitch_unavailable")
-                        : Result.Success(new ModerationActionResult(true, null))
+                    _accountsThatRefuseToRestore.Contains(targetUserId) switch
+                    {
+                        true => Result.Failure<ModerationActionResult>("twitch_unavailable"),
+                        false => Result.Success(new ModerationActionResult(true, null)),
+                    }
                 );
             });
         return moderation;

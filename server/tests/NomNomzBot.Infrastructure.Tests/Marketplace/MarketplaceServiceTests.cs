@@ -358,9 +358,11 @@ public sealed class MarketplaceServiceTests
             int count = _counts.GetValueOrDefault(partitionKey) + 1;
             _counts[partitionKey] = count;
             return Task.FromResult(
-                count <= permitLimit
-                    ? new(true, permitLimit - count, TimeSpan.Zero)
-                    : new RateLimitLease(false, 0, TimeSpan.FromMinutes(30))
+                (count <= permitLimit) switch
+                {
+                    true => new(true, permitLimit - count, TimeSpan.Zero),
+                    false => new RateLimitLease(false, 0, TimeSpan.FromMinutes(30)),
+                }
             );
         }
     }

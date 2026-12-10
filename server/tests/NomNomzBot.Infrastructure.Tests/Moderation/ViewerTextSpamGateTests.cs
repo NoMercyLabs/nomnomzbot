@@ -104,9 +104,10 @@ public class ViewerTextSpamGateTests : IDisposable
             {
                 _evaluated = call.Arg<SpamEvaluationRequest>();
                 return Task.FromResult(
-                    _decision is null
-                        ? null
-                        : new SpamEvaluationResult(
+                    (_decision is null) switch
+                    {
+                        true => null,
+                        false => new SpamEvaluationResult(
                             _decision,
                             SpamConfidence.High,
                             SpamTrustTier.Untrusted,
@@ -114,7 +115,8 @@ public class ViewerTextSpamGateTests : IDisposable
                             null,
                             "skeleton",
                             new SpamDefenseSettings()
-                        )
+                        ),
+                    }
                 );
             });
     }

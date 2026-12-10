@@ -334,14 +334,15 @@ public sealed class ToneTemplateCatalogIntegrityTests
                         string.Empty
                     );
                     // The case rule applies to a Dutch line only when the English line of the same position keeps it.
-                    string englishWords =
-                        i < english.Count
-                            ? Regex.Replace(
-                                english[i],
-                                @"\{prefix\}\w+|\{[^}]*\}|<[^>]*>|!\w+",
-                                string.Empty
-                            )
-                            : words;
+                    string englishWords = (i < english.Count) switch
+                    {
+                        true => Regex.Replace(
+                            english[i],
+                            @"\{prefix\}\w+|\{[^}]*\}|<[^>]*>|!\w+",
+                            string.Empty
+                        ),
+                        false => words,
+                    };
                     if (
                         tone == PersonalityTone.Hype
                         && words.Any(char.IsLower)

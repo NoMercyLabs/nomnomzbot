@@ -219,10 +219,11 @@ public sealed class RedemptionStatusActionsTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(Result.Success());
-        ICommandAction action =
-            type == "redemption_fulfill"
-                ? new RedemptionFulfillAction(rewards)
-                : new RedemptionRefundAction(rewards);
+        ICommandAction action = (type == "redemption_fulfill") switch
+        {
+            true => new RedemptionFulfillAction(rewards),
+            false => new RedemptionRefundAction(rewards),
+        };
 
         ActionResult result = await action.ExecuteAsync(
             Ctx(redemptionId: "redemption-9", rewardId: "reward-7"),

@@ -143,12 +143,14 @@ public sealed class AutomationStreamCoordinatorTests
         authenticator
             .AuthenticateAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(ci =>
-                ci.ArgAt<string>(0) == Secret
-                    ? Result.Success(principal)
-                    : Result.Failure<AutomationPrincipal>(
+                (ci.ArgAt<string>(0) == Secret) switch
+                {
+                    true => Result.Success(principal),
+                    false => Result.Failure<AutomationPrincipal>(
                         "Invalid automation token.",
                         "UNAUTHENTICATED"
-                    )
+                    ),
+                }
             );
 
         IAutomationCommandService commands = Substitute.For<IAutomationCommandService>();

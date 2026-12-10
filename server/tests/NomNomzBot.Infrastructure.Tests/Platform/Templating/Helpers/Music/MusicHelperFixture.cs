@@ -264,9 +264,11 @@ internal sealed class MusicHelperFixture : IAsyncDisposable
             CancellationToken cancellationToken
         ) =>
             Task.FromResult<ViewerRef?>(
-                side == ViewerSide.User
-                    ? new ViewerRef(ViewerOneId, "1001", "viewerone", "ViewerOne", "twitch")
-                    : null
+                (side == ViewerSide.User) switch
+                {
+                    true => new ViewerRef(ViewerOneId, "1001", "viewerone", "ViewerOne", "twitch"),
+                    false => null,
+                }
             );
     }
 }

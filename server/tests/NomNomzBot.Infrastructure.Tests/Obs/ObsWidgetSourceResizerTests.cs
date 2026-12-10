@@ -252,9 +252,10 @@ public sealed class ObsWidgetSourceResizerTests
                     ObsRequest request = call.Arg<ObsRequest>();
                     Sent.Add(request);
                     if (request.RequestType == "GetVideoSettings")
-                        return VideoSettingsFail
-                            ? Result.Failure<ObsResponse>("no")
-                            : Result.Success(
+                        return VideoSettingsFail switch
+                        {
+                            true => Result.Failure<ObsResponse>("no"),
+                            false => Result.Success(
                                 new ObsResponse(
                                     true,
                                     new Dictionary<string, object?>
@@ -264,7 +265,8 @@ public sealed class ObsWidgetSourceResizerTests
                                     },
                                     null
                                 )
-                            );
+                            ),
+                        };
                     if (request.RequestType == "GetGroupList")
                         return Answer("groups", JsonSerializer.Serialize(Groups.Keys));
                     if (request.RequestType == "GetGroupSceneItemList")
@@ -277,9 +279,10 @@ public sealed class ObsWidgetSourceResizerTests
                         string scene = (string)request.RequestData!["sceneName"]!;
                         if (Groups.TryGetValue(scene, out string? grouped))
                             return Answer("sceneItemTransform", grouped);
-                        return TransformFailScenes.Contains(scene)
-                            ? Result.Failure<ObsResponse>("no")
-                            : Result.Success(
+                        return TransformFailScenes.Contains(scene) switch
+                        {
+                            true => Result.Failure<ObsResponse>("no"),
+                            false => Result.Success(
                                 new ObsResponse(
                                     true,
                                     new Dictionary<string, object?>
@@ -288,7 +291,8 @@ public sealed class ObsWidgetSourceResizerTests
                                     },
                                     null
                                 )
-                            );
+                            ),
+                        };
                     }
 
                     return Result.Success(new ObsResponse(true, null, null));

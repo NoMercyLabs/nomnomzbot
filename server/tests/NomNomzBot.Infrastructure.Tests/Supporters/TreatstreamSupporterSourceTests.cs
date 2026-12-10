@@ -133,9 +133,11 @@ public sealed class TreatstreamSupporterSourceTests
             CancellationToken cancellationToken
         )
         {
-            LastBody = request.Content is null
-                ? null
-                : await request.Content.ReadAsStringAsync(cancellationToken);
+            LastBody = (request.Content is null) switch
+            {
+                true => null,
+                false => await request.Content.ReadAsStringAsync(cancellationToken),
+            };
             return new(HttpStatusCode.OK)
             {
                 Content = new StringContent(body, Encoding.UTF8, "application/json"),

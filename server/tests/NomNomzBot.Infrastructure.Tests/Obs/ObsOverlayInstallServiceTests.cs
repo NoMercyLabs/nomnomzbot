@@ -145,9 +145,14 @@ public sealed class ObsOverlayInstallServiceTests
             )
             .Returns(ci =>
                 Task.FromResult(
-                    connected
-                        ? Result.Success(fake.Answer(ci.ArgAt<ObsRequest>(2)))
-                        : Result.Failure<ObsResponse>("OBS is not connected.", "OBS_NOT_CONNECTED")
+                    connected switch
+                    {
+                        true => Result.Success(fake.Answer(ci.ArgAt<ObsRequest>(2))),
+                        false => Result.Failure<ObsResponse>(
+                            "OBS is not connected.",
+                            "OBS_NOT_CONNECTED"
+                        ),
+                    }
                 )
             );
 

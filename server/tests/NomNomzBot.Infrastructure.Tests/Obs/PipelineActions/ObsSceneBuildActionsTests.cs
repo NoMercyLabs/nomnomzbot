@@ -52,10 +52,11 @@ public sealed class ObsSceneBuildActionsTests
                     return Task.FromResult(
                         Result.Failure<ObsResponse>("OBS is not connected.", "OBS_NOT_CONNECTED")
                     );
-                Dictionary<string, object?> data =
-                    request.RequestType == "GetInputList"
-                        ? new() { ["inputs"] = existingInputs }
-                        : [];
+                Dictionary<string, object?> data = (request.RequestType == "GetInputList") switch
+                {
+                    true => new() { ["inputs"] = existingInputs },
+                    false => [],
+                };
                 return Task.FromResult(Result.Success(new ObsResponse(true, data, null)));
             });
         return (new ObsControlService(transport), sent);

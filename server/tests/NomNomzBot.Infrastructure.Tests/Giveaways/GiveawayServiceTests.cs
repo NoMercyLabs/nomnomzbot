@@ -805,9 +805,11 @@ public sealed class GiveawayServiceTests
                         "",
                         "",
                         0,
-                        call.Arg<IReadOnlyList<string>>()[0] == "111"
-                            ? now.AddDays(-10)
-                            : now.AddYears(-5)
+                        (call.Arg<IReadOnlyList<string>>()[0] == "111") switch
+                        {
+                            true => now.AddDays(-10),
+                            false => now.AddYears(-5),
+                        }
                     ),
                 ])
             );
@@ -1094,14 +1096,16 @@ public sealed class GiveawayServiceTests
         int expected
     )
     {
-        ChannelCommunityStanding? standing = subTier is null
-            ? null
-            : new ChannelCommunityStanding
+        ChannelCommunityStanding? standing = (subTier is null) switch
+        {
+            true => null,
+            false => new ChannelCommunityStanding
             {
                 Standing = CommunityStanding.Subscriber,
                 LevelValue = 2,
                 SubTier = subTier,
-            };
+            },
+        };
         GiveawayService.ComputeTickets(weighting, standing).Should().Be(expected);
     }
 }

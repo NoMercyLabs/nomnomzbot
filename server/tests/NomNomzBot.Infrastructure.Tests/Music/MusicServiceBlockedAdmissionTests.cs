@@ -211,12 +211,14 @@ public sealed class MusicServiceBlockedAdmissionTests
                 : path.EndsWith("/tracks/q1", StringComparison.Ordinal) ? TrackJson
                 : null;
 
-            HttpResponseMessage response = body is null
-                ? new HttpResponseMessage(HttpStatusCode.NoContent)
-                : new(HttpStatusCode.OK)
+            HttpResponseMessage response = (body is null) switch
+            {
+                true => new HttpResponseMessage(HttpStatusCode.NoContent),
+                false => new(HttpStatusCode.OK)
                 {
                     Content = new StringContent(body, Encoding.UTF8, "application/json"),
-                };
+                },
+            };
             return Task.FromResult(response);
         }
     }

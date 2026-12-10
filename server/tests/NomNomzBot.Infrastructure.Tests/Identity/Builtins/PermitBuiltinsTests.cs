@@ -86,11 +86,13 @@ public sealed class PermitBuiltinsTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(
-                targetExists
-                    ? Result.Success<IReadOnlyList<TwitchUser>>([
+                targetExists switch
+                {
+                    true => Result.Success<IReadOnlyList<TwitchUser>>([
                         new("tw-target", "someone", "Someone", "", "", "", "", "", 0, Now),
-                    ])
-                    : Result.Success<IReadOnlyList<TwitchUser>>([])
+                    ]),
+                    false => Result.Success<IReadOnlyList<TwitchUser>>([]),
+                }
             );
 
         IPermitService permits = Substitute.For<IPermitService>();
@@ -105,9 +107,11 @@ public sealed class PermitBuiltinsTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(
-                refuseGrants
-                    ? Result.Failure<PermitGrantDto>("above your level", "FORBIDDEN")
-                    : Result.Success(Grant())
+                refuseGrants switch
+                {
+                    true => Result.Failure<PermitGrantDto>("above your level", "FORBIDDEN"),
+                    false => Result.Success(Grant()),
+                }
             );
         permits
             .GrantCapabilityAsync(
@@ -120,9 +124,11 @@ public sealed class PermitBuiltinsTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(
-                refuseGrants
-                    ? Result.Failure<PermitGrantDto>("not delegable", "FORBIDDEN")
-                    : Result.Success(Grant())
+                refuseGrants switch
+                {
+                    true => Result.Failure<PermitGrantDto>("not delegable", "FORBIDDEN"),
+                    false => Result.Success(Grant()),
+                }
             );
         permits
             .RevokeAsync(
