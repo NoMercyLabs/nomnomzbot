@@ -56,9 +56,11 @@ public static class ModeratorViewActions
     /// moderator view; community actions stay, except the economy, which has no bot to run it there.
     /// </summary>
     public static bool Allows(AuthPlane plane, string actionKey) =>
-        plane == AuthPlane.Management
-            ? Covers(actionKey)
-            : !actionKey.StartsWith(EconomyPrefix, StringComparison.Ordinal);
+        (plane == AuthPlane.Management) switch
+        {
+            true => Covers(actionKey),
+            false => !actionKey.StartsWith(EconomyPrefix, StringComparison.Ordinal),
+        };
 
     /// <summary>True when <paramref name="actionKey"/> works without the streamer's own token.</summary>
     public static bool Covers(string actionKey)
@@ -68,9 +70,11 @@ public static class ModeratorViewActions
 
         foreach (string member in Members)
         {
-            bool matches = member.EndsWith('*')
-                ? actionKey.StartsWith(member[..^1], StringComparison.Ordinal)
-                : string.Equals(actionKey, member, StringComparison.Ordinal);
+            bool matches = member.EndsWith('*') switch
+            {
+                true => actionKey.StartsWith(member[..^1], StringComparison.Ordinal),
+                false => string.Equals(actionKey, member, StringComparison.Ordinal),
+            };
             if (matches)
                 return true;
         }

@@ -27,7 +27,9 @@ public static class BindingTargetJson
 
     /// <summary>Reads a stored list; null, empty or blank text is an empty list.</summary>
     public static IReadOnlyList<BindingTarget> DeserializeList(string? json) =>
-        string.IsNullOrWhiteSpace(json)
-            ? []
-            : JsonSerializer.Deserialize<List<BindingTarget>>(json, Options) ?? [];
+        string.IsNullOrWhiteSpace(json) switch
+        {
+            true => [],
+            false => JsonSerializer.Deserialize<List<BindingTarget>>(json, Options) ?? [],
+        };
 }

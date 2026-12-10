@@ -38,14 +38,16 @@ public static class ReplyTemplateRenderer
         if (delivery.Target == ReplyTarget.None)
             return new RenderedReply(string.Empty, null);
 
-        string chatText = delivery.SendsToChat
-            ? await resolver.ResolveAsync(
+        string chatText = delivery.SendsToChat switch
+        {
+            true => await resolver.ResolveAsync(
                 template,
                 ChatMentionName.ForChat(variables),
                 broadcasterId,
                 cancellationToken
-            )
-            : string.Empty;
+            ),
+            false => string.Empty,
+        };
         if (!delivery.SendsToOverlay)
             return new RenderedReply(chatText, null);
 
@@ -53,9 +55,11 @@ public static class ReplyTemplateRenderer
         if (!delivery.Html && delivery.SendsToChat)
             return new RenderedReply(chatText, chatText);
 
-        IDictionary<string, string> overlayVariables = delivery.Html
-            ? HtmlEncoded(variables)
-            : new Dictionary<string, string>(variables, StringComparer.OrdinalIgnoreCase);
+        IDictionary<string, string> overlayVariables = delivery.Html switch
+        {
+            true => HtmlEncoded(variables),
+            false => new Dictionary<string, string>(variables, StringComparer.OrdinalIgnoreCase),
+        };
         string overlayText = await resolver.ResolveAsync(
             template,
             overlayVariables,

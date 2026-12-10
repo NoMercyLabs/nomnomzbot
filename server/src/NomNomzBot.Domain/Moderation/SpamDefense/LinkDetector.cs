@@ -420,9 +420,11 @@ public static class LinkDetector
         List<DetectedLink> links = [];
         foreach (Match match in pattern.Matches(readable))
         {
-            DetectedLink? link = match.Groups["scheme"].Success
-                ? FromSchemeUrl(match.Value)
-                : FromBareDomain(match);
+            DetectedLink? link = match.Groups["scheme"].Success switch
+            {
+                true => FromSchemeUrl(match.Value),
+                false => FromBareDomain(match),
+            };
             if (link is not null)
                 links.Add(link);
         }

@@ -32,11 +32,13 @@ public static class BindingTargetExtensions
                 new(
                     BindingTargetKind.Action,
                     ActionType: holder.TargetActionType,
-                    Params: string.IsNullOrWhiteSpace(holder.TargetActionParamsJson)
-                        ? null
-                        : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+                    Params: string.IsNullOrWhiteSpace(holder.TargetActionParamsJson) switch
+                    {
+                        true => null,
+                        false => JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
                             holder.TargetActionParamsJson
-                        )
+                        ),
+                    }
                 ),
             BindingTargetKind.Pipeline when holder.LegacyPipelineId is { } pipelineId => new(
                 BindingTargetKind.Pipeline,
@@ -70,9 +72,11 @@ public static class BindingTargetExtensions
                 break;
             case BindingTargetKind.Action:
                 holder.TargetActionType = target.ActionType;
-                holder.TargetActionParamsJson = target.Params is null
-                    ? null
-                    : JsonSerializer.Serialize(target.Params);
+                holder.TargetActionParamsJson = (target.Params is null) switch
+                {
+                    true => null,
+                    false => JsonSerializer.Serialize(target.Params),
+                };
                 break;
         }
     }

@@ -135,9 +135,11 @@ public static class TrustTierLadder
             return SpamTrustTier.Untrusted;
 
         SpamTrustTier earned = ResolveEarned(account, participation, risk, thresholds);
-        return account.LowTrustStatus == LowTrustStatuses.ActiveMonitoring
-            ? (SpamTrustTier)Math.Min((int)earned, (int)SpamTrustTier.Newcomer)
-            : earned;
+        return (account.LowTrustStatus == LowTrustStatuses.ActiveMonitoring) switch
+        {
+            true => (SpamTrustTier)Math.Min((int)earned, (int)SpamTrustTier.Newcomer),
+            false => earned,
+        };
     }
 
     private static SpamTrustTier ResolveEarned(

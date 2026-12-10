@@ -63,8 +63,10 @@ public sealed class ChatSafetyLevelTracker
             return ChatSafetyLevel.Over;
 
         _overUntil = null;
-        return signals.WatchingCohortOpen || signals.MeterOverBaseline
-            ? ChatSafetyLevel.Watch
-            : ChatSafetyLevel.Calm;
+        return (signals.WatchingCohortOpen || signals.MeterOverBaseline) switch
+        {
+            true => ChatSafetyLevel.Watch,
+            false => ChatSafetyLevel.Calm,
+        };
     }
 }

@@ -77,9 +77,11 @@ public static class TemplateSyntaxNormalizer
         return DoubleBracePlaceholder.Replace(
             dollarFixed,
             static match =>
-                IsKnownPlaceholder(match.Groups[1].Value)
-                    ? "{" + match.Groups[1].Value + "}"
-                    : match.Value
+                IsKnownPlaceholder(match.Groups[1].Value) switch
+                {
+                    true => "{" + match.Groups[1].Value + "}",
+                    false => match.Value,
+                }
         );
     }
 

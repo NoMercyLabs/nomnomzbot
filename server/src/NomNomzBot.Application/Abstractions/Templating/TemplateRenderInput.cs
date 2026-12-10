@@ -63,9 +63,11 @@ public static class TemplateRenderInput
             return Invalid("The values are not valid JSON.");
         }
 
-        return seeds.Count > MaxValues
-            ? Invalid($"A render takes at most {MaxValues} values.")
-            : Result.Success(seeds);
+        return (seeds.Count > MaxValues) switch
+        {
+            true => Invalid($"A render takes at most {MaxValues} values."),
+            false => Result.Success(seeds),
+        };
     }
 
     private static string? TextOf(JsonElement value) =>

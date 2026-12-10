@@ -60,9 +60,11 @@ public class Result
     ) => Result<T>.Failure(errorMessage, errorCode, errorDetail, errorData);
 
     public Result<T> WithValue<T>(T value) =>
-        IsSuccess
-            ? Result<T>.Success(value)
-            : Result<T>.Failure(ErrorMessage!, ErrorCode, ErrorDetail, ErrorData);
+        IsSuccess switch
+        {
+            true => Result<T>.Success(value),
+            false => Result<T>.Failure(ErrorMessage!, ErrorCode, ErrorDetail, ErrorData),
+        };
 }
 
 public class Result<T> : Result
@@ -70,11 +72,13 @@ public class Result<T> : Result
     private readonly T? _value;
 
     public T Value =>
-        IsSuccess
-            ? _value!
-            : throw new InvalidOperationException(
+        IsSuccess switch
+        {
+            true => _value!,
+            false => throw new InvalidOperationException(
                 $"Cannot access Value on a failed Result. Error: {ErrorMessage}"
-            );
+            ),
+        };
 
     private Result(
         bool isSuccess,

@@ -49,9 +49,11 @@ public static partial class ToneTemplateCatalog
         if (tones.TryGetValue(normalized, out string[]? variations) && variations.Length > 0)
             return variations;
 
-        return tones.TryGetValue(PersonalityTone.Informative, out string[]? informative)
-            ? informative
-            : [];
+        return tones.TryGetValue(PersonalityTone.Informative, out string[]? informative) switch
+        {
+            true => informative,
+            false => [],
+        };
     }
 
     /// <summary>
@@ -80,9 +82,11 @@ public static partial class ToneTemplateCatalog
     public static IReadOnlyList<(string BuiltinKey, string Slot)> TranslatedSlots(string? language)
     {
         string? code = LanguageCode(language);
-        return code is null
-            ? []
-            : [.. AllSlots().Where(s => Catalog[s].Translations.ContainsKey(code))];
+        return (code is null) switch
+        {
+            true => [],
+            false => [.. AllSlots().Where(s => Catalog[s].Translations.ContainsKey(code))],
+        };
     }
 
     /// <summary>The first part of a language tag, lower case: <c>nl-NL</c> and <c>NL</c> both read as <c>nl</c>.</summary>

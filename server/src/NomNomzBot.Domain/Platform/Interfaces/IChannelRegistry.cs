@@ -295,9 +295,11 @@ public class ChannelContext
     /// <paramref name="catalogDefault"/>. Never below the catalog floor, even for a hand-edited blob.
     /// </summary>
     public int BuiltinMinPermissionLevel(string builtinKey, int catalogDefault) =>
-        BuiltinMinPermissionOverrides.TryGetValue(builtinKey, out int own)
-            ? Math.Max(own, catalogDefault)
-            : catalogDefault;
+        BuiltinMinPermissionOverrides.TryGetValue(builtinKey, out int own) switch
+        {
+            true => Math.Max(own, catalogDefault),
+            false => catalogDefault,
+        };
 
     // Per-channel active pipelines: key = executionId
     public ConcurrentDictionary<string, CancellationTokenSource> ActivePipelines { get; } = new();

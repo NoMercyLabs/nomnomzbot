@@ -50,8 +50,12 @@ public static class TenantKey
 
         // Guid? is a real tenant column too: rows that MAY be platform-global (auth sessions, integration
         // connections, the event journal) still belong to exactly one channel whenever the value is set.
-        return property.PropertyType == typeof(Guid) || property.PropertyType == typeof(Guid?)
-            ? property
-            : null;
+        return (
+            property.PropertyType == typeof(Guid) || property.PropertyType == typeof(Guid?)
+        ) switch
+        {
+            true => property,
+            false => null,
+        };
     }
 }

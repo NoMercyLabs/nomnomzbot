@@ -124,13 +124,15 @@ public static class RaidScoringRulesValidator
         CheckWeight(problems, rules.Balance.ReciprocalWeight, "reciprocal", "", "reciprocal raid");
         CheckWeight(problems, rules.FollowedWeight, "followed", "", "followed");
 
-        return problems.Count == 0
-            ? Result.Success()
-            : Result.Failure(
+        return (problems.Count == 0) switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
                 string.Join(" ", problems.Select(p => p.Text)),
                 ErrorCode,
                 errorData: new RaidRulesProblems(problems.Select(p => p.Problem).ToList())
-            );
+            ),
+        };
     }
 
     private static void CheckWeight(

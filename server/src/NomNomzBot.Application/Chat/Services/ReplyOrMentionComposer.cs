@@ -44,7 +44,9 @@ public static class ReplyOrMentionComposer
         string displayName,
         string message
     ) =>
-        string.IsNullOrEmpty(replyToMessageId)
-            ? new ReplyOrMentionPlan(null, $"@{displayName} {message}")
-            : new ReplyOrMentionPlan(replyToMessageId, message);
+        string.IsNullOrEmpty(replyToMessageId) switch
+        {
+            true => new ReplyOrMentionPlan(null, $"@{displayName} {message}"),
+            false => new ReplyOrMentionPlan(replyToMessageId, message),
+        };
 }

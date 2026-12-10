@@ -26,9 +26,11 @@ public sealed class DeviceTransferFailedException : DomainException
 {
     public DeviceTransferFailedException(string provider, int? statusCode)
         : base(
-            statusCode is { } code
-                ? $"{provider} rejected the device transfer (HTTP {code})."
-                : $"{provider} device transfer request failed."
+            statusCode switch
+            {
+                { } code => $"{provider} rejected the device transfer (HTTP {code}).",
+                _ => $"{provider} device transfer request failed.",
+            }
         )
     {
         Provider = provider;

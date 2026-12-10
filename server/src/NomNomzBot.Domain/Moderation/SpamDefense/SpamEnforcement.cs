@@ -110,14 +110,16 @@ public static class SpamEnforcement
         // Nothing fired means nothing to show a human: flagging every ordinary line a regular types would
         // bury the review queue in chat.
         if (TrustTierLadder.IsImmune(tier))
-            return confidence == SpamConfidence.Zero
-                ? Build(SpamOutcome.None, dryRun, "Established viewer; nothing fired.")
-                : Build(
+            return (confidence == SpamConfidence.Zero) switch
+            {
+                true => Build(SpamOutcome.None, dryRun, "Established viewer; nothing fired."),
+                false => Build(
                     SpamOutcome.Flag,
                     dryRun,
                     $"Established viewer — {Describe(confidence)} flagged for a human. "
                         + "An established regular is never actioned automatically."
-                );
+                ),
+            };
 
         // SD11 ceiling: standing means a pattern only flags for a human and the account is never touched
         // (Stoney, 2026-12-05: an established viewer "should not be judged with the same scrutiny"). A
@@ -138,12 +140,11 @@ public static class SpamEnforcement
         };
 
         SpamDecision decision = Build(outcome, dryRun, ReasonFor(confidence, outcome));
-        return certain && outcome == SpamOutcome.DeleteAndEscalate
-            ? decision with
-            {
-                Certain = true,
-            }
-            : decision;
+        return (certain && outcome == SpamOutcome.DeleteAndEscalate) switch
+        {
+            true => decision with { Certain = true },
+            false => decision,
+        };
     }
 
     /// <summary>

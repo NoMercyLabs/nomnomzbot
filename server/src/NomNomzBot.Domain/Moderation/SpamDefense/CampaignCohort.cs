@@ -140,9 +140,11 @@ public sealed class CampaignCohort
 
     /// <summary>Share of members with no positive standing. The number the verdict turns on.</summary>
     public double NoStandingShare =>
-        _membersHaveStanding.Count == 0
-            ? 0
-            : (double)_membersHaveStanding.Count(m => !m.Value) / _membersHaveStanding.Count;
+        (_membersHaveStanding.Count == 0) switch
+        {
+            true => 0,
+            false => (double)_membersHaveStanding.Count(m => !m.Value) / _membersHaveStanding.Count,
+        };
 
     /// <summary>
     /// Record one account posting this skeleton, and re-judge. Observations after the window closes are

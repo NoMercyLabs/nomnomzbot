@@ -30,9 +30,11 @@ public sealed class SqliteDesignTimeDbContextFactory : IDesignTimeDbContextFacto
         // tool that points the factory at a throwaway database silently migrates ./nomnomz.db instead —
         // which made scripts/migration-check.ps1 report on a database it had never touched.
         string? dataDir = Environment.GetEnvironmentVariable("NOMNOMZ_DATA_DIR");
-        string databaseFile = string.IsNullOrWhiteSpace(dataDir)
-            ? "./nomnomz.db"
-            : Path.Combine(dataDir, "nomnomz.db");
+        string databaseFile = string.IsNullOrWhiteSpace(dataDir) switch
+        {
+            true => "./nomnomz.db",
+            false => Path.Combine(dataDir, "nomnomz.db"),
+        };
 
         DbContextOptionsBuilder<AppDbContext> optionsBuilder = new();
         optionsBuilder.UseSqlite(

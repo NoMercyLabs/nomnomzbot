@@ -98,9 +98,11 @@ public static class CapabilityGate
         SpamConfidence contentConfidence,
         IReadOnlyList<SpamCapability> unearned
     ) =>
-        unearned.Count > 0 && contentConfidence < SpamConfidence.Medium
-            ? SpamConfidence.Medium
-            : contentConfidence;
+        (unearned.Count > 0 && contentConfidence < SpamConfidence.Medium) switch
+        {
+            true => SpamConfidence.Medium,
+            false => contentConfidence,
+        };
 
     /// <summary>What a moderator reads on the detection: each unearned capability and the tier that earns it.</summary>
     public static string Explain(

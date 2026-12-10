@@ -79,11 +79,13 @@ public class AutomationApiToken : SoftDeletableEntity, ITenantScoped
         List<Guid> pipelineIds =
             JsonSerializer.Deserialize<List<Guid>>(AllowedPipelineIdsJson) ?? [];
 
-        return pipelineIds.Count == 0
-            ? null
-            : pipelineIds
+        return (pipelineIds.Count == 0) switch
+        {
+            true => null,
+            false => pipelineIds
                 .Select(id => new BindingTarget(BindingTargetKind.Pipeline, id.ToString()))
-                .ToList();
+                .ToList(),
+        };
     }
 
     public DateTime? LastUsedAt { get; set; }

@@ -57,15 +57,19 @@ public static class JournalActorMetadata
     private const string TokenIdKey = "actorTokenId";
 
     public static string ToJson(JournalActor actor) =>
-        actor.TokenId is null
-            ? JsonSerializer.Serialize(new Dictionary<string, string> { [KindKey] = actor.Kind })
-            : JsonSerializer.Serialize(
+        (actor.TokenId is null) switch
+        {
+            true => JsonSerializer.Serialize(
+                new Dictionary<string, string> { [KindKey] = actor.Kind }
+            ),
+            false => JsonSerializer.Serialize(
                 new Dictionary<string, string>
                 {
                     [KindKey] = actor.Kind,
                     [TokenIdKey] = actor.TokenId,
                 }
-            );
+            ),
+        };
 
     public static string? ReadKind(string? metadataJson) => Read(metadataJson, KindKey);
 

@@ -51,9 +51,11 @@ public static class BotManagerBundle
     {
         foreach (string member in Members)
         {
-            bool matches = member.EndsWith('*')
-                ? actionKey.StartsWith(member[..^1], StringComparison.Ordinal)
-                : string.Equals(actionKey, member, StringComparison.Ordinal);
+            bool matches = member.EndsWith('*') switch
+            {
+                true => actionKey.StartsWith(member[..^1], StringComparison.Ordinal),
+                false => string.Equals(actionKey, member, StringComparison.Ordinal),
+            };
             if (matches)
                 return true;
         }

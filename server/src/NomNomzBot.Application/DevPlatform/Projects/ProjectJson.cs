@@ -39,16 +39,20 @@ public static class ProjectJson
     /// single-file scaffold. The camelCase contract matches the write side exactly, so a round-trip is lossless.
     /// </summary>
     public static ProjectManifest? DeserializeManifest(string? json) =>
-        string.IsNullOrWhiteSpace(json)
-            ? null
-            : JsonSerializer.Deserialize<ProjectManifest>(json, ManifestOptions);
+        string.IsNullOrWhiteSpace(json) switch
+        {
+            true => null,
+            false => JsonSerializer.Deserialize<ProjectManifest>(json, ManifestOptions),
+        };
 
     /// <summary>
     /// Read a stored <c>path → content</c> file set back into a dictionary (the inverse of
     /// <see cref="SerializeFiles"/>). Returns <c>null</c> for a legacy row whose <c>FilesJson</c> is empty/absent.
     /// </summary>
     public static Dictionary<string, string>? DeserializeFiles(string? json) =>
-        string.IsNullOrWhiteSpace(json)
-            ? null
-            : JsonSerializer.Deserialize<Dictionary<string, string>>(json);
+        string.IsNullOrWhiteSpace(json) switch
+        {
+            true => null,
+            false => JsonSerializer.Deserialize<Dictionary<string, string>>(json),
+        };
 }

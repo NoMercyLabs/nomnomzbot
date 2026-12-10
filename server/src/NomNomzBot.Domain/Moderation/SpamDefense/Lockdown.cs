@@ -204,9 +204,11 @@ public sealed class LockdownWindow
             engaged.Add(
                 new EngagedControl(
                     control,
-                    currentSettings.TryGetValue(control, out string? previous)
-                        ? previous
-                        : string.Empty
+                    currentSettings.TryGetValue(control, out string? previous) switch
+                    {
+                        true => previous,
+                        false => string.Empty,
+                    }
                 )
             );
         }

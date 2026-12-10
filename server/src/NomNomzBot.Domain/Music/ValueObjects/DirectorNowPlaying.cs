@@ -75,8 +75,13 @@ public sealed record DirectorNowPlaying(
     }
 
     private static EngineKind? EngineOf(string? provider) =>
-        string.IsNullOrEmpty(provider) ? null
-        : string.Equals(provider, "youtube", StringComparison.OrdinalIgnoreCase)
-            ? EngineKind.YouTube
-        : EngineKind.Spotify;
+        string.IsNullOrEmpty(provider) switch
+        {
+            true => null,
+            false => string.Equals(provider, "youtube", StringComparison.OrdinalIgnoreCase) switch
+            {
+                true => EngineKind.YouTube,
+                false => EngineKind.Spotify,
+            },
+        };
 }

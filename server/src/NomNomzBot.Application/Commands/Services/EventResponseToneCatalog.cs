@@ -52,21 +52,25 @@ public static class EventResponseToneCatalog
         )
             return lines;
 
-        return tones.TryGetValue(PersonalityTone.Informative, out string[]? informative)
-            ? informative
-            : [];
+        return tones.TryGetValue(PersonalityTone.Informative, out string[]? informative) switch
+        {
+            true => informative,
+            false => [],
+        };
     }
 
     /// <summary>One random line for the tone, never the one drawn last time, or null when there is none.</summary>
     public static string? Pick(string? tone, string eventType)
     {
         IReadOnlyList<string> lines = Get(tone, eventType);
-        return lines.Count == 0
-            ? null
-            : NoImmediateRepeatPicker.Pick(
+        return (lines.Count == 0) switch
+        {
+            true => null,
+            false => NoImmediateRepeatPicker.Pick(
                 lines,
                 $"event-response:{eventType}:{PersonalityTone.Normalize(tone)}"
-            );
+            ),
+        };
     }
 
     /// <summary>
@@ -93,9 +97,15 @@ public static class EventResponseToneCatalog
         if (string.IsNullOrWhiteSpace(message))
             return null;
 
-        return string.Equals(message.Trim(), FirstInformative(eventType), StringComparison.Ordinal)
-            ? null
-            : message;
+        return string.Equals(
+            message.Trim(),
+            FirstInformative(eventType),
+            StringComparison.Ordinal
+        ) switch
+        {
+            true => null,
+            false => message,
+        };
     }
 
     private static IReadOnlyDictionary<string, IReadOnlyDictionary<string, string[]>> Build()

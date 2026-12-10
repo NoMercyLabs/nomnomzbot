@@ -66,13 +66,15 @@ public static class RaidScoringDefaults
             OtherCategoryLabel = otherLabel ?? OtherCategoryLabel,
             Keywords = raw.Keywords ?? Keywords,
             ViewerBands = raw.ViewerBands ?? ViewerBands,
-            Recency = recency is null
-                ? Recency
-                : recency with
+            Recency = (recency is null) switch
+            {
+                true => Recency,
+                false => recency with
                 {
                     Steps = steps ?? RecencySteps,
                     OlderNote = olderNote ?? OlderNote,
                 },
+            },
             Balance = balance ?? Balance,
         };
     }
