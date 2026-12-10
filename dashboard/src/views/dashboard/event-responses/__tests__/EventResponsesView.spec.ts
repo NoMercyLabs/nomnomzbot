@@ -340,6 +340,24 @@ describe('Event responses page', () => {
     expect(messageBox().value).toBe('Raid from {user}');
   });
 
+  // Live 2026-12-10: "Cannot access before initialization" when the response was already loaded.
+  it('opens an event again from the cache without a crash', async () => {
+    const errors: unknown[] = [];
+
+    await open();
+
+    mounted.vm.$.appContext.config.errorHandler = (error: unknown): void => {
+      errors.push(error);
+    };
+
+    await click(rowOf('channel.raid'));
+    await click(rowOf('channel.follow'));
+    await click(rowOf('channel.raid'));
+
+    expect(errors).toEqual([]);
+    expect(messageBox().value).toBe('Raid from {user}');
+  });
+
   it('turns an event off at once from the switch', async () => {
     await open();
     await click(rowOf('channel.follow'));

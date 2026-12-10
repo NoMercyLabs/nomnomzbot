@@ -59,6 +59,9 @@ const draft = ref<EventDraft | null>(null);
 // What the form was last loaded or saved with. A response that changes under an edited form never overwrites the edits.
 const baseline = ref<EventDraft | null>(null);
 const failure = ref<string | null>(null);
+// The bot posts one of the default lines until the channel has its own text; a picked line becomes that text.
+// Declared before the immediate watcher below, which resets it on its first run.
+const picked = ref(false);
 
 const edited = computed<boolean>(() =>
   draft.value !== null && baseline.value !== null && !sameDraft(draft.value, baseline.value),
@@ -101,8 +104,6 @@ const unsaved = computed<string>(() =>
     : t('dashboard.eventResponses.editor.unsaved', { count: dirtyCount.value }),
 );
 const toneLines = computed<string[]>(() => response.data.value?.toneLines ?? []);
-// The bot posts one of the default lines until the channel has its own text; a picked line becomes that text.
-const picked = ref(false);
 const showDefaults = computed<boolean>(() => toneLines.value.length > 0 && !picked.value);
 const fromDefault = computed<boolean>(() =>
   showDefaults.value || (props.row.followsPlatformDefault && !picked.value),
