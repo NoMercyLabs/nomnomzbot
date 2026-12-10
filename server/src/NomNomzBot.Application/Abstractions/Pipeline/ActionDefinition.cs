@@ -35,12 +35,21 @@ public sealed class ActionDefinition
 
     /// <summary>
     /// Gets a JSON array of strings by key, in order. Blank entries and entries that are not strings are
-    /// dropped; an absent key or a value that is not an array gives an empty list.
+    /// dropped. A text gives one entry per non-blank line. Any other value, or an absent key, gives an empty list.
     /// </summary>
     public IReadOnlyList<string> GetStringList(string key)
     {
         if (Parameters is null || !Parameters.TryGetValue(key, out JsonElement elem))
             return [];
+        // The step editor's text box saves the lines as one text, one entry per line.
+        if (elem.ValueKind == JsonValueKind.String)
+            return
+            [
+                .. (elem.GetString() ?? "")
+                    .Split('\n')
+                    .Select(line => line.TrimEnd('\r'))
+                    .Where(line => !string.IsNullOrWhiteSpace(line)),
+            ];
         if (elem.ValueKind != JsonValueKind.Array)
             return [];
         return

@@ -49,9 +49,16 @@ public sealed class ActionDefinitionStringListTests
     }
 
     [Fact]
+    public void AText_FromTheStepEditorBox_GivesOneEntryPerLine()
+    {
+        ActionDefinition action = Parse("\"messages\":\"a\\r\\n\\n  \\nb\"");
+
+        action.GetStringList("messages").Should().Equal("a", "b");
+    }
+
+    [Fact]
     public void AWrongShape_GivesAnEmptyList()
     {
-        Parse("\"messages\":\"a\"").GetStringList("messages").Should().BeEmpty();
         Parse("\"messages\":{\"k\":\"v\"}").GetStringList("messages").Should().BeEmpty();
         Parse("\"messages\":5").GetStringList("messages").Should().BeEmpty();
     }
