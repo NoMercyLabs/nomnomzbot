@@ -557,6 +557,71 @@ public sealed class YouTubeLiveChatPollWorkerTests
     }
 
     [Fact]
+    public async Task Moderation_and_poll_notices_never_become_chat_lines_and_moderation_reaches_the_bus()
+    {
+        (
+            YouTubeLiveChatPollWorker worker,
+            ScriptedLiveChatClient client,
+            RecordingEventBus bus,
+            _,
+            FakeTimeProvider time,
+            _
+        ) = await BuildConnectedAsync();
+
+        client.LivenessResults.Enqueue(
+            Result.Success<IReadOnlyList<YouTubeActiveChat>>([new("b1", "chat-1", "Live!")])
+        );
+        client.PageResults.Enqueue(
+            Result.Success(new YouTubeLiveChatPage([Message("hist-1", "old line")], "tok-1", 1000))
+        );
+        client.PageResults.Enqueue(
+            Result.Success(
+                new YouTubeLiveChatPage(
+                    [
+                        Message("m-1", "!points"),
+                        Message("m-2", "Message removed") with
+                        {
+                            SnippetType = "messageDeletedEvent",
+                            MessageDeletedDetails = new("m-1"),
+                        },
+                        Message("m-3", "Troll was banned") with
+                        {
+                            SnippetType = "userBannedEvent",
+                            UserBannedDetails = new("UCtroll", "Troll", "permanent", null),
+                        },
+                        Message("m-4", "Which game next?") with
+                        {
+                            SnippetType = "pollEvent",
+                        },
+                    ],
+                    "tok-2",
+                    1000
+                )
+            )
+        );
+
+        await worker.TickAsync(CancellationToken.None); // liveness → live
+        await worker.TickAsync(CancellationToken.None); // bootstrap page
+        time.Advance(TimeSpan.FromSeconds(6));
+        await worker.TickAsync(CancellationToken.None); // live page
+
+        bus.Published.OfType<ChatMessageReceivedEvent>()
+            .Select(e => e.MessageId)
+            .Should()
+            .Equal(["m-1"], "a notice YouTube writes is not a line a viewer typed");
+        bus.Published.OfType<ChatMessageDeletedEvent>()
+            .Should()
+            .ContainSingle()
+            .Which.MessageId.Should()
+            .Be("m-1");
+        bus.Published.OfType<NomNomzBot.Domain.Moderation.Events.UserBannedEvent>()
+            .Should()
+            .ContainSingle()
+            .Which.TargetUserId.Should()
+            .Be("UCtroll");
+    }
+
+    [Fact]
     public async Task A_dedicated_bots_line_is_ignored_once_connected()
     {
         (

@@ -194,7 +194,21 @@ public sealed record YouTubeLiveChatMessage(
     YouTubeMemberMilestoneChatDetails? MemberMilestoneChatDetails = null,
     YouTubeMembershipGiftingDetails? MembershipGiftingDetails = null,
     YouTubeGiftMembershipReceivedDetails? GiftMembershipReceivedDetails = null,
-    bool IsVerified = false
+    bool IsVerified = false,
+    YouTubeMessageDeletedDetails? MessageDeletedDetails = null,
+    YouTubeUserBannedDetails? UserBannedDetails = null
+);
+
+/// <summary><c>snippet.messageDeletedDetails</c> — a moderator removed a chat line.</summary>
+public sealed record YouTubeMessageDeletedDetails(string DeletedMessageId);
+
+/// <summary><c>snippet.userBannedDetails</c> — a moderator banned (<c>permanent</c>) or timed out
+/// (<c>temporary</c>, with <see cref="BanDurationSeconds"/>) a viewer.</summary>
+public sealed record YouTubeUserBannedDetails(
+    string BannedChannelId,
+    string BannedDisplayName,
+    string BanType,
+    ulong? BanDurationSeconds
 );
 
 /// <summary><c>snippet.superChatDetails</c> — a paid Super Chat.</summary>

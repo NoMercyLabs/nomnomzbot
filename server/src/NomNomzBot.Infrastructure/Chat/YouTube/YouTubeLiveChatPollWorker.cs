@@ -522,6 +522,27 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
         }
     }
 
+    /// <summary>Publishes the moderation event a control notice stands for; a notice with no mapping is dropped.</summary>
+    private static async Task PublishControlNoticeAsync(
+        YouTubeLiveChatMessage message,
+        Guid tenantId,
+        IEventBus bus,
+        IYouTubeSuperStickerAssetResolver stickerAssetResolver,
+        CancellationToken ct
+    )
+    {
+        if (
+            await YouTubeLiveChatEventTranslator.TranslateAsync(
+                message,
+                tenantId,
+                stickerAssetResolver,
+                ct
+            ) is
+            { } moderationEvent
+        )
+            await bus.PublishAsync(moderationEvent, ct);
+    }
+
     private static async Task PublishNewMessagesAsync(
         IServiceProvider services,
         PollState state,
@@ -575,6 +596,21 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
                 )
             )
                 continue;
+
+            // A deleted line, a ban, a poll or any other control notice is never a chat line: it must not
+            // show in chat, count toward metrics, or run a command. Moderation notices reach the bus as
+            // the canonical moderation events instead.
+            if (!YouTubeLiveChatEventTranslator.IsChatLine(message.SnippetType))
+            {
+                await PublishControlNoticeAsync(
+                    message,
+                    state.TenantId,
+                    bus,
+                    stickerAssetResolver,
+                    ct
+                );
+                continue;
+            }
 
             ChatMessageReceivedEvent received = new()
             {

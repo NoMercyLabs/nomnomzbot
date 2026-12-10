@@ -11,7 +11,9 @@
 
 using FluentAssertions;
 using NomNomzBot.Application.Contracts.YouTube;
+using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Infrastructure.Chat.YouTube;
@@ -288,6 +290,94 @@ public sealed class YouTubeLiveChatEventTranslatorTests
         gift.Recipients.Should()
             .BeEmpty("YouTube does not enumerate recipients on the gifter's message, unlike Kick");
     }
+
+    [Fact]
+    public async Task A_deleted_message_notice_maps_to_the_chat_message_deleted_event()
+    {
+        YouTubeLiveChatMessage message = Message("messageDeletedEvent") with
+        {
+            MessageDeletedDetails = new("msg-gone"),
+        };
+
+        IProviderScopedEvent? result = await YouTubeLiveChatEventTranslator.TranslateAsync(
+            message,
+            TenantId,
+            NoImages()
+        );
+
+        ChatMessageDeletedEvent deleted = result
+            .Should()
+            .BeOfType<ChatMessageDeletedEvent>()
+            .Subject;
+        deleted.Provider.Should().Be(AuthEnums.Platform.YouTube);
+        deleted.BroadcasterId.Should().Be(TenantId);
+        deleted.MessageId.Should().Be("msg-gone");
+        deleted.DeletedByUserId.Should().Be("UCauthor", "the notice's author is the moderator");
+        deleted.TargetUserId.Should().BeEmpty("YouTube does not name whose line was removed");
+    }
+
+    [Fact]
+    public async Task A_permanent_ban_notice_maps_to_the_user_banned_event()
+    {
+        YouTubeLiveChatMessage message = Message("userBannedEvent") with
+        {
+            UserBannedDetails = new("UCtroll", "Troll", "permanent", null),
+        };
+
+        IProviderScopedEvent? result = await YouTubeLiveChatEventTranslator.TranslateAsync(
+            message,
+            TenantId,
+            NoImages()
+        );
+
+        UserBannedEvent ban = result.Should().BeOfType<UserBannedEvent>().Subject;
+        ban.Provider.Should().Be(AuthEnums.Platform.YouTube);
+        ban.BroadcasterId.Should().Be(TenantId);
+        ban.TargetUserId.Should().Be("UCtroll");
+        ban.TargetDisplayName.Should().Be("Troll");
+        ban.ModeratorUserId.Should().Be("UCauthor");
+        ban.ModeratorDisplayName.Should().Be("Author");
+    }
+
+    [Fact]
+    public async Task A_temporary_ban_notice_maps_to_a_timeout_with_its_duration()
+    {
+        YouTubeLiveChatMessage message = Message("userBannedEvent") with
+        {
+            UserBannedDetails = new("UCtroll", "Troll", "temporary", 300),
+        };
+
+        IProviderScopedEvent? result = await YouTubeLiveChatEventTranslator.TranslateAsync(
+            message,
+            TenantId,
+            NoImages()
+        );
+
+        UserTimedOutEvent timeout = result.Should().BeOfType<UserTimedOutEvent>().Subject;
+        timeout.Provider.Should().Be(AuthEnums.Platform.YouTube);
+        timeout.TargetUserId.Should().Be("UCtroll");
+        timeout.ModeratorUserId.Should().Be("UCauthor");
+        timeout.DurationSeconds.Should().Be(300);
+    }
+
+    [Theory]
+    [InlineData("textMessageEvent", true)]
+    [InlineData("superChatEvent", true)]
+    [InlineData("superStickerEvent", true)]
+    [InlineData("newSponsorEvent", true)]
+    [InlineData("memberMilestoneChatEvent", true)]
+    [InlineData("membershipGiftingEvent", true)]
+    [InlineData("giftMembershipReceivedEvent", true)]
+    [InlineData("messageDeletedEvent", false)]
+    [InlineData("userBannedEvent", false)]
+    [InlineData("pollEvent", false)]
+    [InlineData("chatEndedEvent", false)]
+    [InlineData("sponsorOnlyModeStartedEvent", false)]
+    [InlineData("someFutureEvent", false)]
+    public void Only_lines_a_person_wrote_or_a_supporter_notice_are_chat_lines(
+        string snippetType,
+        bool isChatLine
+    ) => YouTubeLiveChatEventTranslator.IsChatLine(snippetType).Should().Be(isChatLine);
 
     private static YouTubeLiveChatMessage Message(
         string snippetType,

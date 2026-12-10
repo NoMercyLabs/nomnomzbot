@@ -535,6 +535,56 @@ public sealed class YouTubeLiveChatClientTests
     }
 
     [Fact]
+    public async Task ListMessages_maps_deleted_and_banned_notices_to_their_detail_records()
+    {
+        StubHttpMessageHandler handler = new(
+            (
+                HttpStatusCode.OK,
+                """
+                {
+                  "pollingIntervalMillis": 3000,
+                  "items": [
+                    {
+                      "id": "del-1",
+                      "snippet": {
+                        "type": "messageDeletedEvent",
+                        "publishedAt": "2026-07-10T12:00:00Z",
+                        "messageDeletedDetails": { "deletedMessageId": "msg-gone" }
+                      },
+                      "authorDetails": { "channelId": "UCmod", "displayName": "Mod" }
+                    },
+                    {
+                      "id": "ban-1",
+                      "snippet": {
+                        "type": "userBannedEvent",
+                        "publishedAt": "2026-07-10T12:00:01Z",
+                        "userBannedDetails": {
+                          "bannedUserDetails": { "channelId": "UCtroll", "displayName": "Troll" },
+                          "banType": "temporary",
+                          "banDurationSeconds": "300"
+                        }
+                      },
+                      "authorDetails": { "channelId": "UCmod", "displayName": "Mod" }
+                    }
+                  ]
+                }
+                """
+            )
+        );
+        YouTubeLiveChatClient sut = Build(handler);
+
+        Result<YouTubeLiveChatPage> result = await sut.ListMessagesAsync(Token, "chat123", null);
+
+        result.Value.Messages.Should().HaveCount(2);
+        result.Value.Messages[0].MessageDeletedDetails!.DeletedMessageId.Should().Be("msg-gone");
+        YouTubeUserBannedDetails ban = result.Value.Messages[1].UserBannedDetails!;
+        ban.BannedChannelId.Should().Be("UCtroll");
+        ban.BannedDisplayName.Should().Be("Troll");
+        ban.BanType.Should().Be("temporary");
+        ban.BanDurationSeconds.Should().Be(300UL, "YouTube sends the duration as a string");
+    }
+
+    [Fact]
     public async Task ListMessages_maps_a_membership_gifting_event_to_its_detail_record()
     {
         StubHttpMessageHandler handler = new(

@@ -10,7 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Contracts.YouTube;
+using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Rewards.Events;
 
@@ -34,6 +36,24 @@ namespace NomNomzBot.Infrastructure.Chat.YouTube;
 /// </summary>
 public static class YouTubeLiveChatEventTranslator
 {
+    /// <summary>
+    /// The snippet types a viewer sees as a chat line: plain text and the six supporter notices. Every other
+    /// type (a deleted line, a ban, a poll, chat ended, members-only mode, any type YouTube adds later) is a
+    /// control notice: it never shows in chat, never counts, and never runs a command.
+    /// </summary>
+    private static readonly HashSet<string> ChatLineTypes =
+    [
+        "textMessageEvent",
+        "superChatEvent",
+        "superStickerEvent",
+        "newSponsorEvent",
+        "memberMilestoneChatEvent",
+        "membershipGiftingEvent",
+        "giftMembershipReceivedEvent",
+    ];
+
+    public static bool IsChatLine(string snippetType) => ChatLineTypes.Contains(snippetType);
+
     /// <summary>Amount-in-micros to minor currency units (cents): 1,000,000 micros == 1 major unit == 100 minor units.</summary>
     private const ulong MicrosPerMinorUnit = 10_000;
 
@@ -130,8 +150,57 @@ public static class YouTubeLiveChatEventTranslator
                     Recipients = [],
                 },
 
+            // The notice's author is the moderator who removed the line. YouTube does not name whose line it was.
+            "messageDeletedEvent" when message.MessageDeletedDetails is { } deleted =>
+                new ChatMessageDeletedEvent
+                {
+                    BroadcasterId = tenantId,
+                    Provider = AuthEnums.Platform.YouTube,
+                    OccurredAt = message.PublishedAt,
+                    MessageId = deleted.DeletedMessageId,
+                    DeletedByUserId = message.AuthorChannelId,
+                    TargetUserId = string.Empty,
+                },
+
+            "userBannedEvent" when message.UserBannedDetails is { } banned => MapBan(
+                message,
+                banned,
+                tenantId
+            ),
+
             // "textMessageEvent" (plain chat) and "giftMembershipReceivedEvent" (the recipient's own line,
             // not in the §4.1 map — the gifter's membershipGiftingEvent above already covers the batch).
             _ => null,
+        };
+
+    /// <summary>A temporary ban is a timeout; a permanent ban is a ban. The notice's author is the moderator.</summary>
+    private static IProviderScopedEvent MapBan(
+        YouTubeLiveChatMessage message,
+        YouTubeUserBannedDetails banned,
+        Guid tenantId
+    ) =>
+        banned switch
+        {
+            { BanType: "temporary", BanDurationSeconds: { } seconds } => new UserTimedOutEvent
+            {
+                BroadcasterId = tenantId,
+                Provider = AuthEnums.Platform.YouTube,
+                OccurredAt = message.PublishedAt,
+                TargetUserId = banned.BannedChannelId,
+                TargetDisplayName = banned.BannedDisplayName,
+                ModeratorUserId = message.AuthorChannelId,
+                ModeratorDisplayName = message.AuthorDisplayName,
+                DurationSeconds = (int)Math.Min(seconds, int.MaxValue),
+            },
+            _ => new UserBannedEvent
+            {
+                BroadcasterId = tenantId,
+                Provider = AuthEnums.Platform.YouTube,
+                OccurredAt = message.PublishedAt,
+                TargetUserId = banned.BannedChannelId,
+                TargetDisplayName = banned.BannedDisplayName,
+                ModeratorUserId = message.AuthorChannelId,
+                ModeratorDisplayName = message.AuthorDisplayName,
+            },
         };
 }

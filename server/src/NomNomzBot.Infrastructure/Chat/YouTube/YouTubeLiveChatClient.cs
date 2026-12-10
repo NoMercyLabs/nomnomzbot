@@ -589,8 +589,31 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
             MapMemberMilestone(item.Snippet.MemberMilestoneChatDetails),
             MapMembershipGifting(item.Snippet.MembershipGiftingDetails),
             MapGiftMembershipReceived(item.Snippet.GiftMembershipReceivedDetails),
-            item.AuthorDetails.IsVerified
+            item.AuthorDetails.IsVerified,
+            MessageDeletedDetails: MapMessageDeleted(item.Snippet.MessageDeletedDetails),
+            UserBannedDetails: MapUserBanned(item.Snippet.UserBannedDetails)
         );
+
+    private static YouTubeMessageDeletedDetails? MapMessageDeleted(
+        LiveChatMessageDeletedDetails? d
+    ) =>
+        d?.DeletedMessageId switch
+        {
+            null or "" => null,
+            { } id => new(id),
+        };
+
+    private static YouTubeUserBannedDetails? MapUserBanned(LiveChatUserBannedDetails? d) =>
+        d?.BannedUserDetails?.ChannelId switch
+        {
+            null or "" => null,
+            { } channelId => new(
+                channelId,
+                d.BannedUserDetails.DisplayName ?? string.Empty,
+                d.BanType ?? "permanent",
+                d.BanDurationSeconds
+            ),
+        };
 
     private static YouTubeSuperChatDetails? MapSuperChat(LiveChatSuperChatDetails? d) =>
         (d is null) switch
@@ -795,6 +818,43 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
 
         [JsonPropertyName("giftMembershipReceivedDetails")]
         public LiveChatGiftMembershipReceivedDetails? GiftMembershipReceivedDetails { get; set; }
+
+        [JsonPropertyName("messageDeletedDetails")]
+        public LiveChatMessageDeletedDetails? MessageDeletedDetails { get; set; }
+
+        [JsonPropertyName("userBannedDetails")]
+        public LiveChatUserBannedDetails? UserBannedDetails { get; set; }
+    }
+
+    // snippet.type == "messageDeletedEvent"
+    private sealed class LiveChatMessageDeletedDetails
+    {
+        [JsonPropertyName("deletedMessageId")]
+        public string? DeletedMessageId { get; set; }
+    }
+
+    // snippet.type == "userBannedEvent"
+    private sealed class LiveChatUserBannedDetails
+    {
+        [JsonPropertyName("bannedUserDetails")]
+        public LiveChatBannedUser? BannedUserDetails { get; set; }
+
+        [JsonPropertyName("banType")]
+        public string? BanType { get; set; }
+
+        // Google sends this unsigned long as a JSON string; only present for a temporary ban.
+        [JsonPropertyName("banDurationSeconds")]
+        [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+        public ulong? BanDurationSeconds { get; set; }
+    }
+
+    private sealed class LiveChatBannedUser
+    {
+        [JsonPropertyName("channelId")]
+        public string? ChannelId { get; set; }
+
+        [JsonPropertyName("displayName")]
+        public string? DisplayName { get; set; }
     }
 
     // snippet.type == "superChatEvent"
