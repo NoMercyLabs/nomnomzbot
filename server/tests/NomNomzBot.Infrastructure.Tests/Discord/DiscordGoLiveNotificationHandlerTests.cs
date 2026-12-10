@@ -193,4 +193,35 @@ public sealed class DiscordGoLiveNotificationHandlerTests
             .DidNotReceive()
             .DispatchAsync(Arg.Any<DiscordDispatchRequest>(), Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task A_youtube_stream_posts_through_the_main_channels_go_live_rule()
+    {
+        using DiscordTriggerHandlerHarness harness =
+            await DiscordTriggerHandlerHarness.WithRuleAsync("go_live", "Live on {provider}!");
+        Guid youTube = await harness.AddPresenceAsync(AuthEnums.Platform.YouTube);
+
+        await harness.RaiseAsync(
+            dispatcher => new DiscordGoLiveNotificationHandler(
+                dispatcher,
+                new OutboundSanctionAccessor(),
+                NullLogger<DiscordGoLiveNotificationHandler>.Instance
+            ),
+            new ChannelOnlineEvent
+            {
+                Provider = AuthEnums.Platform.YouTube,
+                BroadcasterId = youTube,
+                BroadcasterDisplayName = "teststreamer",
+                StreamTitle = "multistream",
+                GameName = string.Empty,
+                StartedAt = new(2026, 6, 22, 20, 0, 0, TimeSpan.Zero),
+            }
+        );
+
+        harness
+            .Gateway.Posts.Should()
+            .ContainSingle()
+            .Which.Message.Content.Should()
+            .Be("Live on youtube!");
+    }
 }

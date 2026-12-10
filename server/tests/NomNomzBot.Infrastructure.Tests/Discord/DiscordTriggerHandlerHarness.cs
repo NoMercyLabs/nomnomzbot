@@ -98,6 +98,27 @@ internal sealed class DiscordTriggerHandlerHarness : IDisposable
         await db.SaveChangesAsync();
     }
 
+    /// <summary>Adds the same streamer's presence on another platform, as the YouTube or Kick worker does.</summary>
+    public async Task<Guid> AddPresenceAsync(string provider)
+    {
+        await using DiscordTestDbContext db = _database.NewContext();
+        Channel main = await db.Channels.SingleAsync(c => c.Id == BroadcasterId);
+        Guid id = Guid.CreateVersion7();
+        db.Channels.Add(
+            new()
+            {
+                Id = id,
+                OwnerUserId = main.OwnerUserId,
+                Provider = provider,
+                ExternalChannelId = $"{provider}-presence",
+                Name = "teststreamer",
+                NameNormalized = "teststreamer",
+            }
+        );
+        await db.SaveChangesAsync();
+        return id;
+    }
+
     /// <summary>Hands the event to a handler built over the real dispatcher.</summary>
     public async Task RaiseAsync<TEvent>(
         Func<IDiscordNotificationDispatcher, IEventHandler<TEvent>> createHandler,

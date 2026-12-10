@@ -17,6 +17,7 @@ using NomNomzBot.Application.Contracts.Discord;
 using NomNomzBot.Domain.Discord.Entities;
 using NomNomzBot.Domain.Discord.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Discord;
 
@@ -69,6 +70,12 @@ public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatch
         CancellationToken ct = default
     )
     {
+        // A YouTube or Kick presence posts through the main channel's Discord rules and guild link (D1).
+        request = request with
+        {
+            BroadcasterId = await ConfigOwner.ResolveAsync(_db, request.BroadcasterId, ct),
+        };
+
         // The matching enabled rule(s) for this tenant + trigger. A single config per (connection, trigger)
         // is enforced by the unique index, but a tenant may link several guilds — dispatch to each.
         List<DiscordNotificationConfig> configs = await _db
