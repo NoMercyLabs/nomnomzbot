@@ -155,6 +155,23 @@ public sealed class EventResponseToneTests
     // ── runtime ─────────────────────────────────────────────────────────────
 
     [Fact]
+    public async Task A_youtube_presence_runs_the_main_channels_response_in_its_own_chat()
+    {
+        Harness h = await BuildAsync();
+        Guid youTube = Guid.Parse("0199f300-0000-7000-8000-00000000c009");
+        Channel row = NewChannel(youTube, "owntext yt", PersonalityTone.Sassy);
+        row.OwnerUserId = OwnTextChannel;
+        row.Provider = AuthEnums.Platform.YouTube;
+        h.Db.Channels.Add(row);
+        await h.Db.SaveChangesAsync();
+
+        await FireFollowAsync(h, youTube);
+
+        SentTo(h, youTube).Should().Equal(OwnWelcome);
+        SentTo(h, OwnTextChannel).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task A_following_row_in_a_sassy_channel_sends_only_sassy_lines()
     {
         Harness h = await BuildAsync();

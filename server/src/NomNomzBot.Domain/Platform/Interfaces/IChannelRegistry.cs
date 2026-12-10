@@ -105,6 +105,18 @@ public class ChannelContext
     public required Guid BroadcasterId { get; init; }
     public required string TwitchChannelId { get; init; }
 
+    /// <summary>
+    /// The channel whose commands and settings this context runs (PRODUCT-ALIGNMENT D1: config is shared
+    /// across platforms). A YouTube or Kick presence row points at the streamer's main channel.
+    /// </summary>
+    public Guid ConfigBroadcasterId
+    {
+        get => _configBroadcasterId == Guid.Empty ? BroadcasterId : _configBroadcasterId;
+        set => _configBroadcasterId = value;
+    }
+
+    private Guid _configBroadcasterId;
+
     // The Twitch login. A streamer can rename while the bot runs.
     public required string ChannelName { get; set; }
     public string? DisplayName { get; set; }

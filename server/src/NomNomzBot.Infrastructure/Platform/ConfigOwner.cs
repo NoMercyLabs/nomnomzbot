@@ -1,0 +1,47 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Domain.Identity.Enums;
+
+namespace NomNomzBot.Infrastructure.Platform;
+
+/// <summary>
+/// PRODUCT-ALIGNMENT D1: config is shared across platforms. A YouTube or Kick presence row runs the
+/// config of the same streamer's Twitch channel, where the dashboard edits it. Any other channel, or a
+/// streamer with no Twitch channel, runs its own.
+/// </summary>
+internal static class ConfigOwner
+{
+    public static async Task<Guid> ResolveAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        var row = await db
+            .Channels.Where(c => c.Id == broadcasterId)
+            .Select(c => new { c.Provider, c.OwnerUserId })
+            .FirstOrDefaultAsync(ct);
+        if (row is null || row.Provider == AuthEnums.Platform.Twitch)
+            return broadcasterId;
+
+        Guid main = await db
+            .Channels.Where(c =>
+                c.OwnerUserId == row.OwnerUserId && c.Provider == AuthEnums.Platform.Twitch
+            )
+            .OrderBy(c => c.CreatedAt)
+            .Select(c => c.Id)
+            .FirstOrDefaultAsync(ct);
+        return main == Guid.Empty ? broadcasterId : main;
+    }
+}

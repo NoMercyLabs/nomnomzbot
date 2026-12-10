@@ -152,15 +152,17 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         CancellationToken cancellationToken
     )
     {
+        // The response is configured on the main channel (D1); it still runs in the channel that saw the event.
+        Guid configId = await ConfigOwner.ResolveAsync(_db, broadcasterId, cancellationToken);
         EventResponse? row = await _db.EventResponses.FirstOrDefaultAsync(
-            r => r.BroadcasterId == broadcasterId && r.EventType == eventTypeKey,
+            r => r.BroadcasterId == configId && r.EventType == eventTypeKey,
             cancellationToken
         );
         EffectiveResponse? config = row switch
         {
             null => null,
             { FollowsPlatformDefault: true } => await PlatformDefaultAsync(
-                broadcasterId,
+                configId,
                 row.EventType,
                 cancellationToken
             ),

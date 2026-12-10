@@ -101,6 +101,8 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
             LastActivityAt = now,
         };
 
+        ctx.ConfigBroadcasterId = await ResolveConfigOwnerAsync(broadcasterId, ct);
+
         // Load commands + builtin toggles + channel-wide settings from DB
         await LoadCommandsAsync(ctx, ct);
         await LoadBuiltinTogglesAsync(ctx, ct);
@@ -122,108 +124,91 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
     public ChannelContext? Get(Guid broadcasterId) =>
         _channels.TryGetValue(broadcasterId, out ChannelContext? ctx) ? ctx : null;
 
-    public async Task InvalidateCommandsAsync(Guid broadcasterId, CancellationToken ct = default)
-    {
-        if (!_channels.TryGetValue(broadcasterId, out ChannelContext? ctx))
-            return;
-
-        ctx.Commands.Clear();
-        await LoadCommandsAsync(ctx, ct);
-
-        _logger.LogDebug(
-            "Reloaded {Count} commands for channel {BroadcasterId}",
-            ctx.Commands.Count,
-            broadcasterId
+    public Task InvalidateCommandsAsync(Guid broadcasterId, CancellationToken ct = default) =>
+        ReloadSharingAsync(
+            broadcasterId,
+            "commands",
+            async ctx =>
+            {
+                ctx.Commands.Clear();
+                await LoadCommandsAsync(ctx, ct);
+            }
         );
-    }
 
-    public async Task InvalidateBuiltinsAsync(Guid broadcasterId, CancellationToken ct = default)
-    {
-        if (!_channels.TryGetValue(broadcasterId, out ChannelContext? ctx))
-            return;
-
-        ctx.DisabledBuiltins.Clear();
-        ctx.BuiltinReplyOverrides.Clear();
-        ctx.BuiltinTtsEnabled.Clear();
-        ctx.BuiltinCooldownOverrides.Clear();
-        ctx.BuiltinUserCooldownOverrides.Clear();
-        ctx.BuiltinMinPermissionOverrides.Clear();
-        await LoadBuiltinTogglesAsync(ctx, ct);
-
-        _logger.LogDebug(
-            "Reloaded {Count} disabled builtin(s) for channel {BroadcasterId}",
-            ctx.DisabledBuiltins.Count,
-            broadcasterId
+    public Task InvalidateBuiltinsAsync(Guid broadcasterId, CancellationToken ct = default) =>
+        ReloadSharingAsync(
+            broadcasterId,
+            "builtins",
+            async ctx =>
+            {
+                ctx.DisabledBuiltins.Clear();
+                ctx.BuiltinReplyOverrides.Clear();
+                ctx.BuiltinTtsEnabled.Clear();
+                ctx.BuiltinCooldownOverrides.Clear();
+                ctx.BuiltinUserCooldownOverrides.Clear();
+                ctx.BuiltinMinPermissionOverrides.Clear();
+                await LoadBuiltinTogglesAsync(ctx, ct);
+            }
         );
-    }
 
-    public async Task InvalidateChatTriggersAsync(
+    public Task InvalidateChatTriggersAsync(Guid broadcasterId, CancellationToken ct = default) =>
+        ReloadSharingAsync(
+            broadcasterId,
+            "chat triggers",
+            async ctx =>
+            {
+                ctx.ChatTriggers.Clear();
+                await LoadChatTriggersAsync(ctx, ct);
+            }
+        );
+
+    // A config edit on the main channel reaches every platform presence that runs its config (D1).
+    private async Task ReloadSharingAsync(
         Guid broadcasterId,
-        CancellationToken ct = default
+        string what,
+        Func<ChannelContext, Task> reload
     )
     {
-        if (!_channels.TryGetValue(broadcasterId, out ChannelContext? ctx))
-            return;
-
-        ctx.ChatTriggers.Clear();
-        await LoadChatTriggersAsync(ctx, ct);
-
-        _logger.LogDebug(
-            "Reloaded {Count} chat trigger(s) for channel {BroadcasterId}",
-            ctx.ChatTriggers.Count,
-            broadcasterId
-        );
+        foreach (ChannelContext ctx in _channels.Values)
+        {
+            if (ctx.BroadcasterId != broadcasterId && ctx.ConfigBroadcasterId != broadcasterId)
+                continue;
+            await reload(ctx);
+            _logger.LogDebug(
+                "Reloaded {What} for channel {BroadcasterId}",
+                what,
+                ctx.BroadcasterId
+            );
+        }
     }
 
-    public async Task InvalidateModerationStandingsAsync(
+    public Task InvalidateModerationStandingsAsync(
         Guid broadcasterId,
         CancellationToken ct = default
-    )
-    {
-        if (!_channels.TryGetValue(broadcasterId, out ChannelContext? ctx))
-            return;
-
-        ctx.ModerationStandings.Clear();
-        await LoadModerationStandingsAsync(ctx, ct);
-
-        _logger.LogDebug(
-            "Reloaded {Count} moderation standing(s) for channel {BroadcasterId}",
-            ctx.ModerationStandings.Count,
-            broadcasterId
+    ) =>
+        ReloadSharingAsync(
+            broadcasterId,
+            "moderation standings",
+            async ctx =>
+            {
+                ctx.ModerationStandings.Clear();
+                await LoadModerationStandingsAsync(ctx, ct);
+            }
         );
-    }
 
-    public async Task InvalidateSoundTriggersAsync(
-        Guid broadcasterId,
-        CancellationToken ct = default
-    )
-    {
-        if (!_channels.TryGetValue(broadcasterId, out ChannelContext? ctx))
-            return;
-
-        ctx.SoundTriggers.Clear();
-        await LoadSoundTriggersAsync(ctx, ct);
-
-        _logger.LogDebug(
-            "Reloaded {Count} sound trigger(s) for channel {BroadcasterId}",
-            ctx.SoundTriggers.Count,
-            broadcasterId
+    public Task InvalidateSoundTriggersAsync(Guid broadcasterId, CancellationToken ct = default) =>
+        ReloadSharingAsync(
+            broadcasterId,
+            "sound triggers",
+            async ctx =>
+            {
+                ctx.SoundTriggers.Clear();
+                await LoadSoundTriggersAsync(ctx, ct);
+            }
         );
-    }
 
-    public async Task InvalidateSettingsAsync(Guid broadcasterId, CancellationToken ct = default)
-    {
-        if (!_channels.TryGetValue(broadcasterId, out ChannelContext? ctx))
-            return;
-
-        await LoadChannelSettingsAsync(ctx, ct);
-
-        _logger.LogDebug(
-            "Reloaded channel settings (personality={Personality}) for channel {BroadcasterId}",
-            ctx.Personality,
-            broadcasterId
-        );
-    }
+    public Task InvalidateSettingsAsync(Guid broadcasterId, CancellationToken ct = default) =>
+        ReloadSharingAsync(broadcasterId, "settings", ctx => LoadChannelSettingsAsync(ctx, ct));
 
     public async Task RemoveAsync(Guid broadcasterId, CancellationToken ct = default)
     {
@@ -281,7 +266,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
         List<Domain.Moderation.Entities.ChannelModerationStanding> standings = await db
-            .ChannelModerationStandings.Where(s => s.BroadcasterId == ctx.BroadcasterId)
+            .ChannelModerationStandings.Where(s => s.BroadcasterId == ctx.ConfigBroadcasterId)
             .ToListAsync(ct);
         foreach (Domain.Moderation.Entities.ChannelModerationStanding standing in standings)
             ctx.ModerationStandings[$"{standing.Provider}:{standing.UserId}"] = standing.Standing;
@@ -329,7 +314,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
         // Only enabled clips that actually carry a trigger word enter the hot-path cache.
         var clips = await db
             .SoundClips.Where(c =>
-                c.BroadcasterId == ctx.BroadcasterId && c.IsEnabled && c.TriggerWord != null
+                c.BroadcasterId == ctx.ConfigBroadcasterId && c.IsEnabled && c.TriggerWord != null
             )
             .Select(c => new
             {
@@ -362,7 +347,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
 
         List<Domain.Commands.Entities.ChatTrigger> triggers = await db
             .ChatTriggers.Include(t => t.Pipeline)
-            .Where(t => t.BroadcasterId == ctx.BroadcasterId && t.IsEnabled)
+            .Where(t => t.BroadcasterId == ctx.ConfigBroadcasterId && t.IsEnabled)
             .ToListAsync(ct);
 
         Dictionary<Guid, List<Domain.Commands.Entities.PipelineStep>> triggerStepsByPipeline =
@@ -458,7 +443,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
         // the array is then normalised in memory because EF cannot build a conditional array in SQL.
         var rows = await db
             .Commands.Where(c =>
-                c.BroadcasterId == ctx.BroadcasterId && c.IsEnabled && c.DeletedAt == null
+                c.BroadcasterId == ctx.ConfigBroadcasterId && c.IsEnabled && c.DeletedAt == null
             )
             .Select(c => new
             {
@@ -644,7 +629,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
 
         // One pass over the channel's builtin rows (ApplyBuiltinRow). Anonymous projection forces `var`.
         var rows = await db
-            .ChannelBuiltinCommands.Where(c => c.BroadcasterId == ctx.BroadcasterId)
+            .ChannelBuiltinCommands.Where(c => c.BroadcasterId == ctx.ConfigBroadcasterId)
             .Select(c => new
             {
                 c.BuiltinKey,
@@ -708,6 +693,14 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
             ctx.BuiltinMinPermissionOverrides[key] = floor;
     }
 
+    private async Task<Guid> ResolveConfigOwnerAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        using IServiceScope scope = _scopeFactory.CreateScope();
+        IApplicationDbContext db =
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        return await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
+    }
+
     private async Task LoadChannelSettingsAsync(ChannelContext ctx, CancellationToken ct)
     {
         using IServiceScope scope = _scopeFactory.CreateScope();
@@ -715,7 +708,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
         var settings = await db
-            .Channels.Where(c => c.Id == ctx.BroadcasterId)
+            .Channels.Where(c => c.Id == ctx.ConfigBroadcasterId)
             .Select(c => new
             {
                 c.Personality,
