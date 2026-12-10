@@ -417,17 +417,43 @@ public class ObsControlService : IObsControlService
 
     // ── Generic pass-through ────────────────────────────────────────────────
 
-    public Task<Result<ObsResponse>> RequestAsync(
+    public async Task<Result<ObsResponse>> RequestAsync(
         Guid broadcasterId,
         ObsRequest request,
         CancellationToken ct = default
-    ) => _transport.SendAsync(broadcasterId, Guid.CreateVersion7(), request, ct);
+    )
+    {
+        Result<ObsResponse> response = await _transport.SendAsync(
+            broadcasterId,
+            Guid.CreateVersion7(),
+            request,
+            ct
+        );
+        return response.IsSuccess switch
+        {
+            true => Result.Success(ObsSecretRedactor.Redact(response.Value)),
+            false => response,
+        };
+    }
 
-    public Task<Result<IReadOnlyList<ObsResponse>>> RequestBatchAsync(
+    public async Task<Result<IReadOnlyList<ObsResponse>>> RequestBatchAsync(
         Guid broadcasterId,
         ObsRequestBatch batch,
         CancellationToken ct = default
-    ) => _transport.SendBatchAsync(broadcasterId, Guid.CreateVersion7(), batch, ct);
+    )
+    {
+        Result<IReadOnlyList<ObsResponse>> responses = await _transport.SendBatchAsync(
+            broadcasterId,
+            Guid.CreateVersion7(),
+            batch,
+            ct
+        );
+        return responses.IsSuccess switch
+        {
+            true => Result.Success(ObsSecretRedactor.Redact(responses.Value)),
+            false => responses,
+        };
+    }
 
     public Task<Result<ObsResponse>> CallVendorAsync(
         Guid broadcasterId,
