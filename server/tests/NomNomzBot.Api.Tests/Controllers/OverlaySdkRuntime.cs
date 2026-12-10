@@ -41,6 +41,7 @@ internal sealed class OverlaySdkRuntime
         }
         var setInterval = function () { return 0; };
         var setTimeout = function () { return 0; };
+        var clearTimeout = function () {};
         var __sockets = [];
         function WebSocket(url) { this.url = url; this.readyState = 1; this.sent = []; __sockets.push(this); }
         WebSocket.OPEN = 1;
@@ -91,6 +92,14 @@ internal sealed class OverlaySdkRuntime
         OverlaySdkRuntime runtime = new(engine);
         runtime.Evaluate("__sockets[0].onopen()");
         runtime.Receive("{}");
+        return runtime;
+    }
+
+    /// <summary>Connected, and the hub accepted the widget's join, so hub calls go out at once.</summary>
+    public static OverlaySdkRuntime Joined()
+    {
+        OverlaySdkRuntime runtime = Connected();
+        runtime.Receive("""{"type":3,"invocationId":"join","result":{"success":true}}""");
         return runtime;
     }
 

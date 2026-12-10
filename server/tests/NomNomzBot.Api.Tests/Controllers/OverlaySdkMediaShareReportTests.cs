@@ -32,7 +32,7 @@ public sealed class OverlaySdkMediaShareReportTests
     [Fact]
     public void A_report_invokes_ReportMediaSharePlayerState_with_the_page_widget_id_and_every_field()
     {
-        OverlaySdkRuntime page = OverlaySdkRuntime.Connected();
+        OverlaySdkRuntime page = OverlaySdkRuntime.Joined();
 
         page.Evaluate(
             "NomNomz.reportMediaSharePlayerState('0192b000-0000-7000-8000-000000000001', 'playing', 12.6, 213, 70)"
@@ -54,7 +54,7 @@ public sealed class OverlaySdkMediaShareReportTests
     [Fact]
     public void A_report_with_no_request_sends_an_empty_request_id()
     {
-        OverlaySdkRuntime page = OverlaySdkRuntime.Connected();
+        OverlaySdkRuntime page = OverlaySdkRuntime.Joined();
 
         page.Evaluate("NomNomz.reportMediaSharePlayerState(null, 'idle', 0, 0, 100)");
 
@@ -64,7 +64,7 @@ public sealed class OverlaySdkMediaShareReportTests
     [Fact]
     public void The_hub_answer_resolves_the_report_promise()
     {
-        OverlaySdkRuntime page = OverlaySdkRuntime.Connected();
+        OverlaySdkRuntime page = OverlaySdkRuntime.Joined();
         page.Evaluate(
             "var __answer = 'pending'; NomNomz.reportMediaSharePlayerState('r', 'ended', 1, 1, 100).then(function (r) { __answer = String(r); });"
         );

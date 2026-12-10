@@ -44,7 +44,8 @@ public sealed class OverlaySdkController : ControllerBase
            group, and delivers the subscription-matched WidgetEvent feed + live WidgetSettingsChanged to the widget.
            API: on / off / onAny / onSettings / settings / reportError (unchanged from the postMessage era), plus
            actions.invoke(actionType, params?, variables?) -> Promise<{ success, output, error, errorCode, variables }>,
-           which runs one pipeline action as the channel owner. It rejects only when the socket is not connected.
+           which runs one pipeline action as the channel owner. A call made while the widget loads waits for the
+           connection; it rejects only when the widget has not joined within 15 seconds or the socket drops mid-call.
            The SDK also tells the bot which event types the page registered (every on(type), "*" for onAny), so the
            bot routes exactly those to the widget.
            actions.claim(key) -> Promise<boolean> is true only for the first open copy of the widget to claim key.
@@ -262,7 +263,7 @@ public sealed class OverlaySdkController : ControllerBase
                   if (msg.result.initialState) applySettings(msg.result.initialState);
                   applySeed(msg.result.seed);
                   ws.send(JSON.stringify({ type: 1, target: "WidgetReady", arguments: [widgetId] }) + RS);
-                  if (msg.result.success === true) { subscribeReady = true; sendSubscribe(); }
+                  if (msg.result.success === true) { subscribeReady = true; sendSubscribe(); flushWaitingCalls(); }
                 }
               });
             };
@@ -538,16 +539,38 @@ public sealed class OverlaySdkController : ControllerBase
             ]);
           }
 
+          // A call made before the widget has joined (e.g. in onMounted) waits for the join, up to this long.
+          var JOIN_WAIT_MS = 15000;
+          var waitingCalls = [];
+
           function callHub(target, args) {
             return new Promise(function (resolve, reject) {
-              if (!widgetId || !ws || ws.readyState !== WebSocket.OPEN) {
+              if (!widgetId) {
                 reject(new Error("The overlay is not connected to the bot."));
                 return;
               }
-              var id = "action-" + (++nextActionId);
-              pendingActions[id] = { resolve: resolve, reject: reject };
-              ws.send(JSON.stringify({ type: 1, invocationId: id, target: target, arguments: args }) + RS);
+              var call = { target: target, args: args, resolve: resolve, reject: reject };
+              if (subscribeReady && ws && ws.readyState === WebSocket.OPEN) { sendCall(call); return; }
+              call.timer = setTimeout(function () {
+                var at = waitingCalls.indexOf(call);
+                if (at < 0) return;
+                waitingCalls.splice(at, 1);
+                reject(new Error("The overlay is not connected to the bot."));
+              }, JOIN_WAIT_MS);
+              waitingCalls.push(call);
             });
+          }
+
+          function sendCall(call) {
+            var id = "action-" + (++nextActionId);
+            pendingActions[id] = { resolve: call.resolve, reject: call.reject };
+            ws.send(JSON.stringify({ type: 1, invocationId: id, target: call.target, arguments: call.args }) + RS);
+          }
+
+          function flushWaitingCalls() {
+            var calls = waitingCalls;
+            waitingCalls = [];
+            calls.forEach(function (call) { clearTimeout(call.timer); sendCall(call); });
           }
 
           // The hub takes variables as text, the same as a pipeline's.

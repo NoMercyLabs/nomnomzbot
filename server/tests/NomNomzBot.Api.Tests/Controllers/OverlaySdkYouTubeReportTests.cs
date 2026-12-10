@@ -32,7 +32,7 @@ public sealed class OverlaySdkYouTubeReportTests
     [Fact]
     public void A_report_invokes_ReportYouTubePlayerState_with_the_page_widget_id_video_state_and_position()
     {
-        OverlaySdkRuntime page = OverlaySdkRuntime.Connected();
+        OverlaySdkRuntime page = OverlaySdkRuntime.Joined();
 
         page.Evaluate("NomNomz.reportYouTubePlayerState('dQw4w9WgXcQ', 'PLAYING', 12500)");
 
@@ -50,7 +50,7 @@ public sealed class OverlaySdkYouTubeReportTests
     [Fact]
     public void The_hub_answer_resolves_the_report_promise()
     {
-        OverlaySdkRuntime page = OverlaySdkRuntime.Connected();
+        OverlaySdkRuntime page = OverlaySdkRuntime.Joined();
         page.Evaluate(
             "var __answer = 'pending'; NomNomz.reportYouTubePlayerState('v', 'ENDED', 0).then(function (r) { __answer = String(r); });"
         );

@@ -33,6 +33,7 @@ public sealed class OverlaySdkActionInvokeTests
         var location = { search: "", protocol: "https:", host: "bot.test", reload: function () {} };
         function URLSearchParams() { this.get = function () { return null; }; }
         function setTimeout() { return 0; }
+        function clearTimeout() {}
         function setInterval() { return 0; }
         window.addEventListener = function () {};
         var document = { getElementById: function () { return null; } };
@@ -52,6 +53,7 @@ public sealed class OverlaySdkActionInvokeTests
           ws.readyState = 1;
           ws.onopen();
           ws.onmessage({ data: "{}" + RS });
+          ws.onmessage({ data: JSON.stringify({ type: 3, invocationId: "join", result: { success: true } }) + RS });
           return ws;
         }
         """;
@@ -168,7 +170,7 @@ public sealed class OverlaySdkActionInvokeTests
     }
 
     [Fact]
-    public void Invoking_before_the_socket_is_open_rejects_instead_of_hanging()
+    public void A_call_made_while_the_widget_loads_is_sent_once_the_widget_has_joined()
     {
         Engine engine = new();
         engine.Execute(FakeBrowser);
@@ -176,7 +178,32 @@ public sealed class OverlaySdkActionInvokeTests
         engine.Execute(
             """
             var failure = null;
+            NomNomz.actions.invoke('announce', { message: 'hi' }).catch(function (e) { failure = e.message; });
+            var ws = connectSocket();
+            var sent = ws.sent.map(function (f) { return JSON.parse(f.slice(0, -1)); })
+              .filter(function (m) { return m.target === 'InvokeAction'; });
+            """
+        );
+
+        engine.Evaluate("failure").IsNull().Should().BeTrue();
+        engine.Evaluate("sent.length").AsNumber().Should().Be(1);
+        engine.Evaluate("sent[0].arguments[1]").AsString().Should().Be("announce");
+    }
+
+    [Fact]
+    public void A_call_that_never_gets_a_connection_rejects_after_the_wait()
+    {
+        Engine engine = new();
+        engine.Execute(FakeBrowser);
+        engine.Execute(
+            "var timers = []; setTimeout = function (fn) { timers.push(fn); return timers.length; };"
+        );
+        engine.Execute(ServedSdk());
+        engine.Execute(
+            """
+            var failure = null;
             NomNomz.actions.invoke('song_pause').catch(function (e) { failure = e.message; });
+            timers.forEach(function (fn) { fn(); });
             """
         );
 
