@@ -226,7 +226,8 @@ describe('PickListsView', () => {
 
     document.querySelector<HTMLElement>('[data-picklist-new]')?.click();
     await settle();
-    await fill('[data-picklist-name]', ' puns ');
+    // Stoney 2026-12-10: "adding this should sluggify for the user automatically".
+    await fill('[data-picklist-name]', ' bad  puns! ');
     await fill('[data-picklist-items]', 'first\n\n  second  \n');
     submitDialog();
     await settle();
@@ -234,13 +235,13 @@ describe('PickListsView', () => {
     expect(calls).toContain('POST /api/v{version}/picklists');
 
     expect(bodies[0]).toEqual({
-      name: 'puns',
+      name: 'bad-puns',
       description: null,
       items: ['first', 'second'],
     });
 
     expect(rows()).toHaveLength(1);
-    expect(rows()[0]).toContain('puns');
+    expect(rows()[0]).toContain('bad-puns');
     expect(rows()[0]).toContain('2 entries');
   });
 
@@ -264,12 +265,12 @@ describe('PickListsView', () => {
     expect(calls).toContain('PUT /api/v{version}/picklists/{id} a');
 
     expect(bodies[0]).toEqual({
-      name: 'dad jokes',
+      name: 'dad-jokes',
       description: null,
       items: ['one', 'two', 'three'],
     });
 
-    expect(rows()[0]).toContain('dad jokes');
+    expect(rows()[0]).toContain('dad-jokes');
     expect(rows()[0]).toContain('3 entries');
   });
 

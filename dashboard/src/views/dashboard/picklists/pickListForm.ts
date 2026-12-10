@@ -45,10 +45,10 @@ export function itemsOf(text: string): string[] {
 export function formProblem(form: PickListForm): PickListProblem | undefined {
   const items = itemsOf(form.items);
 
-  if (form.name.trim() === '')
+  if (nameSlug(form.name) === '')
     return 'nameRequired';
 
-  if (form.name.trim().length > maxNameLength)
+  if (nameSlug(form.name).length > maxNameLength)
     return 'nameTooLong';
 
   if (form.description.trim().length > maxDescriptionLength)
@@ -63,11 +63,20 @@ export function formProblem(form: PickListForm): PickListProblem | undefined {
   return undefined;
 }
 
+// The server takes only letters, numbers, underscores and hyphens, so every other run of characters becomes
+// one hyphen: "Live message" saves as "Live-message".
+export function nameSlug(name: string): string {
+  return name
+    .trim()
+    .replace(/[^A-Za-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 export function draftFromForm(form: PickListForm) {
   const description = form.description.trim();
 
   return {
-    name: form.name.trim(),
+    name: nameSlug(form.name),
     description: description === ''
       ? null
       : description,
