@@ -12,7 +12,7 @@
 // The "added, but not on stream" warning for one overlay source. The install answer gives the first state; while a
 // warning shows, the bot re-reads the source (on window focus and after Send to stream) so the warning stays for as
 // long as the source is off stream. Send to stream runs the Studio Mode transition, and only when the person presses it.
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import {
   useObsOverlayStreamState,
@@ -22,7 +22,17 @@ import {
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { ensureWords } from '@/i18n';
+import { obsWords } from '@/views/dashboard/obs/obsWords';
 import { toastObsError } from '@/views/dashboard/obs/obsToast';
+
+// The Overlays page shows this warning but never loaded the OBS words; the text would show raw keys without them.
+// The translation lookup does not notify a render, so the words arriving flips this flag and the text redraws.
+const wordsReady = ref<boolean>(false);
+
+void ensureWords(obsWords).then(() => {
+  wordsReady.value = true;
+});
 
 const props = defineProps<{
   sourceName: string;
@@ -48,6 +58,8 @@ function sendToStream(): void {
 <template>
   <InlineNotice
     v-if="current === 'PreviewOnly' || current === 'SceneNotLive'"
+    :key="String(wordsReady)"
+    :class="{ invisible: !wordsReady }"
     tone="warning"
     compact
     data-obs-stream-warning

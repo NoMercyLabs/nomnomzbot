@@ -13,6 +13,8 @@ import type { RouteRecordRaw } from 'vue-router';
 
 import { loadPage } from '@/i18n';
 
+import { obsWords } from './obsWords';
+
 export const dashboardObsRoute = {
   path: 'obs',
   name: 'dashboard-obs',
@@ -20,7 +22,7 @@ export const dashboardObsRoute = {
   component: () =>
     loadPage(
       () => import('./ObsView.vue'),
-      (locale) => import(`./i18n/${locale}.json`),
+      obsWords,
       // The overlay setup dialog on this page speaks with the Overlays page's words.
       (locale) => import(`../overlays/i18n/${locale}.json`),
     ),
