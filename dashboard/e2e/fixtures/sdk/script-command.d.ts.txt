@@ -208,11 +208,13 @@ interface NnzChatMessageReceived {
 
 /** When a single chat message is deleted. */
 interface NnzChatMessageDeleted {
+  /** The platform the message was deleted on. */
+  provider: string;
   /** The id of the deleted message. */
   messageId: string;
-  /** The Twitch user id (a number as text) of the moderator who deleted the message. */
+  /** The platform user id of the moderator who deleted the message. */
   deletedByUserId: string;
-  /** The Twitch user id (a number as text) of the viewer who wrote the deleted message. */
+  /** The platform user id of the viewer who wrote the deleted message. Empty on YouTube, which does not name the writer in its deletion notice. */
   targetUserId: string;
 }
 
@@ -388,6 +390,24 @@ interface NnzWhisperReceived {
   toUserId: string;
   /** The whisper body (EventSub nests this under whisper.text). */
   text: string;
+}
+
+/** The bot tried to send a chat message to YouTube while the streamer was not live there. YouTube has no live chat while offline, so the message was not sent. Published once per offline period, on the streamer's PRIMARY channel (where the YouTube connection and the inbox live). */
+interface NnzYouTubeChatSendOffline {
+  /** The provisioned YouTube tenant channel the message was meant for. */
+  youTubeChannelId: string;
+}
+
+/** The streamer went live on YouTube after a YouTubeChatSendOfflineEvent, so the bot can talk there again. Published once, on the primary channel, so the inbox item clears by itself. */
+interface NnzYouTubeChatSendResumed {
+}
+
+/** Google refused a YouTube read for this channel because the daily API quota is used up. YouTube chat, commands and events pause until Google resets the quota. Published once per outage, so the action-required inbox can tell the streamer without a flood. */
+interface NnzYouTubeQuotaExhausted {
+}
+
+/** A YouTube read worked again after a YouTubeQuotaExhaustedEvent. Published once, on the first success, so the inbox item clears by itself. */
+interface NnzYouTubeQuotaRestored {
 }
 
 /** Published by the chat hot path after every command execution — builtin, template response, and pipeline tier alike. The single command-execution fact: the dashboard hub broadcast, the command use-count, and the analytics projections (CommandsRun, per-viewer CommandCount) all fold from this one event. */
