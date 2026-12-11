@@ -13,6 +13,7 @@ using System.Reflection;
 using FluentAssertions;
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.Raids;
@@ -71,6 +72,9 @@ public sealed class SchemaDtoStringShapeTests
             nameof(MediaPlayerStateDto.SharerName),
             nameof(MediaPlayerStateDto.ThumbnailUrl),
         },
+        // Found by the sweep through its static `Active` instance, but not a catalogue: `Reason` is the runtime
+        // result of a feature probe, handed to the invocation outcome like every other run result.
+        [typeof(FeatureAreaStatus)] = new HashSet<string> { nameof(FeatureAreaStatus.Reason) },
         [typeof(WidgetSettingsFieldOption)] = new HashSet<string>
         {
             nameof(WidgetSettingsFieldOption.Value),

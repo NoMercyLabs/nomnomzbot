@@ -4054,6 +4054,7 @@ type TemplateHelperName =
   | 'channel.raids.lastOut'
   | 'channel.raids.outCount'
   | 'channel.subs'
+  | 'channel.subs.youtube'
   | 'channel.tags'
   | 'channel.team'
   | 'channel.timezone'
@@ -4970,6 +4971,7 @@ interface NnzTemplateHelperMap {
   'channel.raids.lastOut': 'The channel this channel raided last';
   'channel.raids.outCount': 'How many times the channel raided a given channel';
   'channel.subs': 'How many subscribers the channel has';
+  'channel.subs.youtube': 'How many YouTube subscribers the channel has';
   'channel.tags': 'The tags of the channel, as a list';
   'channel.team': 'The name of the channel team';
   'channel.timezone': 'The time zone of the channel';
