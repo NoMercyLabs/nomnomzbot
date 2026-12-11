@@ -11,6 +11,7 @@
 
 using FluentAssertions;
 using NomNomzBot.Api.Controllers.V1;
+using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
@@ -183,6 +184,46 @@ public sealed class DashboardStatsAggregationTests
         );
 
         remaining.Should().BeNull("a revoked connection is no connection; never a fake number");
+    }
+
+    // ─── youTubeSubscribers — a number only when YouTube really reports one ───
+
+    [Fact]
+    public async Task YouTubeSubscribers_reports_the_count_of_a_connected_channel()
+    {
+        IYouTubeChannelStatsService stats = Substitute.For<IYouTubeChannelStatsService>();
+        stats
+            .GetSubscriberCountAsync(Tenant, Arg.Any<CancellationToken>())
+            .Returns(Result<int>.Success(1_234));
+
+        int? subscribers = await DashboardController.ResolveYouTubeSubscribersAsync(
+            stats,
+            Tenant,
+            CancellationToken.None
+        );
+
+        subscribers.Should().Be(1_234);
+    }
+
+    [Theory]
+    [InlineData(YouTubeChannelStatsErrors.NotConnected)]
+    [InlineData(YouTubeChannelStatsErrors.Hidden)]
+    public async Task YouTubeSubscribers_is_null_when_YouTube_gives_no_number_never_zero(
+        string code
+    )
+    {
+        IYouTubeChannelStatsService stats = Substitute.For<IYouTubeChannelStatsService>();
+        stats
+            .GetSubscriberCountAsync(Tenant, Arg.Any<CancellationToken>())
+            .Returns(Result<int>.Failure("no", code));
+
+        int? subscribers = await DashboardController.ResolveYouTubeSubscribersAsync(
+            stats,
+            Tenant,
+            CancellationToken.None
+        );
+
+        subscribers.Should().BeNull("a missing count is not a zero count");
     }
 
     [Fact]

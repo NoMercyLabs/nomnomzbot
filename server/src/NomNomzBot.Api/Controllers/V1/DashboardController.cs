@@ -48,6 +48,7 @@ public class DashboardController : BaseController
     private readonly IActivityReplayService _activityReplay;
     private readonly IStreamStatsService _streamStats;
     private readonly IYouTubeQuotaBudget _youTubeQuota;
+    private readonly IYouTubeChannelStatsService _youTubeStats;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<DashboardController> _logger;
 
@@ -60,11 +61,13 @@ public class DashboardController : BaseController
         IActivityReplayService activityReplay,
         IStreamStatsService streamStats,
         IYouTubeQuotaBudget youTubeQuota,
+        IYouTubeChannelStatsService youTubeStats,
         TimeProvider timeProvider,
         ILogger<DashboardController> logger
     )
     {
         _youTubeQuota = youTubeQuota;
+        _youTubeStats = youTubeStats;
         _registry = registry;
         _channelService = channelService;
         _db = db;
@@ -194,6 +197,7 @@ public class DashboardController : BaseController
             tenantId,
             ct
         );
+        int? youTubeSubscribers = await ResolveYouTubeSubscribersAsync(_youTubeStats, tenantId, ct);
 
         ChannelContext? ctx = _registry.Get(tenantId);
 
@@ -223,6 +227,7 @@ public class DashboardController : BaseController
                 SupporterCurrency = supporterCurrency,
                 PlatformsLive = platformsLive,
                 YouTubeQuotaRemaining = youTubeQuotaRemaining,
+                YouTubeSubscribers = youTubeSubscribers,
                 CommandsUsed = ctx.CommandsUsed,
                 MessagesCount = ctx.MessageCount,
                 Uptime = uptime,
@@ -251,6 +256,7 @@ public class DashboardController : BaseController
             SupporterCurrency = supporterCurrency,
             PlatformsLive = platformsLive,
             YouTubeQuotaRemaining = youTubeQuotaRemaining,
+            YouTubeSubscribers = youTubeSubscribers,
             CommandsUsed = 0,
             MessagesCount = 0,
             Uptime = null,
@@ -602,6 +608,22 @@ public class DashboardController : BaseController
         return connected switch
         {
             true => budget.RemainingUnits,
+            false => null,
+        };
+    }
+
+    /// <summary>The YouTube subscriber count, or null when YouTube is not connected or gives no number.</summary>
+    internal static async Task<int?> ResolveYouTubeSubscribersAsync(
+        IYouTubeChannelStatsService stats,
+        Guid tenantId,
+        CancellationToken ct
+    )
+    {
+        Result<int> result = await stats.GetSubscriberCountAsync(tenantId, ct);
+
+        return result.IsSuccess switch
+        {
+            true => result.Value,
             false => null,
         };
     }

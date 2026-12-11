@@ -6,6 +6,8 @@
       "stats": {
         "subscribers": "Abonnees",
         "subscribersContext": "Nu op Twitch",
+        "youTubeSubscribers": "YouTube-abonnees",
+        "youTubeSubscribersContext": "Nu op YouTube",
         "members": "YouTube-leden",
         "membersContext": "Nu op YouTube",
         "gifts": "Cadeau-events",

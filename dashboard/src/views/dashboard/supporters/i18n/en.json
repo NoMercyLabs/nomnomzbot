@@ -6,6 +6,8 @@
       "stats": {
         "subscribers": "Twitch subscribers",
         "subscribersContext": "On Twitch right now",
+        "youTubeSubscribers": "YouTube subscribers",
+        "youTubeSubscribersContext": "On YouTube right now",
         "members": "YouTube members",
         "membersContext": "On YouTube right now",
         "gifts": "Gift events",

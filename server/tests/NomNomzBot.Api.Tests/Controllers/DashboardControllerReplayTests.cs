@@ -54,6 +54,7 @@ public sealed class DashboardControllerReplayTests
             replay,
             streamStats ?? Substitute.For<IStreamStatsService>(),
             Substitute.For<Application.Contracts.YouTube.IYouTubeQuotaBudget>(),
+            Substitute.For<Application.Contracts.YouTube.IYouTubeChannelStatsService>(),
             TimeProvider.System,
             Substitute.For<Microsoft.Extensions.Logging.ILogger<DashboardController>>()
         );

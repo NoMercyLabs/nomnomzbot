@@ -47,6 +47,13 @@ public sealed record DashboardStatsDto
     [JsonPropertyName("youTubeQuotaRemaining")]
     public int? YouTubeQuotaRemaining { get; init; }
 
+    /// <summary>
+    /// The channel's YouTube subscriber count; null when the channel has no YouTube connection or hides
+    /// the count (never a fake 0).
+    /// </summary>
+    [JsonPropertyName("youTubeSubscribers")]
+    public int? YouTubeSubscribers { get; init; }
+
     /// <summary>Distinct chatters seen today (UTC) — the privacy-hashed ChannelChatterDays count.</summary>
     [JsonPropertyName("chattersToday")]
     public int ChattersToday { get; init; }

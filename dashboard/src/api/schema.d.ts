@@ -96704,6 +96704,12 @@ export interface components {
             youTubeQuotaRemaining?: null | number | string;
             /**
              * Format: int32
+             * @description The channel's YouTube subscriber count; null when the channel has no YouTube connection or hides
+             *     the count (never a fake 0).
+             */
+            youTubeSubscribers?: null | number | string;
+            /**
+             * Format: int32
              * @description Distinct chatters seen today (UTC) — the privacy-hashed ChannelChatterDays count.
              */
             chattersToday?: number | string;

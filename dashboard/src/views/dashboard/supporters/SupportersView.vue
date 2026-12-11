@@ -67,6 +67,18 @@ const subscriberCount = computed<number>(() => Number(stats.data.value?.subscrib
 // Null when the bot could not read the YouTube members: the tile is left out, never shown as 0.
 const members = useYouTubeMemberCount(channelId);
 const memberCount = computed<number | null>(() => members.data.value ?? null);
+// Null when the channel has no YouTube connection or hides its count: the tile is left out, never shown as 0.
+const youTubeSubscribers = computed<number | null>(() => {
+  const count = stats.data.value?.youTubeSubscribers;
+
+  if (count === undefined || count === null)
+    return null;
+
+  return Number(count);
+});
+const hasYouTubeTiles = computed<boolean>(
+  () => memberCount.value !== null || youTubeSubscribers.value !== null,
+);
 
 const shownSubscriptions = useShowMore(subscriptions);
 const shownCheers = useShowMore(cheers);
@@ -127,13 +139,20 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
     <StatStrip
       v-if="can('dashboard:read')"
       class="max-sm:gap-2!"
-      :class="memberCount === null ? 'max-sm:grid-cols-3!' : 'max-sm:grid-cols-2!'"
+      :class="hasYouTubeTiles ? 'max-sm:grid-cols-2!' : 'max-sm:grid-cols-3!'"
     >
       <StatTile
         class="max-sm:p-3!"
         :label="t('dashboard.supporters.stats.subscribers')"
         :value="subscriberCount"
         :context="t('dashboard.supporters.stats.subscribersContext')"
+      />
+      <StatTile
+        v-if="youTubeSubscribers !== null"
+        class="max-sm:p-3!"
+        :label="t('dashboard.supporters.stats.youTubeSubscribers')"
+        :value="youTubeSubscribers"
+        :context="t('dashboard.supporters.stats.youTubeSubscribersContext')"
       />
       <StatTile
         v-if="memberCount !== null"
