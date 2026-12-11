@@ -15,7 +15,7 @@ import { ensureQuery } from '@/api/queryClient';
 import { systemStatusQuery } from '@/api/system';
 
 // The pages that exist only for hosted billing. A self-hosted instance has no entry and no route for them.
-const saasOnlyPages: ReadonlySet<string> = new Set(['dashboard-admin-billing']);
+const saasOnlyPages: ReadonlySet<string> = new Set(['dashboard-admin-billing', 'dashboard-settings-billing']);
 
 export type SaasInstance = {
   // False only once the bot has said this is not the hosted deployment; until it answers nothing is hidden.

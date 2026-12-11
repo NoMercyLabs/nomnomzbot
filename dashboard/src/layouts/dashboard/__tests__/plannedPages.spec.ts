@@ -85,6 +85,11 @@ vi.mock('@/composables/usePlatformCan', () => ({
   usePlatformCan: () => ({ known: { value: false }, can: () => false }),
 }));
 
+// The bot has not said whether this is the hosted deployment, so no billing entry is hidden.
+vi.mock('@/composables/useSaasInstance', () => ({
+  useSaasInstance: () => ({ isSaas: ref(undefined), holds: () => true }),
+}));
+
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ channelId: ref(null) }),
 }));

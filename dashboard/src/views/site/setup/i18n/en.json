@@ -5,6 +5,7 @@
       "loading": "Loading the setup steps…",
       "unreachable": "This bot does not answer. Check that it runs, then try again.",
       "retry": "Try again",
+      "everythingOn": "This bot runs on your own server. It has no plans: every feature is on.",
       "progress": "Step {current} of {total}",
       "stepsLabel": "Setup steps",
       "copyLink": "Copy link",

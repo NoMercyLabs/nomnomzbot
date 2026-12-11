@@ -75,6 +75,10 @@ async function finish(): Promise<void> {
       :current="index"
     />
 
+    <InlineNotice v-if="wizard.isSuccess.value" data-everything-on tone="info" compact>
+      {{ $t('site.setup.everythingOn') }}
+    </InlineNotice>
+
     <PanelCard
       v-if="wizard.isSuccess.value"
       :title="onFinish ? $t('site.setup.finish.title') : (step?.title ?? '')"

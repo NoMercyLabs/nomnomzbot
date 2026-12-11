@@ -142,6 +142,14 @@ describe('the setup wizard', () => {
     expect(wrapper.text()).toContain('Step 1 of 3');
   });
 
+  it('tells the owner plainly that self-host has every feature', async () => {
+    stubBot([step('twitch_app', { required: true, fields: [idField] })]);
+    const wrapper = await mountWizard();
+
+    expect(wrapper.get('[data-everything-on]').text()).toBe(words.site.setup.everythingOn);
+    expect(words.site.setup.everythingOn).toContain('every feature is on');
+  });
+
   it('pins the page to the top while the steps show, so nothing moves between steps', async () => {
     stubBot([step('twitch_app', { required: true, fields: [idField] })]);
     const wrapper = await mountWizard();

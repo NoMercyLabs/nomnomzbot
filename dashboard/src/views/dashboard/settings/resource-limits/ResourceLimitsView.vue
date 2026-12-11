@@ -22,6 +22,7 @@ import type { PanelState } from '@/composables/usePanelState';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
+import { useSaasInstance } from '@/composables/useSaasInstance';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
@@ -50,7 +51,9 @@ const metrics = computed(() => (usage.data.value ?? [])
   .filter((item) => isMetered(item.metricKey) && !limitKeys.value.has(item.metricKey))
   .map(metricRowOf));
 const period = computed(() => periodOf(usage.data.value ?? []));
-const billingLinked = computed(() => router.hasRoute('dashboard-settings-billing'));
+// Self-host has no plans, so it has no plan page to link to either.
+const instance = useSaasInstance();
+const billingLinked = computed(() => router.hasRoute('dashboard-settings-billing') && instance.isSaas.value === true);
 
 type QueryFlags = { isError: { value: boolean }; isPending: { value: boolean } };
 

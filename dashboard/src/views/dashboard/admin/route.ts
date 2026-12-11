@@ -13,9 +13,9 @@ import type { RouteLocationNormalized, RouteLocationRaw, RouteRecordRaw } from '
 
 import { currentUserQuery } from '@/api/auth';
 import { ensureQuery } from '@/api/queryClient';
-import { systemStatusQuery } from '@/api/system';
 import { holdsPlatformKey } from '@/composables/usePlatformCan';
 import { loadPage } from '@/i18n';
+import { saasOnly } from '@/router/saasOnly';
 
 import { adminPageKey } from './adminKeys';
 
@@ -29,16 +29,6 @@ export async function adminOnly(to: RouteLocationNormalized): Promise<true | Rou
     : holdsPlatformKey(user, key);
 
   return open
-    ? true
-    : { name: 'dashboard-home' };
-}
-
-// A page that exists only for hosted billing opens on a hosted (saas) instance; on a self-hosted one the visit goes
-// to the home page, like any page the person may not open.
-export async function saasOnly(): Promise<true | RouteLocationRaw> {
-  const instance = await ensureQuery(systemStatusQuery);
-
-  return instance.isSaas
     ? true
     : { name: 'dashboard-home' };
 }

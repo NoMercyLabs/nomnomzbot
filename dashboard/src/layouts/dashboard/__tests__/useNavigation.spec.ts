@@ -249,6 +249,29 @@ describe('the dashboard navigation', () => {
     expect(hosted.entries.value.map((entry) => entry.route)).toEqual(adminPages);
   });
 
+  it('hides the settings Billing entry on a self-hosted instance, and keeps the other settings entries', async () => {
+    const settingsPages = ['dashboard-settings-resource-limits', 'dashboard-settings-billing'];
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: settingsPages.map((name) => ({
+        name,
+        path: `/${name}`,
+        component: page,
+        meta: { navMode: 'settings', action: 'billing:read' },
+      })),
+    });
+
+    held.saas = false;
+    const selfHosted = await open(router, '/dashboard-settings-resource-limits');
+
+    expect(selfHosted.entries.value.map((entry) => entry.route)).toEqual(['dashboard-settings-resource-limits']);
+
+    held.saas = true;
+    const hosted = await open(router, '/dashboard-settings-resource-limits');
+
+    expect(hosted.entries.value.map((entry) => entry.route)).toEqual(settingsPages);
+  });
+
   it('hides an entry whose page has no route and drops a group left empty', async () => {
     const navigation = await open(makeRouter(built), '/dashboard-home');
 

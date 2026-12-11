@@ -12,6 +12,7 @@
 import type { RouteRecordRaw } from 'vue-router';
 
 import { loadPage } from '@/i18n';
+import { saasOnly } from '@/router/saasOnly';
 
 export const settingsBillingRoute = {
   path: 'settings/billing',
@@ -21,6 +22,7 @@ export const settingsBillingRoute = {
     action: 'billing:read',
     titleKey: 'frame.nav.settingsPages.billing',
   },
+  beforeEnter: saasOnly,
   component: () =>
     loadPage(
       () => import('./BillingView.vue'),

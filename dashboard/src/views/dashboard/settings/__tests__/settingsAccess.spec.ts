@@ -15,6 +15,7 @@ import { createMemoryHistory, createRouter, type RouteRecordRaw, type Router } f
 
 import { channelAccessKey, type ResolvedAccess } from '@/api/access';
 import { queryClient } from '@/api/queryClient';
+import { systemStatusQuery } from '@/api/system';
 import { chosenChannelId } from '@/composables/useCurrentChannel';
 import { accessGuard } from '@/router/accessGuard';
 
@@ -92,6 +93,8 @@ beforeEach(() => {
   );
 
   queryClient.setQueryData(['channels', 'moderated'], []);
+  // The billing page opens on a hosted instance only; these tests run as one.
+  queryClient.setQueryData(systemStatusQuery.queryKey, { isSaas: true });
 });
 
 describe('settings pages', () => {

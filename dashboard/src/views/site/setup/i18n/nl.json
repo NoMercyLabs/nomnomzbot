@@ -5,6 +5,7 @@
       "loading": "De installatiestappen laden…",
       "unreachable": "Deze bot antwoordt niet. Controleer of hij draait en probeer het opnieuw.",
       "retry": "Opnieuw proberen",
+      "everythingOn": "Deze bot draait op je eigen server. Er zijn geen abonnementen: alle functies staan aan.",
       "progress": "Stap {current} van {total}",
       "stepsLabel": "Installatiestappen",
       "copyLink": "Link kopiëren",
