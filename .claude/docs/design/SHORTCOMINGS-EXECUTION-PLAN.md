@@ -1560,11 +1560,6 @@ checked" in a slice stays open until the slice reads it.
   and read a live limit header once on a throwaway channel to close the number. Done-when: a test with a
   response that reports few remaining calls slows the next tick and stops at zero until the reset; a 429
   with a retry hint waits that long; two batches on one broadcaster share one counter.
-- **S-MOD-ROUTER-UNBAN** The unified router has three actions and no Unban or moderator-add
-  (`IInboundOriginModerator.cs`), and YouTube bans are tracked in `YouTubeLiveChatBanLedger`. Fix: add Unban
-  and a moderator-add contract to the router. Done-when: an Unban test on Twitch, Kick and YouTube asserts
-  the platform call per origin; a YouTube unban of a ban made outside our bot returns a plain error. Paper:
-  `moderation-safety-research-2026-10-10.md`.
 - **S-MOD-CAPABILITY-FLAGS** The dashboard cannot say what a platform allows. Kick has no chat-mode,
   blocked-term or hold-queue API and X Live has none of the controls (https://docs.kick.com/apis/moderation,
   https://docs.x.com/x-api/llms.txt; contract in `IInboundOriginModerator.cs`). Fix: a capability table per
