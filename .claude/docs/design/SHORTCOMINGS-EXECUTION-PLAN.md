@@ -484,7 +484,6 @@ editor, Economy balances, the music player buttons, Request rules, TTS Keys).
 - **S-PLAYER-BUTTON-ORDER** — "the order of the buttons make no sense, it is unclear why the toggle is before the name and probably should just be at the end."
 - **S-PLAYER-BUTTONS-STREAMDECK** — "the button editor is not at all what i asked for, i just want to be able to pick from any of the streamdeck plugin buttons (as a integrated copy of all buttons) and be allowed to drag all the buttons around, so add a pannel header button with the add button button that opens up a picker with edit options too, same as the streamdeck plugin."
 - **S-PANEL-THIRD-COLUMN** — "the request rules pannel proably fits just fine as a 3rd  column on this breakpont and must be consistent with the other pannel behaviors."
-- **S-YOUTUBE-REDEEM-SAVE** — "the change to who can redeem youtube does not make the save button available and it is unclear if the action is applied or not."
 - **S-TTS-HISTORY-EMPTY** — "the tts history is empty."
 - **S-PROFANITY-OFF-STILL-BLOCKS** — "censor profanity is disabled but JD's !telsell message did not work untill he removed Dick from his message."
 - **S-PRONUNCIATION-PREVIEW** — "my name pronounciation is not lined up, and it needs a preview button so the broadcaster can make it right without using twitch to find out."
