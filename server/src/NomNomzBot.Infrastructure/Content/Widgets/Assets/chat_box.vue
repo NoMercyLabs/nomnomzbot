@@ -991,7 +991,8 @@ function remove(id: string): void {
 
 function expire(id: string): void {
   fade(id);
-  fadeTimers.push(window.setTimeout(() => remove(id), 1000));
+  // Removed the moment the 0.6 s opacity fade ends, so the lines below start sliding up right after the fade.
+  fadeTimers.push(window.setTimeout(() => remove(id), 650));
 }
 
 // A moderator (or Twitch AutoMod) deleted ONE message — Twitch removes it from its own chat immediately, so a
@@ -1659,6 +1660,11 @@ onUnmounted(() => {
    move class). The `fadeAfterMs` fade-OUT-in-place (`.faded`) is a separate, orthogonal effect layered on top. */
 .nnz-leave-active {
   position: absolute;
+}
+/* A line that already faded is invisible: the theme's leave animation starts at opacity 1 and would flash it back. */
+.line.faded.nnz-leave-active {
+  animation: none;
+  opacity: 0;
 }
 /* A chat line rises from below into its place while the lines above make room, both on one quick spring, so the
    column moves as one. The theme's shared entrance drops a card in from above, which in a chat column lands on the
