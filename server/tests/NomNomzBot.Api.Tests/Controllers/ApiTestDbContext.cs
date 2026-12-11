@@ -171,6 +171,9 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
 
         b.Entity<Domain.Stream.Entities.ShoutoutOverride>().HasKey(e => e.Id);
 
+        b.Entity<IntegrationConnection>().HasKey(e => e.Id);
+        b.Entity<IntegrationConnection>().Ignore(e => e.Channel).Ignore(e => e.Tokens);
+
         b.Entity<ChannelEvent>().HasKey(e => e.Id);
         b.Entity<ChannelEvent>().Ignore(e => e.Channel).Ignore(e => e.User);
 
@@ -263,6 +266,7 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
         typeof(BillingTier),
         typeof(TtsUsageRecord),
         typeof(EventSubSubscription),
+        typeof(IntegrationConnection),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -328,7 +332,7 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
     public DbSet<AuthSession> AuthSessions => throw new NotSupportedException();
     public DbSet<RefreshToken> RefreshTokens => throw new NotSupportedException();
     public DbSet<IpcDevModeKey> IpcDevModeKeys => throw new NotSupportedException();
-    public DbSet<IntegrationConnection> IntegrationConnections => throw new NotSupportedException();
+    public DbSet<IntegrationConnection> IntegrationConnections => Set<IntegrationConnection>();
     public DbSet<IntegrationToken> IntegrationTokens => throw new NotSupportedException();
     public DbSet<CryptoKey> CryptoKeys => throw new NotSupportedException();
     public DbSet<KeyUsageBinding> KeyUsageBindings => throw new NotSupportedException();

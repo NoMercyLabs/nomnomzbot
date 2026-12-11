@@ -122050,6 +122050,16 @@
             "description": "Real Twitch subscriber total (Get Broadcaster Subscriptions); 0 when the Helix read fails.",
             "format": "int32"
           },
+          "youTubeQuotaRemaining": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "YouTube Data API quota units left today (the quota is shared by the whole deployment and resets at\nmidnight Pacific time); null when the channel has no YouTube connection.",
+            "format": "int32"
+          },
           "chattersToday": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [

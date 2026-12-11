@@ -38,7 +38,7 @@ const dotClass = {
   attention: 'bg-warning',
 } as const satisfies Record<StatusTone, string>;
 
-const { t } = useI18n();
+const { t, n } = useI18n();
 const { channelId, current } = useCurrentChannel();
 const { can } = useCan();
 const platformName = useProviderName();
@@ -93,9 +93,15 @@ function platformLine(provider: string): string {
   if (!statsQuery.data.value)
     return account;
 
-  return isLiveOn(provider)
+  const line: string = isLiveOn(provider)
     ? t('dashboard.home.connections.platformLive', { account })
     : t('dashboard.home.connections.platformOffline', { account });
+  const quota = statsQuery.data.value.youTubeQuotaRemaining;
+
+  if (provider !== 'youtube' || quota == null)
+    return line;
+
+  return `${line} · ${t('dashboard.home.connections.quotaLeft', { count: n(Number(quota)) })}`;
 }
 
 function scopeSetOf(provider: string): string | undefined {

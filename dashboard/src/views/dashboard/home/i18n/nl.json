@@ -130,6 +130,7 @@
         "error": "Koppelingen konden niet laden.",
         "platformLive": "{account} · Live",
         "platformOffline": "{account} · Offline",
+        "quotaLeft": "nog {count} quota over",
         "connect": "Koppelen",
         "connectLabel": "{platform} koppelen",
         "connectAsk": "{platform} aan dit kanaal koppelen?"

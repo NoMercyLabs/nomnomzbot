@@ -146,6 +146,18 @@ internal sealed class StreamHelperData(
                 )
         );
 
+    /// <summary>The channel's YouTube subscribers; null when hidden or unreadable.</summary>
+    public Task<int?> YouTubeSubscriberCountAsync(CancellationToken ct) =>
+        Keep(
+            "youtubeSubscribers",
+            () =>
+                FetchNumber<IYouTubeChannelStatsService>(
+                    (service, token) =>
+                        service.GetSubscriberCountAsync(broadcasterId!.Value, token),
+                    ct
+                )
+        );
+
     /// <summary>The channel's YouTube members; null when they cannot be read.</summary>
     public Task<int?> YouTubeMemberCountAsync(CancellationToken ct) =>
         Keep(

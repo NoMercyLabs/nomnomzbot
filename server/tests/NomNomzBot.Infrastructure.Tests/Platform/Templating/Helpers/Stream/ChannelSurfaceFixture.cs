@@ -190,6 +190,11 @@ internal static class ChannelSurfaceFixture
 
         services.AddSingleton(subs);
         services.AddSingleton(members);
+        IYouTubeChannelStatsService youTubeStats = Substitute.For<IYouTubeChannelStatsService>();
+        youTubeStats
+            .GetSubscriberCountAsync(channel, Arg.Any<CancellationToken>())
+            .Returns(Result.Success(4210));
+        services.AddSingleton(youTubeStats);
         services.AddSingleton(staff);
         services.AddSingleton(teams);
         services.AddSingleton(videos);

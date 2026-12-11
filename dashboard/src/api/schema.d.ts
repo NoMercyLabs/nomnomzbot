@@ -96696,6 +96696,12 @@ export interface components {
             subscriberCount?: number | string;
             /**
              * Format: int32
+             * @description YouTube Data API quota units left today (the quota is shared by the whole deployment and resets at
+             *     midnight Pacific time); null when the channel has no YouTube connection.
+             */
+            youTubeQuotaRemaining?: null | number | string;
+            /**
+             * Format: int32
              * @description Distinct chatters seen today (UTC) — the privacy-hashed ChannelChatterDays count.
              */
             chattersToday?: number | string;

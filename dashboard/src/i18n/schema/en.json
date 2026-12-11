@@ -3325,7 +3325,8 @@
           "latest_sub": "Latest subscriber",
           "member_count": "YouTube member count",
           "sub_count": "Subscriber count",
-          "top_cheerer": "Top cheerer"
+          "top_cheerer": "Top cheerer",
+          "youtube_sub_count": "YouTube subscriber count"
         }
       }
     },

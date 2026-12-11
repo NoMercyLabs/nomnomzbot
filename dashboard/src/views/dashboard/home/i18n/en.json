@@ -130,6 +130,7 @@
         "error": "Connections could not load.",
         "platformLive": "{account} · Live",
         "platformOffline": "{account} · Offline",
+        "quotaLeft": "{count} quota left",
         "connect": "Connect",
         "connectLabel": "Connect {platform}",
         "connectAsk": "Connect {platform} to this channel?"

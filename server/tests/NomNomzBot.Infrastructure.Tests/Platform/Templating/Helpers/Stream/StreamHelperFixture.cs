@@ -70,6 +70,7 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
             .AddSingleton(ChannelsApiFake())
             .AddSingleton(SubscriptionsApiFake())
             .AddSingleton(YouTubeMembersFake())
+            .AddSingleton(YouTubeStatsFake())
             .AddSingleton(ModeratorsApiFake())
             .AddSingleton(TeamsApiFake())
             .AddSingleton(VideosApiFake())
@@ -399,6 +400,27 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
                 )
             );
         return members;
+    }
+
+    /// <summary>Channel A has 4,210 YouTube subscribers; channel B hides the count.</summary>
+    private static IYouTubeChannelStatsService YouTubeStatsFake()
+    {
+        IYouTubeChannelStatsService stats = Substitute.For<IYouTubeChannelStatsService>();
+        stats
+            .GetSubscriberCountAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+                Task.FromResult(
+                    (call.ArgAt<Guid>(0) == ChannelA) switch
+                    {
+                        true => Result.Success(4210),
+                        false => Result.Failure<int>(
+                            "hidden",
+                            YouTubeChannelStatsErrors.Hidden
+                        ),
+                    }
+                )
+            );
+        return stats;
     }
 
     private static ITwitchModeratorsApi ModeratorsApiFake()
