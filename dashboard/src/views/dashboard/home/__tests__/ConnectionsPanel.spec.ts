@@ -196,6 +196,32 @@ describe('ConnectionsPanel', () => {
     expect(row('youtube').textContent).toContain('NoMercy · Offline');
   });
 
+  it('shows the YouTube quota left on the YouTube row only', async () => {
+    answers['/integrations/status'] = () =>
+      ok([integration('twitch', true, 'Stoney_Eagle'), integration('youtube', true, 'NoMercy')]);
+
+    answers['/stats'] = () =>
+      ok({
+        isLive: false,
+        platformsLive: [],
+        youTubeQuotaRemaining: 8400,
+      });
+
+    await open();
+
+    expect(row('youtube').textContent).toContain('NoMercy · Offline · 8,400 quota left');
+    expect(row('twitch').textContent).not.toContain('quota');
+  });
+
+  it('shows no quota text when the stats carry no YouTube quota', async () => {
+    answers['/integrations/status'] = () =>
+      ok([integration('twitch', true, 'Stoney_Eagle'), integration('youtube', true, 'NoMercy')]);
+
+    await open();
+
+    expect(row('youtube').textContent).not.toContain('quota');
+  });
+
   it('shows Not connected with an outline Connect button for a platform that is not connected', async () => {
     await open();
 

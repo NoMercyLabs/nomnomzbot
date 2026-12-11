@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Infrastructure.Chat.YouTube;
+using NomNomzBot.Infrastructure.Music;
 
 namespace NomNomzBot.Infrastructure.Tests.Chat.YouTube;
 
@@ -32,7 +33,14 @@ public sealed class YouTubeLiveChatClientTests
     private const string Token = "ya29.broadcaster-token";
 
     private static YouTubeLiveChatClient Build(StubHttpMessageHandler handler) =>
-        new(new SingleClientFactory(handler), NullLogger<YouTubeLiveChatClient>.Instance);
+        new(
+            new SingleClientFactory(handler),
+            new YouTubeQuotaBudget(
+                new YouTubeQuotaCooldown(TimeProvider.System),
+                TimeProvider.System
+            ),
+            NullLogger<YouTubeLiveChatClient>.Instance
+        );
 
     [Fact]
     public async Task GetActiveLiveChats_maps_the_active_broadcast_and_sends_the_bearer()

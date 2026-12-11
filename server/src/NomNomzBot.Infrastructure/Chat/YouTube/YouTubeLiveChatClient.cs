@@ -34,14 +34,17 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
     private const string YouTubeApiBase = "https://www.googleapis.com/youtube/v3";
 
     private readonly HttpClient _http;
+    private readonly IYouTubeQuotaBudget _budget;
     private readonly ILogger<YouTubeLiveChatClient> _logger;
 
     public YouTubeLiveChatClient(
         IHttpClientFactory httpClientFactory,
+        IYouTubeQuotaBudget budget,
         ILogger<YouTubeLiveChatClient> logger
     )
     {
         _http = httpClientFactory.CreateClient("youtube");
+        _budget = budget;
         _logger = logger;
     }
 
@@ -161,7 +164,12 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
             url += $"&pageToken={Uri.EscapeDataString(pageToken)}";
 
         (HttpStatusCode? status, LiveChatMessageListResponse? body, string? errorCode) =
-            await GetAsync<LiveChatMessageListResponse>(url, accessToken, cancellationToken);
+            await GetAsync<LiveChatMessageListResponse>(
+                url,
+                accessToken,
+                cancellationToken,
+                YouTubeQuotaLimits.ListCost
+            );
 
         if (status is null)
             return Result.Failure<YouTubeLiveChatPage>(
@@ -242,6 +250,7 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
             );
 
         string url = $"{YouTubeApiBase}/liveChatMessages?part=snippet";
+        _budget.Record(YouTubeQuotaLimits.MessageWriteCost);
         HttpRequestMessage request = new(HttpMethod.Post, url);
         request.Headers.Authorization = new("Bearer", accessToken);
         request.Content = JsonContent.Create(
@@ -267,6 +276,9 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         CancellationToken cancellationToken = default
     )
     {
+        if (!_budget.TryReserveModeration(YouTubeQuotaLimits.BanOrUnbanCost))
+            return Result.Failure<string>(ModerationPausedMessage, "QUOTA_EXCEEDED");
+
         string url = $"{YouTubeApiBase}/liveChat/bans?part=snippet";
         HttpRequestMessage request = new(HttpMethod.Post, url);
         request.Headers.Authorization = new("Bearer", accessToken);
@@ -322,6 +334,9 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         CancellationToken cancellationToken = default
     )
     {
+        if (!_budget.TryReserveModeration(YouTubeQuotaLimits.BanOrUnbanCost))
+            return ModerationPaused();
+
         string url = $"{YouTubeApiBase}/liveChat/bans?id={Uri.EscapeDataString(banId)}";
         HttpRequestMessage request = new(HttpMethod.Delete, url);
         request.Headers.Authorization = new("Bearer", accessToken);
@@ -335,6 +350,9 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         CancellationToken cancellationToken = default
     )
     {
+        if (!_budget.TryReserveModeration(YouTubeQuotaLimits.MessageWriteCost))
+            return ModerationPaused();
+
         string url = $"{YouTubeApiBase}/liveChat/messages?id={Uri.EscapeDataString(messageId)}";
         HttpRequestMessage request = new(HttpMethod.Delete, url);
         request.Headers.Authorization = new("Bearer", accessToken);
@@ -356,7 +374,12 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
             url += $"&pageToken={Uri.EscapeDataString(pageToken)}";
 
         (HttpStatusCode? status, LiveChatModeratorListResponse? body, string? errorCode) =
-            await GetAsync<LiveChatModeratorListResponse>(url, accessToken, cancellationToken);
+            await GetAsync<LiveChatModeratorListResponse>(
+                url,
+                accessToken,
+                cancellationToken,
+                YouTubeQuotaLimits.ListCost
+            );
 
         if (errorCode is not null)
             return Result.Failure<YouTubeLiveChatModeratorPage>(
@@ -399,6 +422,7 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
     )
     {
         string url = $"{YouTubeApiBase}/liveChat/moderators?part=snippet";
+        _budget.Record(YouTubeQuotaLimits.ModeratorWriteCost);
         HttpRequestMessage request = new(HttpMethod.Post, url);
         request.Headers.Authorization = new("Bearer", accessToken);
         request.Content = JsonContent.Create(
@@ -441,6 +465,7 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
     )
     {
         string url = $"{YouTubeApiBase}/liveChat/moderators?id={Uri.EscapeDataString(moderatorId)}";
+        _budget.Record(YouTubeQuotaLimits.ModeratorWriteCost);
         HttpRequestMessage request = new(HttpMethod.Delete, url);
         request.Headers.Authorization = new("Bearer", accessToken);
 
@@ -496,6 +521,7 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         foreach (LiveBroadcastItem broadcast in broadcasts)
         {
             string putUrl = $"{YouTubeApiBase}/liveBroadcasts?part=snippet";
+            _budget.Record(YouTubeQuotaLimits.ModeratorWriteCost);
             HttpRequestMessage request = new(HttpMethod.Put, putUrl);
             request.Headers.Authorization = new("Bearer", accessToken);
             request.Content = JsonContent.Create(
@@ -546,7 +572,7 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         try
         {
             HttpResponseMessage response = await _http.SendAsync(request, cancellationToken);
-            string? errorCode = await ClassifyErrorAsync(response, cancellationToken);
+            string? errorCode = await ClassifyAndCountAsync(response, cancellationToken);
             if (errorCode is not null)
                 return Result.Failure(DescribeErrorCode(errorCode), errorCode);
             if (response.StatusCode == HttpStatusCode.NotFound)
@@ -576,7 +602,7 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         try
         {
             HttpResponseMessage response = await _http.SendAsync(request, cancellationToken);
-            string? errorCode = await ClassifyErrorAsync(response, cancellationToken);
+            string? errorCode = await ClassifyAndCountAsync(response, cancellationToken);
             if (errorCode is not null)
                 return Result.Failure<TBody>(DescribeErrorCode(errorCode), errorCode);
             if (response.StatusCode == HttpStatusCode.NotFound)
@@ -647,6 +673,26 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
             return "NOT_FOUND";
         return "MISSING_SCOPE";
     }
+
+    /// <summary>Classifies the answer and, when YouTube says the quota is gone, tells the budget so every
+    /// later call (here and in the music provider's cooldown) stops until the Pacific midnight reset.</summary>
+    private async Task<string?> ClassifyAndCountAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken
+    )
+    {
+        string? errorCode = await ClassifyErrorAsync(response, cancellationToken);
+        if (errorCode == "QUOTA_EXCEEDED")
+            _budget.NoteQuotaExceeded();
+        return errorCode;
+    }
+
+    /// <summary>The refusal for a moderation call the daily share cannot pay for; YouTube is not called.</summary>
+    private static Result ModerationPaused() =>
+        Result.Failure(ModerationPausedMessage, "QUOTA_EXCEEDED");
+
+    private const string ModerationPausedMessage =
+        "YouTube moderation is paused until midnight Pacific time, so chat reading keeps its share of the daily quota.";
 
     private static async Task<string?> TryReadFirstReasonAsync(
         HttpResponseMessage response,
@@ -786,12 +832,14 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
     private async Task<(HttpStatusCode? Status, T? Body, string? ErrorCode)> GetAsync<T>(
         string url,
         string accessToken,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int units = YouTubeQuotaLimits.LightReadCost
     )
         where T : class
     {
         HttpRequestMessage request = new(HttpMethod.Get, url);
         request.Headers.Authorization = new("Bearer", accessToken);
+        _budget.Record(units);
 
         try
         {
@@ -803,7 +851,7 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
                     response.StatusCode,
                     new Uri(url).AbsolutePath
                 );
-                string? errorCode = await ClassifyErrorAsync(response, cancellationToken);
+                string? errorCode = await ClassifyAndCountAsync(response, cancellationToken);
                 return (response.StatusCode, null, errorCode);
             }
 

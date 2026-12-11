@@ -94,6 +94,7 @@ const settings = NomNomz.defineSettings({
     latest_sub: 'Latest subscriber',
     sub_count: 'Subscriber count',
     member_count: 'YouTube member count',
+    youtube_sub_count: 'YouTube subscriber count',
     top_cheerer: 'Top cheerer',
   }, {
     label: 'Stat',
@@ -116,6 +117,7 @@ const COUNT_OF = {
   followers: 'follower_count',
   subs: 'sub_count',
   members: 'member_count',
+  youtube_subs: 'youtube_sub_count',
 } as const satisfies Record<string, typeof settings.label>;
 
 const COUNT_LABELS: Readonly<Record<string, typeof settings.label | undefined>> = COUNT_OF;
@@ -226,9 +228,9 @@ function onTotal(total: NnzWidgetEventMap['count'] | NnzWidgetEventMap['goal']):
   value.value = String(total.value);
 }
 
-/** A goal never counts members; only a count event does. */
+/** A goal never counts members or YouTube subscribers; only a count event does. */
 function onGoal(goal: NnzWidgetEventMap['goal']): void {
-  if (goal.metric !== 'members') {
+  if (goal.metric !== 'members' && goal.metric !== 'youtube_subs') {
     onTotal(goal);
   }
 }

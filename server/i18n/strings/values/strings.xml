@@ -5470,6 +5470,7 @@
     <string name="widget_labels_label_option_latest_sub">Latest subscriber</string>
     <string name="widget_labels_label_option_sub_count">Subscriber count</string>
     <string name="widget_labels_label_option_member_count">YouTube member count</string>
+    <string name="widget_labels_label_option_youtube_sub_count">YouTube subscriber count</string>
     <string name="widget_labels_label_option_top_cheerer">Top cheerer</string>
     <string name="widget_chat_box_theme_option_dark">Card</string>
     <string name="widget_chat_box_theme_option_transparent">Text only</string>

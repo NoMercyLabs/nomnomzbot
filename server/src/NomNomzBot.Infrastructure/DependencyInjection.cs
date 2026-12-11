@@ -458,6 +458,8 @@ public static class DependencyInjection
         >();
         // The Data API quota belongs to the one app key, so its cooldown outlives the scoped provider.
         services.AddSingleton<IYouTubeQuotaCooldown, YouTubeQuotaCooldown>();
+        // The deployment's daily quota counter: moderation spends its share, polling keeps the rest.
+        services.AddSingleton<IYouTubeQuotaBudget, YouTubeQuotaBudget>();
         services.AddSingleton<Application.Music.Services.IMusicWriteQueue, MusicWriteQueue>();
         services.AddSingleton<IYouTubeVideoCache, YouTubeVideoCache>();
         services.AddScoped<IYouTubePlayerDispatcher, YouTubePlayerDispatcher>();

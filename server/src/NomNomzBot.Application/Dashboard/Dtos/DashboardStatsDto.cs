@@ -40,6 +40,13 @@ public sealed record DashboardStatsDto
     [JsonPropertyName("subscriberCount")]
     public int SubscriberCount { get; init; }
 
+    /// <summary>
+    /// YouTube Data API quota units left today (the quota is shared by the whole deployment and resets at
+    /// midnight Pacific time); null when the channel has no YouTube connection.
+    /// </summary>
+    [JsonPropertyName("youTubeQuotaRemaining")]
+    public int? YouTubeQuotaRemaining { get; init; }
+
     /// <summary>Distinct chatters seen today (UTC) — the privacy-hashed ChannelChatterDays count.</summary>
     [JsonPropertyName("chattersToday")]
     public int ChattersToday { get; init; }

@@ -11,8 +11,11 @@
 
 using FluentAssertions;
 using NomNomzBot.Api.Controllers.V1;
+using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Integrations.Entities;
+using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
 
@@ -132,6 +135,54 @@ public sealed class DashboardStatsAggregationTests
         );
 
         live.Should().BeEmpty();
+    }
+
+    // ─── youTubeQuotaRemaining — only for a channel with a YouTube connection ───
+
+    private static IntegrationConnection YouTubeConnection(string status) =>
+        new()
+        {
+            BroadcasterId = Tenant,
+            Provider = AuthEnums.IntegrationProvider.YouTube,
+            Status = status,
+        };
+
+    [Fact]
+    public async Task YouTubeQuota_reports_the_budget_remainder_for_a_connected_channel()
+    {
+        ApiTestDbContext db = ApiTestDbContext.New();
+        db.IntegrationConnections.Add(YouTubeConnection(AuthEnums.IntegrationStatus.Connected));
+        await db.SaveChangesAsync();
+        IYouTubeQuotaBudget budget = Substitute.For<IYouTubeQuotaBudget>();
+        budget.RemainingUnits.Returns(8_400);
+
+        int? remaining = await DashboardController.ResolveYouTubeQuotaAsync(
+            db,
+            budget,
+            Tenant,
+            CancellationToken.None
+        );
+
+        remaining.Should().Be(8_400);
+    }
+
+    [Fact]
+    public async Task YouTubeQuota_is_null_without_a_live_YouTube_connection()
+    {
+        ApiTestDbContext db = ApiTestDbContext.New();
+        db.IntegrationConnections.Add(YouTubeConnection(AuthEnums.IntegrationStatus.Revoked));
+        await db.SaveChangesAsync();
+        IYouTubeQuotaBudget budget = Substitute.For<IYouTubeQuotaBudget>();
+        budget.RemainingUnits.Returns(8_400);
+
+        int? remaining = await DashboardController.ResolveYouTubeQuotaAsync(
+            db,
+            budget,
+            Tenant,
+            CancellationToken.None
+        );
+
+        remaining.Should().BeNull("a revoked connection is no connection; never a fake number");
     }
 
     [Fact]

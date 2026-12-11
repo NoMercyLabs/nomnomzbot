@@ -22,11 +22,13 @@ using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Services;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Api.Controllers.V1;
@@ -45,6 +47,7 @@ public class DashboardController : BaseController
     private readonly ITwitchSubscriptionsApi _subscriptions;
     private readonly IActivityReplayService _activityReplay;
     private readonly IStreamStatsService _streamStats;
+    private readonly IYouTubeQuotaBudget _youTubeQuota;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<DashboardController> _logger;
 
@@ -56,10 +59,12 @@ public class DashboardController : BaseController
         ITwitchSubscriptionsApi subscriptions,
         IActivityReplayService activityReplay,
         IStreamStatsService streamStats,
+        IYouTubeQuotaBudget youTubeQuota,
         TimeProvider timeProvider,
         ILogger<DashboardController> logger
     )
     {
+        _youTubeQuota = youTubeQuota;
         _registry = registry;
         _channelService = channelService;
         _db = db;
@@ -183,6 +188,12 @@ public class DashboardController : BaseController
         );
 
         List<string> platformsLive = await ResolvePlatformsLiveAsync(_db, tenantId, ct);
+        int? youTubeQuotaRemaining = await ResolveYouTubeQuotaAsync(
+            _db,
+            _youTubeQuota,
+            tenantId,
+            ct
+        );
 
         ChannelContext? ctx = _registry.Get(tenantId);
 
@@ -211,6 +222,7 @@ public class DashboardController : BaseController
                 SupporterAmountMinorToday = supporterAmountToday,
                 SupporterCurrency = supporterCurrency,
                 PlatformsLive = platformsLive,
+                YouTubeQuotaRemaining = youTubeQuotaRemaining,
                 CommandsUsed = ctx.CommandsUsed,
                 MessagesCount = ctx.MessageCount,
                 Uptime = uptime,
@@ -238,6 +250,7 @@ public class DashboardController : BaseController
             SupporterAmountMinorToday = supporterAmountToday,
             SupporterCurrency = supporterCurrency,
             PlatformsLive = platformsLive,
+            YouTubeQuotaRemaining = youTubeQuotaRemaining,
             CommandsUsed = 0,
             MessagesCount = 0,
             Uptime = null,
@@ -570,6 +583,29 @@ public class DashboardController : BaseController
     /// <c>IsLive</c> the respective live trackers stamp). Only the owner's own channels count — another
     /// streamer's live state never leaks in. Sorted alphabetically for a stable wire order.
     /// </summary>
+    /// <summary>The YouTube quota units left today, or null for a channel with no YouTube connection.</summary>
+    internal static async Task<int?> ResolveYouTubeQuotaAsync(
+        IApplicationDbContext db,
+        IYouTubeQuotaBudget budget,
+        Guid tenantId,
+        CancellationToken ct
+    )
+    {
+        bool connected = await db.IntegrationConnections.AnyAsync(
+            c =>
+                c.BroadcasterId == tenantId
+                && c.Provider == AuthEnums.IntegrationProvider.YouTube
+                && c.Status != AuthEnums.IntegrationStatus.Revoked,
+            ct
+        );
+
+        return connected switch
+        {
+            true => budget.RemainingUnits,
+            false => null,
+        };
+    }
+
     internal static async Task<List<string>> ResolvePlatformsLiveAsync(
         IApplicationDbContext db,
         Guid tenantId,

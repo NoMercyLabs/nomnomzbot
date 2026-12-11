@@ -40,6 +40,13 @@ internal sealed class ChannelCountHelpers()
             (count, call) => StreamText.Grouped(count, call.Culture)
         ),
         StreamHelperRow.ReadNumber(
+            "channel.subs.youtube",
+            "1,234",
+            StreamSources.YouTubeSubscribers,
+            call => call.Data.YouTubeSubscriberCountAsync(call.Ct),
+            (count, call) => StreamText.Grouped(count, call.Culture)
+        ),
+        StreamHelperRow.ReadNumber(
             "channel.members",
             "12",
             StreamSources.YouTubeMembers,

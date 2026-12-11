@@ -44,7 +44,9 @@ public sealed class LabelsSeedProviderTests : IDisposable
     private readonly ITwitchSubscriptionsApi _subscriptions =
         Substitute.For<ITwitchSubscriptionsApi>();
     private readonly IYouTubeMembersService _members = Substitute.For<IYouTubeMembersService>();
-    private readonly IChannelRegistry _registry = Substitute.For<IChannelRegistry>();
+    private readonly IYouTubeChannelStatsService _youTubeStats =
+        Substitute.For<IYouTubeChannelStatsService>();
+    private readonly IChannelRegistry _registry =Substitute.For<IChannelRegistry>();
     private readonly WidgetSqliteTestDatabase _database = WidgetSqliteTestDatabase.Open();
     private readonly WidgetTestDbContext _ctx;
 
@@ -69,7 +71,7 @@ public sealed class LabelsSeedProviderTests : IDisposable
                     WentLiveAt = wentLiveAt,
                 }
             );
-        return new(_channels, _subscriptions, _members, _ctx, _registry);
+        return new(_channels, _subscriptions, _members, _youTubeStats, _ctx, _registry);
     }
 
     private static Widget Labels(string label) =>
@@ -157,6 +159,36 @@ public sealed class LabelsSeedProviderTests : IDisposable
         frames.Should().ContainSingle();
         frames[0].EventType.Should().Be("count");
         frames[0].Data.Should().Be(new CountWidgetEventPayload("members", 17));
+    }
+
+    [Fact]
+    public async Task Youtube_sub_count_seeds_the_subscriber_total_as_an_absolute_count_frame()
+    {
+        _youTubeStats
+            .GetSubscriberCountAsync(Broadcaster, Arg.Any<CancellationToken>())
+            .Returns(Result.Success(4210));
+
+        IReadOnlyList<WidgetSeedFrame> frames = await Sut()
+            .SeedAsync(Broadcaster, Labels("youtube_sub_count"), CancellationToken.None);
+
+        frames.Should().ContainSingle();
+        frames[0].EventType.Should().Be("count");
+        frames[0].Data.Should().Be(new CountWidgetEventPayload("youtube_subs", 4210));
+    }
+
+    [Fact]
+    public async Task A_hidden_youtube_sub_count_gives_no_frame_never_a_zero()
+    {
+        _youTubeStats
+            .GetSubscriberCountAsync(Broadcaster, Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Failure<int>("hidden", YouTubeChannelStatsErrors.Hidden)
+            );
+
+        IReadOnlyList<WidgetSeedFrame> frames = await Sut()
+            .SeedAsync(Broadcaster, Labels("youtube_sub_count"), CancellationToken.None);
+
+        frames.Should().BeEmpty();
     }
 
     [Fact]

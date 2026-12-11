@@ -1508,6 +1508,13 @@
                 }
               },
               {
+                "Value": "youtube_sub_count",
+                "Label": {
+                  "Key": "widget.labels.label.option.youtube_sub_count",
+                  "Text": null
+                }
+              },
+              {
                 "Value": "top_cheerer",
                 "Label": {
                   "Key": "widget.labels.label.option.top_cheerer",
