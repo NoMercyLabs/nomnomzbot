@@ -240,6 +240,7 @@ This page is generated from the helper registry by `TemplateSurfaceAvailability.
 | `channel.raids.lastOut` | Y | Y | Y | Y | Y | Y | V |
 | `channel.raids.outCount` | Y | Y | Y | Y | Y | Y | V |
 | `channel.subs` | Y | Y | Y | Y | Y | Y | V |
+| `channel.subs.youtube` | Y | Y | Y | Y | Y | Y | V |
 | `channel.tags` | Y | Y | Y | Y | Y | Y | V |
 | `channel.team` | Y | Y | Y | Y | Y | Y | V |
 | `channel.timezone` | Y | Y | Y | Y | Y | Y | V |
