@@ -65,6 +65,7 @@ public sealed class InboundOriginModeratorTests
             db,
             new OutboundChatShaper(),
             new TokenBucketChatSendQueue(),
+            [],
             NullLogger<ChatPlatformRouter>.Instance
         );
         return (router, twitch, kick);

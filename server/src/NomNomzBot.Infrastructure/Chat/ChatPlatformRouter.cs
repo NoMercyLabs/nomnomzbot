@@ -17,6 +17,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Chat;
@@ -69,6 +70,7 @@ public sealed class ChatPlatformRouter
     private readonly IOutboundChatShaper _shaper;
     private readonly IChatSendQueue _sendQueue;
     private readonly ILogger<ChatPlatformRouter> _logger;
+    private readonly IReadOnlyDictionary<string, IPlatformModeratorAdder> _moderatorAdders;
     private readonly Dictionary<Guid, string> _providerByTenant = [];
     private readonly Dictionary<Guid, string?> _botLinePrefixByTenant = [];
 
@@ -77,10 +79,12 @@ public sealed class ChatPlatformRouter
         IApplicationDbContext db,
         IOutboundChatShaper shaper,
         IChatSendQueue sendQueue,
+        IEnumerable<IPlatformModeratorAdder> moderatorAdders,
         ILogger<ChatPlatformRouter> logger
     )
     {
         _platforms = platforms.ToDictionary(p => p.Provider, StringComparer.Ordinal);
+        _moderatorAdders = moderatorAdders.ToDictionary(a => a.Provider, StringComparer.Ordinal);
         _db = db;
         _shaper = shaper;
         _sendQueue = sendQueue;
@@ -485,6 +489,76 @@ public sealed class ChatPlatformRouter
             platform => platform.BanUserAsync(broadcasterId, userId, reason, cancellationToken)
         );
 
+    public async Task<InboundModerationOutcome> UnbanUserAsync(
+        Guid broadcasterId,
+        string provider,
+        string userId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (!_platforms.TryGetValue(provider, out IChatPlatform? platform))
+            return NoPlatformFor(provider, broadcasterId, "unban");
+
+        ChatUnbanOutcome outcome = await platform.UnbanUserAsync(
+            broadcasterId,
+            userId,
+            cancellationToken
+        );
+        string platformName = ChannelPlatformModerator.DisplayName(provider);
+        return outcome switch
+        {
+            ChatUnbanOutcome.Success => InboundModerationOutcome.Done(),
+            ChatUnbanOutcome.NotFound => InboundModerationOutcome.Failed(
+                $"The bot found no ban of its own for this viewer on {platformName}. Lift a ban made elsewhere in {platformName}'s own tools."
+            ),
+            _ => InboundModerationOutcome.Failed(
+                $"The '{provider}' chat platform refused the unban."
+            ),
+        };
+    }
+
+    public async Task<InboundModerationOutcome> AddModeratorAsync(
+        Guid broadcasterId,
+        string provider,
+        string userId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (!_moderatorAdders.TryGetValue(provider, out IPlatformModeratorAdder? adder))
+        {
+            string platformName = ChannelPlatformModerator.DisplayName(provider);
+            return InboundModerationOutcome.NotSupported(
+                $"{platformName} gives bots no way to add a moderator. Type /mod in the {platformName} chat instead."
+            );
+        }
+
+        Result added = await adder.AddAsync(broadcasterId, userId, cancellationToken);
+        return added.IsSuccess switch
+        {
+            true => InboundModerationOutcome.Done(),
+            false => InboundModerationOutcome.Failed(
+                added.ErrorMessage ?? $"The '{provider}' platform refused the new moderator."
+            ),
+        };
+    }
+
+    private InboundModerationOutcome NoPlatformFor(
+        string provider,
+        Guid broadcasterId,
+        string operation
+    )
+    {
+        _logger.LogWarning(
+            "No chat platform registered for provider '{Provider}' (channel {BroadcasterId}) — inbound-origin moderation '{Operation}' refused, never routed to another platform",
+            provider,
+            broadcasterId,
+            operation
+        );
+        return InboundModerationOutcome.NotSupported(
+            $"No chat platform is registered for provider '{provider}'."
+        );
+    }
+
     /// <summary>
     /// Shared explicit-provider path for <see cref="IInboundOriginModerator"/>: an unregistered provider is
     /// <see cref="InboundModerationStatus.NotSupported"/> (logged, nothing attempted anywhere — never a
@@ -498,17 +572,7 @@ public sealed class ChatPlatformRouter
     )
     {
         if (!_platforms.TryGetValue(provider, out IChatPlatform? platform))
-        {
-            _logger.LogWarning(
-                "No chat platform registered for provider '{Provider}' (channel {BroadcasterId}) — inbound-origin moderation '{Operation}' refused, never routed to another platform",
-                provider,
-                broadcasterId,
-                operation
-            );
-            return InboundModerationOutcome.NotSupported(
-                $"No chat platform is registered for provider '{provider}'."
-            );
-        }
+            return NoPlatformFor(provider, broadcasterId, operation);
 
         bool accepted = await action(platform);
         return accepted switch

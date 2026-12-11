@@ -19,13 +19,9 @@ namespace NomNomzBot.Infrastructure.Moderation;
 /// <see cref="Domain.Chat.Interfaces.IChatPlatform"/> is. <see cref="ChannelPlatformModerator"/> picks the
 /// roster for the channel's platform; a platform with no roster gets an honest NOT_SUPPORTED failure.
 /// </summary>
-public interface IPlatformModeratorRoster
+public interface IPlatformModeratorRoster : IPlatformModeratorAdder
 {
-    string Provider { get; }
-
     Task<Result<List<ModeratorDto>>> GetAsync(Guid broadcasterId, CancellationToken ct);
-
-    Task<Result> AddAsync(Guid broadcasterId, string userId, CancellationToken ct);
 
     Task<Result> RemoveAsync(Guid broadcasterId, string userId, CancellationToken ct);
 }

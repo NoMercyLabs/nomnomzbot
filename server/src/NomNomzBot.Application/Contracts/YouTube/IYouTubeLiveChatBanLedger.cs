@@ -36,12 +36,19 @@ public interface IYouTubeLiveChatBanLedger
 
     /// <summary>
     /// Consumes (soft-deletes) the NEWEST recorded ban for the viewer and returns it — null when nothing is
-    /// recorded (never banned by the bot, or already unbanned). Consuming up front is safe in both outcomes:
-    /// a successful delete used it, and a NOT_FOUND means YouTube no longer has the ban either way.
+    /// recorded (never banned by the bot, or already unbanned). A caller that could not delete the ban at
+    /// YouTube puts it back with <see cref="RestoreAsync"/>.
     /// </summary>
     Task<YouTubeConsumedBan?> ConsumeLatestAsync(
         Guid broadcasterId,
         string bannedChannelId,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>Puts a consumed entry back: YouTube still holds the ban, so a later unban needs its id.</summary>
+    Task RestoreAsync(
+        Guid broadcasterId,
+        string banId,
         CancellationToken cancellationToken = default
     );
 }

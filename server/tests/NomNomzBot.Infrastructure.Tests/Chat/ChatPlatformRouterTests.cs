@@ -60,6 +60,7 @@ public sealed class ChatPlatformRouterTests
             db,
             new OutboundChatShaper(),
             new TokenBucketChatSendQueue(),
+            [],
             NullLogger<ChatPlatformRouter>.Instance
         );
         return (router, twitch, youtube);
@@ -106,6 +107,7 @@ public sealed class ChatPlatformRouterTests
             db,
             new OutboundChatShaper(),
             new TokenBucketChatSendQueue(),
+            [],
             NullLogger<ChatPlatformRouter>.Instance
         );
         return (router, twitch, kick);
@@ -534,6 +536,7 @@ public sealed class ChatPlatformRouterBotLinePrefixTests
             db,
             new OutboundChatShaper(),
             new TokenBucketChatSendQueue(),
+            [],
             NullLogger<ChatPlatformRouter>.Instance
         );
         return (router, twitch, db);

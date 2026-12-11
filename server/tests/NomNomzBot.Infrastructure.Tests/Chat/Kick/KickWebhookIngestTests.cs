@@ -380,6 +380,7 @@ public sealed class KickWebhookIngestTests
             db,
             new NomNomzBot.Infrastructure.Chat.OutboundChatShaper(),
             new NomNomzBot.Infrastructure.Chat.TokenBucketChatSendQueue(),
+            [],
             NullLogger<NomNomzBot.Infrastructure.Chat.ChatPlatformRouter>.Instance
         );
 

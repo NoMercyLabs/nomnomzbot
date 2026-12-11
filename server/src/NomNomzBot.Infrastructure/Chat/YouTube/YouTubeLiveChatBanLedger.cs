@@ -84,4 +84,23 @@ public sealed class YouTubeLiveChatBanLedger : IYouTubeLiveChatBanLedger
         await _db.SaveChangesAsync(cancellationToken);
         return new(latest.BanId, latest.PrimaryBroadcasterId);
     }
+
+    public async Task RestoreAsync(
+        Guid broadcasterId,
+        string banId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        YouTubeLiveChatBan? consumed = await _db
+            .YouTubeLiveChatBans.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                b => b.BroadcasterId == broadcasterId && b.BanId == banId,
+                cancellationToken
+            );
+        if (consumed is null)
+            return;
+
+        consumed.DeletedAt = null;
+        await _db.SaveChangesAsync(cancellationToken);
+    }
 }

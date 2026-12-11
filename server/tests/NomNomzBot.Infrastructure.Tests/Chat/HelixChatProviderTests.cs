@@ -804,6 +804,7 @@ public sealed class HelixChatProviderTests
             db,
             new NomNomzBot.Infrastructure.Chat.OutboundChatShaper(),
             new NomNomzBot.Infrastructure.Chat.TokenBucketChatSendQueue(),
+            [],
             Microsoft
                 .Extensions
                 .Logging

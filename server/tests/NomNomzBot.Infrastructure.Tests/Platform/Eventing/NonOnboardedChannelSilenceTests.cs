@@ -331,6 +331,7 @@ public sealed class NonOnboardedChannelSilenceTests
             db,
             new OutboundChatShaper(),
             new TokenBucketChatSendQueue(),
+            [],
             NullLogger<ChatPlatformRouter>.Instance
         );
 
@@ -364,6 +365,7 @@ public sealed class NonOnboardedChannelSilenceTests
             db,
             new OutboundChatShaper(),
             new TokenBucketChatSendQueue(),
+            [],
             NullLogger<ChatPlatformRouter>.Instance
         );
 

@@ -2027,6 +2027,9 @@ public static class DependencyInjection
         services.AddScoped<IChatPlatform, YouTubeChatPlatform>();
         services.AddScoped<IChatPlatform, KickChatPlatform>();
         services.AddScoped<IPlatformModeratorRoster, YouTubeModeratorRoster>();
+        // Who the unified router can make a moderator; Kick has no API for it, so it has none.
+        services.AddScoped<IPlatformModeratorAdder, TwitchModeratorAdder>();
+        services.AddScoped<IPlatformModeratorAdder, YouTubeModeratorRoster>();
         // ChatPlatformRouter implements IChatProvider (tenant-keyed), IInboundOriginModerator and IInboundOriginChatSender
         // (S021 — explicit-provider-keyed, for replying on the SAME platform an inbound message arrived
         // on). Registered once as itself and forwarded to both interfaces so the two share one scoped

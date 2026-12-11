@@ -141,7 +141,7 @@ public sealed class YouTubeChatPlatform : IChatPlatform
     {
         // The ledger holds the insert-returned ban id (the only key liveChatBans.delete accepts). No record
         // = the bot never banned this viewer (or already unbanned them) — an honest NotFound, not a swallowed
-        // no-op. Consuming before the delete is safe either way: a NOT_FOUND means YouTube no longer has the ban.
+        // no-op. A delete that did not happen puts the record back, so the next try still has the id.
         YouTubeConsumedBan? ban = await _bans.ConsumeLatestAsync(
             broadcasterId,
             userId,
@@ -172,6 +172,7 @@ public sealed class YouTubeChatPlatform : IChatPlatform
                 broadcasterId,
                 ban.PrimaryBroadcasterId
             );
+            await _bans.RestoreAsync(broadcasterId, ban.BanId, cancellationToken);
             return ChatUnbanOutcome.Failed;
         }
 
@@ -189,6 +190,7 @@ public sealed class YouTubeChatPlatform : IChatPlatform
             unbanned.ErrorMessage,
             unbanned.ErrorCode
         );
+        await _bans.RestoreAsync(broadcasterId, ban.BanId, cancellationToken);
         return ChatUnbanOutcome.Failed;
     }
 

@@ -58,4 +58,27 @@ public interface IInboundOriginModerator
         string? reason = null,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// Lifts a ban or timeout of <paramref name="userId"/> on <paramref name="provider"/>. Nothing to lift
+    /// is <see cref="InboundModerationStatus.Failed"/> with a plain reason: YouTube can only lift the bans
+    /// this bot issued itself.
+    /// </summary>
+    Task<InboundModerationOutcome> UnbanUserAsync(
+        Guid broadcasterId,
+        string provider,
+        string userId,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Makes <paramref name="userId"/> a moderator on <paramref name="provider"/>. A platform with no API
+    /// for it (Kick) is <see cref="InboundModerationStatus.NotSupported"/>.
+    /// </summary>
+    Task<InboundModerationOutcome> AddModeratorAsync(
+        Guid broadcasterId,
+        string provider,
+        string userId,
+        CancellationToken cancellationToken = default
+    );
 }
