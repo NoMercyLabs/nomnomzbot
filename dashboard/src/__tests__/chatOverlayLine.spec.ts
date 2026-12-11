@@ -174,6 +174,24 @@ describe('the chat box widget draws the bot overlay line', () => {
     expect(wrapper.findAll('.line')).toHaveLength(0);
   });
 
+  it('removes a line after the "fade after" time so the lines below slide up into its place', async () => {
+    const wrapper = mount(ChatBox);
+
+    wrappers.push(wrapper);
+    sendSettings({ fadeAfterMs: 5000 });
+    handlers.ChatMessage!(botLine(null, { id: 'old', message: 'old line' }));
+    await vi.advanceTimersByTimeAsync(3000);
+    handlers.ChatMessage!(botLine(null, { id: 'new', message: 'new line' }));
+    await vi.advanceTimersByTimeAsync(3100);
+
+    expect(wrapper.findAll('.line')).toHaveLength(1);
+    expect(wrapper.find('.line').text()).toContain('CHOO CHOO');
+
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(wrapper.findAll('.line')).toHaveLength(0);
+  });
+
   it('keeps the defaults when there is no look: no requester, normal size, no highlight, no fade', async () => {
     const wrapper = show(ChatBox, botLine(null));
 

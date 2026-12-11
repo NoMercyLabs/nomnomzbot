@@ -919,7 +919,8 @@ function admit(line: ChatLine): void {
   if (own > 0) {
     fadeTimers.push(window.setTimeout(() => expire(line.id), own));
   } else if (settings.fadeAfterMs > 0) {
-    fadeTimers.push(window.setTimeout(() => fade(line.id), settings.fadeAfterMs));
+    // Fade AND remove: a line that only turns transparent keeps its space, so the lines below never slide up.
+    fadeTimers.push(window.setTimeout(() => expire(line.id), settings.fadeAfterMs));
   }
 }
 
