@@ -413,10 +413,7 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
                     (call.ArgAt<Guid>(0) == ChannelA) switch
                     {
                         true => Result.Success(4210),
-                        false => Result.Failure<int>(
-                            "hidden",
-                            YouTubeChannelStatsErrors.Hidden
-                        ),
+                        false => Result.Failure<int>("hidden", YouTubeChannelStatsErrors.Hidden),
                     }
                 )
             );

@@ -46,7 +46,7 @@ public sealed class LabelsSeedProviderTests : IDisposable
     private readonly IYouTubeMembersService _members = Substitute.For<IYouTubeMembersService>();
     private readonly IYouTubeChannelStatsService _youTubeStats =
         Substitute.For<IYouTubeChannelStatsService>();
-    private readonly IChannelRegistry _registry =Substitute.For<IChannelRegistry>();
+    private readonly IChannelRegistry _registry = Substitute.For<IChannelRegistry>();
     private readonly WidgetSqliteTestDatabase _database = WidgetSqliteTestDatabase.Open();
     private readonly WidgetTestDbContext _ctx;
 
@@ -181,9 +181,7 @@ public sealed class LabelsSeedProviderTests : IDisposable
     {
         _youTubeStats
             .GetSubscriberCountAsync(Broadcaster, Arg.Any<CancellationToken>())
-            .Returns(
-                Result.Failure<int>("hidden", YouTubeChannelStatsErrors.Hidden)
-            );
+            .Returns(Result.Failure<int>("hidden", YouTubeChannelStatsErrors.Hidden));
 
         IReadOnlyList<WidgetSeedFrame> frames = await Sut()
             .SeedAsync(Broadcaster, Labels("youtube_sub_count"), CancellationToken.None);

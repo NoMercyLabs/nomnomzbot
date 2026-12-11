@@ -77,8 +77,7 @@ public sealed class YouTubeChannelStatsService(
         );
 
     private static int? ParseCount(string? text) =>
-        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int parsed)
-        switch
+        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int parsed) switch
         {
             true => parsed,
             false => null,
@@ -104,7 +103,10 @@ public sealed class YouTubeChannelStatsService(
                     ) ?? new StatisticsResponse()
                 );
 
-            logger.LogDebug("YouTube channel statistics read failed: {Status}", response.StatusCode);
+            logger.LogDebug(
+                "YouTube channel statistics read failed: {Status}",
+                response.StatusCode
+            );
             return Failed(response.StatusCode);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
