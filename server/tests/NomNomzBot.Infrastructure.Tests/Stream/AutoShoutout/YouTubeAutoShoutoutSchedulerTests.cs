@@ -14,12 +14,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Stream;
 using NomNomzBot.Infrastructure.Stream.AutoShoutout;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -36,7 +38,8 @@ public sealed class YouTubeAutoShoutoutSchedulerTests
 
     private sealed class Rig
     {
-        public required YouTubeAutoShoutoutScheduler Sut { get; init; }
+        public required YouTubeAutoShoutoutScheduler Sut { get; set; }
+        public required Func<YouTubeAutoShoutoutScheduler> NewScheduler { get; init; }
         public required AuthDbContext Db { get; init; }
         public required FakeTimeProvider Clock { get; init; }
         public required IInboundOriginChatSender Sender { get; init; }
@@ -123,17 +126,24 @@ public sealed class YouTubeAutoShoutoutSchedulerTests
         ServiceProvider provider = new ServiceCollection()
             .AddSingleton<IApplicationDbContext>(db)
             .AddSingleton(sender)
+            .AddSingleton<IYouTubeShoutoutSender>(
+                new YouTubeShoutoutSender(db, sender, registry, clock)
+            )
             .BuildServiceProvider();
 
-        return new()
-        {
-            Sut = new(
+        YouTubeAutoShoutoutScheduler NewScheduler() =>
+            new(
                 provider.GetRequiredService<IServiceScopeFactory>(),
                 registry,
                 guard,
                 clock,
                 NullLogger<YouTubeAutoShoutoutScheduler>.Instance
-            ),
+            );
+
+        return new()
+        {
+            Sut = NewScheduler(),
+            NewScheduler = NewScheduler,
             Db = db,
             Clock = clock,
             Sender = sender,
@@ -205,6 +215,22 @@ public sealed class YouTubeAutoShoutoutSchedulerTests
         await rig.TickAtAsync(11);
 
         rig.SentTexts.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Pending_streamer_survives_a_restart_and_is_shouted_out_once()
+    {
+        Rig rig = await BuildAsync();
+        await rig.ChatAsync(StreamerId, "Fake Streamer");
+
+        rig.Sut = rig.NewScheduler();
+        await rig.TickAtAsync(11);
+
+        rig.SentTexts.Should().ContainSingle().Which.Should().Contain(StreamerId);
+
+        rig.Sut = rig.NewScheduler();
+        await rig.TickAtAsync(80);
+        rig.SentTexts.Should().HaveCount(1, "a sent shoutout is not pending again after a restart");
     }
 
     [Fact]

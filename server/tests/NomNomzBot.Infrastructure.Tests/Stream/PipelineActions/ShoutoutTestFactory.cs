@@ -47,7 +47,8 @@ internal static class ShoutoutTestFactory
         ITwitchChannelsApi? channels = null,
         IChatProvider? botChat = null,
         ITwitchStreamsApi? streams = null,
-        ICommandInvoker? invoker = null
+        ICommandInvoker? invoker = null,
+        IYouTubeShoutoutSender? youTube = null
     ) =>
         new(
             users,
@@ -61,7 +62,8 @@ internal static class ShoutoutTestFactory
             Composer(resolver),
             time,
             NullLogger<ShoutoutAction>.Instance,
-            TestMentionTargets.LoginsOnly()
+            TestMentionTargets.LoginsOnly(),
+            youTube
         );
 
     /// <summary>A channels client whose category lookup fails — the shoutout then falls back to its default game text.</summary>

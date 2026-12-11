@@ -20,6 +20,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Stream.PipelineActions;
@@ -89,6 +90,7 @@ public sealed class ShoutoutAction : ICommandAction
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ShoutoutAction> _logger;
     private readonly IMentionTargetResolver _mentionTargets;
+    private readonly IYouTubeShoutoutSender? _youTube;
 
     public string ActionType => "shoutout";
 
@@ -145,9 +147,11 @@ public sealed class ShoutoutAction : ICommandAction
         IBuiltinResponseComposer composer,
         TimeProvider timeProvider,
         ILogger<ShoutoutAction> logger,
-        IMentionTargetResolver mentionTargets
+        IMentionTargetResolver mentionTargets,
+        IYouTubeShoutoutSender? youTube = null
     )
     {
+        _youTube = youTube;
         _mentionTargets = mentionTargets;
         _users = users;
         _channels = channels;
@@ -184,9 +188,40 @@ public sealed class ShoutoutAction : ICommandAction
             action.GetString("user_id") ?? string.Empty,
             ctx.Variables
         );
+        string typedTarget = rawUserId;
         rawUserId = await _mentionTargets.ResolveLoginAsync(rawUserId, ctx.CancellationToken);
         if (string.IsNullOrWhiteSpace(rawUserId))
             return ActionResult.Failure(MissingUserText);
+
+        // A YouTube channel id is case sensitive, so it resolves from the text as typed, before the mention
+        // resolver lowercases it into a login.
+        if (_youTube is not null)
+        {
+            YouTubeShoutoutTarget? youTubeTarget = await _youTube.ResolveAsync(
+                typedTarget,
+                ctx.TriggeredByPlatform == AuthEnums.Platform.YouTube,
+                ctx.CancellationToken
+            );
+            if (youTubeTarget is not null)
+            {
+                Result youTubeSent = await _youTube.SendAsync(
+                    ctx.BroadcasterId,
+                    youTubeTarget,
+                    ctx.CancellationToken
+                );
+                return youTubeSent.IsSuccess switch
+                {
+                    true => ActionResult.Success("shouted out on YouTube"),
+                    false => ActionResult.Failure(
+                        youTubeSent.ErrorMessage ?? "YouTube shoutout failed"
+                    ),
+                };
+            }
+            if (ctx.TriggeredByPlatform == AuthEnums.Platform.YouTube)
+                return ActionResult.Failure(
+                    $"shoutout target '{rawUserId}' is not a known YouTube channel"
+                );
+        }
 
         // A curated shoutout list holds channel NAMES; Helix wants the numeric id — resolve a login. Either
         // way, resolve the full user record here (not just the id) — the announcement template needs the

@@ -483,6 +483,7 @@ public static class DependencyInjection
             IYouTubeAutoShoutoutScheduler,
             Stream.AutoShoutout.YouTubeAutoShoutoutScheduler
         >();
+        services.AddScoped<IYouTubeShoutoutSender, Stream.YouTubeShoutoutSender>();
         services.AddScoped<
             Application.Raids.IRaidHistoryReader,
             Stream.RaidSuggestions.RaidHistoryReader

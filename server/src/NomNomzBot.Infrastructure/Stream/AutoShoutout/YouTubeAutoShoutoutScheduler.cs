@@ -9,13 +9,14 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
-using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Domain.Identity.Entities;
@@ -33,10 +34,9 @@ namespace NomNomzBot.Infrastructure.Stream.AutoShoutout;
 /// </summary>
 public sealed class YouTubeAutoShoutoutScheduler : IYouTubeAutoShoutoutScheduler
 {
-    public const string SentEventType = "bot.shoutout.sent";
-    public const string ChannelLinkPrefix = "https://www.youtube.com/channel/";
-    public const string DefaultTemplate =
-        "Go check out {target.displayname}! {target.link} Follow the channel to catch the next stream.";
+    public const string PendingEventType = "bot.shoutout.auto-pending.youtube";
+
+    private const string SentEventType = YouTubeShoutoutSender.SentEventType;
 
     private static readonly TimeSpan MinStreamAge = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan ChatDelay = TimeSpan.FromMinutes(5);
@@ -45,6 +45,7 @@ public sealed class YouTubeAutoShoutoutScheduler : IYouTubeAutoShoutoutScheduler
 
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, StreamSession> _sessions = [];
+    private bool _recovered;
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IChannelRegistry _registry;
@@ -104,24 +105,63 @@ public sealed class YouTubeAutoShoutoutScheduler : IYouTubeAutoShoutoutScheduler
                     && c.Enabled,
                 cancellationToken
             );
-        Record(
-            broadcasterId,
-            streamStart,
-            youTubeChannelId,
-            displayName,
-            _timeProvider.GetUtcNow(),
-            isStreamer
-        );
+        PendingShoutout item = new(youTubeChannelId, displayName, _timeProvider.GetUtcNow());
+        if (Record(broadcasterId, streamStart, item, isStreamer))
+            await PersistAsync(db, broadcasterId, streamStart, item, cancellationToken);
     }
 
     public async Task ProcessDueAsync(CancellationToken cancellationToken)
     {
+        await RecoverOnceAsync(cancellationToken);
+
         List<Guid> channels;
         lock (_gate)
             channels = [.. _sessions.Keys];
 
         foreach (Guid broadcasterId in channels)
             await ProcessChannelAsync(broadcasterId, cancellationToken);
+    }
+
+    private async Task RecoverOnceAsync(CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            if (_recovered)
+                return;
+            _recovered = true;
+        }
+
+        using IServiceScope scope = _scopeFactory.CreateScope();
+        IApplicationDbContext db =
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        List<ChannelEvent> rows = await db
+            .ChannelEvents.Where(e => e.Type == PendingEventType)
+            .ToListAsync(cancellationToken);
+
+        foreach (ChannelEvent row in rows)
+        {
+            StoredPendingShoutout? stored = JsonSerializer.Deserialize<StoredPendingShoutout>(
+                row.Data ?? "null"
+            );
+            ChannelContext? channel = stored is null ? null : _registry.Get(stored.BroadcasterId);
+            if (
+                stored is null
+                || channel is not { IsLive: true, WentLiveAt: DateTimeOffset start }
+                || start != stored.StreamStart
+            )
+            {
+                db.ChannelEvents.Remove(row);
+                continue;
+            }
+
+            Record(
+                stored.BroadcasterId,
+                start,
+                new(stored.UserId, stored.DisplayName, stored.EnqueuedAt),
+                true
+            );
+        }
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private bool AlreadySeen(Guid broadcasterId, DateTimeOffset streamStart, string userId)
@@ -132,12 +172,10 @@ public sealed class YouTubeAutoShoutoutScheduler : IYouTubeAutoShoutoutScheduler
                 && session.Seen.Contains(userId);
     }
 
-    private void Record(
+    private bool Record(
         Guid broadcasterId,
         DateTimeOffset streamStart,
-        string userId,
-        string name,
-        DateTimeOffset enqueuedAt,
+        PendingShoutout item,
         bool isStreamer
     )
     {
@@ -151,8 +189,10 @@ public sealed class YouTubeAutoShoutoutScheduler : IYouTubeAutoShoutoutScheduler
                 session = new(streamStart);
                 _sessions[broadcasterId] = session;
             }
-            if (session.Seen.Add(userId) && isStreamer)
-                session.Pending.Add(new(userId, name, enqueuedAt));
+            if (!session.Seen.Add(item.UserId) || !isStreamer)
+                return false;
+            session.Pending.Add(item);
+            return true;
         }
     }
 
@@ -182,7 +222,8 @@ public sealed class YouTubeAutoShoutoutScheduler : IYouTubeAutoShoutoutScheduler
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         if (!await SettingOnAsync(db, channel.ConfigBroadcasterId, cancellationToken))
         {
-            Drop(broadcasterId, pending.Select(p => p.UserId));
+            foreach (PendingShoutout item in pending)
+                await DropAsync(db, broadcasterId, streamStart, item.UserId, cancellationToken);
             return;
         }
 
@@ -197,70 +238,36 @@ public sealed class YouTubeAutoShoutoutScheduler : IYouTubeAutoShoutoutScheduler
             )
                 continue;
 
-            if (await WasShoutedOutThisStreamAsync(db, broadcasterId, streamStart, item.UserId))
-            {
-                Drop(broadcasterId, [item.UserId]);
-                continue;
-            }
-
-            if (await SendAsync(scope.ServiceProvider, db, channel, broadcasterId, item, now))
-                Drop(broadcasterId, [item.UserId]);
+            if (
+                await WasShoutedOutThisStreamAsync(db, broadcasterId, streamStart, item.UserId)
+                || await SendAsync(scope.ServiceProvider, broadcasterId, item, cancellationToken)
+            )
+                await DropAsync(db, broadcasterId, streamStart, item.UserId, cancellationToken);
         }
     }
 
     private async Task<bool> SendAsync(
         IServiceProvider services,
-        IApplicationDbContext db,
-        ChannelContext channel,
         Guid broadcasterId,
         PendingShoutout item,
-        DateTimeOffset now
+        CancellationToken cancellationToken
     )
     {
         try
         {
-            string? template = await db
-                .Channels.AsNoTracking()
-                .Where(c =>
-                    c.Provider == AuthEnums.Platform.YouTube && c.ExternalChannelId == item.UserId
-                )
-                .Select(c => c.ShoutoutTemplate)
-                .FirstOrDefaultAsync();
-            string text = Compose(template, item);
-
-            IInboundOriginChatSender sender =
-                services.GetRequiredService<IInboundOriginChatSender>();
-            Result sent = await sender.SendMessageAsync(
+            IYouTubeShoutoutSender sender = services.GetRequiredService<IYouTubeShoutoutSender>();
+            Result sent = await sender.SendAsync(
                 broadcasterId,
-                AuthEnums.Platform.YouTube,
-                text
+                new(item.UserId, item.DisplayName),
+                cancellationToken
             );
             if (sent.IsFailure)
-            {
                 _logger.LogWarning(
                     "YouTube auto shoutout to {UserId} was not sent: {Error}",
                     item.UserId,
                     sent.ErrorMessage
                 );
-                return false;
-            }
-
-            channel.LastGlobalShoutout = now;
-            channel.LastShoutoutPerUser[item.UserId] = now;
-            db.ChannelEvents.Add(
-                new ChannelEvent
-                {
-                    Id = Guid.NewGuid().ToString("N"),
-                    ChannelId = broadcasterId,
-                    Type = SentEventType,
-                    Data = JsonSerializer.Serialize(
-                        new { toUserId = item.UserId, platform = AuthEnums.Platform.YouTube }
-                    ),
-                    CreatedAt = now.UtcDateTime,
-                }
-            );
-            await db.SaveChangesAsync();
-            return true;
+            return sent.IsSuccess;
         }
         catch (Exception ex)
         {
@@ -268,12 +275,6 @@ public sealed class YouTubeAutoShoutoutScheduler : IYouTubeAutoShoutoutScheduler
             return false;
         }
     }
-
-    internal static string Compose(string? template, PendingShoutout item) =>
-        (string.IsNullOrWhiteSpace(template) ? DefaultTemplate : template)
-            .Replace("{target.displayname}", item.DisplayName, StringComparison.Ordinal)
-            .Replace("{target.name}", item.DisplayName, StringComparison.Ordinal)
-            .Replace("{target.link}", ChannelLinkPrefix + item.UserId, StringComparison.Ordinal);
 
     private static async Task<bool> WasShoutedOutThisStreamAsync(
         IApplicationDbContext db,
@@ -308,12 +309,64 @@ public sealed class YouTubeAutoShoutoutScheduler : IYouTubeAutoShoutoutScheduler
         return false;
     }
 
-    private void Drop(Guid broadcasterId, IEnumerable<string> userIds)
+    private static async Task PersistAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        DateTimeOffset streamStart,
+        PendingShoutout item,
+        CancellationToken cancellationToken
+    )
     {
-        List<string> ids = [.. userIds];
+        db.ChannelEvents.Add(
+            new ChannelEvent
+            {
+                Id = PendingId(broadcasterId, streamStart, item.UserId),
+                ChannelId = broadcasterId,
+                Type = PendingEventType,
+                Data = JsonSerializer.Serialize(
+                    new StoredPendingShoutout(
+                        broadcasterId,
+                        streamStart,
+                        item.UserId,
+                        item.DisplayName,
+                        item.EnqueuedAt
+                    )
+                ),
+                CreatedAt = item.EnqueuedAt.UtcDateTime,
+            }
+        );
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task DropAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        DateTimeOffset streamStart,
+        string userId,
+        CancellationToken cancellationToken
+    )
+    {
         lock (_gate)
             if (_sessions.TryGetValue(broadcasterId, out StreamSession? session))
-                session.Pending.RemoveAll(p => ids.Contains(p.UserId));
+                session.Pending.RemoveAll(p => p.UserId == userId);
+
+        string id = PendingId(broadcasterId, streamStart, userId);
+        ChannelEvent? row = await db.ChannelEvents.FirstOrDefaultAsync(
+            e => e.Id == id,
+            cancellationToken
+        );
+        if (row is null)
+            return;
+        db.ChannelEvents.Remove(row);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static string PendingId(Guid broadcasterId, DateTimeOffset streamStart, string userId)
+    {
+        byte[] hash = SHA256.HashData(
+            Encoding.UTF8.GetBytes($"{broadcasterId:N}:{streamStart.UtcTicks}:{userId}")
+        );
+        return "ya-" + Convert.ToHexString(hash.AsSpan(0, 16));
     }
 
     private static Task<bool> SettingOnAsync(
@@ -335,6 +388,14 @@ public sealed class YouTubeAutoShoutoutScheduler : IYouTubeAutoShoutoutScheduler
     }
 
     internal sealed record PendingShoutout(
+        string UserId,
+        string DisplayName,
+        DateTimeOffset EnqueuedAt
+    );
+
+    private sealed record StoredPendingShoutout(
+        Guid BroadcasterId,
+        DateTimeOffset StreamStart,
         string UserId,
         string DisplayName,
         DateTimeOffset EnqueuedAt
