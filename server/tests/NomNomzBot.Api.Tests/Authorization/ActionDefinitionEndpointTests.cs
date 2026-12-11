@@ -62,6 +62,7 @@ public sealed class ActionDefinitionEndpointTests : IAsyncLifetime
                 services.AddSingleton(Substitute.For<ITwitchModerationApi>());
                 services.AddSingleton(Substitute.For<ITemplateHelperValidator>());
                 services.AddSingleton(Substitute.For<IShoutoutSuggestionService>());
+                services.AddSingleton(Substitute.For<IChannelPlatformModerator>());
             }
         );
         await _host.SeedAsync(async db =>
