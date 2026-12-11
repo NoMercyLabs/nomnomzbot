@@ -1554,12 +1554,6 @@ checked" in a slice stays open until the slice reads it.
   YouTube; a release check reads the X docs. Done-when: the Kick capability response marks chat modes,
   blocked terms and hold queue unavailable with a reason and the dashboard shows no switch for them; X Live
   shows all unavailable. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-PLATFORM-INBOUND-FILTER** Kick and YouTube have no AutoMod or blocked-terms API
-  (https://docs.kick.com/apis/moderation; Kick client `KickApiClient.cs:92-146`), so a filter for their chat
-  must run inside the bot. Fix: bot-side blocked terms and hold logic for Kick and YouTube chat, with a
-  logged degraded state when YouTube quota is low. Done-when: a Kick message with a blocked term is deleted
-  through the delete endpoint and logged; YouTube with low quota degrades to a logged state and does not
-  delete. Paper: `moderation-safety-research-2026-10-10.md`.
 - **S-MOD-CROSS-PLATFORM-BAN** Owner, 2026-10-10, verbatim, on the shared doc's cross-platform section: "section 7.1 makes totally no
   sense, someone who intents to do bad will never tie their other platforms together..."
   Links proven by login (`IExternalLoginService.cs:13-22`; `UserIdentityService.cs:78,154,320`, where
