@@ -1554,11 +1554,6 @@ checked" in a slice stays open until the slice reads it.
   YouTube; a release check reads the X docs. Done-when: the Kick capability response marks chat modes,
   blocked terms and hold queue unavailable with a reason and the dashboard shows no switch for them; X Live
   shows all unavailable. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-OWN-ACTION-LOG** Kick has no unban or delete event and YouTube has no unban event
-  (https://docs.kick.com/events/event-types), so our own actions must write the mod log. Kick ingest handles
-  only the later webhook (`KickWebhookIngest.cs:595`). Fix: write the mod-log row when our bot acts on Kick
-  and YouTube. Done-when: a bot ban on Kick writes one row, a bot unban closes it, and the later
-  moderation.banned webhook adds no second row. Paper: `moderation-safety-research-2026-10-10.md`.
 - **S-MOD-PLATFORM-INBOUND-FILTER** Kick and YouTube have no AutoMod or blocked-terms API
   (https://docs.kick.com/apis/moderation; Kick client `KickApiClient.cs:92-146`), so a filter for their chat
   must run inside the bot. Fix: bot-side blocked terms and hold logic for Kick and YouTube chat, with a
