@@ -33,6 +33,7 @@ public sealed class SkipBuiltin(
 ) : IBuiltinCommand
 {
     public string BuiltinKey => BuiltinResponseSlots.Skip.Key;
+    public string? FeatureArea => BuiltinFeatureAreas.MusicPlayback;
     public int DefaultCooldownSeconds => 0;
     public int DefaultUserCooldownSeconds => 12;
 
@@ -338,6 +339,7 @@ public sealed class QueueBuiltin(IMusicService music, IBuiltinResponseComposer c
     private const int PreviewSize = 5;
 
     public string BuiltinKey => BuiltinResponseSlots.Queue.Key;
+    public string? FeatureArea => BuiltinFeatureAreas.SongRequests;
     public bool WhisperSafe => true;
     public int DefaultCooldownSeconds => 0;
     public int DefaultUserCooldownSeconds => 12;
@@ -512,6 +514,7 @@ public sealed class VolumeBuiltin(
 ) : IBuiltinCommand
 {
     public string BuiltinKey => "volume";
+    public string? FeatureArea => BuiltinFeatureAreas.MusicPlayback;
     public int DefaultCooldownSeconds => 30;
 
     // Everyone may TYPE !volume: the moderator-or-music:queue:moderate-grant check runs inside
@@ -634,6 +637,7 @@ public sealed class CurrentSongBuiltin(IMusicService music, IBuiltinResponseComp
     : IBuiltinCommand
 {
     public string BuiltinKey => BuiltinResponseSlots.Song.Key;
+    public string? FeatureArea => BuiltinFeatureAreas.MusicPlayback;
     public bool WhisperSafe => true;
     public int DefaultCooldownSeconds => 30;
     public int DefaultMinPermissionLevel => 0;

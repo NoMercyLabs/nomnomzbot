@@ -37,10 +37,12 @@ public sealed class WhisperCommandHandler(
     IOutboundSanctionAccessor sanctions,
     WhisperRecipientCap cap,
     IViewerTextSpamGate spamGate,
-    ILogger<WhisperCommandHandler> logger
+    ILogger<WhisperCommandHandler> logger,
+    IBuiltinFeatureGate? featureGate = null
 ) : IEventHandler<WhisperReceivedEvent>
 {
     private const string Prefix = "!";
+    private readonly IBuiltinFeatureGate? _featureGate = featureGate;
 
     public async Task HandleAsync(WhisperReceivedEvent @event, CancellationToken ct = default)
     {
@@ -71,6 +73,13 @@ public sealed class WhisperCommandHandler(
             );
             return;
         }
+
+        // A feature that is off or not connected for this channel is silent, in whispers like in chat.
+        if (
+            _featureGate is not null
+            && !(await _featureGate.CheckAsync(builtin, channel.BroadcasterId, ct)).IsActive
+        )
+            return;
 
         // A whisper names no channel until now, so this is the first place the spam check can run for one. A
         // spam whisper is neither run nor answered.

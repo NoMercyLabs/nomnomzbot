@@ -76,6 +76,7 @@ public sealed class VoiceBuiltin : IBuiltinCommand
     }
 
     public string BuiltinKey => "voice";
+    public string? FeatureArea => BuiltinFeatureAreas.Tts;
     public int DefaultCooldownSeconds => 0;
     public int DefaultUserCooldownSeconds => 12;
 

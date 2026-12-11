@@ -46,6 +46,12 @@ public interface IBuiltinCommand
     bool IsAlwaysOn => IsReserved;
 
     /// <summary>
+    /// The feature area this command belongs to (<see cref="BuiltinFeatureAreas"/>). While the area is inactive
+    /// for a channel (feature off or nothing connected) the command stays silent. Null = a base command, never gated.
+    /// </summary>
+    string? FeatureArea => null;
+
+    /// <summary>
     /// Whether this caller may use the command at all, for builtins that refuse inside
     /// <see cref="ExecuteAsync"/> on a grant rather than the level floor. The <c>!commands</c> / <c>!help</c>
     /// listing asks this so it shows only what the caller can really run. Defaults to true.

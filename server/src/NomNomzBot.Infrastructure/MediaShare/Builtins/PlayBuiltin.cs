@@ -42,6 +42,7 @@ public sealed class PlayBuiltin : IBuiltinCommand
     }
 
     public string BuiltinKey => "play";
+    public string? FeatureArea => BuiltinFeatureAreas.MediaShare;
     public int DefaultCooldownSeconds => 0;
     public int DefaultMinPermissionLevel => 10; // Moderator on the unified ladder.
 

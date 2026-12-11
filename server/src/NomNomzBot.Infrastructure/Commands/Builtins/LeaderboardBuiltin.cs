@@ -31,6 +31,7 @@ public sealed class LeaderboardBuiltin(
 ) : IBuiltinCommand
 {
     public string BuiltinKey => BuiltinResponseSlots.Leaderboard.Key;
+    public string? FeatureArea => BuiltinFeatureAreas.Points;
     public int DefaultCooldownSeconds => 90;
     public int DefaultMinPermissionLevel => 0;
 

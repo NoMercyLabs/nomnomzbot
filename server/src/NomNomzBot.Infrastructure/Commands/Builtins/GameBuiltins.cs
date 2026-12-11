@@ -66,6 +66,7 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
     protected abstract string GameType { get; }
 
     public string BuiltinKey => GameType;
+    public string? FeatureArea => BuiltinFeatureAreas.Games;
 
     // The game's own CooldownSeconds config governs pacing — no second cooldown layer here.
     public int DefaultCooldownSeconds => 0;

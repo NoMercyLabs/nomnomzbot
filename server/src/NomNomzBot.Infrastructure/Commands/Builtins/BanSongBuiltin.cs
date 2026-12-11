@@ -31,6 +31,7 @@ public sealed class BanSongBuiltin(
 ) : IBuiltinCommand
 {
     public string BuiltinKey => "bansong";
+    public string? FeatureArea => BuiltinFeatureAreas.SongRequests;
     public int DefaultCooldownSeconds => 30;
 
     // Banning a track is a moderation action: a moderator badge or the music:queue:moderate grant (the

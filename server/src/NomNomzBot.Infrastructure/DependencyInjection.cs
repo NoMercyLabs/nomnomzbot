@@ -1433,6 +1433,15 @@ public static class DependencyInjection
         services.AddScoped<IBuiltinCommand, Identity.Builtins.MyDataBuiltin>();
         services.AddScoped<IBuiltinCommand, Identity.Builtins.GdprBuiltin>();
         services.AddScoped<IBuiltinCommandCatalog, BuiltinCommandCatalog>();
+        // One probe per feature area; the gate dispatches over them (add a probe type for a new area).
+        services.AddScoped<IFeatureAreaProbe, Commands.FeatureAreas.SongRequestsFeatureProbe>();
+        services.AddScoped<IFeatureAreaProbe, Commands.FeatureAreas.MusicPlaybackFeatureProbe>();
+        services.AddScoped<IFeatureAreaProbe, Commands.FeatureAreas.TtsFeatureProbe>();
+        services.AddScoped<IFeatureAreaProbe, Commands.FeatureAreas.MediaShareFeatureProbe>();
+        services.AddScoped<IFeatureAreaProbe, Commands.FeatureAreas.GamesFeatureProbe>();
+        services.AddScoped<IFeatureAreaProbe, Commands.FeatureAreas.DiscordFeatureProbe>();
+        services.AddScoped<IFeatureAreaProbe, Commands.FeatureAreas.PointsFeatureProbe>();
+        services.AddScoped<IBuiltinFeatureGate, BuiltinFeatureGate>();
         // Per-channel enable/disable toggle management.
         services.AddScoped<IBuiltinCommandService, BuiltinCommandService>();
 

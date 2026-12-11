@@ -75,6 +75,7 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
     private readonly IOutboundSanctionAccessor _sanctions;
     private readonly IBuiltinResponseComposer _composer;
     private readonly IHeldTextService? _heldText;
+    private readonly IBuiltinFeatureGate? _featureGate;
     private const int MaxFirstChatChecked = 50_000;
     private const string DenialTtsCooldownKey = "tts:permission-denied";
     private static readonly TimeSpan DenialTtsCooldown = TimeSpan.FromSeconds(30);
@@ -95,9 +96,11 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
         IOutboundSanctionAccessor sanctions,
         IBuiltinResponseComposer composer,
         ILogger<ChatMessageHandler> logger,
-        IHeldTextService? heldText = null
+        IHeldTextService? heldText = null,
+        IBuiltinFeatureGate? featureGate = null
     )
     {
+        _featureGate = featureGate;
         _registry = registry;
         _scopeFactory = scopeFactory;
         _cooldowns = cooldowns;
@@ -318,6 +321,9 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
                 return;
 
             if (!isAlwaysOn && IsBuiltinDisabled(ctx, commandName))
+                return;
+
+            if (await IsFeatureInactiveAsync(builtin, @event.BroadcasterId, cancellationToken))
                 return;
 
             // The channel's own floor and cooldown for this built-in (dashboard → Commands → built-in),
@@ -638,6 +644,15 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
                     }
 
                     if (IsBuiltinDisabled(ctx, commandName))
+                        return;
+
+                    if (
+                        await IsFeatureInactiveAsync(
+                            builtin,
+                            @event.BroadcasterId,
+                            cancellationToken
+                        )
+                    )
                         return;
 
                     BuiltinCommandContext builtinFallbackCtx = new()
@@ -1233,6 +1248,20 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
             },
             ct
         );
+    }
+
+    /// <summary>A built-in whose feature is off or not connected stays silent in chat (no reply, no cooldown).</summary>
+    private async Task<bool> IsFeatureInactiveAsync(
+        IBuiltinCommand builtin,
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        if (_featureGate is null)
+            return false;
+
+        FeatureAreaStatus status = await _featureGate.CheckAsync(builtin, broadcasterId, ct);
+        return !status.IsActive;
     }
 
     /// <summary>

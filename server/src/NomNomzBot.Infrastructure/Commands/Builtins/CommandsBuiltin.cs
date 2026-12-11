@@ -150,6 +150,7 @@ public sealed class CommandsBuiltin : IBuiltinCommand
             ct
         );
         IBuiltinCommandCatalog? catalog = _serviceProvider.GetService<IBuiltinCommandCatalog>();
+        IBuiltinFeatureGate? gate = _serviceProvider.GetService<IBuiltinFeatureGate>();
         List<(string Name, string Trigger)> builtin = [];
         if (builtinResult.IsSuccess)
             foreach (BuiltinCommandDto b in builtinResult.Value)
@@ -165,6 +166,13 @@ public sealed class CommandsBuiltin : IBuiltinCommand
                 IBuiltinCommand? impl = catalog?.Get(b.BuiltinKey);
                 if (impl is not null && !await impl.IsAvailableToAsync(context, ct))
                     continue;
+                if (impl is not null && gate is not null)
+                {
+                    FeatureAreaStatus area = await gate.CheckAsync(impl, context.BroadcasterId, ct);
+                    if (!area.IsActive)
+                        continue;
+                }
+
                 builtin.Add((b.BuiltinKey, context.CommandPrefix + b.BuiltinKey));
             }
 

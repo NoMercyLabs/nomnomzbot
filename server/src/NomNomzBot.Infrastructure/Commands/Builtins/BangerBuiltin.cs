@@ -41,6 +41,7 @@ public sealed class BangerBuiltin(
     private const string DefaultPlaylistName = "Bangers";
 
     public string BuiltinKey => "banger";
+    public string? FeatureArea => BuiltinFeatureAreas.MusicPlayback;
     public int DefaultCooldownSeconds => 30;
     public int DefaultMinPermissionLevel => 0;
 

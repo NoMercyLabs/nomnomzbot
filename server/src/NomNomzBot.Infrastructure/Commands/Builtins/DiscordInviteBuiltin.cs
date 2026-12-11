@@ -34,6 +34,7 @@ public sealed class DiscordInviteBuiltin(
 ) : IBuiltinCommand
 {
     public string BuiltinKey => "discord";
+    public string? FeatureArea => BuiltinFeatureAreas.Discord;
     public int DefaultCooldownSeconds => 60;
     public int DefaultMinPermissionLevel => 0;
 

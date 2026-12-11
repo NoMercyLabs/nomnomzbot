@@ -33,6 +33,7 @@ public sealed class PlaylistBuiltin(
     private const string YouTubePlaylistUrl = "https://www.youtube.com/playlist?list=";
 
     public string BuiltinKey => "playlist";
+    public string? FeatureArea => BuiltinFeatureAreas.MusicPlayback;
     public int DefaultCooldownSeconds => 60;
     public int DefaultMinPermissionLevel => 0;
 

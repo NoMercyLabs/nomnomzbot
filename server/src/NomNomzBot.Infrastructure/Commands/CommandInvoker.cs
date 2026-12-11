@@ -48,12 +48,14 @@ public sealed class CommandInvoker(
     IReplyDispatcher replies,
     IBuiltinCommandCatalog builtins,
     IOutboundSanctionAccessor sanctions,
-    IScriptRunner scripts
+    IScriptRunner scripts,
+    IBuiltinFeatureGate? featureGate = null
 ) : ICommandInvoker
 {
     // With no dedicated bot account the streamer's own account speaks (IChannelTwitchBotResolver), so the
     // system invoker then carries the channel id and this display name.
     private const string FallbackBotName = "NomNomzBot";
+    private readonly IBuiltinFeatureGate? _featureGate = featureGate;
 
     public Task<Result<InvocationOutcome>> InvokeAsync(
         Guid broadcasterId,
@@ -211,6 +213,18 @@ public sealed class CommandInvoker(
         IBuiltinCommand? builtin = builtins.Get(builtinKey);
         if (builtin is null)
             return Errors.NotFound<InvocationOutcome>("Built-in command", builtinKey);
+
+        // The reason goes back to the dashboard or Deck caller, never to chat.
+        if (_featureGate is not null)
+        {
+            FeatureAreaStatus area = await _featureGate.CheckAsync(
+                builtin,
+                broadcasterId,
+                cancellationToken
+            );
+            if (!area.IsActive)
+                return Result.Success(new InvocationOutcome(false, null, area.Reason));
+        }
 
         Invoker invoker = await ResolveInvokerAsync(broadcasterId, context, cancellationToken);
         BuiltinCommandContext builtinContext = new()

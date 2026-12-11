@@ -45,6 +45,7 @@ public sealed class MediaBuiltin : IBuiltinCommand
     }
 
     public string BuiltinKey => "media";
+    public string? FeatureArea => BuiltinFeatureAreas.MediaShare;
     public int DefaultCooldownSeconds => 0; // the per-user cooldown is enforced in the service.
     public int DefaultMinPermissionLevel => 0; // Everyone.
 

@@ -28,6 +28,7 @@ public abstract class QueueRequestsBuiltin(
 ) : IBuiltinCommand
 {
     public abstract string BuiltinKey { get; }
+    public string? FeatureArea => BuiltinFeatureAreas.SongRequests;
     public int DefaultCooldownSeconds => 60;
 
     // Checked in ExecuteAsync through the gate, so a non-mod chatter who holds the grant passes.

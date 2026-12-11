@@ -25,6 +25,7 @@ public sealed class PauseBuiltin(
 ) : IBuiltinCommand
 {
     public string BuiltinKey => BuiltinResponseSlots.Pause.Key;
+    public string? FeatureArea => BuiltinFeatureAreas.MusicPlayback;
     public int DefaultCooldownSeconds => 30;
 
     // Everyone may TYPE !pause: the moderator-or-grant check runs inside ExecuteAsync (MusicModerationGate),
@@ -54,6 +55,7 @@ public sealed class ResumeBuiltin(
 ) : IBuiltinCommand
 {
     public string BuiltinKey => BuiltinResponseSlots.Resume.Key;
+    public string? FeatureArea => BuiltinFeatureAreas.MusicPlayback;
     public int DefaultCooldownSeconds => 30;
 
     // Same door policy as !pause — see PauseBuiltin.DefaultMinPermissionLevel.

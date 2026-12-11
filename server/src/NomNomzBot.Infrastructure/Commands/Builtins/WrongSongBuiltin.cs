@@ -27,6 +27,7 @@ public sealed class WrongSongBuiltin(IEnumerable<ICommandAction> actions) : IBui
     private const string ActionType = "song_wrong";
 
     public string BuiltinKey => "wrongsong";
+    public string? FeatureArea => BuiltinFeatureAreas.SongRequests;
     public int DefaultCooldownSeconds => 0;
     public int DefaultUserCooldownSeconds => 12;
 
