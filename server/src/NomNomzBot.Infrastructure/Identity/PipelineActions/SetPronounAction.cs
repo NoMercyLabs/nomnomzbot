@@ -14,11 +14,14 @@ using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Chat.Services;
+using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using Pronoun = NomNomzBot.Domain.Identity.Entities.Pronoun;
+using UserIdentity = NomNomzBot.Domain.Identity.Entities.UserIdentity;
 
 namespace NomNomzBot.Infrastructure.Identity.PipelineActions;
 
@@ -87,10 +90,17 @@ public sealed class SetPronounAction : ICommandAction
         ActionDefinition action
     )
     {
-        string username = await _mentionTargets.ResolveLoginAsync(
-            ResolveVariable(action.GetString("username") ?? string.Empty, ctx.Variables),
-            ctx.CancellationToken
+        string rawUsername = ResolveVariable(
+            action.GetString("username") ?? string.Empty,
+            ctx.Variables
         );
+        string platform = ctx.TriggeredByPlatform ?? AuthEnums.Platform.Twitch;
+        bool onTwitch = platform == AuthEnums.Platform.Twitch;
+        string username = onTwitch switch
+        {
+            true => await _mentionTargets.ResolveLoginAsync(rawUsername, ctx.CancellationToken),
+            false => MentionParser.ParseUserMention(rawUsername),
+        };
         string pronounArg = ResolveVariable(
                 action.GetString("pronoun") ?? string.Empty,
                 ctx.Variables
@@ -102,24 +112,16 @@ public sealed class SetPronounAction : ICommandAction
                 "Usage: !setpronoun <username> <pronoun> — e.g. !setpronoun someone he/him, she/her, they/them, or clear"
             );
 
-        Result<IReadOnlyList<TwitchUser>> lookup = await _twitchUsers.GetUsersByLoginsAsync(
-            [username.ToLowerInvariant()],
-            ctx.CancellationToken
-        );
-        TwitchUser? target = lookup.IsSuccess ? lookup.Value.FirstOrDefault() : null;
-        if (target is null)
-            return ActionResult.Failure($"Could not find user '{username}'.");
+        Result<PronounTarget> resolved = onTwitch switch
+        {
+            true => await ResolveTwitchTargetAsync(username, ctx.CancellationToken),
+            false => await ResolveIdentityTargetAsync(platform, username, ctx.CancellationToken),
+        };
+        if (resolved.IsFailure)
+            return ActionResult.Failure(resolved.ErrorMessage!);
 
-        Result<UserDto> user = await _users.GetOrCreateAsync(
-            target.Id,
-            target.Login,
-            target.DisplayName,
-            cancellationToken: ctx.CancellationToken
-        );
-        if (user.IsFailure || !Guid.TryParse(user.Value.Id, out Guid targetUserId))
-            return ActionResult.Failure(
-                user.ErrorMessage ?? "set_pronoun: could not resolve the target user"
-            );
+        Guid targetUserId = resolved.Value.UserId;
+        PronounTarget target = resolved.Value;
 
         if (
             pronounArg.Equals("clear", StringComparison.OrdinalIgnoreCase)
@@ -161,6 +163,65 @@ public sealed class SetPronounAction : ICommandAction
 
         return ActionResult.Success(
             $"Set pronouns for {target.DisplayName} to {pronoun.Name} ({pronoun.Subject}/{pronoun.Object})."
+        );
+    }
+
+    private sealed record PronounTarget(Guid UserId, string DisplayName);
+
+    private async Task<Result<PronounTarget>> ResolveTwitchTargetAsync(
+        string username,
+        CancellationToken ct
+    )
+    {
+        Result<IReadOnlyList<TwitchUser>> lookup = await _twitchUsers.GetUsersByLoginsAsync(
+            [username.ToLowerInvariant()],
+            ct
+        );
+        TwitchUser? target = lookup.IsSuccess ? lookup.Value.FirstOrDefault() : null;
+        if (target is null)
+            return Result.Failure<PronounTarget>($"Could not find user '{username}'.");
+
+        Result<UserDto> user = await _users.GetOrCreateAsync(
+            target.Id,
+            target.Login,
+            target.DisplayName,
+            cancellationToken: ct
+        );
+        if (user.IsFailure || !Guid.TryParse(user.Value.Id, out Guid targetUserId))
+            return Result.Failure<PronounTarget>(
+                user.ErrorMessage ?? "set_pronoun: could not resolve the target user"
+            );
+
+        return Result.Success(new PronounTarget(targetUserId, target.DisplayName));
+    }
+
+    // A viewer of another platform is found by that platform's own identity row, by handle or display name.
+    // Two matches are refused: the pronoun would land on a guess.
+    private async Task<Result<PronounTarget>> ResolveIdentityTargetAsync(
+        string platform,
+        string username,
+        CancellationToken ct
+    )
+    {
+        string name = username.ToLowerInvariant();
+        List<UserIdentity> matches = await _db
+            .UserIdentities.Where(i =>
+                i.Provider == platform
+                && (
+                    i.ProviderUsername.ToLower() == name
+                    || (i.ProviderDisplayName != null && i.ProviderDisplayName.ToLower() == name)
+                )
+            )
+            .Take(2)
+            .ToListAsync(ct);
+        if (matches.Count != 1)
+            return Result.Failure<PronounTarget>($"Could not find user '{username}'.");
+
+        return Result.Success(
+            new PronounTarget(
+                matches[0].UserId,
+                matches[0].ProviderDisplayName ?? matches[0].ProviderUsername
+            )
         );
     }
 
