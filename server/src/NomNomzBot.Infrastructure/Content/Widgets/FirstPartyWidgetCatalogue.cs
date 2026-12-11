@@ -288,7 +288,7 @@ public static class FirstPartyWidgetCatalogue
         new(
             Key: "now_playing",
             // The default pill (art, a marquee title, artist, requester) is at most 440 px wide (1.45x).
-            ObsSetup: Overlay(680, 164),
+            ObsSetup: Overlay(680, 165),
             Name: "Now Playing",
             Description: "Shows the song that plays now. Hidden while nothing plays.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("now_playing"),

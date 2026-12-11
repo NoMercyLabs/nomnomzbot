@@ -53,7 +53,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div v-if="settings.showIndicator" class="tts-audio" :class="{ speaking }">
+  <div v-if="settings.showIndicator" class="nnz-page tts-audio" :class="{ speaking }">
     <span class="dot" />
   </div>
 </template>

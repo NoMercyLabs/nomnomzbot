@@ -796,7 +796,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="youtube-audio"><div ref="ytMount" /></div>
+  <div class="nnz-page youtube-audio"><div ref="ytMount" /></div>
   <div v-if="settings.showIndicator" class="music-indicator">
     <span class="dot" />
   </div>

@@ -478,7 +478,7 @@ public sealed partial class OverlaySdkThemeColorTests
     private static partial Regex PxRule();
 
     [GeneratedRegex(
-        @"html:has\(\.nnz-widget\)\s*\{\s*font-size:\s*calc\((?<e>[^;]+)\);",
+        @"html:has\(\.nnz-widget,\s*\.nnz-page\)\s*\{\s*font-size:\s*calc\((?<e>[^;]+)\);",
         RegexOptions.None,
         matchTimeoutMilliseconds: 1000
     )]

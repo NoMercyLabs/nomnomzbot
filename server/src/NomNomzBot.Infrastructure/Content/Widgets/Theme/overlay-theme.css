@@ -225,8 +225,9 @@
 
 /* ── Parts ──────────────────────────────────────────────────────────────── */
 
-/* The root font size of a first-party widget page: 16 canvas pixels of a 1080-high canvas, times the Size setting. */
-html:has(.nnz-widget) {
+/* The root font size of a first-party widget page: 16 canvas pixels of a 1080-high canvas, times the Size setting.
+   A page part that keeps its own type and colour carries .nnz-page instead of .nnz-widget. */
+html:has(.nnz-widget, .nnz-page) {
   font-size: calc(16 * var(--nnz-px) * var(--nnz-size, 1));
 }
 

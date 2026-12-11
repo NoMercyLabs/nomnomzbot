@@ -453,7 +453,7 @@ onUnmounted(() => {
   text-overflow: ellipsis;
 }
 .requester {
-  font-size: 1.087rem;
+  font-size: 1.125rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

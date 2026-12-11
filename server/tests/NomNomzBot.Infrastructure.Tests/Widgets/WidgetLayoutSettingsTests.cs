@@ -410,9 +410,12 @@ public sealed class WidgetLayoutSettingsTests
     [InlineData("sr_queue", "sticker", "card", 5, 200, 16, 32, 821)] // 379.6 x 2 + 29 (shadow beats 16) + 32
     [InlineData("sr_queue", "sticker", "card", 1, 100, 0, 0, 171)] // 141.9 + 14.5 + 14.5
     [InlineData("sr_queue", "classic", "card", 1, 100, 0, 0, 134)] // 133.9, no shadow
-    [InlineData("now_playing", "print", "card", 3, 100, 16, 32, 194)] // 145.4 + 48
-    [InlineData("now_playing", "print", "pill", 3, 100, 32, 16, 181)] // 132.3 + 48
-    [InlineData("now_playing", "ink", "card", 3, 100, 32, 32, 194)] // 129.4 + 64
+    // Now Playing re-measured 2026-12-11 with the 18 px requester row (browser: print card 146.125, print pill
+    // 133.0625, ink card 130.125, sticker pill 135.0625); the stored heights round up, so a source never clips.
+    [InlineData("now_playing", "print", "card", 3, 100, 16, 32, 195)] // 146.2 + 48
+    [InlineData("now_playing", "print", "pill", 3, 100, 32, 16, 182)] // 133.1 + 48
+    [InlineData("now_playing", "ink", "card", 3, 100, 32, 32, 195)] // 130.2 + 64
+    [InlineData("now_playing", "sticker", "pill", 3, 100, 0, 0, 165)] // 135.1 + 14.5 + 14.5
     public void A_music_card_source_is_the_card_plus_its_top_and_bottom_margins(
         string key,
         string theme,

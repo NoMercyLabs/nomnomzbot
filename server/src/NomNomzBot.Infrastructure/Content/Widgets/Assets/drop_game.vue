@@ -703,6 +703,14 @@ onUnmounted(() => {
   </div>
 </template>
 
+<style>
+/* The play field is fitted to the screen with one scale(), so its rem parts must not also grow with the canvas:
+   a rem here is 16 stage pixels times the Size setting, and the fit carries it to the screen once. */
+html:has(.nnz-widget.nnz-drop) {
+  font-size: calc(16px * var(--nnz-size, 1));
+}
+</style>
+
 <style scoped>
 .nnz-drop {
   position: fixed;

@@ -36,14 +36,15 @@ internal static class MusicCardHeight
     );
 
     // ShadowReach is --nnz-shadow-reach of overlay-theme.css in design pixels, before the card weight.
-    private static readonly Look Sticker = new(141.9, 113.3, 21, 28.3, 10);
+    // Pill was measured again on 2026-12-11 with the 18 px requester row, rounded up so a source never clips.
+    private static readonly Look Sticker = new(141.9, 114.1, 21, 28.3, 10);
 
     private static readonly Dictionary<string, Look> Looks = new(StringComparer.Ordinal)
     {
         ["sticker"] = Sticker,
-        ["ink"] = new(131.9, 103.3, 13, 20.3, 10),
-        ["print"] = new(139.9, 111.3, 21, 28.3, 6),
-        ["classic"] = new(133.9, 105.3, 13, 20.3, 0),
+        ["ink"] = new(131.9, 104.1, 13, 20.3, 10),
+        ["print"] = new(139.9, 112.1, 21, 28.3, 6),
+        ["classic"] = new(133.9, 106.1, 13, 20.3, 0),
     };
 
     public static double Queue(string? theme, int rows) =>
