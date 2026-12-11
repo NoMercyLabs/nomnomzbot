@@ -379,7 +379,17 @@ public sealed class ChatPlatformRouter
             "timeout",
             cancellationToken
         );
-        return platform is not null
+        if (platform is null)
+            return false;
+
+        string? refusal = await ProtectedRefusalAsync(
+            broadcasterId,
+            platform.Provider,
+            userId,
+            "timeout",
+            cancellationToken
+        );
+        return refusal is null
             && await platform.TimeoutUserAsync(
                 broadcasterId,
                 userId,
@@ -401,7 +411,17 @@ public sealed class ChatPlatformRouter
             "ban",
             cancellationToken
         );
-        return platform is not null
+        if (platform is null)
+            return false;
+
+        string? refusal = await ProtectedRefusalAsync(
+            broadcasterId,
+            platform.Provider,
+            userId,
+            "ban",
+            cancellationToken
+        );
+        return refusal is null
             && await platform.BanUserAsync(broadcasterId, userId, reason, cancellationToken);
     }
 
@@ -472,7 +492,9 @@ public sealed class ChatPlatformRouter
                     durationSeconds,
                     reason,
                     cancellationToken
-                )
+                ),
+            userId,
+            cancellationToken
         );
 
     public async Task<InboundModerationOutcome> BanUserAsync(
@@ -486,7 +508,9 @@ public sealed class ChatPlatformRouter
             broadcasterId,
             provider,
             "ban",
-            platform => platform.BanUserAsync(broadcasterId, userId, reason, cancellationToken)
+            platform => platform.BanUserAsync(broadcasterId, userId, reason, cancellationToken),
+            userId,
+            cancellationToken
         );
 
     public async Task<InboundModerationOutcome> UnbanUserAsync(
@@ -568,11 +592,26 @@ public sealed class ChatPlatformRouter
         Guid broadcasterId,
         string provider,
         string operation,
-        Func<IChatPlatform, Task<bool>> action
+        Func<IChatPlatform, Task<bool>> action,
+        string? targetUserId = null,
+        CancellationToken cancellationToken = default
     )
     {
         if (!_platforms.TryGetValue(provider, out IChatPlatform? platform))
             return NoPlatformFor(provider, broadcasterId, operation);
+
+        if (targetUserId is not null)
+        {
+            string? refusal = await ProtectedRefusalAsync(
+                broadcasterId,
+                provider,
+                targetUserId,
+                operation,
+                cancellationToken
+            );
+            if (refusal is not null)
+                return InboundModerationOutcome.Failed(refusal);
+        }
 
         bool accepted = await action(platform);
         return accepted switch
@@ -582,6 +621,43 @@ public sealed class ChatPlatformRouter
                 $"The '{provider}' chat platform refused the {operation}."
             ),
         };
+    }
+
+    /// <summary>
+    /// The refusal text when the target is the streamer or the bot (never banned or timed out, on any platform),
+    /// or null when the target may be moderated. A refusal is logged; nothing reaches the platform.
+    /// </summary>
+    private async Task<string?> ProtectedRefusalAsync(
+        Guid broadcasterId,
+        string provider,
+        string targetUserId,
+        string operation,
+        CancellationToken ct
+    )
+    {
+        ProtectedAccount account = await ProtectedAccounts.ClassifyAsync(
+            _db,
+            broadcasterId,
+            provider,
+            targetUserId,
+            ct
+        );
+        string? refusal = account switch
+        {
+            ProtectedAccount.Streamer => "The streamer's own account can't be banned or timed out.",
+            ProtectedAccount.Bot => "The bot's own account can't be banned or timed out.",
+            _ => null,
+        };
+        if (refusal is not null)
+            _logger.LogWarning(
+                "Moderation '{Operation}' refused for channel {BroadcasterId}: target {TargetUserId} on {Provider} is a protected {Account}",
+                operation,
+                broadcasterId,
+                targetUserId,
+                provider,
+                account
+            );
+        return refusal;
     }
 
     /// <summary>

@@ -621,10 +621,9 @@ public class ModerationService : IModerationService
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
 
-    // Twitch structurally protects the channel's own broadcaster: a ban/timeout against them 400s, so a local
-    // record would be a fake the dashboard's banned list then displays. The broadcaster's Twitch user id IS the
-    // tenant's TwitchChannelId, and targetUserId is the raw Twitch id passed to Helix, so this rejects any
-    // attempt (including the owner banning themselves) before it can be recorded.
+    // The streamer (every channel and linked account) and the bot can never be banned or timed out, on any
+    // platform. A local record would also be a fake the dashboard's banned list then displays. Twitch 400s
+    // the broadcaster itself, but YouTube and Kick do not, and nothing protects the bot anywhere.
     private async Task<Result> EnsureTargetIsModeratableAsync(
         Guid tenantId,
         string targetUserId,
@@ -632,22 +631,27 @@ public class ModerationService : IModerationService
         CancellationToken cancellationToken
     )
     {
-        string? broadcasterTwitchId = await _db
-            .Channels.Where(c => c.Id == tenantId)
-            .Select(c => c.TwitchChannelId)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (
-            !string.IsNullOrEmpty(broadcasterTwitchId)
-            && string.Equals(broadcasterTwitchId, targetUserId, StringComparison.OrdinalIgnoreCase)
-        )
-            return Result.Failure(
-                $"The broadcaster can't be {(action == "ban" ? "banned" : "timed out")} — Twitch protects the "
-                    + "channel owner from being moderated on their own channel.",
+        string provider = await ResolveProviderAsync(tenantId, cancellationToken);
+        ProtectedAccount protectedAccount = await ProtectedAccounts.ClassifyAsync(
+            _db,
+            tenantId,
+            provider,
+            targetUserId,
+            cancellationToken
+        );
+        string done = action == "ban" ? "banned" : "timed out";
+        return protectedAccount switch
+        {
+            ProtectedAccount.Streamer => Result.Failure(
+                $"The broadcaster can't be {done}. The channel owner's own accounts are protected from moderation.",
                 "CANNOT_MODERATE_BROADCASTER"
-            );
-
-        return Result.Success();
+            ),
+            ProtectedAccount.Bot => Result.Failure(
+                $"The bot can't be {done}. It is protected from moderation.",
+                "CANNOT_MODERATE_BOT"
+            ),
+            _ => Result.Success(),
+        };
     }
 
     // The dashboard moderation surface acts AS THE OPERATOR, so every Helix call needs the RAW Twitch id of the

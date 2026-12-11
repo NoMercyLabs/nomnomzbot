@@ -168,6 +168,47 @@ public sealed class ModerationServiceYouTubeBansTests
     }
 
     [Fact]
+    public async Task The_streamers_youtube_channel_cannot_be_banned_or_timed_out()
+    {
+        Result<ModerationActionResult> banned = await NewService()
+            .BanAsync(YouTubeTenant.ToString(), Operator, "UCstreamer");
+        Result<ModerationActionResult> timedOut = await NewService()
+            .TimeoutAsync(YouTubeTenant.ToString(), Operator, "UCstreamer", 600);
+
+        banned.ErrorCode.Should().Be("CANNOT_MODERATE_BROADCASTER");
+        timedOut.ErrorCode.Should().Be("CANNOT_MODERATE_BROADCASTER");
+        await _platforms
+            .DidNotReceiveWithAnyArgs()
+            .BanAsync(default, default!, default!, default, default);
+        _db.Records.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_bots_own_youtube_account_cannot_be_banned()
+    {
+        _db.BotAccounts.Add(
+            new()
+            {
+                IdentityType = AuthEnums.BotIdentityType.Shared,
+                Platform = AuthEnums.Platform.YouTube,
+                BotUserId = "UCbot",
+                BotUsername = "NomNomzBot",
+                IsActive = true,
+            }
+        );
+        await _db.SaveChangesAsync();
+
+        Result<ModerationActionResult> banned = await NewService()
+            .BanAsync(YouTubeTenant.ToString(), Operator, "UCbot");
+
+        banned.ErrorCode.Should().Be("CANNOT_MODERATE_BOT");
+        await _platforms
+            .DidNotReceiveWithAnyArgs()
+            .BanAsync(default, default!, default!, default, default);
+        _db.Records.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Unbanning_a_youtube_row_on_the_twitch_channel_goes_to_youtube()
     {
         AddYouTubeBan("UCtroll");

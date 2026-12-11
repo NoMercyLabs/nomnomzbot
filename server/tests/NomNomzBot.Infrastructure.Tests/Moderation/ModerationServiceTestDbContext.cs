@@ -245,6 +245,8 @@ internal sealed class ModerationServiceTestDbContext : DbContext, IApplicationDb
         typeof(UserIdentity),
         // The YouTube ban ledger — nav-free; the banned list reads the bot's YouTube bans from it.
         typeof(YouTubeLiveChatBan),
+        // The bot identities the ban and timeout guard refuses to moderate — nav-free.
+        typeof(BotAccount),
         // Per-channel trust tuning (S-OWN23) — nav-free, convention-mapped.
         typeof(NomNomzBot.Domain.Trust.Entities.TrustPolicy),
     ];
@@ -350,7 +352,7 @@ internal sealed class ModerationServiceTestDbContext : DbContext, IApplicationDb
     public DbSet<ChannelFeature> ChannelFeatures => throw new NotSupportedException();
     public DbSet<ChannelBotAuthorization> ChannelBotAuthorizations =>
         throw new NotSupportedException();
-    public DbSet<BotAccount> BotAccounts => throw new NotSupportedException();
+    public DbSet<BotAccount> BotAccounts => Set<BotAccount>();
     public DbSet<AuthSession> AuthSessions => throw new NotSupportedException();
     public DbSet<RefreshToken> RefreshTokens => throw new NotSupportedException();
     public DbSet<IpcDevModeKey> IpcDevModeKeys => throw new NotSupportedException();
