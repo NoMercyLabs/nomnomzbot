@@ -1920,6 +1920,38 @@ editor moves into the dashboard; the slices below are then built on that host.
 
 Ranked first (order of `benchmarks/code-editor.md` ## Ranking), then the rest.
 
+- **S-WIDGET-PLACE-COMPONENT** (owner 2026-12-11: "we need to have a special component in vue that handles the
+  sizing and placing for the user so we don't have to do all these things by hand. this will also come in handy
+  when we make the visual drag and drop editor") One Vue component in the widget SDK that places and sizes a
+  widget's content on the canvas. It reads the shared placement settings (anchor, distance from the edge, the four
+  margins, scale) and the declared canvas, so a custom widget wraps its content in it and gets the same
+  positioning as the system widgets, with no hand-written CSS or `defineSettings` lines. The drag-and-drop editor
+  later writes the same settings. Done-when: the Subathon Timer of qtkitte and the Chat Box use it with no
+  placement code of their own; a test moves a widget by each setting and asserts the rendered box; the SDK type
+  surface and the editor completion list it.
+- **S-SUBATHON-GLOBAL** (owner 2026-12-11: "lets not yet make the subathon global yet but put it on the todo
+  list"; PARKED, do not start without his go) Qtkitte's Subathon Timer widget, Subathon Command and Subathon
+  Event scripts become a first-party gallery item for every channel. Kitte: "all of the subathon widgets require
+  manual input and we handle everything ourselves"; she wants it marketed. Needs: the wording of every
+  supporter setting says any supporter service, not Ko-fi (fixed in her copy 2026-12-11); minutes for the other
+  supporter kinds (charity) and for YouTube Super Chats and memberships (not checked whether they reach the
+  script); build it on S-WIDGET-PLACE-COMPONENT. Done-when: a new channel adds it from the gallery, and a test
+  event of each income kind moves the clock.
+- **S-WIDGET-MAX-HEIGHT** (owner 2026-12-11: "we also need a max height value on all widgets that have the
+  support for the settings we currently have"; he moved and sized widgets remotely and found it frustrating, so
+  the visual scene editor stays on the wish list) Every widget that has the placement settings (anchor,
+  distance, margins, scale) also gets a max height. Add it once, in S-WIDGET-PLACE-COMPONENT, so each widget
+  gets it without code of its own. List the widgets that have the settings today first (N of M). Done-when: a
+  test sets a max height on each such widget and asserts the rendered box stops at it and the content scrolls or
+  clips as the setting says.
+- **S-STREAM-TOTALS-WIDGET** (owner 2026-12-11: "can the overlay show (subs 12x) (bits 100) (dono $%1.00)
+  live?" and "can we add a gift badge to the overlay?") One overlay widget shows subs xN, bits N and donations
+  $N.NN live, for a time slot (this stream, today, a set window), plus a gift badge. Needs a read for the totals:
+  the event journal already takes `from`/`to` (`EventStoreController` journal); `GET supporters/events` has no
+  time range and no totals, so add both. Live updates come from the widget events. Build it on
+  S-WIDGET-PLACE-COMPONENT. Done-when: a test sub, cheer and tip each move the right number, and the numbers
+  match the journal for the same window.
+
 - **S-EDITOR-EVENT-TAB** The event sample opens in a Monaco tab (not a textarea) so a streamer edits the
   JSON with completion before firing it. R10, R11. Done-when: E2E edit in the tab, fire, and the preview
   receives the edited payload; `scripts/check-editor-inputs.py` passes.
