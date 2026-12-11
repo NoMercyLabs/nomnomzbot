@@ -24,13 +24,16 @@ import {
   useEventListener,
   useMutationObserver,
 } from '@vueuse/core';
-import { watch, type Ref } from 'vue';
+import { nextTick, watch, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 const openLayers = '[data-dismissable-layer]:not([data-state="closed"])';
 
 // A pop that never raises its popstate (nothing to go back to) must not hold a navigation forever.
 const popTimeout = 300;
+
+// A busy browser raises the popstate of our pop after that wait ran out. It still counts as ours this long.
+const popExpiry = 5000;
 
 // Panels that are not reka layers (a suggestion list, a reply bar, a full-screen editor), newest last.
 const panels: (() => void)[] = [];
@@ -129,6 +132,9 @@ export function useBackCloses(): void {
   // The pop of ours in flight. A navigation waits on it; the popstate it raises ends it.
   let pendingPop: Promise<void> | null = null;
   let landPop: (() => void) | null = null;
+  // The popstate of our pop is still to come, also after the wait for it ran out.
+  let popOnItsWay = false;
+  let popForgotten: ReturnType<typeof setTimeout> | undefined;
 
   function startPop(count: number): Promise<void> {
     const popped = new Promise<void>((resolve) => {
@@ -143,13 +149,61 @@ export function useBackCloses(): void {
     });
 
     pendingPop = popped;
+    popOnItsWay = true;
+
+    clearTimeout(popForgotten);
+
+    popForgotten = setTimeout(() => {
+      popOnItsWay = false;
+    }, popExpiry);
+
     window.history.go(-count);
 
     return popped;
   }
 
+  // A navigation starts on the page's own entry: a pop in flight lands first, and the step of a layer that
+  // closed in the same tap is popped first. Waiting inside a route guard is too late: the navigation the pop
+  // raises cancels one that already runs, and the address it asked for is lost.
+  async function ownEntry(): Promise<void> {
+    navigating = true;
+
+    if (pendingPop) {
+      await pendingPop;
+
+      return;
+    }
+
+    // A layer that closed in this same tick is still on the page until Vue has drawn.
+    await nextTick();
+
+    const dead = steps() - layerCount();
+
+    if (dead > 0) {
+      await startPop(dead);
+    }
+  }
+
+  const { push, replace } = router;
+
+  router.push = async (to) => {
+    await ownEntry();
+
+    return push(to);
+  };
+
+  router.replace = async (to) => {
+    await ownEntry();
+
+    return replace(to);
+  };
+
   const stopBefore = router.beforeEach(async (to, from) => {
     navigating = true;
+
+    // The history moved before this navigation started: a pop or the back button raised it, and it stands on
+    // its entry already. Sending it anywhere adds an entry.
+    if (position() !== lastPosition) return;
 
     // The pop moves the entry under the navigation, so the navigation restarts on the clean entry once it landed.
     if (pendingPop) {
@@ -187,6 +241,7 @@ export function useBackCloses(): void {
   const stopAfter = router.afterEach(() => {
     navigating = false;
     popping = false;
+    lastPosition = position();
 
     setTimeout(() => {
       remember();
@@ -200,6 +255,9 @@ export function useBackCloses(): void {
   tryOnScopeDispose(() => {
     stopBefore();
     stopAfter();
+    router.push = push;
+    router.replace = replace;
+    clearTimeout(popForgotten);
     lift?.abort();
   });
 
@@ -242,7 +300,7 @@ export function useBackCloses(): void {
 
     const { path, query, hash } = router.currentRoute.value;
 
-    await router.push({
+    await push({
       path,
       query,
       hash,
@@ -257,10 +315,12 @@ export function useBackCloses(): void {
     popping = true;
 
     // The popstate of our own pop: it closes no layer and leaves no page.
-    if (landPop) {
+    if (popOnItsWay) {
+      popOnItsWay = false;
+      clearTimeout(popForgotten);
       lastPosition = position();
       onDeadStep = false;
-      landPop();
+      landPop?.();
 
       return;
     }

@@ -266,7 +266,7 @@ jobs:
       # Board layout in a real browser: jsdom measures no boxes, so a panel cut off by a short window shows only here.
       - name: Layout browser tests
         if: matrix.part == 'browser' && matrix.shard == '1/2'
-        run: npx playwright test e2e/board-fit.spec.ts e2e/stream-player.spec.ts e2e/output-row-fit.spec.ts --project=chromium --reporter=line
+        run: npx playwright test e2e/board-fit.spec.ts e2e/stream-player.spec.ts e2e/output-row-fit.spec.ts e2e/back-history.spec.ts --project=chromium --reporter=line
 
       # No production build here: the image build runs the same `npm run build-only` in its Node stage, next to
       # this job, so a second build would be the same work twice.
