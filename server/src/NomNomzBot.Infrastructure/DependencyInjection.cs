@@ -511,6 +511,9 @@ public static class DependencyInjection
         // Operator message deleter (scoped — deletes AS the operator so Twitch attributes it to them; chat-client.md §3.5).
         // Not an I<X>Service, so it is registered explicitly rather than by AddServicesByConvention.
         services.AddScoped<IOperatorMessageDeleter, OperatorMessageDeleter>();
+        // Dashboard moderation on a non-Twitch channel (YouTube, Kick): routes through the channel's own
+        // chat platform and its moderator roster. Not an I<X>Service, so it is registered explicitly.
+        services.AddScoped<IChannelPlatformModerator, ChannelPlatformModerator>();
         // Who authorizes the system's EventSub topics on a channel with no broadcaster token: the highest-ranked
         // connected team member. Not an I<X>Service, so it is registered explicitly.
         services.AddScoped<IEventSubActingModeratorSelector, EventSubActingModeratorSelector>();
@@ -2018,6 +2021,7 @@ public static class DependencyInjection
         services.AddScoped<IChatPlatform, HelixChatProvider>();
         services.AddScoped<IChatPlatform, YouTubeChatPlatform>();
         services.AddScoped<IChatPlatform, KickChatPlatform>();
+        services.AddScoped<IPlatformModeratorRoster, YouTubeModeratorRoster>();
         // ChatPlatformRouter implements IChatProvider (tenant-keyed), IInboundOriginModerator and IInboundOriginChatSender
         // (S021 — explicit-provider-keyed, for replying on the SAME platform an inbound message arrived
         // on). Registered once as itself and forwarded to both interfaces so the two share one scoped

@@ -250,7 +250,8 @@ public sealed class SuspiciousUserTests
             Substitute.For<IChannelRegistry>(),
             TimeProvider.System,
             NullLogger<ModerationService>.Instance,
-            rig.Bus
+            rig.Bus,
+            Substitute.For<IChannelPlatformModerator>()
         );
 
         Result<UserModerationContextDto> context = await moderation.GetUserContextAsync(

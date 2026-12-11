@@ -10,12 +10,14 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -38,18 +40,21 @@ public sealed class OperatorMessageDeleter : IOperatorMessageDeleter
     private readonly ITwitchIdentityResolver _identity;
     private readonly IApplicationDbContext _db;
     private readonly ILogger<OperatorMessageDeleter> _logger;
+    private readonly IChannelPlatformModerator _platformModerator;
 
     public OperatorMessageDeleter(
         ITwitchModerationApi moderation,
         ITwitchIdentityResolver identity,
         IApplicationDbContext db,
-        ILogger<OperatorMessageDeleter> logger
+        ILogger<OperatorMessageDeleter> logger,
+        IChannelPlatformModerator platformModerator
     )
     {
         _moderation = moderation;
         _identity = identity;
         _db = db;
         _logger = logger;
+        _platformModerator = platformModerator;
     }
 
     public async Task<Result> DeleteAsUserAsync(
@@ -59,6 +64,20 @@ public sealed class OperatorMessageDeleter : IOperatorMessageDeleter
         CancellationToken ct = default
     )
     {
+        // A YouTube or Kick channel deletes through its own chat platform; only Twitch has a per-operator token.
+        string? provider = await _db
+            .Channels.Where(c => c.Id == broadcasterId)
+            .Select(c => c.Provider)
+            .FirstOrDefaultAsync(ct);
+        if (!string.IsNullOrEmpty(provider) && provider != AuthEnums.Platform.Twitch)
+            return await DeleteOnPlatformAsync(
+                operatorUserId,
+                broadcasterId,
+                provider,
+                messageId,
+                ct
+            );
+
         string? targetChannelId = await _identity.GetTwitchChannelIdAsync(broadcasterId, ct);
         if (targetChannelId is null)
         {
@@ -92,6 +111,47 @@ public sealed class OperatorMessageDeleter : IOperatorMessageDeleter
         // Record the deletion to the channel's audit trail only once Twitch actually deleted it — the same
         // enforce-then-record discipline ModerationService's ban/timeout/warn follow, so a rejected delete never
         // shows up as if it had happened.
+        await RecordDeletionAsync(operatorUserId, broadcasterId, messageId, ct);
+        return result;
+    }
+
+    private async Task<Result> DeleteOnPlatformAsync(
+        Guid operatorUserId,
+        Guid broadcasterId,
+        string provider,
+        string messageId,
+        CancellationToken ct
+    )
+    {
+        Result result = await _platformModerator.DeleteMessageAsync(
+            broadcasterId,
+            provider,
+            messageId,
+            ct
+        );
+        if (result.IsFailure)
+        {
+            _logger.LogWarning(
+                "OperatorMessageDeleter: {Provider} delete of {MessageId} in {BroadcasterId} failed: {Error}",
+                provider,
+                messageId,
+                broadcasterId,
+                result.ErrorMessage
+            );
+            return result;
+        }
+
+        await RecordDeletionAsync(operatorUserId, broadcasterId, messageId, ct);
+        return result;
+    }
+
+    private async Task RecordDeletionAsync(
+        Guid operatorUserId,
+        Guid broadcasterId,
+        string messageId,
+        CancellationToken ct
+    )
+    {
         _db.Records.Add(
             new()
             {
@@ -104,8 +164,6 @@ public sealed class OperatorMessageDeleter : IOperatorMessageDeleter
             }
         );
         await _db.SaveChangesAsync(ct);
-
-        return result;
     }
 
     /// <summary>The recorded shape of a <see cref="AuditRecordType"/> row — one deleted chat message.</summary>

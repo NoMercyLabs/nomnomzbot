@@ -121,7 +121,8 @@ public sealed class AutoModerationSavedConfigTests
             Substitute.For<IChannelRegistry>(),
             TimeProvider.System,
             NullLogger<ModerationService>.Instance,
-            Substitute.For<IEventBus>()
+            Substitute.For<IEventBus>(),
+            Substitute.For<IChannelPlatformModerator>()
         );
 
         return new Harness(handler, service, twitch);

@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Infrastructure.Moderation;
 using NSubstitute;
 using RecordEntity = NomNomzBot.Domain.Platform.Entities.Record;
@@ -58,7 +59,8 @@ public sealed class OperatorMessageDeleterTests
             moderation,
             identity,
             db,
-            NullLogger<OperatorMessageDeleter>.Instance
+            NullLogger<OperatorMessageDeleter>.Instance,
+            Substitute.For<IChannelPlatformModerator>()
         );
 
         Result result = await deleter.DeleteAsUserAsync(Operator, Broadcaster, "msg-9");
@@ -97,7 +99,8 @@ public sealed class OperatorMessageDeleterTests
             moderation,
             identity,
             db,
-            NullLogger<OperatorMessageDeleter>.Instance
+            NullLogger<OperatorMessageDeleter>.Instance,
+            Substitute.For<IChannelPlatformModerator>()
         );
 
         Result result = await deleter.DeleteAsUserAsync(Operator, Broadcaster, "msg-9");
@@ -127,7 +130,8 @@ public sealed class OperatorMessageDeleterTests
             moderation,
             identity,
             db,
-            NullLogger<OperatorMessageDeleter>.Instance
+            NullLogger<OperatorMessageDeleter>.Instance,
+            Substitute.For<IChannelPlatformModerator>()
         );
 
         Result result = await deleter.DeleteAsUserAsync(Operator, Broadcaster, "msg-9");
@@ -171,7 +175,8 @@ public sealed class OperatorMessageDeleterTests
             moderation,
             identity,
             db,
-            NullLogger<OperatorMessageDeleter>.Instance
+            NullLogger<OperatorMessageDeleter>.Instance,
+            Substitute.For<IChannelPlatformModerator>()
         );
 
         Result result = await deleter.DeleteAsUserAsync(Operator, Broadcaster, "msg-9");
@@ -182,5 +187,49 @@ public sealed class OperatorMessageDeleterTests
         (await db.Records.CountAsync())
             .Should()
             .Be(0);
+    }
+
+    [Fact]
+    public async Task DeleteAsUserAsync_OnYouTubeChannel_DeletesThroughTheChannelPlatform_AndRecordsTheOperator()
+    {
+        await using ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
+        db.Channels.Add(
+            new()
+            {
+                Id = Broadcaster,
+                Provider = "youtube",
+                ExternalChannelId = "UCstreamer0000000000000",
+                OwnerUserId = Guid.NewGuid(),
+                Name = "yt",
+                NameNormalized = "yt",
+            }
+        );
+        await db.SaveChangesAsync();
+        ITwitchModerationApi moderation = Substitute.For<ITwitchModerationApi>();
+        ITwitchIdentityResolver identity = Substitute.For<ITwitchIdentityResolver>();
+        IChannelPlatformModerator platform = Substitute.For<IChannelPlatformModerator>();
+        platform
+            .DeleteMessageAsync(Broadcaster, "youtube", "yt-msg-1", Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+
+        OperatorMessageDeleter deleter = new(
+            moderation,
+            identity,
+            db,
+            NullLogger<OperatorMessageDeleter>.Instance,
+            platform
+        );
+
+        Result result = await deleter.DeleteAsUserAsync(Operator, Broadcaster, "yt-msg-1");
+
+        result.IsSuccess.Should().BeTrue();
+        await platform
+            .Received(1)
+            .DeleteMessageAsync(Broadcaster, "youtube", "yt-msg-1", Arg.Any<CancellationToken>());
+        moderation.ReceivedCalls().Should().BeEmpty();
+        identity.ReceivedCalls().Should().BeEmpty();
+        RecordEntity audit = await db.Records.SingleAsync(r => r.RecordType == ActionRecordType);
+        audit.UserId.Should().Be(Operator.ToString());
+        audit.Data.Should().Contain("yt-msg-1");
     }
 }

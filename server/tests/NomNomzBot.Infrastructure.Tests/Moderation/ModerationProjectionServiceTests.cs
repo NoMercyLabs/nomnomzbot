@@ -347,7 +347,8 @@ public sealed class ModerationProjectionServiceTests
             Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IChannelRegistry>(),
             TimeProvider.System,
             NullLogger<ModerationService>.Instance,
-            Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IEventBus>()
+            Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IEventBus>(),
+            Substitute.For<Application.Moderation.Services.IChannelPlatformModerator>()
         );
         Result<UserModerationContextDto> context = await moderation.GetUserContextAsync(
             Channel.ToString(),
@@ -537,7 +538,8 @@ public sealed class ModerationProjectionServiceTests
             Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IChannelRegistry>(),
             TimeProvider.System,
             NullLogger<ModerationService>.Instance,
-            Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IEventBus>()
+            Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IEventBus>(),
+            Substitute.For<Application.Moderation.Services.IChannelPlatformModerator>()
         );
 
         await new WarningSentProjectionHandler(sut).HandleAsync(SentWarning(T0));

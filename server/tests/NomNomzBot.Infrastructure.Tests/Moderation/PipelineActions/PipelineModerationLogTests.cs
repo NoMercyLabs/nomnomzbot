@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -74,7 +75,8 @@ public sealed class PipelineModerationLogTests
             Substitute.For<IChannelRegistry>(),
             TimeProvider.System,
             NullLogger<ModerationService>.Instance,
-            Substitute.For<IEventBus>()
+            Substitute.For<IEventBus>(),
+            Substitute.For<IChannelPlatformModerator>()
         );
         PipelineModerationService pipelineModeration = new(db, moderation, chat);
         return new(db, twitch, chat, new(pipelineModeration), new(pipelineModeration));

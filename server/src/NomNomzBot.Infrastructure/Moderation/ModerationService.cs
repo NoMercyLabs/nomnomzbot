@@ -19,6 +19,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Platform.Events;
@@ -42,6 +43,9 @@ public class ModerationService : IModerationService
     private readonly ILogger<ModerationService> _logger;
     private readonly IEventBus _eventBus;
 
+    // Every non-Twitch channel (YouTube, Kick) moderates through its own platform; Twitch stays on Helix below.
+    private readonly IChannelPlatformModerator _platformModerator;
+
     public ModerationService(
         IApplicationDbContext db,
         ITwitchModerationApi moderation,
@@ -49,7 +53,8 @@ public class ModerationService : IModerationService
         IChannelRegistry registry,
         TimeProvider clock,
         ILogger<ModerationService> logger,
-        IEventBus eventBus
+        IEventBus eventBus,
+        IChannelPlatformModerator platformModerator
     )
     {
         _db = db;
@@ -59,6 +64,7 @@ public class ModerationService : IModerationService
         _clock = clock;
         _logger = logger;
         _eventBus = eventBus;
+        _platformModerator = platformModerator;
     }
 
     public async Task<Result<ModerationActionResult>> TimeoutAsync(
@@ -91,6 +97,26 @@ public class ModerationService : IModerationService
         );
         if (guard.IsFailure)
             return Result.Failure<ModerationActionResult>(guard.ErrorMessage!, guard.ErrorCode!);
+
+        string provider = await ResolveProviderAsync(tenantId, cancellationToken);
+        if (provider != AuthEnums.Platform.Twitch)
+            return await RecordWhenAppliedAsync(
+                await _platformModerator.TimeoutAsync(
+                    tenantId,
+                    provider,
+                    targetUserId,
+                    durationSeconds,
+                    reason,
+                    cancellationToken
+                ),
+                tenantId,
+                "timeout",
+                targetUserId,
+                reason,
+                durationSeconds,
+                moderatorId,
+                cancellationToken
+            );
 
         Result<string> broadcaster = await ResolveBroadcasterTwitchIdAsync(
             tenantId,
@@ -150,6 +176,25 @@ public class ModerationService : IModerationService
         if (guard.IsFailure)
             return Result.Failure<ModerationActionResult>(guard.ErrorMessage!, guard.ErrorCode!);
 
+        string provider = await ResolveProviderAsync(tenantId, cancellationToken);
+        if (provider != AuthEnums.Platform.Twitch)
+            return await RecordWhenAppliedAsync(
+                await _platformModerator.BanAsync(
+                    tenantId,
+                    provider,
+                    targetUserId,
+                    reason,
+                    cancellationToken
+                ),
+                tenantId,
+                "ban",
+                targetUserId,
+                reason,
+                null,
+                moderatorId,
+                cancellationToken
+            );
+
         Result<string> broadcaster = await ResolveBroadcasterTwitchIdAsync(
             tenantId,
             cancellationToken
@@ -196,6 +241,24 @@ public class ModerationService : IModerationService
     {
         if (!Guid.TryParse(broadcasterId, out Guid tenantId))
             return Errors.ChannelNotFound<ModerationActionResult>(broadcasterId);
+
+        string provider = await ResolveProviderAsync(tenantId, cancellationToken);
+        if (provider != AuthEnums.Platform.Twitch)
+            return await RecordWhenAppliedAsync(
+                await _platformModerator.UnbanAsync(
+                    tenantId,
+                    provider,
+                    targetUserId,
+                    cancellationToken
+                ),
+                tenantId,
+                "unban",
+                targetUserId,
+                null,
+                null,
+                moderatorId,
+                cancellationToken
+            );
 
         Result<string> broadcaster = await ResolveBroadcasterTwitchIdAsync(
             tenantId,
@@ -578,6 +641,8 @@ public class ModerationService : IModerationService
 
     // The dashboard moderation surface acts AS THE OPERATOR, so every Helix call needs the RAW Twitch id of the
     // channel being moderated (never a tenant Guid) as broadcaster_id. Resolve it from the tenant once and reuse it.
+    // A Twitch-only tool on a YouTube or Kick channel says so (NOT_SUPPORTED, 409) instead of the misleading
+    // "channel not found" a missing Twitch id used to give.
     private async Task<Result<string>> ResolveBroadcasterTwitchIdAsync(
         Guid tenantId,
         CancellationToken cancellationToken
@@ -587,12 +652,58 @@ public class ModerationService : IModerationService
             .Channels.Where(c => c.Id == tenantId)
             .Select(c => c.TwitchChannelId)
             .FirstOrDefaultAsync(cancellationToken);
+        if (!string.IsNullOrEmpty(broadcasterTwitchId))
+            return Result.Success(broadcasterTwitchId);
 
-        return string.IsNullOrEmpty(broadcasterTwitchId) switch
+        string provider = await ResolveProviderAsync(tenantId, cancellationToken);
+        return provider switch
         {
-            true => Errors.ChannelNotFound<string>(tenantId.ToString()),
-            false => Result.Success(broadcasterTwitchId),
+            AuthEnums.Platform.Twitch => Errors.ChannelNotFound<string>(tenantId.ToString()),
+            _ => Result.Failure<string>(
+                $"This moderation tool is only available on Twitch, not on {ChannelPlatformModerator.DisplayName(provider)}.",
+                "NOT_SUPPORTED"
+            ),
         };
+    }
+
+    // The channel's own platform. A missing channel reads as Twitch, so the Twitch path keeps its own errors.
+    private async Task<string> ResolveProviderAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken
+    )
+    {
+        string? provider = await _db
+            .Channels.Where(c => c.Id == tenantId)
+            .Select(c => c.Provider)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return string.IsNullOrEmpty(provider) ? AuthEnums.Platform.Twitch : provider;
+    }
+
+    // Enforce-then-record on a non-Twitch platform: the action is logged only once the platform applied it.
+    private async Task<Result<ModerationActionResult>> RecordWhenAppliedAsync(
+        Result applied,
+        Guid tenantId,
+        string action,
+        string targetUserId,
+        string? reason,
+        int? durationSeconds,
+        string? moderatorId,
+        CancellationToken cancellationToken
+    )
+    {
+        if (applied.IsFailure)
+            return applied.WithValue<ModerationActionResult>(default!);
+
+        return await RecordActionAsync(
+            tenantId,
+            action,
+            targetUserId,
+            reason,
+            durationSeconds,
+            moderatorId,
+            cancellationToken
+        );
     }
 
     private Task<Result<ModerationActionResult>> RecordActionAsync(
@@ -1897,6 +2008,14 @@ public class ModerationService : IModerationService
         if (!Guid.TryParse(broadcasterId, out Guid tenantId))
             return Errors.ChannelNotFound<List<ModeratorDto>>(broadcasterId);
 
+        string provider = await ResolveProviderAsync(tenantId, cancellationToken);
+        if (provider != AuthEnums.Platform.Twitch)
+            return await _platformModerator.GetModeratorsAsync(
+                tenantId,
+                provider,
+                cancellationToken
+            );
+
         List<ModeratorDto> moderators = [];
         string? cursor = null;
         int pageGuard = 0;
@@ -1937,12 +2056,23 @@ public class ModerationService : IModerationService
 
         // Add Channel Moderator requires the BROADCASTER's OWN token (channel:manage:moderators is not
         // delegable to a moderator's own token the way ban/timeout/warn are) — always the tenant's stored
-        // token, never the operator's, unlike most of this service's other Helix calls.
-        Result added = await _moderators.AddModeratorAsync(
-            tenantId,
-            targetTwitchUserId,
-            cancellationToken
-        );
+        // token, never the operator's, unlike most of this service's other Helix calls. A non-Twitch channel
+        // goes to its own platform's moderator roster.
+        string provider = await ResolveProviderAsync(tenantId, cancellationToken);
+        Result added = provider switch
+        {
+            AuthEnums.Platform.Twitch => await _moderators.AddModeratorAsync(
+                tenantId,
+                targetTwitchUserId,
+                cancellationToken
+            ),
+            _ => await _platformModerator.AddModeratorAsync(
+                tenantId,
+                provider,
+                targetTwitchUserId,
+                cancellationToken
+            ),
+        };
         if (added.IsFailure)
             return added;
 
@@ -1965,11 +2095,21 @@ public class ModerationService : IModerationService
         if (!Guid.TryParse(broadcasterId, out Guid tenantId))
             return Errors.ChannelNotFound(broadcasterId);
 
-        Result removed = await _moderators.RemoveModeratorAsync(
-            tenantId,
-            targetTwitchUserId,
-            cancellationToken
-        );
+        string provider = await ResolveProviderAsync(tenantId, cancellationToken);
+        Result removed = provider switch
+        {
+            AuthEnums.Platform.Twitch => await _moderators.RemoveModeratorAsync(
+                tenantId,
+                targetTwitchUserId,
+                cancellationToken
+            ),
+            _ => await _platformModerator.RemoveModeratorAsync(
+                tenantId,
+                provider,
+                targetTwitchUserId,
+                cancellationToken
+            ),
+        };
         if (removed.IsFailure)
             return removed;
 
@@ -1992,6 +2132,14 @@ public class ModerationService : IModerationService
     {
         if (!Guid.TryParse(broadcasterId, out Guid tenantId))
             return Errors.ChannelNotFound(broadcasterId);
+
+        // Clearing every message at once is a Twitch API; YouTube and Kick have none, so say so honestly.
+        string provider = await ResolveProviderAsync(tenantId, cancellationToken);
+        if (provider != AuthEnums.Platform.Twitch)
+            return Result.Failure(
+                $"Clearing all chat is a Twitch feature. {ChannelPlatformModerator.DisplayName(provider)} has no API for it.",
+                "NOT_SUPPORTED"
+            );
 
         return await _moderation.DeleteAllChatMessagesAsync(tenantId, cancellationToken);
     }

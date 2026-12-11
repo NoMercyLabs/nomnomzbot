@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Moderation;
 using NSubstitute;
@@ -54,7 +55,8 @@ public sealed class ModerationServiceBanTests
             Substitute.For<IChannelRegistry>(),
             TimeProvider.System,
             NullLogger<ModerationService>.Instance,
-            Substitute.For<IEventBus>()
+            Substitute.For<IEventBus>(),
+            Substitute.For<IChannelPlatformModerator>()
         );
 
     /// <summary>A tenant channel whose broadcaster Twitch id is <see cref="BroadcasterTwitchId"/>.</summary>
