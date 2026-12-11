@@ -3,11 +3,12 @@
     "settings": {
       "banned": {
         "crumb": "Moderation",
-        "explain": "Everyone banned in your channel, as Twitch holds the list. Unban lets the person chat again. Banning them again undoes it.",
+        "explain": "Everyone banned in your channel. Twitch bans come from Twitch's own list. YouTube bans are the ones made through this bot. Unban lets the person chat again.",
         "listTitle": "Banned people",
         "empty": "Nobody is banned in your channel.",
         "loadError": "The banned people could not be loaded.",
         "by": "Banned by {name} {when}",
+        "byBot": "Banned through the bot {when}",
         "unban": "Unban",
         "error": "{name} could not be unbanned."
       }

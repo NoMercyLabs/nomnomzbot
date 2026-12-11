@@ -94328,6 +94328,7 @@ export interface components {
         AutoShoutout: {
             enabled: boolean;
         };
+        /** @description `Platform` is `twitch` or `youtube`: the platform that holds the ban. */
         BannedUser: {
             userId: string;
             username: string;
@@ -94335,6 +94336,7 @@ export interface components {
             bannedBy: string;
             /** Format: date-time */
             bannedAt: string;
+            platform: string;
         };
         BanRecord: {
             id: string;

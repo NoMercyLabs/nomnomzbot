@@ -9,8 +9,8 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// Everyone banned in the channel, read live from Twitch, with who banned them and why. Unban is outline and has no
-// confirm, because banning the person again undoes it.
+// Everyone banned in the channel (Twitch's live list and the bot's YouTube bans), with the platform, who and why.
+// Unban is outline and has no confirm, because banning the person again undoes it.
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { useProviderName } from '@/composables/useProviderName';
 import { useTime } from '@/composables/useTime';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
@@ -30,21 +31,21 @@ const { t } = useI18n();
 const { can } = useCan();
 const { channelId } = useCurrentChannel();
 const time = useTime();
+const platformName = useProviderName();
 
 const bans = useBans(channelId);
 const lift = useLiftBanned(channelId);
 const state = usePanelState(bans, (list: BannedUser[]) =>
   list.length === 0);
 
+// A YouTube ban the bot made carries no moderator name, so its line says the bot did it.
 function detailOf(ban: BannedUser): string {
-  const when = t('dashboard.settings.banned.by', {
-    name: ban.bannedBy,
-    when: time.relative(ban.bannedAt),
-  });
+  const key = ban.bannedBy
+    ? 'dashboard.settings.banned.by'
+    : 'dashboard.settings.banned.byBot';
+  const when = t(key, { name: ban.bannedBy, when: time.relative(ban.bannedAt) });
 
-  return ban.reason
-    ? `${ban.reason} · ${when}`
-    : when;
+  return [platformName(ban.platform), ban.reason, when].filter(Boolean).join(' · ');
 }
 
 function unban(ban: BannedUser): void {

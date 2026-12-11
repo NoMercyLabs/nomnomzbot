@@ -41,6 +41,7 @@ const ban = (userId: string, username: string, reason: string | null): Record<st
   reason,
   bannedBy: 'Stoney_Eagle',
   bannedAt: '2026-10-01T10:00:00Z',
+  platform: 'twitch',
 });
 
 vi.mock('@/api/client', () => ({
@@ -119,6 +120,23 @@ describe('BannedView', () => {
     expect(page.get('[data-ban="u1"]').text()).toContain('Spam links');
     expect(page.get('[data-ban="u1"]').text()).toContain('Banned by Stoney_Eagle');
     expect(page.get('[data-ban="u2"]').text()).not.toContain('Spam links');
+  });
+
+  it('names the platform of each row and says the bot made a ban with no moderator name', async () => {
+    store.bans = [
+      ban('u1', 'spammer1', 'Spam links'),
+      {
+        ...ban('UCtroll', 'Troll Tube', null),
+        bannedBy: '',
+        platform: 'youtube',
+      },
+    ];
+
+    const page = await open();
+
+    expect(page.get('[data-ban="u1"]').text()).toContain('Twitch · Spam links');
+    expect(page.get('[data-ban="UCtroll"]').text()).toContain('YouTube · Banned through the bot');
+    expect(page.get('[data-ban="UCtroll"]').text()).not.toContain('Banned by');
   });
 
   it('unbans one person by id and shows the shorter list', async () => {

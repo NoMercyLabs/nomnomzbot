@@ -3,11 +3,12 @@
     "settings": {
       "banned": {
         "crumb": "Moderatie",
-        "explain": "Iedereen die in je kanaal is verbannen, zoals Twitch de lijst bewaart. Unban laat de persoon weer chatten. Opnieuw verbannen maakt het ongedaan.",
+        "explain": "Iedereen die in je kanaal is verbannen. Twitch-bans komen uit de lijst van Twitch zelf. YouTube-bans zijn de bans die via deze bot zijn gemaakt. Unban laat de persoon weer chatten.",
         "listTitle": "Verbannen mensen",
         "empty": "Niemand is verbannen in je kanaal.",
         "loadError": "De verbannen mensen konden niet worden geladen.",
         "by": "Verbannen door {name} {when}",
+        "byBot": "Verbannen via de bot {when}",
         "unban": "Unban",
         "error": "{name} kon niet worden geunbanned."
       }

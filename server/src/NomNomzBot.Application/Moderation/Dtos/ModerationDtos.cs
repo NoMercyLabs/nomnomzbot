@@ -195,12 +195,14 @@ public sealed record AutomodConfigDto(
 
 // ─── Bans ────────────────────────────────────────────────────────────────────
 
+/// <summary><c>Platform</c> is <c>twitch</c> or <c>youtube</c>: the platform that holds the ban.</summary>
 public sealed record BannedUserDto(
     string UserId,
     string Username,
     string? Reason,
     string BannedBy,
-    DateTime BannedAt
+    DateTime BannedAt,
+    string Platform
 );
 
 // ─── Moderator roster ──────────────────────────────────────────────────────────

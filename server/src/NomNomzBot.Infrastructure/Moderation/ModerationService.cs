@@ -19,6 +19,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Entities;
@@ -242,11 +243,21 @@ public class ModerationService : IModerationService
         if (!Guid.TryParse(broadcasterId, out Guid tenantId))
             return Errors.ChannelNotFound<ModerationActionResult>(broadcasterId);
 
-        string provider = await ResolveProviderAsync(tenantId, cancellationToken);
+        // A row the bot banned on YouTube is lifted on YouTube, also when it shows on the Twitch channel.
+        Guid? youTubeTenant = await FindYouTubeBanTenantAsync(
+            tenantId,
+            targetUserId,
+            cancellationToken
+        );
+        string provider = youTubeTenant switch
+        {
+            null => await ResolveProviderAsync(tenantId, cancellationToken),
+            _ => AuthEnums.Platform.YouTube,
+        };
         if (provider != AuthEnums.Platform.Twitch)
             return await RecordWhenAppliedAsync(
                 await _platformModerator.UnbanAsync(
-                    tenantId,
+                    youTubeTenant ?? tenantId,
                     provider,
                     targetUserId,
                     cancellationToken
@@ -999,6 +1010,30 @@ public class ModerationService : IModerationService
         if (!Guid.TryParse(broadcasterId, out Guid tenantId))
             return Errors.ChannelNotFound<List<BannedUserDto>>(broadcasterId);
 
+        List<BannedUserDto> banned = [];
+        // A YouTube channel has no Twitch list; its bans are the ones in the bot's own ledger.
+        string provider = await ResolveProviderAsync(tenantId, cancellationToken);
+        if (provider != AuthEnums.Platform.YouTube)
+        {
+            Result<List<BannedUserDto>> twitch = await ReadTwitchBansAsync(
+                tenantId,
+                cancellationToken
+            );
+            if (twitch.IsFailure)
+                return twitch;
+            banned.AddRange(twitch.Value);
+        }
+
+        banned.AddRange(await ReadYouTubeBansAsync(tenantId, cancellationToken));
+
+        return Result.Success(banned.OrderByDescending(b => b.BannedAt).ToList());
+    }
+
+    private async Task<Result<List<BannedUserDto>>> ReadTwitchBansAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken
+    )
+    {
         // Read the LIVE banned list from Twitch, not just the bans the bot itself recorded — a viewer banned
         // through Twitch's own UI or by another moderator must appear here too, and Twitch's payload carries the
         // real reason, moderator and timestamp. Unlike the write/other-read paths, this stays on the BROADCASTER
@@ -1038,7 +1073,8 @@ public class ModerationService : IModerationService
                             true => user.ModeratorLogin,
                             false => user.ModeratorName,
                         },
-                        user.CreatedAt.UtcDateTime
+                        user.CreatedAt.UtcDateTime,
+                        AuthEnums.Platform.Twitch
                     )
                 );
             }
@@ -1046,7 +1082,60 @@ public class ModerationService : IModerationService
             cursor = page.Value.NextCursor;
         } while (!string.IsNullOrEmpty(cursor) && ++pageGuard < 100);
 
-        return Result.Success(banned.OrderByDescending(b => b.BannedAt).ToList());
+        return Result.Success(banned);
+    }
+
+    // YouTube has no "list the bans" method, so the ledger of the bot's own bans is the whole list. The rows may
+    // belong to the channel's YouTube tenant, so the read names both ids instead of the ambient tenant filter.
+    private IQueryable<YouTubeLiveChatBan> YouTubeBansOf(Guid tenantId) =>
+        _db
+            .YouTubeLiveChatBans.IgnoreQueryFilters()
+            .Where(b =>
+                (b.BroadcasterId == tenantId || b.PrimaryBroadcasterId == tenantId)
+                && b.DeletedAt == null
+            );
+
+    private async Task<Guid?> FindYouTubeBanTenantAsync(
+        Guid tenantId,
+        string bannedChannelId,
+        CancellationToken cancellationToken
+    ) =>
+        await YouTubeBansOf(tenantId)
+            .Where(b => b.BannedChannelId == bannedChannelId)
+            .Select(b => (Guid?)b.BroadcasterId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    private async Task<List<BannedUserDto>> ReadYouTubeBansAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken
+    )
+    {
+        List<YouTubeLiveChatBan> rows = await YouTubeBansOf(tenantId)
+            .Where(b => b.BanType == "permanent")
+            .ToListAsync(cancellationToken);
+        List<string> channelIds = [.. rows.Select(b => b.BannedChannelId).Distinct()];
+        Dictionary<string, string> names = await _db
+            .UserIdentities.Where(i =>
+                i.Provider == AuthEnums.Platform.YouTube && channelIds.Contains(i.ProviderUserId)
+            )
+            .ToDictionaryAsync(
+                i => i.ProviderUserId,
+                i => i.ProviderDisplayName ?? i.ProviderUsername,
+                cancellationToken
+            );
+
+        return
+        [
+            .. rows.GroupBy(b => b.BannedChannelId)
+                .Select(group => new BannedUserDto(
+                    group.Key,
+                    names.GetValueOrDefault(group.Key, group.Key),
+                    Reason: null,
+                    BannedBy: string.Empty,
+                    group.Max(b => b.CreatedAt),
+                    AuthEnums.Platform.YouTube
+                )),
+        ];
     }
 
     public async Task<Result<List<string>>> GetBlockedTermsAsync(

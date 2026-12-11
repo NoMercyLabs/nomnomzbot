@@ -114833,7 +114833,8 @@
           "userId",
           "username",
           "bannedBy",
-          "bannedAt"
+          "bannedAt",
+          "platform"
         ],
         "type": "object",
         "properties": {
@@ -114855,8 +114856,12 @@
           "bannedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "platform": {
+            "type": "string"
           }
-        }
+        },
+        "description": "`Platform` is `twitch` or `youtube`: the platform that holds the ban."
       },
       "BanRecord": {
         "required": [

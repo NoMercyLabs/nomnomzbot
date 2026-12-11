@@ -243,6 +243,8 @@ internal sealed class ModerationServiceTestDbContext : DbContext, IApplicationDb
         // so it must be a REAL set here; navs are ignored in OnModelCreating above.
         typeof(ChannelModerator),
         typeof(UserIdentity),
+        // The YouTube ban ledger — nav-free; the banned list reads the bot's YouTube bans from it.
+        typeof(YouTubeLiveChatBan),
         // Per-channel trust tuning (S-OWN23) — nav-free, convention-mapped.
         typeof(NomNomzBot.Domain.Trust.Entities.TrustPolicy),
     ];
@@ -324,7 +326,7 @@ internal sealed class ModerationServiceTestDbContext : DbContext, IApplicationDb
     public DbSet<ChatMessage> ChatMessages => throw new NotSupportedException();
     public DbSet<FavoriteEmote> FavoriteEmotes => throw new NotSupportedException();
     public DbSet<ChatterAssignedColor> ChatterAssignedColors => throw new NotSupportedException();
-    public DbSet<YouTubeLiveChatBan> YouTubeLiveChatBans => throw new NotSupportedException();
+    public DbSet<YouTubeLiveChatBan> YouTubeLiveChatBans => Set<YouTubeLiveChatBan>();
     public DbSet<NomNomzBot.Domain.Giveaways.Entities.Giveaway> Giveaways =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Giveaways.Entities.GiveawayEntry> GiveawayEntries =>
