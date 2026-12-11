@@ -38,7 +38,7 @@ namespace NomNomzBot.Infrastructure.Tests.BackgroundServices;
 /// observation of the same state, and that one channel's failure never stops the rest of the tick or crashes the
 /// loop — with a capped backoff so a dead channel is not hammered every tick.
 /// </summary>
-public sealed class MusicStatePollingServiceTests
+public sealed partial class MusicStatePollingServiceTests
 {
     private static readonly Guid ChannelA = Guid.Parse("0192a000-0000-7000-8000-0000000f1001");
     private static readonly Guid ChannelB = Guid.Parse("0192a000-0000-7000-8000-0000000f1002");
@@ -860,7 +860,9 @@ public sealed class MusicStatePollingServiceTests
         IActiveInstanceGate? instanceGate = null,
         IReadOnlyList<Guid>? vaultOnlyChannels = null,
         IEngineFeed? engineFeed = null,
-        IPlaybackStateReader? playbackState = null
+        IPlaybackStateReader? playbackState = null,
+        SongRequestQueueStore? queues = null,
+        IPlayOnceResumeTracker? resumeTracker = null
     )
     {
         MusicTestDbContext db = MusicTestDbContext.New();
@@ -920,7 +922,9 @@ public sealed class MusicStatePollingServiceTests
             music,
             provider,
             instanceGate: instanceGate,
-            playbackState: playbackState
+            playbackState: playbackState,
+            queues: queues,
+            resumeTracker: resumeTracker
         );
         // Which cadence tier the channel sits in: true = known and live (full speed when playing), false =
         // known but offline with nobody watching (idle tier), null = the registry has not seen it yet.
@@ -1342,17 +1346,28 @@ public sealed class MusicStatePollingServiceTests
         RegisteredSpotifyStub? provider = null,
         RecordingInputSink? handover = null,
         IActiveInstanceGate? instanceGate = null,
-        IPlaybackStateReader? playbackState = null
+        IPlaybackStateReader? playbackState = null,
+        SongRequestQueueStore? queues = null,
+        IPlayOnceResumeTracker? resumeTracker = null
     ) : IServiceScopeFactory
     {
         public RecordingInputSink Handover { get; } = handover ?? new RecordingInputSink();
 
         /// <summary>The app-wide song-request queues the poller reads to find channels with waiting requests.</summary>
-        public SongRequestQueueStore Queues { get; } = new();
+        public SongRequestQueueStore Queues { get; } = queues ?? new();
         private readonly RegisteredSpotifyStub _provider = provider ?? new RegisteredSpotifyStub();
 
         public IServiceScope CreateScope() =>
-            new Scope(db, musicService, Handover, _provider, instanceGate, Queues, playbackState);
+            new Scope(
+                db,
+                musicService,
+                Handover,
+                _provider,
+                instanceGate,
+                Queues,
+                playbackState,
+                resumeTracker
+            );
 
         private sealed class Scope(
             IApplicationDbContext db,
@@ -1361,13 +1376,16 @@ public sealed class MusicStatePollingServiceTests
             RegisteredSpotifyStub provider,
             IActiveInstanceGate? instanceGate,
             ISongRequestQueueStore queues,
-            IPlaybackStateReader? playbackState
+            IPlaybackStateReader? playbackState,
+            IPlayOnceResumeTracker? resumeTracker
         ) : IServiceScope, IServiceProvider
         {
             public IServiceProvider ServiceProvider => this;
 
             public object? GetService(Type serviceType)
             {
+                if (serviceType == typeof(IPlayOnceResumeTracker))
+                    return resumeTracker;
                 if (serviceType == typeof(IPlaybackStateReader))
                     return playbackState;
                 if (serviceType == typeof(IActiveInstanceGate))
@@ -1532,6 +1550,27 @@ public sealed class MusicStatePollingServiceTests
             Guid broadcasterId,
             CancellationToken cancellationToken = default
         ) => throw new NotSupportedException();
+
+        /// <summary>What the forecast's queue read answers; null models a failed read.</summary>
+        public IReadOnlyList<TrackInfo>? Queue { get; set; }
+
+        /// <summary>When true, the forecast's queue read throws like a provider timeout.</summary>
+        public bool QueueThrows { get; set; }
+
+        /// <summary>Every forecast queue read: the channel and whether it drew from the background budget.</summary>
+        public List<(Guid ChannelId, bool IsBackgroundPoll)> QueueReads { get; } = [];
+
+        public Task<IReadOnlyList<TrackInfo>?> GetQueueAsync(
+            Guid broadcasterId,
+            CancellationToken cancellationToken,
+            bool isBackgroundPoll
+        )
+        {
+            QueueReads.Add((broadcasterId, isBackgroundPoll));
+            if (QueueThrows)
+                throw new TaskCanceledException("queue read timed out");
+            return Task.FromResult(Queue);
+        }
     }
 
     /// <summary>Hand-rolled <see cref="IMusicService"/> test double. Only <see cref="GetNowPlayingAsync"/> is

@@ -38,6 +38,7 @@ public static class OverlayEventFilter
         "Projection",
         "Authorization",
         "ViewerTemplate",
+        "SongChangeForecast", // a predicted song change; only the now-playing displays hear it
     ];
 
     // Events that reach overlays in a RICHER, render-ready form via a dedicated broadcaster, so the raw

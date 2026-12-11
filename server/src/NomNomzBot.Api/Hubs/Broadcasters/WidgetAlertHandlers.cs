@@ -184,8 +184,14 @@ public sealed class WidgetNowPlayingHandler(
     IApplicationDbContext db,
     IWidgetNotifier notifier,
     IMusicHistoryReader history
-) : IEventHandler<PlaybackStateChangedEvent>
+) : IEventHandler<PlaybackStateChangedEvent>, IEventHandler<SongChangeForecastEvent>
 {
+    /// <summary>The forecast next song, shown from zero at the predicted end; the confirmed change corrects it.</summary>
+    Task IEventHandler<SongChangeForecastEvent>.HandleAsync(
+        SongChangeForecastEvent @event,
+        CancellationToken cancellationToken
+    ) => HandleAsync(@event.ToPlaybackState(), cancellationToken);
+
     public async Task HandleAsync(
         PlaybackStateChangedEvent @event,
         CancellationToken cancellationToken = default

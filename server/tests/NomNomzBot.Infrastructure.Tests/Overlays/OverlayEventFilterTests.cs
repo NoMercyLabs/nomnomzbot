@@ -46,7 +46,7 @@ public sealed class OverlayEventFilterTests
     [InlineData("ViewerTemplateRefusedEvent")] // the audit of a refused viewer text, never shown to viewers
     [InlineData("ChatUserMessageHeldEvent")]
     [InlineData("ChatUserMessageUpdatedEvent")]
-    [InlineData("channel.chat.message")] // raw wire duplicate of ChatMessageReceivedEvent
+    [InlineData("SongChangeForecastEvent")] // a predicted song change; only its 3 listeners see it    [InlineData("channel.chat.message")] // raw wire duplicate of ChatMessageReceivedEvent
     [InlineData("stream.online")]
     [InlineData("")]
     public void ShouldForward_InternalOrRawTopics_AreDropped(string eventType)

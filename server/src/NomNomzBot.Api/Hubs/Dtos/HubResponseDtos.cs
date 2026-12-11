@@ -31,7 +31,11 @@ public record StreamInfoChangedDto(
     string GameName
 );
 
-public record MusicStateDto(bool IsPlaying, MusicTrackDto? CurrentTrack);
+/// <summary>
+/// <paramref name="IsForecast"/> is true when <paramref name="CurrentTrack"/> is the predicted next song,
+/// sent at the moment the playing song should end. The confirmed state follows within about a second.
+/// </summary>
+public record MusicStateDto(bool IsPlaying, MusicTrackDto? CurrentTrack, bool IsForecast = false);
 
 /// <summary>
 /// <paramref name="ProgressMs"/> + <paramref name="ObservedAt"/> are a position anchor (widget-sdk.md
@@ -46,7 +50,8 @@ public record MusicTrackDto(
     int DurationMs,
     string Provider,
     int ProgressMs,
-    string ObservedAt
+    string ObservedAt,
+    string? TrackUri = null
 );
 
 // ─── Action DTOs ─────────────────────────────────────────────────────────────

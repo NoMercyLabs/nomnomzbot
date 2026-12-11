@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -28,6 +29,10 @@ namespace NomNomzBot.Infrastructure.EventStore;
 /// <para>
 /// Capture failures do not throw: the journal is best-effort relative to live delivery (the event still reaches
 /// handlers). When capture fails there is no committed row, so no post-commit hook runs.
+/// </para>
+/// <para>
+/// A <see cref="SongChangeForecastEvent"/> is a prediction, not a fact: it skips the journal and the hooks and
+/// goes only to its live listeners. The confirmed playback change is what gets recorded.
 /// </para>
 /// </summary>
 public sealed class JournalingEventBusDecorator : IEventBus
@@ -53,6 +58,12 @@ public sealed class JournalingEventBusDecorator : IEventBus
     )
         where TEvent : class, IDomainEvent
     {
+        if (@event is SongChangeForecastEvent)
+        {
+            await _inner.PublishAsync(@event, cancellationToken);
+            return;
+        }
+
         JournalActor? actor = ReadActor(@event);
         if (@event is ChatMessageReceivedEvent)
         {
@@ -67,6 +78,12 @@ public sealed class JournalingEventBusDecorator : IEventBus
     public void PublishFireAndForget<TEvent>(TEvent @event)
         where TEvent : class, IDomainEvent
     {
+        if (@event is SongChangeForecastEvent)
+        {
+            _inner.PublishFireAndForget(@event);
+            return;
+        }
+
         // The actor is read here, on the publishing flow, before the work moves to another task.
         JournalActor? actor = ReadActor(@event);
         if (@event is ChatMessageReceivedEvent)

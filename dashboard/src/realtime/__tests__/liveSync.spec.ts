@@ -25,7 +25,14 @@ import { giveawaysKey } from '@/api/giveaways';
 import { gamesKey } from '@/api/games';
 import { quotesKey } from '@/api/quotes';
 import { pollHistoryKey, pollsKey, predictionsKey, timersKey } from '@/api/liveOps';
-import { musicConfigKey, musicHistoryKey, musicQueueKey, musicTopRequestersKey } from '@/api/music';
+import {
+  musicConfigKey,
+  musicHistoryKey,
+  musicQueueKey,
+  musicTopRequestersKey,
+  type MusicQueue,
+  type NowPlaying,
+} from '@/api/music';
 import { currencyConfigKey, earningRulesKey, savingsJarsKey } from '@/api/economy';
 import { communityListsKey, viewerProfilesKey } from '@/api/people';
 import { actionMatrixKey, membersKey, personGrantsKey } from '@/api/permissions';
@@ -290,6 +297,101 @@ describe('live events refresh the data they change', () => {
       expect(staleFor(queries, untouched, 'c1')).toEqual(untouched.map(() => false));
     },
   );
+});
+
+describe('the music panel shows the forecast song at the predicted end', () => {
+  const playing: NowPlaying = {
+    trackName: 'Song A',
+    artist: 'Artist A',
+    album: 'Album A',
+    imageUrl: 'https://img.example/a.jpg',
+    durationMs: 200_000,
+    progressMs: 199_000,
+    isPlaying: true,
+    volume: 40,
+    requestedBy: 'viewer1',
+    requesterId: 'u1',
+    requesterColor: '#FF69B4',
+    provider: 'spotify',
+    shuffleState: false,
+    repeatState: 'off',
+    canSetShuffle: true,
+    canSetRepeat: true,
+    canSkipNext: true,
+    canSkipPrevious: true,
+    canSeek: true,
+    canPause: true,
+    canResume: true,
+    trackUri: 'spotify:track:a',
+    engine: 'spotify',
+    itemId: 'item-a',
+    title: 'Song A',
+    artists: ['Artist A'],
+    albumArtUrl: 'https://img.example/a.jpg',
+    muted: false,
+    state: 'playing',
+    isSaved: true,
+  };
+
+  const forecast = {
+    isPlaying: true,
+    isForecast: true,
+    currentTrack: {
+      trackName: 'Song B',
+      artist: 'Artist B',
+      album: 'Album B',
+      albumArtUrl: 'https://img.example/b.jpg',
+      durationMs: 180_000,
+      provider: 'spotify',
+      progressMs: 0,
+      observedAt: '2026-01-01T00:00:07.0000000+00:00',
+      trackUri: 'spotify:track:b',
+    },
+  };
+
+  it('writes the next song into the cached panel without a refetch', async () => {
+    const [queries, connection] = await started();
+
+    queries.setQueryData<MusicQueue>(musicQueueKey('c1'), {
+      nowPlaying: playing,
+      queue: [],
+      requestsOpen: true,
+    });
+
+    connection.receive('MusicStateChanged', forecast);
+
+    const shown = queries.getQueryData<MusicQueue>(musicQueueKey('c1'))?.nowPlaying;
+
+    expect(shown).toMatchObject({
+      trackName: 'Song B',
+      title: 'Song B',
+      artist: 'Artist B',
+      artists: ['Artist B'],
+      album: 'Album B',
+      imageUrl: 'https://img.example/b.jpg',
+      albumArtUrl: 'https://img.example/b.jpg',
+      durationMs: 180_000,
+      progressMs: 0,
+      isPlaying: true,
+      trackUri: 'spotify:track:b',
+      requestedBy: null,
+      requesterId: null,
+      requesterColor: null,
+      itemId: null,
+      isSaved: null,
+      volume: 40,
+    });
+
+    expect(queries.getQueryState(musicQueueKey('c1'))?.isInvalidated).toBe(false);
+  });
+
+  it('writes nothing when the panel was never loaded', async () => {
+    const [queries, connection] = await started();
+
+    connection.receive('MusicStateChanged', forecast);
+
+    expect(queries.getQueryData(musicQueueKey('c1'))).toBeUndefined();
+  });
 });
 
 describe('the redemption queue follows the hub without a refetch', () => {

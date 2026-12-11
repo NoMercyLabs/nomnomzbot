@@ -307,6 +307,18 @@ public interface IMusicProvider
     );
 
     /// <summary>
+    /// <see cref="GetQueueAsync(Guid, CancellationToken)"/> for the background poller, which reads the next
+    /// track just before the playing one ends. <paramref name="isBackgroundPoll"/> picks the rate-limit
+    /// partition, as on <see cref="GetCurrentTrackAsync"/>. A provider that does not partition its budget
+    /// keeps the plain read.
+    /// </summary>
+    Task<IReadOnlyList<TrackInfo>?> GetQueueAsync(
+        Guid broadcasterId,
+        CancellationToken cancellationToken,
+        bool isBackgroundPoll
+    ) => GetQueueAsync(broadcasterId, cancellationToken);
+
+    /// <summary>
     /// A short-lived (provider-native lifetime, e.g. Spotify's ~1h) scoped access token an in-browser SDK
     /// player can hold directly — never the refresh token. Requires
     /// <see cref="MusicProviderCapabilities.EmbeddedPlayback"/>; null on any failure (not connected, missing

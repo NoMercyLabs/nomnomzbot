@@ -72,7 +72,7 @@ namespace NomNomzBot.Infrastructure.BackgroundServices;
 /// skipped (silently — no logspam) until a capped exponential backoff window elapses, then retried.
 /// </para>
 /// </summary>
-public sealed class MusicStatePollingService : BackgroundService
+public sealed partial class MusicStatePollingService : BackgroundService
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan BackoffBase = TimeSpan.FromSeconds(30);
@@ -219,6 +219,8 @@ public sealed class MusicStatePollingService : BackgroundService
             scope.ServiceProvider.GetService<IPlaybackStateReader>();
         List<IMusicProvider> providers = [.. scope.ServiceProvider.GetServices<IMusicProvider>()];
         List<string> providerKeys = [.. providers.Select(p => p.Provider)];
+        ISongRequestQueueStore? queues = scope.ServiceProvider.GetService<ISongRequestQueueStore>();
+        IPlayOnceResumeTracker? resume = scope.ServiceProvider.GetService<IPlayOnceResumeTracker>();
 
         List<Guid> channelIds = await LoadConnectedChannelsAsync(
             db,
@@ -228,7 +230,7 @@ public sealed class MusicStatePollingService : BackgroundService
         await AddKeylessChannelsWithWaitingRequestsAsync(
             channelIds,
             providers,
-            scope.ServiceProvider.GetService<ISongRequestQueueStore>(),
+            queues,
             cancellationToken
         );
         if (channelIds.Count == 0)
@@ -247,9 +249,6 @@ public sealed class MusicStatePollingService : BackgroundService
             )
                 continue; // Still cooling down after a recent failure — skip silently, no logspam.
 
-            if (!IsPollDue(channelId, now))
-                continue; // Not due at this channel's own cadence — see CadenceFor.
-
             // Cooling after a provider rate-limited this channel (IMusicProvider.TryGetCoolingUntil): skip
             // the call outright, and skip the recovery handover too — both would just draw another call the
             // provider is already refusing. Deliberately NOT routed through ProcessChannelStateAsync/
@@ -263,6 +262,18 @@ public sealed class MusicStatePollingService : BackgroundService
                 )
             )
                 continue;
+
+            await TryPrepareForecastAsync(
+                channelId,
+                now,
+                providers,
+                queues,
+                resume,
+                cancellationToken
+            );
+
+            if (!IsPollDue(channelId, now))
+                continue; // Not due at this channel's own cadence — see CadenceFor.
 
             _lastPolledAt[channelId] = now;
 
@@ -314,6 +325,12 @@ public sealed class MusicStatePollingService : BackgroundService
                 RecordFailure(channelId, now, ex);
             }
         }
+    }
+
+    public override void Dispose()
+    {
+        DisposeForecastTimers();
+        base.Dispose();
     }
 
     /// <summary>Whether this channel's own cadence has elapsed since it was last polled.</summary>
@@ -577,7 +594,9 @@ public sealed class MusicStatePollingService : BackgroundService
                 nowPlaying.CanPause,
                 nowPlaying.CanResume,
                 nowPlaying.TrackUri,
-                nowPlaying.RequestedBy
+                nowPlaying.RequestedBy,
+                nowPlaying.Provider,
+                nowPlaying.RepeatMode
             ),
         };
 
@@ -740,7 +759,9 @@ public sealed class MusicStatePollingService : BackgroundService
         bool CanPause,
         bool CanResume,
         string? TrackUri,
-        string? RequestedBy = null
+        string? RequestedBy = null,
+        string? Provider = null,
+        MusicRepeatMode RepeatMode = MusicRepeatMode.Off
     );
 
     /// <summary>Per-channel failure backoff state, kept in memory only.</summary>

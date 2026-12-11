@@ -40,6 +40,7 @@ import { merge } from '@/lib/array';
 
 import { channelPrefixes, configDomainKeys } from './configDomains';
 import type { HubEventHandler, QueryKeyBuilder } from './hubEvent';
+import { musicStateChanged } from './musicState';
 import { redemptionRedeemed, redemptionStatusChanged } from './redemptionQueue';
 import type {
   ChannelEventPayload,
@@ -87,7 +88,6 @@ const eventHandlers = [
   refreshing('StreamStatusChanged', merge(homeKeys, [botStatusKey, adScheduleKey])),
   // The chat player's title reads the stream info.
   refreshing('StreamInfoChanged', [homeStatsKey, streamInfoKey]),
-  refreshing('MusicStateChanged', musicKeys),
   // The redemption queue itself is written from the event (redemptionQueue.ts), so it is not refetched.
   refreshing('RewardRedeemed', homeKeys),
   refreshing('RedemptionStatusChanged', homeKeys),
@@ -160,6 +160,7 @@ const configChanged = {
 } as const satisfies HubEventHandler<ConfigChangedPayload>;
 
 export const liveHandlers = merge(eventHandlers, [
+  musicStateChanged,
   redemptionRedeemed,
   redemptionStatusChanged,
   channelEventsChanged,

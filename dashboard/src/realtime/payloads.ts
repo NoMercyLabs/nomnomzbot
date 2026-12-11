@@ -217,12 +217,14 @@ export type MusicTrackPayload = {
   provider: string;
   progressMs: number;
   observedAt: string;
+  trackUri?: string | null;
 };
 
-// HubResponseDtos.cs: MusicStateDto
+// HubResponseDtos.cs: MusicStateDto. isForecast marks the predicted next song, sent when the playing song should end.
 export type MusicStatePayload = {
   isPlaying: boolean;
   currentTrack: MusicTrackPayload | null;
+  isForecast?: boolean;
 };
 
 // WidgetEventPayloads.cs: SrQueueWidgetPayload, the data of the ChannelEvent with type "sr_queue_changed" (SrQueueBroadcastHandler.cs).

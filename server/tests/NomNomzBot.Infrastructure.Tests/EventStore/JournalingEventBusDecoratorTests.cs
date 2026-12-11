@@ -18,6 +18,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -261,6 +262,35 @@ public sealed class JournalingEventBusDecoratorTests
         EventRecord seen = hook.Committed.Should().ContainSingle().Which;
         seen.EventType.Should().Be(nameof(ObsEventReceivedEvent));
         seen.PayloadJson.Should().Contain(obsEventType);
+        inner.Delivered.Should().ContainSingle().Which.Should().BeSameAs(@event);
+    }
+
+    [Fact]
+    public async Task Publish_SongChangeForecast_SkipsJournalAndHooks_ButStillDeliversLive()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        RecordingPostCommitHook hook = new();
+        RecordingInnerBus inner = new();
+        await using ServiceProvider provider = BuildProvider(database, hook);
+        JournalingEventBusDecorator decorator = new(
+            inner,
+            provider,
+            NullLogger<JournalingEventBusDecorator>.Instance
+        );
+        SongChangeForecastEvent @event = new()
+        {
+            BroadcasterId = Guid.NewGuid(),
+            TrackName = "Song B",
+            Provider = "spotify",
+            TrackUri = "spotify:track:b",
+            DurationMs = 180_000,
+        };
+
+        await decorator.PublishAsync(@event);
+
+        await using EventStoreTestDbContext verify = database.NewContext();
+        verify.EventJournals.Count().Should().Be(0);
+        hook.Committed.Should().BeEmpty();
         inner.Delivered.Should().ContainSingle().Which.Should().BeSameAs(@event);
     }
 

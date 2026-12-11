@@ -716,9 +716,15 @@ public sealed class SpotifyMusicProvider
     /// non-success response is "can't answer" — null, never an exception, and never an empty list, which
     /// would read as "the streamer emptied the queue".
     /// </summary>
-    public async Task<IReadOnlyList<TrackInfo>?> GetQueueAsync(
+    public Task<IReadOnlyList<TrackInfo>?> GetQueueAsync(
         Guid broadcasterId,
         CancellationToken cancellationToken = default
+    ) => GetQueueAsync(broadcasterId, cancellationToken, isBackgroundPoll: false);
+
+    public async Task<IReadOnlyList<TrackInfo>?> GetQueueAsync(
+        Guid broadcasterId,
+        CancellationToken cancellationToken,
+        bool isBackgroundPoll
     )
     {
         string? token = await GetTokenAsync(broadcasterId, cancellationToken);
@@ -730,7 +736,8 @@ public sealed class SpotifyMusicProvider
             $"{SpotifyApiBase}/me/player/queue",
             token,
             broadcasterId,
-            cancellationToken
+            cancellationToken,
+            isBackgroundPoll
         );
         if (response is null || !response.IsSuccessStatusCode)
             return null;
