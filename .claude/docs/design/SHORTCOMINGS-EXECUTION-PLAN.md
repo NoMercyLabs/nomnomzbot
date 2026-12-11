@@ -1527,17 +1527,6 @@ checked" in a slice stays open until the slice reads it.
   as filter kinds with stored limits per channel, and test them through the same dashboard test as
   S-MOD-FILTER-TEST. Done-when: for each new kind, a test sends a message just under and just over the limit
   and only the second is acted on, and the dashboard shows the kind with an editable limit.
-- **S-MOD-YOUTUBE-GAPS** Bans and deletes made on YouTube outside our bot are invisible to us. A recursive grep
-  of the server for the YouTube banned-user item, the deleted-message item and the tombstone finds nothing
-  (`YouTubeLiveChatEventTranslator.cs:54-126` lists only money and member types). There is no code for
-  `liveChatModerators` (list, insert, delete); `S-COVERAGE-REMAINDER` names that gap without a test. A ban
-  or unban costs 200 of the 10,000 daily quota units, a delete costs 20, a list call costs 5, so 500
-  deletes use the whole day (per the YouTube quota-cost page). Fix: translate the
-  banned-user and tombstone items into the same canonical events Kick already emits; add the moderator
-  calls; a per-channel and per-day quota budget that holds moderation work before it starves polling and
-  shows the streamer what remains. Done-when: a test with a recorded banned-user chat item produces the
-  canonical ban event and a mod-log row; a test with a tombstone retracts the line on the overlay; the
-  budget refuses the call that would pass the cap and says so in the dashboard.
 - **S-MOD-EVENTSUB-CONSUMERS** Five subscribed and translated topics have no consumer: the automod settings
   update, the automod terms update, the chat settings update, the held-message hold and the held-message
   update. They reach only the raw event journal (`NotificationDispatcher.cs:104-117` journals every
