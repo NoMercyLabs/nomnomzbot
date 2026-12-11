@@ -344,6 +344,18 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
         // The send path (YouTubeChatPlatform) designates the FIRST resolved broadcast as the primary chat
         // to write into — YouTube has no notion of "the" chat across concurrent broadcasts.
         _sessions.SetLive(tenantId, broadcasterId, active.Value[0].LiveChatId);
+        // Lines dropped while offline left a notice in the streamer's inbox; the live chat clears it.
+        if (_sessions.ReleaseOfflineSendNotice(tenantId))
+            await services
+                .GetRequiredService<IEventBus>()
+                .PublishAsync(
+                    new YouTubeChatSendResumedEvent
+                    {
+                        BroadcasterId = broadcasterId,
+                        OccurredAt = _timeProvider.GetUtcNow(),
+                    },
+                    ct
+                );
         // The dashboard's platformsLive reads the tenant row — stamp it live alongside the session.
         Channel? started = await SetTenantLiveAsync(db, tenantId, live: true, ct);
         if (started is not null)
@@ -681,16 +693,36 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
             // S030-a — a super chat / super sticker / new sponsor / milestone / gift message is ALSO a
             // supporter event: translate it to the same canonical event Twitch/Kick publish for the
             // equivalent concept, alongside (never instead of) the plain chat-message publish above.
+            if (message.MembershipGiftingDetails is not null)
+                state.GifterNames[message.Id] = message.AuthorDisplayName;
+            string? gifterDisplayName = message.GiftMembershipReceivedDetails switch
+            {
+                { } giftReceived => state.GifterNames.GetValueOrDefault(
+                    giftReceived.AssociatedMembershipGiftingMessageId
+                ),
+                _ => null,
+            };
+
             if (
                 await YouTubeLiveChatEventTranslator.TranslateAsync(
                     message,
                     state.TenantId,
                     stickerAssetResolver,
-                    ct
+                    ct,
+                    gifterDisplayName
                 ) is
                 { } supporterEvent
             )
                 await bus.PublishAsync(supporterEvent, ct);
+
+            if (
+                YouTubeLiveChatEventTranslator.TranslateGiftedSubscription(
+                    message,
+                    state.TenantId
+                ) is
+                { } giftedSubscription
+            )
+                await bus.PublishAsync(giftedSubscription, ct);
         }
     }
 
@@ -884,6 +916,9 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
         /// <summary>True while Google refuses reads for a used-up quota, so the outage is announced once.</summary>
         public bool QuotaExhausted { get; set; }
 
+        /// <summary>Gift batch message id → gifter name, so each recipient line can name its gifter.</summary>
+        public Dictionary<string, string> GifterNames { get; } = [];
+
         public bool IsLive => Broadcasts.Count > 0;
 
         public void SetTenant(Guid tenantId, string externalChannelId)
@@ -895,6 +930,7 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
         public void GoOffline(DateTime nextDueUtc)
         {
             Broadcasts.Clear();
+            GifterNames.Clear();
             NextDueUtc = nextDueUtc;
         }
     }

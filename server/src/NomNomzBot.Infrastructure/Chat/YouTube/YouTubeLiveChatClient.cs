@@ -342,6 +342,111 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         return await SendWriteAsync(request, $"delete message {messageId}", cancellationToken);
     }
 
+    public async Task<Result<YouTubeLiveChatModeratorPage>> ListModeratorsAsync(
+        string accessToken,
+        string liveChatId,
+        string? pageToken,
+        CancellationToken cancellationToken = default
+    )
+    {
+        string url =
+            $"{YouTubeApiBase}/liveChat/moderators?part=snippet&maxResults=50"
+            + $"&liveChatId={Uri.EscapeDataString(liveChatId)}";
+        if (!string.IsNullOrEmpty(pageToken))
+            url += $"&pageToken={Uri.EscapeDataString(pageToken)}";
+
+        (HttpStatusCode? status, LiveChatModeratorListResponse? body, string? errorCode) =
+            await GetAsync<LiveChatModeratorListResponse>(url, accessToken, cancellationToken);
+
+        if (errorCode is not null)
+            return Result.Failure<YouTubeLiveChatModeratorPage>(
+                DescribeErrorCode(errorCode),
+                errorCode
+            );
+        if (status is HttpStatusCode.NotFound)
+            return Result.Failure<YouTubeLiveChatModeratorPage>(
+                "The YouTube live chat is no longer available.",
+                "NOT_FOUND"
+            );
+        if (status is null || body is null)
+            return Result.Failure<YouTubeLiveChatModeratorPage>(
+                "YouTube is temporarily unavailable.",
+                "SERVICE_UNAVAILABLE"
+            );
+
+        List<YouTubeLiveChatModerator> moderators =
+        [
+            .. (body.Items ?? [])
+                .Where(item =>
+                    !string.IsNullOrEmpty(item.Id)
+                    && !string.IsNullOrEmpty(item.Snippet?.ModeratorDetails?.ChannelId)
+                )
+                .Select(item => new YouTubeLiveChatModerator(
+                    item.Id!,
+                    item.Snippet!.ModeratorDetails!.ChannelId!,
+                    item.Snippet.ModeratorDetails.DisplayName ?? string.Empty
+                )),
+        ];
+
+        return Result.Success(new YouTubeLiveChatModeratorPage(moderators, body.NextPageToken));
+    }
+
+    public async Task<Result<string>> AddModeratorAsync(
+        string accessToken,
+        string liveChatId,
+        string moderatorChannelId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        string url = $"{YouTubeApiBase}/liveChat/moderators?part=snippet";
+        HttpRequestMessage request = new(HttpMethod.Post, url);
+        request.Headers.Authorization = new("Bearer", accessToken);
+        request.Content = JsonContent.Create(
+            new
+            {
+                snippet = new
+                {
+                    liveChatId,
+                    moderatorDetails = new { channelId = moderatorChannelId },
+                },
+            }
+        );
+
+        // The resource id is the ONLY key liveChatModerators.delete accepts.
+        Result<LiveChatModeratorResource> created =
+            await SendWriteForBodyAsync<LiveChatModeratorResource>(
+                request,
+                $"add moderator in chat {liveChatId}",
+                cancellationToken
+            );
+        if (created.IsFailure)
+            return Result.Failure<string>(
+                created.ErrorMessage!,
+                created.ErrorCode,
+                created.ErrorDetail
+            );
+        if (string.IsNullOrEmpty(created.Value.Id))
+            return Result.Failure<string>(
+                "YouTube returned a moderator without a resource id.",
+                "SERVICE_UNAVAILABLE"
+            );
+
+        return Result.Success(created.Value.Id!);
+    }
+
+    public async Task<Result> RemoveModeratorAsync(
+        string accessToken,
+        string moderatorId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        string url = $"{YouTubeApiBase}/liveChat/moderators?id={Uri.EscapeDataString(moderatorId)}";
+        HttpRequestMessage request = new(HttpMethod.Delete, url);
+        request.Headers.Authorization = new("Bearer", accessToken);
+
+        return await SendWriteAsync(request, $"remove moderator {moderatorId}", cancellationToken);
+    }
+
     public async Task<Result<string>> UpdateActiveBroadcastTitleAsync(
         string accessToken,
         string title,
@@ -976,6 +1081,40 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
     {
         [JsonPropertyName("id")]
         public string? Id { get; set; }
+    }
+
+    private sealed class LiveChatModeratorListResponse
+    {
+        [JsonPropertyName("items")]
+        public List<LiveChatModeratorResource>? Items { get; set; }
+
+        [JsonPropertyName("nextPageToken")]
+        public string? NextPageToken { get; set; }
+    }
+
+    // A liveChatModerator resource: the list item and the insert response share this shape.
+    private sealed class LiveChatModeratorResource
+    {
+        [JsonPropertyName("id")]
+        public string? Id { get; set; }
+
+        [JsonPropertyName("snippet")]
+        public LiveChatModeratorSnippet? Snippet { get; set; }
+    }
+
+    private sealed class LiveChatModeratorSnippet
+    {
+        [JsonPropertyName("moderatorDetails")]
+        public LiveChatModeratorDetails? ModeratorDetails { get; set; }
+    }
+
+    private sealed class LiveChatModeratorDetails
+    {
+        [JsonPropertyName("channelId")]
+        public string? ChannelId { get; set; }
+
+        [JsonPropertyName("displayName")]
+        public string? DisplayName { get; set; }
     }
 
     private sealed class ChannelListResponse

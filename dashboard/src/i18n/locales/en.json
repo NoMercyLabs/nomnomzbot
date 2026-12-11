@@ -1338,6 +1338,8 @@
         "attention_bot_send_refused_message": "{botName} cannot talk in {channelName} yet. Make {botName} a moderator in {channelName}: ask the channel owner to type /mod {botName} in their Twitch chat. The bot talks again by itself after that.",
         "attention_youtube_quota_exhausted_title": "The YouTube quota for today is used up",
         "attention_youtube_quota_exhausted_message": "Google allows a fixed number of YouTube requests per day, and the bot has used them all. Until Google resets the quota at midnight Pacific time, the bot cannot read your YouTube chat: commands and events on YouTube pause. The bot tries again every few minutes and clears this notice by itself when YouTube answers again.",
+        "attention_youtube_chat_offline_title": "The bot cannot talk on YouTube while you are offline",
+        "attention_youtube_chat_offline_message": "YouTube only has a live chat while you stream. The bot tried to send a message to your YouTube chat, but you are not live there, so the message was not sent. Messages are not saved for later: an old timer or reply would arrive out of place. This notice clears by itself when you go live on YouTube.",
         "attention_spam_not_removed_title": "Spam was seen in this chat and not removed",
         "attention_spam_not_removed_message": "Spam messages the bot saw in the last day: {count}. The last one came from {username}. It removed nothing, because no moderator here allowed it to act in their name. To allow it, open Chat, open Chat settings and turn on \"Remove spam in my name\".",
         "attention_spam_not_removed_open": "Open Chat",

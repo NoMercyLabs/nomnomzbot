@@ -34,6 +34,7 @@ public sealed class YouTubeChatPlatform : IChatPlatform
     private readonly IYouTubeAccessTokenProvider _tokens;
     private readonly IYouTubeLiveChatClient _client;
     private readonly IYouTubeLiveChatBanLedger _bans;
+    private readonly IYouTubeOfflineSendNotifier _offlineSends;
     private readonly ILogger<YouTubeChatPlatform> _logger;
 
     public YouTubeChatPlatform(
@@ -41,6 +42,7 @@ public sealed class YouTubeChatPlatform : IChatPlatform
         IYouTubeAccessTokenProvider tokens,
         IYouTubeLiveChatClient client,
         IYouTubeLiveChatBanLedger bans,
+        IYouTubeOfflineSendNotifier offlineSends,
         ILogger<YouTubeChatPlatform> logger
     )
     {
@@ -48,6 +50,7 @@ public sealed class YouTubeChatPlatform : IChatPlatform
         _tokens = tokens;
         _client = client;
         _bans = bans;
+        _offlineSends = offlineSends;
         _logger = logger;
     }
 
@@ -59,6 +62,18 @@ public sealed class YouTubeChatPlatform : IChatPlatform
         CancellationToken cancellationToken = default
     )
     {
+        // No live chat exists while offline. The line is not queued (it would post out of place on the next
+        // stream); the streamer is told once per offline period instead.
+        if (_sessions.Get(broadcasterId) is null)
+        {
+            _logger.LogDebug(
+                "YouTube send skipped for {BroadcasterId}: channel is not live",
+                broadcasterId
+            );
+            await _offlineSends.NotifyDroppedAsync(broadcasterId, cancellationToken);
+            return false;
+        }
+
         (YouTubeLiveChatSession Session, string Token)? auth = await ResolveWriteAuthAsync(
             broadcasterId,
             "send",

@@ -1338,6 +1338,8 @@
         "attention_bot_send_refused_message": "{botName} kan nog niet praten in {channelName}. Maak {botName} moderator in {channelName}: vraag de kanaaleigenaar om /mod {botName} te typen in de Twitch-chat. Daarna praat de bot vanzelf weer.",
         "attention_youtube_quota_exhausted_title": "Het YouTube-quotum voor vandaag is op",
         "attention_youtube_quota_exhausted_message": "Google staat een vast aantal YouTube-verzoeken per dag toe, en de bot heeft ze allemaal gebruikt. Tot Google het quotum om middernacht Pacific-tijd herstelt, kan de bot je YouTube-chat niet lezen: commando's en events op YouTube staan stil. De bot probeert het om de paar minuten opnieuw en haalt deze melding vanzelf weg zodra YouTube weer antwoordt.",
+        "attention_youtube_chat_offline_title": "De bot kan niet praten op YouTube als je offline bent",
+        "attention_youtube_chat_offline_message": "YouTube heeft alleen een livechat terwijl je streamt. De bot probeerde een bericht naar je YouTube-chat te sturen, maar je bent daar niet live, dus het bericht is niet verstuurd. Berichten worden niet bewaard voor later: een oude timer of reactie zou op het verkeerde moment komen. Deze melding verdwijnt vanzelf zodra je live gaat op YouTube.",
         "attention_spam_not_removed_title": "Er is spam gezien in deze chat en niet verwijderd",
         "attention_spam_not_removed_message": "Spamberichten die de bot de afgelopen dag zag: {count}. Het laatste kwam van {username}. Er is niets verwijderd, omdat geen moderator hier de bot toestemming gaf om uit zijn of haar naam te handelen. Om dat toe te staan: open Chat, open Chatinstellingen en zet \"Spam verwijderen uit mijn naam\" aan.",
         "attention_spam_not_removed_open": "Chat openen",

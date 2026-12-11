@@ -28,11 +28,11 @@ namespace NomNomzBot.Infrastructure.Chat.YouTube;
 /// <item><c>newSponsorEvent</c> → <see cref="NewSubscriptionEvent"/></item>
 /// <item><c>memberMilestoneChatEvent</c> → <see cref="ResubscriptionEvent"/></item>
 /// <item><c>membershipGiftingEvent</c> → <see cref="GiftSubscriptionEvent"/></item>
+/// <item><c>giftMembershipReceivedEvent</c> → <see cref="GiftSubscriptionReceivedEvent"/>, and a gifted
+/// <see cref="NewSubscriptionEvent"/> through <see cref="TranslateGiftedSubscription"/></item>
 /// </list>
-/// A plain <c>textMessageEvent</c> and <c>giftMembershipReceivedEvent</c> (the individual recipient's
-/// "you received a gift" line — not in the §4.1 map, since the gifter's <c>membershipGiftingEvent</c>
-/// already published the one <see cref="GiftSubscriptionEvent"/> for the batch) translate to <c>null</c> —
-/// the caller publishes them alongside, never instead of, the plain <see cref="Domain.Chat.Events.ChatMessageReceivedEvent"/>.
+/// A plain <c>textMessageEvent</c> translates to <c>null</c>. The caller publishes every result alongside,
+/// never instead of, the plain <see cref="Domain.Chat.Events.ChatMessageReceivedEvent"/>.
 /// </summary>
 public static class YouTubeLiveChatEventTranslator
 {
@@ -68,7 +68,8 @@ public static class YouTubeLiveChatEventTranslator
         YouTubeLiveChatMessage message,
         Guid tenantId,
         IYouTubeSuperStickerAssetResolver stickerAssetResolver,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        string? gifterDisplayName = null
     ) =>
         message.SnippetType switch
         {
@@ -168,8 +169,48 @@ public static class YouTubeLiveChatEventTranslator
                 tenantId
             ),
 
-            // "textMessageEvent" (plain chat) and "giftMembershipReceivedEvent" (the recipient's own line,
-            // not in the §4.1 map — the gifter's membershipGiftingEvent above already covers the batch).
+            // The recipient's own line. Its CommunityGiftId ties it to the gifter's batch, so the batch is still
+            // announced once and the recipient is named, the same as a Twitch gift-bomb recipient.
+            "giftMembershipReceivedEvent"
+                when message.GiftMembershipReceivedDetails is { } received =>
+                new GiftSubscriptionReceivedEvent
+                {
+                    BroadcasterId = tenantId,
+                    Provider = AuthEnums.Platform.YouTube,
+                    OccurredAt = message.PublishedAt,
+                    RecipientUserId = message.AuthorChannelId,
+                    RecipientDisplayName = message.AuthorDisplayName,
+                    GifterUserId = received.GifterChannelId,
+                    GifterDisplayName = gifterDisplayName ?? received.GifterChannelId,
+                    IsAnonymous = false,
+                    Tier = received.MemberLevelName,
+                    CommunityGiftId = received.AssociatedMembershipGiftingMessageId,
+                },
+
+            // "textMessageEvent" (plain chat) and every type with no canonical event.
+            _ => null,
+        };
+
+    /// <summary>
+    /// A gifted membership also makes the recipient a new member, as a Twitch gift makes a gifted
+    /// <see cref="NewSubscriptionEvent"/>. Every other message type gives <c>null</c>.
+    /// </summary>
+    public static NewSubscriptionEvent? TranslateGiftedSubscription(
+        YouTubeLiveChatMessage message,
+        Guid tenantId
+    ) =>
+        message.GiftMembershipReceivedDetails switch
+        {
+            { } received when message.SnippetType == "giftMembershipReceivedEvent" => new()
+            {
+                BroadcasterId = tenantId,
+                Provider = AuthEnums.Platform.YouTube,
+                OccurredAt = message.PublishedAt,
+                UserId = message.AuthorChannelId,
+                UserDisplayName = message.AuthorDisplayName,
+                Tier = received.MemberLevelName,
+                IsGift = true,
+            },
             _ => null,
         };
 

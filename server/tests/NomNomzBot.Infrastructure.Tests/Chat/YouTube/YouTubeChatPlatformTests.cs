@@ -36,7 +36,7 @@ public sealed class YouTubeChatPlatformTests
         YouTubeLiveChatSessionRegistry Sessions,
         IYouTubeLiveChatBanLedger Bans,
         IYouTubeLiveChatClient Client
-    ) Build(string? token = "bearer-1")
+    ) Build(string? token = "bearer-1", IYouTubeOfflineSendNotifier? offlineSends = null)
     {
         YouTubeLiveChatSessionRegistry sessions = new();
         IYouTubeAccessTokenProvider tokens = Substitute.For<IYouTubeAccessTokenProvider>();
@@ -57,6 +57,7 @@ public sealed class YouTubeChatPlatformTests
             tokens,
             client,
             bans,
+            offlineSends ?? Substitute.For<IYouTubeOfflineSendNotifier>(),
             NullLogger<YouTubeChatPlatform>.Instance
         );
         return (platform, sessions, bans, client);
@@ -92,6 +93,35 @@ public sealed class YouTubeChatPlatformTests
         await client
             .DidNotReceiveWithAnyArgs()
             .SendMessageAsync(default!, default!, default!, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_send_while_offline_tells_the_streamer_and_offline_moderation_does_not()
+    {
+        IYouTubeOfflineSendNotifier offlineSends = Substitute.For<IYouTubeOfflineSendNotifier>();
+        (YouTubeChatPlatform platform, _, _, _) = Build(offlineSends: offlineSends);
+
+        await platform.SendMessageAsync(Tenant, "hello");
+        await platform.BanUserAsync(Tenant, "UCviewer");
+        await platform.DeleteMessageAsync(Tenant, "msg-1");
+
+        await offlineSends.Received(1).NotifyDroppedAsync(Tenant, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_send_while_live_tells_the_streamer_nothing()
+    {
+        IYouTubeOfflineSendNotifier offlineSends = Substitute.For<IYouTubeOfflineSendNotifier>();
+        (YouTubeChatPlatform platform, YouTubeLiveChatSessionRegistry sessions, _, _) = Build(
+            offlineSends: offlineSends
+        );
+        sessions.SetLive(Tenant, Primary, "chat-42");
+
+        (await platform.SendMessageAsync(Tenant, "hello")).Should().BeTrue();
+
+        await offlineSends
+            .DidNotReceiveWithAnyArgs()
+            .NotifyDroppedAsync(default, Arg.Any<CancellationToken>());
     }
 
     [Fact]

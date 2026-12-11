@@ -1704,6 +1704,8 @@ public static class DependencyInjection
         // Ban-id bookkeeping behind YouTube unban (slice 3b): liveChatBans.delete only accepts the
         // insert-returned resource id, so the platform ledgers every ban it issues. Scoped: DbContext.
         services.AddScoped<IYouTubeLiveChatBanLedger, YouTubeLiveChatBanLedger>();
+        // Tells the streamer once per offline period that a bot line to YouTube was not sent. Scoped: DbContext.
+        services.AddScoped<IYouTubeOfflineSendNotifier, YouTubeOfflineSendNotifier>();
 
         // Super Sticker id → image URL (S-YT-STICKER-IMAGE): the liveChatMessages API never returns an
         // image URL, so this fetches Google's static reference CSV once and answers from memory — same

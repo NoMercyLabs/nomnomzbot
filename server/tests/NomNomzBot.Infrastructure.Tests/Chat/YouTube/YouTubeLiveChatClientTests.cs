@@ -11,6 +11,7 @@
 
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
@@ -1033,6 +1034,135 @@ public sealed class YouTubeLiveChatClientTests
         result.IsSuccess.Should().BeTrue();
         handler.LastRequest!.Method.Should().Be(HttpMethod.Delete);
         handler.LastRequest.RequestUri!.ToString().Should().Contain("liveChat/messages?id=msg-9");
+        handler.LastRequest.Headers.Authorization!.Parameter.Should().Be(Token);
+    }
+
+    [Fact]
+    public async Task ListModerators_reads_one_page_of_moderators_with_their_resource_ids()
+    {
+        StubHttpMessageHandler handler = new(
+            (
+                HttpStatusCode.OK,
+                """
+                {
+                  "kind": "youtube#liveChatModeratorListResponse",
+                  "nextPageToken": "page-2",
+                  "items": [
+                    {
+                      "kind": "youtube#liveChatModerator",
+                      "id": "mod-1",
+                      "snippet": {
+                        "moderatorDetails": {
+                          "channelId": "UCmodone",
+                          "channelUrl": "https://www.youtube.com/channel/UCmodone",
+                          "displayName": "Mod One",
+                          "profileImageUrl": "https://example.invalid/one.png"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        );
+        YouTubeLiveChatClient sut = Build(handler);
+
+        Result<YouTubeLiveChatModeratorPage> result = await sut.ListModeratorsAsync(
+            Token,
+            "chat123",
+            "page-1"
+        );
+
+        result.IsSuccess.Should().BeTrue();
+        result
+            .Value.Moderators.Should()
+            .ContainSingle()
+            .Which.Should()
+            .Be(new YouTubeLiveChatModerator("mod-1", "UCmodone", "Mod One"));
+        result.Value.NextPageToken.Should().Be("page-2");
+        handler.LastRequest!.Method.Should().Be(HttpMethod.Get);
+        string uri = handler.LastRequest.RequestUri!.ToString();
+        uri.Should()
+            .Contain("liveChat/moderators?")
+            .And.Contain("liveChatId=chat123")
+            .And.Contain("part=snippet")
+            .And.Contain("maxResults=50")
+            .And.Contain("pageToken=page-1");
+        handler.LastRequest.Headers.Authorization!.Parameter.Should().Be(Token);
+    }
+
+    [Fact]
+    public async Task ListModerators_maps_a_used_up_quota_to_quota_exceeded()
+    {
+        StubHttpMessageHandler handler = new(
+            (
+                HttpStatusCode.Forbidden,
+                """{"error":{"code":403,"errors":[{"reason":"quotaExceeded"}]}}"""
+            )
+        );
+        YouTubeLiveChatClient sut = Build(handler);
+
+        Result<YouTubeLiveChatModeratorPage> result = await sut.ListModeratorsAsync(
+            Token,
+            "chat123",
+            null
+        );
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("QUOTA_EXCEEDED");
+    }
+
+    [Fact]
+    public async Task AddModerator_posts_the_chat_and_channel_and_returns_the_moderator_id()
+    {
+        StubHttpMessageHandler handler = new((HttpStatusCode.OK, """{"id":"mod-7"}"""));
+        YouTubeLiveChatClient sut = Build(handler);
+
+        Result<string> result = await sut.AddModeratorAsync(Token, "chat123", "UCnewmod");
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Be("mod-7");
+        handler.LastRequest!.Method.Should().Be(HttpMethod.Post);
+        handler
+            .LastRequest.RequestUri!.ToString()
+            .Should()
+            .Contain("liveChat/moderators?part=snippet");
+        using JsonDocument body = JsonDocument.Parse(
+            await handler.LastRequest.Content!.ReadAsStringAsync()
+        );
+        JsonElement snippet = body.RootElement.GetProperty("snippet");
+        snippet.GetProperty("liveChatId").GetString().Should().Be("chat123");
+        snippet
+            .GetProperty("moderatorDetails")
+            .GetProperty("channelId")
+            .GetString()
+            .Should()
+            .Be("UCnewmod");
+    }
+
+    [Fact]
+    public async Task AddModerator_with_an_id_less_response_fails()
+    {
+        StubHttpMessageHandler handler = new((HttpStatusCode.OK, "{}"));
+        YouTubeLiveChatClient sut = Build(handler);
+
+        Result<string> result = await sut.AddModeratorAsync(Token, "chat123", "UCnewmod");
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("SERVICE_UNAVAILABLE");
+    }
+
+    [Fact]
+    public async Task RemoveModerator_deletes_the_moderator_resource_by_its_id()
+    {
+        StubHttpMessageHandler handler = new((HttpStatusCode.NoContent, ""));
+        YouTubeLiveChatClient sut = Build(handler);
+
+        Result result = await sut.RemoveModeratorAsync(Token, "mod-7");
+
+        result.IsSuccess.Should().BeTrue();
+        handler.LastRequest!.Method.Should().Be(HttpMethod.Delete);
+        handler.LastRequest.RequestUri!.ToString().Should().Contain("liveChat/moderators?id=mod-7");
         handler.LastRequest.Headers.Authorization!.Parameter.Should().Be(Token);
     }
 

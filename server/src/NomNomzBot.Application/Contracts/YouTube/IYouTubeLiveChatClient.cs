@@ -127,6 +127,36 @@ public interface IYouTubeLiveChatClient
     );
 
     /// <summary>
+    /// <c>liveChatModerators.list</c> — one page (up to 50) of the chat's moderators. YouTube leaves out the
+    /// channel's managers and inactive channels. Costs 50 quota units per page.
+    /// </summary>
+    Task<Result<YouTubeLiveChatModeratorPage>> ListModeratorsAsync(
+        string accessToken,
+        string liveChatId,
+        string? pageToken,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// <c>liveChatModerators.insert</c> — makes a channel a moderator of every live chat on the streamer's
+    /// channel. Needs an active <paramref name="liveChatId"/>. Returns the moderator resource id, the only
+    /// key <see cref="RemoveModeratorAsync"/> accepts. Costs 200 quota units.
+    /// </summary>
+    Task<Result<string>> AddModeratorAsync(
+        string accessToken,
+        string liveChatId,
+        string moderatorChannelId,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary><c>liveChatModerators.delete</c> by moderator resource id. Costs 200 quota units.</summary>
+    Task<Result> RemoveModeratorAsync(
+        string accessToken,
+        string moderatorId,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Retitles the caller's ACTIVE broadcast (channel-ops seam): resolves the active broadcast, then
     /// <c>PUT liveBroadcasts?part=snippet</c> with the new title — <c>snippet.scheduledStartTime</c> is
     /// carried over because the update REPLACES the snippet and the API requires it. Offline (no active
@@ -163,6 +193,15 @@ public sealed record YouTubeUpcomingBroadcast(
 );
 
 /// <summary>One page of live-chat messages plus the paging cursor and the API-directed poll delay.</summary>
+/// <summary>One page of <c>liveChatModerators.list</c>.</summary>
+public sealed record YouTubeLiveChatModeratorPage(
+    IReadOnlyList<YouTubeLiveChatModerator> Moderators,
+    string? NextPageToken
+);
+
+/// <summary>A live-chat moderator: the resource <paramref name="Id"/> (the delete key) and the channel.</summary>
+public sealed record YouTubeLiveChatModerator(string Id, string ChannelId, string DisplayName);
+
 public sealed record YouTubeLiveChatPage(
     IReadOnlyList<YouTubeLiveChatMessage> Messages,
     string? NextPageToken,

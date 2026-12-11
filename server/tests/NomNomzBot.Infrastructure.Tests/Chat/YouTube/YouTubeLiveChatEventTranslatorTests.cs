@@ -58,16 +58,94 @@ public sealed class YouTubeLiveChatEventTranslatorTests
     }
 
     [Fact]
-    public async Task A_gift_membership_received_message_translates_to_nothing()
+    public async Task A_gift_membership_received_message_maps_to_a_gift_received_event_paired_with_its_gifter()
     {
-        // Not in the §4.1 map — the gifter's membershipGiftingEvent already published the one
-        // GiftSubscriptionEvent for the batch; publishing again here would double-count it.
         YouTubeLiveChatMessage message = Message(
             "giftMembershipReceivedEvent",
             giftMembershipReceivedDetails: new("Gold Member", "UCgifter", "mg-1")
         );
 
-        (await YouTubeLiveChatEventTranslator.TranslateAsync(message, TenantId, NoImages()))
+        IProviderScopedEvent? result = await YouTubeLiveChatEventTranslator.TranslateAsync(
+            message,
+            TenantId,
+            NoImages(),
+            gifterDisplayName: "Gifter"
+        );
+
+        GiftSubscriptionReceivedEvent received = result
+            .Should()
+            .BeOfType<GiftSubscriptionReceivedEvent>()
+            .Subject;
+        received.Provider.Should().Be(AuthEnums.Platform.YouTube);
+        received.BroadcasterId.Should().Be(TenantId);
+        received.OccurredAt.Should().Be(PublishedAt);
+        received.RecipientUserId.Should().Be("UCauthor", "the line's author is the recipient");
+        received.RecipientDisplayName.Should().Be("Author");
+        received.GifterUserId.Should().Be("UCgifter");
+        received.GifterDisplayName.Should().Be("Gifter");
+        received.IsAnonymous.Should().BeFalse();
+        received.Tier.Should().Be("Gold Member");
+        received
+            .CommunityGiftId.Should()
+            .Be(
+                "mg-1",
+                "the gifter's membershipGiftingEvent is the batch this recipient belongs to"
+            );
+    }
+
+    [Fact]
+    public async Task A_gift_received_without_a_known_gifter_name_falls_back_to_the_gifter_channel_id()
+    {
+        YouTubeLiveChatMessage message = Message(
+            "giftMembershipReceivedEvent",
+            giftMembershipReceivedDetails: new("Gold Member", "UCgifter", "mg-1")
+        );
+
+        IProviderScopedEvent? result = await YouTubeLiveChatEventTranslator.TranslateAsync(
+            message,
+            TenantId,
+            NoImages()
+        );
+
+        result
+            .Should()
+            .BeOfType<GiftSubscriptionReceivedEvent>()
+            .Which.GifterDisplayName.Should()
+            .Be("UCgifter");
+    }
+
+    [Fact]
+    public void A_gift_membership_received_message_is_also_the_recipients_gifted_new_subscription()
+    {
+        YouTubeLiveChatMessage message = Message(
+            "giftMembershipReceivedEvent",
+            giftMembershipReceivedDetails: new("Gold Member", "UCgifter", "mg-1")
+        );
+
+        NewSubscriptionEvent? subscription =
+            YouTubeLiveChatEventTranslator.TranslateGiftedSubscription(message, TenantId);
+
+        subscription.Should().NotBeNull();
+        subscription!.Provider.Should().Be(AuthEnums.Platform.YouTube);
+        subscription.BroadcasterId.Should().Be(TenantId);
+        subscription.UserId.Should().Be("UCauthor");
+        subscription.UserDisplayName.Should().Be("Author");
+        subscription.Tier.Should().Be("Gold Member");
+        subscription
+            .IsGift.Should()
+            .BeTrue("Twitch's channel.subscribe marks a gifted sub the same way");
+    }
+
+    [Fact]
+    public void Only_a_gift_membership_received_message_is_a_gifted_new_subscription()
+    {
+        YouTubeLiveChatMessage message = Message(
+            "newSponsorEvent",
+            newSponsorDetails: new("Gold Member", false)
+        );
+
+        YouTubeLiveChatEventTranslator
+            .TranslateGiftedSubscription(message, TenantId)
             .Should()
             .BeNull();
     }

@@ -27,6 +27,13 @@ public interface IYouTubeLiveChatSessionRegistry
 
     /// <summary>The tenant's active session, or null while the channel is not live on YouTube.</summary>
     YouTubeLiveChatSession? Get(Guid tenantId);
+
+    /// <summary>True only for the first offline send since the tenant was last live, so the streamer is
+    /// told once per offline period.</summary>
+    bool TryClaimOfflineSendNotice(Guid tenantId);
+
+    /// <summary>Ends the offline period; true when a notice was claimed in it (so it can be cleared).</summary>
+    bool ReleaseOfflineSendNotice(Guid tenantId);
 }
 
 /// <summary>An active live-chat session: which token to use and which chat to write into.</summary>
@@ -44,4 +51,13 @@ public sealed class YouTubeLiveChatSessionRegistry : IYouTubeLiveChatSessionRegi
 
     public YouTubeLiveChatSession? Get(Guid tenantId) =>
         _sessions.TryGetValue(tenantId, out YouTubeLiveChatSession? session) ? session : null;
+
+    // Tenants whose streamer was already told that an offline send was dropped.
+    private readonly ConcurrentDictionary<Guid, byte> _offlineNotices = new();
+
+    public bool TryClaimOfflineSendNotice(Guid tenantId) =>
+        !_sessions.ContainsKey(tenantId) && _offlineNotices.TryAdd(tenantId, 0);
+
+    public bool ReleaseOfflineSendNotice(Guid tenantId) =>
+        _offlineNotices.TryRemove(tenantId, out _);
 }

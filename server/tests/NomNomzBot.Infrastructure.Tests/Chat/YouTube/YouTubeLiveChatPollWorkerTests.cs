@@ -25,6 +25,7 @@ using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Domain.Stream.Events;
 using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Chat.YouTube;
@@ -790,6 +791,7 @@ public sealed class YouTubeLiveChatPollWorkerTests
             new FixedTokenProvider("bearer-token"),
             client,
             bans,
+            NSubstitute.Substitute.For<IYouTubeOfflineSendNotifier>(),
             NullLogger<YouTubeChatPlatform>.Instance
         );
         NomNomzBot.Infrastructure.Chat.ChatPlatformRouter router = new(
@@ -923,6 +925,98 @@ public sealed class YouTubeLiveChatPollWorkerTests
             .. bus.Published.OfType<ChatMessageReceivedEvent>(),
         ];
         published.Select(e => e.IsYouTubeChannelVerified).Should().Equal(true, false);
+    }
+
+    [Fact]
+    public async Task A_gift_recipient_line_names_its_gifter_and_makes_a_gifted_new_member()
+    {
+        (
+            YouTubeLiveChatPollWorker worker,
+            ScriptedLiveChatClient client,
+            RecordingEventBus bus,
+            _,
+            FakeTimeProvider time,
+            _
+        ) = await BuildConnectedAsync();
+        client.LivenessResults.Enqueue(
+            Result.Success<IReadOnlyList<YouTubeActiveChat>>([new("b1", "chat-1", "Live!")])
+        );
+        client.PageResults.Enqueue(Result.Success(new YouTubeLiveChatPage([], "tok-1", 1000)));
+        YouTubeLiveChatMessage gifting = Message("gift-batch", "") with
+        {
+            SnippetType = "membershipGiftingEvent",
+            MembershipGiftingDetails = new(2, "Gold Member"),
+        };
+        YouTubeLiveChatMessage received = Message("gift-r1", "") with
+        {
+            SnippetType = "giftMembershipReceivedEvent",
+            GiftMembershipReceivedDetails = new("Gold Member", "UCauthor-gift-batch", "gift-batch"),
+        };
+        client.PageResults.Enqueue(
+            Result.Success(new YouTubeLiveChatPage([gifting, received], "tok-2", 1000))
+        );
+
+        await worker.TickAsync(CancellationToken.None);
+        await worker.TickAsync(CancellationToken.None);
+        time.Advance(TimeSpan.FromSeconds(6));
+        await worker.TickAsync(CancellationToken.None);
+
+        GiftSubscriptionReceivedEvent recipient = bus
+            .Published.OfType<GiftSubscriptionReceivedEvent>()
+            .Single();
+        recipient.RecipientUserId.Should().Be("UCauthor-gift-r1");
+        recipient.GifterUserId.Should().Be("UCauthor-gift-batch");
+        recipient.GifterDisplayName.Should().Be("Author gift-batch");
+        recipient.CommunityGiftId.Should().Be("gift-batch");
+        NewSubscriptionEvent gifted = bus.Published.OfType<NewSubscriptionEvent>().Single();
+        gifted.UserId.Should().Be("UCauthor-gift-r1");
+        gifted.IsGift.Should().BeTrue();
+        bus.Published.OfType<GiftSubscriptionEvent>().Single().GiftCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Going_live_clears_an_open_offline_send_notice_once()
+    {
+        (
+            YouTubeLiveChatPollWorker worker,
+            ScriptedLiveChatClient client,
+            RecordingEventBus bus,
+            AuthDbContext db,
+            FakeTimeProvider time,
+            YouTubeLiveChatSessionRegistry sessions
+        ) = await BuildConnectedAsync();
+        client.LivenessResults.Enqueue(
+            Result.Success<IReadOnlyList<YouTubeActiveChat>>([new("b1", "chat-1", "Live!")])
+        );
+        client.PageResults.Enqueue(Result.Success(new YouTubeLiveChatPage([], "tok-1", 1000)));
+        client.PageResults.Enqueue(
+            Result.Failure<YouTubeLiveChatPage>("The chat ended.", "NOT_FOUND")
+        );
+        await worker.TickAsync(CancellationToken.None); // → live
+        time.Advance(TimeSpan.FromSeconds(6));
+        await worker.TickAsync(CancellationToken.None); // bootstrap page
+        time.Advance(TimeSpan.FromSeconds(6));
+        await worker.TickAsync(CancellationToken.None); // chat ended → offline
+        Guid tenantId = (
+            await db
+                .Channels.IgnoreQueryFilters()
+                .SingleAsync(c => c.Provider == AuthEnums.Platform.YouTube)
+        ).Id;
+        bus.Published.OfType<YouTubeChatSendResumedEvent>().Should().BeEmpty();
+
+        // While offline, a bot line was dropped and the streamer was told.
+        sessions.TryClaimOfflineSendNotice(tenantId).Should().BeTrue();
+        client.LivenessResults.Enqueue(
+            Result.Success<IReadOnlyList<YouTubeActiveChat>>([new("b2", "chat-2", "Back!")])
+        );
+        time.Advance(TimeSpan.FromHours(1));
+        await worker.TickAsync(CancellationToken.None); // → live again
+
+        YouTubeChatSendResumedEvent resumed = bus
+            .Published.OfType<YouTubeChatSendResumedEvent>()
+            .Single();
+        resumed.BroadcasterId.Should().Be(Broadcaster);
+        sessions.ReleaseOfflineSendNotice(tenantId).Should().BeFalse();
     }
 
     [Fact]
@@ -1425,6 +1519,26 @@ public sealed class YouTubeLiveChatPollWorkerTests
         public Task<Result> DeleteMessageAsync(
             string accessToken,
             string messageId,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(Result.Success());
+
+        public Task<Result<YouTubeLiveChatModeratorPage>> ListModeratorsAsync(
+            string accessToken,
+            string liveChatId,
+            string? pageToken,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(Result.Success(new YouTubeLiveChatModeratorPage([], null)));
+
+        public Task<Result<string>> AddModeratorAsync(
+            string accessToken,
+            string liveChatId,
+            string moderatorChannelId,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(Result.Success("mod-1"));
+
+        public Task<Result> RemoveModeratorAsync(
+            string accessToken,
+            string moderatorId,
             CancellationToken cancellationToken = default
         ) => Task.FromResult(Result.Success());
     }
