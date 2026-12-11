@@ -241,8 +241,9 @@ export function useBackCloses(): void {
   const stopAfter = router.afterEach(() => {
     navigating = false;
     popping = false;
-    lastPosition = position();
 
+    // Not read here: a Back press can finish its navigation before its popstate reaches the listener below,
+    // and that listener compares against the entry the person stood on.
     setTimeout(() => {
       remember();
       void reconcile();
