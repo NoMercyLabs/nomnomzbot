@@ -199,7 +199,7 @@ public sealed partial class SdkWidgetEventTypesTests
 
         dts.Should().Contain("claim(key: string): Promise<boolean>;");
         dts.Should().Contain("rejects");
-        dts.Should().Contain("not connected");
+        dts.Should().Contain("does not connect to the bot");
         dts.Should().Contain("AUTH_REQUIRED");
         dts.Should().Contain("VALIDATION_FAILED");
     }
