@@ -27,6 +27,8 @@ import {
   type ChatSettings,
 } from '@/api/modTools';
 import { useOwnNameSpamEverywhere } from '@/api/ownNameSpamEverywhere';
+import LockdownSection from './LockdownSection.vue';
+import ProtectionStatusSection from './ProtectionStatusSection.vue';
 import SpamEverywhereSwitch from '@/components/spam/SpamEverywhereSwitch.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
@@ -47,6 +49,7 @@ const canReadRaids = computed(() => access.can('moderation:queue:read'));
 const canBan = computed(() => access.can('moderation:ban'));
 const canMassBan = computed(() => access.can('moderation:massban'));
 const canClear = computed(() => access.can('moderation:delete_message'));
+const canProtection = computed(() => access.can('moderation:read'));
 const settings = useChatSettings(() =>
   canRead.value
     ? props.channelId
@@ -293,6 +296,8 @@ async function confirm(): Promise<void> {
         </template>
         <p class="text-xs text-muted-foreground">{{ $t('dashboard.chat.modTools.shieldNote') }}</p>
       </section>
+      <ProtectionStatusSection v-if="canProtection" :channel-id="channelId" />
+      <LockdownSection :channel-id="channelId" />
       <section v-if="canBan" class="grid gap-3">
         <h3 class="text-sm font-semibold">{{ $t('dashboard.chat.modTools.spam') }}</h3>
         <SpamEverywhereSwitch />

@@ -68,6 +68,8 @@ const raid = {
 
 let removal = { enabled: false, applies: false };
 let everywhere = false;
+let lockdown: unknown[] = [];
+let protection: unknown[] = [];
 
 function answerFor(path: string): unknown {
   if (path.includes('users/me/own-name-spam-removal'))
@@ -78,6 +80,12 @@ function answerFor(path: string): unknown {
 
   if (path.includes('own-name-removal'))
     return removal;
+
+  if (path.includes('spam-defense/lockdown'))
+    return lockdown;
+
+  if (path.includes('protection-status'))
+    return { checks: protection };
 
   if (path.includes('roles/effective'))
     return { heldActionKeys: [] };
@@ -111,6 +119,8 @@ beforeEach(() => {
   removal = { enabled: false, applies: false };
   everywhere = false;
   held.denied.clear();
+  lockdown = [];
+  protection = [];
 
   http.GET.mockImplementation(async (path) => ({ data: { data: answerFor(path) }, response: ok }));
 
@@ -316,5 +326,75 @@ describe('Mod tools', () => {
     expect(toast.error).toHaveBeenCalledWith('errors.forbidden You hold no moderator role on this channel.');
 
     wrapper.unmount();
+  });
+
+  it('says so when the bot is not a moderator in the channel', async () => {
+    protection = [
+      {
+        key: 'bot_moderator',
+        state: 'warning',
+        platform: 'twitch',
+        reason: 'The bot is not a moderator.',
+      },
+      {
+        key: 'eventsub_moderation',
+        state: 'ok',
+        platform: 'twitch',
+        reason: 'Fine.',
+      },
+    ];
+
+    const { wrapper } = setup();
+
+    await flushPromises();
+
+    const row = wrapper.find('[data-check="bot_moderator"]');
+
+    expect(row.attributes('data-state')).toBe('warning');
+    expect(row.text()).toContain('Check: The bot is a moderator');
+    expect(row.text()).toContain('The bot is not a moderator.');
+    expect(wrapper.find('[data-check="eventsub_moderation"]').text()).not.toContain('Fine.');
+
+    wrapper.unmount();
+  });
+
+  it('starts a lockdown, shows its end time, and ends it again', async () => {
+    const { wrapper } = setup();
+
+    await flushPromises();
+    await wrapper.find('[data-lockdown-start]').trigger('click');
+    await flushPromises();
+
+    expect(http.POST).toHaveBeenCalledWith(
+      '/api/v{version}/channels/{channelId}/spam-defense/lockdown',
+      expect.objectContaining({ body: expect.objectContaining({ platform: 'twitch', controls: [0, 1, 2, 3] }) }),
+    );
+
+    wrapper.unmount();
+
+    lockdown = [{
+      id: 'w',
+      platform: 'twitch',
+      expiresAt: '2099-01-01T12:00:00Z',
+      endedAt: null,
+      engaged: [0],
+    }];
+
+    const again = setup().wrapper;
+
+    await flushPromises();
+
+    expect(again.find('[data-lockdown]').text()).toContain('Lockdown is on until');
+    expect(again.find('[data-lockdown-start]').exists()).toBe(false);
+
+    await again.find('[data-lockdown-end]').trigger('click');
+    await flushPromises();
+
+    expect(http.POST).toHaveBeenCalledWith(
+      '/api/v{version}/channels/{channelId}/spam-defense/lockdown/end',
+      expect.objectContaining({ body: { platform: 'twitch' } }),
+    );
+
+    again.unmount();
   });
 });

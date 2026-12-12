@@ -68,7 +68,6 @@ export const crudBaseline: Record<string, readonly string[]> = {
   'music/shuffle': ['PATCH /channels/{channelId}/music/shuffle'],
   'music/volume': ['PUT /channels/{channelId}/music/volume'],
   'platform/iam/principals': ['POST /platform/iam/principals'],
-  'spam-defense/lockdown': ['POST /channels/{channelId}/spam-defense/lockdown'],
   'system/ipc/keys': ['POST /system/ipc/keys', 'DELETE /system/ipc/keys/{keyId}'],
   'system/setup/credentials/kick': ['PUT /system/setup/credentials/kick'],
   'users/profile': ['PUT /users/{userId}/profile'],

@@ -342,6 +342,30 @@
         "for": "for {name}",
         "close": "Close chat settings",
         "failed": "The moderation action failed. Try again.",
+        "protection": {
+          "title": "Protection",
+          "loading": "Checking protection...",
+          "loadFailed": "Could not read the protection status.",
+          "check": {
+            "bot_moderator": "The bot is a moderator",
+            "spam_defense_mode": "Spam defense removes spam",
+            "automatic_action": "Automatic action reaches the platform",
+            "eventsub_moderation": "Moderation events arrive"
+          },
+          "state": {
+            "ok": "{check}",
+            "warning": "Check: {check}",
+            "failing": "Not working: {check}",
+            "unknown": "Could not check: {check}"
+          }
+        },
+        "lockdown": {
+          "title": "Lockdown",
+          "idle": "Chat is open. A lockdown tightens the room until you end it.",
+          "active": "Lockdown is on until {time}.",
+          "start": "Start lockdown",
+          "end": "End lockdown"
+        },
         "modes": "Chat modes",
         "loading": "Loading chat modes...",
         "loadFailed": "Could not load chat modes.",

@@ -179,7 +179,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'moderation/moderators': ['GET /channels/{channelId}/moderation/moderators'],
   'moderation/nuke': ['GET /channels/{channelId}/moderation/nuke'],
   'moderation/nuke/revert': ['POST /channels/{channelId}/moderation/nuke/{batchId}/revert'],
-  'moderation/protection-status': ['GET /channels/{channelId}/moderation/protection-status'],
   'moderation/rules': ['GET /channels/{channelId}/moderation/rules'],
   'moderation/shared-bans': ['GET /channels/{channelId}/moderation/shared-bans'],
   'moderation/shoutout-overrides': ['GET /channels/{channelId}/moderation/shoutout-overrides'],
@@ -271,8 +270,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'spam-defense/follow-bot-blocks/restore': [
     'POST /channels/{channelId}/spam-defense/follow-bot-blocks/{batchId}/restore',
   ],
-  'spam-defense/lockdown': ['GET /channels/{channelId}/spam-defense/lockdown'],
-  'spam-defense/lockdown/end': ['POST /channels/{channelId}/spam-defense/lockdown/end'],
   'stream/status': ['GET /channels/{channelId}/stream/status'],
   'system/ipc': ['GET /system/ipc'],
   'system/ipc/keys': ['GET /system/ipc/keys'],
