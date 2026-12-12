@@ -1502,18 +1502,6 @@ checked" in a slice stays open until the slice reads it.
   now-playing titles, display names on every overlay, and dashboard views the streamer may share on stream.
   The switch takes effect on the next line with no restart. Done-when adds: one test flips the switch and
   sees each surface above masked, then flips it off and sees the raw text again.
-- **S-MOD-ECHO-AFTER-FILTER** The command handler never reads the chat-filter result, so after the filter
-  deletes a viewer line the command still runs and the bot echoes `{args}` in its own voice
-  (`ChatMessageHandler.cs:573-585`). The two handlers run one after another in assembly-scan order, with no
-  contract (`EventBus.cs:64-69`, `AssemblyScanExtensions.cs:167-183`); in the 2026-10-09 Debug build the
-  filter ran first by compiler order only. `IEventHandler` has no order member and no test pins the order (`IEventHandler.cs:18-22`). The filter
-  also publishes no deleted-line event
-  (`ChatFilterExecutionHandler.cs:241` is its only publish), so the overlay keeps a deleted line until the
-  platform echoes the delete (that echo path: not checked). Fix: an explicit order, and a shared "this
-  message was filtered" signal that the command handler checks; the filter publishes the deleted-line event
-  so overlays drop the line at once. Done-when: a test that registers both handlers sends a filtered message
-  with a command and no bot echo goes out, with the order set in code and not by scan; and a filter delete
-  retracts the line on the overlay without a platform event.
 - **S-MOD-TTS-STANDING** Two places give speech the wrong standing. Event-response speech passes
   "broadcaster" on purpose (`EventResponseExecutor.cs:336`, doc `:307-313`), so the minimum-permission floor
   never applies to names and text from viewers. The reply pipeline seeds only the reply text
