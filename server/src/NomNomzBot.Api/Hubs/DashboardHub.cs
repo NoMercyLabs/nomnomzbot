@@ -37,7 +37,7 @@ public class DashboardHub : Hub<IDashboardClient>
     private static readonly ConcurrentDictionary<
         string,
         ConcurrentDictionary<string, IReadOnlyList<string>>
-    > _connectionChannels = new();
+    > ConnectionChannels = new();
     private readonly IChannelRegistry _registry;
     private readonly ILogger<DashboardHub> _logger;
     private readonly IChatProvider _chat;
@@ -79,7 +79,7 @@ public class DashboardHub : Hub<IDashboardClient>
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         if (
-            _connectionChannels.TryRemove(
+            ConnectionChannels.TryRemove(
                 Context.ConnectionId,
                 out ConcurrentDictionary<string, IReadOnlyList<string>>? channels
             )
@@ -143,7 +143,7 @@ public class DashboardHub : Hub<IDashboardClient>
         ChannelContext? ctx = _registry.Get(tenantId);
         eventClasses = await GrantedClassesAsync(userId, tenantId, eventClasses);
 
-        ConcurrentDictionary<string, IReadOnlyList<string>> channels = _connectionChannels.GetOrAdd(
+        ConcurrentDictionary<string, IReadOnlyList<string>> channels = ConnectionChannels.GetOrAdd(
             Context.ConnectionId,
             static _ => new()
         );
@@ -386,7 +386,7 @@ public class DashboardHub : Hub<IDashboardClient>
         broadcasterId = tenantId.ToString();
         IReadOnlyList<string> joinedClasses = DashboardEventClasses.All;
         if (
-            _connectionChannels.TryGetValue(
+            ConnectionChannels.TryGetValue(
                 Context.ConnectionId,
                 out ConcurrentDictionary<string, IReadOnlyList<string>>? channels
             )
@@ -395,7 +395,7 @@ public class DashboardHub : Hub<IDashboardClient>
             if (channels.TryRemove(broadcasterId, out IReadOnlyList<string>? tracked))
                 joinedClasses = tracked;
             if (channels.IsEmpty)
-                _connectionChannels.TryRemove(Context.ConnectionId, out _);
+                ConnectionChannels.TryRemove(Context.ConnectionId, out _);
         }
 
         await RemoveFromChannelGroupsAsync(broadcasterId, joinedClasses);
