@@ -177,6 +177,9 @@
           "plainStops": "Als het mislukt, stopt de pipeline.",
           "declares": "Latere stappen kunnen het gebruiken.",
           "number": "Stap {number}",
+          "test": "Deze stap testen",
+          "testResult": "Test van alleen deze stap",
+          "testNoOutput": "De stap liep en gaf geen uitvoer.",
           "duplicate": "Dupliceren",
           "remove": "Verwijderen"
         },

@@ -532,6 +532,8 @@ export type TestRunRequest = {
   inputs?: Record<string, JsonValue>;
   inputDefinitions?: PipelineInput[];
   graph?: PipelineGraph;
+  // One action on its own: the bot runs only it, in place of the graph.
+  step?: PipelineAction;
   // Left out for a dry run; live runs the real actions as the caller.
   mode?: 'dry' | 'live';
 };
@@ -549,7 +551,7 @@ export function useTestRunPipeline(
     onSuccess: (_run: PipelineTestRun, { id }: TestRunRequest) =>
       queries.invalidateQueries({ queryKey: pipelineRunsKey(toValue(channelId), id) }),
     mutationFn: async (request: TestRunRequest): Promise<PipelineTestRun> => {
-      const { id, variables, inputs, inputDefinitions, graph, mode } = request;
+      const { id, variables, inputs, inputDefinitions, graph, step, mode } = request;
       const { data, error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/pipelines/{id}/test-run',
         {
@@ -563,6 +565,7 @@ export function useTestRunPipeline(
             inputs,
             inputDefinitions,
             graph,
+            step,
             mode,
           },
         },

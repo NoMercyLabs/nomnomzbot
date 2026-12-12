@@ -436,6 +436,36 @@ async function testRun(): Promise<void> {
   }
 }
 
+// One step on its own: the bot runs only that action, captured, and the inspector shows what it did.
+const stepTested = ref<PipelineTestRun | null>(null);
+const stepTesting = ref(false);
+
+watch(() => selected.value?.step.id, () => {
+  stepTested.value = null;
+});
+
+async function testStep(): Promise<void> {
+  const action = selected.value?.step.action;
+
+  if (!action) return;
+
+  stepTesting.value = true;
+
+  try {
+    stepTested.value = await testing.mutateAsync({
+      id: id.value,
+      variables: runInput.value,
+      step: action,
+    });
+  } catch (error: unknown) {
+    toast.error(error instanceof Error
+      ? errorText(error, t)
+      : t(`${page}.run.failedToStart`));
+  } finally {
+    stepTesting.value = false;
+  }
+}
+
 function continueRun(): void {
   if (runMode.value === 'live') {
     liveOpen.value = true;
@@ -827,6 +857,9 @@ const leaveOpen = computed<boolean>({
         :read-only="!canWrite"
         :earlier="earlier"
         :variables="variables"
+        :tested="stepTested"
+        :testing="stepTesting"
+        @test="testStep"
         @duplicate="duplicate"
         @remove="remove"
         @patch="patch"

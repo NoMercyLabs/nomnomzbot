@@ -177,6 +177,9 @@
           "plainStops": "If it fails, the pipeline stops.",
           "declares": "Later steps can use it.",
           "number": "Step {number}",
+          "test": "Test this step",
+          "testResult": "Test of this step alone",
+          "testNoOutput": "It ran and made no output.",
           "duplicate": "Duplicate",
           "remove": "Remove"
         },
