@@ -48,7 +48,7 @@ public sealed class MassBanChannelPlanner
     }
 
     // "Attacked" is the server's own finding, never the request's claim (S-MOD-ATTACKED-PROOF): a channel is
-    // attacked while a lockdown window (opened by a spike, a raid or the streamer) is open on it. The scope's
+    // attacked while a lockdown window (opened today only by a manual engage, SpamDefenseController) is open on it. The scope's
     // attacked list is ignored on purpose, because it would let a requester skip the live hold.
     private async Task<HashSet<Guid>> LoadAttackedChannelIdsAsync(
         IEnumerable<Guid> channelIds,

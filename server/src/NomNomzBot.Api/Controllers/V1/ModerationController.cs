@@ -388,8 +388,8 @@ public class ModerationController : BaseController
 
     /// <summary>
     /// Ban a list of accounts (for example a follow-bot storm) in EVERY channel the operator moderates, one batch
-    /// per channel (chat-client.md §3.5). The operator's own channel, the <c>AttackedChannels</c> and every offline
-    /// channel start banning at once; a live channel is held until its streamer, a lead moderator or an editor types
+    /// per channel (chat-client.md §3.5). The operator's own channel, every channel with an open lockdown window
+    /// (the request's <c>AttackedChannels</c> is ignored) and every offline channel start banning at once; a live channel is held until its streamer, a lead moderator or an editor types
     /// <c>!allow massban</c>, or until the stream ends. <c>ExcludedChannels</c> and channels whose owner opted out
     /// get nothing. Each ban rides the operator's own token.
     /// </summary>

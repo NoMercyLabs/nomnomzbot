@@ -59215,7 +59215,7 @@
         "tags": [
           "Moderation"
         ],
-        "summary": "Ban a list of accounts (for example a follow-bot storm) in EVERY channel the operator moderates, one batch\nper channel (chat-client.md §3.5). The operator's own channel, the `AttackedChannels` and every offline\nchannel start banning at once; a live channel is held until its streamer, a lead moderator or an editor types\n`!allow massban`, or until the stream ends. `ExcludedChannels` and channels whose owner opted out\nget nothing. Each ban rides the operator's own token.",
+        "summary": "Ban a list of accounts (for example a follow-bot storm) in EVERY channel the operator moderates, one batch\nper channel (chat-client.md §3.5). The operator's own channel, every channel with an open lockdown window\n(the request's `AttackedChannels` is ignored) and every offline channel start banning at once; a live channel is held until its streamer, a lead moderator or an editor types\n`!allow massban`, or until the stream ends. `ExcludedChannels` and channels whose owner opted out\nget nothing. Each ban rides the operator's own token.",
         "parameters": [
           {
             "name": "channelId",
@@ -128295,7 +128295,7 @@
             }
           }
         },
-        "description": "A list of accounts to ban across every channel the caller moderates. IReadOnlyList&lt;string&gt;? MassBanRequest.AttackedChannels holds the\nlogins of the channel(s) under attack: those ban at once even while live, like the caller's own channel.\nIReadOnlyList&lt;string&gt;? MassBanRequest.ExcludedChannels holds the logins the caller leaves out; those get no bans at all."
+        "description": "A list of accounts to ban across every channel the caller moderates. IReadOnlyList&lt;string&gt;? MassBanRequest.AttackedChannels is ignored and\nkept only so old clients keep working: a channel counts as attacked only while a lockdown window is open on it.\nIReadOnlyList&lt;string&gt;? MassBanRequest.ExcludedChannels holds the logins the caller leaves out; those get no bans at all."
       },
       "MassBanResult": {
         "required": [

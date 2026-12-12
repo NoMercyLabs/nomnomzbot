@@ -49343,8 +49343,8 @@ export interface paths {
         put?: never;
         /**
          * Ban a list of accounts (for example a follow-bot storm) in EVERY channel the operator moderates, one batch
-         *     per channel (chat-client.md §3.5). The operator's own channel, the `AttackedChannels` and every offline
-         *     channel start banning at once; a live channel is held until its streamer, a lead moderator or an editor types
+         *     per channel (chat-client.md §3.5). The operator's own channel, every channel with an open lockdown window
+         *     (the request's `AttackedChannels` is ignored) and every offline channel start banning at once; a live channel is held until its streamer, a lead moderator or an editor types
          *     `!allow massban`, or until the stream ends. `ExcludedChannels` and channels whose owner opted out
          *     get nothing. Each ban rides the operator's own token.
          */
@@ -99055,8 +99055,8 @@ export interface components {
             accepts: boolean;
         };
         /**
-         * @description A list of accounts to ban across every channel the caller moderates. IReadOnlyList&lt;string&gt;? MassBanRequest.AttackedChannels holds the
-         *     logins of the channel(s) under attack: those ban at once even while live, like the caller's own channel.
+         * @description A list of accounts to ban across every channel the caller moderates. IReadOnlyList&lt;string&gt;? MassBanRequest.AttackedChannels is ignored and
+         *     kept only so old clients keep working: a channel counts as attacked only while a lockdown window is open on it.
          *     IReadOnlyList&lt;string&gt;? MassBanRequest.ExcludedChannels holds the logins the caller leaves out; those get no bans at all.
          */
         MassBanRequest: {

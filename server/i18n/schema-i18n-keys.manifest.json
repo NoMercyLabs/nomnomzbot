@@ -242,6 +242,8 @@
     "builtin.reply.massban.completed.label",
     "builtin.reply.massban.request.description",
     "builtin.reply.massban.request.label",
+    "builtin.reply.massban.started.description",
+    "builtin.reply.massban.started.label",
     "builtin.reply.media.accountunresolved.description",
     "builtin.reply.media.accountunresolved.label",
     "builtin.reply.media.cooldown.description",

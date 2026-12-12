@@ -37,7 +37,9 @@ const http = vi.hoisted(() => ({
 
 vi.mock('@/api/client', () => ({ client: http }));
 vi.mock('vue-sonner', () => ({ toast: { error: vi.fn<(message: string) => void>(), success: vi.fn<(message: string) => void>() } }));
-vi.mock('@/api/access', () => ({ useChannelAccess: () => ({ can: () => true }) }));
+const held = vi.hoisted(() => ({ denied: new Set<string>() }));
+
+vi.mock('@/api/access', () => ({ useChannelAccess: () => ({ can: (key: string) => !held.denied.has(key) }) }));
 
 const initial = {
   slowMode: false,
@@ -108,6 +110,7 @@ beforeEach(() => {
   http.POST.mockReset();
   removal = { enabled: false, applies: false };
   everywhere = false;
+  held.denied.clear();
 
   http.GET.mockImplementation(async (path) => ({ data: { data: answerFor(path) }, response: ok }));
 
@@ -222,6 +225,24 @@ describe('Mod tools', () => {
     );
 
     wrapper.unmount();
+  });
+
+  it('shows the mass ban only to a user who holds the mass-ban action, not only the single ban', async () => {
+    held.denied.add('moderation:massban');
+    const banOnly = setup();
+
+    await flushPromises();
+
+    expect(banOnly.wrapper.findAll('button').some((button) => button.text().includes('Mass ban'))).toBe(false);
+    banOnly.wrapper.unmount();
+
+    held.denied.clear();
+    const withMassBan = setup();
+
+    await flushPromises();
+
+    expect(withMassBan.wrapper.findAll('button').some((button) => button.text().includes('Mass ban'))).toBe(true);
+    withMassBan.wrapper.unmount();
   });
 
   it('hides the spam switch where the bot is installed or the reader holds no role', async () => {

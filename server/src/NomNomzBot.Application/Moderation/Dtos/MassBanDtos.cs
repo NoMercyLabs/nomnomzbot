@@ -12,8 +12,8 @@
 namespace NomNomzBot.Application.Moderation.Dtos;
 
 /// <summary>
-/// A list of accounts to ban across every channel the caller moderates. <see cref="AttackedChannels"/> holds the
-/// logins of the channel(s) under attack: those ban at once even while live, like the caller's own channel.
+/// A list of accounts to ban across every channel the caller moderates. <see cref="AttackedChannels"/> is ignored and
+/// kept only so old clients keep working: a channel counts as attacked only while a lockdown window is open on it.
 /// <see cref="ExcludedChannels"/> holds the logins the caller leaves out; those get no bans at all.
 /// </summary>
 public sealed record MassBanRequest(

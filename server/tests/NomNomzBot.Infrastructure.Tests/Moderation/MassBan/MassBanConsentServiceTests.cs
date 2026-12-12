@@ -174,14 +174,29 @@ public sealed class MassBanConsentServiceTests
         IReadOnlyList<MassBanBatchReport> streamerList = await world
             .Consent()
             .ListBatchesAsync(streamerUserId);
-        IReadOnlyList<MassBanBatchReport> strangerList = await world
+        Guid otherModerator = Guid.NewGuid();
+        world.Db.MassBanBatches.Add(
+            new()
+            {
+                OperatorUserId = otherModerator,
+                OperatorDisplayName = "OtherMod",
+                ChannelTwitchId = "z9",
+                ChannelLogin = "elsewhere",
+                ChannelId = Guid.NewGuid(),
+                RequestedAt = world.Clock.GetUtcNow().UtcDateTime,
+            }
+        );
+        await world.Db.SaveChangesAsync();
+        IReadOnlyList<MassBanBatchReport> otherModList = await world
             .Consent()
-            .ListBatchesAsync(Guid.NewGuid());
+            .ListBatchesAsync(otherModerator);
 
         streamerList.Should().ContainSingle();
         streamerList[0].ChannelLogin.Should().Be("their_channel");
         streamerList[0].RequestedBy.Should().Be("Stoney");
-        strangerList.Should().BeEmpty();
+        otherModList.Should().ContainSingle();
+        otherModList[0].ChannelLogin.Should().Be("elsewhere");
+        otherModList[0].RequestedBy.Should().Be("OtherMod");
     }
 
     [Fact]

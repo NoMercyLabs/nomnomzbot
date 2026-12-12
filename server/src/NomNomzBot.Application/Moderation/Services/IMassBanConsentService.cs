@@ -101,7 +101,7 @@ public interface IMassBanConsentService
 public sealed record MassBanTarget(string TwitchUserId, string Reason);
 
 /// <summary>
-/// Which channels a mass ban touches: the attacked channels ban at once even while live; the excluded channels
+/// Which channels a mass ban touches: the attacked list is ignored (a channel is attacked only while a lockdown window is open on it); the excluded channels
 /// get nothing. Both are Twitch logins, matched without case.
 /// </summary>
 public sealed record MassBanScope(

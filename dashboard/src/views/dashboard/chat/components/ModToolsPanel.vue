@@ -45,6 +45,7 @@ const canRead = computed(() => access.can('moderation:chat:settings:read'));
 const canWrite = computed(() => access.can('moderation:chat:settings:write'));
 const canReadRaids = computed(() => access.can('moderation:queue:read'));
 const canBan = computed(() => access.can('moderation:ban'));
+const canMassBan = computed(() => access.can('moderation:massban'));
 const canClear = computed(() => access.can('moderation:delete_message'));
 const settings = useChatSettings(() =>
   canRead.value
@@ -210,7 +211,7 @@ async function confirm(): Promise<void> {
 
   try {
     if (action === 'ban') {
-      if (!canBan.value || targets.value.length === 0) return;
+      if (!canMassBan.value || targets.value.length === 0) return;
 
       await ban.mutateAsync(targets.value);
       await raids.refetch();
@@ -331,7 +332,7 @@ async function confirm(): Promise<void> {
           {{ $t('dashboard.chat.modTools.raidCount', { count: targets.length }) }}
         </p>
         <Button
-          v-if="canBan"
+          v-if="canMassBan"
           variant="destructive"
           size="sm"
           class="justify-self-start"
