@@ -1926,9 +1926,6 @@ Ranked first (order of `benchmarks/code-editor.md` ## Ranking), then the rest.
   S-WIDGET-PLACE-COMPONENT. Done-when: a test sub, cheer and tip each move the right number, and the numbers
   match the journal for the same window.
 
-- **S-EDITOR-EVENT-TAB** The event sample opens in a Monaco tab (not a textarea) so a streamer edits the
-  JSON with completion before firing it. R10, R11. Done-when: E2E edit in the tab, fire, and the preview
-  receives the edited payload; `scripts/check-editor-inputs.py` passes.
 - **S-EDITOR-TEST-CASES** Save named test cases per widget, with variables for test data (user, amount),
   and re-run one in a click; they survive reload. R2, R7. Done-when: E2E save a case, reload, run it, and
   the stored payload fires.
