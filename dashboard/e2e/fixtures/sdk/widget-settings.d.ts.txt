@@ -60,6 +60,8 @@ interface NnzChatMessageReceived {
   sourceChannelName?: string | null;
   /** The badges the chatter wears in the channel they typed in (Twitch source_badges), for display only. Null when the line was typed here. Never a source for a role, identity or community read: Badges is. */
   sourceBadges?: NnzChatBadge[] | null;
+  /** Set by the chat filter when it removed this line (delete or hold). Handlers that run later, such as the command handler, read it and do nothing with a removed line, so the bot never echoes it. */
+  wasFiltered: boolean;
 }
 
 /** Published when a channel's stream goes offline (EventSub stream.offline). */
