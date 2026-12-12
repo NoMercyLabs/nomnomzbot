@@ -1265,8 +1265,6 @@ Order: spec first (rule settle-specs-before-implementing), then one vertical sli
   reports the channel done.
 - **S-MASSBAN-HISTORY** Batches list with per-account outcome and Twitch's reason, plus reversal (un-ban
   the batch). Done-when: the screen lists the 2026-10-10 batches and their counts match the API.
-- **S-MOD-BANLIST** The channel ban list with search and unban. Done-when: unban from the list lifts the
-  ban on Twitch and the row leaves the list.
 - **S-USER-HUB** One tabbed "users" area that merges Community and Moderation. Its home tab is an info
   page on user standing and actions needed (like the streamer home dashboard). Other tabs: people, roles,
   permissions, bans, mass ban, notes, history, protection. The user card shows account age, channel
