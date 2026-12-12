@@ -58289,7 +58289,7 @@
         "tags": [
           "Moderation"
         ],
-        "summary": "Ban a viewer — in THIS channel (a permanent ban, or a timeout when `DurationSeconds` is set) or across\nEVERY channel the operator moderates (chat-client.md §3.5, `Scope = \"all_moderated\"`). Both scopes return\na NetworkBanResultDto; `this_channel` is a one-row result. The `all_moderated` sweep is\nbest-effort per channel and issues each ban AS THE OPERATOR (their own token), so Twitch — not us — decides\nwhere the ban is permitted.",
+        "summary": "Ban a viewer in THIS channel (a permanent ban, or a timeout when `DurationSeconds` is set). Returns a\none-row NetworkBanResultDto. Any scope other than `this_channel` is refused with a 400.",
         "parameters": [
           {
             "name": "channelId",
@@ -59333,7 +59333,7 @@
         "tags": [
           "Moderation"
         ],
-        "summary": "Unban a viewer — in THIS channel or across EVERY channel the operator moderates (the reversal of the network\nban, `Scope = \"all_moderated\"`). Both scopes return a NetworkBanResultDto; `this_channel`\nis a one-row result. The `all_moderated` sweep is best-effort per channel and lifts each ban AS THE\nOPERATOR (their own token), so Twitch — not us — decides where it is permitted.",
+        "summary": "Unban a viewer in THIS channel. Returns a one-row NetworkBanResultDto. Any scope other than\n`this_channel` is refused with a 400.",
         "parameters": [
           {
             "name": "channelId",
@@ -62101,7 +62101,7 @@
         "tags": [
           "Moderation"
         ],
-        "summary": "Block a term in the operator's own channel AND every channel Twitch says they moderate, AS THE OPERATOR (their\nown token), best-effort per channel — the same sweep as the `all_moderated` ban, so Twitch decides where\nit is permitted. Returns one outcome row per channel.",
+        "summary": "Block a term in the operator's own channel AND every channel Twitch says they moderate, AS THE OPERATOR (their\nown token), best-effort per channel, so Twitch decides where it is permitted. Returns one outcome row per\nchannel.",
         "parameters": [
           {
             "name": "version",
@@ -115132,7 +115132,7 @@
             "default": "this_channel"
           }
         },
-        "description": "A dashboard ban request (chat-client.md §3.5). string BanUserRequest.Scope is `\"this_channel\"` (default) or\n`\"all_moderated\"`. A int? BanUserRequest.DurationSeconds turns a `this_channel` action into a timeout;\n`all_moderated` is always a permanent ban across every channel Twitch says the operator moderates."
+        "description": "A dashboard ban request. string BanUserRequest.Scope is only `\"this_channel\"` (default); any other value is refused\nwith a 400. A int? BanUserRequest.DurationSeconds turns the ban into a timeout."
       },
       "BeginTenantAccessRequest": {
         "required": [
@@ -129787,7 +129787,7 @@
             }
           }
         },
-        "description": "The outcome of a ban for either scope. `this_channel` collapses to a one-row result; `all_moderated`\ncarries one ChannelBanOutcomeDto per channel the fan-out touched."
+        "description": "The outcome of a ban, unban or blocked-term sweep: one ChannelBanOutcomeDto per channel touched."
       },
       "NetworkBlock": {
         "required": [
@@ -161887,7 +161887,7 @@
             "default": "this_channel"
           }
         },
-        "description": "A dashboard unban request — the reversal of BanUserRequest. string UnbanUserRequest.Scope is\n`\"this_channel\"` (default) or `\"all_moderated\"`, which lifts the ban across every channel Twitch says\nthe operator moderates (the \"un-nuke\")."
+        "description": "A dashboard unban request — the reversal of BanUserRequest. string UnbanUserRequest.Scope is only\n`\"this_channel\"` (default); any other value is refused with a 400."
       },
       "UpdateBuiltinSettingsRequest": {
         "type": "object",

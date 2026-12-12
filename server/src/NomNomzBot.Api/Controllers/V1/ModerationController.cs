@@ -109,11 +109,8 @@ public class ModerationController : BaseController
     // ─── Ban (this channel, or every channel the operator moderates) ───────────
 
     /// <summary>
-    /// Ban a viewer — in THIS channel (a permanent ban, or a timeout when <c>DurationSeconds</c> is set) or across
-    /// EVERY channel the operator moderates (chat-client.md §3.5, <c>Scope = "all_moderated"</c>). Both scopes return
-    /// a <see cref="NetworkBanResultDto"/>; <c>this_channel</c> is a one-row result. The <c>all_moderated</c> sweep is
-    /// best-effort per channel and issues each ban AS THE OPERATOR (their own token), so Twitch — not us — decides
-    /// where the ban is permitted.
+    /// Ban a viewer in THIS channel (a permanent ban, or a timeout when <c>DurationSeconds</c> is set). Returns a
+    /// one-row <see cref="NetworkBanResultDto"/>. Any scope other than <c>this_channel</c> is refused with a 400.
     /// </summary>
     [RequireAction("moderation:ban")]
     [HttpPost("actions/ban")]
@@ -127,19 +124,8 @@ public class ModerationController : BaseController
         if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
             return UnauthenticatedResponse();
 
-        if (request.Scope == "all_moderated")
-        {
-            Result<NetworkBanResult> fanOut = await _networkBan.BanAcrossModeratedAsync(
-                operatorUserId,
-                request.TargetTwitchUserId,
-                request.Reason,
-                ct
-            );
-            if (fanOut.IsFailure)
-                return ResultResponse(fanOut);
-
-            return Ok(new StatusResponseDto<NetworkBanResultDto> { Data = ToDto(fanOut.Value) });
-        }
+        if (request.Scope != "this_channel")
+            return BadRequestResponse("Scope must be this_channel.");
 
         // this_channel — a permanent ban, or a timeout when a duration is supplied. The local mod-log record is
         // attributed to the actual acting moderator (actorId), the same discipline UnbanUserScoped/WarnUser
@@ -431,10 +417,8 @@ public class ModerationController : BaseController
     }
 
     /// <summary>
-    /// Unban a viewer — in THIS channel or across EVERY channel the operator moderates (the reversal of the network
-    /// ban, <c>Scope = "all_moderated"</c>). Both scopes return a <see cref="NetworkBanResultDto"/>; <c>this_channel</c>
-    /// is a one-row result. The <c>all_moderated</c> sweep is best-effort per channel and lifts each ban AS THE
-    /// OPERATOR (their own token), so Twitch — not us — decides where it is permitted.
+    /// Unban a viewer in THIS channel. Returns a one-row <see cref="NetworkBanResultDto"/>. Any scope other than
+    /// <c>this_channel</c> is refused with a 400.
     /// </summary>
     [RequireAction("moderation:unban")]
     [HttpPost("actions/unban")]
@@ -448,18 +432,8 @@ public class ModerationController : BaseController
         if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
             return UnauthenticatedResponse();
 
-        if (request.Scope == "all_moderated")
-        {
-            Result<NetworkBanResult> fanOut = await _networkBan.UnbanAcrossModeratedAsync(
-                operatorUserId,
-                request.TargetTwitchUserId,
-                ct
-            );
-            if (fanOut.IsFailure)
-                return ResultResponse(fanOut);
-
-            return Ok(new StatusResponseDto<NetworkBanResultDto> { Data = ToDto(fanOut.Value) });
-        }
+        if (request.Scope != "this_channel")
+            return BadRequestResponse("Scope must be this_channel.");
 
         // this_channel — a single unban.
         string actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
@@ -1002,8 +976,8 @@ public class ModerationController : BaseController
 
     /// <summary>
     /// Block a term in the operator's own channel AND every channel Twitch says they moderate, AS THE OPERATOR (their
-    /// own token), best-effort per channel — the same sweep as the <c>all_moderated</c> ban, so Twitch decides where
-    /// it is permitted. Returns one outcome row per channel.
+    /// own token), best-effort per channel, so Twitch decides where it is permitted. Returns one outcome row per
+    /// channel.
     /// </summary>
     [RequireAction("moderation:blocklist:write")]
     [HttpPost("blocked-terms/all-moderated")]

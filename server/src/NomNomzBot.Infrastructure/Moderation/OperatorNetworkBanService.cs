@@ -17,10 +17,9 @@ using NomNomzBot.Application.Moderation.Services;
 namespace NomNomzBot.Infrastructure.Moderation;
 
 /// <summary>
-/// Fans a ban out across every channel Twitch says the operator moderates (chat-client.md §3.5). The channel set
-/// comes from Twitch's Get Moderated Channels for the operator — not the local DB — and each ban rides the operator's
-/// OWN token via <see cref="ITwitchModerationApi.BanAsOperatorAsync"/>. Best-effort and per-channel: a channel that
-/// fails is recorded and the sweep continues, so one rate-limited or no-longer-moderated channel never aborts the rest.
+/// Fans a blocked-term change out across every channel Twitch says the operator moderates. The channel set comes
+/// from Twitch's Get Moderated Channels for the operator — not the local DB — and each call rides the operator's
+/// OWN token. Best-effort and per-channel: a channel that fails is recorded and the sweep continues.
 /// </summary>
 public sealed class OperatorNetworkBanService : IOperatorNetworkBanService
 {
@@ -42,54 +41,6 @@ public sealed class OperatorNetworkBanService : IOperatorNetworkBanService
         _moderation = moderation;
         _logger = logger;
     }
-
-    public Task<Result<NetworkBanResult>> BanAcrossModeratedAsync(
-        Guid operatorUserId,
-        string targetTwitchUserId,
-        string? reason,
-        CancellationToken ct = default
-    ) =>
-        FanOutAsync(
-            operatorUserId,
-            "ban",
-            async channel =>
-            {
-                Result<TwitchBanResult> ban = await _moderation.BanAsOperatorAsync(
-                    operatorUserId,
-                    channel.BroadcasterId,
-                    targetTwitchUserId,
-                    reason,
-                    ct
-                );
-                return ban.IsSuccess switch
-                {
-                    true => Result.Success(),
-                    false => Result.Failure(
-                        ban.ErrorMessage ?? "Twitch rejected the ban.",
-                        ban.ErrorCode ?? "TWITCH_ERROR"
-                    ),
-                };
-            },
-            ct
-        );
-
-    public Task<Result<NetworkBanResult>> UnbanAcrossModeratedAsync(
-        Guid operatorUserId,
-        string targetTwitchUserId,
-        CancellationToken ct = default
-    ) =>
-        FanOutAsync(
-            operatorUserId,
-            "unban",
-            channel =>
-                _moderation.UnbanAsOperatorAsync(
-                    operatorUserId,
-                    channel.BroadcasterId,
-                    targetTwitchUserId,
-                    ct
-                ),
-            ct
-        );
 
     public Task<Result<NetworkBanResult>> BlockTermAcrossModeratedAsync(
         Guid operatorUserId,
