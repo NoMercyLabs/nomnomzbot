@@ -220,7 +220,7 @@ describe('moderation hooks', () => {
 
     await hook.mutateAsync({
       targetUserId: 'u7',
-      scope: 'all_moderated',
+      scope: 'this_channel',
       reason: 'spam',
     });
 
@@ -231,7 +231,7 @@ describe('moderation hooks', () => {
 
     expect(init.body).toEqual({
       targetTwitchUserId: 'u7',
-      scope: 'all_moderated',
+      scope: 'this_channel',
       reason: 'spam',
     });
   });
