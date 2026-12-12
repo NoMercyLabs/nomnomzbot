@@ -237,6 +237,13 @@ public static partial class ToneTemplateCatalog
         AddDutchFormal(
             catalog,
             BuiltinResponseSlots.MassBan.Key,
+            BuiltinResponseSlots.MassBan.Started,
+            "@{massban.channel} Moderator {massban.moderator} is gestart met het bannen van {massban.count} "
+                + "accounts in dit kanaal. Hier is geen goedkeuring nodig."
+        );
+        AddDutchFormal(
+            catalog,
+            BuiltinResponseSlots.MassBan.Key,
             BuiltinResponseSlots.MassBan.Completed,
             "Mass ban voltooid: {massban.banned} van {massban.count} accounts gebanned."
         );

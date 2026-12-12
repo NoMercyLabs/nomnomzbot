@@ -223,6 +223,8 @@ internal sealed class ModerationServiceTestDbContext : DbContext, IApplicationDb
         typeof(NomNomzBot.Domain.Moderation.Entities.NetworkNukeBatch),
         // Mass-ban batches; their targets map by convention through the navigation.
         typeof(NomNomzBot.Domain.Moderation.Entities.MassBanBatch),
+        // Open lockdown windows: the planner reads them as the server's own "attacked" signal.
+        typeof(NomNomzBot.Domain.Moderation.Entities.LockdownWindowRecord),
         // A moderator's record of a streamer's permission — nav-free, convention-mapped.
         typeof(NomNomzBot.Domain.Moderation.Entities.ModeratorMassBanOptIn),
         // A moderator's own yes to spam removal in their name lives on the membership.

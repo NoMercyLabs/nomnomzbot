@@ -77,6 +77,14 @@ public static partial class ToneTemplateCatalog
         AddFormal(
             catalog,
             BuiltinResponseSlots.MassBan.Key,
+            BuiltinResponseSlots.MassBan.Started,
+            ["massban.channel", "massban.moderator", "massban.count"],
+            "@{massban.channel} Moderator {massban.moderator} has started a ban of {massban.count} accounts in "
+                + "this channel. No approval is needed here."
+        );
+        AddFormal(
+            catalog,
+            BuiltinResponseSlots.MassBan.Key,
             BuiltinResponseSlots.MassBan.Completed,
             ["massban.banned", "massban.count"],
             "Mass ban complete: {massban.banned} of {massban.count} accounts banned."

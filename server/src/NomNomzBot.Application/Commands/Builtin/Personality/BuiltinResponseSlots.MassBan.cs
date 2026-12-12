@@ -51,6 +51,9 @@ public static partial class BuiltinResponseSlots
         /// <summary>A live channel is told a mass ban waits for it.</summary>
         public const string Request = "request";
 
+        /// <summary>A mass ban that needs no approval (own, attacked or offline channel) has started: the streamer is told who and how many.</summary>
+        public const string Started = "started";
+
         /// <summary>An approved mass ban has finished.</summary>
         public const string Completed = "completed";
     }

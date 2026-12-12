@@ -241,6 +241,7 @@ public class ModerationController : BaseController
                     .. batches.Select(b => new MassBanBatchDto(
                         b.BatchId,
                         b.ChannelLogin,
+                        b.RequestedBy,
                         b.RequestedAt,
                         b.CompletedAt,
                         b.Total,
@@ -392,7 +393,7 @@ public class ModerationController : BaseController
     /// <c>!allow massban</c>, or until the stream ends. <c>ExcludedChannels</c> and channels whose owner opted out
     /// get nothing. Each ban rides the operator's own token.
     /// </summary>
-    [RequireAction("moderation:ban")]
+    [RequireAction("moderation:massban")]
     [HttpPost("actions/mass-ban")]
     [ProducesResponseType<StatusResponseDto<MassBanResultDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> MassBan(

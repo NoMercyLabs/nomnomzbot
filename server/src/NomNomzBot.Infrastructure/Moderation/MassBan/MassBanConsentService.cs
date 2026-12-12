@@ -230,7 +230,11 @@ public sealed class MassBanConsentService : IMassBanConsentService
         List<MassBanBatch> batches = await _db
             .MassBanBatches.AsNoTracking()
             .Include(b => b.Targets)
-            .Where(b => b.OperatorUserId == operatorUserId)
+            .Where(b =>
+                b.OperatorUserId == operatorUserId
+                // A streamer sees every batch made in their own channels, whoever started it.
+                || _db.Channels.Any(c => c.Id == b.ChannelId && c.OwnerUserId == operatorUserId)
+            )
             .OrderByDescending(b => b.RequestedAt)
             .Take(50)
             .ToListAsync(ct);
@@ -240,6 +244,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
             .. batches.Select(b => new MassBanBatchReport(
                 b.Id,
                 b.ChannelLogin,
+                b.OperatorDisplayName,
                 b.RequestedAt,
                 b.CompletedAt,
                 b.Targets.Count,
@@ -350,21 +355,31 @@ public sealed class MassBanConsentService : IMassBanConsentService
         CancellationToken ct
     )
     {
-        if (channel.Status != MassBanChannelStatus.AwaitingApproval)
+        // Every path tells the streamer (S-MOD-ATTACKED-PROOF): a batch that waits asks for approval, one that
+        // runs at once says who started it. A channel the bot does not serve has no chat to tell.
+        if (channel.ServedChannel is null)
             return channel.Status;
 
-        if (!await NotifyAsync(channel.ServedChannel!, batch, count, ct))
-            return MassBanChannelStatus.HeldUntilOffline;
+        bool awaiting = channel.Status == MassBanChannelStatus.AwaitingApproval;
+        string slot = awaiting switch
+        {
+            true => BuiltinResponseSlots.MassBan.Request,
+            false => BuiltinResponseSlots.MassBan.Started,
+        };
+        bool sent = await NotifyAsync(channel.ServedChannel, batch, count, slot, ct);
+        if (!sent)
+            return awaiting ? MassBanChannelStatus.HeldUntilOffline : channel.Status;
 
         batch.NoticeSentAt = _clock.GetUtcNow().UtcDateTime;
         await _db.SaveChangesAsync(ct);
-        return MassBanChannelStatus.AwaitingApproval;
+        return channel.Status;
     }
 
     private async Task<bool> NotifyAsync(
         Channel channel,
         MassBanBatch batch,
         int count,
+        string slot,
         CancellationToken ct
     )
     {
@@ -374,12 +389,10 @@ public sealed class MassBanConsentService : IMassBanConsentService
                 BroadcasterId = channel.Id,
                 Personality = channel.Personality,
                 BuiltinKey = BuiltinResponseSlots.MassBan.Key,
-                Slot = BuiltinResponseSlots.MassBan.Request,
+                Slot = slot,
                 NeutralFallback =
-                    ToneTemplateCatalog.ShippedTemplate(
-                        BuiltinResponseSlots.MassBan.Key,
-                        BuiltinResponseSlots.MassBan.Request
-                    ) ?? string.Empty,
+                    ToneTemplateCatalog.ShippedTemplate(BuiltinResponseSlots.MassBan.Key, slot)
+                    ?? string.Empty,
                 Variables = new Dictionary<string, string>
                 {
                     ["massban.channel"] = channel.Name,
