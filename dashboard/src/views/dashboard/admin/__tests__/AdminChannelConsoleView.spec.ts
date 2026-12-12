@@ -376,7 +376,7 @@ describe('AdminChannelConsoleView tabs', () => {
     const labels = [...document.body.querySelectorAll('[role="tab"]')].map((tab) =>
       tab.textContent?.trim());
 
-    expect(labels).toEqual(['Summary', 'Runs', 'TTS', 'Connections', 'Billing', 'People', 'Limits', 'Audit', 'Data']);
+    expect(labels).toEqual(['Summary', 'Runs', 'TTS', 'Connections', 'Moderation', 'Dispatch', 'Billing', 'People', 'Limits', 'Audit', 'Data']);
   });
 
   it('shows the diagnostics summary: the runs, the failures, the last failure and the facts', async () => {

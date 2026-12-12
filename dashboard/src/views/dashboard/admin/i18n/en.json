@@ -31,6 +31,8 @@
           "runs": "Runs",
           "tts": "TTS",
           "connections": "Connections",
+          "moderation": "Moderation",
+          "dispatch": "Dispatch",
           "billing": "Billing",
           "people": "People",
           "limits": "Limits",
@@ -142,6 +144,42 @@
           "granted": "Granted: {scopes}",
           "grantedCount": "{count} granted scopes",
           "failures": "{count} failures in a row"
+        },
+        "moderation": {
+          "title": "Spam detections",
+          "description": "The last 50 messages the spam defense judged for this channel, newest first. The message text is never shown.",
+          "empty": "This channel has no spam detection yet.",
+          "error": "The spam detections could not load.",
+          "none": "-",
+          "outcomeWith": "{outcome} ({confidence})",
+          "overturned": "A moderator overturned this call.",
+          "dryRun": "Dry run. It would have been: {outcome}.",
+          "columns": {
+            "time": "Time",
+            "signals": "Signals",
+            "tier": "Trust tier",
+            "outcome": "Outcome",
+            "reason": "Reason",
+            "note": "Note"
+          }
+        },
+        "dispatch": {
+          "title": "Discord dispatches",
+          "description": "The last 50 Discord notifications this channel sent, newest first, with the error of a failed one.",
+          "empty": "This channel has no Discord dispatch yet.",
+          "error": "The Discord dispatches could not load.",
+          "none": "-",
+          "columns": {
+            "time": "Time",
+            "trigger": "Trigger",
+            "result": "Result",
+            "error": "Error"
+          },
+          "result": {
+            "failed": "Failed",
+            "sent": "Sent",
+            "skipped_dupe": "Skipped, already sent"
+          }
         },
         "tts": {
           "title": "TTS clips",
