@@ -1482,14 +1482,6 @@ checked" in a slice stays open until the slice reads it.
   (https://docs.securitybot.gg/anti-nuke/anti-nuke). Fix: a maximum key life, an alert on strange use, and a
   ban budget on ban steps run by a key. Done-when: a key with no expiry gets the maximum; an expired key is
   refused; a key-run ban pipeline stops at the budget. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-OWNER-WATCH** Nobody tells the owner when the mod list changes, and a channel whose token dies has
-  no way back (`AuthEnums.cs:110`, needs_reauth; Twitch account-hacked help:
-  https://help.twitch.tv/s/article/account-hacked). The paper's lesson 9 says the real incidents are
-  hijacked streamers, so the risk from a bad mod is an inference. Fix: a notice to owner and co-owners when
-  the mod list changes, and a path that survives a channel that goes dark and returns. Done-when: a fake
-  mod-added event writes a notice; a dead token marks needs_reauth and asks the owner to reconnect; a new
-  token restores the channel. A channel that returns asks for a reconnect and never resumes on its own; a test
-  delivers a user_removed revoke, sees needs_reauth and the chat notice, and a routine refresh does not clear it. Paper: `moderation-safety-research-2026-10-10.md`.
 - **S-MOD-OUTBOUND-FILTER** Only the speech filter checks output, and it holds 24 mild words and does no
   leet, spacing or look-alike handling (`TtsProfanityCensor.cs:28-77`). Every other surface that repeats
   viewer text or names has no filter: follow, raid, sub and reward alerts, event-response chat, command
