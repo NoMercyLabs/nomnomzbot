@@ -163,6 +163,37 @@ describe('AudioMixPanel', () => {
     ]);
   });
 
+  it('writes the platform defaults the server sent when Reset to defaults is pressed', async () => {
+    const wrapper = await open();
+
+    await wrapper.get('[data-action="reset-defaults"]').trigger('click');
+    await flushPromises();
+
+    expect(puts[0]?.body).toEqual({
+      masterVolume: 100,
+      ttsVolume: 100,
+      musicDuckPercent: 100,
+    });
+  });
+
+  it('keeps Reset to defaults disabled while every volume already sits at its default', async () => {
+    Object.assign(stored, {
+      masterVolume: 100,
+      ttsVolume: 100,
+      musicDuckPercent: 100,
+    });
+
+    const wrapper = await open();
+
+    expect(wrapper.get('[data-action="reset-defaults"]').attributes('disabled')).toBeDefined();
+
+    Object.assign(stored, {
+      masterVolume: 80,
+      ttsVolume: 60,
+      musicDuckPercent: 70,
+    });
+  });
+
   it('keeps a typed value inside the limits the server sent', async () => {
     const wrapper = await open();
 

@@ -19,6 +19,7 @@ import { ApiError } from '@/api/errors';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { useCan } from '@/composables/useCan';
@@ -140,6 +141,24 @@ function commit(field: Field): void {
   save.mutate(change, { onError: showStored });
 }
 
+const atDefaults = computed(() =>
+  rows.value.every((row) => Number(stored.value?.[row.field]) === defaultOf(row.field)));
+
+// One write returns every shown volume to the platform default the server sent.
+function resetToDefaults(): void {
+  if (!stored.value) return;
+
+  const change = {
+    masterVolume: defaultOf('masterVolume'),
+    ttsVolume: defaultOf('ttsVolume'),
+    musicDuckPercent: ducks.value
+      ? defaultOf('musicDuckPercent')
+      : undefined,
+  } as const satisfies AudioMixChange;
+
+  save.mutate(change, { onError: showStored });
+}
+
 function slide(field: Field, values: number[] | undefined): void {
   draft[field] = values?.[0] ?? draft[field];
 }
@@ -226,5 +245,16 @@ const failure = computed(() => {
         {{ failure?.text }}
       </InlineNotice>
     </RowGroup>
+    <template v-if="stored && writable" #footer>
+      <Button
+        variant="ghost"
+        size="sm"
+        data-action="reset-defaults"
+        :disabled="atDefaults || save.isPending.value"
+        @click="resetToDefaults"
+      >
+        {{ $t("common.resetToDefaults") }}
+      </Button>
+    </template>
   </PanelCard>
 </template>
