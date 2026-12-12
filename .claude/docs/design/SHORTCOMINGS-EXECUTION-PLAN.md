@@ -4703,10 +4703,6 @@ than each consumer needing their own clone-and-customize pass.
   instead of the bespoke `DiscordOAuthController`; Twitch Helix analytics/conduit/extensions/drops
   are org-gated or opt-in and stay under the ROADMAP owner-confirm list. Done-when: each capability
   has a service method, a route, and a test that asserts the outbound request shape.
-- **S-LEADMOD-APP-RENAME** 🔒 pending owner answer on the LeadModerator display name. Rename Kotlin
-  `ManagementRole.SuperMod` to `LeadModerator` plus its string keys (the server already says
-  LeadModerator). Done-when: no `SuperMod` identifier or string key remains under `app/`, and
-  `ShellNavTest` and the manage-gate tests pass.
 - **S-RETIRE-LEGACY** delete `PermissionsController` + `IPermissionService` + `PermissionService`,
   the unused `commands:builtin:*` seed keys in `ActionDefinitionSeeder`, and the legacy
   `ChannelSubscription` entity (both migration sets). Done-when: a full caller trace (DI
