@@ -2928,10 +2928,6 @@ than each consumer needing their own clone-and-customize pass.
   the secret before it saves. Left: a rendered check of that form and a signed E2E POST on the dev box. Known limits: a JSON key with
   a dot in it does not round-trip; a database error at the final source save leaves its endpoint behind
   (all validation runs before the endpoint is made).
-- **S-CHATFILTER-HOLD** Hold = delete + moderation-queue entry, Flag = queue entry only; today
-  `ChatFilterExecutionHandler` only logs both. Done-when: a Hold hit deletes the message and
-  enqueues a pending `ModerationQueueItem`, a Flag hit enqueues without deleting, and the queue
-  approve/deny works on both.
 - **S-CHATFILTER-ENUM-WIRE** `ChatFilterDto.FilterType` and `.Action` serialize as raw ordinals
   because no `JsonStringEnumConverter` is registered; the dashboard only works by round-tripping
   opaque values. Done-when: GET returns the enum names as strings, and the Kotlin client,
