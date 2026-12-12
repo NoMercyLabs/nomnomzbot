@@ -33,6 +33,7 @@ import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import Cross from '~icons/nnz/cross';
+import Trash2 from '~icons/nnz/trash';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -237,13 +238,16 @@ function ruleSummary(rule: DiscordRule | null): string {
                       : t("dashboard.discord.rules.setUp")
                   }}
                 </Button>
+                <!-- Quiet destructive, as in every editor footer: the confirm carries the danger. -->
                 <Button
                   v-if="can('discord:config:write') && ruleOf(trigger)"
-                  variant="destructive"
+                  variant="ghost"
                   size="sm"
+                  class="text-destructive hover:text-destructive"
                   :data-remove="trigger"
                   @click="removing = ruleOf(trigger)"
                 >
+                  <Trash2 aria-hidden="true" />
                   {{ t("dashboard.discord.rules.remove") }}
                 </Button>
               </template>
@@ -364,7 +368,7 @@ function ruleSummary(rule: DiscordRule | null): string {
     <Sheet v-model:open="open">
       <SheetContent
         v-if="editing !== null && connectionId !== null && can('discord:config:write')"
-        class="overflow-y-auto"
+        class="overflow-y-auto data-[side=right]:sm:max-w-4xl"
         :show-close-button="false"
       >
         <SheetClose as-child>

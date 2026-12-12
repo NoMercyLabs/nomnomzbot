@@ -258,6 +258,7 @@ defineExpose({ insert });
           :placeholder="placeholder"
           :aria-label="label"
           :rows="rows"
+          :class="rows === 1 && 'min-h-9 py-1.5'"
           :maxlength="maxlength"
           :disabled="disabled"
           :data-field="dataField"

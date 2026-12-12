@@ -361,7 +361,7 @@ describe('the rule editor', () => {
     title!.value = 'We are live';
     title!.dispatchEvent(new Event('input', { bubbles: true }));
     await settle();
-    document.body.querySelector<HTMLButtonElement>('[data-save-rule]')!.click();
+    document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!.click();
     await settle();
 
     expect(calls).toHaveLength(1);
@@ -419,7 +419,7 @@ describe('the rule editor', () => {
     // The first switch is the rule's on/off; the second is the embed's time.
     document.body.querySelectorAll<HTMLButtonElement>('[role="switch"]')[1]?.click();
     await settle();
-    document.body.querySelector<HTMLButtonElement>('[data-save-rule]')!.click();
+    document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!.click();
     await settle();
 
     expect(calls).toHaveLength(1);
@@ -442,7 +442,7 @@ describe('the rule editor', () => {
   it('saves no embed at all when every part is empty, even with the time switch left off', async () => {
     await editor({ ...goLive, embedConfig: null });
 
-    document.body.querySelector<HTMLButtonElement>('[data-save-rule]')!.click();
+    document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!.click();
     await settle();
 
     expect(calls[0]?.body).toMatchObject({ embedConfig: null });
@@ -505,6 +505,81 @@ describe('the rule editor', () => {
     );
   });
 
+  it('shows the draft as it is typed, without saving it', async () => {
+    await editor();
+
+    const live = document.body.querySelector('[data-live-preview]');
+
+    expect(live?.querySelector('[data-preview-content]')?.textContent).toContain('{channel.name} is live');
+    expect(live?.querySelector('[data-preview-title]')?.textContent).toContain('Live now');
+
+    const title = document.body.querySelector<HTMLTextAreaElement>('[data-field="embed-title"]');
+
+    title!.value = 'We are live';
+    title!.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+
+    expect(live?.querySelector('[data-preview-title]')?.textContent).toContain('We are live');
+    expect(calls).toHaveLength(0);
+  });
+
+  it('draws a placeholder picture link as a picture box, and a web link as the real picture', async () => {
+    await editor();
+
+    const image = document.body.querySelector<HTMLTextAreaElement>('[data-field="embed-image"]');
+    const live = document.body.querySelector('[data-live-preview]');
+
+    image!.value = '{stream.thumbnail}';
+    image!.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+
+    const box = live?.querySelector('[data-preview-image]');
+
+    expect(box?.tagName).toBe('SPAN');
+    expect(box?.hasAttribute('data-preview-placeholder')).toBe(true);
+    expect(live?.querySelector('img[src="{stream.thumbnail}"]')).toBeNull();
+
+    image!.value = 'https://example.com/live.png';
+    image!.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+
+    expect(live?.querySelector('[data-preview-image]')?.getAttribute('src')).toBe('https://example.com/live.png');
+  });
+
+  it('goes back to the draft preview after an edit, so a stale real-values preview never shows', async () => {
+    await editor();
+
+    document.body.querySelector<HTMLButtonElement>('[data-preview-button]')!.click();
+    await settle();
+
+    expect(document.body.querySelector('[data-real-preview]')).not.toBeNull();
+
+    const title = document.body.querySelector<HTMLTextAreaElement>('[data-field="embed-title"]');
+
+    title!.value = 'Changed';
+    title!.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+
+    expect(document.body.querySelector('[data-real-preview]')).toBeNull();
+    expect(document.body.querySelector('[data-live-preview] [data-preview-title]')?.textContent).toContain('Changed');
+  });
+
+  it('picks the embed color with a color picker that saves a hex color', async () => {
+    await editor();
+
+    const swatch = document.body.querySelector<HTMLInputElement>('[data-rule-editor] [data-color-swatch]');
+
+    expect(swatch).not.toBeNull();
+
+    swatch!.value = '#00ff00';
+    swatch!.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!.click();
+    await settle();
+
+    expect(calls[0]?.body).toMatchObject({ embedConfig: { color: '#00FF00' } });
+  });
+
   it('draws no color stripe variable when the embed color is not a hex color', async () => {
     previewEmbed = { title: 'x', color: 'red' };
     await editor();
@@ -552,7 +627,7 @@ describe('a new rule on the rule editor', () => {
 
     await settle();
 
-    document.body.querySelector<HTMLButtonElement>('[data-save-rule]')!.click();
+    document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!.click();
     await settle();
 
     expect(calls).toHaveLength(1);
@@ -627,7 +702,7 @@ describe('a new rule on the rule editor', () => {
 
     await settle();
 
-    document.body.querySelector<HTMLButtonElement>('[data-save-rule]')!.click();
+    document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!.click();
     await settle();
 
     expect(calls[0]?.body).toMatchObject({

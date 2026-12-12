@@ -167,7 +167,18 @@
         "embedColor": "Color",
         "embedThumbnail": "Thumbnail link",
         "embedImage": "Image link",
-        "embedFooter": "Footer",
+        "embedFooter": "Footer text",
+        "groupAuthor": "Author",
+        "groupBody": "Title and text",
+        "groupFields": "Fields",
+        "groupPictures": "Pictures",
+        "groupFooter": "Footer",
+        "groupButton": "Link button",
+        "livePreview": "Preview",
+        "livePreviewHelp": "Placeholders fill in with real values when the message posts.",
+        "realPreview": "Preview with real values",
+        "realPreviewHelp": "This is the message as the bot would post it now.",
+        "previewEmpty": "Write a message or fill in the embed to see it here.",
         "embedTitleUrl": "Title link",
         "embedAuthorName": "Author name",
         "embedAuthorIcon": "Author icon link",
@@ -185,7 +196,7 @@
         "fieldValue": "Field value",
         "addField": "Add field",
         "removeField": "Remove field",
-        "preview": "Preview",
+        "preview": "Save and show real values",
         "save": "Save"
       }
     }

@@ -10,7 +10,9 @@
 -->
 <script setup lang="ts">
 // One notification rule: where the message goes, who it pings, what it says and the embed under it.
-// Edits stay in a draft until Save. Preview renders the rule as stored, so it saves the draft first.
+// Edits stay in a draft until Save. The preview beside the form draws the draft as it is typed. "Save and show
+// real values" saves first, because the bot fills the placeholders from the stored rule; the next edit drops
+// that preview again, so it never shows words the draft no longer has.
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -27,12 +29,13 @@ import {
   type DiscordRole,
   type DiscordRule,
 } from '@/api/discord';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Button } from '@/components/ui/button';
+import { ColorPicker } from '@/components/ui/color-picker';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -222,6 +225,21 @@ async function persist(): Promise<DiscordRule | null> {
   return create.mutateAsync({ ...body, triggerType: props.trigger });
 }
 
+// The draft as the preview draws it: placeholders stay as typed until the bot posts.
+const liveEmbed = computed<DiscordEmbed | null>(() => embedOf(draft.value));
+const livePing = computed<string | null>(() => {
+  const role = props.roles.find((candidate) => candidate.id === draft.value.pingRoleId);
+
+  return role === undefined
+    ? null
+    : t('dashboard.discord.editor.roleOption', { name: role.name });
+});
+const liveEmpty = computed<boolean>(() => draft.value.message.trim() === '' && liveEmbed.value === null);
+
+watch(draft, () => {
+  shown.value = null;
+}, { deep: true });
+
 async function saveRule(): Promise<void> {
   await persist();
   emit('saved');
@@ -249,253 +267,347 @@ function removeField(index: number): void {
 </script>
 
 <template>
-  <form class="flex flex-col gap-5" data-rule-editor @submit.prevent="saveRule">
-    <div class="rounded-lg border border-border p-1">
-      <SettingRow
-        v-model="draft.enabled"
-        :title="t('dashboard.discord.editor.enabled')"
-        :description="t('dashboard.discord.editor.enabledHelp')"
-      />
-    </div>
+  <form class="flex flex-col gap-3" data-rule-editor @submit.prevent="saveRule">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <div class="flex flex-col gap-5">
+        <div class="rounded-lg border border-border p-1">
+          <SettingRow
+            v-model="draft.enabled"
+            :title="t('dashboard.discord.editor.enabled')"
+            :description="t('dashboard.discord.editor.enabledHelp')"
+          />
+        </div>
 
-    <Field>
-      <FieldLabel>{{ t('dashboard.discord.editor.channel') }}</FieldLabel>
-      <Select v-model="draft.targetChannelId">
-        <SelectTrigger data-field="channel" class="w-full">
-          <SelectValue :placeholder="t('dashboard.discord.editor.channelPlaceholder')" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem
-            v-for="channel in channels"
-            :key="channel.id"
-            :value="channel.id"
-          >
-            {{ t('dashboard.discord.editor.channelOption', { name: channel.name }) }}
-          </SelectItem>
-        </SelectContent>
-      </Select>
-      <BlockedChannels :channels="channels" />
-      <PickerError :error="pickerError" />
-    </Field>
+        <Field>
+          <FieldLabel>{{ t('dashboard.discord.editor.channel') }}</FieldLabel>
+          <Select v-model="draft.targetChannelId">
+            <SelectTrigger data-field="channel" class="w-full">
+              <SelectValue :placeholder="t('dashboard.discord.editor.channelPlaceholder')" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="channel in channels"
+                :key="channel.id"
+                :value="channel.id"
+              >
+                {{ t('dashboard.discord.editor.channelOption', { name: channel.name }) }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <BlockedChannels :channels="channels" />
+          <PickerError :error="pickerError" />
+        </Field>
 
-    <Field>
-      <FieldLabel>{{ t('dashboard.discord.editor.role') }}</FieldLabel>
-      <Select v-model="draft.pingRoleId">
-        <SelectTrigger data-field="role" class="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem :value="NO_ROLE">
-            {{ t('dashboard.discord.editor.noRole') }}
-          </SelectItem>
-          <SelectItem v-for="role in roles" :key="role.id" :value="role.id">
-            {{ t('dashboard.discord.editor.roleOption', { name: role.name }) }}
-          </SelectItem>
-        </SelectContent>
-      </Select>
-      <PickerError :error="pickerError" />
-    </Field>
+        <Field>
+          <FieldLabel>{{ t('dashboard.discord.editor.role') }}</FieldLabel>
+          <Select v-model="draft.pingRoleId">
+            <SelectTrigger data-field="role" class="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem :value="NO_ROLE">
+                {{ t('dashboard.discord.editor.noRole') }}
+              </SelectItem>
+              <SelectItem v-for="role in roles" :key="role.id" :value="role.id">
+                {{ t('dashboard.discord.editor.roleOption', { name: role.name }) }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <PickerError :error="pickerError" />
+        </Field>
 
-    <TemplateField
-      v-model="draft.message"
-      :label="t('dashboard.discord.editor.message')"
-      context="discord"
-    />
-    <p
-      v-if="placeholders.length > 0"
-      class="text-xs text-muted-foreground"
-      data-field="placeholders"
-    >
-      {{ t('dashboard.discord.editor.placeholders', { list: placeholderList }) }}
-    </p>
-
-    <fieldset class="flex flex-col gap-3 rounded-lg border border-border p-3">
-      <legend class="px-1 text-sm font-medium">
-        {{ t('dashboard.discord.editor.embed') }}
-      </legend>
-      <TemplateField
-        v-model="draft.title"
-        :label="t('dashboard.discord.editor.embedTitle')"
-        context="discord"
-        data-field="embed-title"
-        :rows="1"
-        :maxlength="256"
-        :panel="false"
-      />
-      <TemplateField
-        v-model="draft.titleUrl"
-        :label="t('dashboard.discord.editor.embedTitleUrl')"
-        context="discord"
-        data-field="embed-title-url"
-        :rows="1"
-        :panel="false"
-      />
-      <TemplateField
-        v-model="draft.description"
-        :label="t('dashboard.discord.editor.embedDescription')"
-        context="discord"
-        data-field="embed-description"
-        :rows="3"
-        :maxlength="4096"
-      />
-      <Field>
-        <FieldLabel>{{ t('dashboard.discord.editor.embedColor') }}</FieldLabel>
-        <Input v-model="draft.color" data-field="embed-color" placeholder="#9146FF" />
-      </Field>
-      <TemplateField
-        v-model="draft.authorName"
-        :label="t('dashboard.discord.editor.embedAuthorName')"
-        context="discord"
-        data-field="embed-author-name"
-        :rows="1"
-        :maxlength="256"
-        :panel="false"
-      />
-      <TemplateField
-        v-model="draft.authorIconUrl"
-        :label="t('dashboard.discord.editor.embedAuthorIcon')"
-        context="discord"
-        data-field="embed-author-icon"
-        :rows="1"
-        :panel="false"
-      />
-      <TemplateField
-        v-model="draft.authorUrl"
-        :label="t('dashboard.discord.editor.embedAuthorUrl')"
-        context="discord"
-        data-field="embed-author-url"
-        :rows="1"
-        :panel="false"
-      />
-      <TemplateField
-        v-model="draft.thumbnailUrl"
-        :label="t('dashboard.discord.editor.embedThumbnail')"
-        context="discord"
-        data-field="embed-thumbnail"
-        :rows="1"
-        :panel="false"
-      />
-      <TemplateField
-        v-model="draft.imageUrl"
-        :label="t('dashboard.discord.editor.embedImage')"
-        context="discord"
-        data-field="embed-image"
-        :rows="1"
-        :panel="false"
-      />
-      <TemplateField
-        v-model="draft.footerText"
-        :label="t('dashboard.discord.editor.embedFooter')"
-        context="discord"
-        data-field="embed-footer"
-        :rows="1"
-        :maxlength="2048"
-        :panel="false"
-      />
-      <TemplateField
-        v-model="draft.footerIconUrl"
-        :label="t('dashboard.discord.editor.embedFooterIcon')"
-        context="discord"
-        data-field="embed-footer-icon"
-        :rows="1"
-        :panel="false"
-      />
-      <SettingRow
-        v-model="draft.showTimestamp"
-        :title="t('dashboard.discord.editor.embedTimestamp')"
-        :description="t('dashboard.discord.editor.embedTimestampHelp')"
-      />
-      <TemplateField
-        v-model="draft.buttonLabel"
-        :label="t('dashboard.discord.editor.buttonLabel')"
-        context="discord"
-        data-field="embed-button-label"
-        :rows="1"
-        :maxlength="80"
-        :panel="false"
-      />
-      <TemplateField
-        v-model="draft.buttonUrl"
-        :label="t('dashboard.discord.editor.buttonUrl')"
-        context="discord"
-        data-field="embed-button-url"
-        :rows="1"
-        :panel="false"
-      />
-
-      <ul class="flex flex-col gap-2">
-        <li
-          v-for="(field, index) in draft.fields"
-          :key="index"
-          data-embed-field
-          class="flex items-start gap-2"
+        <TemplateField
+          v-model="draft.message"
+          :label="t('dashboard.discord.editor.message')"
+          context="discord"
+        />
+        <p
+          v-if="placeholders.length > 0"
+          class="text-xs text-muted-foreground"
+          data-field="placeholders"
         >
-          <TemplateField
-            v-model="field.name"
-            class="flex-1"
-            :label="t('dashboard.discord.editor.fieldName')"
-            context="discord"
-            :rows="1"
-            :maxlength="256"
-            :panel="false"
-          />
-          <TemplateField
-            v-model="field.value"
-            class="flex-1"
-            :label="t('dashboard.discord.editor.fieldValue')"
-            context="discord"
-            :rows="1"
-            :maxlength="1024"
-            :panel="false"
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            :aria-label="t('dashboard.discord.editor.removeField')"
-            @click="removeField(index)"
-          >
-            <Cross class="size-5" aria-hidden="true" />
-          </Button>
-        </li>
-      </ul>
-      <Button type="button"
-              variant="outline"
-              size="sm"
-              class="self-start"
-              data-add-field
-              @click="addField"
-      >
-        {{ t('dashboard.discord.editor.addField') }}
-      </Button>
-    </fieldset>
+          {{ t('dashboard.discord.editor.placeholders', { list: placeholderList }) }}
+        </p>
 
-    <section v-if="shown" data-preview class="flex flex-col gap-2 rounded-lg bg-muted p-3 text-sm">
-      <p v-if="shown.pingRoleMention" data-preview-ping class="font-medium">
-        {{ shown.pingRoleMention }}
-      </p>
-      <p data-preview-content class="wrap-break-word">
-        {{ shown.renderedContent }}
-      </p>
-      <EmbedPreview v-if="shown.renderedEmbed" :embed="shown.renderedEmbed" />
-    </section>
+        <fieldset class="flex min-w-0 flex-col gap-6 rounded-lg border border-border p-4">
+          <legend class="px-1 text-sm font-medium">
+            {{ t('dashboard.discord.editor.embed') }}
+          </legend>
+
+          <section class="flex flex-col gap-3" data-embed-group="author">
+            <h3 class="text-xs font-medium text-muted-foreground">
+              {{ t('dashboard.discord.editor.groupAuthor') }}
+            </h3>
+            <TemplateField
+              v-model="draft.authorName"
+              :label="t('dashboard.discord.editor.embedAuthorName')"
+              context="discord"
+              data-field="embed-author-name"
+              :rows="1"
+              :maxlength="256"
+              :panel="false"
+            />
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <TemplateField
+                v-model="draft.authorIconUrl"
+                :label="t('dashboard.discord.editor.embedAuthorIcon')"
+                context="discord"
+                data-field="embed-author-icon"
+                :rows="1"
+                :panel="false"
+              />
+              <TemplateField
+                v-model="draft.authorUrl"
+                :label="t('dashboard.discord.editor.embedAuthorUrl')"
+                context="discord"
+                data-field="embed-author-url"
+                :rows="1"
+                :panel="false"
+              />
+            </div>
+          </section>
+
+          <section class="flex flex-col gap-3" data-embed-group="body">
+            <h3 class="text-xs font-medium text-muted-foreground">
+              {{ t('dashboard.discord.editor.groupBody') }}
+            </h3>
+            <TemplateField
+              v-model="draft.title"
+              :label="t('dashboard.discord.editor.embedTitle')"
+              context="discord"
+              data-field="embed-title"
+              :rows="1"
+              :maxlength="256"
+              :panel="false"
+            />
+            <TemplateField
+              v-model="draft.titleUrl"
+              :label="t('dashboard.discord.editor.embedTitleUrl')"
+              context="discord"
+              data-field="embed-title-url"
+              :rows="1"
+              :panel="false"
+            />
+            <TemplateField
+              v-model="draft.description"
+              :label="t('dashboard.discord.editor.embedDescription')"
+              context="discord"
+              data-field="embed-description"
+              :rows="3"
+              :maxlength="4096"
+            />
+            <Field>
+              <FieldLabel>{{ t('dashboard.discord.editor.embedColor') }}</FieldLabel>
+              <ColorPicker
+                v-model="draft.color"
+                data-field="embed-color"
+                placeholder="#9146FF"
+                :label="t('dashboard.discord.editor.embedColor')"
+              />
+            </Field>
+          </section>
+
+          <section class="flex flex-col gap-3" data-embed-group="fields">
+            <h3 class="text-xs font-medium text-muted-foreground">
+              {{ t('dashboard.discord.editor.groupFields') }}
+            </h3>
+            <ul v-if="draft.fields.length > 0" class="flex flex-col gap-2">
+              <li
+                v-for="(field, index) in draft.fields"
+                :key="index"
+                data-embed-field
+                class="flex items-start gap-2"
+              >
+                <TemplateField
+                  v-model="field.name"
+                  class="flex-1"
+                  :label="t('dashboard.discord.editor.fieldName')"
+                  context="discord"
+                  :rows="1"
+                  :maxlength="256"
+                  :panel="false"
+                />
+                <TemplateField
+                  v-model="field.value"
+                  class="flex-1"
+                  :label="t('dashboard.discord.editor.fieldValue')"
+                  context="discord"
+                  :rows="1"
+                  :maxlength="1024"
+                  :panel="false"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  class="mt-6"
+                  :aria-label="t('dashboard.discord.editor.removeField')"
+                  @click="removeField(index)"
+                >
+                  <Cross class="size-5" aria-hidden="true" />
+                </Button>
+              </li>
+            </ul>
+            <Button type="button"
+                    variant="outline"
+                    size="sm"
+                    class="self-start"
+                    data-add-field
+                    @click="addField"
+            >
+              {{ t('dashboard.discord.editor.addField') }}
+            </Button>
+          </section>
+
+          <section class="flex flex-col gap-3" data-embed-group="pictures">
+            <h3 class="text-xs font-medium text-muted-foreground">
+              {{ t('dashboard.discord.editor.groupPictures') }}
+            </h3>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <TemplateField
+                v-model="draft.thumbnailUrl"
+                :label="t('dashboard.discord.editor.embedThumbnail')"
+                context="discord"
+                data-field="embed-thumbnail"
+                :rows="1"
+                :panel="false"
+              />
+              <TemplateField
+                v-model="draft.imageUrl"
+                :label="t('dashboard.discord.editor.embedImage')"
+                context="discord"
+                data-field="embed-image"
+                :rows="1"
+                :panel="false"
+              />
+            </div>
+          </section>
+
+          <section class="flex flex-col gap-3" data-embed-group="footer">
+            <h3 class="text-xs font-medium text-muted-foreground">
+              {{ t('dashboard.discord.editor.groupFooter') }}
+            </h3>
+            <TemplateField
+              v-model="draft.footerText"
+              :label="t('dashboard.discord.editor.embedFooter')"
+              context="discord"
+              data-field="embed-footer"
+              :rows="1"
+              :maxlength="2048"
+              :panel="false"
+            />
+            <TemplateField
+              v-model="draft.footerIconUrl"
+              :label="t('dashboard.discord.editor.embedFooterIcon')"
+              context="discord"
+              data-field="embed-footer-icon"
+              :rows="1"
+              :panel="false"
+            />
+            <SettingRow
+              v-model="draft.showTimestamp"
+              :title="t('dashboard.discord.editor.embedTimestamp')"
+              :description="t('dashboard.discord.editor.embedTimestampHelp')"
+            />
+          </section>
+
+          <section class="flex flex-col gap-3" data-embed-group="button">
+            <h3 class="text-xs font-medium text-muted-foreground">
+              {{ t('dashboard.discord.editor.groupButton') }}
+            </h3>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <TemplateField
+                v-model="draft.buttonLabel"
+                :label="t('dashboard.discord.editor.buttonLabel')"
+                context="discord"
+                data-field="embed-button-label"
+                :rows="1"
+                :maxlength="80"
+                :panel="false"
+              />
+              <TemplateField
+                v-model="draft.buttonUrl"
+                :label="t('dashboard.discord.editor.buttonUrl')"
+                context="discord"
+                data-field="embed-button-url"
+                :rows="1"
+                :panel="false"
+              />
+            </div>
+          </section>
+        </fieldset>
+      </div>
+
+      <aside class="flex flex-col gap-2 lg:sticky lg:top-4">
+        <section
+          v-if="shown"
+          data-real-preview
+          data-preview
+          class="flex flex-col gap-2 rounded-lg bg-muted p-3 text-sm"
+        >
+          <h3 class="text-sm font-medium">
+            {{ t('dashboard.discord.editor.realPreview') }}
+          </h3>
+          <p class="text-xs text-muted-foreground">
+            {{ t('dashboard.discord.editor.realPreviewHelp') }}
+          </p>
+          <p v-if="shown.pingRoleMention" data-preview-ping class="font-medium">
+            {{ shown.pingRoleMention }}
+          </p>
+          <p data-preview-content class="wrap-break-word">
+            {{ shown.renderedContent }}
+          </p>
+          <EmbedPreview v-if="shown.renderedEmbed" :embed="shown.renderedEmbed" />
+        </section>
+        <section
+          v-else
+          data-live-preview
+          class="flex flex-col gap-2 rounded-lg bg-muted p-3 text-sm"
+        >
+          <h3 class="text-sm font-medium">
+            {{ t('dashboard.discord.editor.livePreview') }}
+          </h3>
+          <p class="text-xs text-muted-foreground">
+            {{ t('dashboard.discord.editor.livePreviewHelp') }}
+          </p>
+          <p v-if="liveEmpty" data-preview-empty class="text-muted-foreground">
+            {{ t('dashboard.discord.editor.previewEmpty') }}
+          </p>
+          <template v-else>
+            <p v-if="livePing" data-preview-ping class="font-medium">
+              {{ livePing }}
+            </p>
+            <p v-if="draft.message.trim() !== ''" data-preview-content class="wrap-break-word whitespace-pre-line">
+              {{ draft.message }}
+            </p>
+            <EmbedPreview v-if="liveEmbed" :embed="liveEmbed" />
+          </template>
+        </section>
+      </aside>
+    </div>
 
     <InlineNotice v-if="failure" tone="error" compact data-rule-error>
       {{ errorText(failure, t) }}
     </InlineNotice>
 
-    <div class="flex items-center justify-end gap-2">
-      <Button type="button"
-              variant="outline"
-              :disabled="!canSave"
-              data-preview-button
-              @click="previewRule"
-      >
-        {{ t('dashboard.discord.editor.preview') }}
-      </Button>
-      <Button type="submit" :disabled="!canSave" data-save-rule>
-        {{ t('dashboard.discord.editor.save') }}
-      </Button>
-    </div>
+    <EditorFooter
+      :save-label="t('dashboard.discord.editor.save')"
+      :can-save="canSave"
+      :saving="busy"
+      @save="saveRule"
+    >
+      <template #extra>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          :disabled="!canSave"
+          data-preview-button
+          @click="previewRule"
+        >
+          {{ t('dashboard.discord.editor.preview') }}
+        </Button>
+      </template>
+    </EditorFooter>
   </form>
 </template>
