@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-// Create / edit / delete coverage: what the server offers (server/openapi/v1.json) against what
+// Endpoint coverage (create, read, edit, delete, action): what the server offers (server/openapi/v1.json) against what
 // the dashboard calls (the typed client in dashboard/src). Shared by scripts/crud-audit.mjs and
 // the guard src/__tests__/crudCoverage.spec.ts. Pure and deterministic: same tree, same result.
 
@@ -23,9 +23,9 @@ const sourceDir = join(root, 'src');
 
 const apiPrefix = '/api/v{version}/';
 const verbs = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
-const operationOfVerb = { PUT: 'edit', PATCH: 'edit', DELETE: 'delete' };
+const operationOfVerb = { GET: 'read', POST: 'action', PUT: 'edit', PATCH: 'edit', DELETE: 'delete' };
 
-export const operations = ['create', 'edit', 'delete'];
+export const operations = ['create', 'read', 'edit', 'delete', 'action'];
 
 const isParam = (segment) => segment.startsWith('{') && segment.endsWith('}');
 
@@ -56,9 +56,9 @@ function entityOf(path) {
   return literal.length === 0 ? 'channels' : literal.join('/');
 }
 
-// Reads every {path, verb} the server offers, grouped by entity, and decides which are CRUD.
+// Reads every {path, verb} the server offers, grouped by entity, and names each one's operation.
 // POST only counts as "create" on a collection (the entity has an item route or a list route);
-// any other POST is an action (skip, revoke, test) and is not a CRUD operation.
+// any other POST is an "action" (skip, revoke, rotate, test). GET is "read".
 function serverEntities() {
   const spec = JSON.parse(readFileSync(specPath, 'utf8'));
   const entities = new Map();
@@ -87,7 +87,7 @@ function serverEntities() {
           ? 'create'
           : operationOfVerb[verb];
 
-      if (operation !== undefined) group.crud.push({ path, verb, operation });
+      group.crud.push({ path, verb, operation });
     }
   }
 
@@ -196,7 +196,7 @@ export function auditCrud() {
   return entities.sort((a, b) => (a.entity < b.entity ? -1 : 1));
 }
 
-// N of M over endpoints (every offered create/edit/delete) and over entity operations.
+// N of M over endpoints (every offered operation) and over entity operations.
 export function totals(entities) {
   const rows = entities.flatMap((e) => e.rows);
   const operationsOffered = entities.flatMap((e) =>

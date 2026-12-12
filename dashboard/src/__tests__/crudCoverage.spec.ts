@@ -11,15 +11,30 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { auditCrud, type CrudEntity } from '../../scripts/lib/crudAudit.mjs';
+import { auditCrud, type CrudEntity, type CrudOperation } from '../../scripts/lib/crudAudit.mjs';
+import { merge } from '@/lib/array';
+
+import { actionBaseline } from './actionBaseline';
 import { crudBaseline } from './crudBaseline';
 import { crudExceptions } from './crudExceptions';
 
-// S-CRUD-COMPLETE guard: every create, edit and delete endpoint the server offers is called by
-// the dashboard, or is named in crudExceptions.ts (with its reason), or is grandfathered in
-// crudBaseline.ts. The baseline only shrinks: a row whose endpoint is now called must be deleted.
+// S-CRUD-COMPLETE + S-ACTION-PARITY-GUARD: every endpoint the server offers (create, read, edit,
+// delete, action) is called by the dashboard, or is named in crudExceptions.ts (with its reason),
+// or is grandfathered in crudBaseline.ts / actionBaseline.ts. Both baselines only shrink.
 
 type Allowed = Record<string, readonly string[]>;
+
+function merged(...maps: Allowed[]): Allowed {
+  const all: Allowed = {};
+
+  for (const map of maps) {
+    for (const [entity, keys] of Object.entries(map)) {
+      all[entity] = merge(all[entity] ?? [], keys);
+    }
+  }
+
+  return all;
+}
 
 function uncalled(entities: CrudEntity[]): Map<string, string[]> {
   const map = new Map<string, string[]>();
@@ -84,21 +99,31 @@ function judge(
   return problems;
 }
 
-function entity(name: string, rows: Array<[string, boolean]>): CrudEntity {
+function entity(
+  name: string,
+  rows: Array<[string, boolean]>,
+  operation: CrudOperation = 'create',
+): CrudEntity {
+  const verb = operation === 'read'
+    ? 'GET'
+    : 'POST';
+
   return {
     entity: name,
     modules: [],
     gaps: [],
     perOperation: {
       create: null,
+      read: null,
       edit: null,
       delete: null,
+      action: null,
     },
     rows: rows.map(([key, called]) => ({
       key,
       path: key.split(' ')[1] ?? '',
-      verb: 'POST',
-      operation: 'create',
+      verb,
+      operation,
       called,
       inferred: false,
       files: [],
@@ -106,9 +131,39 @@ function entity(name: string, rows: Array<[string, boolean]>): CrudEntity {
   };
 }
 
+const realBaseline = merged(crudBaseline, actionBaseline);
+
 describe('crud coverage guard', () => {
   it('accepts every uncalled endpoint of the real tree as an exception or a baseline row', () => {
-    expect(judge(auditCrud(), crudBaseline, crudExceptions)).toEqual([]);
+    expect(judge(auditCrud(), realBaseline, crudExceptions)).toEqual([]);
+  });
+
+  it('names reads and actions, so a dropped rotate or read call is seen', () => {
+    const rows = auditCrud().flatMap((e) => e.rows);
+    const rotate = rows.find(
+      (row) => row.key === 'POST /channels/{channelId}/overlay-token/rotate',
+    );
+
+    expect(rotate).toMatchObject({ operation: 'action', called: true });
+    expect(rows.some((row) => row.operation === 'read' && row.called)).toBe(true);
+  });
+
+  it('fails for a new uncalled action that is neither excepted nor in the baseline', () => {
+    const rotate = 'POST /channels/{channelId}/overlay-token/rotate';
+    const problems = judge([entity('overlay-token/rotate', [[rotate, false]], 'action')], {}, {});
+
+    expect(problems).toEqual([
+      `overlay-token/rotate: ${rotate} has no dashboard call (build it, or add an exception)`,
+    ]);
+  });
+
+  it('fails for a new uncalled read that is neither excepted nor in the baseline', () => {
+    const read = 'GET /channels/{channelId}/overlay-token';
+    const problems = judge([entity('overlay-token', [[read, false]], 'read')], {}, {});
+
+    expect(problems).toEqual([
+      `overlay-token: ${read} has no dashboard call (build it, or add an exception)`,
+    ]);
   });
 
   it('keeps every exception reason a real sentence', () => {
