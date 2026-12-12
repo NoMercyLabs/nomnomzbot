@@ -1385,13 +1385,6 @@ checked" in a slice stays open until the slice reads it.
   (https://docs.securitybot.gg/anti-nuke/anti-nuke). Fix: a maximum key life, an alert on strange use, and a
   ban budget on ban steps run by a key. Done-when: a key with no expiry gets the maximum; an expired key is
   refused; a key-run ban pipeline stops at the budget. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-OPTIN-VISIBILITY** The opt-in keeps only a free-text note (`MassBanConsentService.cs:149-201`),
-  and the batch list shows a person their own batches only (`MassBanConsentService.cs:222-260`,
-  ListBatchesAsync), so the streamer cannot see who opted in or which mod made a batch in their channel.
-  Fix: the opt-in stores actor and time; the streamer lists every batch made in their channels. Done-when: a
-  test asserts opt-in stores actor and time, the streamer's list shows a mod's batch, and a mod's list shows
-  no other channel's batch. S-MOD-ATTACKED-PROOF reads the opt-in proof stored here. Paper:
-  `moderation-safety-research-2026-10-10.md`.
 - **S-MOD-OWNER-WATCH** Nobody tells the owner when the mod list changes, and a channel whose token dies has
   no way back (`AuthEnums.cs:110`, needs_reauth; Twitch account-hacked help:
   https://help.twitch.tv/s/article/account-hacked). The paper's lesson 9 says the real incidents are
