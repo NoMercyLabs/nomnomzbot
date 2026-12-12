@@ -571,7 +571,6 @@ Arc's decisions (2026-10-20, from Stoney's rules): point balance and points earn
 
 Every viewer page carries the bully-data check: own data plus opt-in playful rankings; never another viewer's mod history, trust level, account age, spending, watch time or activity gaps.
 
-- **S-VIEWER-MY-CHANNELS** — the viewer home: one card per watched channel (live badge, Open; the first live channel's Open is the primary), plus "Channels you manage". Done when a view spec with two watched channels, one live, asserts two cards, one primary button on the live card, and the `/me/<login>` link.
 - **S-VIEWER-CHANNEL-HOME** — My channel shows the person's own tiles, own queue, own recent messages (paged) and the commands they can use with their last use. Done when a view spec asserts message and command rows carry the caller's fields and no other user's id.
 - **S-VIEWER-RANKING-READ** (server) — one ranking read on the existing leaderboard family (`ranking?boards=a,b&period=&top=`), each board a registered class, with a `me` row. Fixes: a viewer reads only public boards; `top` capped at 50; display names, not Twitch ids; `spent` is never a public board; opt-in consent. Done when service tests prove each fix and that the caller's `me` rank equals their row.
 - **S-VIEWER-LEADERBOARDS** — the leaderboard page: a tab per board, the top table, the caller's own row pinned below when outside the top, and "Show me on the leaderboards". Done when a view spec asserts the pinned own row, the consent post and a kept period after a remount.
