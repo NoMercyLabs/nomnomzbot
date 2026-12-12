@@ -1688,10 +1688,6 @@ Slices from the closing reads of the paper (its section 15.1).
 - **S-MOD-CLIP-TITLE-CHECK** Twitch documents AutoMod review for edited captions only, not clip titles. Run
   our banned-term and spam check on clip titles the bot reads or writes. Done-when: a clip title with a listed
   word is refused by the bot. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-WHISPER-FALLBACK** Twitch blocks whispers from strangers and lets a parent turn whispers off for a
-  teen, so a bot whisper can fail with no sign. Fall back to a chat reply, and show the streamer a "not
-  delivered" state. Done-when: a whisper to a blocked receiver falls back and shows the state. Paper:
-  `moderation-safety-research-2026-10-10.md`.
 - **S-SAFETY-SHARED-RAID-DEFENCE** One raid-defence setting per community drives both Twitch (followers-only,
   verified chat) and the linked Discord (join-age gate, filters). Done-when: turning it on sets both sides and
   the protection page shows both. Paper: `moderation-safety-research-2026-10-10.md`.
