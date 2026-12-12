@@ -47,6 +47,10 @@
     <string name="attention_security_impersonation_ended_message">%1$s heeft de ondersteuningssessie gesloten. Opgegeven reden: %2$s</string>
     <string name="attention_security_access_granted_title">Een NomNomzBot-beheerder heeft ondersteuningstoegang tot je kanaal geopend</string>
     <string name="attention_security_access_granted_message">%1$s heeft de toegang geopend. Die stopt vanzelf zodra de ondersteuningssessie verloopt.</string>
+    <string name="attention_security_moderator_added_title">Er is een nieuwe moderator aan je kanaal toegevoegd</string>
+    <string name="attention_security_moderator_added_message">%1$s is nu moderator. Heb je dit niet zelf gedaan, controleer dan wie toegang heeft tot je Twitch-account.</string>
+    <string name="attention_security_moderator_removed_title">Er is een moderator van je kanaal verwijderd</string>
+    <string name="attention_security_moderator_removed_message">%1$s is geen moderator meer.</string>
     <string name="attention_webhook_disabled_title">Webhook uitgeschakeld: %1$s</string>
     <string name="attention_webhook_disabled_message">Hij is %1$s keer achter elkaar mislukt. Herstel de ontvanger en zet de webhook daarna weer aan.</string>
     <string name="attention_webhook_failing_title">Webhookleveringen mislukken: %1$s</string>
