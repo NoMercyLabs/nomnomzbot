@@ -324,7 +324,7 @@ public sealed class SendWhisperActionTests
         ActionResult result = await rig.Action.ExecuteAsync(Context(), Whisper("viewer1", "hello"));
 
         result.Succeeded.Should().BeTrue();
-        await rig.Chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!, default);
+        await rig.Chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!);
     }
 
     [Fact]
