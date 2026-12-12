@@ -1052,9 +1052,6 @@ in parallel (at most 2 building), then the finishing slices. The KMP and scale s
   70 of 70 controllers subscribe (22 of 70 today).
 - **S-IA-STARTER** A new channel gets starter commands, event responses and a starter Deck. Done-when: a
   fresh channel shows them on first sign-in, and each one works.
-- **S-KMP-FONTS** Fonts sent compressed; a language font loads only when that language shows;
-  `composeApp.js` cacheable. Done-when: the first visit to the live site measures 11 MB or less (46 MB on
-  2026-10-11).
 - **S-KMP-CMP112** Upgrade Compose Multiplatform 1.9.0 to 1.12.1 and Kotlin 2.2.21 to 2.3.20. Retest the
   wasm workarounds (font fallback, shadow root overlays, WebSockets). Done-when: the app builds and all
   app tests pass, and the a11y root box is no longer 0 by 0 in a live check.
