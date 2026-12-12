@@ -39,8 +39,8 @@ skipping `schema.d.ts` and `__tests__`). Per operation: build the dashboard acti
 Done-when: the count of uncalled operations with no recorded reason is 0, and a test proves one rebuilt
 action per area changes real state.
 
-### S-ACTION-PARITY-GUARD 🔒: extend the CRUD coverage guard to action endpoints
-Proposal, needs Stoney's yes (no new guard without one). Widen `crud-audit.mjs` and `crudCoverage.spec.ts`
+### S-ACTION-PARITY-GUARD: extend the CRUD coverage guard to action endpoints
+Stoney 2026-12-12, verbatim: "And sure, do the privacy guard. Safety is always good." Widen `crud-audit.mjs` and `crudCoverage.spec.ts`
 from create, edit and delete to every operation, with the same only-shrinks baseline, so a dropped action
 fails the dashboard suite. Done-when: removing the overlay rotate call from `dashboard/src/api/widgets.ts`
 makes the suite fail.
@@ -115,7 +115,7 @@ mapped object and the "not mapped" list.
 Stoney: "read the last 30 minutes of my chat and filter for feedback and file it as feature/impovement requests". Read from the live `ChatMessages` table. Chat lines are quoted verbatim.
 
 1. **Improvement — onboarding overwhelms new streamers.** JeroenLabs: "So far the bot is overwhelming me a bit". theCodeDrift: "I'd ask them what they want to do and start with a left nav that's only a subset of everything nomnomz can do + a "add more" that takes them to the settings where they can turn on more features" and "most people are gonna begin with "oh, I want alerts that don't suck"". Shape: onboarding asks the goal, the sidebar starts with a small set, and an "add more" entry turns on more areas. Needs Stoney's call on the shape before any build.
-2. **Feature request — chat as broadcaster OR bot from the dashboard chat.** JeroenLabs: "feature request: In the chat window have a dropdown to chat AS broadcaster OR bot". CONFLICTS with Stoney's rule of 2026-10-14: "no speak as bot option, can be abused to get mine banned" (memory `feedback-dashboard-never-speaks-as-bot`). 🔒 Stoney decides; possible middle ground is owner-only (never moderators), with the send logged.
+2. **Feature request — chat as broadcaster OR bot from the dashboard chat.** JeroenLabs: "feature request: In the chat window have a dropdown to chat AS broadcaster OR bot". Decided by Stoney 2026-12-12, verbatim: "Chat as broadcaster or bot needs to be correctly guarded, so the user can talk out of their own, so the broadcaster talks out of broadcaster and the moderator out of their own account. Talking from the bot can only be done when the user has set up their own bot account. So if they use the SaaS platform, they cannot talk as Nom's bot, because that would cause a risk." Slice **S-CHAT-AS-GUARD**: the server send path (every surface: dashboard composer, quick reply, API) sends as the signed-in user's own account; "bot" is accepted only when the channel has its own custom bot account, never the shared platform bot, and is refused with a plain reason otherwise; the dashboard composer offers "Bot" only in that case. Done-when: tests prove a moderator's send goes out from the moderator's account, a "bot" send on the shared bot is refused server-side, and a "bot" send with a custom bot goes out from it.
 3. **Question with no answer on the site — how to support development.** kenyancoder: "what's the best way to support development". Must change: one plain support path on the public site (Stoney names it).
 
 ## OWNER REQUEST 2026-12-10 — marketplace API integrations and a local agent (parked: after YouTube parity)
