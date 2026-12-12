@@ -199,7 +199,11 @@ public sealed class ChatFilterOriginPlatformTests
             .Origin.Received(1)
             .DeleteMessageAsync(Channel, "youtube", "msg-1", Arg.Any<CancellationToken>());
         await AssertHelixUntouched(h);
-        h.Bus.Published.Should().BeEmpty();
+        // The only event is the deleted-line retraction for the overlay, never a failure event.
+        h.Bus.Published.Should()
+            .ContainSingle()
+            .Which.Should()
+            .BeOfType<ChatMessageDeletedEvent>();
         (await h.Verify().ChatFilters.SingleAsync()).MatchCount.Should().Be(1);
     }
 

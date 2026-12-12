@@ -59,7 +59,13 @@ public sealed class EventBus : IEventBus
     )
         where TEvent : class, IDomainEvent
     {
-        List<IEventHandler<TEvent>> handlers = [.. services.GetServices<IEventHandler<TEvent>>()];
+        // OrderBy is stable: handlers without an order (0) keep their registration order.
+        List<IEventHandler<TEvent>> handlers =
+        [
+            .. services
+                .GetServices<IEventHandler<TEvent>>()
+                .OrderBy(h => h is IOrderedEventHandler ordered ? ordered.Order : 0),
+        ];
         if (
             handlers.Count == 0
             || @event is not DomainEventBase { IsChannelIngress: true }

@@ -126,4 +126,10 @@ public sealed class ChatMessageReceivedEvent : DomainEventBase, IProviderScopedE
     /// Null when the line was typed here. Never a source for a role, identity or community read: <see cref="Badges"/> is.
     /// </summary>
     public IReadOnlyList<ChatBadge>? SourceBadges { get; init; }
+
+    /// <summary>
+    /// Set by the chat filter when it removed this line (delete or hold). Handlers that run later, such as the
+    /// command handler, read it and do nothing with a removed line, so the bot never echoes it.
+    /// </summary>
+    public bool WasFiltered { get; set; }
 }
