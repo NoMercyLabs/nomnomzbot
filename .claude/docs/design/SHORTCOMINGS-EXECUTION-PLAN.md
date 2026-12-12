@@ -2900,10 +2900,6 @@ than each consumer needing their own clone-and-customize pass.
   an event type with no descriptor reaches a subscribed automation session under its default wire
   name, `[NotExposed]` members never leave the server, and `[Pii]` members are stripped for Public
   sessions (tests).
-- **S-WATCHLIST-PERSIST** the multi-chat watch list is not persisted: `MultiChatController` takes a
-  `WatchListStore` that defaults to `NoOp`, and no real store is wired in the app graph. Done-when:
-  the watched channel set survives an app restart (an expect/actual store wired in `AppGraph`), with
-  a test that a second controller instance restores it.
 - **S-UF-V1a** [fix] Cooldown notices say when the command is ready, built-in cooldowns are per viewer, and each viewer gets one notice per window.
   Build: the notice reads "!sr is ready again in 8 s" from `GetRemainingCooldown`, with a
   `{cooldown.remaining}` variable on the re-wordable `SystemReplies.Cooldown` slot. Built-in cooldowns
