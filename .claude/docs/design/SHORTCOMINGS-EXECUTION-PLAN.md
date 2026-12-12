@@ -98,6 +98,18 @@ After the user lookup and threshold bricks. TTS stage with speaking avatars, FIR
 item with settings, no engine code. Done-when: each widget has a test that feeds its event and asserts what
 it renders.
 
+### S-BRICK-STREAM-STATS-VARS: the recap numbers as template values
+Stoney, 2026-12-12, verbatim: "That part about the recap is just a lack of exposing what we're already
+tracking, because we have the recap overlay and we have the values. It's just not exposed to anywhere it's
+used." The stream stats already exist (`StreamStatsDto`: raidsIn, newFollowers, gifters, bits, topChatters,
+hype train, and more; `RaidsInMetric.cs` reads `channel.raid` facts for the stream window, so a restart
+loses nothing). Only the raid-recap widget reads them. Expose them as template values for every pipeline
+step (chat, TTS, Discord), for example `{stream.raiders}` as a plain list ("A, B and C", each name once) and
+`{stream.raiders.count}`. This covers Jakob's "thank the raiders" on raid out (VOD 2956010853 3:59–4:53)
+with no new feature. Done-when: a test seeds two raids from the same raider and one from another, renders
+`{stream.raiders}` in a send_message step and asserts "A and B"; the editor autocomplete lists the new
+values.
+
 ### S-IMPORT-FIREBOT: import a Firebot backup
 Only StreamElements imports today. After the bricks: map Firebot channel rewards, timers, ranks and custom
 variables onto rewards, timers, threshold triggers and saved variables, with inspect-before-import and a
