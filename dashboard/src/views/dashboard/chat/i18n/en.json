@@ -291,7 +291,13 @@
         "send": "Send",
         "count": "{count}/{max}",
         "tooLong": "A message is at most {max} characters.",
-        "failed": "The message was not sent."
+        "failed": "The message was not sent.",
+        "placeholderBot": "Send a message as the bot",
+        "sender": {
+          "label": "Send as",
+          "you": "You",
+          "bot": "Bot"
+        }
       },
       "picker": {
         "open": "Emotes and emoji",

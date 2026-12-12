@@ -187,8 +187,8 @@ type ChatEmotesBody = ChatEmotesGet['responses'][200]['content']['application/js
 
 export type ChatEmoteEntry = NonNullable<ChatEmotesBody['data']>[number];
 
-// The emotes you can use here, your own cross-channel emotes included. The dashboard only ever speaks as you:
-// a "send as the bot" choice would let anyone with dashboard access get the owner's bot banned (Stoney 2026-10-14).
+// The emotes you can use here, your own cross-channel emotes included. The emotes are always yours; sending as
+// the bot is offered only to the broadcaster with their own bot (useCanSendAsBot, Stoney 2026-12-12).
 async function readChatEmotes(id: string): Promise<ChatEmoteEntry[]> {
   const { data, error, response } = await client.GET('/api/v{version}/channels/{channelId}/chat/emotes', {
     params: {
@@ -236,6 +236,29 @@ export function useChatEmotes(
     enabled: computed(() =>
       toValue(channelId) !== null),
     ...emotesFresh,
+  });
+}
+
+// Whether you may send as the bot here: only the broadcaster, with the channel's own bot account. The server
+// decides and refuses a bot send otherwise, so the composer offers the choice only when this says yes.
+async function readCanSendAsBot(id: string): Promise<boolean> {
+  const { data, error, response } = await client.GET('/api/v{version}/channels/{channelId}/chat/sender-options', {
+    params: { path: { version: '1', channelId: id } },
+  });
+
+  ensureOk(response, 'chat sender options', error);
+
+  return data?.data?.canSendAsBot ?? false;
+}
+
+export function useCanSendAsBot(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseQueryReturnType<boolean, Error> {
+  return useQuery({
+    queryKey: computed(() => [...chatKey(toValue(channelId)), 'sender-options']),
+    queryFn: () => readCanSendAsBot(toValue(channelId) as string),
+    enabled: computed(() =>
+      toValue(channelId) !== null),
   });
 }
 

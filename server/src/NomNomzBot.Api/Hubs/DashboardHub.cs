@@ -45,6 +45,7 @@ public class DashboardHub : Hub<IDashboardClient>
     private readonly IActionAuthorizationService _authorization;
     private readonly IOperatorChatSender _operatorSender;
     private readonly IExternalChatRelay _externalChat;
+    private readonly IChatSenderPolicy _senderPolicy;
 
     public DashboardHub(
         IChannelRegistry registry,
@@ -53,9 +54,11 @@ public class DashboardHub : Hub<IDashboardClient>
         IChannelAccessService access,
         IActionAuthorizationService authorization,
         IOperatorChatSender operatorSender,
-        IExternalChatRelay externalChat
+        IExternalChatRelay externalChat,
+        IChatSenderPolicy senderPolicy
     )
     {
+        _senderPolicy = senderPolicy;
         _externalChat = externalChat;
         _registry = registry;
         _logger = logger;
@@ -447,6 +450,14 @@ public class DashboardHub : Hub<IDashboardClient>
         );
         if (!allowed.IsSuccess || !allowed.Value)
             return new(false, "Access denied", null);
+
+        if (string.Equals(senderIdentity, "bot", StringComparison.OrdinalIgnoreCase))
+        {
+            // Refuse outright; never fall back to "you" (IChatSenderPolicy).
+            Result botAllowed = await _senderPolicy.CanSendAsBotAsync(callerId, tenantId);
+            if (botAllowed.IsFailure)
+                return new(false, botAllowed.ErrorMessage, null);
+        }
 
         try
         {

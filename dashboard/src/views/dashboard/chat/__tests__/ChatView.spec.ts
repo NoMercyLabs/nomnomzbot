@@ -73,6 +73,7 @@ let searchPages: Record<string, SearchPage> = {};
 
 let favoriteList: Record<string, unknown>[] = [];
 let htmlFeatureOn: boolean = false;
+let canSendAsBot: boolean = false;
 
 const emoteList: ChatEmoteEntry[] = ['bigCat', 'catKISS', 'catJAM', 'Kappa'].map((code) => ({
   id: `id-${code}`,
@@ -187,6 +188,9 @@ vi.mock('@/api/client', () => ({
           response: { status: 200, ok: true },
         };
       }
+
+      if (path.endsWith('/chat/sender-options'))
+        return { data: { data: { canSendAsBot } }, response: { status: 200, ok: true } };
 
       if (path.endsWith('/chat/emotes'))
         return { data: { data: emoteList }, response: { status: 200, ok: true } };
@@ -340,6 +344,7 @@ beforeEach(() => {
   sendOk = true;
   signedInAs = 'stoney_eagle';
   htmlFeatureOn = false;
+  canSendAsBot = false;
   heldKeys = moderatorKeys;
   searchPages = {};
 
@@ -2073,10 +2078,30 @@ describe('ChatView composer suggestions', () => {
     expect(document.body.querySelector('[data-reply-banner]')).not.toBeNull();
   });
 
-  // Stoney 2026-10-14: "no speak as bot option, can be abused to get mine banned".
+  // Stoney 2026-12-12: the bot choice exists only for the broadcaster with their own bot account; the server
+  // says so through chat/sender-options.
+  it('offers You and Bot, and sends as the bot only after Bot is chosen, when the server allows it', async () => {
+    canSendAsBot = true;
+    await open();
+    const choice = document.body.querySelector<HTMLElement>('[data-sender-choice]');
+
+    expect(choice).not.toBeNull();
+
+    await type('first');
+    await send();
+    expect(writes()[0]!.body).toEqual(expect.objectContaining({ senderIdentity: 'you' }));
+
+    choice!.querySelector<HTMLElement>('[value="bot"]')!.click();
+    await settle();
+    await type('second');
+    await send();
+    expect(writes()[1]!.body).toEqual(expect.objectContaining({ senderIdentity: 'bot' }));
+  });
+
+  // Stoney 2026-10-14 and 2026-12-12: anyone else never sees a bot choice and never sends as the bot.
   it('speaks only as you: no sender choice, and the emote list is yours', async () => {
     await open();
-    expect(document.body.querySelector('[data-segmented]')).toBeNull();
+    expect(document.body.querySelector('[data-sender-choice]')).toBeNull();
 
     await type('hello');
     await send();

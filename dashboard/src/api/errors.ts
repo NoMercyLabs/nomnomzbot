@@ -168,6 +168,7 @@ export const apiOperations = {
   'analytics streams': 'analytics',
   'analytics youtube': 'analytics',
   'chat emotes': 'chat',
+  'chat sender options': 'chat',
   'chat search': 'chat',
   'chat thread': 'chat',
   'user chat': 'chat',

@@ -99,7 +99,8 @@ public sealed class ChatSearchTests
             new ChatSearchService(db),
             new ChatThreadService(db),
             new ChatHintService(db),
-            Substitute.For<IActionAuthorizationService>()
+            Substitute.For<IActionAuthorizationService>(),
+            Substitute.For<IChatSenderPolicy>()
         );
     }
 

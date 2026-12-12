@@ -291,7 +291,13 @@
         "send": "Stuur",
         "count": "{count}/{max}",
         "tooLong": "Een bericht is maximaal {max} tekens.",
-        "failed": "Het bericht is niet verstuurd."
+        "failed": "Het bericht is niet verstuurd.",
+        "placeholderBot": "Stuur een bericht als de bot",
+        "sender": {
+          "label": "Versturen als",
+          "you": "Jij",
+          "bot": "Bot"
+        }
       },
       "picker": {
         "open": "Emotes en emoji",
