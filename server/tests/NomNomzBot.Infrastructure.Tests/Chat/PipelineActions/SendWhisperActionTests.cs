@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Platform;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Infrastructure.Chat.PipelineActions;
 using NomNomzBot.Infrastructure.Chat.Whispers;
 using NomNomzBot.Infrastructure.Platform.Messaging;
@@ -36,7 +37,8 @@ public sealed class SendWhisperActionTests
         SendWhisperAction Action,
         ITwitchWhispersApi Whispers,
         ITwitchUsersApi Users,
-        WhisperRecipientCap Cap
+        WhisperRecipientCap Cap,
+        IChatProvider Chat
     );
 
     private static TwitchUser User(string id, string login, string displayName) =>
@@ -81,6 +83,10 @@ public sealed class SendWhisperActionTests
                 ])
             );
 
+        IChatProvider chat = Substitute.For<IChatProvider>();
+        chat.SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+
         WhisperRecipientCap cap = new(TimeProvider.System);
         IPlatformDirectMessageSender[] senders = twitchSender switch
         {
@@ -92,9 +98,10 @@ public sealed class SendWhisperActionTests
             users,
             TestMentionTargets.LoginsOnly(),
             senders,
-            cap
+            cap,
+            chat
         );
-        return new(action, whispers, users, cap);
+        return new(action, whispers, users, cap, chat);
     }
 
     private static PipelineExecutionContext Context()
@@ -273,6 +280,46 @@ public sealed class SendWhisperActionTests
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("The bot needs the user:manage:whispers scope.");
+    }
+
+    [Fact]
+    public async Task A_whisper_twitch_refuses_falls_back_to_a_chat_notice_that_does_not_repeat_the_message()
+    {
+        Rig rig = Build(true, User("999", "viewer1", "Viewer1"));
+        rig.Whispers.SendWhisperAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Failure("The user has whispers turned off.", "FORBIDDEN"));
+
+        ActionResult result = await rig.Action.ExecuteAsync(
+            Context(),
+            Whisper("viewer1", "your private prize code")
+        );
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("not delivered");
+        result.ErrorMessage.Should().Contain("chat notice");
+        await rig
+            .Chat.Received(1)
+            .SendMessageAsync(
+                Broadcaster,
+                Arg.Is<string>(m => m.StartsWith("@Viewer1 ") && !m.Contains("prize code")),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task A_delivered_whisper_posts_nothing_to_chat()
+    {
+        Rig rig = Build(true, User("999", "viewer1", "Viewer1"));
+
+        ActionResult result = await rig.Action.ExecuteAsync(Context(), Whisper("viewer1", "hello"));
+
+        result.Succeeded.Should().BeTrue();
+        await rig.Chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!, default);
     }
 
     [Fact]

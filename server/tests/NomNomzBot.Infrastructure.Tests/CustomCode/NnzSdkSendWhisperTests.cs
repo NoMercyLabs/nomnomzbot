@@ -119,7 +119,8 @@ public sealed class NnzSdkSendWhisperTests : IDisposable
             users,
             TestMentionTargets.LoginsOnly(),
             [new TwitchWhisperDirectMessageSender(_whispers)],
-            new WhisperRecipientCap(TimeProvider.System)
+            new WhisperRecipientCap(TimeProvider.System),
+            Substitute.For<NomNomzBot.Domain.Chat.Interfaces.IChatProvider>()
         );
         _actions = new OwnerActionService(
             _db,
