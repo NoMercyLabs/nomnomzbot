@@ -199,7 +199,7 @@ export type UserMessagesClearedPayload = {
   targetUserLogin: string | null;
 };
 
-// Result of JoinChannel and JoinChannelClasses (HubResponseDtos.cs: JoinChannelResponse).
+// Result of JoinChannel and Subscribe (HubResponseDtos.cs: JoinChannelResponse).
 export type JoinChannelResult = {
   success: boolean;
   error: string | null;
