@@ -254,6 +254,7 @@ public sealed class ActionDefinitionClassificationTests
         "moderation:action:read",
         "moderation:timeout",
         "moderation:ban",
+        "moderation:massban",
         "moderation:unban",
         "moderation:delete_message",
         "moderation:warn",

@@ -215,6 +215,26 @@ public sealed class ActionDefinitionSeederTests
     }
 
     [Fact]
+    public async Task Mass_ban_has_its_own_critical_row_a_channel_moderator_clears()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        await SeedAsync(db);
+
+        ActionDefinition massBan = await db.ActionDefinitions.SingleAsync(a =>
+            a.ActionKey == "moderation:massban"
+        );
+        ActionDefinition singleBan = await db.ActionDefinitions.SingleAsync(a =>
+            a.ActionKey == "moderation:ban"
+        );
+
+        massBan.FloorTier.Should().Be(DangerTier.Critical);
+        massBan.IsGrantableViaPermit.Should().BeFalse();
+        massBan.DefaultLevel.Should().Be(10, "a moderator of the channel may start a batch there");
+        massBan.FloorLevel.Should().Be(10, "a person below Moderator is refused");
+        singleBan.FloorTier.Should().Be(DangerTier.Low, "the single ban row stays as it was");
+    }
+
+    [Fact]
     public async Task Seeds_the_permit_issue_row_with_default_above_its_floor()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();

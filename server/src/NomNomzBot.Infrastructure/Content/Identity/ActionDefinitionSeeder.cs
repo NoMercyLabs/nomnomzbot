@@ -243,6 +243,9 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("moderation:action:read", Mod);
         M("moderation:timeout", Mod);
         M("moderation:ban", Mod);
+        // Mass ban reaches many accounts and channels: its own Critical row (audit and second check), but a
+        // moderator of the channel may still start a batch there (S-MOD-MASSBAN-FLOOR).
+        M("moderation:massban", Mod, DangerTier.Critical, grant: false);
         M("moderation:unban", Mod);
         M("moderation:delete_message", Mod);
         M("moderation:warn", Mod);
