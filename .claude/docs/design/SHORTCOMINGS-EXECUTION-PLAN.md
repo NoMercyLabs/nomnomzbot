@@ -545,7 +545,6 @@ Owner words are in `dashboard-owner-words.md` (2026-10-19 and 2026-10-20 entries
 - **S-PAGE-SCRIPTS** — the script detail shows what a person needs (trigger, settings, test with its own events), not raw powers and the full code; the empty session column does not take a third of the page.
 - **S-PAGE-OBS** — the OBS page is reorganized so the settings are not hidden in a collapsed section at the bottom and the live controls fit a streamer who is live.
 - **S-PAGE-MUSIC-SETTINGS** — the music settings panel is regrouped into clear sections.
-- **S-FOCUS-OPEN** — an overlay opened with the mouse focuses its own panel, not its first button or link (a text field still takes focus); the account menu becomes a dropdown menu with menu items, not underlined ghost buttons. A structure test fails on a wrapper without it.
 - **S-PAGE-PRONUNCIATION** — one column header row instead of the labels repeated in every row, the add row lined up with the list columns, and the Match labels in the page's language.
 - **S-TTS-SAMPLES-PREGEN** — every voice sample is generated ahead of time and served from storage, so "Play sample" starts at once.
 - **S-PAGE-MEDIA-SHARE** — every queue item has its controls (play now, skip, remove, ban the sharer), and the page is laid out around the queue.
