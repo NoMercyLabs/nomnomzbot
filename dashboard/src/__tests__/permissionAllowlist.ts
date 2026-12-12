@@ -87,7 +87,7 @@ export const permissionAllowlist = [
       'pipelines/components/ListField.vue': 4,
       'pipelines/components/MapField.vue': 2,
       'pipelines/components/StepField.vue': 4,
-      'pipelines/components/StepInspector.vue': 2,
+      'pipelines/components/StepInspector.vue': 3,
       'pipelines/components/TtsSegmentsField.vue': 5,
       'settings/custom-event-feeds/components/FieldMapEditor.vue': 2,
       'settings/webhooks/components/OutboundFields.vue': 2,

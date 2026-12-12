@@ -23,9 +23,67 @@
         "description": "Give it a name. You add its steps next.",
         "action": "Make pipeline",
         "name": "Name",
-        "namePlaceholder": "Roast someone"
+        "namePlaceholder": "Roast someone",
+        "recipe": "Start from",
+        "recipeEmpty": "An empty pipeline"
+      },
+      "recipes": {
+        "every_nth": {
+          "title": "Every Nth redeem",
+          "description": "Counts each redeem per viewer and rewards every Nth one.",
+          "reply1": "{'{user.name}'} hit the Nth redeem and gets a bonus!"
+        },
+        "chance_chain": {
+          "title": "A chance of a bonus",
+          "description": "Gives a bonus reply on about one run in four, picked by chance.",
+          "reply1": "{'{user.name}'} got lucky and wins a bonus!",
+          "reply2": "Thanks, {'{user.name}'}. Maybe next time!"
+        },
+        "random_reply": {
+          "title": "A random reply",
+          "description": "Picks one of three replies at random.",
+          "reply1": "Nice one, {'{user.name}'}!",
+          "reply2": "Thanks for stopping by, {'{user.name}'}.",
+          "reply3": "Great to see you, {'{user.name}'}!"
+        },
+        "count_remember": {
+          "title": "Count and remember",
+          "description": "Counts how often each viewer ran it and says the count.",
+          "reply1": "{'{user.name}'} has done this {'{viewer.data.redeem_count}'} times."
+        },
+        "greet_viewer": {
+          "title": "Greet a viewer",
+          "description": "Replies to the viewer by name.",
+          "reply1": "Welcome, {'{user.name}'}!"
+        },
+        "thank_raid": {
+          "title": "Thank a raid",
+          "description": "Says thanks in chat when a raid arrives.",
+          "reply1": "Thank you for the raid, {'{user.name}'}!"
+        },
+        "follow_up": {
+          "title": "Reply, then follow up",
+          "description": "Replies at once, waits 5 seconds, then adds a second message.",
+          "reply1": "Thanks, {'{user.name}'}!",
+          "reply2": "Stay a while and enjoy the stream."
+        },
+        "args_or_hint": {
+          "title": "Answer or show a hint",
+          "description": "Shows a hint when the viewer gave no text, and an answer when they did.",
+          "reply1": "Add some text after the command to try it.",
+          "reply2": "You said: {'{args}'}"
+        }
       },
       "workbench": {
+        "summary": {
+          "when": "When {start}, then {steps}.",
+          "noStart": "Nothing starts this pipeline yet. If it did: {steps}.",
+          "then": ", then ",
+          "or": "or",
+          "guarded": "{title} ({condition})",
+          "empty": "This pipeline has no steps yet.",
+          "label": "What this pipeline does"
+        },
         "error": "This pipeline did not load.",
         "off": "Off",
         "steps": "No steps | 1 step | {count} steps",
@@ -177,6 +235,9 @@
           "plainStops": "If it fails, the pipeline stops.",
           "declares": "Later steps can use it.",
           "number": "Step {number}",
+          "test": "Test this step",
+          "testResult": "Test of this step alone",
+          "testNoOutput": "It ran and made no output.",
           "duplicate": "Duplicate",
           "remove": "Remove"
         },

@@ -14,11 +14,13 @@ import type { JsonValue } from '@/lib/json';
 // action, or the block's own settings; In plain words says what the step does from the same facts. Each edit,
 // Duplicate and Remove change the draft; a role that cannot change pipelines sees them locked.
 import FileCopy from '~icons/nnz/file-copy';
+import Play from '~icons/nnz/play';
 import Trash from '~icons/nnz/trash';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import type { PipelineActionDescriptor, PipelineStep } from '@/api/pipelines';
+import type { PipelineActionDescriptor, PipelineStep, PipelineTestRun } from '@/api/pipelines';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import KeyValueList from '@/components/layout/KeyValueList.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
@@ -40,9 +42,13 @@ const props = defineProps<{
   readOnly: boolean;
   earlier?: EarlierText[];
   variables?: string[];
+  // What the last test of this one step did, and whether one is running now.
+  tested?: PipelineTestRun | null;
+  testing?: boolean;
 }>();
 
 const emit = defineEmits<{
+  test: [];
   duplicate: [];
   remove: [];
   patch: [patch: StepPatch];
@@ -150,6 +156,10 @@ const plainOnError = computed(() =>
 );
 
 const sentence = computed(() => stepSentence(props.descriptor, text));
+
+// A step on its own leaves one trace row: what it would do, or why it failed.
+const testRow = computed(() =>
+  props.tested?.trace?.[0]);
 </script>
 
 <template>
@@ -204,6 +214,16 @@ const sentence = computed(() => stepSentence(props.descriptor, text));
             { label: $t('dashboard.pipelines.workbench.inspector.condition'), value: condition },
           ]"
         />
+        <InlineNotice
+          v-if="tested"
+          data-step-test-result
+          :tone="testRow?.error ? 'error' : 'info'"
+        >
+          <span class="block font-medium">{{ $t("dashboard.pipelines.workbench.inspector.testResult") }}</span>
+          <span v-if="testRow?.error" class="block">{{ testRow.error }}</span>
+          <span v-else-if="testRow?.output" class="block">{{ testRow.output }}</span>
+          <span v-else class="block">{{ $t("dashboard.pipelines.workbench.inspector.testNoOutput") }}</span>
+        </InlineNotice>
       </TabsContent>
       <TabsContent value="plain" data-inspector-plain class="flex flex-col gap-2 pt-2 text-sm">
         <p v-if="sentence">{{ sentence }}</p>
@@ -220,6 +240,17 @@ const sentence = computed(() => stepSentence(props.descriptor, text));
         :reason="$t('dashboard.pipelines.noWrite')"
         class="flex flex-wrap gap-2"
       >
+        <Button
+          data-step-test
+          type="button"
+          variant="outline"
+          size="sm"
+          :disabled="testing"
+          @click="$emit('test')"
+        >
+          <Play aria-hidden="true" />
+          {{ $t("dashboard.pipelines.workbench.inspector.test") }}
+        </Button>
         <Button
           data-step-duplicate
           type="button"

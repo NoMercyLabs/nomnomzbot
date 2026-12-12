@@ -200,7 +200,8 @@ export function usePipeline(
   });
 }
 
-export type NewPipeline = { name: string };
+// The steps are optional: a ready-made pipeline starts with its recipe's steps, otherwise it starts empty.
+export type NewPipeline = { name: string; steps?: PipelineStep[] };
 
 // A new pipeline starts empty and on; the list reloads so the new row shows.
 export function useCreatePipeline(
@@ -209,12 +210,12 @@ export function useCreatePipeline(
   const queries = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ name }: NewPipeline): Promise<Pipeline> => {
+    mutationFn: async ({ name, steps = [] }: NewPipeline): Promise<Pipeline> => {
       const { data, error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/pipelines',
         {
           params: { path: { version, channelId: toValue(channelId) as string } },
-          body: { name, graph: { steps: [] } },
+          body: { name, graph: { steps } },
         },
       );
 
@@ -532,6 +533,8 @@ export type TestRunRequest = {
   inputs?: Record<string, JsonValue>;
   inputDefinitions?: PipelineInput[];
   graph?: PipelineGraph;
+  // One action on its own: the bot runs only it, in place of the graph.
+  step?: PipelineAction;
   // Left out for a dry run; live runs the real actions as the caller.
   mode?: 'dry' | 'live';
 };
@@ -549,7 +552,7 @@ export function useTestRunPipeline(
     onSuccess: (_run: PipelineTestRun, { id }: TestRunRequest) =>
       queries.invalidateQueries({ queryKey: pipelineRunsKey(toValue(channelId), id) }),
     mutationFn: async (request: TestRunRequest): Promise<PipelineTestRun> => {
-      const { id, variables, inputs, inputDefinitions, graph, mode } = request;
+      const { id, variables, inputs, inputDefinitions, graph, step, mode } = request;
       const { data, error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/pipelines/{id}/test-run',
         {
@@ -563,6 +566,7 @@ export function useTestRunPipeline(
             inputs,
             inputDefinitions,
             graph,
+            step,
             mode,
           },
         },

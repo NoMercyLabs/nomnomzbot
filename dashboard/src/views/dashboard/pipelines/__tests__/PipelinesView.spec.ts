@@ -14,7 +14,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
-import type { PipelineListItem } from '@/api/pipelines';
+import type { NewPipeline, PipelineListItem } from '@/api/pipelines';
+import { Select } from '@/components/ui/select';
 import { i18n } from '@/i18n';
 
 import en from '../i18n/en.json';
@@ -45,7 +46,7 @@ const rows = [
 
 const held = ref<string[]>([]);
 const create = vi.hoisted(() => ({
-  mutateAsync: vi.fn<(change: { name: string }) => Promise<{ id: string; name: string }>>(),
+  mutateAsync: vi.fn<(change: NewPipeline) => Promise<{ id: string; name: string }>>(),
 }));
 
 vi.mock('@/api/pipelines', async (original) => ({
@@ -206,6 +207,43 @@ describe('the pipelines list', () => {
     await open();
 
     expect(document.body.querySelector<HTMLButtonElement>('[data-pipelines-new]')?.disabled).toBe(true);
+  });
+
+  it('makes a pipeline from a ready-made recipe with its steps and its texts in the language', async () => {
+    create.mutateAsync.mockResolvedValue({ id: 'p8', name: 'Welcome' });
+    await open();
+    newButton().click();
+    await flushPromises();
+
+    const name = document.body.querySelector<HTMLInputElement>('[data-pipelines-new-name]')!;
+
+    name.value = 'Welcome';
+    name.dispatchEvent(new Event('input'));
+    await flushPromises();
+    mounted?.findComponent(Select).vm.$emit('update:modelValue', 'greet_viewer');
+    await flushPromises();
+
+    expect(document.body.querySelector('[data-slot="field-info"]')?.textContent).toContain(
+      en.dashboard.pipelines.recipes.greet_viewer.description,
+    );
+
+    [...document.body.querySelectorAll<HTMLButtonElement>('button')]
+      .find((button) => button.textContent?.trim() === 'Make pipeline')!
+      .click();
+
+    await flushPromises();
+
+    expect(create.mutateAsync).toHaveBeenCalledTimes(1);
+
+    const ask = create.mutateAsync.mock.calls[0]![0];
+
+    expect(ask.name).toBe('Welcome');
+    expect(ask.steps).toHaveLength(1);
+
+    expect(ask.steps?.[0]?.action).toEqual({
+      type: 'send_reply',
+      message: 'Welcome, {user.name}!',
+    });
   });
 
   it('makes a pipeline from the typed name and opens its workbench', async () => {

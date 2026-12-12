@@ -228,7 +228,8 @@ const removing = vi.hoisted(() => ({
 type TestRunAsk = {
   id: string;
   variables: Record<string, string>;
-  graph: { steps: PipelineStep[] };
+  graph?: { steps: PipelineStep[] };
+  step?: PipelineStep['action'];
   mode?: 'dry' | 'live';
   inputs?: Record<string, unknown>;
   inputDefinitions?: PipelineInput[];
@@ -1468,7 +1469,7 @@ describe('a test run', () => {
     expect(ask?.id).toBe('p1');
     expect(ask?.variables).toEqual({});
 
-    expect(ask?.graph.steps.map((item: PipelineStep) => item.id)).toEqual(['check', 'hi', 'pause']);
+    expect(ask?.graph?.steps.map((item: PipelineStep) => item.id)).toEqual(['check', 'hi', 'pause']);
 
     expect([stateOf('check'), stateOf('hi'), stateOf('pause')]).toEqual([
       'done',
@@ -1534,6 +1535,61 @@ describe('a test run', () => {
   });
 });
 
+describe('testing one step alone', () => {
+  it('runs only the picked step and shows what it did, without the others', async () => {
+    testing.mutateAsync.mockResolvedValue({
+      ...ran,
+      chatOutput: ['hi there'],
+      trace: [
+        {
+          stepType: 'send_message',
+          variableChanges: [],
+          output: 'Would say: hi there',
+        },
+      ],
+    } as unknown as PipelineTestRun);
+
+    await open();
+    await press('[data-step-id="hi"] button');
+    await press('[data-step-test]');
+
+    const ask = testing.mutateAsync.mock.calls[0]?.[0];
+
+    expect(ask?.step).toEqual({ type: 'send_message', message: 'hi there' });
+    expect(ask?.graph).toBeUndefined();
+    expect(document.body.querySelector('[data-step-test-result]')?.textContent).toContain('Would say: hi there');
+    expect(document.body.querySelector('[data-run-summary]')).toBeNull();
+  });
+
+  it('says why a single step failed', async () => {
+    testing.mutateAsync.mockResolvedValue({
+      ...ran,
+      success: false,
+      trace: [
+        {
+          stepType: 'wait',
+          variableChanges: [],
+          error: 'No seconds set.',
+        },
+      ],
+    } as unknown as PipelineTestRun);
+
+    await open();
+    await press('[data-step-id="pause"] button');
+    await press('[data-step-test]');
+
+    expect(document.body.querySelector('[data-step-test-result]')?.textContent).toContain('No seconds set.');
+  });
+
+  it('offers no step test to a person who cannot change pipelines', async () => {
+    held.value = ['pipelines:read'];
+    await open();
+    await press('[data-step-id="hi"] button');
+
+    expect(document.body.querySelector('[data-step-test]')).toBeNull();
+  });
+});
+
 describe('a live test run', () => {
   const liveRan = {
     ...ran,
@@ -1575,7 +1631,7 @@ describe('a live test run', () => {
     expect(testing.mutateAsync).toHaveBeenCalledTimes(1);
     expect(testing.mutateAsync.mock.calls[0]![0].mode).toBe('live');
 
-    expect(testing.mutateAsync.mock.calls[0]![0].graph.steps.map((item) => item.id)).toEqual([
+    expect(testing.mutateAsync.mock.calls[0]![0].graph?.steps.map((item) => item.id)).toEqual([
       'check',
       'hi',
       'pause',

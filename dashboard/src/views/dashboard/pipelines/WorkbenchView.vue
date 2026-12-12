@@ -61,6 +61,7 @@ import LiveRunConfirm from './components/LiveRunConfirm.vue';
 import LiveRunResult from './components/LiveRunResult.vue';
 import PipelineDeleteButton from './components/PipelineDeleteButton.vue';
 import PipelinePowerSwitch from './components/PipelinePowerSwitch.vue';
+import PipelineSummary from './components/PipelineSummary.vue';
 import PipelineInputsEditor from './components/PipelineInputsEditor.vue';
 import RunsPanel from './components/RunsPanel.vue';
 import StepCard from './components/StepCard.vue';
@@ -436,6 +437,36 @@ async function testRun(): Promise<void> {
   }
 }
 
+// One step on its own: the bot runs only that action, captured, and the inspector shows what it did.
+const stepTested = ref<PipelineTestRun | null>(null);
+const stepTesting = ref(false);
+
+watch(() => selected.value?.step.id, () => {
+  stepTested.value = null;
+});
+
+async function testStep(): Promise<void> {
+  const action = selected.value?.step.action;
+
+  if (!action) return;
+
+  stepTesting.value = true;
+
+  try {
+    stepTested.value = await testing.mutateAsync({
+      id: id.value,
+      variables: runInput.value,
+      step: action,
+    });
+  } catch (error: unknown) {
+    toast.error(error instanceof Error
+      ? errorText(error, t)
+      : t(`${page}.run.failedToStart`));
+  } finally {
+    stepTesting.value = false;
+  }
+}
+
 function continueRun(): void {
   if (runMode.value === 'live') {
     liveOpen.value = true;
@@ -786,6 +817,7 @@ const leaveOpen = computed<boolean>({
         <p v-else class="text-sm text-muted-foreground">
           {{ $t("dashboard.pipelines.workbench.empty") }}
         </p>
+        <PipelineSummary :tree="tree" :sources="sources" />
         <!-- Tells a screen reader where a keyboard move put the step. -->
         <p data-move-announcer class="sr-only" role="status" aria-live="polite">{{ moved }}</p>
         <Button
@@ -827,6 +859,9 @@ const leaveOpen = computed<boolean>({
         :read-only="!canWrite"
         :earlier="earlier"
         :variables="variables"
+        :tested="stepTested"
+        :testing="stepTesting"
+        @test="testStep"
         @duplicate="duplicate"
         @remove="remove"
         @patch="patch"
