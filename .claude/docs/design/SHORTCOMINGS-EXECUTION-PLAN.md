@@ -578,7 +578,6 @@ Every viewer page carries the bully-data check: own data plus opt-in playful ran
 - **S-VIEWER-NOW-PLAYING** — now playing with progress, the queue with the caller's songs marked, and a request form, live. Done when a view spec asserts the track, the marked rows and the request post with the new place in line.
 - **S-VIEWER-POINTS-STORE** — own balance, the catalog with Buy (confirm with the cost and the balance after), own purchases (a self option on the existing purchases read if the caller cannot list them yet). Done when a view spec buys one item and asserts the body, the balance after and the new purchase row.
 - **S-VIEWER-GAMES** — after S-GAMES-SOON is lifted: game cards, consent on the first play, own history. Done when a view spec asserts the consent dialog on the first play and none on the second.
-- **S-VIEWER-ME** — own account: pronouns, linked accounts with link and unlink, My data. Done when a view spec asserts the pronouns PUT and an unlink confirm that removes the row.
 - **S-VIEWER-ME-CHANNEL** — own TTS voice and own standing in one channel, standing by name, never a level number. Done when a view spec asserts the voice PUT and a standing name with no digit.
 
 ## OWNER REQUEST 2026-10-19 (night): Spotify keeps its own queue while YouTube takes over at the song boundary; YouTube keeps playing from the streamer's own music
