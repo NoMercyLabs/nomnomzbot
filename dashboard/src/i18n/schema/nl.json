@@ -523,6 +523,10 @@
         "request": {
           "description": "Het kanaal is live, dus de massaban van een moderator wacht. De bot vraagt de streamer, een hoofdmoderator of een editor om toe te staan of af te wijzen.",
           "label": "Verzoek om goedkeuring"
+        },
+        "started": {
+          "description": "De massaban van een moderator had geen goedkeuring nodig en is gestart. De bot vertelt de streamer wie hem startte en hoeveel accounts hij bant.",
+          "label": "Gestart"
         }
       },
       "media": {

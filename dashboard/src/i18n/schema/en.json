@@ -523,6 +523,10 @@
         "request": {
           "description": "The channel is live, so a moderator's mass ban waits. The bot asks the streamer, a lead moderator or an editor to allow or decline it.",
           "label": "Approval request"
+        },
+        "started": {
+          "description": "A moderator's mass ban needed no approval and has started. The bot tells the streamer who started it and how many accounts it bans.",
+          "label": "Started"
         }
       },
       "media": {
