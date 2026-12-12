@@ -84,7 +84,7 @@ async function join(channelId: string): Promise<void> {
 }
 
 async function joinWithClasses(channelId: string, classes: string[]): Promise<void> {
-  const result = await send<JoinChannelResult>('JoinChannelClasses', channelId, classes);
+  const result = await send<JoinChannelResult>('Subscribe', channelId, classes);
 
   settleJoin(channelId, result);
 }

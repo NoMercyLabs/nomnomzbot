@@ -161,8 +161,8 @@ describe('dashboard hub channel groups', () => {
     connection.lifecycle.reconnected();
 
     expect(connection.invocations).toEqual([
-      ['JoinChannelClasses', 'c1', ['chat', 'moderation']],
-      ['JoinChannelClasses', 'c2', ['chat']],
+      ['Subscribe', 'c1', ['chat', 'moderation']],
+      ['Subscribe', 'c2', ['chat']],
     ]);
   });
 
@@ -196,7 +196,7 @@ describe('dashboard hub channel groups', () => {
     const { dashboardJoinErrors } = await import('../hubStatus');
 
     connection.answer = (method, args) =>
-      method === 'JoinChannelClasses' && args[0] === 'c2'
+      method === 'Subscribe' && args[0] === 'c2'
         ? { success: false, error: 'Access denied' }
         : { success: true };
 

@@ -9,12 +9,12 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-export type CrudOperation = 'create' | 'edit' | 'delete';
+export type CrudOperation = 'create' | 'read' | 'edit' | 'delete' | 'action';
 
 export interface CrudEndpoint {
   key: string;
   path: string;
-  verb: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  verb: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   operation: CrudOperation;
   called: boolean;
   inferred: boolean;

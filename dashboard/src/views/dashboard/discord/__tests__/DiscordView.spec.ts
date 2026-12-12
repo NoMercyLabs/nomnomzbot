@@ -256,7 +256,12 @@ describe('removing things on the Discord page', () => {
 
     expect(document.body.querySelector('[data-remove="follow"]')).toBeNull();
 
-    document.body.querySelector<HTMLElement>('[data-remove="go_live"]')?.click();
+    // The house row delete: a quiet icon, no red at rest and no delete button written by hand.
+    expect(document.body.querySelector('[data-remove="go_live"]')?.getAttribute('data-slot')).toBe(
+      'row-edit-delete',
+    );
+
+    document.body.querySelector<HTMLElement>('[data-remove="go_live"] [data-row-delete]')?.click();
     await confirm();
 
     const deleted = calls.filter((call) => call.method === 'DELETE');

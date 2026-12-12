@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 // Run: node dashboard/scripts/crud-audit.mjs [--gaps] [--json]
-// Prints, per entity, which of create / edit / delete the server offers and how many of those
+// Prints, per entity, which of create / read / edit / delete / action the server offers and how many of those
 // endpoints the dashboard calls. "ok" = all called, "n/m" = some called, "GAP" = none called,
 // "-" = the server does not offer it. --gaps lists only entities with a gap.
 
@@ -47,7 +47,7 @@ for (const entity of shown) {
 const sum = totals(entities);
 
 console.log('');
-console.log(`entities with a create, edit or delete endpoint: ${sum.entities}`);
+console.log(`entities with a server endpoint: ${sum.entities}`);
 console.log(`endpoints called by the dashboard: ${sum.endpointsCalled} of ${sum.endpointsOffered}`);
 console.log(`entity operations with a dashboard call: ${sum.operationsCalled} of ${sum.operationsOffered}`);
 console.log(`entity operations with no dashboard call (gaps): ${sum.operationsOffered - sum.operationsCalled}`);

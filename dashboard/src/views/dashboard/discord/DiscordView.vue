@@ -31,9 +31,9 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import RowEditDelete from '@/components/layout/RowEditDelete.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import Cross from '~icons/nnz/cross';
-import Trash2 from '~icons/nnz/trash';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -238,18 +238,14 @@ function ruleSummary(rule: DiscordRule | null): string {
                       : t("dashboard.discord.rules.setUp")
                   }}
                 </Button>
-                <!-- Quiet destructive, as in every editor footer: the confirm carries the danger. -->
-                <Button
+                <RowEditDelete
                   v-if="can('discord:config:write') && ruleOf(trigger)"
-                  variant="ghost"
-                  size="sm"
-                  class="text-destructive hover:text-destructive"
+                  :editable="false"
                   :data-remove="trigger"
-                  @click="removing = ruleOf(trigger)"
-                >
-                  <Trash2 aria-hidden="true" />
-                  {{ t("dashboard.discord.rules.remove") }}
-                </Button>
+                  edit-label=""
+                  :delete-label="t('dashboard.discord.rules.remove')"
+                  @delete="removing = ruleOf(trigger)"
+                />
               </template>
             </SummaryRow>
           </li>

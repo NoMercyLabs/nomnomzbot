@@ -39,12 +39,6 @@ skipping `schema.d.ts` and `__tests__`). Per operation: build the dashboard acti
 Done-when: the count of uncalled operations with no recorded reason is 0, and a test proves one rebuilt
 action per area changes real state.
 
-### S-ACTION-PARITY-GUARD 🔒: extend the CRUD coverage guard to action endpoints
-Proposal, needs Stoney's yes (no new guard without one). Widen `crud-audit.mjs` and `crudCoverage.spec.ts`
-from create, edit and delete to every operation, with the same only-shrinks baseline, so a dropped action
-fails the dashboard suite. Done-when: removing the overlay rotate call from `dashboard/src/api/widgets.ts`
-makes the suite fail.
-
 ## OWNER REQUEST 2026-12-12 — generic bricks for theCodeDrift's and aaoa_'s setups
 
 Stoney, verbatim: "so knowing that everything must be generic lego bricks, how close can we get to facilitating their needs?" and "this include already planned for features btw".
@@ -104,6 +98,18 @@ After the user lookup and threshold bricks. TTS stage with speaking avatars, FIR
 item with settings, no engine code. Done-when: each widget has a test that feeds its event and asserts what
 it renders.
 
+### S-BRICK-STREAM-STATS-VARS: the recap numbers as template values
+Stoney, 2026-12-12, verbatim: "That part about the recap is just a lack of exposing what we're already
+tracking, because we have the recap overlay and we have the values. It's just not exposed to anywhere it's
+used." The stream stats already exist (`StreamStatsDto`: raidsIn, newFollowers, gifters, bits, topChatters,
+hype train, and more; `RaidsInMetric.cs` reads `channel.raid` facts for the stream window, so a restart
+loses nothing). Only the raid-recap widget reads them. Expose them as template values for every pipeline
+step (chat, TTS, Discord), for example `{stream.raiders}` as a plain list ("A, B and C", each name once) and
+`{stream.raiders.count}`. This covers Jakob's "thank the raiders" on raid out (VOD 2956010853 3:59–4:53)
+with no new feature. Done-when: a test seeds two raids from the same raider and one from another, renders
+`{stream.raiders}` in a send_message step and asserts "A and B"; the editor autocomplete lists the new
+values.
+
 ### S-IMPORT-FIREBOT: import a Firebot backup
 Only StreamElements imports today. After the bricks: map Firebot channel rewards, timers, ranks and custom
 variables onto rewards, timers, threshold triggers and saved variables, with inspect-before-import and a
@@ -115,7 +121,7 @@ mapped object and the "not mapped" list.
 Stoney: "read the last 30 minutes of my chat and filter for feedback and file it as feature/impovement requests". Read from the live `ChatMessages` table. Chat lines are quoted verbatim.
 
 1. **Improvement — onboarding overwhelms new streamers.** JeroenLabs: "So far the bot is overwhelming me a bit". theCodeDrift: "I'd ask them what they want to do and start with a left nav that's only a subset of everything nomnomz can do + a "add more" that takes them to the settings where they can turn on more features" and "most people are gonna begin with "oh, I want alerts that don't suck"". Shape: onboarding asks the goal, the sidebar starts with a small set, and an "add more" entry turns on more areas. Needs Stoney's call on the shape before any build.
-2. **Feature request — chat as broadcaster OR bot from the dashboard chat.** JeroenLabs: "feature request: In the chat window have a dropdown to chat AS broadcaster OR bot". CONFLICTS with Stoney's rule of 2026-10-14: "no speak as bot option, can be abused to get mine banned" (memory `feedback-dashboard-never-speaks-as-bot`). 🔒 Stoney decides; possible middle ground is owner-only (never moderators), with the send logged.
+2. **Feature request — chat as broadcaster OR bot from the dashboard chat.** JeroenLabs: "feature request: In the chat window have a dropdown to chat AS broadcaster OR bot". Decided by Stoney 2026-12-12, verbatim: "Chat as broadcaster or bot needs to be correctly guarded, so the user can talk out of their own, so the broadcaster talks out of broadcaster and the moderator out of their own account. Talking from the bot can only be done when the user has set up their own bot account. So if they use the SaaS platform, they cannot talk as Nom's bot, because that would cause a risk." Slice **S-CHAT-AS-GUARD**: the server send path (every surface: dashboard composer, quick reply, API) sends as the signed-in user's own account; "bot" is accepted only when the channel has its own custom bot account, never the shared platform bot, and is refused with a plain reason otherwise; the dashboard composer offers "Bot" only in that case. Done-when: tests prove a moderator's send goes out from the moderator's account, a "bot" send on the shared bot is refused server-side, and a "bot" send with a custom bot goes out from it.
 3. **Question with no answer on the site — how to support development.** kenyancoder: "what's the best way to support development". Must change: one plain support path on the public site (Stoney names it).
 
 ## OWNER REQUEST 2026-12-10 — marketplace API integrations and a local agent (parked: after YouTube parity)
@@ -531,60 +537,35 @@ editor, Economy balances, the music player buttons, Request rules, TTS Keys).
 - **S-PRONUNCIATION-PREVIEW** — "my name pronounciation is not lined up, and it needs a preview button so the broadcaster can make it right without using twitch to find out."
 - **S-MEDIA-SHARE-PLAYBACK** — "media share is still not showing any playback opportunities, it is not playing on stream either, i need full control on all fronts on this, settings pannel has the same breakpoint issue as the other one previously mentioned."
 - **S-SYSTEM-COMMANDS-APART** — "!permit and the inverse should be a system command that is always on, we need to better handle system stuff and not have user stuff mixed in, so please check what is a manual duplicate of system stuff and move it out to system please." Done when: !permit and its inverse are always-on system commands with no off switch; the Commands list shows only the channel's own commands, system commands sit in their own section; every channel command that duplicates a system one is counted (N of M) and moved to system.
-- **S-INTEGRATIONS-READABLE** — Stoney on Setup › Integrations (Connected services list: every row stacks status, purpose, account, permission sets, "Can do: premium", own-app and client id as loose lines): "this is getting too messy to read". Done when: each row reads at a glance (name + status + account on one line, details behind the row or in its panel), raw tokens like "premium" read in plain words, and every service row follows the same layout. Starts after lane B4 (S-PAGE-SPOTIFY-OWN-APP), which edits this page.
 - **S-OVERLAY-OBS-SETUP-HINTS** — Stoney, setting up Required overlays: "what is the point of tts caption audio source?" and "what is the display size it need?". The page names neither. FirstPartyWidgetCatalogue.cs:284-288 even tells the streamer to keep "Control audio via OBS" ON for TTS Caption, while its live widget has enableAudio false and Bot Audio plays all TTS. Done when: every overlay row (Required overlays and the overlay list) says its browser-source size and whether to tick "Control audio via OBS", from one catalogue field each, and the caption description no longer claims it plays sound. Stoney then set the design: "i don't need extra text to read when a green light says it all. i mean to properly educate what a widget needs to be setup as, like audio control or not, shutdown or not, and what frame size, so i am thinking of adding a information dialog button next to the copy address, or better show a connect when not setup correctly and open the dialog and when it is connected then show a configure button. just a proper title and short desciption in the list and more details in the dialog". So the row keeps title, short description and status; its button is Connect (not loaded) or Configure (loaded), both opening one setup dialog with size, audio control, shutdown-when-hidden, the OBS steps and Copy address.
-- **S-DISCORD-SETTINGS-PICKERS** — "why is discord in the main pannel and not in settings? i still can not setup any reactions that go to discord, everything is locked and nothing is showing anything i can pick from, the settings pannel same issue. i don't want to fill in any id's, fetch the usernames from discord."
-
 ---
 
 ## OWNER REQUEST 2026-10-20 — live event subscriptions, and a page-by-page cleanup tour
 
 Owner words are in `dashboard-owner-words.md` (2026-10-19 and 2026-10-20 entries). One dashboard page at a time; server slices run beside them.
 
-- **S-SUB-WIDGET** — a widget page sends `Subscribe(widgetId, events)` from its registered handlers (`on`, `onAny` = `*`); the server stores the widget's catalogue default joined with that set, and every routing site uses one `Widget.Wants`. Done when the hub, routing and Jint SDK tests pass and the live Bot Audio rows hold only `tts_speak`.
 - **S-SUB-DASHBOARD-HUB** — the Vue hub client (`dashboard/src/realtime/dashboardHub.ts`, the `payloads.ts` comment and `__tests__/dashboardHub.spec.ts`) invokes `Subscribe(channelId, classes)`, the server's name for the class-join hub method; it ships in the same deploy as the server rename (KMP uses `JoinChannel`, which stays).
 - **S-SUB-DASHBOARD** — an open page joins only the event classes something on it shows (`useLiveClasses`, the work-in-progress patch at the scratchpad `dashboard-classes-wip/`). After S-SUB-DASHBOARD-HUB is deployed.
-- **S-PAGE-QUOTES-ROW** — the quote number, text and actions share one row line (visual balance).
-- **S-CHAT-HTML-PLAIN** — the chat Display panel gets "Show HTML as plain text" (per device); the channel switch stays in Settings › Features.
 - **S-GAMES-SOON** — Games becomes a coming-soon page, and the seeded games and their chat words stop running (turned off, not deleted).
-- **S-PAGE-EVENT-REPLY** — an event response shows the lines that will really be posted in one editable list (the platform default lines are the starting text, with Reset), and no control that cannot work ("Send a test" is removed until it works).
 - **S-PAGE-OVERLAYS** — the audio levels move out of the overlay list column; settings rows show label and help only (no key or type names); a reward is picked, not typed as an id; a JSON group is not shown raw.
 - **S-PAGE-SCRIPTS** — the script detail shows what a person needs (trigger, settings, test with its own events), not raw powers and the full code; the empty session column does not take a third of the page.
 - **S-PAGE-OBS** — the OBS page is reorganized so the settings are not hidden in a collapsed section at the bottom and the live controls fit a streamer who is live.
 - **S-PAGE-MUSIC-SETTINGS** — the music settings panel is regrouped into clear sections.
-- **S-CHAT-BADGES** — Twitch's API has no endpoint that lists a user's own badges or sets the worn one (checked 2026-10-20: only Get Channel Chat Badges and Get Global Chat Badges, both catalogues). The Chat identity panel says the truth ("you choose badges on Twitch, in Chat Identity beside the chat box") with a button that opens the channel's Twitch popout chat.
-- **S-CHAT-SOURCE-BADGES** — chat messages also read `source_badges` (shared chat), which `ChatTranslators.ReadBadges` skips today.
-- **S-FOCUS-OPEN** — an overlay opened with the mouse focuses its own panel, not its first button or link (a text field still takes focus); the account menu becomes a dropdown menu with menu items, not underlined ghost buttons. A structure test fails on a wrapper without it.
 - **S-PAGE-PRONUNCIATION** — one column header row instead of the labels repeated in every row, the add row lined up with the list columns, and the Match labels in the page's language.
 - **S-TTS-SAMPLES-PREGEN** — every voice sample is generated ahead of time and served from storage, so "Play sample" starts at once.
 - **S-PAGE-MEDIA-SHARE** — every queue item has its controls (play now, skip, remove, ban the sharer), and the page is laid out around the queue.
-- **S-PAGE-DISCORD** — the Discord page shows what the bot does in Discord and lets the streamer set it up.
 - **S-PAGE-READABILITY** — each Readability option uses the control its values call for (switch, segmented control, select, slider).
-- **S-PAGE-OWN-BOT** — the "Your channel's own bot" card has one action, "Connect your own bot"; the browser sign-in is only the fallback inside that flow, and the status row shows the bot's real picture.
-- **S-PAGE-FEATURES** — the Features page lists every feature the server checks (N of M against the `FeatureService` catalogue, missing entries added on the server) grouped by area.
-- **S-PAGE-SPOTIFY-OWN-APP** — "Your own Spotify app" is shown only when it is needed (Spotify not connected and no shared app) or when the streamer asks for it from the Spotify row; a connected Spotify shows which app it uses in its row, not an open form. Today `IntegrationsView.vue` shows the form to everyone with `integration:write`.
-- **S-NAV-ONE-HOME** — a page has one home in the navigation. Discord and Supporter sources open the same page from the main menu and from Settings (`settings/route.ts` reuses the main route's component); the setup pages live in Settings, and the main entry and its route go outright (no redirect: frontend-ia.md §13, `check-no-compat.py`).
 - **S-PAGE-SUPPORTER-SOURCES** — the Supporter sources page is reorganized.
-- **S-PAGE-API-KEY-EVENTS** — the "Events a key can listen to" card goes; each key with the listen scope gets an info button that lists the events it can stream.
 - **S-PAGE-PERMISSIONS** — the Permissions page is reorganized so it is not one long scroll.
 - **S-JOURNAL-EXPORT-STREAM** — the journal export streams to the response instead of filling a `MemoryStream` (`EventStoreController.Export`), and the browser saves it as a native download with progress instead of reading it into one string and a blob (`JournalFilePanel.vue`, `lib/download.ts`). Measured 2026-10-20: Stoney's channel holds 1,423,008 events (716 MB of payload); the export ran 102.7 s with no feedback. Done when that export starts saving at once and the saved file holds 1,423,008 lines. The API held 3.6 GB about 25 minutes after that export (docker stats, 2026-10-20); measure the process memory before and after the streamed export.
 - **S-MENU-WIDTH-CHEVRON** — every menu is wide enough that no item label wraps (fixed once in the shared dropdown menu content), and an item that opens a panel, sub-view or submenu ends with a chevron; every menu counted N of M.
-- **S-PAGE-ADMIN-PROVIDERS** — Admin › Providers shows each provider as one row (name, state, stored client id) with an Edit button that opens the form in a dialog; no open form for a stored app. The same pattern serves every stored-credential form (the channel's own Spotify app too).
-- **S-VIEW-AS-GUARD** — starting or ending "view as" checks the open page again, so a page the viewed role cannot open sends the person to the first page it can (today `useViewAs.change` only refreshes the data). The admin routes already check the page (`beforeEnter: adminOnly`, and the server answers `IsAdmin=false` under view-as); the gap is that the open page is never checked again. The sidebar footer shows the viewed role. The Settings and Admin back entries never disappear: they lead to the first page the current role can open (today the viewer role loses the only way back).
 - **S-PAGE-ADMIN-PLATFORM-DEFAULTS** — a refused or failed list on Admin › Platform defaults shows the error, never "No ... are listed". Reorganize further only if the page, seen as the admin without "view as", is a mess too.
 - **S-PAGE-ADMIN-SYSTEM** — Admin › System names each health check in plain words with what it means, shows a time only when it is slow, shows the deployed commit and build date instead of "0.1.0.0", and says what "active channels" counts.
-- **S-JOURNAL-STATUS-NOISE** — 998,017 of Stoney's 1,423,008 journal events (70%) are `EventSubSubscriptionStatusChangedEvent`. Only a real state change is journaled, not each re-create on a reconnect.
 - **S-GDPR-EXPORT-COMPLETE** — the personal data export (`GET /gdpr/export`, 19k lines for Stoney) is checked against every table that holds the person's data (N of M), and nothing is cut short.
 - **S-TIER-LIMITS-REAL** — tier limits fit the real hosting bill and disk (295 GB box, 109 GB free; the heaviest channel uses 3.4 MB of sound clips and 10.7 MB of assets). `tts_max_characters` is a per-message cap but is shown as "TTS characters per month"; the monthly TTS budget is its own metered limit. Near-free keys (commands, timers, event responses, response variations) are not tier limits; the stale tier rows in the live database are removed. Values (Arc, 2026-10-20, by the real-cost rule): sound clip storage and channel asset storage each Base 25 MB, Pro 100 MB, Premium 250 MB (Premium's 500 MB in total is about 35 times the 14.1 MB the heaviest real channel stores, and 100 full Premium channels use 50 GB of the 109 GB free); script CPU per month Base 30 min, Pro 2 h, Premium 6 h (the heaviest channel used 7.4 min this month); TTS per message 500 characters on every tier (a Twitch chat message holds at most 500); the monthly TTS budget per tier costs at most a quarter of the plan price at the hosted provider's price, checked against its live price page.
-- **S-PAGE-RESOURCE-LIMITS** — limits show in units a person reads (MB, minutes, characters), and the page is reorganized.
 - **S-PAGE-BILLING-PLANS** — each plan shows its limits as plain labels with units, laid out to compare the plans, never raw keys or byte counts.
-- **S-PAGE-EVENT-JOURNAL** — the event journal page shows a person what happened in plain words; the export, import and repair tools are secondary.
-- **S-PAGE-EVENTSUB-HEALTH** — the EventSub health view is reorganized and says only what a person needs.
-- **S-PAGE-ADMIN-DETAIL** — a click on a channel or a user in the admin lists opens its detail.
 - **S-SPAM-FULL-LOG** — every chat message the spam engine evaluates gets a verdict row, and the dashboard shows the full log for spot checks. Measured 2026-10-20 in Stoney's channel: 2,476 `SpamDetections` rows for 13,078 chat messages since 2026-09-03 (about 19%), and no row after 2026-10-15 while chat ran until 2026-10-18. The log shows the message, the person, the signals, the confidence, the trust tier, what would have happened and what did happen, filters by each, lets a moderator mark a verdict right or wrong, and shows per automated action how often it would have been wrong, so Stoney knows when it is safe to turn that action on.
 - **S-BAN-BY-NAME** — no form asks for a user id. Every place that names a person to ban, time out, block or grant takes a name with a search picker (login or display name). Count every user-id input in the dashboard first (N of M).
-- **S-PAGE-ADMIN-DATA-REQUESTS** — Admin › Data requests says what happened in plain words: an export row counts the rows exported (not "rows changed"), "self_service" reads as "the person themselves", and the six-count ledger card becomes counts on the status filter.
-- **S-INVITE-CODES** — an invite code can be revoked (deleted), and a test proves a code does what it promises at sign-up (it lets the person in, counts a use, and stops at its limit or expiry). If nothing reads a code at sign-up, that is the bug to fix.
 
 ## OWNER REQUEST 2026-10-20 — the viewer side: own stats, channel search, any channel as yourself
 
@@ -596,21 +577,13 @@ Arc's decisions (2026-10-20, from Stoney's rules): point balance and points earn
 
 Every viewer page carries the bully-data check: own data plus opt-in playful rankings; never another viewer's mod history, trust level, account age, spending, watch time or activity gaps.
 
-- **S-VIEWER-SHELL-NAV** — one viewer navigation per channel under `/me/:channel/...` (My channel, Chat, Now playing, Leaderboards, Points and store, Games, Me); the `/app/me/*` scaffolds go. Done when a router spec resolves the 7 entries to `/me/<channel>/...` and a structure spec fails on any `dashboard-viewer-*` route.
-- **S-VIEWER-RUNG** — one rung guard applies the shell rule from the held keys. Done when a router spec proves: no held keys sends `/app/u/x/commands` to `/me/x`; `commands:read` keeps it; an off-bot channel goes to `/me/x/twitch`; a viewer of an onboarded channel never sees "No access".
-- **S-VIEWER-SEARCH** — the channel finder ("Visit a channel") is in the channel switch on every page; a pick goes to `/me/<login>` and the rung guard forwards a managed channel to the operator shell. Done when a component spec picks an on-bot and an off-bot channel from a non-chat page and asserts both routes.
-- **S-VIEWER-LANDING** — a person with no own and no moderated channel lands on My channels (`/me`) after sign-in. Done when a router spec resolves `/app` to `/me` with empty lists and to `/app/u/<own>` with an own channel.
-- **S-VIEWER-MY-CHANNELS** — the viewer home: one card per watched channel (live badge, Open; the first live channel's Open is the primary), plus "Channels you manage". Done when a view spec with two watched channels, one live, asserts two cards, one primary button on the live card, and the `/me/<login>` link.
 - **S-VIEWER-CHANNEL-HOME** — My channel shows the person's own tiles, own queue, own recent messages (paged) and the commands they can use with their last use. Done when a view spec asserts message and command rows carry the caller's fields and no other user's id.
 - **S-VIEWER-RANKING-READ** (server) — one ranking read on the existing leaderboard family (`ranking?boards=a,b&period=&top=`), each board a registered class, with a `me` row. Fixes: a viewer reads only public boards; `top` capped at 50; display names, not Twitch ids; `spent` is never a public board; opt-in consent. Done when service tests prove each fix and that the caller's `me` rank equals their row.
 - **S-VIEWER-LEADERBOARDS** — the leaderboard page: a tab per board, the top table, the caller's own row pinned below when outside the top, and "Show me on the leaderboards". Done when a view spec asserts the pinned own row, the consent post and a kept period after a remount.
 - **S-VIEWER-RANKING-PLAYFUL** (server) — boards for commands used and game wins, opt-in. Done when service tests seed 3 viewers and assert the order, the values and the absence of a viewer who has not opted in.
-- **S-VIEWER-VIEW-AS-SHELL** — "View as viewer" opens `/me/<own channel>` in the viewer shell; exit returns to the page left. After S-VIEW-AS-GUARD. Done when a spec starts the preview from `/app/u/<own>/commands`, asserts `/me/<own>` and the banner, and that exit returns.
 - **S-VIEWER-NOW-PLAYING** — now playing with progress, the queue with the caller's songs marked, and a request form, live. Done when a view spec asserts the track, the marked rows and the request post with the new place in line.
 - **S-VIEWER-POINTS-STORE** — own balance, the catalog with Buy (confirm with the cost and the balance after), own purchases (a self option on the existing purchases read if the caller cannot list them yet). Done when a view spec buys one item and asserts the body, the balance after and the new purchase row.
 - **S-VIEWER-GAMES** — after S-GAMES-SOON is lifted: game cards, consent on the first play, own history. Done when a view spec asserts the consent dialog on the first play and none on the second.
-- **S-VIEWER-ME** — own account: pronouns, linked accounts with link and unlink, My data. Done when a view spec asserts the pronouns PUT and an unlink confirm that removes the row.
-- **S-VIEWER-ME-CHANNEL** — own TTS voice and own standing in one channel, standing by name, never a level number. Done when a view spec asserts the voice PUT and a standing name with no digit.
 
 ## OWNER REQUEST 2026-10-19 (night): Spotify keeps its own queue while YouTube takes over at the song boundary; YouTube keeps playing from the streamer's own music
 
@@ -755,7 +728,6 @@ Stoney, verbatim:
 > the dashboard is not getting its live updates or does not reflect them and requires a navigation to make the change showing.
 > i would like my chat settings and user active sidepannel to be made now.
 
-- **S-VUE-LIVE-UPDATES** — server pushes update the open page without a navigation. Done when a test pushes an event and the panel changes without a route change.
 - **S-USER-CHAT-PREFERENCES** — a per-user GET/PUT for chat display preferences, so the Display
   drawer saves to the account on every device (the mockup's promise). Until it lands the drawer keeps
   its choices on the device and says so. Then the five options with no data yet: animated emotes
@@ -764,13 +736,6 @@ Stoney, verbatim:
 Stoney, verbatim (later the same evening):
 
 > i want to be able to drag songs up and down in the list and the server reordering the queue, i requested my end song but i also get bumped, so i need to be able to drag mine to the end haha, not prority but important
-
-- **S-SR-DRAG-REORDER** — the dashboard song queue rows can be dragged up and down; the server moves the entry to that place in the fair queue and every surface (overlays, `!queue`, the Spotify hand-over) follows. Done when a drag in the dashboard changes the server order and a test asserts the new order.
-Stoney, verbatim: "do i have the ability yet to play a song directly, skipping the queue in my code scripts yet? i want to add my song to the start and end of the stream. i asked you a while ago but i don't know if you actually made it"
-
-- **S-SDK-MUSIC-PLAYNOW** — code scripts get `bot.music.playNow(uri)` over `IMusicService.PlayTrackOnceAsync` (the call behind the `play_track_once` pipeline action), with its grant, typings in the SDK surface, and a test that a script run plays the track without touching the song-request queue.
-
-  Stoney, verbatim, correcting a misread: "not what i asked for, my song SHOULD be bumped... i just want to be able to move it". The bump is correct behavior; the only ask is moving a song.
 
 ## OWNER REQUEST 2026-10-13 — the broadcaster and mods are never blocked; `!permit` queues a held song request
 
@@ -805,7 +770,6 @@ Owner, verbatim: "if i switch to a channel that i mod but is not onboarded, the 
 
 Owner, verbatim (with a screenshot of the channel dropdown, where moderated channels that are not set up show initials only and no live state): "these need to filled and we need to start listening to events the moderator should be able to show like chat and mod actions and so on on every channel from the moment a mod onboards, other wise the tool would be useless"
 
-- **S-MOD-CHANNEL-FILL** — the moderated channels list carries each channel's avatar and live state (Helix users and streams, batched), so no row in the channel dropdown shows bare initials or a missing live dot.
 - **S-MOD-LISTEN** — when a moderator signs in or onboards, every channel they moderate is entered in moderator mode and its chat and moderation events are subscribed with the moderator's token (the scopes it holds); chat lines and moderation actions are stored as for any channel, so the dashboard chat and mod history are filled before the moderator first opens the channel.
   - **Decided by Arc (from the code map 2026-10-14):** today `enter` only creates the channel row and the Moderator membership (`ChannelsController.cs:231-311`, `ChannelService.EnsureModeratedTenantAsync`), `BotLifecycleService.SyncChannelsAsync` skips channels with `IsOnboarded = false`, and every non-chat topic needs the broadcaster's token. Proposal, not settled: (1) at moderator sign-in, and on each moderated-list refresh, every moderated channel is entered (no new row kind; the un-onboarded tenant plus membership is the moderator mode). (2) One listener per moderated channel: a moderator whose token holds the needed scopes; topics are created on that moderator's own WebSocket session with `user_id` / `moderator_user_id` = the moderator. When that token fails, the next moderator of the channel takes over; when the broadcaster onboards, the broadcaster's own subscriptions replace these and the moderator ones are deleted. (3) A separate, small topic list for moderated channels: `channel.chat.message`, `channel.chat.notification`, `channel.chat.message_delete`, `channel.chat.clear`, `channel.chat.clear_user_messages`, `channel.moderate` v2, `automod.message.hold` v2, `channel.suspicious_user.message`, `channel.shield_mode.begin`/`end`, `channel.follow` v2, `stream.online`/`offline`, `channel.raid` (to). Each one's scope and condition are re-checked against the live Twitch EventSub docs before code; a topic the moderator's token cannot hold is skipped with a reason, never faked. (4) The 5-minute sweep reconciles moderated channels too, with that list.
   - Done when a test signs in a moderator of N channels and proves N channels entered, their subscriptions requested, and a chat line and a ban on one of them stored and shown.
@@ -1094,18 +1058,6 @@ in parallel (at most 2 building), then the finishing slices. The KMP and scale s
   70 of 70 controllers subscribe (22 of 70 today).
 - **S-IA-STARTER** A new channel gets starter commands, event responses and a starter Deck. Done-when: a
   fresh channel shows them on first sign-in, and each one works.
-- **S-KMP-FONTS** Fonts sent compressed; a language font loads only when that language shows;
-  `composeApp.js` cacheable. Done-when: the first visit to the live site measures 11 MB or less (46 MB on
-  2026-10-11).
-- **S-KMP-CMP112** Upgrade Compose Multiplatform 1.9.0 to 1.12.1 and Kotlin 2.2.21 to 2.3.20. Retest the
-  wasm workarounds (font fallback, shadow root overlays, WebSockets). Done-when: the app builds and all
-  app tests pass, and the a11y root box is no longer 0 by 0 in a live check.
-- **S-KMP-FALLBACK** A browser without WasmGC gets a clear "browser not supported" page, or the JS
-  compatibility build. Done-when: an old browser profile shows the page, not a blank screen; Safari tested
-  on a Mac.
-- **S-KMP-A11Y** Every field has an accessible name, screens have heading roles, and no whole-screen live
-  region. Done-when: a live a11y tree check shows names on every field, and zoom to 200 percent is tested
-  by hand.
 - **S-SCALE-BACKPLANE** SignalR with a Redis backplane and MessagePack, so many server nodes share one
   realtime hub; EventSub conduits on by default for multi-node. Done-when: two API nodes behind the proxy
   deliver one event to a client on either node, in a test.
@@ -1328,9 +1280,6 @@ viewers spam" should not trigger the ban because they say best viewers"
   either lets things slide or acts"); one action undoes the batch or one ban. Risk: a real follower caught
   in a wave sees a ban, where a block was silent. Done-when: a fresh wave is banned, a chatter in the same
   wave is spared, and undo lifts one ban.
-- **S-LIVE-EVERYWHERE** Every dashboard page updates live from server pushes, with no stale or delayed state.
-  Done-when: a script lists every page and the hub event that refreshes it; each page is shown changing live
-  on the dev box after a change made elsewhere.
 - **S-TOKEN-CUSTODY-THREAT** Owner worry, verbatim (chat, 2026-10-10 19:36): "one thing that i am concerned
   about is the fact that i hold your account access with permanent refresh token cycles. i do encrypt them but i
   am sooo fucking scared something is going to happen and i loose control" / "specially if big streamers join in
@@ -1808,10 +1757,7 @@ Benchmark (rule research-is-a-benchmark): `benchmarks/drop-game.md`. Spec: `spec
 - **S-DROP-RELOAD** `GetDropState` hub method returns the session snapshot with `serverNow`; a reloaded overlay resumes flights from the seed. Done-when: E2E reloads the overlay mid-flight and the drop resumes within 100 ms of the expected position.
 - **S-DROP-AUDIO** Effects and notification volume settings per pack sound slot. Done-when: E2E at volume 0 plays nothing and at 50 plays at half gain.
 - **S-DROP-ANNOUNCE** Optional chat announcement from a template with variables (user, score), off by default. Done-when: test a landing posts exactly the rendered template once.
-- **S-DROP-NOBOARD** The overlay draws no leaderboard, no board title and ignores a saved `boardAnchor`. Permanent scores, the public scoreboard and the score chat commands stay. Done-when: source and catalogue tests show no board in any phase and no `boardAnchor` setting. (Step 2 of the overlay fix, spec section 11.) Done 2026-11-27.
 - **S-DROP-TYPES** One Drop Game widget with a `gameType` picker (`seedlingdrop` Coding Garden, `parachute` PixelPlush; missing means `parachute`), shared settings plus type-prefixed settings, both value sets kept on a switch, a switch during a round applies after it, each type has its own theme. Done-when: schema tests show the shared and per-type fields, the dashboard form test shows only the chosen type's fields and keeps hidden values on Save, and the overlay source pins the type per round. The server-side round pin is done (Step 4a 2026-11-28): the engine reads `gameType` when the round opens and the `round_open` frame carries it; the Coding Garden renderer is built (4b 2026-11-28: own `seedlingdrop` pack, path-following fall, `dashboard/scripts/drop-render-check.mjs`). (Spec section 11.) Form and overlay done 2026-11-27.
-- **S-DROP-SPREAD** Drops do not fall straight down: landings reflect off the track edges (no clamp pile-up), the spawn keeps at least 20 track units of sideways travel, redrawn uniformly from the allowed region (no spike at the minimum), a saved `spread` below 10 is raised to 10, the same seed gives the same path, both game types share the rule. Done-when: `DropFlight` tests over many seeds show track coverage (standard deviation above 25), minimum sideways travel, under 2 percent of landings on an edge, and the pinned vectors. Done 2026-11-27 (spec section 11 gives the causes).
-- **S-DROP-BUMP** Deterministic server-side bump simulation seeded from the round id, one shared algorithm in C# and TypeScript, golden-seed test; PixelPlush rules that cannot be read from the minified code are skipped with the reason written down. Done-when: the same round id gives the same resting positions in C# and TypeScript, and a golden-seed test pins them. Step 4. (Spec section 11.) C# side built 2026-11-28 (`DropBumpSimulation`, hand-worked golden vectors in `DropBumpSimulationTests`, the final position scores, the frame carries `path`); no TypeScript port is needed: the server frame carries the resolved `path` and the overlay follows it (4b, 2026-11-28).
 
 ## FINDING 2026-10-12 — a self-host install on Windows cannot build Vue widgets
 
@@ -1971,15 +1917,9 @@ Ranked first (order of `benchmarks/code-editor.md` ## Ranking), then the rest.
   S-WIDGET-PLACE-COMPONENT. Done-when: a test sub, cheer and tip each move the right number, and the numbers
   match the journal for the same window.
 
-- **S-EDITOR-EVENT-TAB** The event sample opens in a Monaco tab (not a textarea) so a streamer edits the
-  JSON with completion before firing it. R10, R11. Done-when: E2E edit in the tab, fire, and the preview
-  receives the edited payload; `scripts/check-editor-inputs.py` passes.
 - **S-EDITOR-TEST-CASES** Save named test cases per widget, with variables for test data (user, amount),
   and re-run one in a click; they survive reload. R2, R7. Done-when: E2E save a case, reload, run it, and
   the stored payload fires.
-- **S-EDITOR-JSON-SCHEMA** The event JSON tab validates against a JSON schema built from the event types
-  and marks a bad field. R10, R11. Done-when: test shows a wrong-typed field gives a marker and a valid
-  sample gives zero.
 - **S-EDITOR-REAL-ACTIONS** A test run really sends the widget's chat, TTS, and overlay actions to a test
   target instead of only recording them. R2, R14. Done-when: E2E widget that speaks TTS produces a real
   TTS output the test can observe.
@@ -2031,9 +1971,6 @@ Ranked first (order of `benchmarks/code-editor.md` ## Ranking), then the rest.
 - **S-EDITOR-EVENT-CATALOG-VIEW** A side panel lists every event with its one-line description, sample
   payload, and an "insert handler" action. R9, R10, R20. Done-when: insert puts a typed `.on()` at the
   cursor with zero markers.
-- **S-EDITOR-DIALOGS-TABS** Replace `window.prompt`/`confirm` (`editor.js:361,371,384`) with in-page
-  dialogs; tabs can close; split view editor|preview is resizable. R15, R22. Done-when: E2E rename,
-  delete (with confirm), close tab, and drag the splitter.
 - **S-EDITOR-LAST-REAL-EVENT** "Fire the last real one": seed a sample from the event journal for this
   channel, with personal data redacted. R2, R19. Done-when: test proves redaction and that the payload
   fires.
@@ -2213,13 +2150,6 @@ defects first, then S-SDK-DOCS-ATLAS documents the fixed code.
   it; a dev-box browser check that a request plays and `nowPlaying` returns it.
   Done-when: a YouTube request plays in the overlay, `GetCurrentTrackAsync` returns it while it plays and null
   with no player attached, and it leaves the queue when it ends; each slice has a test that failed first.
-- **S-WIDGETS-ROW-NARROW** Render check on dev 2026-10-04 (0.1.0+69e3365e7) at 1366x768: the overlay row's name
-  column shrinks to one letter per line, because `WidgetsScreen.kt:754` stacks the info above the actions only at a
-  Compact window; at Medium/Expanded the eight Dutch action labels claim nearly the whole row. Same pattern to check:
-  PipelinesScreen tree rows and the AdminScreen flag-override row. Done-when: the layout follows the row's own width,
-  the name and meta stay readable at 1366 and 1600, a UI test at that width failed first, and a screenshot on dev.
-  The rows landed in `dce22dc86`. Left: the page header. `WidgetsScreen.kt:281` moves the actions under the title only
-  at a Compact window, so at 1366 the Dutch "Overlay aanmaken" wraps in PageHeader's fixed trailing band.
 - **S-SDK-DOCS-ATLAS** Owner 2026-10-02: the SDK docs are written with the **atlas** skill (map, scanned
   source, two reviews per page, `check_docs.py status` = DELIVERED), for streamers who know no
   programming, one topic per page. The generic drafts now in `docs/sdk/` are existing documentation to
@@ -2562,11 +2492,6 @@ Live observations from using the bot, given as a batch with the instruction to s
 its natural phase rather than working them immediately. Each gets its own slice id (`S-OBS-*`) so they
 survive independently as the queue is worked top to bottom.
 
-- **S-OBS-01** stale-then-fresh flash on every page other than Home — a page loads cached data
-  first, then the real server response replaces it a moment later, showing wrong data briefly before
-  the correct data appears. Done-when: either the cache is never shown when a fresher fetch is
-  already in flight, or the UI clearly marks cached data as loading/stale until the real response
-  lands — no silent wrong-then-right flash.
 - **S-OBS-03** no single place for server errors — errors need to surface both (a) in one consistent
   place (top-of-page banner or snackbar) AND (b) inline at the exact control/location that caused them.
   Done-when: every server error the dashboard receives does both, consistently, everywhere.
@@ -2651,11 +2576,6 @@ than each consumer needing their own clone-and-customize pass.
 - **S-CONDUIT-LIVE** the dev box runs conduit mode (`EVENTSUB_CONDUITS_ENABLED=true`). Left: (1) a switchover
   with event traffic shows every event exactly once (event journal by EventSub message id); (2) make
   `EventSub:Conduits:Enabled` default-on or remove the flag. Done-when: both hold.
-- **S-CMP-A11Y-DIALOG** after any Dialog/Popup closes, the web accessibility tree keeps only the closed
-  layer's nodes until a reload (upstream CMP-9368, fixed in compose-multiplatform-core #3298, first shipped
-  in 1.13.0-alpha01; we run CMP 1.9.0 on Kotlin 2.2.21). Blocked on CMP 1.13.0 stable. Then upgrade CMP and
-  Kotlin (2.3.20+ is required for Wasm since CMP 1.11). Done-when: closing a ConfirmDialog, a Popover and a
-  DropdownMenu leaves the page's full a11y tree in `body.shadowRoot`, checked live.
 
 ## Phase 2 — existing platforms made to work (Kick / YouTube are shipped features that are broken) — only the spine pieces these fixes REQUIRE
 
@@ -2903,16 +2823,6 @@ than each consumer needing their own clone-and-customize pass.
   that share link, but only the anonymous `PublicSongRequestController` API exists and nothing
   consumes it. Done-when: opening the share URL on the built bundle shows the live queue and lets a
   viewer request a track through the rate-limited public endpoint.
-- **S-FAIRQUEUE-ENQUEUE** `FairQueue.EnqueueUnderLock` scans from the end and buries a fresh rank-1
-  request; insert front-to-back before the first higher-rank item. Done-when: explicit-order tests
-  incl. insert-after-dequeue.
-- **S-I18N-NOCHANNELERROR** route the 18 `const val NoChannelError` literals through string
-  resources (en+nl). They sit in the Alerts, Analytics, Automation, Bundles, Chat, ChatTriggers,
-  Commands, Community, ViewerProfile, Discord, EventResponses, Games, Pipelines, Rewards, Roles,
-  TtsQueue, VoiceTriggers and Widgets controllers (Widgets also wraps it as `NoChannelApiError`);
-  the OBS and VTS controllers already use resource keys. Done-when: no `NoChannelError` string
-  literal remains under `app/`, and a nl-locale test per controller asserts the Dutch string
-  (pattern: `ObsControllerLocalizationTest`).
 - **S-EGRESS-ALLOWLIST-CRUD** API + dashboard screen to manage `HttpEgressAllowlist` rows (host,
   enabled, methods, body/query/path clamps). Webhooks and custom data sources reject a host with no row
   (`CustomDataEgressFetcher.cs:62`), yet nothing lets an owner list, add, edit or remove one. Sandboxed
@@ -2931,14 +2841,6 @@ than each consumer needing their own clone-and-customize pass.
   the secret before it saves. Left: a rendered check of that form and a signed E2E POST on the dev box. Known limits: a JSON key with
   a dot in it does not round-trip; a database error at the final source save leaves its endpoint behind
   (all validation runs before the endpoint is made).
-- **S-CHATFILTER-HOLD** Hold = delete + moderation-queue entry, Flag = queue entry only; today
-  `ChatFilterExecutionHandler` only logs both. Done-when: a Hold hit deletes the message and
-  enqueues a pending `ModerationQueueItem`, a Flag hit enqueues without deleting, and the queue
-  approve/deny works on both.
-- **S-CHATFILTER-ENUM-WIRE** `ChatFilterDto.FilterType` and `.Action` serialize as raw ordinals
-  because no `JsonStringEnumConverter` is registered; the dashboard only works by round-tripping
-  opaque values. Done-when: GET returns the enum names as strings, and the Kotlin client,
-  `openapi/v1.json` and `ApiContractTest` agree.
 - **S-MOD-PIPELINE-ACTIONS** add `warn`, `add_chat_filter_hit` and `apply_heat` pipeline actions,
   and route the Ban/Timeout actions through `IModerationService` (today `BanAction` and
   `TimeoutAction` call `IChatProvider` directly, so no mod-log row, escalation or audit is written).
@@ -2952,11 +2854,6 @@ than each consumer needing their own clone-and-customize pass.
   5316-5317, the Discord hint included); every such help string shows single braces, and a resource test
   fails on any `{{` in a template help string except `pipeline_send_webhook_event_type_help`, which says
   it is sent verbatim.
-- **S-DASH-JAR-STALE** savings-jar numbers on the dashboard go stale. `JarContributedEvent`,
-  `JarWithdrawnEvent` and the goal/membership events reach no hub push, and
-  `EconomyController.subscribeToHub` reloads only on the `catalog` config change. Done-when: a
-  contribution from a viewer or another member channel moves the open jar balance without a reload
-  (hub push test + controller test).
 - **S-SCHEDULE-TZ** the Schedule screen prints raw ISO strings (`startTime → endTime`), the segment
   read carries no timezone so the edit dialog cannot prefill it, and a new segment's timezone is a
   typed IANA string. Done-when: rows show start/end in the streamer's saved timezone, the timezone
@@ -2989,10 +2886,6 @@ than each consumer needing their own clone-and-customize pass.
   an event type with no descriptor reaches a subscribed automation session under its default wire
   name, `[NotExposed]` members never leave the server, and `[Pii]` members are stripped for Public
   sessions (tests).
-- **S-WATCHLIST-PERSIST** the multi-chat watch list is not persisted: `MultiChatController` takes a
-  `WatchListStore` that defaults to `NoOp`, and no real store is wired in the app graph. Done-when:
-  the watched channel set survives an app restart (an expect/actual store wired in `AppGraph`), with
-  a test that a second controller instance restores it.
 - **S-UF-V1a** [fix] Cooldown notices say when the command is ready, built-in cooldowns are per viewer, and each viewer gets one notice per window.
   Build: the notice reads "!sr is ready again in 8 s" from `GetRemainingCooldown`, with a
   `{cooldown.remaining}` variable on the re-wordable `SystemReplies.Cooldown` slot. Built-in cooldowns
@@ -4649,16 +4542,6 @@ than each consumer needing their own clone-and-customize pass.
   Home's entries are gone; pressing a registered key runs its handler once; `?` typed in a text field does not open
   the sheet.
 
-- **S-QUOTE-REPLY** [idea, later; owner 2026-10-08] `!quote add` as a chat reply quotes the replied-to message and credits its author.
-  Owner, verbatim: "add the !quote creation on reply and credit the user automatically".
-  Today the streamer types the text and `- @QTkittE` by hand (stream 2026-10-08). With a Twitch reply
-  (`reply-parent-msg-body`, `reply-parent-user-login`), bare `!quote add` stores the parent message as the
-  quote and its sender as the author, with the current game and date. Same on every platform that has
-  replies; a plain `!quote add <text>` keeps working.
-  Files: `QuoteBuiltin.cs`, the chat message reply metadata, quote tests.
-  Done-when: a test sends `!quote add` as a reply to QTkittE's message and asserts a stored quote with that text,
-  author QTkittE and the live game, and the bot line names the author.
-
 ## Phase 4B — the surfaces round four found (U·Part E) — existing features, same stability-first rule
 
 - **S100-remaining** Custom data sources truth — drop or wire `InboundWebhookEndpointId` (U·E3);
@@ -4766,34 +4649,6 @@ than each consumer needing their own clone-and-customize pass.
 - **S083** Render-manifest + per-page hub event-class subscriptions.
 - **S084** Remaining per-widget nits (W·§8 i10), the 15 code scripts test-run on the live channel, S
   LOW/informational list.
-- **S-GLYPHBUTTON-A11Y** found by S047-remaining (39314dd5): `GlyphButton.kt`'s `clearAndSetSemantics`
-  wipes ancestor-contributed Disabled/stateDescription from its own semantics node, so a disabled
-  `GlyphButton` only exposes its disabled state via a wrapping node (e.g. `ManageGate`'s `Box`) — affects
-  every disabled icon-button app-wide, not just the pipelines Test action. Done-when: a disabled
-  `GlyphButton` reports Disabled/stateDescription on its OWN semantics node (assistive tech reads it
-  without depending on a specific wrapper), proven by a jvmTest on the component directly.
-- **S-AUDIT-REMAINDER** Interactive-surface classes still open (moved from the retired 2026-07-20 audit
-  ledgers). Re-verify each against the live client before fixing; drop any that no longer reproduce.
-  (1) **C5 stale-after-write:** Discord roles card (`DiscordScreen.kt`, roles keyed on
-  `connection.id`, role add/edit/delete/post never re-fetch); Economy `JarManageDialog` memberships
-  (`LaunchedEffect(jar.id)`, invite/accept/remove reload the page, not the dialog; a `getJar` failure
-  reads as "no memberships"). (2) **C1 can't-unbind:** Timers pipeline, ChatTriggers pipeline→text and
-  Rewards limits/colour cannot be cleared (`explicitNulls=false` drops the null) — needs an explicit
-  clear flag on the update DTOs. (3) **C6 empty-state:** Roles list still shows Empty instead of
-  Ready. (4) **C4 capability without UI:** Admin FeatureFlags toggle, grantTier/grantFounder/
-  beginTenantAccess, federation peer keys, settings validateInvite, schedule cancelSegment (one
-  occurrence), games revokeConsent, chat slowModeDelay/followersOnlyDuration inputs. (5) **C9 pickers:**
-  Economy jar contribute/withdraw/invite and Participant Points/Store transfer take raw ids — use
-  `SearchPickerField`. (6) Single defects: `ScheduleScreen` `SegmentDialog` edit seeds timezone/
-  duration blank while `canSave` requires them (title-only edit impossible); Economy `AccountsSection`
-  reads the first page only (`EconomyApi.accounts`), so accounts past the first page are unreachable;
-  analytics opt-out failure feedback;
-  `ChatController.ban` partial-failure surface; `AnimatedImageDecode` Skia bitmap leak (`.close()` per
-  frame); file-picker `<input>` leak; CustomEvents field-map serialization; `run_code` `code_script_id`
-  picker; drop the unsupported "svelte" framework option. Done-when: each fix has a consequence test
-  (state change visible after the write) and a rendered-client check.
-  UF·X3: (3) the Roles empty state uses S-UF-X3a's `EmptyFirstUse`; (5) the raw-id pickers use S-UF-X5a's
-  viewer picker.
 - **S-READINESS-REMAINDER** Configuration gaps left after the 2026-07-19 readiness sweep: music
   playback-volume slider on the Music screen (`song_volume` action and `SetVolumeAsync` exist); direct
   VTube Studio model-move control (`vts_move_model` action exists, no screen control); Assets
@@ -4812,10 +4667,6 @@ than each consumer needing their own clone-and-customize pass.
   instead of the bespoke `DiscordOAuthController`; Twitch Helix analytics/conduit/extensions/drops
   are org-gated or opt-in and stay under the ROADMAP owner-confirm list. Done-when: each capability
   has a service method, a route, and a test that asserts the outbound request shape.
-- **S-LEADMOD-APP-RENAME** 🔒 pending owner answer on the LeadModerator display name. Rename Kotlin
-  `ManagementRole.SuperMod` to `LeadModerator` plus its string keys (the server already says
-  LeadModerator). Done-when: no `SuperMod` identifier or string key remains under `app/`, and
-  `ShellNavTest` and the manage-gate tests pass.
 - **S-RETIRE-LEGACY** delete `PermissionsController` + `IPermissionService` + `PermissionService`,
   the unused `commands:builtin:*` seed keys in `ActionDefinitionSeeder`, and the legacy
   `ChannelSubscription` entity (both migration sets). Done-when: a full caller trace (DI
