@@ -731,9 +731,6 @@ Stoney, verbatim (later the same evening):
 
 > i want to be able to drag songs up and down in the list and the server reordering the queue, i requested my end song but i also get bumped, so i need to be able to drag mine to the end haha, not prority but important
 
-- **S-SR-DRAG-REORDER** — the dashboard song queue rows can be dragged up and down; the server moves the entry to that place in the fair queue and every surface (overlays, `!queue`, the Spotify hand-over) follows. Done when a drag in the dashboard changes the server order and a test asserts the new order.
-Stoney, verbatim: "do i have the ability yet to play a song directly, skipping the queue in my code scripts yet? i want to add my song to the start and end of the stream. i asked you a while ago but i don't know if you actually made it"
-
 - **S-SDK-MUSIC-PLAYNOW** — code scripts get `bot.music.playNow(uri)` over `IMusicService.PlayTrackOnceAsync` (the call behind the `play_track_once` pipeline action), with its grant, typings in the SDK surface, and a test that a script run plays the track without touching the song-request queue.
 
   Stoney, verbatim, correcting a misread: "not what i asked for, my song SHOULD be bumped... i just want to be able to move it". The bump is correct behavior; the only ask is moving a song.
