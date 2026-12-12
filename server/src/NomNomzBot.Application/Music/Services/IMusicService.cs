@@ -403,5 +403,11 @@ public sealed record MusicQueueItem(
     // provider playing it; it is skipped when it starts instead.
     bool InFlight = false,
     // True for a YouTube request while no Music Player page is open in OBS: it waits for that page.
-    bool WaitsForMusicPlayer = false
+    bool WaitsForMusicPlayer = false,
+    // The rest of the track, so a caller never has to look it up again. Empty or null when unknown.
+    string TrackUri = "",
+    string? Album = null,
+    string Provider = "",
+    // The number viewers see for this entry (1 plays next), the same one the live queue event carries.
+    int Number = 0
 );

@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Music.ValueObjects;
@@ -144,16 +143,7 @@ public sealed class SongRequestQueueReconciler : IEventHandler<PlaybackStateChan
                     .. queue
                         .GetSnapshot()
                         .Take(QueueSnapshotSize)
-                        .Select(
-                            (e, index) =>
-                                new SongRequestQueueSnapshotItem(
-                                    e.Item.TrackName,
-                                    e.Item.RequestedBy,
-                                    e.Item.DurationMs / 1000,
-                                    QueueNumbering.NumberOf(index),
-                                    e.Item.Code
-                                )
-                        ),
+                        .Select((e, index) => SongRequestSnapshot.From(e.Item, index)),
                 ],
             },
             cancellationToken

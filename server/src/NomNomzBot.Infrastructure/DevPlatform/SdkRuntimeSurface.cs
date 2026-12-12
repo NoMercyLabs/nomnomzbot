@@ -426,6 +426,10 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("  cost: number;");
         sb.AppendLine("  code: string;");
         sb.AppendLine("  inFlight: boolean;");
+        sb.AppendLine("  trackUri: string;");
+        sb.AppendLine("  album: string | null;");
+        sb.AppendLine("  provider: string;");
+        sb.AppendLine("  number: number;");
         sb.AppendLine("}");
         sb.AppendLine();
         AppendDropPackTypes(sb);

@@ -544,17 +544,24 @@ public sealed class MusicService : IMusicService
         );
         List<MusicQueueItem> items =
         [
-            .. entries.Select(e => new MusicQueueItem(
-                e.TrackName,
-                e.Artist,
-                e.ImageUrl,
-                e.DurationMs,
-                e.RequestedBy,
-                e.Cost,
-                e.Code,
-                ReferenceEquals(e, inFlight),
-                playerMissing && IsYouTube(e)
-            )),
+            .. entries.Select(
+                (e, index) =>
+                    new MusicQueueItem(
+                        e.TrackName,
+                        e.Artist,
+                        e.ImageUrl,
+                        e.DurationMs,
+                        e.RequestedBy,
+                        e.Cost,
+                        e.Code,
+                        ReferenceEquals(e, inFlight),
+                        playerMissing && IsYouTube(e),
+                        e.TrackUri,
+                        e.Album,
+                        SongRequestSnapshot.ProviderOf(e),
+                        QueueNumbering.NumberOf(index)
+                    )
+            ),
         ];
 
         return new(nowPlaying, items);
@@ -1318,7 +1325,9 @@ public sealed class MusicService : IMusicService
             // No admission path charges for a song request yet (S067b) — every live request is free.
             Cost: 0,
             RequesterUserId: null,
-            Code: NextSongCode(broadcasterId)
+            Code: NextSongCode(broadcasterId),
+            Album: trackInfo.Album,
+            Provider: provider.Provider
         );
 
         // Add to fair queue — via the singleton store, so this entry is visible to every later
@@ -2992,16 +3001,7 @@ public sealed class MusicService : IMusicService
             : queue
                 .GetSnapshot()
                 .Take(QueueSnapshotSize)
-                .Select(
-                    (e, index) =>
-                        new SongRequestQueueSnapshotItem(
-                            e.Item.TrackName,
-                            e.Item.RequestedBy,
-                            e.Item.DurationMs / 1000,
-                            QueueNumbering.NumberOf(index),
-                            e.Item.Code
-                        )
-                )
+                .Select((e, index) => SongRequestSnapshot.From(e.Item, index))
                 .ToList();
     }
 

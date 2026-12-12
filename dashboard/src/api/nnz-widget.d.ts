@@ -855,7 +855,7 @@ interface NnzPredictionOutcomeDto {
   color: string;
 }
 
-/** One upcoming request in the snapshot — exactly the fields the sr_queue overlay renders. */
+/** One upcoming request in the snapshot: the whole track (uri, name, artist, album, cover, length, provider) plus the request fields (requester, number, code, cost). The first five fields are the older shape and stay. */
 interface NnzSongRequestQueueSnapshotItem {
   /** The song title. */
   title: string;
@@ -867,6 +867,20 @@ interface NnzSongRequestQueueSnapshotItem {
   number: number;
   /** The short handle a viewer says to name this request, for example K7QM. Empty only for a snapshot made before codes existed. */
   code: string;
+  /** The artist name. Empty only when the provider gave none. */
+  artist: string;
+  /** The album name, or null when unknown (for example a request restored after a restart). */
+  album?: string | null;
+  /** The cover image URL, or null when the provider has none. */
+  imageUrl?: string | null;
+  /** The provider URI of the track, for example spotify:track:... or a YouTube link. */
+  trackUri: string;
+  /** The provider the track plays from: spotify or youtube. */
+  provider: string;
+  /** The song length in milliseconds. */
+  durationMs: number;
+  /** What the request cost; 0 for a free request. */
+  cost: number;
 }
 
 /** One raffle entrant. */
@@ -2478,6 +2492,10 @@ interface NnzMusicQueueItem {
   cost: number;
   code: string;
   inFlight: boolean;
+  trackUri: string;
+  album: string | null;
+  provider: string;
+  number: number;
 }
 
 /** A width and height in the pack's stage pixels. */
