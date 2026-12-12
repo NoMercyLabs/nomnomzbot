@@ -74,7 +74,7 @@ step "devbox image"
 # The editor holds the Docker socket, so it never runs without a password. One is made in the box and stays
 # there (read it with: pct exec $VMID -- grep PASSWORD $REPO_DIR/devbox/.env).
 in_ct "cd $REPO_DIR && { grep -q '^DEVBOX_PASSWORD=.' devbox/.env 2>/dev/null || echo \"DEVBOX_PASSWORD=\$(openssl rand -hex 16)\" >> devbox/.env; }"
-in_ct "cd $REPO_DIR && DEVBOX_MEM_LIMIT=$((MEMORY_MB - 2048))m DEVBOX_GITCONFIG=/dev/null docker compose -f devbox/docker-compose.yml up -d --build"
+in_ct "cd $REPO_DIR && DEVBOX_GITCONFIG=/dev/null docker compose -f devbox/docker-compose.yml up -d --build"
 
 step "ready"
 in_ct 'hostname -I'

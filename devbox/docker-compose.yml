@@ -58,7 +58,6 @@ services:
       - ./ssh:/home/dev/.ssh-host:ro
       - ${DEVBOX_GITCONFIG:-~/.gitconfig}:/home/dev/.gitconfig:ro
       - /var/run/docker.sock:/var/run/docker.sock
-    mem_limit: ${DEVBOX_MEM_LIMIT:-8g}
     shm_size: 1gb
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/healthz"]

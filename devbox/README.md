@@ -60,9 +60,9 @@ Three things a fresh container does not have, and each fails in a way that does 
   a full path — `~` does not expand as you expect).
 - **GitHub auth.** Run `gh auth login` inside the box. Credentials are created there, never
   forwarded in from the host, so each one is scoped to the box and revocable on its own.
-- **Memory.** A container sees the *host's* total RAM, so build tools size their heaps for a
-  machine they do not have and can get OOM-killed mid-build. `mem_limit` (default 8g,
-  `DEVBOX_MEM_LIMIT`) caps the box, so a runaway build dies instead of the host.
+- **Memory.** The box has no memory cap of its own. The machine that runs Docker (the VM or LXC)
+  is the cap, so give that machine the RAM the builds need. Several parallel .NET builds need
+  about 4 GB each.
 
 Claude Code is installed; log in inside the box on first use.
 
