@@ -48,6 +48,30 @@ public sealed class DiskSpaceHealthCheckTests
     }
 
     [Fact]
+    public async Task A_disk_that_is_eighty_percent_used_warns_even_with_gigabytes_free()
+    {
+        // 500 GB disk, 100 GB free: 80% used. Plenty of free GB, but the journal growth is the trend to catch.
+        DiskSpaceHealthCheck check = new(() => 100 * Gb, () => 500 * Gb);
+
+        HealthCheckResult result = await check.CheckHealthAsync(new());
+
+        result.Status.Should().Be(HealthStatus.Degraded);
+        result.Description.Should().Contain("80%");
+        result.Data["usedPercent"].Should().Be(80L);
+    }
+
+    [Fact]
+    public async Task A_disk_under_eighty_percent_used_with_room_is_healthy_and_reports_the_used_share()
+    {
+        DiskSpaceHealthCheck check = new(() => 101 * Gb, () => 500 * Gb);
+
+        HealthCheckResult result = await check.CheckHealthAsync(new());
+
+        result.Status.Should().Be(HealthStatus.Healthy);
+        result.Data["usedPercent"].Should().Be(79L);
+    }
+
+    [Fact]
     public async Task A_disk_it_can_not_read_is_a_warning_not_a_crash()
     {
         DiskSpaceHealthCheck check = new(() => throw new IOException("no such mount"));

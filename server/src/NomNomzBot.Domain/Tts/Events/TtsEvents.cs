@@ -48,7 +48,9 @@ public sealed class TtsUtteranceDispatchedEvent : DomainEventBase
     /// <summary>
     /// The audio itself, as a <c>data:</c> URI, on the <c>self_host</c>/<c>byok</c> planes. The dedicated
     /// TTS overlay widget queues and plays this so back-to-back utterances speak in order instead of overlapping.
+    /// It is live-only: the event journal skips it (about 90 KB a row), the text and voice stay in the row.
     /// </summary>
+    [Newtonsoft.Json.JsonIgnore]
     public string? AudioUrl { get; init; }
 
     /// <summary>
