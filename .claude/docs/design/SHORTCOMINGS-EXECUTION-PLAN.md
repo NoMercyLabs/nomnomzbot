@@ -2928,10 +2928,6 @@ than each consumer needing their own clone-and-customize pass.
   the secret before it saves. Left: a rendered check of that form and a signed E2E POST on the dev box. Known limits: a JSON key with
   a dot in it does not round-trip; a database error at the final source save leaves its endpoint behind
   (all validation runs before the endpoint is made).
-- **S-CHATFILTER-ENUM-WIRE** `ChatFilterDto.FilterType` and `.Action` serialize as raw ordinals
-  because no `JsonStringEnumConverter` is registered; the dashboard only works by round-tripping
-  opaque values. Done-when: GET returns the enum names as strings, and the Kotlin client,
-  `openapi/v1.json` and `ApiContractTest` agree.
 - **S-MOD-PIPELINE-ACTIONS** add `warn`, `add_chat_filter_hit` and `apply_heat` pipeline actions,
   and route the Ban/Timeout actions through `IModerationService` (today `BanAction` and
   `TimeoutAction` call `IChatProvider` directly, so no mod-log row, escalation or audit is written).
