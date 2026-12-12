@@ -1984,17 +1984,9 @@ Ranked first (order of `benchmarks/code-editor.md` ## Ranking), then the rest.
 
 Ranked first (order of `benchmarks/pipeline-editor.md` ## Ranking), then the rest.
 
-- **S-PIPE-TEST-STEP** Test one step alone and see what it did, before trusting the whole chain. R2, R14.
-  Done-when: UI test runs a single `send_chat` step and shows its output without running the others.
-- **S-PIPE-SENTENCE-SUMMARY** Every pipeline and condition reads as one plain sentence ("When someone
-  follows, then say hello"), with an outline of the order the steps run in. R8, R9. Done-when: a test
-  checks the sentence and the outline for a pipeline with a condition and two steps.
 - **S-PIPE-BLOCK-HELP** A help panel for each block says what it does with a plain example; a reference
   list shows every variable and the text functions on them (lower, upper, length). R9, R10. Done-when: a
   test fails for any block without help text and an example.
-- **S-PIPE-RECIPES-MORE** More ready-made starting recipes beyond the four that exist, covering the common
-  streamer goals. R1, R18. Done-when: each recipe creates a pipeline that saves and runs a test with zero
-  errors.
 - **S-PIPE-TEST-CASES** Save named sample events (in the Monaco event tab, not a textarea) and pin sample
   data so later runs reuse it. R2, R7. Done-when: UI test saves a case, reloads, and runs the pipeline
   with its payload.
