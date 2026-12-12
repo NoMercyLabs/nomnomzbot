@@ -22,6 +22,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Moderation;
 
 namespace NomNomzBot.Api.Controllers.V1;
 
@@ -74,6 +75,30 @@ public class SpamDefenseController : BaseController
             new StatusResponseDto<SpamDefensePolicyDto>
             {
                 Data = await _spamDefense.GetPolicyAsync(tenantId, ct),
+            }
+        );
+    }
+
+    /// <summary>
+    /// The platform defaults a channel returns to on Reset to defaults: the same read as the admin defaults
+    /// page, open to a channel's own policy managers because the values are what every new channel starts with.
+    /// </summary>
+    [HttpGet("{channelId}/spam-defense/defaults")]
+    [Authorize]
+    [RequireAction("spam:policy:read")]
+    [ProducesResponseType<StatusResponseDto<SpamDefensePolicyDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetDefaults(string channelId, CancellationToken ct)
+    {
+        if (!Guid.TryParse(channelId, out _))
+            return BadRequestResponse("Invalid channel id.");
+
+        return Ok(
+            new StatusResponseDto<SpamDefensePolicyDto>
+            {
+                Data = await _spamDefense.GetPolicyAsync(
+                    SpamDefenseService.PlatformDefaultsScope,
+                    ct
+                ),
             }
         );
     }
