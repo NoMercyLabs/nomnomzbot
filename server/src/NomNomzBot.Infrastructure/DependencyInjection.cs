@@ -515,6 +515,8 @@ public static class DependencyInjection
         services.AddScoped<Application.Chat.Services.IChatLinkAllowlist, ChatLinkAllowlist>();
         // Operator chat sender (scoped — resolves the operator identity via ITwitchIdentityResolver; chat-client.md §3.3).
         services.AddScoped<Application.Chat.Services.IOperatorChatSender, OperatorChatSender>();
+        // Who may send as the bot from the dashboard: the broadcaster, with the channel's own custom bot only.
+        services.AddScoped<Application.Chat.Services.IChatSenderPolicy, ChatSenderPolicy>();
         // Operator message deleter (scoped — deletes AS the operator so Twitch attributes it to them; chat-client.md §3.5).
         // Not an I<X>Service, so it is registered explicitly rather than by AddServicesByConvention.
         services.AddScoped<IOperatorMessageDeleter, OperatorMessageDeleter>();

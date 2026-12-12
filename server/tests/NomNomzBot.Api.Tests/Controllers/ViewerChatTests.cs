@@ -286,7 +286,8 @@ public sealed class ViewerChatTests
             access,
             authorization,
             Substitute.For<IOperatorChatSender>(),
-            Substitute.For<IExternalChatRelay>()
+            Substitute.For<IExternalChatRelay>(),
+            Substitute.For<IChatSenderPolicy>()
         )
         {
             Context = context,

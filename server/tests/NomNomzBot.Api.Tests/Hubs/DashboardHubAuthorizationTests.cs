@@ -55,9 +55,23 @@ public sealed class DashboardHubAuthorizationTests
         bool entryAllowed,
         bool gate2Allows,
         bool authenticated = true,
-        string connectionId = "test-connection"
+        string connectionId = "test-connection",
+        bool botAllowed = false
     )
     {
+        IChatSenderPolicy senderPolicy = Substitute.For<IChatSenderPolicy>();
+        senderPolicy
+            .CanSendAsBotAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(
+                botAllowed switch
+                {
+                    true => Result.Success(),
+                    false => Result.Failure(
+                        "Only the broadcaster can send as the bot.",
+                        "bot_sender_not_allowed"
+                    ),
+                }
+            );
         IChatProvider chat = Substitute.For<IChatProvider>();
         chat.SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(true);
@@ -104,7 +118,8 @@ public sealed class DashboardHubAuthorizationTests
             access,
             gate2,
             operatorSender,
-            Substitute.For<IExternalChatRelay>()
+            Substitute.For<IExternalChatRelay>(),
+            senderPolicy
         )
         {
             Context = context,
@@ -262,6 +277,58 @@ public sealed class DashboardHubAuthorizationTests
         await f
             .Chat.DidNotReceive()
             .SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SendChatMessage_as_bot_is_refused_when_the_policy_refuses_and_nothing_is_sent()
+    {
+        Fixture f = Build(entryAllowed: true, gate2Allows: true, botAllowed: false);
+
+        SendMessageResponse response = await f.Hub.SendChatMessage(
+            Channel.ToString(),
+            "hi chat",
+            "bot"
+        );
+
+        response.Success.Should().BeFalse();
+        response.Error.Should().Be("Only the broadcaster can send as the bot.");
+        await f
+            .Chat.DidNotReceive()
+            .SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        // No silent fallback to "you": the operator sender is not called either.
+        await f
+            .OperatorSender.DidNotReceive()
+            .SendAsUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task SendChatMessage_as_bot_sends_as_the_bot_when_the_policy_allows()
+    {
+        Fixture f = Build(entryAllowed: true, gate2Allows: true, botAllowed: true);
+
+        SendMessageResponse response = await f.Hub.SendChatMessage(
+            Channel.ToString(),
+            "hi chat",
+            "bot"
+        );
+
+        response.Success.Should().BeTrue();
+        await f.Chat.Received(1).SendMessageAsync(Channel, "hi chat", Arg.Any<CancellationToken>());
+        await f
+            .OperatorSender.DidNotReceive()
+            .SendAsUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]
