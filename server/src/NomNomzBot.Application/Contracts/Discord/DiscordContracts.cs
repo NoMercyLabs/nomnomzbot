@@ -26,7 +26,8 @@ public sealed record DiscordGuildConnectionDto(
     bool StreamerEnabled,
     bool IsLinkActive,
     DateTime CreatedAt,
-    DateTime UpdatedAt
+    DateTime UpdatedAt,
+    bool PostLiveMembers = false
 );
 
 /// <summary>Carried out of the OAuth callback into <c>IDiscordGuildService.UpsertFromOAuthAsync</c>.</summary>
@@ -186,7 +187,8 @@ public sealed record DiscordDispatchRequest(
     string DedupeKey,
     Guid? StreamId,
     IReadOnlyDictionary<string, string> TemplateData,
-    DateTimeOffset? LiveSince = null
+    DateTimeOffset? LiveSince = null,
+    Guid? GuildConnectionId = null
 );
 
 public sealed record DiscordDispatchOutcomeDto(
@@ -306,5 +308,15 @@ public sealed record DiscordPostableChannelDto(
 public sealed record ServerConsentRequest(string ApprovedByDiscordUserId);
 
 public sealed record StreamerEnabledRequest(bool Enabled);
+
+/// <summary>The guild owner's "Post live members" switch for one linked server.</summary>
+public sealed record PostLiveMembersRequest(bool Enabled);
+
+/// <summary>
+/// State of the Discord presence feed. <c>State</c> is <c>off</c> (no bot token), <c>connecting</c>,
+/// <c>connected</c> or <c>intents_disabled</c> (the privileged intents are off in the Discord developer portal);
+/// <c>Notice</c> is the plain sentence the dashboard shows for the last case.
+/// </summary>
+public sealed record DiscordPresenceStatusDto(string State, string? Notice);
 
 public sealed record PostOptInButtonRequest(string ButtonChannelId);

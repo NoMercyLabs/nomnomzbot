@@ -39,7 +39,8 @@ public sealed class DiscordGuildErrorMappingTests
             Substitute.For<IDiscordLiveRoleConfigService>(),
             Substitute.For<IDiscordNotificationRoleService>(),
             Substitute.For<IDiscordNotificationDispatcher>(),
-            directory
+            directory,
+            Substitute.For<IDiscordPresenceStatus>()
         );
         return (controller, directory);
     }

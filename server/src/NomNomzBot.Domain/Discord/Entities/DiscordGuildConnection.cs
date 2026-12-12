@@ -53,6 +53,12 @@ public class DiscordGuildConnection : SoftDeletableEntity, ITenantScoped
     /// <summary>Streamer consent side: the dashboard toggle. Both sides must be true for an active link.</summary>
     public bool StreamerEnabled { get; set; }
 
+    /// <summary>
+    /// The guild owner's "Post live members" switch. Off by default: while off, the presence feed is ignored
+    /// for this server (S-DISCORD-LIVE-PRESENCE).
+    /// </summary>
+    public bool PostLiveMembers { get; set; }
+
     [ForeignKey(nameof(BroadcasterId))]
     public virtual Channel Channel { get; set; } = null!;
 }

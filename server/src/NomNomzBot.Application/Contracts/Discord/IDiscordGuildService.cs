@@ -78,6 +78,14 @@ public interface IDiscordGuildService
         CancellationToken ct = default
     );
 
+    /// <summary>The guild owner's "Post live members" switch (S-DISCORD-LIVE-PRESENCE); off by default.</summary>
+    Task<Result> SetPostLiveMembersAsync(
+        Guid broadcasterId,
+        Guid connectionId,
+        bool enabled,
+        CancellationToken ct = default
+    );
+
     /// <summary>
     /// Full disconnect: soft-deletes the connection + its configs/roles, revokes the vaulted bot token, and
     /// publishes <c>DiscordGuildUnlinkedEvent("disconnected")</c>. Idempotent.

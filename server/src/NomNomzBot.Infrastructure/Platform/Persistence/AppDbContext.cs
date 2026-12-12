@@ -201,6 +201,7 @@ public class AppDbContext : DbContext, IApplicationDbContext
     public DbSet<DiscordLiveRoleConfig> DiscordLiveRoleConfigs => Set<DiscordLiveRoleConfig>();
     public DbSet<DiscordNotificationDispatch> DiscordNotificationDispatches =>
         Set<DiscordNotificationDispatch>();
+    public DbSet<DiscordPresencePost> DiscordPresencePosts => Set<DiscordPresencePost>();
     public DbSet<ChannelSubscription> ChannelSubscriptions => Set<ChannelSubscription>();
 
     // Integrations (token vault — identity-auth Domain E)

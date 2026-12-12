@@ -434,6 +434,13 @@ public sealed class IntegrationsControllerDisconnectTests
             CancellationToken ct = default
         ) => throw new NotSupportedException();
 
+        public Task<Result> SetPostLiveMembersAsync(
+            Guid broadcasterId,
+            Guid connectionId,
+            bool enabled,
+            CancellationToken ct = default
+        ) => throw new NotSupportedException();
+
         public Task<Result> DisconnectAsync(
             Guid broadcasterId,
             Guid connectionId,

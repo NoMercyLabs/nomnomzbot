@@ -83,6 +83,10 @@ public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatch
                 c.BroadcasterId == request.BroadcasterId
                 && c.TriggerType == request.TriggerType
                 && c.Enabled
+                && (
+                    request.GuildConnectionId == null
+                    || c.GuildConnectionId == request.GuildConnectionId
+                )
             )
             .ToListAsync(ct);
 

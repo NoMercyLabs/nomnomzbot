@@ -113,6 +113,7 @@ internal sealed class DiscordTestDbContext : DbContext, IApplicationDbContext
     public DbSet<DiscordLiveRoleConfig> DiscordLiveRoleConfigs => Set<DiscordLiveRoleConfig>();
     public DbSet<DiscordNotificationDispatch> DiscordNotificationDispatches =>
         Set<DiscordNotificationDispatch>();
+    public DbSet<DiscordPresencePost> DiscordPresencePosts => Set<DiscordPresencePost>();
     public DbSet<IntegrationConnection> IntegrationConnections => Set<IntegrationConnection>();
     public DbSet<IntegrationToken> IntegrationTokens => Set<IntegrationToken>();
     public DbSet<CryptoKey> CryptoKeys => Set<CryptoKey>();
@@ -166,6 +167,7 @@ internal sealed class DiscordTestDbContext : DbContext, IApplicationDbContext
         modelBuilder.ApplyConfiguration(new DiscordMemberOptInConfiguration());
         modelBuilder.ApplyConfiguration(new DiscordNotificationDispatchConfiguration());
         modelBuilder.ApplyConfiguration(new DiscordLiveRoleConfigConfiguration());
+        modelBuilder.ApplyConfiguration(new DiscordPresencePostConfiguration());
 
         foreach (Type entity in UnmappedEntities)
             modelBuilder.Ignore(entity);
@@ -186,6 +188,7 @@ internal sealed class DiscordTestDbContext : DbContext, IApplicationDbContext
         typeof(DiscordMemberOptIn),
         typeof(DiscordNotificationDispatch),
         typeof(DiscordLiveRoleConfig),
+        typeof(DiscordPresencePost),
         typeof(IntegrationConnection),
         typeof(IntegrationToken),
         typeof(Channel),

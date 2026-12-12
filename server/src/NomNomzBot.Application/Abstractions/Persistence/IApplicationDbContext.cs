@@ -129,6 +129,9 @@ public interface IApplicationDbContext
     DbSet<DiscordMemberOptIn> DiscordMemberOptIns { get; }
     DbSet<DiscordLiveRoleConfig> DiscordLiveRoleConfigs { get; }
     DbSet<DiscordNotificationDispatch> DiscordNotificationDispatches { get; }
+
+    // Default body keeps the many reduced test contexts compiling; AppDbContext supplies the real set.
+    DbSet<DiscordPresencePost> DiscordPresencePosts => throw new NotSupportedException();
     DbSet<ChannelSubscription> ChannelSubscriptions { get; }
     DbSet<Domain.Automation.Entities.AutomationApiToken> AutomationApiTokens { get; }
     DbSet<NomNomzBot.Domain.Obs.Entities.ObsConnection> ObsConnections { get; }

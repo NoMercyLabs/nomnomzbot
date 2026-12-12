@@ -40,6 +40,7 @@ public class DiscordController : BaseController
     private readonly IDiscordNotificationRoleService _roles;
     private readonly IDiscordNotificationDispatcher _dispatcher;
     private readonly IDiscordGuildDirectoryService _directory;
+    private readonly IDiscordPresenceStatus _presenceStatus;
 
     public DiscordController(
         IDiscordGuildService guilds,
@@ -47,7 +48,8 @@ public class DiscordController : BaseController
         IDiscordLiveRoleConfigService liveRoles,
         IDiscordNotificationRoleService roles,
         IDiscordNotificationDispatcher dispatcher,
-        IDiscordGuildDirectoryService directory
+        IDiscordGuildDirectoryService directory,
+        IDiscordPresenceStatus presenceStatus
     )
     {
         _guilds = guilds;
@@ -56,6 +58,7 @@ public class DiscordController : BaseController
         _roles = roles;
         _dispatcher = dispatcher;
         _directory = directory;
+        _presenceStatus = presenceStatus;
     }
 
     // ── Connections ─────────────────────────────────────────────────────────
@@ -124,6 +127,27 @@ public class DiscordController : BaseController
         ResultResponse(
             await _guilds.SetStreamerEnabledAsync(channelId, connectionId, request.Enabled, ct)
         );
+
+    /// <summary>Turn "Post live members" on or off: when on, members of the linked server who go live on Twitch are posted with this server's go-live rule.</summary>
+    [RequireAction("discord:connection:write")]
+    [HttpPut("connections/{connectionId:guid}/post-live-members")]
+    [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetPostLiveMembers(
+        Guid channelId,
+        Guid connectionId,
+        [FromBody] PostLiveMembersRequest request,
+        CancellationToken ct
+    ) =>
+        ResultResponse(
+            await _guilds.SetPostLiveMembersAsync(channelId, connectionId, request.Enabled, ct)
+        );
+
+    /// <summary>State of the Discord presence feed, with a plain notice when the privileged intents are off in the developer portal.</summary>
+    [RequireAction("discord:connection:read")]
+    [HttpGet("presence-status")]
+    [ProducesResponseType<StatusResponseDto<DiscordPresenceStatusDto>>(StatusCodes.Status200OK)]
+    public IActionResult GetPresenceStatus() =>
+        ResultResponse(Result.Success(_presenceStatus.Current));
 
     /// <summary>
     /// Real, counted blast radius for disconnecting this Discord guild - what STOPS WORKING, not just rows removed (S-CONSEQ). The dashboard MUST call this and render the

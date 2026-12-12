@@ -182,6 +182,7 @@
     <PackageReference Include="AngleSharp" />
     <!-- Ed25519 verify for the Discord interactions webhook (no in-box Ed25519 in .NET 10). -->
     <PackageReference Include="NSec.Cryptography" />
+    <PackageReference Include="Discord.Net.WebSocket" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
     <PackageReference Include="Microsoft.IdentityModel.Tokens" />
     <PackageReference Include="Serilog.AspNetCore" />
