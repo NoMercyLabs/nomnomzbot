@@ -215,6 +215,8 @@
     <string name="builtin_reply_disallow_declined_description">The mass ban was declined; the accounts stay unbanned here.</string>
     <string name="builtin_reply_massban_request_label">Approval request</string>
     <string name="builtin_reply_massban_request_description">The channel is live, so a moderator's mass ban waits. The bot asks the streamer, a lead moderator or an editor to allow or decline it.</string>
+    <string name="builtin_reply_massban_started_label">Started</string>
+    <string name="builtin_reply_massban_started_description">A moderator's mass ban needed no approval and has started. The bot tells the streamer who started it and how many accounts it bans.</string>
     <string name="builtin_reply_massban_completed_label">Completed</string>
     <string name="builtin_reply_massban_completed_description">The approved mass ban has finished.</string>
     <string name="builtin_reply_var_target_displayname">The shouted-out channel name</string>
