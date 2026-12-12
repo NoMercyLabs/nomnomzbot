@@ -21,7 +21,7 @@ describe('outline toggle', () => {
     const toggle = toggleVariants({ variant: 'outline', size: 'sm' }).split(' ');
     const button = buttonVariants({ variant: 'outline' }).split(' ');
 
-    for (const look of ['rounded-[12px]', 'bg-(--kit-surface)', 'text-(--kit-action-text)']) {
+    for (const look of ['rounded-[12px]', 'bg-(--kit-quiet-bg)', 'text-(--kit-quiet-text)']) {
       expect(button).toContain(look);
       expect(toggle).toContain(look);
     }

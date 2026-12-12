@@ -9,7 +9,7 @@ export const toggleVariants = cva(
     variants: {
       variant: {
         default: 'bg-transparent',
-        outline: 'rounded-[12px] bg-(--kit-surface) font-semibold text-(--kit-action-text) hover:bg-(--kit-surface-hover) hover:text-white aria-pressed:bg-(--kit-surface-pressed) aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-(--kit-focus-soft)',
+        outline: 'rounded-[12px] border border-(--kit-quiet-edge) bg-(--kit-quiet-bg) font-semibold text-(--kit-quiet-text) hover:bg-(--kit-quiet-bg-hover) hover:text-(--kit-quiet-text-hover) aria-pressed:bg-(--kit-quiet-bg-pressed) aria-pressed:text-(--kit-quiet-text-hover) focus-visible:ring-2 focus-visible:ring-(--kit-focus-soft)',
         // A switch with a channel-wide effect (Shield mode): green words and edge when off, a red fill when on.
         danger: 'rounded-[12px] border border-success bg-(--kit-surface) font-semibold text-success hover:bg-success/15 hover:text-success aria-pressed:border-(--kit-danger) aria-pressed:bg-(--kit-danger) aria-pressed:text-(--kit-lilac) aria-pressed:hover:bg-(--kit-danger) aria-pressed:hover:text-(--kit-lilac) focus-visible:ring-2 focus-visible:ring-success/40 aria-pressed:focus-visible:ring-(--kit-danger)/40',
       },

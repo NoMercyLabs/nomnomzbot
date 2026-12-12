@@ -66,6 +66,14 @@
   --kit-surface-hover: #2e2e2e;
   --kit-surface-pressed: #000000;
   --kit-action-text: #b5b5b5;
+  /* The quiet controls (outline button, outline toggle). The tokens above stay dark in both themes: the
+     secondary pill, the badge and the tooltip are dark by design. A quiet control follows the theme. */
+  --kit-quiet-bg: #222222;
+  --kit-quiet-bg-hover: #2e2e2e;
+  --kit-quiet-bg-pressed: #000000;
+  --kit-quiet-text: #b5b5b5;
+  --kit-quiet-text-hover: #ffffff;
+  --kit-quiet-edge: transparent;
   --kit-focus: #ff0055;
   --kit-focus-soft: rgb(255 255 255 / 0.64);
   --kit-danger: #e51a3c;
@@ -232,7 +240,14 @@ html[data-density='touch'] {
   --input: oklch(0.6 0 0); /* control edge: 3:1 or more on white */
   --ring: oklch(0.708 0 0);
   --success: oklch(0.627 0.194 142.5);
-  --warning: oklch(0.7 0.17 65);
+  /* Warning text and icons: 5.7:1 on white and 5.2:1 on the sidebar (the earlier 0.7 was 2.8:1). */
+  --warning: oklch(0.52 0.15 65);
+  --kit-quiet-bg: #f4f4f5;
+  --kit-quiet-bg-hover: #e8e8ea;
+  --kit-quiet-bg-pressed: #dcdce0;
+  --kit-quiet-text: #3a3a3a;
+  --kit-quiet-text-hover: #111111;
+  --kit-quiet-edge: var(--input);
   --sidebar: oklch(0.96 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
