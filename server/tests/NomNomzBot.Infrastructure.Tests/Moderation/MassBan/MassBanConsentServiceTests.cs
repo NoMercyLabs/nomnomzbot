@@ -46,7 +46,8 @@ public sealed class MassBanConsentServiceTests
     {
         MassBanTestWorld world = new();
         world.OwnChannel("own1", "stoney", live: true);
-        world.ServedChannel("k1", "qtkitte", live: true);
+        Guid attackedChannel = world.ServedChannel("k1", "qtkitte", live: true);
+        world.OpenLockdown(attackedChannel);
         world.ServedChannel("o1", "offline_served");
         world.UnservedChannel("o2", "offline_unserved");
         world.ModeratorOptIn("o2", "offline_unserved");
@@ -56,7 +57,7 @@ public sealed class MassBanConsentServiceTests
 
         Result<MassBanSweepResult> result = await world
             .Consent()
-            .RequestAsync(MassBanTestWorld.Operator, "Stoney", Targets, Scope(["qtkitte"]));
+            .RequestAsync(MassBanTestWorld.Operator, "Stoney", Targets, Scope());
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         result
@@ -94,19 +95,93 @@ public sealed class MassBanConsentServiceTests
         batches.Single(b => b.ChannelLogin == "live_served").ChannelId.Should().Be(liveServed);
         batches.Single(b => b.ChannelLogin == "live_unserved").ChannelId.Should().BeNull();
         batches
-            .Where(b => b.ChannelLogin != "live_served")
+            .Where(b =>
+                b.ChannelLogin is "stoney" or "qtkitte" or "offline_served" or "live_served"
+            )
             .Should()
-            .OnlyContain(b => b.NoticeSentAt == null, "only a live, served channel is told");
+            .OnlyContain(
+                b => b.NoticeSentAt != null,
+                "every served channel is told, on every path"
+            );
+        batches
+            .Where(b => b.ChannelLogin is "offline_unserved" or "live_unserved")
+            .Should()
+            .OnlyContain(
+                b => b.NoticeSentAt == null,
+                "a channel the bot does not serve has no chat"
+            );
 
         await world
             .Chat.Received(1)
             .SendMessageAsync(liveServed, "line:request", Arg.Any<CancellationToken>());
-        BuiltinResponseRequest notice = (BuiltinResponseRequest)
-            world.Composer.ReceivedCalls().Single().GetArguments()[0]!;
-        notice.BuiltinKey.Should().Be(BuiltinResponseSlots.MassBan.Key);
-        notice.Variables.Should().Contain("massban.moderator", "Stoney");
-        notice.Variables.Should().Contain("massban.count", "2");
-        notice.Variables.Should().Contain("massban.channel", "live_served");
+        await world
+            .Chat.Received(3)
+            .SendMessageAsync(Arg.Any<Guid>(), "line:started", Arg.Any<CancellationToken>());
+        List<BuiltinResponseRequest> notices =
+        [
+            .. world
+                .Composer.ReceivedCalls()
+                .Select(c => (BuiltinResponseRequest)c.GetArguments()[0]!),
+        ];
+        notices.Should().HaveCount(4);
+        notices.Should().OnlyContain(n => n.BuiltinKey == BuiltinResponseSlots.MassBan.Key);
+        notices.Should().OnlyContain(n => n.Variables!["massban.moderator"] == "Stoney");
+        notices.Should().OnlyContain(n => n.Variables!["massban.count"] == "2");
+        notices
+            .Single(n => n.Slot == BuiltinResponseSlots.MassBan.Request)
+            .Variables!["massban.channel"]
+            .Should()
+            .Be("live_served");
+    }
+
+    [Fact]
+    public async Task A_request_that_claims_a_quiet_live_channel_is_attacked_still_waits_for_the_streamer()
+    {
+        MassBanTestWorld world = new();
+        world.OwnChannel("own1", "stoney");
+        world.ServedChannel("q1", "quiet_live", live: true);
+
+        Result<MassBanSweepResult> result = await world
+            .Consent()
+            .RequestAsync(
+                MassBanTestWorld.Operator,
+                "Stoney",
+                Targets,
+                Scope(attacked: ["quiet_live"])
+            );
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result
+            .Value.Channels.Single(c => c.BroadcasterLogin == "quiet_live")
+            .Status.Should()
+            .Be(MassBanChannelStatus.AwaitingApproval, "the body's claim is not a server signal");
+        MassBanBatch batch = await world.Db.MassBanBatches.SingleAsync(b =>
+            b.ChannelLogin == "quiet_live"
+        );
+        batch.HoldWhileLive.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task The_streamer_lists_a_mods_batch_in_their_channel_and_a_mod_sees_no_other_channels_batch()
+    {
+        MassBanTestWorld world = new();
+        world.OwnChannel("own1", "stoney");
+        Guid streamerUserId = Guid.NewGuid();
+        Guid theirChannel = world.ServedChannel("t1", "their_channel");
+        world.SetOwner(theirChannel, streamerUserId);
+        await world.Consent().RequestAsync(MassBanTestWorld.Operator, "Stoney", Targets, Scope());
+
+        IReadOnlyList<MassBanBatchReport> streamerList = await world
+            .Consent()
+            .ListBatchesAsync(streamerUserId);
+        IReadOnlyList<MassBanBatchReport> strangerList = await world
+            .Consent()
+            .ListBatchesAsync(Guid.NewGuid());
+
+        streamerList.Should().ContainSingle();
+        streamerList[0].ChannelLogin.Should().Be("their_channel");
+        streamerList[0].RequestedBy.Should().Be("Stoney");
+        strangerList.Should().BeEmpty();
     }
 
     [Fact]
@@ -146,7 +221,7 @@ public sealed class MassBanConsentServiceTests
                 ("takes_part", MassBanChannelStatus.Banning, MassBanOptInSource.Owner),
                 ("never_asked", MassBanChannelStatus.NotOptedIn, null),
                 ("on_their_word", MassBanChannelStatus.Banning, MassBanOptInSource.Moderator),
-                ("attacked", MassBanChannelStatus.Banning, MassBanOptInSource.Attacked)
+                ("attacked", MassBanChannelStatus.NotOptedIn, null)
             );
         preview.Value.Single(p => p.BroadcasterLogin == "stoney").IsOwnChannel.Should().BeTrue();
 
@@ -161,11 +236,11 @@ public sealed class MassBanConsentServiceTests
                 ("takes_part", MassBanChannelStatus.Banning, 2),
                 ("never_asked", MassBanChannelStatus.NotOptedIn, 0),
                 ("on_their_word", MassBanChannelStatus.Banning, 2),
-                ("attacked", MassBanChannelStatus.Banning, 2)
+                ("attacked", MassBanChannelStatus.NotOptedIn, 0)
             );
         (await world.Db.MassBanBatches.Select(b => b.ChannelLogin).ToListAsync())
             .Should()
-            .BeEquivalentTo(["stoney", "takes_part", "on_their_word", "attacked"]);
+            .BeEquivalentTo(["stoney", "takes_part", "on_their_word"]);
     }
 
     [Fact]

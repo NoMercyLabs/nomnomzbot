@@ -128099,6 +128099,7 @@
         "required": [
           "batchId",
           "channelLogin",
+          "requestedBy",
           "requestedAt",
           "total",
           "banned",
@@ -128115,6 +128116,9 @@
             "format": "ulid"
           },
           "channelLogin": {
+            "type": "string"
+          },
+          "requestedBy": {
             "type": "string"
           },
           "requestedAt": {

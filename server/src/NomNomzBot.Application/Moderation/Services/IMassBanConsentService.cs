@@ -183,6 +183,7 @@ public static class MassBanOptInSource
 public sealed record MassBanBatchReport(
     Guid BatchId,
     string ChannelLogin,
+    string RequestedBy,
     DateTime RequestedAt,
     DateTime? CompletedAt,
     int Total,

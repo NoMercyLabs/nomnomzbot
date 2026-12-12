@@ -30,18 +30,46 @@ public sealed class MassBanChannelPlanner
     private readonly IChannelAccessService _channelAccess;
     private readonly MassBanLiveChannels _liveChannels;
     private readonly IApplicationDbContext _db;
+    private readonly TimeProvider _clock;
 
     public MassBanChannelPlanner(
         IOperatorModeratedChannelResolver channels,
         IChannelAccessService channelAccess,
         MassBanLiveChannels liveChannels,
-        IApplicationDbContext db
+        IApplicationDbContext db,
+        TimeProvider clock
     )
     {
         _channels = channels;
         _channelAccess = channelAccess;
         _liveChannels = liveChannels;
         _db = db;
+        _clock = clock;
+    }
+
+    // "Attacked" is the server's own finding, never the request's claim (S-MOD-ATTACKED-PROOF): a channel is
+    // attacked while a lockdown window (opened by a spike, a raid or the streamer) is open on it. The scope's
+    // attacked list is ignored on purpose, because it would let a requester skip the live hold.
+    private async Task<HashSet<Guid>> LoadAttackedChannelIdsAsync(
+        IEnumerable<Guid> channelIds,
+        CancellationToken ct
+    )
+    {
+        List<Guid> ids = [.. channelIds.Distinct()];
+        DateTime now = _clock.GetUtcNow().UtcDateTime;
+        List<Guid> locked = await _db
+            .LockdownWindows.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(w =>
+                ids.Contains(w.BroadcasterId)
+                && w.DeletedAt == null
+                && w.RestoredAt == null
+                && w.EndedAt == null
+                && w.ExpiresAt > now
+            )
+            .Select(w => w.BroadcasterId)
+            .ToListAsync(ct);
+        return [.. locked];
     }
 
     /// <summary>One plan row per moderated channel, own channel first. Fails when Twitch cannot list them or their live state.</summary>
@@ -71,9 +99,9 @@ public sealed class MassBanChannelPlanner
         );
         Dictionary<string, Channel> rows = await LoadChannelRowsAsync(moderated.Value, ct);
         HashSet<string> moderatorOptIns = await LoadModeratorOptInsAsync(operatorUserId, ct);
-        HashSet<string> attacked = new(
-            scope.AttackedChannelLogins,
-            StringComparer.OrdinalIgnoreCase
+        HashSet<Guid> attacked = await LoadAttackedChannelIdsAsync(
+            rows.Values.Select(r => r.Id),
+            ct
         );
         HashSet<string> excluded = new(
             scope.ExcludedChannelLogins,
@@ -86,7 +114,7 @@ public sealed class MassBanChannelPlanner
             Channel? row = rows.GetValueOrDefault(channel.BroadcasterId);
             Channel? served = row is not null && IsServed(row) ? row : null;
             bool isOwn = row is not null && row.Id == ownChannelId;
-            bool isAttacked = attacked.Contains(channel.BroadcasterLogin);
+            bool isAttacked = row is not null && attacked.Contains(row.Id);
             bool isLive = live.Value.Contains(channel.BroadcasterId);
             string? optIn = OptInFor(
                 isOwn,
@@ -121,7 +149,7 @@ public sealed class MassBanChannelPlanner
     private async Task<List<MassBanChannelPlan>> PlanOwnerTokenChannelsAsync(
         Guid operatorUserId,
         IReadOnlyList<TwitchModeratedChannel> moderated,
-        HashSet<string> attacked,
+        HashSet<Guid> attacked,
         HashSet<string> excluded,
         CancellationToken ct
     )
@@ -157,11 +185,15 @@ public sealed class MassBanChannelPlanner
             [.. reachable.Select(c => c.TwitchChannelId!)],
             ct
         );
+        HashSet<Guid> reachableAttacked = await LoadAttackedChannelIdsAsync(
+            reachable.Select(c => c.Id),
+            ct
+        );
         List<MassBanChannelPlan> plans = new(reachable.Count);
         foreach (Channel row in reachable)
         {
             TwitchModeratedChannel channel = new(row.TwitchChannelId!, row.Name, row.Name);
-            bool isAttacked = attacked.Contains(row.Name);
+            bool isAttacked = reachableAttacked.Contains(row.Id);
             // Unknown live state holds the batch: the executor re-checks before it runs.
             bool isLive = live.IsFailure || live.Value.Contains(row.TwitchChannelId!);
             string status = StatusFor(

@@ -99008,6 +99008,7 @@ export interface components {
              */
             batchId: string;
             channelLogin: string;
+            requestedBy: string;
             /** Format: date-time */
             requestedAt: string;
             /** Format: date-time */

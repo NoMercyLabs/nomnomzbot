@@ -448,11 +448,13 @@ public sealed class MassBanExecutorTests
         await world
             .Chat.Received(1)
             .SendMessageAsync(live, "line:completed", Arg.Any<CancellationToken>());
+        // Every served channel is told when a batch starts (S-MOD-NOTICE-ALL-PATHS), so the own
+        // channel was told too and hears the closing line as well.
         await world
-            .Chat.DidNotReceive()
-            .SendMessageAsync(world.OwnChannelId, Arg.Any<string>(), Arg.Any<CancellationToken>());
+            .Chat.Received(1)
+            .SendMessageAsync(world.OwnChannelId, "line:completed", Arg.Any<CancellationToken>());
         BuiltinResponseRequest closing = (BuiltinResponseRequest)
-            world.Composer.ReceivedCalls().Single().GetArguments()[0]!;
+            world.Composer.ReceivedCalls().First().GetArguments()[0]!;
         closing.Variables.Should().Contain("massban.banned", "3");
         closing.Variables.Should().Contain("massban.count", "3");
     }

@@ -237,7 +237,34 @@ internal sealed class MassBanTestWorld
         );
 
     private MassBanChannelPlanner Planner() =>
-        new(Resolver(), Access, new MassBanLiveChannels(Streams), Db);
+        new(Resolver(), Access, new MassBanLiveChannels(Streams), Db, Clock);
+
+    /// <summary>Makes a user the owner of a served channel, so their own batch list reaches it.</summary>
+    public void SetOwner(Guid channelId, Guid ownerUserId)
+    {
+        Channel row = Db.Channels.Single(c => c.Id == channelId);
+        row.OwnerUserId = ownerUserId;
+        Db.SaveChanges();
+        Db.ChangeTracker.Clear();
+    }
+
+    /// <summary>The server's own signal that a channel is under attack: an open lockdown window on it.</summary>
+    public void OpenLockdown(Guid channelId)
+    {
+        DateTime now = Clock.GetUtcNow().UtcDateTime;
+        Db.LockdownWindows.Add(
+            new LockdownWindowRecord
+            {
+                BroadcasterId = channelId,
+                Platform = "twitch",
+                Trigger = "follow spike",
+                StartedAt = now,
+                ExpiresAt = now.AddMinutes(30),
+            }
+        );
+        Db.SaveChanges();
+        Db.ChangeTracker.Clear();
+    }
 
     private OperatorModeratedChannelResolver Resolver() => new(Access, Moderators, Db);
 
