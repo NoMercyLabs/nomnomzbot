@@ -109,6 +109,21 @@ Only strangers who carry the mark, or who later carry it, are silenced. Stranger
 **What the streamer sees.** A banner in the dashboard shell: "Possible hate raid. 14 strangers silenced. Your
 community is not affected." with one primary button "Friendly raid: release all" and a secondary "Review".
 Review opens the wave list: each person, why (the mark, the message), account age, release button.
+
+**Reference mockup (Stoney 2026-12-12: "we made a mock up with how things would play out remember?").**
+`https://dev.nomercy.tv/posts/layout-mockups/3-live-split.html?ch=qtkitte&practice=raid`, the "Practice run:
+hate raid" on the layout C (Live split) chat page. The build follows its flow, with restrict in place of ban:
+- A stage strip on the chat page: Calm, Watch, Raid, Over, with a one-line head and text per stage
+  ("Hate raid in progress, held back" once Shield Mode or followers-only is on).
+- Four meters: new accounts in the last minute, messages a second, follows a minute, flagged lines a minute.
+- One next-step button at a time: Watch → "Turn on followers-only"; Raid → "Turn on Shield mode"; then the
+  wave review ("Review N raid accounts…"). In this build the review list restricts, never bans.
+- The review list is ticked by default, each row can be unticked ("Untick anyone you are not sure about"),
+  so no undeserved restriction. Release all stays the one primary button of the banner.
+- Held lines are reported to mods as one summary every few seconds, never one bot line per message.
+- A "Practice a hate raid" entry in the chat More menu runs a made-up raid in the same view, nothing reaches
+  Twitch (it uses the existing `RaidDrillService`).
+- The mockup's "Mass ban…" dialog is replaced by restrict across channels only (O2, S-MASSBAN-O2-BUILD).
 Sibling surfaces it must match: `dashboard/src/views/dashboard/chat/components/ModToolsPanel.vue` (already lists
 raid assessments), `views/dashboard/stream/RaidRulesPanel.vue`, `views/dashboard/settings/spam-defense`,
 `views/dashboard/settings/trust-policy`. Layout is a proposal, not a build.
