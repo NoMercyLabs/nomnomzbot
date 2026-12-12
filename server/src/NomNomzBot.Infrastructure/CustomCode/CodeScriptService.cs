@@ -583,6 +583,64 @@ public sealed class CodeScriptService(
         return Result.Success();
     }
 
+    public async Task<Result<CodeScriptDetailDto>> RenameAsync(
+        Guid codeScriptId,
+        string name,
+        CancellationToken cancellationToken = default
+    )
+    {
+        CodeScript? script = await LoadAsync(codeScriptId, cancellationToken);
+        if (script is null)
+            return Result.Failure<CodeScriptDetailDto>("Script not found.", "NOT_FOUND");
+        Result<string> renamed = NameRules.Normalize(name, 100);
+        if (renamed.IsFailure)
+            return renamed.ToTyped<CodeScriptDetailDto>();
+        string newName = renamed.Value;
+        if (newName == script.Name)
+            return Result.Success(await ToDetailAsync(script, cancellationToken));
+
+        bool clash = await db.CodeScripts.AnyAsync(
+            s =>
+                s.BroadcasterId == script.BroadcasterId
+                && s.Id != script.Id
+                && s.Name == newName
+                && s.DeletedAt == null,
+            cancellationToken
+        );
+        if (clash)
+            return Errors.AlreadyExists("script", newName).ToTyped<CodeScriptDetailDto>();
+
+        // A library is imported by its name, so renaming one that is imported would break its importers.
+        if (CodeScriptKinds.IsLibrary(script.Kind))
+        {
+            IReadOnlyList<ScriptLibraryDependent> importers = await ImportersAsync(
+                script,
+                cancellationToken
+            );
+            if (importers.Count > 0)
+                return Result.Failure<CodeScriptDetailDto>(
+                    $"This library is used by: {string.Join(", ", importers.Select(i => i.Name))}. Remove its import there first.",
+                    "LIBRARY_IN_USE"
+                );
+            Result? nameRefusal = await ScriptLibraryResolver.RefuseNameAsync(
+                db,
+                script.BroadcasterId,
+                newName,
+                cancellationToken
+            );
+            if (nameRefusal is not null)
+                return Result.Failure<CodeScriptDetailDto>(
+                    nameRefusal.ErrorMessage,
+                    nameRefusal.ErrorCode
+                );
+        }
+
+        script.Name = newName;
+        script.UpdatedAt = clock.GetUtcNow().UtcDateTime;
+        await db.SaveChangesAsync(cancellationToken);
+        return Result.Success(await ToDetailAsync(script, cancellationToken));
+    }
+
     public async Task<Result> DeleteAsync(
         Guid codeScriptId,
         CancellationToken cancellationToken = default

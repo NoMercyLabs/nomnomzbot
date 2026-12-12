@@ -240,7 +240,19 @@ public class TimerManagementService : ITimerManagementService
             return Errors.NotFound<TimerDto>("Timer", id.ToString());
 
         if (request.Name is not null)
-            timer.Name = request.Name;
+        {
+            Result<string> renamed = NameRules.Normalize(request.Name, 100);
+            if (renamed.IsFailure)
+                return renamed.ToTyped<TimerDto>();
+            string newName = renamed.Value;
+            bool clash = await _db.Timers.AnyAsync(
+                t => t.BroadcasterId == broadcaster && t.Id != id && t.Name == newName,
+                cancellationToken
+            );
+            if (clash)
+                return Errors.AlreadyExists("timer", newName).ToTyped<TimerDto>();
+            timer.Name = newName;
+        }
         if (request.Messages is not null)
         {
             Result variationsOk = await CheckVariationCapAsync(

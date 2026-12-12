@@ -311,6 +311,23 @@ public class CodeScriptsController(
         };
     }
 
+    /// <summary>Rename a code script or library. The id stays; a name another script holds is a 409.</summary>
+    [HttpPatch("{id:guid}/name")]
+    [ProducesResponseType<StatusResponseDto<CodeScriptDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Rename(
+        Guid id,
+        [FromBody] RenameCodeScriptRequest request,
+        CancellationToken ct
+    )
+    {
+        Result gate = await FeatureGateAsync(ct);
+        return gate.IsFailure switch
+        {
+            true => ResultResponse(gate),
+            false => ResultResponse(await scripts.RenameAsync(id, request.Name, ct)),
+        };
+    }
+
     /// <summary>Enable or disable a code script.</summary>
     [HttpPatch("{id:guid}/enabled")]
     public async Task<IActionResult> SetEnabled(

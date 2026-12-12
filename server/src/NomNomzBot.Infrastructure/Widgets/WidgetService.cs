@@ -506,7 +506,12 @@ public class WidgetService : IWidgetService
             return Errors.NotFound<WidgetDetail>("Widget", widgetId);
 
         if (request.Name is not null)
-            widget.Name = request.Name;
+        {
+            Result<string> renamed = NameRules.Normalize(request.Name, 200);
+            if (renamed.IsFailure)
+                return renamed.ToTyped<WidgetDetail>();
+            widget.Name = renamed.Value;
+        }
         if (request.Description is not null)
             widget.Description = request.Description;
         if (request.IsEnabled.HasValue)
