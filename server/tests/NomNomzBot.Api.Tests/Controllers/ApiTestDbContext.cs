@@ -134,7 +134,7 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
         throw new NotSupportedException();
 
     public DbSet<Domain.Moderation.Entities.SpamDetection> SpamDetections =>
-        throw new NotSupportedException();
+        Set<Domain.Moderation.Entities.SpamDetection>();
 
     public DbSet<Domain.Moderation.Entities.SpamCampaignRecord> SpamCampaigns =>
         throw new NotSupportedException();
@@ -233,6 +233,13 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
         b.Entity<EventSubSubscription>().HasKey(e => e.Id);
         b.Entity<EventSubSubscription>().Ignore(e => e.Condition);
 
+        // ...and its Discord dispatches and spam detections (the diagnostics dispatch and moderation sections).
+        b.Entity<DiscordNotificationDispatch>().HasKey(e => e.Id);
+        b.Entity<DiscordNotificationDispatch>()
+            .Ignore(e => e.Channel)
+            .Ignore(e => e.NotificationConfig);
+        b.Entity<Domain.Moderation.Entities.SpamDetection>().HasKey(e => e.Id);
+
         // EF discovers entity types from the DbSet<T> property declarations regardless of the throwing getter
         // bodies; ignore every entity these tests do not exercise so the model stays minimal + provider-agnostic.
         foreach (Type entity in UnmappedEntities)
@@ -266,6 +273,8 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
         typeof(BillingTier),
         typeof(TtsUsageRecord),
         typeof(EventSubSubscription),
+        typeof(DiscordNotificationDispatch),
+        typeof(Domain.Moderation.Entities.SpamDetection),
         typeof(IntegrationConnection),
     ];
 
@@ -344,7 +353,7 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
     public DbSet<DiscordMemberOptIn> DiscordMemberOptIns => throw new NotSupportedException();
     public DbSet<DiscordLiveRoleConfig> DiscordLiveRoleConfigs => throw new NotSupportedException();
     public DbSet<DiscordNotificationDispatch> DiscordNotificationDispatches =>
-        throw new NotSupportedException();
+        Set<DiscordNotificationDispatch>();
     public DbSet<ChannelSubscription> ChannelSubscriptions => throw new NotSupportedException();
     public DbSet<Domain.Vts.Entities.VtsConnection> VtsConnections =>
         Set<Domain.Vts.Entities.VtsConnection>();

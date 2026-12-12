@@ -43,7 +43,37 @@ public sealed record ChannelDiagnosticsDto
     /// <summary>The channel's own EventSub subscription rows (no platform rows), ordered by event type.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<ChannelDiagnosticEventSubDto>? EventSub { get; set; }
+
+    /// <summary>The channel's last 50 Discord notification dispatches, newest first, with the error of a failed one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ChannelDiagnosticDispatchDto>? Dispatch { get; set; }
+
+    /// <summary>The channel's last 50 spam detections, newest first. Never the message text.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ChannelDiagnosticModerationDto>? Moderation { get; set; }
 }
+
+/// <summary>One Discord notification dispatch: what triggered it, how it ended and why it failed.</summary>
+public sealed record ChannelDiagnosticDispatchDto(
+    DateTime DispatchedAt,
+    string TriggerType,
+    string Status,
+    string? Error
+);
+
+/// <summary>One spam detection: the signals, the trust tier, what happened and why. It holds no message text.</summary>
+public sealed record ChannelDiagnosticModerationDto(
+    DateTime DetectedAt,
+    string Provider,
+    string Signals,
+    string Confidence,
+    string Tier,
+    string Outcome,
+    string WouldHaveBeen,
+    bool WasDryRun,
+    string Reason,
+    bool Overturned
+);
 
 /// <summary>One EventSub subscription row of a channel: what it listens to, where it is homed and how it fares.</summary>
 public sealed record ChannelDiagnosticEventSubDto(
