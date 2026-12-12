@@ -120,6 +120,38 @@ public sealed class ActionAuthorizationServiceTests
         bus.Published.OfType<AuthorizationDeniedEvent>().Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("moderator", true)]
+    [InlineData("vip", false)]
+    [InlineData("viewer", false)]
+    public async Task Mass_ban_is_allowed_for_a_moderator_of_the_channel_and_refused_below(
+        string caller,
+        bool expected
+    )
+    {
+        (ActionAuthorizationService sut, AuthDbContext db, RecordingEventBus bus) = Build();
+        SeedAction(db, "moderation:massban", defaultLevel: 10, floor: 10, DangerTier.Critical);
+        if (caller == "moderator")
+            SeedModerator(db);
+        if (caller == "vip")
+            db.ChannelCommunityStandings.Add(
+                new()
+                {
+                    BroadcasterId = Channel,
+                    UserId = User,
+                    Standing = CommunityStanding.Vip,
+                    LevelValue = CommunityStanding.Vip.ToLevel(),
+                    Source = StandingSource.ChatTags,
+                }
+            );
+        await db.SaveChangesAsync();
+
+        Result<bool> allowed = await sut.AuthorizeActionAsync(User, Channel, "moderation:massban");
+
+        allowed.Value.Should().Be(expected);
+        bus.Published.OfType<AuthorizationDeniedEvent>().Should().HaveCount(expected ? 0 : 1);
+    }
+
     [Fact]
     public async Task Authorize_denies_and_emits_event_when_below_required()
     {
