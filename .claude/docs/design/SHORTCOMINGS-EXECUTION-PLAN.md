@@ -1359,14 +1359,6 @@ checked" in a slice stays open until the slice reads it.
   Twitch's own recovery steps, the bot shows the reconnect state and stops acting on stale authority.
   Done-when: a test revokes a user, and the next request with the old access token is refused, the refresh
   token is dead, and the API key fails; the audit row exists.
-- **S-MOD-MASSBAN-FLOOR** Mass ban sits behind a low action key, so a plain Mod can start a batch of up to
-  1000 targets (`ModerationController.cs:337`; the seeded floor is Mod at `ActionDefinitionSeeder.cs:203`,
-  while the nuke row is Lead and Critical at `:214`). Fix: give mass ban its own action key, seeded Critical
-  like the nuke row so it gets the audit and the second check; a moderator of a channel may start a batch
-  that reaches that channel (Arc's reading of the owner trust quote in S-MASSBAN-ABUSE-GUARDS). Done-when:
-  a test seeds the rows and asserts the mass-ban row is Critical, a moderator of the channel is allowed,
-  and a person who is not a moderator there is refused.
-  Takes over part (a) of S-MOD-BAN-RATE-STEPUP. Paper: `moderation-safety-research-2026-10-10.md`.
 - **S-MOD-NOTICE-ALL-PATHS** The streamer notice code covers part of the mass-ban flow only
   (`MassBanConsentService.cs:342-397`, `MassBanExecutor.cs:231`, `MassBanFailureSource.cs`,
   `SecurityNoticeSource.cs:30-45`). The paper names the attacked, own, offline, nuke, network-ban and
