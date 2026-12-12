@@ -342,6 +342,30 @@
         "for": "voor {name}",
         "close": "Chatinstellingen sluiten",
         "failed": "De moderatieactie is mislukt. Probeer het opnieuw.",
+        "protection": {
+          "title": "Bescherming",
+          "loading": "Bescherming controleren...",
+          "loadFailed": "De beschermingsstatus kon niet worden gelezen.",
+          "check": {
+            "bot_moderator": "De bot is moderator",
+            "spam_defense_mode": "Spamverdediging verwijdert spam",
+            "automatic_action": "Automatische actie bereikt het platform",
+            "eventsub_moderation": "Moderatie-events komen binnen"
+          },
+          "state": {
+            "ok": "{check}",
+            "warning": "Controleer: {check}",
+            "failing": "Werkt niet: {check}",
+            "unknown": "Kon niet controleren: {check}"
+          }
+        },
+        "lockdown": {
+          "title": "Lockdown",
+          "idle": "De chat is open. Een lockdown knijpt de chat dicht tot je hem beeindigt.",
+          "active": "Lockdown staat aan tot {time}.",
+          "start": "Start lockdown",
+          "end": "Beeindig lockdown"
+        },
         "modes": "Chatmodi",
         "loading": "Chatmodi laden...",
         "loadFailed": "Chatmodi konden niet worden geladen.",
