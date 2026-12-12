@@ -28,6 +28,10 @@ $generated = Join-Path $outDir 'NomNomzBot.Api.json'
 $snapshot = Join-Path $repo 'server/openapi/v1.json'
 
 $original = [System.IO.File]::ReadAllText($csproj)
+# A killed or overlapping run leaves the csproj patched; patching it again gives NU1504 (duplicate PackageReference).
+if ($original.Contains('Microsoft.Extensions.ApiDescription.Server')) {
+    throw "$csproj is still patched by another or a killed refresh run. Wait for that run, or restore the file with: git restore $csproj"
+}
 $generatorProps = @'
     <OpenApiGenerateDocuments>true</OpenApiGenerateDocuments>
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/obj/openapi-out</OpenApiDocumentsDirectory>
