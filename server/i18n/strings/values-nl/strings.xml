@@ -5935,6 +5935,13 @@
     <string name="pipeline_run_pipeline_description">Voer een andere opgeslagen pipeline uit als subpipeline</string>
     <string name="pipeline_schedule_pipeline_description">Plan een opgeslagen pipeline in om na een vertraging eenmalig te draaien</string>
     <string name="pipeline_send_discord_notification_description">Plaats een melding in een geconfigureerd Discord-kanaal</string>
+    <string name="pipeline_send_discord_message_description">Plaats een bericht in een Discord-kanaal dat je kiest</string>
+    <string name="pipeline_send_discord_message_server_help">De Discord-server om in te posten. Alleen servers die gekoppeld, goedgekeurd en ingeschakeld zijn staan erbij.</string>
+    <string name="pipeline_send_discord_message_channel_help">Het kanaal op die server om in te posten. Kanalen waar de bot niet in mag posten staan erbij, maar zijn niet te kiezen.</string>
+    <string name="pipeline_send_discord_message_message_help">Het bericht om te posten. Je kunt variabelen gebruiken, zoals {user.name}.</string>
+    <string name="pipeline_send_discord_message_embed_title_help">Optioneel. Een titel voor een embed onder het bericht. Je kunt variabelen gebruiken.</string>
+    <string name="pipeline_send_discord_message_embed_description_help">Optioneel. De tekst in de embed. Je kunt variabelen gebruiken.</string>
+    <string name="pipeline_send_discord_message_embed_color_help">De kleur van de zijbalk van de embed, als hexcode zoals #9146FF.</string>
     <string name="pipeline_send_message_description">Stuur een bericht naar de chat</string>
     <string name="pipeline_send_random_message_description">Stuur één willekeurige regel uit een lijst naar de chat</string>
     <string name="pipeline_send_reply_description">Reageer op het chatbericht dat dit heeft geactiveerd</string>

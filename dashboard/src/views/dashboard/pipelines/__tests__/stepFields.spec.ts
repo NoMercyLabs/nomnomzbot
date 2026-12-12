@@ -149,6 +149,30 @@ describe('the picks a picker narrows by', () => {
   });
 });
 
+describe('the Discord server a channel list narrows by', () => {
+  const discordDescriptor = {
+    type: 'send_discord_message',
+    fields: [
+      field({ name: 'server', kind: 'discord_server' }),
+      field({ name: 'channel', kind: 'discord_channel' }),
+    ],
+  } as unknown as PipelineActionDescriptor;
+
+  it('holds the saved server, so the channel list shows only that server', () => {
+    const rows = actionRows(
+      step({ action: {
+        type: 'send_discord_message',
+        server: 'conn-1',
+        channel: '42',
+      } }),
+      discordDescriptor,
+      words,
+    );
+
+    expect(choiceContext(rows)).toEqual({ server: 'conn-1' });
+  });
+});
+
 describe('the settings an edit writes', () => {
   const descriptor = {
     type: 'playlist_add',

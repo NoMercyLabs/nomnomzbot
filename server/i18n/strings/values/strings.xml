@@ -5951,6 +5951,13 @@
     <string name="pipeline_run_pipeline_description">Run another saved pipeline as a sub-pipeline</string>
     <string name="pipeline_schedule_pipeline_description">Schedule a saved pipeline to run once after a delay</string>
     <string name="pipeline_send_discord_notification_description">Post a notification to a configured Discord channel</string>
+    <string name="pipeline_send_discord_message_description">Post a message in a Discord channel you pick</string>
+    <string name="pipeline_send_discord_message_server_help">The Discord server to post in. Only servers that are linked, approved and switched on are listed.</string>
+    <string name="pipeline_send_discord_message_channel_help">The channel on that server to post in. Channels the bot cannot post in are shown but cannot be picked.</string>
+    <string name="pipeline_send_discord_message_message_help">The message to post. You can use variables, like {user.name}.</string>
+    <string name="pipeline_send_discord_message_embed_title_help">Optional. A title for an embed under the message. You can use variables.</string>
+    <string name="pipeline_send_discord_message_embed_description_help">Optional. The text inside the embed. You can use variables.</string>
+    <string name="pipeline_send_discord_message_embed_color_help">The color of the embed's side bar, as a hex code like #9146FF.</string>
     <string name="pipeline_send_message_description">Send a message to chat</string>
     <string name="pipeline_send_random_message_description">Send one random line from a list to chat</string>
     <string name="pipeline_send_reply_description">Reply to the triggering chat message</string>

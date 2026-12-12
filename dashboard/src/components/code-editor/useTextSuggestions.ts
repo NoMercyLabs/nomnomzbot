@@ -51,6 +51,7 @@ const MUST_EXIST = [
   'widget',
   'sound_clip',
   'pick_list',
+  'discord_server',
   'discord_channel',
   'discord_role',
   'script',

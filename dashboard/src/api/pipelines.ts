@@ -372,6 +372,7 @@ export const PICKER_KINDS = [
   'voice',
   'sound_clip',
   'pick_list',
+  'discord_server',
   'discord_channel',
   'discord_role',
   'twitch_user',
@@ -465,8 +466,8 @@ async function readOptions(
   return data.data;
 }
 
-// The picks that name a parent in OBS: the sources of a scene and the filters of a source.
-export const PARENT_PICKS = ['obs_scene', 'obs_scene_item'] as const satisfies PickerKind[];
+// The picks that name a parent: the sources of an OBS scene, the filters of an OBS source, the channels of a Discord server.
+export const PARENT_PICKS = ['obs_scene', 'obs_scene_item', 'discord_server'] as const satisfies PickerKind[];
 
 // One lookup outside a picker: the code editor asks while someone types. An answer is kept for a minute.
 export async function findPipelineOptions(

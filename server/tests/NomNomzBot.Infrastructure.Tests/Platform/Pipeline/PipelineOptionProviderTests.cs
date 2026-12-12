@@ -996,6 +996,159 @@ public sealed class PipelineOptionProviderTests
         Assert.Contains("No active Discord server link", result.Value.UnavailableReason);
     }
 
+    // ── discord_server: every linked server the channel may post in ─────────────
+
+    private static DiscordGuildConnection Link(
+        Guid broadcaster,
+        string guildId,
+        string? name,
+        string consent = "approved",
+        bool enabled = true
+    ) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            BroadcasterId = broadcaster,
+            GuildId = guildId,
+            GuildName = name,
+            ServerConsentStatus = consent,
+            StreamerEnabled = enabled,
+        };
+
+    [Fact]
+    public async Task DiscordServer_lists_every_active_link_of_this_channel_only()
+    {
+        using PipelineOptionsTestDbContext db = PipelineOptionsTestDbContext.New();
+        db.DiscordGuildConnections.AddRange(
+            Link(Broadcaster, "guild-1", "Main Server"),
+            Link(Broadcaster, "guild-2", "Second Server"),
+            Link(Broadcaster, "guild-3", "Waiting", consent: "pending"),
+            Link(Broadcaster, "guild-4", "Revoked", consent: "revoked"),
+            Link(Broadcaster, "guild-5", "Switched Off", enabled: false),
+            Link(OtherBroadcaster, "guild-6", "Someone Else")
+        );
+        await db.SaveChangesAsync();
+        DiscordServerOptionProvider provider = new(db);
+
+        Result<PipelineOptionListResult> result = await provider.GetOptionsAsync(
+            Broadcaster,
+            new PipelineOptionQuery(Search: null, Value: null, DefaultPage)
+        );
+
+        Assert.True(result.Value.SourceAvailable);
+        Assert.Equal(2, result.Value.TotalCount);
+        Assert.Equal(
+            ["guild-1", "guild-2"],
+            result.Value.Items.Select(o => o.Value).Order().ToArray()
+        );
+        Assert.Equal(
+            "Second Server",
+            Assert.Single(result.Value.Items, o => o.Value == "guild-2").Label
+        );
+    }
+
+    [Fact]
+    public async Task DiscordServer_value_lookup_returns_exactly_the_matching_link()
+    {
+        using PipelineOptionsTestDbContext db = PipelineOptionsTestDbContext.New();
+        db.DiscordGuildConnections.AddRange(
+            Link(Broadcaster, "guild-1", "Alpha"),
+            Link(Broadcaster, "guild-2", "Beta")
+        );
+        await db.SaveChangesAsync();
+        DiscordServerOptionProvider provider = new(db);
+
+        Result<PipelineOptionListResult> found = await provider.GetOptionsAsync(
+            Broadcaster,
+            Lookup("guild-2")
+        );
+
+        PipelineOption option = Assert.Single(found.Value.Items);
+        Assert.Equal("guild-2", option.Value);
+        Assert.Equal("Beta", option.Label);
+    }
+
+    [Fact]
+    public async Task DiscordServer_reports_unavailable_when_the_channel_linked_no_active_server()
+    {
+        using PipelineOptionsTestDbContext db = PipelineOptionsTestDbContext.New();
+        db.DiscordGuildConnections.Add(Link(Broadcaster, "guild-1", "Waiting", consent: "pending"));
+        await db.SaveChangesAsync();
+        DiscordServerOptionProvider provider = new(db);
+
+        Result<PipelineOptionListResult> result = await provider.GetOptionsAsync(
+            Broadcaster,
+            new PipelineOptionQuery(Search: null, Value: null, DefaultPage)
+        );
+
+        Assert.False(result.Value.SourceAvailable);
+        Assert.Contains("No active Discord server link", result.Value.UnavailableReason);
+    }
+
+    [Fact]
+    public async Task DiscordChannel_lists_the_channels_of_the_server_picked_beside_it()
+    {
+        using PipelineOptionsTestDbContext db = PipelineOptionsTestDbContext.New();
+        DiscordGuildConnection first = Link(Broadcaster, "guild-1", "First");
+        DiscordGuildConnection second = Link(Broadcaster, "guild-2", "Second");
+        db.DiscordGuildConnections.AddRange(first, second);
+        await db.SaveChangesAsync();
+        FakeDirectory directory = new(
+            channels: [new DiscordGuildChannelDto("chan-1", "general", 0, null, 0)]
+        );
+        DiscordChannelOptionProvider provider = new(db, directory);
+
+        await provider.GetOptionsAsync(
+            Broadcaster,
+            new PipelineOptionQuery(
+                Search: null,
+                Value: null,
+                DefaultPage,
+                new Dictionary<string, string> { ["server"] = "guild-2" }
+            )
+        );
+
+        Assert.Equal(second.Id, directory.LastPostableConnectionId);
+    }
+
+    [Fact]
+    public async Task DiscordChannel_marks_a_channel_the_bot_cannot_post_in_with_its_reason()
+    {
+        using PipelineOptionsTestDbContext db = PipelineOptionsTestDbContext.New();
+        await AddActiveGuildAsync(db);
+        FakeDirectory directory = new()
+        {
+            Postable =
+            [
+                new DiscordPostableChannelDto("cat-1", "Info", 4, null, 0, true, null, null),
+                new DiscordPostableChannelDto("chan-1", "general", 0, "cat-1", 1, true, null, null),
+                new DiscordPostableChannelDto(
+                    "chan-2",
+                    "rules",
+                    0,
+                    "cat-1",
+                    2,
+                    false,
+                    "DISCORD_CHANNEL_PERMISSION_DENIED",
+                    "The bot is missing Send Messages permission in #rules."
+                ),
+            ],
+        };
+        DiscordChannelOptionProvider provider = new(db, directory);
+
+        Result<PipelineOptionListResult> result = await provider.GetOptionsAsync(
+            Broadcaster,
+            new PipelineOptionQuery(Search: null, Value: null, DefaultPage)
+        );
+
+        Assert.Equal(["chan-1", "chan-2"], result.Value.Items.Select(o => o.Value).ToArray());
+        PipelineOption blocked = result.Value.Items[1];
+        Assert.Equal(PipelineOptionState.Unavailable, blocked.State);
+        Assert.Equal("The bot is missing Send Messages permission in #rules.", blocked.Reason);
+        Assert.Equal(PipelineOptionState.Selectable, result.Value.Items[0].State);
+        Assert.Equal("Text · Info", result.Value.Items[0].SecondaryText);
+    }
+
     private static async Task AddActiveGuildAsync(PipelineOptionsTestDbContext db)
     {
         db.DiscordGuildConnections.Add(
@@ -1205,25 +1358,36 @@ public sealed class PipelineOptionProviderTests
                 ])
             );
 
+        public IReadOnlyList<DiscordPostableChannelDto>? Postable { get; init; }
+
+        public Guid? LastPostableConnectionId { get; private set; }
+
         public Task<Result<IReadOnlyList<DiscordPostableChannelDto>>> GetPostableGuildChannelsAsync(
             Guid broadcasterId,
             Guid connectionId,
             CancellationToken ct = default
-        ) =>
-            Task.FromResult(
-                Result.Success<IReadOnlyList<DiscordPostableChannelDto>>([
-                    .. _channels.Select(c => new DiscordPostableChannelDto(
-                        c.Id,
-                        c.Name,
-                        c.Type,
-                        c.ParentId,
-                        c.Position,
-                        CanPost: true,
-                        UnavailableReasonCode: null,
-                        UnavailableReason: null
-                    )),
-                ])
+        )
+        {
+            LastPostableConnectionId = connectionId;
+            return Task.FromResult(
+                Result.Success(
+                    Postable
+                        ??
+                        [
+                            .. _channels.Select(c => new DiscordPostableChannelDto(
+                                c.Id,
+                                c.Name,
+                                c.Type,
+                                c.ParentId,
+                                c.Position,
+                                CanPost: true,
+                                UnavailableReasonCode: null,
+                                UnavailableReason: null
+                            )),
+                        ]
+                )
             );
+        }
 
         public string? LastMemberQuery { get; private set; }
 

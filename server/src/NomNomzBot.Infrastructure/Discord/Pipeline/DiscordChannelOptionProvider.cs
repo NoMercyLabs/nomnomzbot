@@ -19,14 +19,19 @@ using NomNomzBot.Domain.Discord.Entities;
 namespace NomNomzBot.Infrastructure.Discord.Pipeline;
 
 /// <summary>
-/// Supplies the linked Discord guild's live channel list for the <c>discord_channel</c> resource-picker kind
-/// (S-RICH-PICKERS). <see cref="PipelineOption.SecondaryText"/> is the channel type (text/voice/category/…)
-/// plus its parent category, when set — real Discord data, never a fabricated label.
+/// Supplies the channels a message can go to for the <c>discord_channel</c> resource-picker kind
+/// (S-RICH-PICKERS). The list comes from the server picked in the <c>server</c> field beside it, or the
+/// channel's first active link. A channel the bot cannot post in stays listed, unavailable, with Discord's
+/// reason. <see cref="PipelineOption.SecondaryText"/> is the channel type plus its parent category.
 /// </summary>
 internal sealed class DiscordChannelOptionProvider
     : DiscordGuildOptionProviderBase,
         IPipelineOptionProvider
 {
+    private const string ServerField = "server";
+    private const int CategoryType = 4;
+    private const int ForumType = 15;
+
     private readonly IDiscordGuildDirectoryService _directory;
 
     public DiscordChannelOptionProvider(
@@ -48,6 +53,7 @@ internal sealed class DiscordChannelOptionProvider
     {
         Result<DiscordGuildConnection> connectionResult = await ResolveActiveConnectionAsync(
             broadcasterId,
+            request.ContextValue(ServerField),
             ct
         );
         if (connectionResult.IsFailure)
@@ -55,8 +61,12 @@ internal sealed class DiscordChannelOptionProvider
                 PipelineOptionListResult.Unavailable(connectionResult.ErrorMessage!)
             );
 
-        Result<IReadOnlyList<DiscordGuildChannelDto>> channels =
-            await _directory.GetGuildChannelsAsync(broadcasterId, connectionResult.Value.Id, ct);
+        Result<IReadOnlyList<DiscordPostableChannelDto>> channels =
+            await _directory.GetPostableGuildChannelsAsync(
+                broadcasterId,
+                connectionResult.Value.Id,
+                ct
+            );
         if (channels.IsFailure)
             return Result.Success(
                 PipelineOptionListResult.Unavailable(
@@ -66,7 +76,9 @@ internal sealed class DiscordChannelOptionProvider
 
         Dictionary<string, string?> namesById = channels.Value.ToDictionary(c => c.Id, c => c.Name);
 
-        IEnumerable<DiscordGuildChannelDto> filtered = channels.Value;
+        IEnumerable<DiscordPostableChannelDto> filtered = channels.Value.Where(c =>
+            c.Type is not CategoryType and not ForumType
+        );
         if (request.IsValueLookup)
             filtered = filtered.Where(c =>
                 string.Equals(c.Id, request.Value, StringComparison.Ordinal)
@@ -77,7 +89,7 @@ internal sealed class DiscordChannelOptionProvider
                 && c.Name.Contains(request.Search, StringComparison.OrdinalIgnoreCase)
             );
 
-        List<DiscordGuildChannelDto> ordered = [.. filtered.OrderBy(c => c.Position)];
+        List<DiscordPostableChannelDto> ordered = [.. filtered.OrderBy(c => c.Position)];
         int total = ordered.Count;
         List<PipelineOption> page =
         [
@@ -91,7 +103,7 @@ internal sealed class DiscordChannelOptionProvider
     }
 
     private static PipelineOption ToOption(
-        DiscordGuildChannelDto channel,
+        DiscordPostableChannelDto channel,
         IReadOnlyDictionary<string, string?> namesById
     )
     {
@@ -103,13 +115,24 @@ internal sealed class DiscordChannelOptionProvider
                 : null;
         string secondaryText = parentName is null ? typeName : $"{typeName} · {parentName}";
 
-        return new PipelineOption(
-            channel.Id,
-            channel.Name ?? channel.Id,
-            secondaryText,
-            ImageUrl: null,
-            PipelineOptionState.Selectable
-        );
+        return channel.CanPost switch
+        {
+            true => new PipelineOption(
+                channel.Id,
+                channel.Name ?? channel.Id,
+                secondaryText,
+                ImageUrl: null,
+                PipelineOptionState.Selectable
+            ),
+            false => new PipelineOption(
+                channel.Id,
+                channel.Name ?? channel.Id,
+                secondaryText,
+                ImageUrl: null,
+                PipelineOptionState.Unavailable,
+                channel.UnavailableReason
+            ),
+        };
     }
 
     // Discord channel type ids (discord.md §3.5) — 0 text, 2 voice, 4 category, 5 announcement, 13 stage, 15 forum.

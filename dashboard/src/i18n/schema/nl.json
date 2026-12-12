@@ -2313,6 +2313,27 @@
         "help": "De pipeline die eenmalig wordt uitgevoerd, na de vertraging."
       }
     },
+    "send_discord_message": {
+      "channel": {
+        "help": "Het kanaal op die server om in te posten. Kanalen waar de bot niet in mag posten staan erbij, maar zijn niet te kiezen."
+      },
+      "description": "Plaats een bericht in een Discord-kanaal dat je kiest",
+      "embed_color": {
+        "help": "De kleur van de zijbalk van de embed, als hexcode zoals #9146FF."
+      },
+      "embed_description": {
+        "help": "Optioneel. De tekst in de embed. Je kunt variabelen gebruiken."
+      },
+      "embed_title": {
+        "help": "Optioneel. Een titel voor een embed onder het bericht. Je kunt variabelen gebruiken."
+      },
+      "message": {
+        "help": "Het bericht om te posten. Je kunt variabelen gebruiken, zoals {'{'}user.name{'}'}."
+      },
+      "server": {
+        "help": "De Discord-server om in te posten. Alleen servers die gekoppeld, goedgekeurd en ingeschakeld zijn staan erbij."
+      }
+    },
     "send_discord_notification": {
       "dedupe_key": {
         "help": "Slaat het verzenden over als er recent al een melding met dezelfde sleutel is verzonden. Dit voorkomt dubbele Discord-berichten."

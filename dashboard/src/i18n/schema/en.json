@@ -2313,6 +2313,27 @@
         "help": "The pipeline to run once, after the delay."
       }
     },
+    "send_discord_message": {
+      "channel": {
+        "help": "The channel on that server to post in. Channels the bot cannot post in are shown but cannot be picked."
+      },
+      "description": "Post a message in a Discord channel you pick",
+      "embed_color": {
+        "help": "The color of the embed's side bar, as a hex code like #9146FF."
+      },
+      "embed_description": {
+        "help": "Optional. The text inside the embed. You can use variables."
+      },
+      "embed_title": {
+        "help": "Optional. A title for an embed under the message. You can use variables."
+      },
+      "message": {
+        "help": "The message to post. You can use variables, like {'{'}user.name{'}'}."
+      },
+      "server": {
+        "help": "The Discord server to post in. Only servers that are linked, approved and switched on are listed."
+      }
+    },
     "send_discord_notification": {
       "dedupe_key": {
         "help": "Skips sending if a notification with the same key was already sent recently. This prevents duplicate Discord posts."

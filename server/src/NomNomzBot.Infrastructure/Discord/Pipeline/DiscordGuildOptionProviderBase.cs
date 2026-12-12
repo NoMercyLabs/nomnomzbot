@@ -32,24 +32,40 @@ internal abstract class DiscordGuildOptionProviderBase
         _db = db;
     }
 
+    protected const string NoActiveLinkMessage =
+        "No active Discord server link for this channel — link and enable a server in the Discord integration settings.";
+
+    protected IQueryable<DiscordGuildConnection> ActiveConnections(Guid broadcasterId) =>
+        _db.DiscordGuildConnections.Where(c =>
+            c.BroadcasterId == broadcasterId
+            && c.ServerConsentStatus == Approved
+            && c.StreamerEnabled
+        );
+
+    protected Task<Result<DiscordGuildConnection>> ResolveActiveConnectionAsync(
+        Guid broadcasterId,
+        CancellationToken ct
+    ) => ResolveActiveConnectionAsync(broadcasterId, guildId: null, ct);
+
+    /// <summary>
+    /// The active link for <paramref name="guildId"/> when one is given (the server picked beside the field),
+    /// otherwise the channel's first active link.
+    /// </summary>
     protected async Task<Result<DiscordGuildConnection>> ResolveActiveConnectionAsync(
         Guid broadcasterId,
+        string? guildId,
         CancellationToken ct
     )
     {
-        DiscordGuildConnection? connection = await _db
-            .DiscordGuildConnections.Where(c =>
-                c.BroadcasterId == broadcasterId
-                && c.ServerConsentStatus == Approved
-                && c.StreamerEnabled
-            )
-            .FirstOrDefaultAsync(ct);
+        IQueryable<DiscordGuildConnection> active = ActiveConnections(broadcasterId);
+        if (!string.IsNullOrWhiteSpace(guildId))
+            active = active.Where(c => c.GuildId == guildId);
+
+        DiscordGuildConnection? connection = await active.FirstOrDefaultAsync(ct);
 
         return (connection is null) switch
         {
-            true => Result.Failure<DiscordGuildConnection>(
-                "No active Discord server link for this channel — link and enable a server in the Discord integration settings."
-            ),
+            true => Result.Failure<DiscordGuildConnection>(NoActiveLinkMessage),
             false => Result.Success(connection),
         };
     }

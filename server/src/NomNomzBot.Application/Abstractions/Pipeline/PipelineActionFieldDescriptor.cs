@@ -160,6 +160,9 @@ public enum PipelineActionFieldKind
 
     /// <summary>An ordered list of text lines the operator adds, edits and removes one by one; the saved value is a JSON array of strings (read with <c>ActionDefinition.GetStringList</c>).</summary>
     TextList,
+
+    /// <summary>One Discord server the channel linked, with the server admin's approval and the streamer's switch both on; the saved value is the Discord server (guild) id. A sibling <c>discord_channel</c> field lists that server's channels.</summary>
+    DiscordServer,
 }
 
 /// <summary>
@@ -279,6 +282,7 @@ public static class PipelineActionFieldKindExtensions
             PipelineActionFieldKind.StreamCategory => "stream_category",
             PipelineActionFieldKind.StreamLanguage => "stream_language",
             PipelineActionFieldKind.TextList => "text_list",
+            PipelineActionFieldKind.DiscordServer => "discord_server",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null),
         };
 
