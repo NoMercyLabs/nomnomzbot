@@ -1827,6 +1827,14 @@ interface NnzActionParams {
     delay_seconds: number;
     dedupe_key?: string;
   };
+  'send_discord_message': {
+    server: string;
+    channel: string;
+    message: string;
+    embed_title?: string;
+    embed_description?: string;
+    embed_color?: string;
+  };
   'send_discord_notification': {
     trigger_type: 'go_live' | 'follow' | 'subscription' | 'gift_subscription' | 'cheer' | 'raid' | 'stream_end' | 'resubscription' | 'poll_end' | 'prediction_resolved';
     dedupe_key?: string;
@@ -2177,7 +2185,7 @@ interface NnzEventMeta {
 }
 
 /** What field.pick can list: things this channel has. */
-type NnzSettingPicker = 'discord_channel' | 'discord_role' | 'twitch_user' | 'reward' | 'widget' | 'voice' | 'sound_clip' | 'pick_list' | 'asset' | 'script' | 'music_playlist' | 'twitch_reward' | 'obs_audio_input' | 'obs_scene' | 'obs_scene_item' | 'obs_filter' | 'obs_transition' | 'obs_input' | 'obs_hotkey' | 'vts_model' | 'vts_hotkey' | 'vts_expression' | 'game_type' | 'live_game_type' | 'pronoun' | 'music_device' | 'music_track' | 'pipeline' | 'pipeline_name' | 'command_name' | 'action_type' | 'savings_jar' | 'giveaway' | 'quote' | 'webhook_endpoint' | 'counter_key' | 'viewer_data_key' | 'permit_token' | 'event_name' | 'widget_event_type' | 'webhook_event_type' | 'vts_request_type' | 'vts_art_mesh_tag' | 'tts_speaker' | 'discord_user' | 'stream_category' | 'stream_language';
+type NnzSettingPicker = 'discord_channel' | 'discord_role' | 'twitch_user' | 'reward' | 'widget' | 'voice' | 'sound_clip' | 'pick_list' | 'asset' | 'script' | 'music_playlist' | 'twitch_reward' | 'obs_audio_input' | 'obs_scene' | 'obs_scene_item' | 'obs_filter' | 'obs_transition' | 'obs_input' | 'obs_hotkey' | 'vts_model' | 'vts_hotkey' | 'vts_expression' | 'game_type' | 'live_game_type' | 'pronoun' | 'music_device' | 'music_track' | 'pipeline' | 'pipeline_name' | 'command_name' | 'action_type' | 'savings_jar' | 'giveaway' | 'quote' | 'webhook_endpoint' | 'counter_key' | 'viewer_data_key' | 'permit_token' | 'event_name' | 'widget_event_type' | 'webhook_event_type' | 'vts_request_type' | 'vts_art_mesh_tag' | 'tts_speaker' | 'discord_user' | 'stream_category' | 'stream_language' | 'discord_server';
 
 /** A plain value inside a group of settings. */
 type NnzSettingPlain = boolean | number | string | readonly NnzSettingPlain[] | NnzSettingGroup;
