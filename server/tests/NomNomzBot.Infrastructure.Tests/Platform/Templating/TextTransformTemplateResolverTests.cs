@@ -69,7 +69,7 @@ public sealed class TextTransformTemplateResolverTests
     }
 
     [Fact]
-    public async Task UnknownTransform_RendersAVisibleRecordedFailure_NotTheRawInputUnchanged()
+    public async Task UnknownTransform_LeavesTheTextAsItWas_AndNeverPrintsAnErrorIntoChat()
     {
         string resolved = await _resolver.ResolveAsync(
             "Yo {transform.frobnicate:hello}!",
@@ -77,11 +77,24 @@ public sealed class TextTransformTemplateResolverTests
             broadcasterId: null
         );
 
-        // Never silently falls back to "hello" (the input) or the raw "{transform.frobnicate:hello}" token —
-        // it must be an unmistakable, visible failure marker naming the bad transform.
-        resolved.Should().Be("Yo [transform error: Unknown text transform 'frobnicate'.]!");
-        resolved.Should().NotContain("{transform.frobnicate:hello}");
-        resolved.Should().NotBe("Yo hello!");
+        resolved.Should().Be("Yo hello!");
+        resolved.Should().NotContain("transform error");
+    }
+
+    [Fact]
+    public async Task ViewerValueHoldingATransformTag_IsPrintedAsPlainText()
+    {
+        string resolved = await _resolver.ResolveAsync(
+            "{user} says {message}",
+            new Dictionary<string, string>
+            {
+                ["user"] = "viewer",
+                ["message"] = "{transform.upper:sneaky}",
+            },
+            broadcasterId: null
+        );
+
+        resolved.Should().Be("viewer says {transform.upper:sneaky}");
     }
 
     [Theory]
