@@ -429,6 +429,8 @@ describe('Connections tab in the console', () => {
       'Runs',
       'TTS',
       'Connections',
+      'Moderation',
+      'Dispatch',
       'Billing',
       'People',
       'Limits',

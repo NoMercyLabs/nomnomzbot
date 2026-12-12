@@ -31,6 +31,8 @@
           "runs": "Runs",
           "tts": "TTS",
           "connections": "Koppelingen",
+          "moderation": "Moderatie",
+          "dispatch": "Verzending",
           "billing": "Facturatie",
           "people": "Mensen",
           "limits": "Limieten",
@@ -142,6 +144,42 @@
           "granted": "Toegekend: {scopes}",
           "grantedCount": "{count} toegekende scopes",
           "failures": "{count} mislukkingen op rij"
+        },
+        "moderation": {
+          "title": "Spamdetecties",
+          "description": "De laatste 50 berichten die de spambescherming voor dit kanaal beoordeelde, nieuwste eerst. De berichttekst blijft verborgen.",
+          "empty": "Dit kanaal heeft nog geen spamdetectie.",
+          "error": "De spamdetecties konden niet laden.",
+          "none": "-",
+          "outcomeWith": "{outcome} ({confidence})",
+          "overturned": "Een moderator draaide deze beslissing terug.",
+          "dryRun": "Proefrun. Het was geworden: {outcome}.",
+          "columns": {
+            "time": "Tijd",
+            "signals": "Signalen",
+            "tier": "Vertrouwensniveau",
+            "outcome": "Uitkomst",
+            "reason": "Reden",
+            "note": "Notitie"
+          }
+        },
+        "dispatch": {
+          "title": "Discord-verzendingen",
+          "description": "De laatste 50 Discord-meldingen van dit kanaal, nieuwste eerst, met de fout van een mislukte.",
+          "empty": "Dit kanaal heeft nog geen Discord-verzending.",
+          "error": "De Discord-verzendingen konden niet laden.",
+          "none": "-",
+          "columns": {
+            "time": "Tijd",
+            "trigger": "Trigger",
+            "result": "Resultaat",
+            "error": "Fout"
+          },
+          "result": {
+            "failed": "Mislukt",
+            "sent": "Verzonden",
+            "skipped_dupe": "Overgeslagen, al verzonden"
+          }
         },
         "tts": {
           "title": "TTS-clips",
