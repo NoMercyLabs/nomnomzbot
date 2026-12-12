@@ -1514,14 +1514,6 @@ checked" in a slice stays open until the slice reads it.
   so overlays drop the line at once. Done-when: a test that registers both handlers sends a filtered message
   with a command and no bot echo goes out, with the order set in code and not by scan; and a filter delete
   retracts the line on the overlay without a platform event.
-- **S-MOD-TEMPLATE-ESCAPE** The template resolver substitutes raw viewer values with no escaping
-  (`TemplateResolver.cs:146-160`), then runs the transforms over the result (`:99`, `:165`). A viewer value
-  that holds a transform tag is run, so a viewer can reshape their own text or make the bot echo letters.
-  An unknown transform name prints an error into chat each time and logs an error each time (`:362`,
-  `:367`). Fix: viewer values are inserted after the transforms run (or escaped so they are never parsed);
-  an unknown transform leaves the text as it was and logs once at a low level. Done-when: a test with a
-  viewer value that contains a transform tag outputs it as plain text, and an unknown transform name never
-  reaches chat.
 - **S-MOD-TTS-STANDING** Two places give speech the wrong standing. Event-response speech passes
   "broadcaster" on purpose (`EventResponseExecutor.cs:336`, doc `:307-313`), so the minimum-permission floor
   never applies to names and text from viewers. The reply pipeline seeds only the reply text
