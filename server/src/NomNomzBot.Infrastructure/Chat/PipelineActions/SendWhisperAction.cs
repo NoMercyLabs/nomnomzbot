@@ -16,6 +16,7 @@ using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Platform;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Chat.Whispers;
 
@@ -35,6 +36,7 @@ public sealed class SendWhisperAction : ICommandAction
     private readonly IMentionTargetResolver _mentionTargets;
     private readonly IReadOnlyDictionary<string, IPlatformDirectMessageSender> _sendersByProvider;
     private readonly WhisperRecipientCap _cap;
+    private readonly IChatProvider _chat;
 
     public string ActionType => "send_whisper";
 
@@ -66,9 +68,11 @@ public sealed class SendWhisperAction : ICommandAction
         ITwitchUsersApi users,
         IMentionTargetResolver mentionTargets,
         IEnumerable<IPlatformDirectMessageSender> senders,
-        WhisperRecipientCap cap
+        WhisperRecipientCap cap,
+        IChatProvider chat
     )
     {
+        _chat = chat;
         _resolver = resolver;
         _users = users;
         _mentionTargets = mentionTargets;
@@ -115,13 +119,33 @@ public sealed class SendWhisperAction : ICommandAction
             message,
             ctx.CancellationToken
         );
-        return sent.IsSuccess switch
+        if (sent.IsSuccess)
+            return ActionResult.Success(message);
+
+        bool noticePosted = await PostNotDeliveredNoticeAsync(ctx, target.Value);
+        string noticeState = noticePosted switch
         {
-            true => ActionResult.Success(message),
-            false => ActionResult.Failure(
-                $"send_whisper to '{target.Value.DisplayName}' failed: {sent.ErrorMessage}"
-            ),
+            true => "a chat notice was posted instead",
+            false => "no chat notice could be posted",
         };
+        return ActionResult.Failure(
+            $"send_whisper to '{target.Value.DisplayName}' was not delivered ({sent.ErrorMessage}); {noticeState}"
+        );
+    }
+
+    // Twitch blocks whispers from strangers, and a parent can turn whispers off for a teen. The whisper text may
+    // be private, so the chat notice never repeats it: it only says that the whisper did not arrive.
+    private async Task<bool> PostNotDeliveredNoticeAsync(
+        PipelineExecutionContext ctx,
+        TwitchUser target
+    )
+    {
+        string name = ChatMentionName.For(target.DisplayName, target.Login);
+        return await _chat.SendMessageAsync(
+            ctx.BroadcasterId,
+            $"@{name} I tried to whisper you, but Twitch did not deliver it. Check that your whispers are open.",
+            ctx.CancellationToken
+        );
     }
 
     private async Task<string> RenderAsync(PipelineExecutionContext ctx, string? template) =>
