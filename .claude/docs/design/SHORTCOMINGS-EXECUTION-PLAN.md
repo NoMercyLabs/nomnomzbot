@@ -731,10 +731,6 @@ Stoney, verbatim (later the same evening):
 
 > i want to be able to drag songs up and down in the list and the server reordering the queue, i requested my end song but i also get bumped, so i need to be able to drag mine to the end haha, not prority but important
 
-- **S-SDK-MUSIC-PLAYNOW** — code scripts get `bot.music.playNow(uri)` over `IMusicService.PlayTrackOnceAsync` (the call behind the `play_track_once` pipeline action), with its grant, typings in the SDK surface, and a test that a script run plays the track without touching the song-request queue.
-
-  Stoney, verbatim, correcting a misread: "not what i asked for, my song SHOULD be bumped... i just want to be able to move it". The bump is correct behavior; the only ask is moving a song.
-
 ## OWNER REQUEST 2026-10-13 — the broadcaster and mods are never blocked; `!permit` queues a held song request
 
 Owner, verbatim: "another case for permission settings, i need to be able to reply a sr command that is held for lenght and be able to use !permit so it is queued with my permission, and mods should never be blocked using any commands just like they don't have cooldowns they should also be able to use any command that follows their permission role"
