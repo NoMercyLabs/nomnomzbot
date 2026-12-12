@@ -245,6 +245,36 @@ describe('ConnectionsPanel', () => {
     expect(services.querySelector('[data-connection="kick"]')).toBeNull();
   });
 
+  // JeroenLabs: after the own-bot sign-in failed, the card still said "Connected". The shared bot is in chat,
+  // but it is not the channel's own account, and the row has to say which one it is.
+  it('calls the shared bot the shared bot, not Connected', async () => {
+    answers['/bot/status'] = () =>
+      ok({
+        connected: true,
+        usesSharedBot: true,
+        displayName: 'NoMercyBot_',
+      });
+
+    await open();
+
+    expect(row('bot').textContent).toContain(en.dashboard.home.connections.botShared);
+    expect(row('bot').textContent).not.toContain(en.dashboard.home.connections.connected);
+  });
+
+  it('calls the channel\'s own bot account Connected', async () => {
+    answers['/bot/status'] = () =>
+      ok({
+        connected: true,
+        usesSharedBot: false,
+        displayName: 'MyOwnBot',
+      });
+
+    await open();
+
+    expect(row('bot').textContent).toContain(en.dashboard.home.connections.connected);
+    expect(row('bot').textContent).not.toContain(en.dashboard.home.connections.botShared);
+  });
+
   // A moderator may not read the bot status; the read would be refused and show a load error.
   it('neither reads nor shows the bot row without channelbot:read', async () => {
     denied.keys = ['channelbot:read'];

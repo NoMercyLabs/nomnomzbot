@@ -229,6 +229,48 @@ public sealed class OAuthForwardedOriginTests
     }
 
     [Fact]
+    public async Task IntegrationsList_CustomBot_HasNoBrowserOpenableStartUrl()
+    {
+        // The own-bot start route needs a Bearer header and returns JSON. A popup cannot send that
+        // header, so a URL here makes the dashboard open a page that answers 401.
+        ApiTestDbContext db = ApiTestDbContext.New();
+        IIntegrationStatusService statuses = Substitute.For<IIntegrationStatusService>();
+        statuses
+            .GetStatusesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success<List<ChannelIntegrationDto>>([
+                    new("custom_bot", "Own bot", "chat", "desc", false, null),
+                ])
+            );
+
+        IntegrationsController controller = new(
+            db,
+            LoopbackConfig(),
+            Substitute.For<IDiscordGuildService>(),
+            statuses,
+            Substitute.For<IChannelSpotifyCredentialsService>(),
+            Substitute.For<IIntegrationTokenVault>(),
+            Substitute.For<IIntegrationBlastRadiusService>(),
+            Substitute.For<IStreamingPlatformService>(),
+            Substitute.For<IAuthService>()
+        )
+        {
+            ControllerContext = ForwardedContext(),
+        };
+
+        IActionResult result = await controller.ListIntegrations(ChannelId, default);
+
+        NomNomzBot.Api.Models.StatusResponseDto<IntegrationsController.IntegrationsResponse> body =
+            result
+                .Should()
+                .BeOfType<OkObjectResult>()
+                .Subject.Value.Should()
+                .BeOfType<NomNomzBot.Api.Models.StatusResponseDto<IntegrationsController.IntegrationsResponse>>()
+                .Subject;
+        body.Data!.Integrations.Single(i => i.Id == "custom_bot").OauthUrl.Should().BeNull();
+    }
+
+    [Fact]
     public async Task IntegrationOAuthCallback_BehindTunnel_RelaysThroughTunnelOrigin()
     {
         IIntegrationOAuthService oauth = Substitute.For<IIntegrationOAuthService>();

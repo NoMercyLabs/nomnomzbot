@@ -127,6 +127,7 @@
         "reauth": "Sign in again",
         "bot": "Bot account",
         "botOffline": "Not in chat",
+        "botShared": "Shared bot",
         "error": "Connections could not load.",
         "platformLive": "{account} · Live",
         "platformOffline": "{account} · Offline",

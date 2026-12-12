@@ -166,19 +166,43 @@ function isLastPlatform(row: ChannelIntegration): boolean {
     livePlatforms.value.every((id) => id === row.id);
 }
 
+// These connect from their own page, so their one action opens that page. The own bot has to: its sign-in
+// starts with a request that needs the session header, which a popup on the row's API address can not send
+// (it ended in "HTTP ERROR 401"). Someone who may not connect the bot gets no button.
+const ownPages = {
+  obs: { route: 'dashboard-obs', allowed: () => true },
+  custom_bot: {
+    route: 'dashboard-settings-white-label-bot',
+    allowed: () => can('channelbot:connect') && can('integration:write'),
+  },
+} as const satisfies Record<string, { route: string; allowed: () => boolean }>;
+
+function hasOwnPage(id: string): id is keyof typeof ownPages {
+  return id in ownPages;
+}
+
+function ownPageOf(row: ChannelIntegration): string | undefined {
+  if (!hasOwnPage(row.id))
+    return undefined;
+
+  const page = ownPages[row.id];
+
+  return page.allowed()
+    ? page.route
+    : undefined;
+}
+
 function canConnect(row: ChannelIntegration): boolean {
+  if (hasOwnPage(row.id))
+    return false;
+
   return row.id === 'twitch'
     ? can('twitch:diagnostics:read')
     : row.id in connectScopeSets || Boolean(row.oauthUrl);
 }
 
-// OBS connects from its own page, so its one action opens that page.
-function hasOwnPage(row: ChannelIntegration): boolean {
-  return row.id === 'obs';
-}
-
 function hasActions(row: ChannelIntegration): boolean {
-  return hasOwnPage(row) || can('integration:write');
+  return ownPageOf(row) !== undefined || can('integration:write');
 }
 
 // A service in use says whose account it is; one you can add says what it does.
@@ -343,13 +367,13 @@ function setLeavingOpen(open: boolean): void {
               </template>
               <template v-if="hasActions(row)" #actions>
                 <Button
-                  v-if="hasOwnPage(row)"
+                  v-if="ownPageOf(row)"
                   as-child
                   variant="outline"
                   size="sm"
                   data-action="connect"
                 >
-                  <RouterLink :to="{ name: 'dashboard-obs' }">{{ connectLabel(row) }}</RouterLink>
+                  <RouterLink :to="{ name: ownPageOf(row) }">{{ connectLabel(row) }}</RouterLink>
                 </Button>
                 <Button
                   v-else-if="canConnect(row)"

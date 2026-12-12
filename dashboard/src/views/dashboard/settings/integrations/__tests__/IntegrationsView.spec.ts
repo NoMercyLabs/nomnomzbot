@@ -61,6 +61,7 @@ const spotifyGuide = [
 ];
 let spotifyConnected = true;
 let withObs = false;
+let withCustomBot = false;
 let youtubeConnected = true;
 let youtubeGranted = ['youtube.manage'];
 let spotifyStored = {
@@ -72,6 +73,7 @@ let spotifyStored = {
 beforeEach(() => {
   spotifyConnected = true;
   withObs = false;
+  withCustomBot = false;
   youtubeConnected = true;
   youtubeGranted = ['youtube.manage'];
 
@@ -179,6 +181,17 @@ beforeEach(() => {
           description: 'Orders.',
           connected: false,
         },
+        // The server hands the own-bot row an API address; that address needs a sign-in header, so a popup on it ends in 401.
+        ...(withCustomBot
+          ? [{
+              id: 'custom_bot',
+              name: 'Custom Bot',
+              category: 'platform',
+              description: 'Your own bot account.',
+              connected: false,
+              oauthUrl: 'http://pi.local:5080/api/v1/channels/c1/bot/connect',
+            }]
+          : []),
         ...(withObs
           ? [{
               id: 'obs',
@@ -232,11 +245,18 @@ async function open(): Promise<QueryClient> {
 
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{
-      path: '/app/obs',
-      name: 'dashboard-obs',
-      component: { template: '<div />' },
-    }],
+    routes: [
+      {
+        path: '/app/obs',
+        name: 'dashboard-obs',
+        component: { template: '<div />' },
+      },
+      {
+        path: '/app/settings/white-label-bot',
+        name: 'dashboard-settings-white-label-bot',
+        component: { template: '<div />' },
+      },
+    ],
   });
 
   mounted = mount(IntegrationsView, {
@@ -361,6 +381,29 @@ describe('Integrations page', () => {
     await open();
 
     expect(action('obs', 'connect')?.getAttribute('href')).toBe('/app/obs');
+  });
+
+  // JeroenLabs, self-host: "HTTP ERROR 401 in a popup" when connecting a custom bot account.
+  it('sends the own-bot Connect to the bot page and never opens the API address in a popup', async () => {
+    const popup = vi.fn<typeof window.open>().mockReturnValue(null);
+
+    vi.stubGlobal('open', popup);
+    withCustomBot = true;
+    held = [...held, 'channelbot:connect'];
+    await open();
+
+    expect(action('custom_bot', 'connect')?.getAttribute('href')).toBe('/app/settings/white-label-bot');
+
+    await click(action('custom_bot', 'connect'));
+
+    expect(popup).not.toHaveBeenCalled();
+  });
+
+  it('hides the own-bot Connect from someone who may not connect a bot', async () => {
+    withCustomBot = true;
+    await open();
+
+    expect(action('custom_bot', 'connect')).toBeNull();
   });
 
   it('connects a service with its scope set and the page to come back to', async () => {

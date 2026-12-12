@@ -127,6 +127,7 @@
         "reauth": "Opnieuw inloggen",
         "bot": "Botaccount",
         "botOffline": "Niet in de chat",
+        "botShared": "Gedeelde bot",
         "error": "Koppelingen konden niet laden.",
         "platformLive": "{account} · Live",
         "platformOffline": "{account} · Offline",

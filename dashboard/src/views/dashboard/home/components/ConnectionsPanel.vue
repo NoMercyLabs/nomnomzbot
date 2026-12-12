@@ -50,6 +50,18 @@ const connect = useConnectIntegration(channelId);
 const connectWindow = useConnectWindow(channelId);
 const connectionsState = usePanelState(connectionsQuery);
 
+// The shared platform bot being in chat is not the channel's own bot account, so the row says which one it is.
+const botLabel = computed(() => {
+  const bot = botQuery.data.value;
+
+  if (bot?.connected !== true)
+    return t('dashboard.home.connections.botOffline');
+
+  return bot.usesSharedBot === true
+    ? t('dashboard.home.connections.botShared')
+    : t('dashboard.home.connections.connected');
+});
+
 const allConnections = computed(() => connectionsQuery.data.value ?? []);
 const livePlatforms = computed(() => statsQuery.data.value?.platformsLive ?? []);
 const services = computed(() =>
@@ -192,11 +204,7 @@ function connectionLabel(connection: IntegrationStatus): string {
               <template #trailing>
                 <StatusBadge
                   :tone="botQuery.data.value?.connected ? 'ok' : 'off'"
-                  :label="
-                    botQuery.data.value?.connected
-                      ? t('dashboard.home.connections.connected')
-                      : t('dashboard.home.connections.botOffline')
-                  "
+                  :label="botLabel"
                 />
               </template>
             </SummaryRow>

@@ -290,11 +290,13 @@ public class IntegrationsController : BaseController
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// The browser-openable connect-start URL for the providers that expose one directly: the per-channel
-    /// custom-bot OAuth, and Discord's bespoke bot-install start (both real, anonymous redirect routes). Spotify
-    /// and YouTube are NOT here — they use the generic <c>POST …/integrations/{provider}/connect</c>
-    /// (authenticated, returns the provider authorize URL via <see cref="IntegrationOAuthController"/>), so a
-    /// GET start URL would point at a route that does not exist. Twitch/OBS have no OAuth-start.
+    /// The browser-openable connect-start URL for the providers that expose one directly: Discord's bespoke
+    /// bot-install start (a real, anonymous redirect route). The own-bot start is NOT here: it needs the
+    /// Bearer header and answers JSON, so a popup that opens it gets a 401. The dashboard sends that connect to
+    /// its own bot page instead. Spotify and YouTube are NOT here either — they use the generic
+    /// <c>POST …/integrations/{provider}/connect</c> (authenticated, returns the provider authorize URL via
+    /// <see cref="IntegrationOAuthController"/>), so a GET start URL would point at a route that does not
+    /// exist. Twitch/OBS have no OAuth-start.
     /// </summary>
     private string? BuildOauthUrl(string integrationId, string channelId)
     {
@@ -303,7 +305,6 @@ public class IntegrationsController : BaseController
 
         return integrationId switch
         {
-            "custom_bot" => $"{baseUrl}/api/v1/channels/{channelId}/bot/connect",
             "discord" => $"{apiBase}/channels/{channelId}/integrations/discord/callback/start",
             _ => null,
         };
