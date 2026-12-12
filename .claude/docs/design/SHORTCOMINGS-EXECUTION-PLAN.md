@@ -2489,11 +2489,6 @@ Live observations from using the bot, given as a batch with the instruction to s
 its natural phase rather than working them immediately. Each gets its own slice id (`S-OBS-*`) so they
 survive independently as the queue is worked top to bottom.
 
-- **S-OBS-01** stale-then-fresh flash on every page other than Home — a page loads cached data
-  first, then the real server response replaces it a moment later, showing wrong data briefly before
-  the correct data appears. Done-when: either the cache is never shown when a fresher fetch is
-  already in flight, or the UI clearly marks cached data as loading/stale until the real response
-  lands — no silent wrong-then-right flash.
 - **S-OBS-03** no single place for server errors — errors need to surface both (a) in one consistent
   place (top-of-page banner or snackbar) AND (b) inline at the exact control/location that caused them.
   Done-when: every server error the dashboard receives does both, consistently, everywhere.
