@@ -549,7 +549,6 @@ Owner words are in `dashboard-owner-words.md` (2026-10-19 and 2026-10-20 entries
 - **S-TTS-SAMPLES-PREGEN** — every voice sample is generated ahead of time and served from storage, so "Play sample" starts at once.
 - **S-PAGE-MEDIA-SHARE** — every queue item has its controls (play now, skip, remove, ban the sharer), and the page is laid out around the queue.
 - **S-PAGE-READABILITY** — each Readability option uses the control its values call for (switch, segmented control, select, slider).
-- **S-PAGE-FEATURES** — the Features page lists every feature the server checks (N of M against the `FeatureService` catalogue, missing entries added on the server) grouped by area.
 - **S-PAGE-SPOTIFY-OWN-APP** — "Your own Spotify app" is shown only when it is needed (Spotify not connected and no shared app) or when the streamer asks for it from the Spotify row; a connected Spotify shows which app it uses in its row, not an open form. Today `IntegrationsView.vue` shows the form to everyone with `integration:write`.
 - **S-NAV-ONE-HOME** — a page has one home in the navigation. Discord and Supporter sources open the same page from the main menu and from Settings (`settings/route.ts` reuses the main route's component); the setup pages live in Settings, and the main entry and its route go outright (no redirect: frontend-ia.md §13, `check-no-compat.py`).
 - **S-PAGE-SUPPORTER-SOURCES** — the Supporter sources page is reorganized.
