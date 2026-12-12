@@ -43,6 +43,16 @@ public sealed class SecurityNoticeSource(IApplicationDbContext db) : IActionRequ
             "attention_security_access_granted_title",
             "attention_security_access_granted_message"
         ),
+        ["moderator_added"] = new(
+            "warning",
+            "attention_security_moderator_added_title",
+            "attention_security_moderator_added_message"
+        ),
+        ["moderator_removed"] = new(
+            "info",
+            "attention_security_moderator_removed_title",
+            "attention_security_moderator_removed_message"
+        ),
     };
 
     public string SourceKey => "security_notices";

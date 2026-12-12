@@ -162,8 +162,10 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
         // Bot-side standing (J.12): a muted/shadowbanned user's chat still displays, persists, and counts
         // toward room activity/{chatters} (it IS visible chat) — but every bot feature ignores them:
         // no welcome, no commands, no triggers, no poll votes.
+        // A line the chat filter removed is treated the same way: no command runs, so no echo of its text.
         bool featureIgnored =
-            channelCtx?.ModerationStandingFor(@event.Provider, @event.UserId) is not null;
+            @event.WasFiltered
+            || channelCtx?.ModerationStandingFor(@event.Provider, @event.UserId) is not null;
 
         if (channelCtx is not null)
         {

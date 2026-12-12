@@ -157,6 +157,23 @@ public sealed class ChatMessageHandlerFeatureGateTests
         await AssertRepliedAsync(chat);
     }
 
+    [Fact]
+    public async Task A_command_line_the_chat_filter_removed_sends_no_echo()
+    {
+        MusicChannelFixture music = new(songRequestsOn: false, provider: null);
+        (ChatMessageHandler sut, IInboundOriginChatSender chat, _) = Build(
+            music,
+            fallbackRow: false,
+            new TaggedStub("uptime", null)
+        );
+        ChatMessageReceivedEvent filtered = Event("!uptime");
+        filtered.WasFiltered = true;
+
+        await sut.HandleAsync(filtered, CancellationToken.None);
+
+        await AssertNothingSentAsync(chat);
+    }
+
     private static async Task AssertNothingSentAsync(IInboundOriginChatSender chat)
     {
         await chat.DidNotReceiveWithAnyArgs().SendReplyAsync(default, default!, default!, default!);

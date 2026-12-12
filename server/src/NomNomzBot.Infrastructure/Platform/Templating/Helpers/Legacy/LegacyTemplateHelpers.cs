@@ -358,13 +358,17 @@ public sealed partial class LegacyTemplateHelpers
         }
     }
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<
+        string,
+        byte
+    > LoggedFailedTransforms = new(StringComparer.Ordinal);
+
     /// <summary>
     /// Applies one <c>transform.&lt;name&gt;[.&lt;n&gt;]:&lt;text&gt;</c> via <see cref="TextTransformCatalog.Apply"/>.
     /// The parser renders inside out, so a nested/chained transform
     /// (e.g. <c>{transform.upper:{transform.reverse:hi}}</c>) reaches here with its inner token already plain
-    /// text. An unknown transform name (or a bad argument, e.g. a non-numeric truncate length) is a recorded,
-    /// visible failure — logged and rendered as an unmistakable <c>[transform error: …]</c> marker — never a
-    /// silent pass-through of the input.
+    /// text. An unknown transform name (or a bad argument, e.g. a non-numeric truncate length) leaves the text
+    /// as it was (S-MOD-TEMPLATE-ESCAPE) and logs once per name at debug level; chat never sees an error.
     /// </summary>
     private string ApplyTransform(Match match)
     {
@@ -376,12 +380,14 @@ public sealed partial class LegacyTemplateHelpers
         if (result.IsSuccess)
             return result.Value;
 
-        _logger.LogError(
-            "Template transform '{Transform}' failed: {Error}",
-            name,
-            result.ErrorMessage
-        );
-        return $"[transform error: {result.ErrorMessage}]";
+        // The text stays as it was and nothing reaches chat. The log line is low level and once per name.
+        if (LoggedFailedTransforms.TryAdd(name, 0))
+            _logger.LogDebug(
+                "Template transform '{Transform}' failed, text left as written: {Error}",
+                name,
+                result.ErrorMessage
+            );
+        return content;
     }
 
     // ─── Built-in resolution ──────────────────────────────────────────────────

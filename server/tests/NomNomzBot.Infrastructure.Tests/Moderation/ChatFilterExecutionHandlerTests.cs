@@ -287,6 +287,39 @@ public sealed class ChatFilterExecutionHandlerTests
     }
 
     [Fact]
+    public async Task A_delete_rule_marks_the_line_filtered_and_publishes_the_deleted_line_event()
+    {
+        Harness h = Build();
+        await SeedBlocklistFilter(h.Db, ChatFilterAction.Delete, ["banned"]);
+        ChatMessageReceivedEvent line = Message("!say banned words");
+
+        await h.Handler.HandleAsync(line);
+
+        line.WasFiltered.Should().BeTrue();
+        ChatMessageDeletedEvent retracted = h
+            .Bus.Published.OfType<ChatMessageDeletedEvent>()
+            .Should()
+            .ContainSingle()
+            .Subject;
+        retracted.MessageId.Should().Be("msg-1");
+        retracted.BroadcasterId.Should().Be(Channel);
+        retracted.TargetUserId.Should().Be(TargetTwitchUserId);
+    }
+
+    [Fact]
+    public async Task A_line_that_matches_no_filter_stays_unfiltered_and_publishes_nothing()
+    {
+        Harness h = Build();
+        await SeedBlocklistFilter(h.Db, ChatFilterAction.Delete, ["banned"]);
+        ChatMessageReceivedEvent line = Message("hello there");
+
+        await h.Handler.HandleAsync(line);
+
+        line.WasFiltered.Should().BeFalse();
+        h.Bus.Published.OfType<ChatMessageDeletedEvent>().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task An_escalate_rule_with_the_ladder_on_deletes_the_message_and_applies_the_ladder_step()
     {
         Harness h = Build();

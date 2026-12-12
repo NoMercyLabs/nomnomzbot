@@ -64,8 +64,13 @@ public sealed class ChatFilterExecutionHandler(
     IEventBus bus,
     ICommandInvoker invoker,
     ILogger<ChatFilterExecutionHandler> logger
-) : IEventHandler<ChatMessageReceivedEvent>
+) : IEventHandler<ChatMessageReceivedEvent>, IOrderedEventHandler
 {
+    /// <summary>Runs before every handler that acts on the line, so they can read <c>WasFiltered</c>.</summary>
+    public int Order => -100;
+
+    private const string DeletedByFilter = "chat_filter";
+
     private const string TargetTriggerSource = "chat_filter";
     private const int DefaultTimeoutSeconds = 600;
     private const int QueueCategoryMaxLength = 50;
@@ -140,11 +145,39 @@ public sealed class ChatFilterExecutionHandler(
             {
                 filter.MatchCount++;
                 await db.SaveChangesAsync(cancellationToken);
+                await RetractRemovedLineAsync(filter, @event, cancellationToken);
             }
 
             await RunTargetAsync(filter, @event, broadcasterId, cancellationToken);
             return; // enforce only the first matching filter
         }
+    }
+
+    /// <summary>
+    /// A delete or hold removed the line (S-MOD-ECHO-AFTER-FILTER): mark the event so later handlers skip it, and
+    /// publish the deleted-line event so overlays drop the line now, without waiting for a platform echo.
+    /// </summary>
+    private async Task RetractRemovedLineAsync(
+        ChatFilter filter,
+        ChatMessageReceivedEvent @event,
+        CancellationToken ct
+    )
+    {
+        if (filter.Action is not (ChatFilterAction.Delete or ChatFilterAction.Hold))
+            return;
+
+        @event.WasFiltered = true;
+        await bus.PublishAsync(
+            new ChatMessageDeletedEvent
+            {
+                BroadcasterId = @event.BroadcasterId,
+                Provider = @event.Provider,
+                MessageId = @event.MessageId,
+                DeletedByUserId = DeletedByFilter,
+                TargetUserId = @event.UserId,
+            },
+            ct
+        );
     }
 
     /// <summary>
