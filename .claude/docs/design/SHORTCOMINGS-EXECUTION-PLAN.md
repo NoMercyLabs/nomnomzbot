@@ -2903,9 +2903,6 @@ than each consumer needing their own clone-and-customize pass.
   that share link, but only the anonymous `PublicSongRequestController` API exists and nothing
   consumes it. Done-when: opening the share URL on the built bundle shows the live queue and lets a
   viewer request a track through the rate-limited public endpoint.
-- **S-FAIRQUEUE-ENQUEUE** `FairQueue.EnqueueUnderLock` scans from the end and buries a fresh rank-1
-  request; insert front-to-back before the first higher-rank item. Done-when: explicit-order tests
-  incl. insert-after-dequeue.
 - **S-I18N-NOCHANNELERROR** route the 18 `const val NoChannelError` literals through string
   resources (en+nl). They sit in the Alerts, Analytics, Automation, Bundles, Chat, ChatTriggers,
   Commands, Community, ViewerProfile, Discord, EventResponses, Games, Pipelines, Rewards, Roles,
