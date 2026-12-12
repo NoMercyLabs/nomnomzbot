@@ -2147,13 +2147,6 @@ defects first, then S-SDK-DOCS-ATLAS documents the fixed code.
   it; a dev-box browser check that a request plays and `nowPlaying` returns it.
   Done-when: a YouTube request plays in the overlay, `GetCurrentTrackAsync` returns it while it plays and null
   with no player attached, and it leaves the queue when it ends; each slice has a test that failed first.
-- **S-WIDGETS-ROW-NARROW** Render check on dev 2026-10-04 (0.1.0+69e3365e7) at 1366x768: the overlay row's name
-  column shrinks to one letter per line, because `WidgetsScreen.kt:754` stacks the info above the actions only at a
-  Compact window; at Medium/Expanded the eight Dutch action labels claim nearly the whole row. Same pattern to check:
-  PipelinesScreen tree rows and the AdminScreen flag-override row. Done-when: the layout follows the row's own width,
-  the name and meta stay readable at 1366 and 1600, a UI test at that width failed first, and a screenshot on dev.
-  The rows landed in `dce22dc86`. Left: the page header. `WidgetsScreen.kt:281` moves the actions under the title only
-  at a Compact window, so at 1366 the Dutch "Overlay aanmaken" wraps in PageHeader's fixed trailing band.
 - **S-SDK-DOCS-ATLAS** Owner 2026-10-02: the SDK docs are written with the **atlas** skill (map, scanned
   source, two reviews per page, `check_docs.py status` = DELIVERED), for streamers who know no
   programming, one topic per page. The generic drafts now in `docs/sdk/` are existing documentation to
