@@ -1274,9 +1274,6 @@ viewers spam" should not trigger the ban because they say best viewers"
   either lets things slide or acts"); one action undoes the batch or one ban. Risk: a real follower caught
   in a wave sees a ban, where a block was silent. Done-when: a fresh wave is banned, a chatter in the same
   wave is spared, and undo lifts one ban.
-- **S-LIVE-EVERYWHERE** Every dashboard page updates live from server pushes, with no stale or delayed state.
-  Done-when: a script lists every page and the hub event that refreshes it; each page is shown changing live
-  on the dev box after a change made elsewhere.
 - **S-TOKEN-CUSTODY-THREAT** Owner worry, verbatim (chat, 2026-10-10 19:36): "one thing that i am concerned
   about is the fact that i hold your account access with permanent refresh token cycles. i do encrypt them but i
   am sooo fucking scared something is going to happen and i loose control" / "specially if big streamers join in
