@@ -549,7 +549,6 @@ Owner words are in `dashboard-owner-words.md` (2026-10-19 and 2026-10-20 entries
 - **S-TTS-SAMPLES-PREGEN** — every voice sample is generated ahead of time and served from storage, so "Play sample" starts at once.
 - **S-PAGE-MEDIA-SHARE** — every queue item has its controls (play now, skip, remove, ban the sharer), and the page is laid out around the queue.
 - **S-PAGE-READABILITY** — each Readability option uses the control its values call for (switch, segmented control, select, slider).
-- **S-NAV-ONE-HOME** — a page has one home in the navigation. Discord and Supporter sources open the same page from the main menu and from Settings (`settings/route.ts` reuses the main route's component); the setup pages live in Settings, and the main entry and its route go outright (no redirect: frontend-ia.md §13, `check-no-compat.py`).
 - **S-PAGE-SUPPORTER-SOURCES** — the Supporter sources page is reorganized.
 - **S-PAGE-API-KEY-EVENTS** — the "Events a key can listen to" card goes; each key with the listen scope gets an info button that lists the events it can stream.
 - **S-PAGE-PERMISSIONS** — the Permissions page is reorganized so it is not one long scroll.
