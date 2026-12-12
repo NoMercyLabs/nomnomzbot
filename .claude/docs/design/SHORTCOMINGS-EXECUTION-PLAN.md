@@ -104,8 +104,9 @@ tracking, because we have the recap overlay and we have the values. It's just no
 used." The stream stats already exist (`StreamStatsDto`: raidsIn, newFollowers, gifters, bits, topChatters,
 hype train, and more; `RaidsInMetric.cs` reads `channel.raid` facts for the stream window, so a restart
 loses nothing). Only the raid-recap widget reads them. Expose them as template values for every pipeline
-step (chat, TTS, Discord), for example `{stream.raiders}` as a plain list ("A, B and C", each name once) and
-`{stream.raiders.count}`. This covers Jakob's "thank the raiders" on raid out (VOD 2956010853 3:59–4:53)
+step (chat, TTS, Discord), for example `{stream.raiders}` as a plain list ("A", "A and B", "A, B, and C";
+each name once) and `{stream.raiders.count}`. Jakob spent about 20 minutes building that sentence by hand
+(switch on list length, slice, join; VOD 3:23–3:41). This covers Jakob's "thank the raiders" on raid out (VOD 2956010853 3:59–4:53)
 with no new feature. Done-when: a test seeds two raids from the same raider and one from another, renders
 `{stream.raiders}` in a send_message step and asserts "A and B"; the editor autocomplete lists the new
 values.
