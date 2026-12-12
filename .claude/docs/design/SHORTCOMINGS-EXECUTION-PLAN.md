@@ -56,11 +56,37 @@ how other tools do it (Twitch Shared Ban Info, Sery_Bot, Wick, CommanderRoot, Bl
 today. Output: a research paper with a recommendation Stoney can say yes or no to. Builds on
 `moderation-safety-research-2026-10-10.md`. S-MOD-ATTACKED-PROOF and the mass-ban opt-in question wait for it.
 
+Research done: `.claude/docs/design/massban-research-2026-12-12.md`. Recommendation O2 on O1: bulk ban only in the
+mod's own channel; spread to other channels only as a Twitch restrict, where that channel's streamer opted in; drop
+the owner-token leg (P3); privacy-policy line + DPIA. Waiting on Stoney's 5 questions (paper section 8).
+Security hole fixed at once, not waiting on him: S-MASSBAN-P1-REMOVE.
+
+### S-MASSBAN-P1-REMOVE: remove the unguarded `Scope=all_moderated` ban and unban
+`POST actions/ban` and the unban route with `Scope=all_moderated` (`ModerationController.cs:130`, `:451`) call
+`OperatorNetworkBanService` and ban or unban in every channel the mod moderates: no opt-in, no live hold, no batch
+row, no notice. It goes around every mass-ban guard. The dashboard never sends it (`chat.ts:63` type only). Remove
+the scope (request returns 400), the service, its DI line and its tests; keep `this_channel`. Test first: a request
+with `all_moderated` returns 400 and calls no Twitch ban.
+
 ### S-RAID-DEFENCE-SPEC rework (owner correction 2026-12-12)
 The trigger is not a message count. A hate raid is made of strangers: the raider and almost every account in it have
 never been seen in this community's chat; at most one or two are known. The spec is rewritten around "who is new to
 this community" (first seen, account age, raid origin, behaviour), never punishing a known community member or a
 normal first-time raider. Needs the same depth of research as mass bans.
+
+Research done: `.claude/docs/design/raid-defence-spec-2026-12-12.md` (signals, decision, actions, undo, settings,
+failure model, data change, 9 test cases). Stoney's decision, 2026-12-12, verbatim: "Let's restrict with that
+release all button, we made a mock up with how things would play out remember? We should put safety first, prevent
+bans that are not deserved second. I leave this up to you. You're the smart one here"
+Settled (Q1 by Stoney, Q2-Q4 by Arc under "safety first, undeserved bans second"):
+- Q1: restrict only, with "Friendly raid: release all". The bot never bans in this flow; a ban stays a mod's click.
+- Q2: Shield Mode turns on by itself when a wave is suspected (Twitch); bot-started Shield ends when the wave closes.
+  The streamer can switch the automatic start off.
+- Q3: a wave closes by itself after 15 min with no new marked stranger. Restrictions stay until a person releases
+  them; the banner stays until someone reviews the wave.
+- Q4: "seen before" = any chat message in this channel before the wave opened, at any time (Stoney: "not someone
+  we have ever seen in chat").
+Next: build slice S-RAID-DEFENCE-BUILD from the spec (both migration sets, the 9 test cases first).
 
 ### S-SUBATHON-GLOBAL: unparked (owner 2026-12-12: "I want the subathon to be a global feature")
 A built-in feature for every channel and every plan, with no scripts needed. A proposal goes to Stoney first; no
