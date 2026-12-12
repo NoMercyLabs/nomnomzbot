@@ -39,12 +39,6 @@ skipping `schema.d.ts` and `__tests__`). Per operation: build the dashboard acti
 Done-when: the count of uncalled operations with no recorded reason is 0, and a test proves one rebuilt
 action per area changes real state.
 
-### S-ACTION-PARITY-GUARD: extend the CRUD coverage guard to action endpoints
-Stoney 2026-12-12, verbatim: "And sure, do the privacy guard. Safety is always good." Widen `crud-audit.mjs` and `crudCoverage.spec.ts`
-from create, edit and delete to every operation, with the same only-shrinks baseline, so a dropped action
-fails the dashboard suite. Done-when: removing the overlay rotate call from `dashboard/src/api/widgets.ts`
-makes the suite fail.
-
 ## OWNER REQUEST 2026-12-12 — generic bricks for theCodeDrift's and aaoa_'s setups
 
 Stoney, verbatim: "so knowing that everything must be generic lego bricks, how close can we get to facilitating their needs?" and "this include already planned for features btw".
