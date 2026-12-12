@@ -21,32 +21,13 @@ Slice IDs are stable; the order is the queue.
 
 ---
 
-## OWNER REQUEST 2026-12-10 — Discord: send a message to any server and channel the streamer may post to (after YouTube parity)
-
-Viewer feature request, passed on by Stoney verbatim: "feature request from viewer: send a message to any server and any guild the user is authorized to send to"
-
-Current state (grounded):
-- The only pipeline action that posts to Discord is `send_discord_notification` (`Infrastructure/Discord/PipelineActions/SendDiscordNotificationAction.cs`). It takes a trigger type and a dedupe key. The channel and the text come from a notification rule. A pipeline cannot pick a server, a channel or the text.
-- The pipeline option providers resolve ONE server per channel: `DiscordGuildOptionProviderBase.cs:36-48` takes the first link with `ServerConsentStatus == Approved && StreamerEnabled`. The data allows many (`DiscordGuildConnectionConfiguration.cs:31`, unique on broadcaster + guild).
-- The parts to build on exist: `IDiscordBotGateway.PostMessageAsync` (post text or embed to a channel id) and `GetPostableGuildChannelsAsync` (channels where the bot can View + Send, overwrites included, `IDiscordBotGateway.cs:148`).
-
-What must change:
-- A new `send_discord_message` pipeline action: server picker, channel picker (filtered by the picked server), message template with variables, optional embed.
-- A server picker that lists every approved and enabled link, not only the first one.
-- A channel picker that lists only channels from `GetPostableGuildChannelsAsync`.
-- At run time, refuse a server that is not approved and enabled for this channel, and a channel the bot cannot post to, with a reason the streamer sees.
-- Tests: the post reaches the picked channel with the rendered text; a revoked server, a disabled link and a no-send channel are refused and post nothing.
-
 ## OWNER REQUEST 2026-12-10 — viewer feedback from the 2026-12-10 stream (19:21–19:56)
 
 Stoney: "read the last 30 minutes of my chat and filter for feedback and file it as feature/impovement requests". Read from the live `ChatMessages` table. Chat lines are quoted verbatim.
 
-1. **Bug — custom bot account: 401 popup, but the dashboard says "connected" (self-host, Raspberry Pi 5).** JeroenLabs: "setting up the bot on my Rpi5 at home ... making it connect to a custom but I get HTTP ERROR 401 in a popup" / "but on the dashboard it says bot account connected". Two defects: the connect flow fails, and the status shows success anyway (truthful-status rule). Not yet traced. Done when: a reproduced self-host custom-bot connect either succeeds or shows the real reason, and the status card never says "connected" after a failed connect.
-2. **Improvement — onboarding overwhelms new streamers.** JeroenLabs: "So far the bot is overwhelming me a bit". theCodeDrift: "I'd ask them what they want to do and start with a left nav that's only a subset of everything nomnomz can do + a "add more" that takes them to the settings where they can turn on more features" and "most people are gonna begin with "oh, I want alerts that don't suck"". Shape: onboarding asks the goal, the sidebar starts with a small set, and an "add more" entry turns on more areas. Needs Stoney's call on the shape before any build.
-3. **Improvement — self-host shows billing.** JeroenLabs: "When self hosting, I have all the features right ?" / "I can ignore the billing part". Current state: `dashboard/src/views/dashboard/admin/route.ts:242-252` gates Admin → Billing by `adminOnly` only, not by deployment mode, so a self-host owner sees billing. Must change: hide billing (route and nav) when the instance is not `saas`, and say plainly in onboarding that self-host has every feature.
-4. **Feature request — chat as broadcaster OR bot from the dashboard chat.** JeroenLabs: "feature request: In the chat window have a dropdown to chat AS broadcaster OR bot". CONFLICTS with Stoney's rule of 2026-10-14: "no speak as bot option, can be abused to get mine banned" (memory `feedback-dashboard-never-speaks-as-bot`). 🔒 Stoney decides; possible middle ground is owner-only (never moderators), with the send logged.
-5. **Feature request — Discord: send to any server and channel.** Filed above as its own section.
-6. **Question with no answer on the site — how to support development.** kenyancoder: "what's the best way to support development". Must change: one plain support path on the public site (Stoney names it).
+1. **Improvement — onboarding overwhelms new streamers.** JeroenLabs: "So far the bot is overwhelming me a bit". theCodeDrift: "I'd ask them what they want to do and start with a left nav that's only a subset of everything nomnomz can do + a "add more" that takes them to the settings where they can turn on more features" and "most people are gonna begin with "oh, I want alerts that don't suck"". Shape: onboarding asks the goal, the sidebar starts with a small set, and an "add more" entry turns on more areas. Needs Stoney's call on the shape before any build.
+2. **Feature request — chat as broadcaster OR bot from the dashboard chat.** JeroenLabs: "feature request: In the chat window have a dropdown to chat AS broadcaster OR bot". CONFLICTS with Stoney's rule of 2026-10-14: "no speak as bot option, can be abused to get mine banned" (memory `feedback-dashboard-never-speaks-as-bot`). 🔒 Stoney decides; possible middle ground is owner-only (never moderators), with the send logged.
+3. **Question with no answer on the site — how to support development.** kenyancoder: "what's the best way to support development". Must change: one plain support path on the public site (Stoney names it).
 
 ## OWNER REQUEST 2026-12-10 — marketplace API integrations and a local agent (parked: after YouTube parity)
 
