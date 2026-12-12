@@ -571,7 +571,6 @@ Arc's decisions (2026-10-20, from Stoney's rules): point balance and points earn
 
 Every viewer page carries the bully-data check: own data plus opt-in playful rankings; never another viewer's mod history, trust level, account age, spending, watch time or activity gaps.
 
-- **S-VIEWER-SEARCH** — the channel finder ("Visit a channel") is in the channel switch on every page; a pick goes to `/me/<login>` and the rung guard forwards a managed channel to the operator shell. Done when a component spec picks an on-bot and an off-bot channel from a non-chat page and asserts both routes.
 - **S-VIEWER-LANDING** — a person with no own and no moderated channel lands on My channels (`/me`) after sign-in. Done when a router spec resolves `/app` to `/me` with empty lists and to `/app/u/<own>` with an own channel.
 - **S-VIEWER-MY-CHANNELS** — the viewer home: one card per watched channel (live badge, Open; the first live channel's Open is the primary), plus "Channels you manage". Done when a view spec with two watched channels, one live, asserts two cards, one primary button on the live card, and the `/me/<login>` link.
 - **S-VIEWER-CHANNEL-HOME** — My channel shows the person's own tiles, own queue, own recent messages (paged) and the commands they can use with their last use. Done when a view spec asserts message and command rows carry the caller's fields and no other user's id.
