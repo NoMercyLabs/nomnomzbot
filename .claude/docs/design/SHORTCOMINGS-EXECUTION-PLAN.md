@@ -21,6 +21,95 @@ Slice IDs are stable; the order is the queue.
 
 ---
 
+## FINDING 2026-12-12 — server actions the Vue dashboard never calls
+
+Stoney found the overlay key rotate button gone ("how can you be so stupid to remove it?"). KMP had it
+(a8be70676); the Vue port dropped it; KMP was removed in 6c03ba6ad (2026-10-21). Rebuilt in eee87ea63.
+Why no check caught it: `crudCoverage.spec.ts` + `scripts/crud-audit.mjs` only count create, edit and
+delete endpoints, so an action route such as `POST .../rotate` is invisible to them. Measured 2026-12-12
+against `server/openapi/v1.json`: 277 of 993 operations (258 paths) have no caller in `dashboard/src`
+outside the generated schema. Largest areas: economy 25, moderation 24, auth 16, OBS 12, TTS 10,
+rewards 9, overlay 9, music 9, analytics 9. Some are meant for other clients (overlay runtime, Stream
+Deck, bot), so each needs a triage, not a blind button.
+
+### S-ACTION-PARITY: triage every uncalled operation, build the streamer-facing ones
+Run the route-versus-caller count (each OpenAPI operation against the literal path in `dashboard/src`,
+skipping `schema.d.ts` and `__tests__`). Per operation: build the dashboard action, or record it in
+`crudExceptions.ts` style with the client that calls it instead (overlay, Stream Deck, bot, viewer page).
+Done-when: the count of uncalled operations with no recorded reason is 0, and a test proves one rebuilt
+action per area changes real state.
+
+### S-ACTION-PARITY-GUARD 🔒: extend the CRUD coverage guard to action endpoints
+Proposal, needs Stoney's yes (no new guard without one). Widen `crud-audit.mjs` and `crudCoverage.spec.ts`
+from create, edit and delete to every operation, with the same only-shrinks baseline, so a dropped action
+fails the dashboard suite. Done-when: removing the overlay rotate call from `dashboard/src/api/widgets.ts`
+makes the suite fail.
+
+## OWNER REQUEST 2026-12-12 — generic bricks for theCodeDrift's and aaoa_'s setups
+
+Stoney, verbatim: "so knowing that everything must be generic lego bricks, how close can we get to facilitating their needs?" and "this include already planned for features btw".
+Input: Jakob's Firebot backup + OBS collection and aaoa_'s OBS collection, mapped in
+`/home/dev/research/thecodedrift-2026-12-12/setup-inventory.md` (outside the repo). Today about 15 of Jakob's
+39 rewards compose from existing bricks; with the six bricks below about 36 do (estimate). Every slice is a
+generic primitive; nothing is built for one streamer. Already planned and not repeated here:
+S-WIDGET-PLACE-COMPONENT, S-WIDGET-MAX-HEIGHT, S-SUBATHON-GLOBAL (parked), S-VIEWER-SPEND (proposal).
+
+### S-BRICK-SAVED-VAR: a channel variable that survives the run, with an optional expiry
+`set_variable` only writes `ctx.Variables` for one run (`SetVariableAction.cs`). Add a saved channel variable
+(text) with set, clear and an optional expiry in seconds, readable in templates and the `comparison`
+condition, listed and editable on the dashboard. Unlocks scene flags, theme locks, "pinged in the last
+10 minutes". Done-when: a test sets a variable with a 2 s expiry in one run, a second run reads it, a third
+run after expiry reads empty; both migration sets carry the table.
+
+### S-BRICK-THRESHOLD-TRIGGER: "when a counter or viewer value passes N, run this"
+No trigger fires on a value crossing a line. Add a trigger on counter and viewer-data changes with an
+up-crossing threshold (fires once per crossing, per viewer for viewer data). Unlocks rank ladders,
+achievements and spend unlocks (Jakob has 30 ladders). Done-when: a test raises a viewer value 0→3→5 past
+thresholds 3 and 5 and asserts each pipeline ran exactly once, and a drop and rise past 3 runs it again only
+when the trigger says repeat.
+
+### S-BRICK-USER-LOOKUP: look up a user by name; `{{user.avatar}}` in templates
+No avatar template variable and no "does this name exist" action. Add a `lookup_user` action (name → exists,
+id, display name, avatar) on the channel's own platform, and `{{user.avatar}}` for the event's user.
+Unlocks the streamer-suggestion check, podiums, the TTS stage and aaoa_'s raid scene. Done-when: a test looks
+up a real-shaped name and a missing one through the platform fake and asserts the outputs and the failure
+branch; a template renders the avatar link.
+
+### S-BRICK-SAVED-LIST: pipeline actions that write lists
+`pick_from_list` only reads. Add list add (optionally unique), remove, contains and count actions on the
+existing pick lists. Unlocks Jakob's raid/BRB suggestion list with duplicate check and banned-word lists.
+Done-when: a test adds the same name twice with unique on and asserts one entry and a "duplicate" output,
+then removes it and asserts contains is false.
+
+### S-BRICK-VOICE-PIPELINE: a voice trigger can start a pipeline
+`VoiceTriggerFiredEvent` reaches widgets only (`VoiceTriggerWidgetEventHandler.cs`). Make it a pipeline
+trigger carrying the word and count. Unlocks "the streamer said X" reactions and the banned-word game.
+Done-when: a test fires a voice trigger and asserts the bound pipeline ran with the word and count.
+
+### S-BRICK-ASK-AI: an action that asks an AI model, with the streamer's own key
+No AI action exists; `obs_screenshot` does. Add `ask_ai` (prompt, optional image from a screenshot output,
+returns text) with a bring-your-own key and a per-channel rate limit. Unlocks Drifty's roast. Done-when: a
+test runs the action against a fake provider with and without an image and asserts the output variable, the
+key never appears in logs, and the rate limit refuses the next call.
+
+### S-BRICK-SCENE-GATE-TEMPLATE: a shipped template "only on scenes tagged X, else refund"
+After S-BRICK-SAVED-VAR. A template pipeline on `obs.CurrentProgramSceneChanged` reads `[tag]` markers from
+the scene name into saved variables, and a reward template checks a tag and refunds with a message.
+Built only from bricks. Done-when: a test switches scene names with and without `[t]` and asserts a
+redemption is fulfilled on one and refunded with the message on the other.
+
+### S-BRICK-WIDGETS: gallery widgets on the bricks
+After the user lookup and threshold bricks. TTS stage with speaking avatars, FIRST! podium, raid welcome
+(name + avatar), achievement pop-up, progress bar with on-full and on-empty actions. Each is a gallery
+item with settings, no engine code. Done-when: each widget has a test that feeds its event and asserts what
+it renders.
+
+### S-IMPORT-FIREBOT: import a Firebot backup
+Only StreamElements imports today. After the bricks: map Firebot channel rewards, timers, ranks and custom
+variables onto rewards, timers, threshold triggers and saved variables, with inspect-before-import and a
+list of what did not map. Done-when: a test imports a trimmed copy of a real backup shape and asserts each
+mapped object and the "not mapped" list.
+
 ## OWNER REQUEST 2026-12-10 — viewer feedback from the 2026-12-10 stream (19:21–19:56)
 
 Stoney: "read the last 30 minutes of my chat and filter for feedback and file it as feature/impovement requests". Read from the live `ChatMessages` table. Chat lines are quoted verbatim.
