@@ -283,7 +283,7 @@ public sealed class SendWhisperActionTests
     }
 
     [Fact]
-    public async Task A_whisper_twitch_refuses_falls_back_to_a_chat_notice_that_does_not_repeat_the_message()
+    public async Task A_whisper_twitch_refuses_falls_back_to_a_chat_notice_that_names_nobody_and_hides_the_message()
     {
         Rig rig = Build(true, User("999", "viewer1", "Viewer1"));
         rig.Whispers.SendWhisperAsync(
@@ -306,7 +306,12 @@ public sealed class SendWhisperActionTests
             .Chat.Received(1)
             .SendMessageAsync(
                 Broadcaster,
-                Arg.Is<string>(m => m.StartsWith("@Viewer1 ") && !m.Contains("prize code")),
+                Arg.Is<string>(m =>
+                    !m.Contains('@')
+                    && !m.Contains("viewer1", StringComparison.OrdinalIgnoreCase)
+                    && !m.Contains("prize code")
+                    && m.Contains("whisper")
+                ),
                 Arg.Any<CancellationToken>()
             );
     }

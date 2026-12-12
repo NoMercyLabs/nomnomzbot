@@ -122,7 +122,7 @@ public sealed class SendWhisperAction : ICommandAction
         if (sent.IsSuccess)
             return ActionResult.Success(message);
 
-        bool noticePosted = await PostNotDeliveredNoticeAsync(ctx, target.Value);
+        bool noticePosted = await PostNotDeliveredNoticeAsync(ctx);
         string noticeState = noticePosted switch
         {
             true => "a chat notice was posted instead",
@@ -134,19 +134,14 @@ public sealed class SendWhisperAction : ICommandAction
     }
 
     // Twitch blocks whispers from strangers, and a parent can turn whispers off for a teen. The whisper text may
-    // be private, so the chat notice never repeats it: it only says that the whisper did not arrive.
-    private async Task<bool> PostNotDeliveredNoticeAsync(
-        PipelineExecutionContext ctx,
-        TwitchUser target
-    )
-    {
-        string name = ChatMentionName.For(target.DisplayName, target.Login);
-        return await _chat.SendMessageAsync(
+    // be private, so the chat notice never repeats it. It never names the person either: a lurker who gets a
+    // whisper must not be called out in chat (Stoney, 2026-12-12).
+    private async Task<bool> PostNotDeliveredNoticeAsync(PipelineExecutionContext ctx) =>
+        await _chat.SendMessageAsync(
             ctx.BroadcasterId,
-            $"@{name} I tried to whisper you, but Twitch did not deliver it. Check that your whispers are open.",
+            "A whisper from the bot could not be delivered. If you expected one, check that your whispers are open.",
             ctx.CancellationToken
         );
-    }
 
     private async Task<string> RenderAsync(PipelineExecutionContext ctx, string? template) =>
         await _resolver.ResolveAsync(
