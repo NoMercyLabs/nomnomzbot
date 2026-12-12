@@ -12,8 +12,8 @@
 using FluentAssertions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Identity.Entities;
-using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Tests.Identity;
 
