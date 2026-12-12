@@ -10,6 +10,22 @@
       "duplicate": {
         "button": "Dupliceren"
       },
+      "overlayKey": {
+        "button": "Nieuwe overlay-sleutel",
+        "title": "Een nieuwe overlay-sleutel maken?",
+        "stops": "Elk overlay-adres werkt meteen niet meer, op elke stream-pc.",
+        "recopy": "Kopieer daarna elk overlay-adres opnieuw naar OBS.",
+        "action": "Nieuwe sleutel maken",
+        "done": "Nieuwe overlay-sleutel gemaakt. Kopieer elk overlay-adres opnieuw naar OBS."
+      },
+      "newAddress": {
+        "button": "Nieuw adres",
+        "title": "Een nieuw adres maken voor {name}?",
+        "grace": "Beide adressen werken nog even, zodat je tijd hebt om het nieuwe naar OBS te kopiëren.",
+        "others": "De adressen van je andere overlays veranderen niet.",
+        "action": "Nieuw adres maken",
+        "done": "Nieuw adres gemaakt. Het oude werkt niet meer {when}."
+      },
       "delete": {
         "button": "Verwijderen",
         "title": "{name} verwijderen?",

@@ -218,6 +218,40 @@ vi.mock('@/api/client', () => ({
         return { data: { data: copy }, response: { status: 201, ok: true } };
       }
 
+      // A new channel key: every overlay address changes at once.
+      if (path.endsWith('/channels/{channelId}/overlay-token/rotate')) {
+        widgets = widgets.map((row) =>
+          row.overlayUrl
+            ? { ...row, overlayUrl: String(row.overlayUrl).replace(SECRET, 'NEWKEY') }
+            : row);
+
+        return { data: { data: 'NEWKEY' }, response: { status: 200, ok: true } };
+      }
+
+      // A new address for one overlay: both addresses work until the grace time.
+      if (path.endsWith('/widgets/{widgetId}/overlay-token/rotate')) {
+        const id = String(options?.params?.path?.widgetId);
+        const before = widgets.find((row) => row.id === id);
+        const newUrl = `https://bot.example/overlay?widgetId=${id}&token=NEWWIDGET`;
+
+        widgets = widgets.map((row) =>
+          row.id === id
+            ? { ...row, overlayUrl: newUrl }
+            : row);
+
+        return {
+          data: {
+            data: {
+              widgetId: id,
+              previousUrl: before?.overlayUrl,
+              newUrl,
+              graceExpiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+            },
+          },
+          response: { status: 200, ok: true },
+        };
+      }
+
       // The bot builds the system version as a new saved version: the code is no longer the owner's edit.
       if (path.endsWith('/update-from-gallery')) {
         const id = String(options?.params?.path?.widgetId);
@@ -833,6 +867,63 @@ describe('OverlaysView', () => {
 
     expect(rowNames()).toContain('Feather Alert copy');
     expect(router.currentRoute.value.query.id).toBe('w8');
+  });
+
+  it('makes a new overlay key for the channel only after the confirm, then copies the address with the new key', async () => {
+    await open('/app/overlays?id=w2');
+
+    button('New overlay key').click();
+    await settle();
+
+    const confirm = (): string => document.body.querySelector('[role="alertdialog"]')?.textContent ?? '';
+
+    expect(confirm()).toContain('Make a new overlay key?');
+    expect(confirm()).toContain('Every overlay address stops working');
+    expect(calls.some((call) => call.path.endsWith('/overlay-token/rotate'))).toBe(false);
+
+    button('Make new key').click();
+    await settle();
+
+    const rotations = calls.filter((call) => call.path.endsWith('/overlay-token/rotate'));
+
+    expect(rotations).toHaveLength(1);
+    expect(rotations[0]?.path).toBe('/api/v{version}/channels/{channelId}/overlay-token/rotate');
+    expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(text()).toContain('New overlay key made. Copy each overlay address into OBS again.');
+    expect(text()).not.toContain('NEWKEY');
+
+    button('Copy browser source address').click();
+    await settle();
+
+    expect(written.at(-1)).toBe('https://bot.example/overlay?widgetId=w2&token=NEWKEY');
+  });
+
+  it('makes a new address for one overlay after the confirm and says until when the old one works', async () => {
+    await open('/app/overlays?id=w2');
+
+    button('New address').click();
+    await settle();
+
+    const confirm = (): string => document.body.querySelector('[role="alertdialog"]')?.textContent ?? '';
+
+    expect(confirm()).toContain('Make a new address for Feather Alert?');
+    expect(confirm()).toContain('Both addresses work for a short while');
+    expect(calls.some((call) => call.path.endsWith('/overlay-token/rotate'))).toBe(false);
+
+    button('Make new address').click();
+    await settle();
+
+    const rotations = calls.filter((call) => call.path.endsWith('/overlay-token/rotate'));
+
+    expect(rotations).toHaveLength(1);
+    expect(rotations[0]?.path).toBe('/api/v{version}/channels/{channelId}/widgets/{widgetId}/overlay-token/rotate');
+    expect(detail().textContent).toContain('New address made. The old one stops working in 10 minutes.');
+    expect(detail().textContent).not.toContain('NEWWIDGET');
+
+    button('Copy browser source address').click();
+    await settle();
+
+    expect(written.at(-1)).toBe('https://bot.example/overlay?widgetId=w2&token=NEWWIDGET');
   });
 
   it('deletes an overlay only after the confirm lists what goes with it, then closes its detail', async () => {

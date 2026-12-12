@@ -13,12 +13,16 @@
 // The overlay in view is the id in ?id=, so a link opens it; with no id nothing is open, like every other list page.
 // Tab counts come from the loaded list: the bot has no count endpoint.
 // The audio levels are channel-wide, not one overlay's, so they open from the header in their own drawer.
+// The overlay key is channel-wide too: a new one breaks every address at once, so it asks first.
+import Rotate from '~icons/nnz/rotate';
 import VolumeTwo from '~icons/nnz/volume-two';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useWidgets, type Widget } from '@/api/widgets';
+import { useRotateOverlayKey, useWidgets, type Widget } from '@/api/widgets';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import ListDetail from '@/components/layout/ListDetail.vue';
 import ListPanel from '@/components/layout/ListPanel.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
@@ -33,6 +37,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useFilteredResourceList } from '@/composables/useFilteredResourceList';
 import { useScreenFrom } from '@/composables/useLayout';
 import { recordSortValue, useRecordSort } from '@/composables/useListSort';
+import { errorText } from '@/lib/errors';
 
 import AudioMixPanel from './components/AudioMixPanel.vue';
 import NewOverlayDialog from './components/NewOverlayDialog.vue';
@@ -56,6 +61,21 @@ const tablet = useScreenFrom('tablet');
 const sort = useRecordSort('overlays', ['updated', 'name', 'lastRun']);
 const audioOpen = ref(false);
 const creating = ref(false);
+
+const rotateKey = useRotateOverlayKey(channelId);
+const keyConfirmOpen = ref(false);
+const keyResult = ref<{ tone: 'success' | 'error'; text: string }>();
+
+async function confirmNewKey(): Promise<void> {
+  try {
+    await rotateKey.mutateAsync();
+    keyResult.value = { tone: 'success', text: t('dashboard.overlays.overlayKey.done') };
+  } catch (failure) {
+    keyResult.value = { tone: 'error', text: errorText(failure, t) };
+  }
+
+  keyConfirmOpen.value = false;
+}
 
 // An id in the address looks in every overlay, so a switched-off one stays open on the On tab.
 const {
@@ -116,6 +136,17 @@ function open(id: string | null): void {
         <VolumeTwo aria-hidden="true" />
         {{ $t("dashboard.overlays.audioMix.open") }}
       </Button>
+      <Button
+        v-if="can('widget:write')"
+        data-overlay-key
+        variant="outline"
+        size="sm"
+        :disabled="rotateKey.isPending.value"
+        @click="keyConfirmOpen = true"
+      >
+        <Rotate aria-hidden="true" />
+        {{ $t("dashboard.overlays.overlayKey.button") }}
+      </Button>
       <PageCreateButton
         :label="$t('dashboard.overlays.new')"
         :disabled-reason="can('widget:write') ? undefined : $t('common.readOnly')"
@@ -128,6 +159,9 @@ function open(id: string | null): void {
       <PageTabs v-if="can('widget:read')" :tabs="tabs" />
     </template>
   </PageHeader>
+  <InlineNotice v-if="keyResult" data-overlay-key-result :tone="keyResult.tone" compact>{{
+    keyResult.text
+  }}</InlineNotice>
   <PanelBeside>
     <ListDetail :show-detail="asked !== ''">
       <template #list>
@@ -186,4 +220,15 @@ function open(id: string | null): void {
     </template>
   </PanelBeside>
   <NewOverlayDialog v-model:open="creating" @created="open" />
+  <ConfirmDialog
+    v-model:open="keyConfirmOpen"
+    :title="$t('dashboard.overlays.overlayKey.title')"
+    :consequences="[
+      $t('dashboard.overlays.overlayKey.stops'),
+      $t('dashboard.overlays.overlayKey.recopy'),
+    ]"
+    :action="$t('dashboard.overlays.overlayKey.action')"
+    :pending="rotateKey.isPending.value"
+    @confirm="confirmNewKey()"
+  />
 </template>

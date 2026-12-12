@@ -572,6 +572,8 @@ export const apiOperations = {
   'create widget': 'widgets',
   'duplicate widget': 'widgets',
   'update widget from gallery': 'widgets',
+  'rotate overlay key': 'widgets',
+  'rotate widget address': 'widgets',
   'widget gallery': 'widgets',
   'install widget': 'widgets',
   'widget blast radius': 'widgets',

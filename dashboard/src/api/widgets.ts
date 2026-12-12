@@ -395,6 +395,69 @@ export function useUpdateWidgetFromGallery(
   });
 }
 
+// Every overlay address carries a key. These two make a new one; the lists that hold addresses reload.
+async function reloadAddresses(
+  queries: ReturnType<typeof useQueryClient>,
+  channelId: string | null,
+): Promise<void> {
+  await Promise.all([
+    queries.invalidateQueries({ queryKey: widgetsKey(channelId) }),
+    queries.invalidateQueries({ queryKey: requiredOverlaysKey(channelId) }),
+  ]);
+}
+
+// A new key for the whole channel: every overlay address stops working at once.
+export function useRotateOverlayKey(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<void, Error, void, undefined> {
+  const queries = useQueryClient();
+
+  return useMutation<void, Error, void, undefined>({
+    mutationFn: async (): Promise<void> => {
+      const { error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/overlay-token/rotate',
+        { params: { path: { version, channelId: toValue(channelId) as string } } },
+      );
+
+      if (error !== undefined)
+        throw refusal('rotate overlay key', error, response.status);
+    },
+    onSuccess: async (): Promise<void> => {
+      await reloadAddresses(queries, toValue(channelId));
+    },
+  });
+}
+
+export type WidgetAddressRotation = components['schemas']['WidgetTokenRotationResult'];
+
+// A new address for one overlay: the old one keeps working until graceExpiresAt.
+export function useRotateWidgetAddress(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<WidgetAddressRotation | null, Error, string, undefined> {
+  const queries = useQueryClient();
+
+  return useMutation<WidgetAddressRotation | null, Error, string, undefined>({
+    mutationFn: async (widgetId: string): Promise<WidgetAddressRotation | null> => {
+      const { data, error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/widgets/{widgetId}/overlay-token/rotate',
+        { params: { path: {
+          version,
+          channelId: toValue(channelId) as string,
+          widgetId,
+        } } },
+      );
+
+      if (error !== undefined)
+        throw refusal('rotate widget address', error, response.status);
+
+      return data?.data ?? null;
+    },
+    onSuccess: async (): Promise<void> => {
+      await reloadAddresses(queries, toValue(channelId));
+    },
+  });
+}
+
 export type WidgetBlastRadius = components['schemas']['BlastRadius'];
 
 // What else uses the overlay, counted by the bot. The confirm shows it before anything is deleted.

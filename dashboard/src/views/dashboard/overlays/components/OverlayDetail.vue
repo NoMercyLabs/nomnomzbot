@@ -16,6 +16,7 @@ import Check from '~icons/nnz/check';
 import Code from '~icons/nnz/code';
 import Copy from '~icons/nnz/file-copy';
 import Play from '~icons/nnz/play';
+import Rotate from '~icons/nnz/rotate';
 import { useTimeoutFn } from '@vueuse/core';
 import { computed, ref, shallowRef, watch } from 'vue';
 
@@ -26,6 +27,7 @@ import {
   fetchWidgetBlastRadius,
   useDeleteWidget,
   useDuplicateWidget,
+  useRotateWidgetAddress,
   useSetWidgetEnabled,
   useTestWidgetEvent,
   useUpdateWidgetFromGallery,
@@ -193,6 +195,26 @@ async function confirmUpdate(): Promise<void> {
   }
 
   updateOpen.value = false;
+}
+
+// A new address for this overlay alone. The bot keeps the old one working until graceExpiresAt, and
+// the line under the footer says when it stops.
+const rotateAddress = useRotateWidgetAddress(channelId);
+const addressOpen = ref(false);
+const addressError = ref<string | undefined>(undefined);
+const graceEnds = ref<string | null>(null);
+const graceWhen = useFormattedTime(graceEnds, 'relative', { live: true });
+
+async function confirmNewAddress(): Promise<void> {
+  addressError.value = undefined;
+
+  try {
+    graceEnds.value = (await rotateAddress.mutateAsync(props.widget.id))?.graceExpiresAt ?? null;
+  } catch (failure) {
+    addressError.value = errorText(failure, t);
+  }
+
+  addressOpen.value = false;
 }
 
 const runTone = computed<StatusTone>(() =>
@@ -451,9 +473,23 @@ async function sendTest(eventType: string): Promise<void> {
             <Copy aria-hidden="true" />
             {{ $t("dashboard.overlays.duplicate.button") }}
           </Button>
+          <Button
+            data-overlay-new-address
+            variant="outline"
+            size="sm"
+            :disabled="!widget.overlayUrl || rotateAddress.isPending.value"
+            @click="addressOpen = true"
+          >
+            <Rotate aria-hidden="true" />
+            {{ $t("dashboard.overlays.newAddress.button") }}
+          </Button>
         </template>
       </EditorFooter>
       <InlineNotice v-if="deleteError" tone="error" compact>{{ deleteError }}</InlineNotice>
+      <InlineNotice v-if="addressError" tone="error" compact>{{ addressError }}</InlineNotice>
+      <InlineNotice v-else-if="graceEnds" data-overlay-address-result tone="success" compact>{{
+        $t("dashboard.overlays.newAddress.done", { when: graceWhen })
+      }}</InlineNotice>
     </div>
     <CodeEditor
       v-if="editor.session.value"
@@ -500,6 +536,17 @@ async function sendTest(eventType: string): Promise<void> {
       :action="$t('dashboard.overlays.detail.update.action')"
       :pending="updateFromGallery.isPending.value"
       @confirm="confirmUpdate()"
+    />
+    <ConfirmDialog
+      v-model:open="addressOpen"
+      :title="$t('dashboard.overlays.newAddress.title', { name: widget.name })"
+      :consequences="[
+        $t('dashboard.overlays.newAddress.grace'),
+        $t('dashboard.overlays.newAddress.others'),
+      ]"
+      :action="$t('dashboard.overlays.newAddress.action')"
+      :pending="rotateAddress.isPending.value"
+      @confirm="confirmNewAddress()"
     />
   </DetailPane>
 </template>

@@ -10,6 +10,22 @@
       "duplicate": {
         "button": "Duplicate"
       },
+      "overlayKey": {
+        "button": "New overlay key",
+        "title": "Make a new overlay key?",
+        "stops": "Every overlay address stops working at once, on every streaming PC.",
+        "recopy": "Copy each overlay address into OBS again after this.",
+        "action": "Make new key",
+        "done": "New overlay key made. Copy each overlay address into OBS again."
+      },
+      "newAddress": {
+        "button": "New address",
+        "title": "Make a new address for {name}?",
+        "grace": "Both addresses work for a short while, so you have time to copy the new one into OBS.",
+        "others": "The addresses of your other overlays do not change.",
+        "action": "Make new address",
+        "done": "New address made. The old one stops working {when}."
+      },
       "delete": {
         "button": "Delete",
         "title": "Delete {name}?",
