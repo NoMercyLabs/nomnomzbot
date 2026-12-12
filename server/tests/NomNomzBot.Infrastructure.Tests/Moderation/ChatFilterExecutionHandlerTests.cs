@@ -677,4 +677,83 @@ public sealed class ChatFilterExecutionHandlerTests
                 Arg.Any<CancellationToken>()
             );
     }
+
+    [Theory]
+    [InlineData(
+        ChatFilterType.Regex,
+        "buy (cheap|free) \\w+",
+        null,
+        false,
+        "BUY FREE followers",
+        true
+    )]
+    [InlineData(
+        ChatFilterType.Regex,
+        "buy (cheap|free) \\w+",
+        null,
+        true,
+        "BUY FREE followers",
+        false
+    )]
+    [InlineData(
+        ChatFilterType.Regex,
+        "buy (cheap|free) \\w+",
+        null,
+        true,
+        "buy free followers",
+        true
+    )]
+    [InlineData(ChatFilterType.Regex, "^spam$", null, false, "not spam here", false)]
+    [InlineData(ChatFilterType.Blocklist, null, "badword,other", false, "a BADWORD appears", true)]
+    [InlineData(ChatFilterType.Blocklist, null, "badword,other", true, "a BADWORD appears", false)]
+    [InlineData(ChatFilterType.Blocklist, null, "badword,other", false, "a clean line", false)]
+    public async Task The_test_verdict_matches_what_the_filter_does_in_chat(
+        ChatFilterType type,
+        string? pattern,
+        string? terms,
+        bool caseSensitive,
+        string sample,
+        bool expectedMatch
+    )
+    {
+        List<string>? termList = terms?.Split(',').ToList();
+        Harness h = Build();
+        bool verdict = new ChatFilterService(h.Db)
+            .TestPattern(
+                new()
+                {
+                    FilterType = type,
+                    Pattern = pattern,
+                    Terms = termList,
+                    SampleMessage = sample,
+                    IsCaseSensitive = caseSensitive,
+                }
+            )
+            .Value.IsMatch;
+
+        h.Db.ChatFilters.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                FilterType = type,
+                Name = "parity",
+                Pattern = pattern,
+                TermsJson = termList switch
+                {
+                    null => null,
+                    _ => System.Text.Json.JsonSerializer.Serialize(termList),
+                },
+                IsCaseSensitive = caseSensitive,
+                Action = ChatFilterAction.Delete,
+                ExemptMinRoleLevel = 10,
+                IsEnabled = true,
+            }
+        );
+        await h.Db.SaveChangesAsync();
+        await h.Handler.HandleAsync(Message(sample));
+        bool firedInChat = (await h.Verify().ChatFilters.SingleAsync()).MatchCount == 1;
+
+        verdict.Should().Be(expectedMatch);
+        firedInChat.Should().Be(verdict);
+    }
 }

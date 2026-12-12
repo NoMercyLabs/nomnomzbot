@@ -63,7 +63,8 @@ public sealed class ChatControllerTests
         IChatEmoteCatalogue? emoteCatalogue = null,
         IHubUserEnricher? enricher = null,
         IChatSearchService? search = null,
-        IActionAuthorizationService? authorization = null
+        IActionAuthorizationService? authorization = null,
+        IChatSenderPolicy? senderPolicy = null
     ) =>
         new(
             db,
@@ -78,8 +79,29 @@ public sealed class ChatControllerTests
             search ?? Substitute.For<IChatSearchService>(),
             new ChatThreadService(db),
             new ChatHintService(db),
-            authorization ?? Substitute.For<IActionAuthorizationService>()
+            authorization ?? Substitute.For<IActionAuthorizationService>(),
+            senderPolicy ?? PolicyAllowingBot()
         );
+
+    private static IChatSenderPolicy PolicyAllowingBot() => Policy(allowed: true);
+
+    private static IChatSenderPolicy Policy(bool allowed)
+    {
+        IChatSenderPolicy policy = Substitute.For<IChatSenderPolicy>();
+        policy
+            .CanSendAsBotAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(
+                allowed switch
+                {
+                    true => Result.Success(),
+                    false => Result.Failure(
+                        "Only the broadcaster can send as the bot, and only with the channel's own bot account.",
+                        "bot_sender_not_allowed"
+                    ),
+                }
+            );
+        return policy;
+    }
 
     [Theory]
     [InlineData(false, 1)]
@@ -669,6 +691,98 @@ public sealed class ChatControllerTests
         result.Should().BeOfType<OkObjectResult>();
         await chat.Received(1)
             .SendMessageAsync(Broadcaster, "hello chat", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SendMessage_as_bot_is_refused_with_403_when_the_policy_refuses_and_nothing_is_sent()
+    {
+        ChatControllerTestDbContext db = ChatControllerTestDbContext.New();
+        IChatProvider chat = Substitute.For<IChatProvider>();
+        IOperatorChatSender operatorSender = Substitute.For<IOperatorChatSender>();
+        ChatController controller = Build(
+            db,
+            Substitute.For<IChatMessageDecorator>(),
+            chat: chat,
+            operatorSender: operatorSender,
+            senderPolicy: Policy(allowed: false)
+        );
+
+        IActionResult result = await controller.SendMessage(
+            Broadcaster.ToString(),
+            new("hello chat", SenderIdentity: "bot")
+        );
+
+        ObjectResult response = result.Should().BeOfType<ObjectResult>().Subject;
+        response.StatusCode.Should().Be(403);
+        await chat.DidNotReceive()
+            .SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        // No silent fallback to "you".
+        await operatorSender
+            .DidNotReceive()
+            .SendAsUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task SendMessage_as_bot_asks_the_policy_with_the_caller_and_channel()
+    {
+        ChatControllerTestDbContext db = ChatControllerTestDbContext.New();
+        IChatProvider chat = Substitute.For<IChatProvider>();
+        chat.SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(true));
+        IChatSenderPolicy policy = Policy(allowed: true);
+        ChatController controller = Build(
+            db,
+            Substitute.For<IChatMessageDecorator>(),
+            chat: chat,
+            senderPolicy: policy
+        );
+
+        await controller.SendMessage(
+            Broadcaster.ToString(),
+            new("hello chat", SenderIdentity: "bot")
+        );
+
+        await policy
+            .Received(1)
+            .CanSendAsBotAsync(OperatorUserId, Broadcaster, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GetSenderOptions_reports_whether_the_caller_may_send_as_the_bot()
+    {
+        ChatControllerTestDbContext db = ChatControllerTestDbContext.New();
+        ChatController allowed = Build(
+            db,
+            Substitute.For<IChatMessageDecorator>(),
+            senderPolicy: Policy(allowed: true)
+        );
+        ChatController refused = Build(
+            db,
+            Substitute.For<IChatMessageDecorator>(),
+            senderPolicy: Policy(allowed: false)
+        );
+
+        IActionResult yes = await allowed.GetSenderOptions(Broadcaster.ToString());
+        IActionResult no = await refused.GetSenderOptions(Broadcaster.ToString());
+
+        yes.Should()
+            .BeOfType<OkObjectResult>()
+            .Which.Value.Should()
+            .BeOfType<StatusResponseDto<ChatController.ChatSenderOptionsDto>>()
+            .Which.Data!.CanSendAsBot.Should()
+            .BeTrue();
+        no.Should()
+            .BeOfType<OkObjectResult>()
+            .Which.Value.Should()
+            .BeOfType<StatusResponseDto<ChatController.ChatSenderOptionsDto>>()
+            .Which.Data!.CanSendAsBot.Should()
+            .BeFalse();
     }
 
     [Fact]
@@ -1277,7 +1391,8 @@ public sealed class ChatControllerTests
             Substitute.For<IChatSearchService>(),
             new ChatThreadService(db),
             new ChatHintService(db),
-            Substitute.For<IActionAuthorizationService>()
+            Substitute.For<IActionAuthorizationService>(),
+            Substitute.For<IChatSenderPolicy>()
         );
     }
 

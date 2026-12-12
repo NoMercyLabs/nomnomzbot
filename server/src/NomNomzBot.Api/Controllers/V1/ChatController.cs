@@ -58,6 +58,7 @@ public class ChatController : BaseController
     private readonly IChatThreadService _threads;
     private readonly IChatHintService _hints;
     private readonly IActionAuthorizationService _authorization;
+    private readonly IChatSenderPolicy _senderPolicy;
 
     public ChatController(
         IApplicationDbContext db,
@@ -72,9 +73,11 @@ public class ChatController : BaseController
         IChatSearchService search,
         IChatThreadService threads,
         IChatHintService hints,
-        IActionAuthorizationService authorization
+        IActionAuthorizationService authorization,
+        IChatSenderPolicy senderPolicy
     )
     {
+        _senderPolicy = senderPolicy;
         _hints = hints;
         _db = db;
         _chat = chat;
@@ -106,6 +109,10 @@ public class ChatController : BaseController
         string SenderIdentity = "you",
         string? ReplyToMessageId = null
     );
+
+    // What the composer may offer this caller: CanSendAsBot is true only for the broadcaster of a channel with
+    // its own custom bot (IChatSenderPolicy). The composer shows the You/Bot choice only when it is true.
+    public record ChatSenderOptionsDto(bool CanSendAsBot);
 
     // One composer-catalogue emote — the ChatEmote shape flattened for the wire (camelCase via the API's JSON
     // options). Provider ∈ Twitch|Bttv|Ffz|SevenTv; Urls keyed by scale "1".."4"; ZeroWidth stacks 7TV overlays.
@@ -484,6 +491,18 @@ public class ChatController : BaseController
         // own Twitch identity, so a moderator appears as themselves in the channel (chat-client.md §3.1).
         if (string.Equals(request.SenderIdentity, "bot", StringComparison.OrdinalIgnoreCase))
         {
+            if (!Guid.TryParse(_currentUser.UserId, out Guid botCallerId))
+                return UnauthenticatedResponse();
+
+            // Refuse outright; never fall back to "you" (IChatSenderPolicy).
+            Result botAllowed = await _senderPolicy.CanSendAsBotAsync(
+                botCallerId,
+                broadcasterId,
+                ct
+            );
+            if (botAllowed.IsFailure)
+                return UnauthorizedResponse(botAllowed.ErrorMessage, botAllowed.ErrorCode);
+
             bool sent = await _chat.SendMessageAsync(broadcasterId, message, ct);
             if (!sent)
                 // The bot couldn't deliver the message to Twitch (no/unhealthy connection, dead token). Report it
@@ -511,6 +530,28 @@ public class ChatController : BaseController
             return TwitchResultResponse(operatorResult);
 
         return Ok(new StatusResponseDto<bool> { Data = true });
+    }
+
+    // ── GET sender options (does the composer offer "send as the bot"?) ───────
+
+    /// <summary>Whether the caller may send as the bot here: the broadcaster, with the channel's own custom bot.</summary>
+    [RequireAction("chat:send")]
+    [HttpGet("sender-options")]
+    [ProducesResponseType<StatusResponseDto<ChatSenderOptionsDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSenderOptions(
+        string channelId,
+        CancellationToken ct = default
+    )
+    {
+        if (!Guid.TryParse(channelId, out Guid broadcasterId))
+            return BadRequestResponse("Invalid channel id.");
+        if (!Guid.TryParse(_currentUser.UserId, out Guid callerId))
+            return UnauthenticatedResponse();
+
+        Result canSendAsBot = await _senderPolicy.CanSendAsBotAsync(callerId, broadcasterId, ct);
+        return Ok(
+            new StatusResponseDto<ChatSenderOptionsDto> { Data = new(canSendAsBot.IsSuccess) }
+        );
     }
 
     // ── GET emote catalogue (composer autocomplete + inline rendering) ─────────

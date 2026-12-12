@@ -30,6 +30,7 @@ import EmailReply from '~icons/nnz/email-reply';
 import { useChannelAccess } from '@/api/access';
 import {
   chatMessageMaxLength,
+  useCanSendAsBot,
   useChatEmotes,
   useSendChat,
   useSendViewerChat,
@@ -37,6 +38,7 @@ import {
   type ChatLine,
 } from '@/api/chat';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Spinner } from '@/components/ui/spinner';
@@ -85,6 +87,28 @@ const sender = props.viewer
   ? useSendViewerChat(() => props.channelId)
   : useSendChat(() => props.channelId);
 const listId = useId();
+
+// You is the default. Bot is offered only when the server says this caller may send as the channel's own bot.
+const botQuery = useCanSendAsBot(() =>
+  props.viewer
+    ? null
+    : props.channelId);
+const canChooseBot = computed<boolean>(() => botQuery.data.value === true);
+const chosenIdentity = ref<'you' | 'bot'>('you');
+const senderIdentity = computed<'you' | 'bot'>(() =>
+  canChooseBot.value && chosenIdentity.value === 'bot'
+    ? 'bot'
+    : 'you');
+const senderOptions = computed(() => [
+  {
+    value: 'you' as const,
+    label: t('dashboard.chat.composer.sender.you'),
+  },
+  {
+    value: 'bot' as const,
+    label: t('dashboard.chat.composer.sender.bot'),
+  },
+]);
 
 const text = ref('');
 const caret = ref(0);
@@ -337,6 +361,11 @@ const problem = computed<string>(() => {
     : '';
 });
 
+const placeholder = computed<string>(() =>
+  t(senderIdentity.value === 'bot'
+    ? 'dashboard.chat.composer.placeholderBot'
+    : 'dashboard.chat.composer.placeholder'));
+
 // The editable box carries the combobox role and looks exactly like the shadcn Input; it grows with the text.
 const boxClass = [
   'dark:bg-input/30 border-input focus-visible:border-ring focus-visible:ring-ring/50',
@@ -353,7 +382,7 @@ const boxAttributes = computed(() => {
     'aria-autocomplete': 'list',
     'aria-expanded': String(listOpen.value),
     'aria-label': t('dashboard.chat.composer.label'),
-    'aria-placeholder': t('dashboard.chat.composer.placeholder'),
+    'aria-placeholder': placeholder.value,
     'aria-invalid': String(tooLong.value),
     class: boxClass,
   };
@@ -379,6 +408,9 @@ async function submit(): Promise<void> {
   try {
     await sender.mutateAsync({
       message: text.value,
+      ...(props.viewer
+        ? {}
+        : { senderIdentity: senderIdentity.value }),
       replyToMessageId: replyTo.value?.id ?? null,
     });
 
@@ -430,6 +462,14 @@ async function submit(): Promise<void> {
         :active="list.active.value"
         @pick="choose"
       />
+      <!-- Only the broadcaster with their own bot account sees this; the server refuses a bot send for anyone else. -->
+      <SegmentedControl
+        v-if="canChooseBot"
+        v-model="chosenIdentity"
+        data-sender-choice
+        :label="$t('dashboard.chat.composer.sender.label')"
+        :options="senderOptions"
+      />
       <!-- The emote button sits beside the box at the 36 px height of Send, so the row has one control height. -->
       <div data-composer-box class="group/box flex min-w-0 flex-1 items-end gap-2">
         <div class="relative min-w-0 flex-1">
@@ -440,7 +480,7 @@ async function submit(): Promise<void> {
             class="pointer-events-none absolute inset-y-0 inset-s-[calc(--spacing(2.5)+1px)] flex items-center text-base
               text-muted-foreground md:text-sm"
           >
-            {{ $t('dashboard.chat.composer.placeholder') }}
+            {{ placeholder }}
           </span>
           <!-- The same quiet key cap as the search field, until you are in the box. -->
           <Kbd
