@@ -24,6 +24,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import { Button } from '@/components/ui/button';
+import PipelineDryRunButton from '@/views/dashboard/pipelines/components/PipelineDryRunButton.vue';
 import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
 import ReplyModeField from '@/components/layout/ReplyModeField.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
@@ -341,6 +342,11 @@ function remove(): void {
             <Copy aria-hidden="true" />
             {{ $t("dashboard.timers.editor.duplicate") }}
           </Button>
+          <PipelineDryRunButton
+            v-if="timer.data.value?.pipelineId"
+            :pipeline-id="timer.data.value.pipelineId"
+            :name="row.name"
+          />
         </template>
       </EditorFooter>
     </template>

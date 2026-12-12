@@ -240,6 +240,25 @@ describe('Voice triggers tab', () => {
     ]);
   });
 
+  it('duplicates a voice trigger as a switched-off copy with the same cooldown and sticker', async () => {
+    rows = [voice('a', { cooldownSeconds: 30, stickerAssetId: 'sticker-1' })];
+
+    await open();
+    await click(rowOf('word a'));
+    await click(buttonByText('Duplicate'));
+
+    const posts = calls.filter((call) => call.method === 'POST');
+
+    expect(posts).toHaveLength(1);
+
+    expect(posts[0]!.body).toEqual({
+      word: 'word a copy',
+      isEnabled: false,
+      cooldownSeconds: 30,
+      stickerAssetId: 'sticker-1',
+    });
+  });
+
   it('saves the Enabled switch at once as the one changed field', async () => {
     await open();
     await click(rowOf('word a'));

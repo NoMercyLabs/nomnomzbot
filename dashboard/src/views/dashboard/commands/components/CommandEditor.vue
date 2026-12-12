@@ -51,6 +51,7 @@ import {
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { providePendingSaves } from '@/composables/usePendingSaves';
+import PipelineDryRunButton from '@/views/dashboard/pipelines/components/PipelineDryRunButton.vue';
 import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
 import { errorText } from '@/lib/errors';
 
@@ -479,6 +480,11 @@ function remove(): void {
             <Copy aria-hidden="true" />
             {{ $t("dashboard.commands.editor.duplicate") }}
           </Button>
+          <PipelineDryRunButton
+            v-if="row.pipelineId"
+            :pipeline-id="row.pipelineId"
+            :name="row.name"
+          />
           <Button
             v-if="row.presetKey"
             type="button"

@@ -37,6 +37,8 @@
         "save": "Wijzigingen opslaan",
         "discard": "Weggooien",
         "delete": "Verwijderen",
+        "duplicate": "Dupliceren",
+        "copyWord": "{word} kopie",
         "confirmTitle": "{name} verwijderen?",
         "confirmBody": "Het woord stopt met tellen en de stand van {count} gaat verloren. Het plaatje blijft in je bestanden.",
         "confirmAction": "Spraaktrigger verwijderen"
