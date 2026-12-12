@@ -200,7 +200,8 @@ export function usePipeline(
   });
 }
 
-export type NewPipeline = { name: string };
+// The steps are optional: a ready-made pipeline starts with its recipe's steps, otherwise it starts empty.
+export type NewPipeline = { name: string; steps?: PipelineStep[] };
 
 // A new pipeline starts empty and on; the list reloads so the new row shows.
 export function useCreatePipeline(
@@ -209,12 +210,12 @@ export function useCreatePipeline(
   const queries = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ name }: NewPipeline): Promise<Pipeline> => {
+    mutationFn: async ({ name, steps = [] }: NewPipeline): Promise<Pipeline> => {
       const { data, error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/pipelines',
         {
           params: { path: { version, channelId: toValue(channelId) as string } },
-          body: { name, graph: { steps: [] } },
+          body: { name, graph: { steps } },
         },
       );
 

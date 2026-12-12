@@ -23,9 +23,67 @@
         "description": "Geef hem een naam. Daarna voeg je de stappen toe.",
         "action": "Pipeline maken",
         "name": "Naam",
-        "namePlaceholder": "Iemand roasten"
+        "namePlaceholder": "Iemand roasten",
+        "recipe": "Begin met",
+        "recipeEmpty": "Een lege pipeline"
+      },
+      "recipes": {
+        "every_nth": {
+          "title": "Elke Nde beloning",
+          "description": "Telt elke beloning per kijker en beloont elke Nde.",
+          "reply1": "{'{user.name}'} haalde de Nde beloning en krijgt een bonus!"
+        },
+        "chance_chain": {
+          "title": "Kans op een bonus",
+          "description": "Geeft bij ongeveer een op de vier keer een bonusbericht, door kans bepaald.",
+          "reply1": "{'{user.name}'} had geluk en wint een bonus!",
+          "reply2": "Bedankt, {'{user.name}'}. Misschien de volgende keer!"
+        },
+        "random_reply": {
+          "title": "Een willekeurig antwoord",
+          "description": "Kiest willekeurig een van drie antwoorden.",
+          "reply1": "Mooi, {'{user.name}'}!",
+          "reply2": "Bedankt voor je bezoek, {'{user.name}'}.",
+          "reply3": "Leuk je te zien, {'{user.name}'}!"
+        },
+        "count_remember": {
+          "title": "Tellen en onthouden",
+          "description": "Telt hoe vaak elke kijker dit deed en noemt het aantal.",
+          "reply1": "{'{user.name}'} deed dit al {'{viewer.data.redeem_count}'} keer."
+        },
+        "greet_viewer": {
+          "title": "Een kijker begroeten",
+          "description": "Antwoordt de kijker met naam.",
+          "reply1": "Welkom, {'{user.name}'}!"
+        },
+        "thank_raid": {
+          "title": "Een raid bedanken",
+          "description": "Bedankt in de chat als er een raid binnenkomt.",
+          "reply1": "Bedankt voor de raid, {'{user.name}'}!"
+        },
+        "follow_up": {
+          "title": "Antwoord, dan een vervolg",
+          "description": "Antwoordt direct, wacht 5 seconden en stuurt een tweede bericht.",
+          "reply1": "Bedankt, {'{user.name}'}!",
+          "reply2": "Blijf nog even en geniet van de stream."
+        },
+        "args_or_hint": {
+          "title": "Antwoord of hint",
+          "description": "Toont een hint zonder tekst van de kijker, en een antwoord met tekst.",
+          "reply1": "Zet wat tekst achter de opdracht om het te proberen.",
+          "reply2": "Je zei: {'{args}'}"
+        }
       },
       "workbench": {
+        "summary": {
+          "when": "Als {start}, dan {steps}.",
+          "noStart": "Niets start deze pipeline nog. Als dat wel zo was: {steps}.",
+          "then": ", dan ",
+          "or": "of",
+          "guarded": "{title} ({condition})",
+          "empty": "Deze pipeline heeft nog geen stappen.",
+          "label": "Wat deze pipeline doet"
+        },
         "error": "Deze pipeline is niet geladen.",
         "off": "Uit",
         "steps": "Geen stappen | 1 stap | {count} stappen",

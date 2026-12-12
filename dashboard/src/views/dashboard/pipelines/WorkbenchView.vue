@@ -61,6 +61,7 @@ import LiveRunConfirm from './components/LiveRunConfirm.vue';
 import LiveRunResult from './components/LiveRunResult.vue';
 import PipelineDeleteButton from './components/PipelineDeleteButton.vue';
 import PipelinePowerSwitch from './components/PipelinePowerSwitch.vue';
+import PipelineSummary from './components/PipelineSummary.vue';
 import PipelineInputsEditor from './components/PipelineInputsEditor.vue';
 import RunsPanel from './components/RunsPanel.vue';
 import StepCard from './components/StepCard.vue';
@@ -816,6 +817,7 @@ const leaveOpen = computed<boolean>({
         <p v-else class="text-sm text-muted-foreground">
           {{ $t("dashboard.pipelines.workbench.empty") }}
         </p>
+        <PipelineSummary :tree="tree" :sources="sources" />
         <!-- Tells a screen reader where a keyboard move put the step. -->
         <p data-move-announcer class="sr-only" role="status" aria-live="polite">{{ moved }}</p>
         <Button
