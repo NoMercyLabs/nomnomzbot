@@ -1267,8 +1267,6 @@ Order: spec first (rule settle-specs-before-implementing), then one vertical sli
   the batch). Done-when: the screen lists the 2026-10-10 batches and their counts match the API.
 - **S-MOD-BANLIST** The channel ban list with search and unban. Done-when: unban from the list lifts the
   ban on Twitch and the row leaves the list.
-- **S-MOD-PROTECTION-STATUS** Show `protection-status` (joins S-SAFETY-MONITOR). Done-when: a channel
-  with the bot not modded shows that state.
 - **S-MOD-LOCKDOWN** Start and end a spam lockdown from the dashboard, with its timer. Done-when: start,
   the chat settings change on Twitch, end restores them.
 - **S-USER-HUB** One tabbed "users" area that merges Community and Moderation. Its home tab is an info
