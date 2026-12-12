@@ -1052,9 +1052,6 @@ in parallel (at most 2 building), then the finishing slices. The KMP and scale s
   70 of 70 controllers subscribe (22 of 70 today).
 - **S-IA-STARTER** A new channel gets starter commands, event responses and a starter Deck. Done-when: a
   fresh channel shows them on first sign-in, and each one works.
-- **S-KMP-A11Y** Every field has an accessible name, screens have heading roles, and no whole-screen live
-  region. Done-when: a live a11y tree check shows names on every field, and zoom to 200 percent is tested
-  by hand.
 - **S-SCALE-BACKPLANE** SignalR with a Redis backplane and MessagePack, so many server nodes share one
   realtime hub; EventSub conduits on by default for multi-node. Done-when: two API nodes behind the proxy
   deliver one event to a client on either node, in a test.
