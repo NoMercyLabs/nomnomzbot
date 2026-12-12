@@ -1980,9 +1980,6 @@ Ranked first (order of `benchmarks/code-editor.md` ## Ranking), then the rest.
 - **S-EDITOR-EVENT-CATALOG-VIEW** A side panel lists every event with its one-line description, sample
   payload, and an "insert handler" action. R9, R10, R20. Done-when: insert puts a typed `.on()` at the
   cursor with zero markers.
-- **S-EDITOR-DIALOGS-TABS** Replace `window.prompt`/`confirm` (`editor.js:361,371,384`) with in-page
-  dialogs; tabs can close; split view editor|preview is resizable. R15, R22. Done-when: E2E rename,
-  delete (with confirm), close tab, and drag the splitter.
 - **S-EDITOR-LAST-REAL-EVENT** "Fire the last real one": seed a sample from the event journal for this
   channel, with personal data redacted. R2, R19. Done-when: test proves redaction and that the payload
   fires.
