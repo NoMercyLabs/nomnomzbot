@@ -171,14 +171,6 @@ admin publish (`PlatformContentService.ApplyWidgetFanOutAsync`) rebuilds the ins
 the gallery row, so new installs get the repo file, and the next deploy's seeder plus
 `InstalledWidgetSourceUpgradeWorker` put the repo file back on every widget the admin changed.
 
-### S-WIDGET-ADMIN-WINS: the database copy an admin published is the source of truth
-Done when: an admin publish writes the gallery row (source, defaults, a revision bump) and marks it
-admin-owned (a schema change in BOTH migration sets); the seeder never overwrites an admin-owned row and offers a
-newly shipped file as a draft version on the admin definition instead; the upgrade worker spreads the admin
-source; a test publishes a change, runs the seeder with a different shipped file, and proves the admin source
-stays on the gallery row and on an installed widget. The bigger redesign (admin authors, consumers only
-configure) stays the co-working session under FUTURE INITIATIVE below.
-
 ## OWNER REQUEST 2026-11-10 — the default overlay widgets become one NomNomzBot look
 
 Owner, verbatim: "most of the default overlay widgets are half-assed and super ugly. they need to be humanized
