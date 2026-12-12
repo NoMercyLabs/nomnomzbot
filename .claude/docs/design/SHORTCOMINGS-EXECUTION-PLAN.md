@@ -2837,13 +2837,6 @@ than each consumer needing their own clone-and-customize pass.
   that share link, but only the anonymous `PublicSongRequestController` API exists and nothing
   consumes it. Done-when: opening the share URL on the built bundle shows the live queue and lets a
   viewer request a track through the rate-limited public endpoint.
-- **S-I18N-NOCHANNELERROR** route the 18 `const val NoChannelError` literals through string
-  resources (en+nl). They sit in the Alerts, Analytics, Automation, Bundles, Chat, ChatTriggers,
-  Commands, Community, ViewerProfile, Discord, EventResponses, Games, Pipelines, Rewards, Roles,
-  TtsQueue, VoiceTriggers and Widgets controllers (Widgets also wraps it as `NoChannelApiError`);
-  the OBS and VTS controllers already use resource keys. Done-when: no `NoChannelError` string
-  literal remains under `app/`, and a nl-locale test per controller asserts the Dutch string
-  (pattern: `ObsControllerLocalizationTest`).
 - **S-EGRESS-ALLOWLIST-CRUD** API + dashboard screen to manage `HttpEgressAllowlist` rows (host,
   enabled, methods, body/query/path clamps). Webhooks and custom data sources reject a host with no row
   (`CustomDataEgressFetcher.cs:62`), yet nothing lets an owner list, add, edit or remove one. Sandboxed
