@@ -2941,11 +2941,6 @@ than each consumer needing their own clone-and-customize pass.
   5316-5317, the Discord hint included); every such help string shows single braces, and a resource test
   fails on any `{{` in a template help string except `pipeline_send_webhook_event_type_help`, which says
   it is sent verbatim.
-- **S-DASH-JAR-STALE** savings-jar numbers on the dashboard go stale. `JarContributedEvent`,
-  `JarWithdrawnEvent` and the goal/membership events reach no hub push, and
-  `EconomyController.subscribeToHub` reloads only on the `catalog` config change. Done-when: a
-  contribution from a viewer or another member channel moves the open jar balance without a reload
-  (hub push test + controller test).
 - **S-SCHEDULE-TZ** the Schedule screen prints raw ISO strings (`startTime → endTime`), the segment
   read carries no timezone so the edit dialog cannot prefill it, and a new segment's timezone is a
   typed IANA string. Done-when: rows show start/end in the streamer's saved timezone, the timezone
