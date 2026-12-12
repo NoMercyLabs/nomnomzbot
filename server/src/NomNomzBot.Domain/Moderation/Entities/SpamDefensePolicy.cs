@@ -104,6 +104,23 @@ public class SpamDefensePolicy : SoftDeletableEntity, ITenantScoped
     public bool NetworkContribute { get; set; } = SpamDefenseDefaults.NetworkContribute;
     public int RequiredCorroborations { get; set; } = SpamDefenseDefaults.RequiredCorroborations;
 
+    // ─── Raid defence ─────────────────────────────────────────────────────────
+    // Read straight from the row by the raid defence, not through SpamDefenseSettings.
+
+    public bool RaidDefenceEnabled { get; set; } = true;
+
+    /// <summary>Turn Shield Mode on by itself when a wave is suspected. The bot turns it off when the wave closes.</summary>
+    public bool RaidDefenceShieldAuto { get; set; } = true;
+
+    /// <summary>Open a wave on a burst of strangers when no raid event came.</summary>
+    public bool RaidDefenceBurstOpensWave { get; set; } = true;
+
+    /// <summary>How long a raid wave is watched before it closes without a suspicion.</summary>
+    public int RaidDefenceWatchMinutes { get; set; } = 10;
+
+    /// <summary>A suspected wave closes after this many minutes with no new marked stranger.</summary>
+    public int RaidDefenceQuietCloseMinutes { get; set; } = 15;
+
     /// <summary>Project the row into the record the engine reads.</summary>
     public SpamDefenseSettings ToSettings() =>
         new()

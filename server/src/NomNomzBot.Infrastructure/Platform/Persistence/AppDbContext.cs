@@ -139,6 +139,14 @@ public class AppDbContext : DbContext, IApplicationDbContext
     public DbSet<Domain.Music.Entities.MusicHeldWrite> MusicHeldWrites =>
         Set<Domain.Music.Entities.MusicHeldWrite>();
 
+    // Raid defence waves. Concrete-context only, like the song-request mirror above: only the raid defence
+    // service and the silence gate read them, so IApplicationDbContext and its test fakes stay untouched.
+    public DbSet<Domain.Moderation.Entities.RaidWave> RaidWaves =>
+        Set<Domain.Moderation.Entities.RaidWave>();
+
+    public DbSet<Domain.Moderation.Entities.RaidWaveMember> RaidWaveMembers =>
+        Set<Domain.Moderation.Entities.RaidWaveMember>();
+
     // Generic named pick-lists (the {list.pick.<name>} primitive).
     public DbSet<Domain.PickLists.Entities.PickList> PickLists =>
         Set<Domain.PickLists.Entities.PickList>();

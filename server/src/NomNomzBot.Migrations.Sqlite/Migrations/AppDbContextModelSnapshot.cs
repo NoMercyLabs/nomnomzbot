@@ -8804,6 +8804,125 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.ToTable("RaidAssessments");
                 });
 
+            modelBuilder.Entity("NomNomzBot.Domain.Moderation.Entities.RaidWave", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<Guid>("BroadcasterId")
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DecidedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastMarkedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("OpenedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("RaidAssessmentId")
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<bool>("ShieldStartedByBot")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BroadcasterId", "State")
+                        .HasDatabaseName("IX_RaidWave_Broadcaster_State");
+
+                    b.ToTable("RaidWaves");
+                });
+
+            modelBuilder.Entity("NomNomzBot.Domain.Moderation.Entities.RaidWaveMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Login")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Mark")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PlatformUserId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ReleasedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReleasedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("RestrictApplied")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Sample")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("SilencedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("WaveId")
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WaveId", "PlatformUserId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_RaidWaveMember_Wave_User");
+
+                    b.ToTable("RaidWaveMembers");
+                });
+
             modelBuilder.Entity("NomNomzBot.Domain.Moderation.Entities.SharedBanSettings", b =>
                 {
                     b.Property<Guid>("Id")
@@ -9072,6 +9191,21 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
 
                     b.Property<double>("QualifyNoStandingShare")
                         .HasColumnType("REAL");
+
+                    b.Property<bool>("RaidDefenceBurstOpensWave")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("RaidDefenceEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RaidDefenceQuietCloseMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("RaidDefenceShieldAuto")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RaidDefenceWatchMinutes")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("RequiredCorroborations")
                         .HasColumnType("INTEGER");
@@ -13781,6 +13915,17 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NomNomzBot.Domain.Moderation.Entities.RaidWaveMember", b =>
+                {
+                    b.HasOne("NomNomzBot.Domain.Moderation.Entities.RaidWave", "Wave")
+                        .WithMany("Members")
+                        .HasForeignKey("WaveId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Wave");
+                });
+
             modelBuilder.Entity("NomNomzBot.Domain.Moderation.Entities.SharedBanSettings", b =>
                 {
                     b.HasOne("NomNomzBot.Domain.Identity.Entities.Channel", "Channel")
@@ -14151,6 +14296,11 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
             modelBuilder.Entity("NomNomzBot.Domain.Moderation.Entities.MassBanBatch", b =>
                 {
                     b.Navigation("Targets");
+                });
+
+            modelBuilder.Entity("NomNomzBot.Domain.Moderation.Entities.RaidWave", b =>
+                {
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("NomNomzBot.Domain.Platform.Entities.EventSubConduit", b =>
