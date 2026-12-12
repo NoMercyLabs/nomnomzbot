@@ -20,6 +20,7 @@ import { channelPath, fixture, get, one } from './shape';
 // is the one thing the sample channel's owner would have changed.
 export const moderationReplies: FakeReply[] = [
   get(`${channelPath}/spam-defense/policy`, fixture(spamPolicy)),
+  get(`${channelPath}/spam-defense/defaults`, fixture(spamPolicy)),
   get(`${channelPath}/moderation/escalation`, fixture(escalation)),
   // The reader's own choice for every channel they moderate; off, as it is until someone turns it on.
   get('/api/v1/users/me/own-name-spam-removal', one({ enabled: false })),

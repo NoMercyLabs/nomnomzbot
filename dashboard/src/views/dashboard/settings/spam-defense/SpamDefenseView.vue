@@ -11,12 +11,12 @@
 <script setup lang="ts">
 // The channel's own spam-defense policy. The form beneath renders one control per catalog entry the bot sends
 // and checks the catalog limits before Save; this page owns the Save and sends the whole record.
-import { computed, ref } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import Check from '~icons/nnz/check';
 
-import { useSaveSpamDefensePolicy, useSpamDefensePolicy } from '@/api/spamDefensePolicy';
+import { useSaveSpamDefensePolicy, useSpamDefenseDefaults, useSpamDefensePolicy } from '@/api/spamDefensePolicy';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import SpamEverywhereSwitch from '@/components/spam/SpamEverywhereSwitch.vue';
 import SpamSettingsForm, { type SpamFormState } from '@/components/spam/SpamSettingsForm.vue';
@@ -40,6 +40,16 @@ const form = ref<SpamFormState | null>(null);
 const panelState = usePanelState(policy);
 const canManage = computed<boolean>(() => can(MANAGE));
 
+const defaults = useSpamDefenseDefaults(channelId);
+const formRef = useTemplateRef<InstanceType<typeof SpamSettingsForm>>('formRef');
+
+// The platform defaults fill the form; nothing is saved until Save, like any other edit.
+function resetToDefaults(): void {
+  if (defaults.data.value !== undefined) {
+    formRef.value?.resetTo(defaults.data.value);
+  }
+}
+
 function submit(): void {
   if (form.value === null) return;
 
@@ -59,6 +69,14 @@ function submit(): void {
       </span>
     </template>
     <template v-if="canManage" #actions>
+      <Button
+        variant="ghost"
+        data-action="reset-defaults"
+        :disabled="defaults.data.value === undefined"
+        @click="resetToDefaults"
+      >
+        {{ $t("common.resetToDefaults") }}
+      </Button>
       <Button
         data-save
         :variant="form?.dirty ? 'default' : 'outline'"
@@ -80,6 +98,7 @@ function submit(): void {
     </section>
     <p class="text-sm text-muted-foreground">{{ $t("dashboard.settings.spamDefense.explain") }}</p>
     <SpamSettingsForm
+      ref="formRef"
       v-if="panelState === 'ready' && policy.data.value"
       :policy="policy.data.value"
       :action="MANAGE"

@@ -134,6 +134,16 @@ function load(data: SpamPolicy): void {
 
 watch(() => props.policy, load, { immediate: true });
 
+// Puts the platform defaults into the boxes without saving them, so Save stays the one commit point.
+function resetTo(data: SpamPolicy): void {
+  const { trustThresholds, ...rest } = data.settings;
+
+  draft.value = numbersOf(rest);
+  thresholds.value = numbersOf({ ...trustThresholds });
+}
+
+defineExpose({ resetTo });
+
 // cspell:ignore catalogue (the bot's wire name for the list)
 const catalog = computed<SpamSetting[]>(() => props.policy.catalogue ?? []);
 

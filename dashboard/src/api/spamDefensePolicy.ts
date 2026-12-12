@@ -47,6 +47,34 @@ async function readPolicy(channelId: string): Promise<SpamPolicy> {
   return found;
 }
 
+export const spamDefenseDefaultsKey = (channelId: string | null): KeyParts => [
+  'channels',
+  channelId,
+  'moderation',
+  'spam-defense-defaults',
+];
+
+async function readDefaults(channelId: string): Promise<SpamPolicy> {
+  const { data, error, response } = await client.GET(
+    '/api/v{version}/channels/{channelId}/spam-defense/defaults',
+    { params: { path: { version: '1', channelId } } },
+  );
+
+  const found = data?.data;
+
+  if (error !== undefined || found === undefined || found === null)
+    throw failed('spam defense defaults', response.status, error);
+
+  return found;
+}
+
+// The platform defaults a channel returns to on Reset to defaults.
+export function useSpamDefenseDefaults(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseQueryReturnType<SpamPolicy, Error> {
+  return channelQuery(channelId, spamDefenseDefaultsKey, readDefaults);
+}
+
 export function useSpamDefensePolicy(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseQueryReturnType<SpamPolicy, Error> {
