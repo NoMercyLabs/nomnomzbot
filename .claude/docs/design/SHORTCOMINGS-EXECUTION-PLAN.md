@@ -540,7 +540,6 @@ Owner words are in `dashboard-owner-words.md` (2026-10-19 and 2026-10-20 entries
 
 - **S-SUB-DASHBOARD-HUB** — the Vue hub client (`dashboard/src/realtime/dashboardHub.ts`, the `payloads.ts` comment and `__tests__/dashboardHub.spec.ts`) invokes `Subscribe(channelId, classes)`, the server's name for the class-join hub method; it ships in the same deploy as the server rename (KMP uses `JoinChannel`, which stays).
 - **S-SUB-DASHBOARD** — an open page joins only the event classes something on it shows (`useLiveClasses`, the work-in-progress patch at the scratchpad `dashboard-classes-wip/`). After S-SUB-DASHBOARD-HUB is deployed.
-- **S-CHAT-HTML-PLAIN** — the chat Display panel gets "Show HTML as plain text" (per device); the channel switch stays in Settings › Features.
 - **S-GAMES-SOON** — Games becomes a coming-soon page, and the seeded games and their chat words stop running (turned off, not deleted).
 - **S-PAGE-EVENT-REPLY** — an event response shows the lines that will really be posted in one editable list (the platform default lines are the starting text, with Reset), and no control that cannot work ("Send a test" is removed until it works).
 - **S-PAGE-OVERLAYS** — the audio levels move out of the overlay list column; settings rows show label and help only (no key or type names); a reward is picked, not typed as an id; a JSON group is not shown raw.
