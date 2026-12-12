@@ -548,7 +548,6 @@ Owner words are in `dashboard-owner-words.md` (2026-10-19 and 2026-10-20 entries
 - **S-PAGE-PRONUNCIATION** — one column header row instead of the labels repeated in every row, the add row lined up with the list columns, and the Match labels in the page's language.
 - **S-TTS-SAMPLES-PREGEN** — every voice sample is generated ahead of time and served from storage, so "Play sample" starts at once.
 - **S-PAGE-MEDIA-SHARE** — every queue item has its controls (play now, skip, remove, ban the sharer), and the page is laid out around the queue.
-- **S-PAGE-DISCORD** — the Discord page shows what the bot does in Discord and lets the streamer set it up.
 - **S-PAGE-READABILITY** — each Readability option uses the control its values call for (switch, segmented control, select, slider).
 - **S-PAGE-OWN-BOT** — the "Your channel's own bot" card has one action, "Connect your own bot"; the browser sign-in is only the fallback inside that flow, and the status row shows the bot's real picture.
 - **S-PAGE-FEATURES** — the Features page lists every feature the server checks (N of M against the `FeatureService` catalogue, missing entries added on the server) grouped by area.
