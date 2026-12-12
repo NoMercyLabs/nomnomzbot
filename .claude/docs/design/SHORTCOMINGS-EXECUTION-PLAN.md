@@ -58,7 +58,8 @@ today. Output: a research paper with a recommendation Stoney can say yes or no t
 
 Research done: `.claude/docs/design/massban-research-2026-12-12.md`. Recommendation O2 on O1: bulk ban only in the
 mod's own channel; spread to other channels only as a Twitch restrict, where that channel's streamer opted in; drop
-the owner-token leg (P3); privacy-policy line + DPIA. Waiting on Stoney's 5 questions (paper section 8).
+the owner-token leg (P3); privacy-policy line + DPIA. Waiting on Stoney's 5 questions (paper section 8). The network
+nuke (P6, `NetworkNukeService`) is a cross-channel ban too and follows his answer to question 1.
 Security hole fixed at once, not waiting on him: S-MASSBAN-P1-REMOVE.
 
 ### S-MASSBAN-P1-REMOVE: remove the unguarded `Scope=all_moderated` ban and unban
