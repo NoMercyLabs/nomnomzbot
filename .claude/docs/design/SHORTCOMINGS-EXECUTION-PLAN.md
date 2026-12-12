@@ -21,6 +21,53 @@ Slice IDs are stable; the order is the queue.
 
 ---
 
+## OWNER WORDS 2026-12-12 (evening) — whisper privacy, rename, mass bans, raid defence, subathon, Discord
+
+Stoney, verbatim: "Make sure that the whisper error just makes a notice without calling the person, because
+sometimes someone wants to send a message without other people knowing. Like lurkers want to send a message without
+being called out. So this is a sensitive one, so please make sure they are not called out. I need to be able to
+rename scripts, pipelines, commands, overlays, and all that stuff. There is no rename. I don't know what to do with
+the mass bands. They are a sensitive thing, and I don't know how we can do this right without getting people in
+trouble and without getting ourselves in trouble. So this needs to be completely researched. A rate defense is not
+tied to a number. I think you have this all wrong. Like, this is also a very sensitive thing. Usually, when someone
+hate rates, it's someone we don't know. Like, it's not someone from the community. It's not someone we have ever seen
+in chat. The people in there are not part of the community. So usually it means a hate rate maybe carries 1 or 2
+people that we may have seen, but everyone else is new. The raider is new. So this is also not something you can just
+easily brush off with something as simple as you just told it. Yeah, I want the subathon to be a global feature. It
+needs to be worked out better. Currently it's made with a couple of scripts and overlays. And this is not easy for the
+normal user, because they don't know where they need to be. They don't have access to scripts if they use the free
+stuff, or have not checked that they want to use scripts. So this needs to have a better place in the system. So yeah,
+please come back to me on how we are going to do that and make it user friendly. And what design choice do you need
+for Discord?" (voice input: "mass bands" = mass bans, "rate defense" / "hate rates" = raid defence / hate raids.)
+
+### S-RENAME-EVERYWHERE: everything a streamer names can be renamed
+Inventory every thing a streamer creates and names (scripts, pipelines, commands, overlays, widgets, timers, chat
+triggers, voice triggers, rewards, event responses, ...). Each one gets a rename in its list and its detail page,
+through one shared rename control. A rename keeps the id (widget ids never change), updates every place that shows
+the name, and refuses a name that clashes where names must be unique (a command name). Done-when: the inventory is in
+this section with file:line; a test per kind renames it through the real endpoint and asserts the new name is stored
+and the id is unchanged; a clash is refused with a clear message.
+
+### S-MASSBAN-RESEARCH: research mass bans end to end before any more mass-ban building
+Mass bans stay as they are until this research is settled with Stoney. Goal: no streamer, moderator or viewer gets in
+trouble, and NoMercy Labs does not either. Covers: Twitch's rules and developer agreement on cross-channel bans and
+shared ban lists, privacy law (a shared ban list is personal data), the harm of a wrong ban spread to many channels,
+how other tools do it (Twitch Shared Ban Info, Sery_Bot, Wick, CommanderRoot, Bluesky lists), and what our code does
+today. Output: a research paper with a recommendation Stoney can say yes or no to. Builds on
+`moderation-safety-research-2026-10-10.md`. S-MOD-ATTACKED-PROOF and the mass-ban opt-in question wait for it.
+
+### S-RAID-DEFENCE-SPEC rework (owner correction 2026-12-12)
+The trigger is not a message count. A hate raid is made of strangers: the raider and almost every account in it have
+never been seen in this community's chat; at most one or two are known. The spec is rewritten around "who is new to
+this community" (first seen, account age, raid origin, behaviour), never punishing a known community member or a
+normal first-time raider. Needs the same depth of research as mass bans.
+
+### S-SUBATHON-GLOBAL: unparked (owner 2026-12-12: "I want the subathon to be a global feature")
+A built-in feature for every channel and every plan, with no scripts needed. A proposal goes to Stoney first; no
+building before his yes.
+
+---
+
 ## OWNER REQUEST 2026-12-12 — events and widgets carry the full object
 
 Stoney, verbatim: "Feature / enahncement request. Can we get these things carry the full objects everywhere, so in this case the full track data?"
