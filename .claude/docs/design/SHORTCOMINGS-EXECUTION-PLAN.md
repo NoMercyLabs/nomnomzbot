@@ -4646,28 +4646,6 @@ than each consumer needing their own clone-and-customize pass.
 - **S083** Render-manifest + per-page hub event-class subscriptions.
 - **S084** Remaining per-widget nits (W·§8 i10), the 15 code scripts test-run on the live channel, S
   LOW/informational list.
-- **S-AUDIT-REMAINDER** Interactive-surface classes still open (moved from the retired 2026-07-20 audit
-  ledgers). Re-verify each against the live client before fixing; drop any that no longer reproduce.
-  (1) **C5 stale-after-write:** Discord roles card (`DiscordScreen.kt`, roles keyed on
-  `connection.id`, role add/edit/delete/post never re-fetch); Economy `JarManageDialog` memberships
-  (`LaunchedEffect(jar.id)`, invite/accept/remove reload the page, not the dialog; a `getJar` failure
-  reads as "no memberships"). (2) **C1 can't-unbind:** Timers pipeline, ChatTriggers pipeline→text and
-  Rewards limits/colour cannot be cleared (`explicitNulls=false` drops the null) — needs an explicit
-  clear flag on the update DTOs. (3) **C6 empty-state:** Roles list still shows Empty instead of
-  Ready. (4) **C4 capability without UI:** Admin FeatureFlags toggle, grantTier/grantFounder/
-  beginTenantAccess, federation peer keys, settings validateInvite, schedule cancelSegment (one
-  occurrence), games revokeConsent, chat slowModeDelay/followersOnlyDuration inputs. (5) **C9 pickers:**
-  Economy jar contribute/withdraw/invite and Participant Points/Store transfer take raw ids — use
-  `SearchPickerField`. (6) Single defects: `ScheduleScreen` `SegmentDialog` edit seeds timezone/
-  duration blank while `canSave` requires them (title-only edit impossible); Economy `AccountsSection`
-  reads the first page only (`EconomyApi.accounts`), so accounts past the first page are unreachable;
-  analytics opt-out failure feedback;
-  `ChatController.ban` partial-failure surface; `AnimatedImageDecode` Skia bitmap leak (`.close()` per
-  frame); file-picker `<input>` leak; CustomEvents field-map serialization; `run_code` `code_script_id`
-  picker; drop the unsupported "svelte" framework option. Done-when: each fix has a consequence test
-  (state change visible after the write) and a rendered-client check.
-  UF·X3: (3) the Roles empty state uses S-UF-X3a's `EmptyFirstUse`; (5) the raw-id pickers use S-UF-X5a's
-  viewer picker.
 - **S-READINESS-REMAINDER** Configuration gaps left after the 2026-07-19 readiness sweep: music
   playback-volume slider on the Music screen (`song_volume` action and `SetVolumeAsync` exist); direct
   VTube Studio model-move control (`vts_move_model` action exists, no screen control); Assets
