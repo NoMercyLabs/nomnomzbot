@@ -1929,9 +1929,6 @@ Ranked first (order of `benchmarks/code-editor.md` ## Ranking), then the rest.
 - **S-EDITOR-TEST-CASES** Save named test cases per widget, with variables for test data (user, amount),
   and re-run one in a click; they survive reload. R2, R7. Done-when: E2E save a case, reload, run it, and
   the stored payload fires.
-- **S-EDITOR-JSON-SCHEMA** The event JSON tab validates against a JSON schema built from the event types
-  and marks a bad field. R10, R11. Done-when: test shows a wrong-typed field gives a marker and a valid
-  sample gives zero.
 - **S-EDITOR-REAL-ACTIONS** A test run really sends the widget's chat, TTS, and overlay actions to a test
   target instead of only recording them. R2, R14. Done-when: E2E widget that speaks TTS produces a real
   TTS output the test can observe.
