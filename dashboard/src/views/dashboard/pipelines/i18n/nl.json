@@ -1,6 +1,19 @@
 {
   "dashboard": {
     "pipelines": {
+      "dryRun": {
+        "button": "Testrun",
+        "title": "Testrun: {name}",
+        "description": "De stappen draaien met voorbeeldwaarden. Er wordt niets verstuurd, afgespeeld of uitbetaald.",
+        "running": "De test draait",
+        "error": "De test kon niet draaien.",
+        "passed": "De test slaagde in {ms} ms.",
+        "failed": "De test is mislukt.",
+        "chat": "Wat de bot zou zeggen",
+        "steps": "Stappen",
+        "noSteps": "Er draaide geen stap.",
+        "close": "Sluiten"
+      },
       "title": "Pipelines",
       "new": "Nieuwe pipeline",
       "back": "Terug naar de lijst",

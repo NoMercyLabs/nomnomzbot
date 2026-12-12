@@ -377,6 +377,7 @@ export const apiOperations = {
   'escalation policy': 'moderation',
   'save escalation policy': 'moderation',
   'spam defense policy': 'moderation',
+  'spam defense defaults': 'moderation',
   'save spam defense policy': 'moderation',
   automod: 'moderation',
   'twitch automod': 'moderation',

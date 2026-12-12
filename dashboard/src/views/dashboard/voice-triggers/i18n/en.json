@@ -37,6 +37,8 @@
         "save": "Save changes",
         "discard": "Discard",
         "delete": "Delete",
+        "duplicate": "Duplicate",
+        "copyWord": "{word} copy",
         "confirmTitle": "Delete {name}?",
         "confirmBody": "The word stops counting and its count of {count} is lost. The sticker image stays in your files.",
         "confirmAction": "Delete voice trigger"

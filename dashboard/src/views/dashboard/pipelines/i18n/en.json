@@ -5,6 +5,19 @@
       "new": "New pipeline",
       "back": "Back to the list",
       "noWrite": "Your role cannot change pipelines.",
+      "dryRun": {
+        "button": "Test run",
+        "title": "Test run: {name}",
+        "description": "The steps run with sample values. Nothing is sent, played or paid out.",
+        "running": "Running the test",
+        "error": "The test could not run.",
+        "passed": "The test passed in {ms} ms.",
+        "failed": "The test failed.",
+        "chat": "What the bot would say",
+        "steps": "Steps",
+        "noSteps": "No step ran.",
+        "close": "Close"
+      },
       "list": {
         "search": "Search pipelines",
         "count": "{count} pipeline | {count} pipelines",

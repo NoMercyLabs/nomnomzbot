@@ -171,6 +171,38 @@ describe('SpamDefenseView', () => {
     });
   });
 
+  it('puts the platform defaults into the form on Reset to defaults and saves them only on Save', async () => {
+    const platform = { ...policy, settings: { ...policy.settings, accountAgeGateDays: 3 } };
+
+    http.GET.mockImplementation(async (path: string) =>
+      path.endsWith('/spam-defense/defaults')
+        ? ok(platform)
+        : ok(policy));
+
+    await open();
+
+    expect(field('accountAgeGateDays').value).toBe('7');
+
+    document.body.querySelector<HTMLButtonElement>('[data-action="reset-defaults"]')!.click();
+    await flushPromises();
+
+    expect(field('accountAgeGateDays').value).toBe('3');
+    expect(http.PUT).not.toHaveBeenCalled();
+    expect(save().disabled).toBe(false);
+
+    save().click();
+    await flushPromises();
+
+    expect(http.PUT.mock.calls[0]?.[1].body).toMatchObject({ accountAgeGateDays: 3 });
+  });
+
+  it('keeps Reset to defaults out of reach for a person without the manage key', async () => {
+    access.manage = false;
+    await open();
+
+    expect(document.body.querySelector('[data-action="reset-defaults"]')).toBeNull();
+  });
+
   // Owner 2026-11-19: Save stays in view (the fixed page header, outside the scrolling body) and is the primary
   // button only while a change waits.
   it('keeps Save in view and turns it primary only while a change waits', async () => {

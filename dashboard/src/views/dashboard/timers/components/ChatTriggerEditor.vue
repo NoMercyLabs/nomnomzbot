@@ -14,7 +14,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useUpdateChatTrigger, type ChatTrigger } from '@/api/chatTriggers';
+import { useCreateChatTrigger, useUpdateChatTrigger, type ChatTrigger } from '@/api/chatTriggers';
 import DetailClose from '@/components/layout/DetailClose.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
@@ -23,6 +23,7 @@ import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
 import ReplyModeField from '@/components/layout/ReplyModeField.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
+import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
@@ -39,6 +40,8 @@ import { emptyReaction } from '@/lib/reactionTarget';
 
 import { rungNames } from '@/api/permissions';
 import { changeOf, draftOf, matchTypes, type ChatTriggerDraft } from './chatTriggerDraft';
+import PipelineDryRunButton from '@/views/dashboard/pipelines/components/PipelineDryRunButton.vue';
+import Copy from '~icons/nnz/file-copy';
 
 const props = defineProps<{ row: ChatTrigger }>();
 const emit = defineEmits<{ remove: [row: ChatTrigger] }>();
@@ -46,6 +49,7 @@ const emit = defineEmits<{ remove: [row: ChatTrigger] }>();
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const update = useUpdateChatTrigger(channelId);
+const create = useCreateChatTrigger(channelId);
 
 const draft = ref<ChatTriggerDraft>(draftOf(props.row));
 const failure = ref<string | null>(null);
@@ -89,6 +93,28 @@ async function save(): Promise<void> {
 
   try {
     await update.mutateAsync({ triggerId: props.row.id, change: changeOf(draft.value, props.row) });
+  } catch (error) {
+    failure.value = errorText(error, t);
+  }
+}
+
+// The copy is saved as the trigger is stored, not as the form is edited, and starts switched off so both do not answer.
+async function duplicate(): Promise<void> {
+  failure.value = null;
+
+  try {
+    await create.mutateAsync({
+      pattern: t('dashboard.timers.editor.copyName', { name: props.row.pattern }),
+      matchType: props.row.matchType,
+      caseSensitive: props.row.caseSensitive,
+      isEnabled: false,
+      response: props.row.response,
+      replyDelivery: props.row.replyDelivery,
+      pipelineId: props.row.pipelineId,
+      target: props.row.target,
+      cooldownSeconds: props.row.cooldownSeconds,
+      minPermissionLevel: props.row.minPermissionLevel,
+    });
   } catch (error) {
     failure.value = errorText(error, t);
   }
@@ -226,7 +252,26 @@ function remove(): void {
         @confirm-delete="remove"
         @discard="discard"
         @save="save"
-      />
+      >
+        <template #extra>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-trigger-duplicate
+            :disabled="create.isPending.value"
+            @click="duplicate"
+          >
+            <Copy aria-hidden="true" />
+            {{ $t("dashboard.timers.editor.duplicate") }}
+          </Button>
+          <PipelineDryRunButton
+            v-if="row.pipelineId"
+            :pipeline-id="row.pipelineId"
+            :name="row.pattern"
+          />
+        </template>
+      </EditorFooter>
     </template>
   </PanelCard>
 </template>

@@ -94055,6 +94055,104 @@
         }
       }
     },
+    "/api/v{version}/channels/{channelId}/spam-defense/defaults": {
+      "get": {
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "The platform defaults a channel returns to on Reset to defaults: the same read as the admin defaults\npage, open to a channel's own policy managers because the values are what every new channel starts with.",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfSpamDefensePolicy"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v{version}/channels/{channelId}/spam-defense/detections": {
       "get": {
         "tags": [
@@ -116823,6 +116921,33 @@
         },
         "description": "The health of one connection a channel has: a platform link, an integration, a Discord server, OBS, VTube\nStudio, an automation token, a supporter source, a webhook or a legacy service row. It holds states and times\nonly, never a token, secret or URL token. string ChannelDiagnosticConnectionDto.Kind is one of `ChannelConnectionKinds`."
       },
+      "ChannelDiagnosticDispatch": {
+        "required": [
+          "dispatchedAt",
+          "triggerType",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "dispatchedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "triggerType": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "One Discord notification dispatch: what triggered it, how it ended and why it failed."
+      },
       "ChannelDiagnosticEventSub": {
         "required": [
           "id",
@@ -116895,6 +117020,55 @@
           }
         },
         "description": "One EventSub subscription row of a channel: what it listens to, where it is homed and how it fares."
+      },
+      "ChannelDiagnosticModeration": {
+        "required": [
+          "detectedAt",
+          "provider",
+          "signals",
+          "confidence",
+          "tier",
+          "outcome",
+          "wouldHaveBeen",
+          "wasDryRun",
+          "reason",
+          "overturned"
+        ],
+        "type": "object",
+        "properties": {
+          "detectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "signals": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "wouldHaveBeen": {
+            "type": "string"
+          },
+          "wasDryRun": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "overturned": {
+            "type": "boolean"
+          }
+        },
+        "description": "One spam detection: the signals, the trust tier, what happened and why. It holds no message text."
       },
       "ChannelDiagnosticRuns": {
         "required": [
@@ -117012,6 +117186,26 @@
               "$ref": "#/components/schemas/ChannelDiagnosticEventSub"
             },
             "description": "The channel's own EventSub subscription rows (no platform rows), ordered by event type."
+          },
+          "dispatch": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ChannelDiagnosticDispatch"
+            },
+            "description": "The channel's last 50 Discord notification dispatches, newest first, with the error of a failed one."
+          },
+          "moderation": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ChannelDiagnosticModeration"
+            },
+            "description": "The channel's last 50 spam detections, newest first. Never the message text."
           }
         },
         "description": "The answer to an admin's `diagnostics` read of one channel: one property per requested section. A section\nthat was not requested is omitted. A new section adds a property here and a class implementing\n`IChannelDiagnosticSection`; never an endpoint."

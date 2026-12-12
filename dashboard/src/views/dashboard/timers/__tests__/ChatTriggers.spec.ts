@@ -410,6 +410,18 @@ describe('Chat triggers tab', () => {
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
   });
 
+  it('duplicates a trigger as a switched-off copy with the same reply and cooldown', async () => {
+    await open();
+    await click(rowOf('words a'));
+    await click(buttonByText('Duplicate'));
+
+    const posts = calls.filter((call) => call.method === 'POST');
+
+    expect(posts).toHaveLength(1);
+    expect(posts[0]!.body).toMatchObject({ pattern: 'words a copy', isEnabled: false });
+    expect(Object.keys(posts[0]!.body!)).toContain('cooldownSeconds');
+  });
+
   it('deletes a trigger only after the confirm and refetches the list', async () => {
     await open();
     await click(rowOf('words a'));

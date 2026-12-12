@@ -18,6 +18,7 @@ import { useI18n } from 'vue-i18n';
 import { usePersonality, useSetPersonality } from '@/api/personalitySettings';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
+import { Button } from '@/components/ui/button';
 import { FieldLabel } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useCan } from '@/composables/useCan';
@@ -49,6 +50,18 @@ const choices = computed<ToneChoice[]>(
       : null,
   })),
 );
+
+// The bot lists its default tone first (PersonalityTone.All), so the reset picks that one.
+const defaultTone = computed<string | undefined>(() => personality.data.value?.available[0]);
+const atDefault = computed<boolean>(
+  () => personality.data.value?.personality === defaultTone.value,
+);
+
+function resetToDefault(): void {
+  if (defaultTone.value !== undefined && !atDefault.value) {
+    save.mutate(defaultTone.value);
+  }
+}
 
 function pick(value: AcceptableValue): void {
   if (typeof value === 'string' && value !== personality.data.value?.personality) {
@@ -96,6 +109,16 @@ function pick(value: AcceptableValue): void {
       <span class="text-sm text-muted-foreground">{{
         $t('dashboard.settings.personality.footer')
       }}</span>
+      <Button
+        v-if="can('setup:write')"
+        variant="ghost"
+        size="sm"
+        data-action="reset-defaults"
+        :disabled="atDefault || save.isPending.value"
+        @click="resetToDefault"
+      >
+        {{ $t("common.resetToDefaults") }}
+      </Button>
     </template>
   </PanelCard>
 </template>

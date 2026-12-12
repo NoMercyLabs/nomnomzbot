@@ -33,6 +33,7 @@ const tones = ['informative', 'friendly', 'sassy', 'hype', 'chill'];
 const puts: unknown[] = [];
 let putAnswer: () => Answer;
 let held: string[] = [];
+let savedTone = 'informative';
 
 const ok = (personality: string): Answer => ({
   data: { data: { personality, available: tones } },
@@ -45,7 +46,7 @@ vi.mock('@/api/client', () => ({
     GET: async (path: string): Promise<Answer> =>
       path === accessPath
         ? { data: { data: { heldActionKeys: held } }, response: { status: 200, ok: true } }
-        : ok('informative'),
+        : ok(savedTone),
     PUT: async (_path: string, init: { body: unknown }): Promise<Answer> => {
       puts.push(init.body);
 
@@ -64,6 +65,7 @@ let queries: QueryClient;
 
 beforeEach(() => {
   puts.length = 0;
+  savedTone = 'informative';
   putAnswer = () => ok('sassy');
   held = ['setup:read', 'setup:write'];
   pinia = createPinia();
@@ -136,6 +138,23 @@ describe('PersonalityView', () => {
       personality: 'sassy',
       available: tones,
     });
+  });
+
+  it('saves the default tone, the first the bot lists, when Reset to defaults is pressed', async () => {
+    savedTone = 'hype';
+    putAnswer = () => ok('informative');
+    await open();
+
+    document.querySelector<HTMLButtonElement>('[data-action="reset-defaults"]')!.click();
+    await flushPromises();
+
+    expect(puts).toEqual([{ personality: 'informative' }]);
+  });
+
+  it('disables Reset to defaults while the default tone is saved', async () => {
+    await open();
+
+    expect(document.querySelector('[data-action="reset-defaults"]')!.hasAttribute('disabled')).toBe(true);
   });
 
   it('does not send the tone that is already saved', async () => {

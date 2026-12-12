@@ -14,13 +14,14 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useUpdateVoiceTrigger, type VoiceTrigger } from '@/api/voiceTriggers';
+import { useCreateVoiceTrigger, useUpdateVoiceTrigger, type VoiceTrigger } from '@/api/voiceTriggers';
 import DetailClose from '@/components/layout/DetailClose.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import KeyValueList from '@/components/layout/KeyValueList.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -29,6 +30,7 @@ import { errorText } from '@/lib/errors';
 
 import StickerSelect from './StickerSelect.vue';
 import { changeOf, draftOf, type VoiceTriggerDraft } from './voiceTriggerDraft';
+import Copy from '~icons/nnz/file-copy';
 
 const props = defineProps<{ row: VoiceTrigger }>();
 const emit = defineEmits<{ remove: [row: VoiceTrigger] }>();
@@ -37,6 +39,7 @@ const { t } = useI18n();
 const time = useTime();
 const { channelId } = useCurrentChannel();
 const update = useUpdateVoiceTrigger(channelId);
+const create = useCreateVoiceTrigger(channelId);
 
 const draft = ref<VoiceTriggerDraft>(draftOf(props.row));
 const failure = ref<string | null>(null);
@@ -73,6 +76,22 @@ async function save(): Promise<void> {
 
   try {
     await update.mutateAsync({ triggerId: props.row.id, change: changeOf(draft.value, props.row) });
+  } catch (error) {
+    failure.value = errorText(error, t);
+  }
+}
+
+// The copy takes the saved word, sticker and cooldown, counts from zero, and starts switched off so both do not fire.
+async function duplicate(): Promise<void> {
+  failure.value = null;
+
+  try {
+    await create.mutateAsync({
+      word: t('dashboard.voiceTriggers.editor.copyWord', { word: props.row.word }),
+      isEnabled: false,
+      cooldownSeconds: props.row.cooldownSeconds,
+      stickerAssetId: props.row.stickerAssetId,
+    });
   } catch (error) {
     failure.value = errorText(error, t);
   }
@@ -167,7 +186,21 @@ function remove(): void {
         @confirm-delete="remove"
         @discard="discard"
         @save="save"
-      />
+      >
+        <template #extra>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-voice-duplicate
+            :disabled="create.isPending.value"
+            @click="duplicate"
+          >
+            <Copy aria-hidden="true" />
+            {{ $t("dashboard.voiceTriggers.editor.duplicate") }}
+          </Button>
+        </template>
+      </EditorFooter>
     </template>
   </PanelCard>
 </template>

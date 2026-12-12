@@ -78204,6 +78204,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/channels/{channelId}/spam-defense/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The platform defaults a channel returns to on Reset to defaults: the same read as the admin defaults
+         *     page, open to a channel's own policy managers because the values are what every new channel starts with.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfSpamDefensePolicy"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/spam-defense/detections": {
         parameters: {
             query?: never;
@@ -95097,6 +95193,14 @@ export interface components {
              */
             lastActivityAt?: null | string;
         };
+        /** @description One Discord notification dispatch: what triggered it, how it ended and why it failed. */
+        ChannelDiagnosticDispatch: {
+            /** Format: date-time */
+            dispatchedAt: string;
+            triggerType: string;
+            status: string;
+            error?: null | string;
+        };
         /** @description One EventSub subscription row of a channel: what it listens to, where it is homed and how it fares. */
         ChannelDiagnosticEventSub: {
             /**
@@ -95118,6 +95222,20 @@ export interface components {
             updatedAt: string;
             conduitId?: null | string;
             shardId?: null | string;
+        };
+        /** @description One spam detection: the signals, the trust tier, what happened and why. It holds no message text. */
+        ChannelDiagnosticModeration: {
+            /** Format: date-time */
+            detectedAt: string;
+            provider: string;
+            signals: string;
+            confidence: string;
+            tier: string;
+            outcome: string;
+            wouldHaveBeen: string;
+            wasDryRun: boolean;
+            reason: string;
+            overturned: boolean;
         };
         /**
          * @description One page of a channel's runs, in the same row shape as the channel's own run history, and the
@@ -95152,6 +95270,10 @@ export interface components {
             connections?: null | components["schemas"]["ChannelDiagnosticConnection"][];
             /** @description The channel's own EventSub subscription rows (no platform rows), ordered by event type. */
             eventSub?: null | components["schemas"]["ChannelDiagnosticEventSub"][];
+            /** @description The channel's last 50 Discord notification dispatches, newest first, with the error of a failed one. */
+            dispatch?: null | components["schemas"]["ChannelDiagnosticDispatch"][];
+            /** @description The channel's last 50 spam detections, newest first. Never the message text. */
+            moderation?: null | components["schemas"]["ChannelDiagnosticModeration"][];
         };
         /**
          * @description A channel at a glance. The run counts cover the last 24 hours; the last failed run is the newest

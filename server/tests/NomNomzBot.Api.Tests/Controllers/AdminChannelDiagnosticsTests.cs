@@ -22,10 +22,13 @@ using NomNomzBot.Application.Admin.Diagnostics;
 using NomNomzBot.Application.Admin.Dtos;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Domain.Discord.Entities;
 using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Moderation.Entities;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Tts.Entities;
@@ -78,6 +81,8 @@ public sealed class AdminChannelDiagnosticsTests
             new ChannelRunsDiagnosticSection(runs, db),
             new ChannelTtsDiagnosticSection(db, new FakeTimeProvider(Now)),
             new ChannelEventSubDiagnosticSection(db),
+            new ChannelDispatchDiagnosticSection(db),
+            new ChannelModerationDiagnosticSection(db),
             // Its rows are proven in NomNomzBot.Infrastructure.Tests; here it only has to be a known key.
             new ChannelConnectionsDiagnosticSection([]),
         ];
@@ -576,6 +581,101 @@ public sealed class AdminChannelDiagnosticsTests
     }
 
     [Fact]
+    public async Task An_admin_reads_failed_discord_dispatches_and_spam_detections_without_message_text()
+    {
+        (ApiTestDbContext db, _) = await SeedAsync();
+        Guid otherChannel = Guid.Parse("0199a000-0000-7000-8000-000000000d12");
+        db.DiscordNotificationDispatches.AddRange(
+            new DiscordNotificationDispatch
+            {
+                Id = Guid.CreateVersion7(),
+                BroadcasterId = Broadcaster,
+                NotificationConfigId = Guid.CreateVersion7(),
+                TriggerType = "stream.online",
+                DedupeKey = "a",
+                Status = "failed",
+                Error = "Missing Access",
+                DispatchedAt = Now.AddMinutes(-5),
+            },
+            new DiscordNotificationDispatch
+            {
+                Id = Guid.CreateVersion7(),
+                BroadcasterId = Broadcaster,
+                NotificationConfigId = Guid.CreateVersion7(),
+                TriggerType = "stream.online",
+                DedupeKey = "b",
+                Status = "sent",
+                DispatchedAt = Now.AddMinutes(-60),
+            },
+            new DiscordNotificationDispatch
+            {
+                Id = Guid.CreateVersion7(),
+                BroadcasterId = otherChannel,
+                NotificationConfigId = Guid.CreateVersion7(),
+                TriggerType = "stream.online",
+                DedupeKey = "c",
+                Status = "failed",
+                Error = "other channel",
+                DispatchedAt = Now.AddMinutes(-1),
+            }
+        );
+        db.SpamDetections.AddRange(
+            new SpamDetection
+            {
+                BroadcasterId = Broadcaster,
+                Provider = "twitch",
+                MessageText = "buy followers at spam.example",
+                Signals = "promo-shape",
+                Confidence = SpamConfidence.Low,
+                Tier = SpamTrustTier.Untrusted,
+                Outcome = SpamOutcome.Flag,
+                WouldHaveBeen = SpamOutcome.Flag,
+                WasDryRun = true,
+                Reason = "Promo shape from a new account",
+                OverturnedAt = Now.AddMinutes(-2),
+                DetectedAt = Now.AddMinutes(-10),
+            },
+            new SpamDetection
+            {
+                BroadcasterId = otherChannel,
+                Provider = "twitch",
+                Reason = "other channel",
+                DetectedAt = Now.AddMinutes(-1),
+            }
+        );
+        await db.SaveChangesAsync();
+        AdminChannelDiagnosticsController controller = BuildController(db, OperatorUser);
+
+        IActionResult result = await controller.GetDiagnostics(
+            Broadcaster,
+            "dispatch,moderation",
+            new PageRequestDto(),
+            failuresOnly: false,
+            pipelineId: null,
+            CancellationToken.None
+        );
+
+        ChannelDiagnosticsDto body = (
+            (StatusResponseDto<ChannelDiagnosticsDto>)((OkObjectResult)result).Value!
+        ).Data!;
+        body.Dispatch!.Select(d => d.Status).Should().Equal("failed", "sent");
+        body.Dispatch![0].Error.Should().Be("Missing Access");
+        body.Dispatch![0].TriggerType.Should().Be("stream.online");
+        body.Dispatch![0].DispatchedAt.Should().Be(Now.AddMinutes(-5));
+        body.Moderation!.Should().ContainSingle();
+        ChannelDiagnosticModerationDto detection = body.Moderation![0];
+        detection.Reason.Should().Be("Promo shape from a new account");
+        detection.Signals.Should().Be("promo-shape");
+        detection.Outcome.Should().Be("Flag");
+        detection.Confidence.Should().Be("Low");
+        detection.Tier.Should().Be("Untrusted");
+        detection.WasDryRun.Should().BeTrue();
+        detection.Overturned.Should().BeTrue();
+        detection.DetectedAt.Should().Be(Now.AddMinutes(-10));
+        System.Text.Json.JsonSerializer.Serialize(body).Should().NotContain("spam.example");
+    }
+
+    [Fact]
     public async Task A_section_that_does_not_exist_is_refused_with_a_plain_reason()
     {
         (ApiTestDbContext db, _) = await SeedAsync();
@@ -595,7 +695,7 @@ public sealed class AdminChannelDiagnosticsTests
             (StatusResponseDto<object>)((BadRequestObjectResult)result).Value!;
         body.Message.Should()
             .Be(
-                "Unknown diagnostic section 'bogus'. Known sections: connections, eventsub, runs, summary, tts."
+                "Unknown diagnostic section 'bogus'. Known sections: connections, dispatch, eventsub, moderation, runs, summary, tts."
             );
         (await db.IamAuditLogs.AsNoTracking().CountAsync()).Should().Be(0);
     }
