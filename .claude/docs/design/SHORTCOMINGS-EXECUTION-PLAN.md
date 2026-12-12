@@ -1052,9 +1052,6 @@ in parallel (at most 2 building), then the finishing slices. The KMP and scale s
   70 of 70 controllers subscribe (22 of 70 today).
 - **S-IA-STARTER** A new channel gets starter commands, event responses and a starter Deck. Done-when: a
   fresh channel shows them on first sign-in, and each one works.
-- **S-KMP-FALLBACK** A browser without WasmGC gets a clear "browser not supported" page, or the JS
-  compatibility build. Done-when: an old browser profile shows the page, not a blank screen; Safari tested
-  on a Mac.
 - **S-KMP-A11Y** Every field has an accessible name, screens have heading roles, and no whole-screen live
   region. Done-when: a live a11y tree check shows names on every field, and zoom to 200 percent is tested
   by hand.
