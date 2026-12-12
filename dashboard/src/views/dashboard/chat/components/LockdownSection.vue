@@ -32,7 +32,8 @@ const windows = useLockdown(() =>
     : null);
 const start = useStartLockdown(() => props.channelId);
 const end = useEndLockdown(() => props.channelId);
-const active = computed(() => (windows.data.value ?? []).find((item) => item.platform === platform && !item.endedAt));
+const active = computed(() =>
+  (windows.data.value ?? []).find((item) => item.platform === platform && !item.endedAt));
 const until = computed(() =>
   active.value
     ? formatTime(active.value.expiresAt, 'time', locale.value)
