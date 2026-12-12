@@ -105,6 +105,7 @@ export const ownerActionKeys = [
   'moderation:ban',
   'moderation:blocklist:write',
   'moderation:chat:settings:read',
+  'moderation:massban',
   'moderation:chat:settings:write',
   'moderation:escalation:read',
   'moderation:escalation:write',
