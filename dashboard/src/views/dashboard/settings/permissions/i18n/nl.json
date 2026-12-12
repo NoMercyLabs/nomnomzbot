@@ -275,6 +275,7 @@
           "moderation_filter_write": "De chatfilters wijzigen",
           "moderation_history_read": "De moderatiegeschiedenis van een kijker bekijken",
           "moderation_history_write": "De moderatiegeschiedenis van een kijker wijzigen",
+          "moderation_massban": "Een kijker verbannen in elk kanaal dat je modereert",
           "moderation_massban_optout": "Stoppen met de bescherming tegen massabans",
           "moderation_moderator_write": "Een moderator toevoegen of verwijderen",
           "moderation_networkblock_optin": "Meedoen aan de gedeelde blokkeerlijst",

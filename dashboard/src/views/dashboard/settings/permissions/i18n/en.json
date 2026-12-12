@@ -275,6 +275,7 @@
           "moderation_filter_write": "Change the chat filters",
           "moderation_history_read": "See a viewer's moderation history",
           "moderation_history_write": "Change a viewer's moderation history",
+          "moderation_massban": "Ban one viewer in every channel you moderate",
           "moderation_massban_optout": "Leave mass ban protection",
           "moderation_moderator_write": "Add or remove a moderator",
           "moderation_networkblock_optin": "Join the shared block list",
