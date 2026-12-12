@@ -66,6 +66,12 @@ public class WidgetGalleryItem : SoftDeletableEntity
     /// <summary>Events the installed widget subscribes to by default.</summary>
     public List<string> DefaultEventSubscriptions { get; set; } = [];
 
+    /// <summary>
+    /// True once a platform admin published this widget. The first-party seeder then never overwrites the row;
+    /// a newly shipped file becomes a draft version on the admin's definition instead.
+    /// </summary>
+    public bool AdminOwned { get; set; }
+
     /// <summary><c>submitted</c> | <c>in_review</c> | <c>verified</c> | <c>rejected</c>.</summary>
     public string ReviewStatus { get; set; } = "submitted";
     public Guid? ReviewedByUserId { get; set; }

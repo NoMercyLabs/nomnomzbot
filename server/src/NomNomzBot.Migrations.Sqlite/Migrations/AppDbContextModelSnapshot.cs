@@ -12823,6 +12823,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
+                    b.Property<bool>("AdminOwned")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("AvailableInSaaS")
                         .HasColumnType("INTEGER");
 

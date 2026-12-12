@@ -158,6 +158,7 @@ internal sealed class PlatformContentTestDbContext : DbContext, IApplicationDbCo
         b.ApplyConfiguration(new PlatformContentPublishJobConfiguration());
         b.ApplyConfiguration(new WidgetConfiguration());
         b.ApplyConfiguration(new WidgetVersionConfiguration());
+        b.ApplyConfiguration(new WidgetGalleryItemConfiguration());
 
         b.Entity<Pipeline>(e =>
         {
@@ -208,6 +209,7 @@ internal sealed class PlatformContentTestDbContext : DbContext, IApplicationDbCo
         typeof(PlatformContentPublishJob),
         typeof(Widget),
         typeof(WidgetVersion),
+        typeof(WidgetGalleryItem),
         typeof(Pipeline),
         typeof(PipelineStep),
         typeof(PipelineStepCondition),
@@ -316,7 +318,7 @@ internal sealed class PlatformContentTestDbContext : DbContext, IApplicationDbCo
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Giveaways.Entities.GiveawayCode> GiveawayCodes =>
         throw new NotSupportedException();
-    public DbSet<WidgetGalleryItem> WidgetGalleryItems => throw new NotSupportedException();
+    public DbSet<WidgetGalleryItem> WidgetGalleryItems => Set<WidgetGalleryItem>();
     public DbSet<WidgetGallerySubmissionEvent> WidgetGallerySubmissionEvents =>
         throw new NotSupportedException();
     public DbSet<RenderedAlertCapture> RenderedAlertCaptures => throw new NotSupportedException();

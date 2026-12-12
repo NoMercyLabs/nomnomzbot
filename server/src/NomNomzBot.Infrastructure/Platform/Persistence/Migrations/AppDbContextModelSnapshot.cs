@@ -12263,6 +12263,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AdminOwned")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("AvailableInSaaS")
                         .HasColumnType("boolean");
 

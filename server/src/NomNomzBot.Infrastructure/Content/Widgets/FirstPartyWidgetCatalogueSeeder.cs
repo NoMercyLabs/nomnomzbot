@@ -13,7 +13,10 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Content;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.PlatformContent.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.Content.PlatformContent;
+using NomNomzBot.Infrastructure.Content.PlatformContent.Templates;
 
 namespace NomNomzBot.Infrastructure.Content.Widgets;
 
@@ -26,7 +29,8 @@ namespace NomNomzBot.Infrastructure.Content.Widgets;
 /// settings-schema provider, so a key can never drift between the two). Idempotent: upserts by
 /// <see cref="WidgetGalleryItem.NaturalKey"/> (the widget key), so a re-run refreshes each item's source + metadata
 /// while preserving its <see cref="WidgetGalleryItem.Id"/> and <see cref="WidgetGalleryItem.InstallCount"/> — never
-/// a duplicate, never an error. Does not call <c>SaveChanges</c> (the seed runner owns the single transaction).
+/// a duplicate, never an error. An admin-owned row (a platform admin published it) is never overwritten: the
+/// shipped file is offered as a draft version on the admin's definition instead. Does not call <c>SaveChanges</c> (the seed runner owns the single transaction).
 /// </summary>
 public sealed class FirstPartyWidgetCatalogueSeeder : ISeeder
 {
@@ -73,7 +77,11 @@ public sealed class FirstPartyWidgetCatalogueSeeder : ISeeder
         {
             string source = FirstPartyWidgetSettings.SourceOf(widget.Key);
 
-            if (byKey.TryGetValue(widget.Key, out WidgetGalleryItem? row))
+            if (byKey.TryGetValue(widget.Key, out WidgetGalleryItem? row) && row.AdminOwned)
+            {
+                await OfferShippedSourceAsDraftAsync(widget, source, row, ct);
+            }
+            else if (row is not null)
             {
                 // Re-seed: refresh source + metadata in place, preserving Id and InstallCount.
                 string? oldDescription = row.Description;
@@ -100,6 +108,56 @@ public sealed class FirstPartyWidgetCatalogueSeeder : ISeeder
             if (!currentKeys.Contains(row.NaturalKey!))
                 row.DeletedAt = DateTime.UtcNow;
         }
+    }
+
+    // An admin-owned row keeps the admin's published source. A shipped file that differs from it waits as a
+    // draft version on the admin's widget definition, once per distinct file, for the admin to publish or ignore.
+    private async Task OfferShippedSourceAsDraftAsync(
+        FirstPartyWidgetDefinition widget,
+        string source,
+        WidgetGalleryItem row,
+        CancellationToken ct
+    )
+    {
+        if (string.Equals(row.SourceCode, source, StringComparison.Ordinal))
+            return;
+
+        PlatformContentDefinition? definition =
+            await _db.PlatformContentDefinitions.FirstOrDefaultAsync(
+                d =>
+                    d.Kind == PlatformContentKinds.Widget
+                    && d.Key == widget.Key
+                    && d.RetiredAt == null,
+                ct
+            );
+        if (definition is null)
+            return;
+
+        string payloadJson = PlatformTemplateJson.Serialize(
+            new WidgetContentPayload(
+                source,
+                new(widget.DefaultSettings),
+                [.. widget.DefaultEventSubscriptions]
+            )
+        );
+        string contentHash = PlatformContentHash.ComputeHash(payloadJson);
+        List<PlatformContentVersion> versions = await _db
+            .PlatformContentVersions.Where(v => v.DefinitionId == definition.Id)
+            .ToListAsync(ct);
+        if (versions.Any(v => v.ContentHash == contentHash))
+            return;
+
+        PlatformContentVersion draft = new()
+        {
+            DefinitionId = definition.Id,
+            Version = versions.Max(v => v.Version) + 1,
+            ContentHash = contentHash,
+            PayloadJson = payloadJson,
+            DraftedAt = DateTime.UtcNow,
+            DraftedByPrincipalId = Guid.Empty,
+        };
+        _db.PlatformContentVersions.Add(draft);
+        definition.LatestDraftVersionId = draft.Id;
     }
 
     // An installed copy still showing the old catalogue text gets the new text. A copy the streamer

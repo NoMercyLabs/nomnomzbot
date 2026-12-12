@@ -989,6 +989,129 @@ public sealed class PlatformContentServiceTests : IAsyncDisposable
         Assert.Equal(1, editedAfter.CatalogueVersionNumber);
     }
 
+    [Fact]
+    public async Task Widget_AdminPublish_OwnsTheGalleryRow_AndTheSeederOffersTheShippedFileAsADraft()
+    {
+        const string key = "alerts";
+        const string olderShippedSource = "<template><i>older shipped file</i></template>";
+        const string adminSource = "<template><b>admin</b></template>";
+        string newShippedSource = Infrastructure.Content.Widgets.FirstPartyWidgetSettings.SourceOf(
+            key
+        );
+
+        WidgetGalleryItem gallery = new()
+        {
+            NaturalKey = key,
+            Name = "Alerts",
+            Framework = "vue",
+            SourceKind = "in_repo",
+            TrustTier = "first_party",
+            ReviewStatus = "verified",
+            SourceCode = olderShippedSource,
+            SourceRevision = 1,
+        };
+        _db.WidgetGalleryItems.Add(gallery);
+        (PlatformContentDefinition definition, PlatformContentVersion _) =
+            await SeedPublishedWidgetDefinitionAsync(key);
+
+        Channel channel = await AddChannelAsync("installed-streamer");
+        Widget installed = await AddWidgetAsync(
+            channel.Id,
+            new Dictionary<string, object> { ["color"] = "red" },
+            ["music.now_playing"],
+            definition.Id,
+            1,
+            WidgetContentPayload.ComputeSettingsHash(
+                new Dictionary<string, object> { ["color"] = "red" },
+                ["music.now_playing"]
+            )
+        );
+        await AddWidgetVersionAsync(installed, 1, olderShippedSource);
+        installed.GalleryItemId = gallery.Id;
+        installed.InstalledSourceRevision = 1;
+        installed.CatalogueVersionNumber = 1;
+        await _db.SaveChangesAsync();
+
+        const string v2Payload =
+            "{\"sourceCode\":\"<template><b>admin</b></template>\",\"defaultSettings\":{\"color\":\"red\"},\"defaultEventSubscriptions\":[\"music.now_playing\"]}";
+        PlatformContentVersion v2 = new()
+        {
+            DefinitionId = definition.Id,
+            Version = 2,
+            ContentHash = PlatformContentHash.ComputeHash(v2Payload),
+            PayloadJson = v2Payload,
+            DraftedAt = DateTime.UtcNow,
+            DraftedByPrincipalId = _actingPrincipalId,
+        };
+        _db.PlatformContentVersions.Add(v2);
+        await _db.SaveChangesAsync();
+
+        Result<PlatformContentPublishJobDto> publishResult = await CreateService()
+            .PublishAsync(
+                _actingPrincipalId,
+                definition.Id,
+                v2.Id,
+                new PublishContentRequest(
+                    PlatformContentPublishModes.UpdateInPlaceWhereUntouched,
+                    PublishNote: null,
+                    ConfirmedPreviewAffectedCount: 1
+                )
+            );
+        Assert.True(publishResult.IsSuccess, publishResult.ErrorMessage);
+
+        // The publish wrote the gallery row: admin source, a revision bump, and admin ownership.
+        WidgetGalleryItem afterPublish = await _db
+            .WidgetGalleryItems.AsNoTracking()
+            .SingleAsync(i => i.Id == gallery.Id);
+        Assert.Equal(adminSource, afterPublish.SourceCode);
+        Assert.Equal(2, afterPublish.SourceRevision);
+        Assert.True(afterPublish.AdminOwned);
+
+        // Two seeder runs with a different shipped file: the row keeps the admin source, and the shipped file
+        // waits as one draft version on the admin definition.
+        Infrastructure.Content.Widgets.FirstPartyWidgetCatalogueSeeder seeder = new(_db);
+        await seeder.SeedAsync();
+        await _db.SaveChangesAsync();
+        await seeder.SeedAsync();
+        await _db.SaveChangesAsync();
+
+        WidgetGalleryItem afterSeed = await _db
+            .WidgetGalleryItems.AsNoTracking()
+            .SingleAsync(i => i.Id == gallery.Id);
+        Assert.Equal(adminSource, afterSeed.SourceCode);
+        Assert.Equal(2, afterSeed.SourceRevision);
+        Assert.True(afterSeed.AdminOwned);
+
+        Widget installedAfter = await _db
+            .Widgets.AsNoTracking()
+            .SingleAsync(w => w.Id == installed.Id);
+        WidgetVersion installedActive = await _db
+            .WidgetVersions.AsNoTracking()
+            .SingleAsync(v => v.Id == installedAfter.ActiveVersionId);
+        Assert.Equal(adminSource, installedActive.SourceCode);
+
+        PlatformContentDefinition definitionAfter = await _db
+            .PlatformContentDefinitions.AsNoTracking()
+            .SingleAsync(d => d.Id == definition.Id);
+        Assert.Equal(v2.Id, definitionAfter.CurrentVersionId);
+        List<PlatformContentVersion> drafts = await _db
+            .PlatformContentVersions.AsNoTracking()
+            .Where(v => v.DefinitionId == definition.Id && v.PublishedAt == null)
+            .ToListAsync();
+        PlatformContentVersion draft = Assert.Single(drafts);
+        Assert.Equal(3, draft.Version);
+        Assert.Equal(draft.Id, definitionAfter.LatestDraftVersionId);
+        Assert.True(
+            WidgetContentPayload.TryParse(
+                draft.PayloadJson,
+                out WidgetContentPayload? shipped,
+                out string? parseError
+            ),
+            parseError
+        );
+        Assert.Equal(newShippedSource, shipped!.SourceCode);
+    }
+
     private async Task<WidgetVersion> AddWidgetVersionAsync(
         Widget widget,
         int versionNumber,

@@ -59,6 +59,7 @@ internal static class PlatformTemplateJson
         }
     }
 
-    public static string Hash<T>(T payload) =>
-        PlatformContentHash.ComputeHash(JsonConvert.SerializeObject(payload, Settings));
+    public static string Serialize<T>(T payload) => JsonConvert.SerializeObject(payload, Settings);
+
+    public static string Hash<T>(T payload) => PlatformContentHash.ComputeHash(Serialize(payload));
 }

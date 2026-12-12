@@ -554,6 +554,9 @@ public sealed class PlatformContentService(
                 }
             }
 
+            if (definition.Kind == PlatformContentKinds.Widget)
+                await ClaimGalleryItemAsync(definition, version, ct);
+
             version.PublishedAt = version.PublishedAt ?? now;
             version.PublishedByPrincipalId = version.PublishedByPrincipalId ?? actingPrincipalId;
             version.PublishNote = request.PublishNote ?? version.PublishNote;
@@ -1127,6 +1130,41 @@ public sealed class PlatformContentService(
     }
 
     private readonly record struct WidgetFanOutResult(int Count, List<Guid> RebuildFailedWidgetIds);
+
+    /// <summary>
+    /// An admin publish makes the database copy the source of truth: the gallery row with the definition's key
+    /// takes the published source and defaults, bumps its revision when the source changed (so the upgrade
+    /// worker spreads it to installs), and becomes admin-owned (so the first-party seeder never overwrites it).
+    /// </summary>
+    private async Task ClaimGalleryItemAsync(
+        PlatformContentDefinition definition,
+        PlatformContentVersion version,
+        CancellationToken ct
+    )
+    {
+        if (
+            !WidgetContentPayload.TryParse(
+                version.PayloadJson,
+                out WidgetContentPayload? payload,
+                out _
+            )
+        )
+            return;
+
+        WidgetGalleryItem? item = await db
+            .WidgetGalleryItems.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(i => i.NaturalKey == definition.Key, ct);
+        if (item is null)
+            return;
+
+        if (!string.Equals(item.SourceCode, payload!.SourceCode, StringComparison.Ordinal))
+            item.SourceRevision++;
+
+        item.SourceCode = payload.SourceCode;
+        item.DefaultSettings = new(payload.DefaultSettings);
+        item.DefaultEventSubscriptions = [.. payload.DefaultEventSubscriptions];
+        item.AdminOwned = true;
+    }
 
     /// <summary>
     /// Writes the version's default settings/subscriptions onto every affected tenant <see cref="Widget"/> row,
