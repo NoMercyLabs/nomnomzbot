@@ -21,6 +21,29 @@ Slice IDs are stable; the order is the queue.
 
 ---
 
+## OWNER REQUEST 2026-12-12 — events and widgets carry the full object
+
+Stoney, verbatim: "Feature / enahncement request. Can we get these things carry the full objects everywhere, so in this case the full track data?"
+Trigger: a streamer (Moe) wants the "up next" overlay to show each song's cover with its number on top. Today the
+live queue event `SongRequestQueueSnapshotItem` (Domain/Music/Events/SongRequestQueueChangedEvent.cs:34) carries
+only title, requester, duration, number and code; `MusicQueueItem` (Application/Music/Services/IMusicService.cs:392)
+has the cover but no uri, album or provider. The full `MusicTrack` (IMusicService.cs:350) has them all.
+
+### S-PAYLOAD-FULL-TRACK: every queue payload carries the full track
+Every song-request queue item a widget, script or API caller receives carries the whole track: uri, name, artist,
+album, image url, duration, provider, plus the request fields (requester, number, code, cost). The live
+queue-changed event, the widget join seed, `GET` queue reads, the script SDK types and the template helpers all
+use one shape. Old fields stay (no client breaks). Done-when: a test publishes a queue change from a real request
+(Twitch fixture) and asserts the widget payload holds the cover url, artist, album, uri and provider; the SDK
+types and OpenAPI snapshot show the same fields.
+
+### S-PAYLOAD-FULL-OBJECTS: no event or widget payload trims an object the bot already holds
+Inventory every widget event, overlay push and script event payload that copies a few fields out of an entity the
+server has in full (track, viewer, reward, redemption, ...). Each one carries the full public object, keeping old
+fields. Done-when: the inventory is in this section with file:line per payload, each trimmed payload is widened
+or has a recorded reason (secret, privacy, viewer data a regular viewer must not see), and a guard test fails
+when a new trimmed copy is added.
+
 ## FINDING 2026-12-12 — server actions the Vue dashboard never calls
 
 Stoney found the overlay key rotate button gone ("how can you be so stupid to remove it?"). KMP had it
