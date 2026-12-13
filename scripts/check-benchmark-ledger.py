@@ -13,7 +13,7 @@
 # and don't make me ask for enhancement of user experience more than once"). Research for a screen is a
 # feature-by-feature comparison with the real products in its category, not a reading list. Fails when:
 #   - an OWNER REQUEST section of SHORTCOMINGS-EXECUTION-PLAN.md asks for research (or names a product to
-#     be "like") and links no .claude/docs/design/benchmarks/*.md file;
+#     be "like") and links no section of .claude/docs/design/benchmarks.md (link form benchmarks.md#<section>);
 #   - a benchmark names fewer than 3 products, or a product without a source URL;
 #   - a benchmark has fewer than 25 feature rows (a handful of rows is a reading list, not a benchmark);
 #   - a feature row has a status other than have / partial / missing / not-doing;
@@ -22,7 +22,8 @@
 #   - a row has no source for the feature, or a have/partial row does not say where ours lives.
 # Closing a slice therefore means: build it, set its benchmark rows to have, then delete the slice.
 #
-# Usage: python scripts/check-benchmark-ledger.py [--plan <md>] [--dir <benchmarks dir>]
+# Each "## <name>" section of benchmarks.md is one benchmark with "### Products" and a feature table.
+# Usage: python scripts/check-benchmark-ledger.py [--plan <md>] [--file <benchmarks.md>]
 
 import argparse
 import pathlib
@@ -38,7 +39,7 @@ CELL_SPLIT = re.compile(r'(?<!\\)\|')
 SLICE_ID = re.compile(r'\bS-[A-Z0-9][A-Z0-9-]*[A-Z0-9]\b')
 URL = re.compile(r'https?://\S+')
 ASKS_RESEARCH = re.compile(r'research|\blike (?:vs ?code|codepen|stackblitz|codesandbox|figma|notion)|goes vs ?code', re.I)
-BENCHMARK_LINK = re.compile(r'benchmarks/[\w.-]+\.md')
+BENCHMARK_LINK = re.compile(r'benchmarks\.md#([\w-]+)')
 HEADER_COLUMNS = ('feature', 'seen in', 'source', 'ours', 'status', 'slice')
 
 
@@ -64,16 +65,19 @@ def table_rows(text):
 
 
 def products(text):
-    match = re.search(r'^## Products\s*$(.*?)(?=^## |\Z)', text, flags=re.M | re.S)
+    match = re.search(r'^### Products\s*$(.*?)(?=^##+ |\Z)', text, flags=re.M | re.S)
     if not match:
         return None
     return [l for l in match.group(1).splitlines() if l.strip().startswith('- ')]
 
 
-def check_benchmark(path, slices):
+def benchmark_sections(text):
+    parts = re.split(r'^## (.+?)\s*$', text, flags=re.M)
+    return dict(zip(parts[1::2], parts[2::2]))
+
+
+def check_benchmark(name, text, slices):
     problems = []
-    text = path.read_text(encoding='utf-8')
-    name = path.name
 
     listed = products(text)
     if listed is None:
@@ -123,12 +127,13 @@ def check_benchmark(path, slices):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--plan', default=str(DESIGN / 'SHORTCOMINGS-EXECUTION-PLAN.md'))
-    parser.add_argument('--dir', default=str(DESIGN / 'benchmarks'))
+    parser.add_argument('--file', default=str(DESIGN / 'benchmarks.md'))
     args = parser.parse_args()
 
     plan_text = pathlib.Path(args.plan).read_text(encoding='utf-8')
     slices = plan_slices(plan_text)
-    bench_dir = pathlib.Path(args.dir)
+    bench_file = pathlib.Path(args.file)
+    sections = benchmark_sections(bench_file.read_text(encoding='utf-8')) if bench_file.is_file() else {}
     problems = []
 
     for section in owner_request_sections(plan_text):
@@ -137,13 +142,13 @@ def main():
             continue
         links = BENCHMARK_LINK.findall(section)
         if not links:
-            problems.append(f'plan "{title}": asks for research but links no benchmarks/*.md')
+            problems.append(f'plan "{title}": asks for research but links no benchmarks.md#section')
         for link in links:
-            if not (bench_dir / pathlib.Path(link).name).is_file():
-                problems.append(f'plan "{title}": links {link}, which does not exist')
+            if link not in sections:
+                problems.append(f'plan "{title}": links benchmarks.md#{link}, which does not exist')
 
-    for path in sorted(bench_dir.glob('*.md')) if bench_dir.is_dir() else []:
-        problems.extend(check_benchmark(path, slices))
+    for name, text in sections.items():
+        problems.extend(check_benchmark(name, text, slices))
 
     for problem in problems:
         print(problem)

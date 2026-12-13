@@ -94,6 +94,6 @@ Recommended, not yet confirmed by Stoney:
 
 ## 6. Doc lines still to change
 
-- `user-flow-behavioral-spec-2026-10-03.md`: M5 mass ban (:573-589), undo/withdraw (:582), reason chips (:547), M7 vs lockdown (:613-622), X2 row (:1036).
+- `research.md` section user-flow-behavioral-spec-2026-10-03 (line numbers below refer to the old file): M5 mass ban (:573-589), undo/withdraw (:582), reason chips (:547), M7 vs lockdown (:613-622), X2 row (:1036).
 - `spec/moderation.md` :392-411, ~425-445; `spec/spam-defense.md` header :26-34 (the two named slices are built), :645-668, :740-743, :756-759, section 6.1.
 - Code: `MassBanChannelPlanner.cs:216-224` still follows the 2026-10-05 live-only hold rule; the 2026-10-10 rule needs a code slice.

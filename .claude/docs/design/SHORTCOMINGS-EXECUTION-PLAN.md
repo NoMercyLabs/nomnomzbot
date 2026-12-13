@@ -1,10 +1,10 @@
 # Execution plan — the slice index (one ordered queue, top to bottom)
 
 Binding inputs: `PRODUCT-ALIGNMENT.md` (decisions D1–D12) · findings in
-`stability-audit-scope-and-plan.md` (**S**·F1–F19), `widget-quality-audit-scope-and-plan.md`
-(**W**·open items 1–3), `usability-shortcomings-audit-scope-and-plan.md` (**U**·A1–A7, B1–B7, C0–C7),
-`usability-inventory-2026-09-24-audit-scope-and-plan.md` (**V**·A1–A6, B1–B8, Part C),
-`sleak-review-2026-08-22.md` (**K**), `user-flow-behavioral-spec-2026-10-03.md` (**UF**·F1–F8, N1–N5,
+`audits.md` (sections: stability-audit-scope-and-plan **S**·F1–F19, widget-quality-audit-scope-and-plan
+**W**·open items 1–3, usability-shortcomings-audit-scope-and-plan **U**·A1–A7, B1–B7, C0–C7,
+usability-inventory-2026-09-24-audit-scope-and-plan **V**·A1–A6, B1–B8, Part C, sleak-review-2026-08-22 **K**)
+and `research.md` (section user-flow-behavioral-spec-2026-10-03, **UF**·F1–F8, N1–N5,
 H1–H5, A1–A8, O1–O5, M1–M8, I1–I7, V1–V7, T1–T11, X1–X8). This file only orders them.
 
 **How to execute:** one slice at a time, in this order; each slice is the smallest testable vertical
@@ -315,7 +315,7 @@ effort in doing this right"
 Cause found 2026-11-10 (measured on the 27 files in `Infrastructure/Content/Widgets/Assets/*.vue`): 0 use a
 shared token, 0 share code, 25 set their own system font, 25 hard-code `#9146ff`, 0 use translations, 9 radii,
 10 shadows. No brand is written down. Each widget was styled alone, so restyling one widget treats a symptom.
-Research and the gap table: `benchmarks/overlay-widgets.md`.
+Research and the gap table: `benchmarks.md#overlay-widgets`.
 
 Owner, verbatim, 2026-11-10 night, after seeing the three rendered looks: "i have a better idea, let the user
 have a theme choice, this enables us to add more later without too much effort. you may do what must be done. i
@@ -324,7 +324,7 @@ default widgets that the user can pick with all 3 themable components. can i tru
 looking set of widgets that all match their theme? this should not take you more than 2 hours. when you are done
 making all of the widgets you may deploy them with their proper configuration options and ensure the widget
 config screen works and the widget code editor is reliable to match." And, later the same night: "and the drop
-game should be codinggarden's dropgame FYI" (the gap table for that is `benchmarks/drop-game.md`).
+game should be codinggarden's dropgame FYI" (the gap table for that is `benchmarks.md#drop-game`).
 
 Proposal, not settled: the slices below are Arc's reading of the request and of the benchmark gaps. The owner
 must confirm them. The request is wider than widgets ("the tip of the ... iceberg"); these slices cover the
@@ -470,7 +470,7 @@ editor, Economy balances, the music player buttons, Request rules, TTS Keys).
 
 ## OWNER REQUEST 2026-10-20 — live event subscriptions, and a page-by-page cleanup tour
 
-Owner words are in `dashboard-owner-words.md` (2026-10-19 and 2026-10-20 entries). One dashboard page at a time; server slices run beside them.
+Owner words are in `owner-words.md` (2026-10-19 and 2026-10-20 entries). One dashboard page at a time; server slices run beside them.
 
 - **S-SUB-DASHBOARD-HUB** — the Vue hub client (`dashboard/src/realtime/dashboardHub.ts`, the `payloads.ts` comment and `__tests__/dashboardHub.spec.ts`) must invoke `Subscribe(channelId, classes)`, the server's class-join hub method (`DashboardHub.cs:109`). Open: the client and its spec still invoke `JoinChannel` (`dashboardHub.spec.ts:134`, checked 2026-12-13).
 - **S-SUB-DASHBOARD** — an open page joins only the event classes something on it shows (`useLiveClasses`, the work-in-progress patch at the scratchpad `dashboard-classes-wip/`). After S-SUB-DASHBOARD-HUB is deployed.
@@ -497,7 +497,7 @@ Owner words are in `dashboard-owner-words.md` (2026-10-19 and 2026-10-20 entries
 
 ## OWNER REQUEST 2026-10-20 — the viewer side: own stats, channel search, any channel as yourself
 
-Owner words in `dashboard-owner-words.md` (2026-10-20). Spec: frontend-ia.md §3.3, §3.6, §3a, §10.4. Measured 2026-10-20: Vue builds 1 of 14 viewer pages and capabilities (3 partial, 10 not built); the server has 9 of 14 ready (3 partial, 1 missing, 1 needs none). A viewer who opens `/app/u/<channel>` sees "No access" inside the operator frame (`DashboardLayout.vue:90`); the channel search exists only on the viewer chat page; "view as viewer" keeps the operator frame.
+Owner words in `owner-words.md` (2026-10-20). Spec: frontend-ia.md §3.3, §3.6, §3a, §10.4. Measured 2026-10-20: Vue builds 1 of 14 viewer pages and capabilities (3 partial, 10 not built); the server has 9 of 14 ready (3 partial, 1 missing, 1 needs none). A viewer who opens `/app/u/<channel>` sees "No access" inside the operator frame (`DashboardLayout.vue:90`); the channel search exists only on the viewer chat page; "view as viewer" keeps the operator frame.
 
 The shell rule: the shell is chosen per channel from the held action keys (`roles/effective/me`), never the role name. One or more management page held in that channel → operator shell `/app/u/X`, showing only those pages. None → viewer shell `/me/X`. `/app/u/X` without a held page goes to `/me/X`, never a locked door. A channel the bot does not serve → `/me/X/twitch`, chat only. "View as viewer" opens the same viewer shell for the broadcaster's own channel, with the banner and a way back.
 
@@ -519,9 +519,9 @@ Stoney, verbatim: "so let me be clear one more time about the logic. spotify pla
 
 Stoney, verbatim: "so if the queue says: 1 yt:abcd, 2: sp:abcd then we queue sp:abcd to spotify even if yt:abcd needs to play first, it ensures that spotify plays the right song when we resume it's playback after youtube has finished, the same goes for when there are 3 youtube songs before the next spotify song"
 
-Stoney, verbatim: "I don't know what stream elements does for youtube but I believe they do have something for keeping youtube playing"; after bamo16's answer (recorded verbatim in `dashboard-owner-words.md`): "we probably need something that can provide us tracks to the taste of the streamer but not sure how we can do this with a similar quality as youtube"
+Stoney, verbatim: "I don't know what stream elements does for youtube but I believe they do have something for keeping youtube playing"; after bamo16's answer (recorded verbatim in `owner-words.md`): "we probably need something that can provide us tracks to the taste of the streamer but not sure how we can do this with a similar quality as youtube"
 
-Benchmark (rule research-is-a-benchmark): `benchmarks/song-request-playback.md` (StreamElements, Nightbot, Streamlabs, Moobot, bamo16). A YouTube Mix ("RD" radio list) is refused in an embed with error 150, so YouTube's own radio cannot be the fallback. Every partial or missing benchmark row is a slice below.
+Benchmark (rule research-is-a-benchmark): `benchmarks.md#song-request-playback` (StreamElements, Nightbot, Streamlabs, Moobot, bamo16). A YouTube Mix ("RD" radio list) is refused in an embed with error 150, so YouTube's own radio cannot be the fallback. Every partial or missing benchmark row is a slice below.
 
 ### S-SR-OWNER-HANDOVER: Spotify one-ahead, YouTube takes over at Spotify's song boundary, Spotify resumes 3 s before YouTube ends
 
@@ -694,7 +694,7 @@ Owner, verbatim (with a screenshot of the channel dropdown, where moderated chan
 ## OWNER REQUEST 2026-10-12 — the chat page options, the shared components and the pressable look (layout mockups dropped: the Vue dashboard shipped the layouts)
 
 ### S-CHAT-DISPLAY-OPTIONS — the chat page has a display-options panel the user sees at once, kept per user
-- **Input:** `benchmarks/chat-display.md` (every partial and missing row), `3-live-split.html` round 2, the NoMercy docs reading menu.
+- **Input:** `benchmarks.md#chat-display` (every partial and missing row), `3-live-split.html` round 2, the NoMercy docs reading menu.
 - **Done-when:** timestamps, badges, avatars, platform icons, name colours, font family (with a dyslexia-friendly one), font size, spacing, alternating rows, emote size, animated emotes, deleted messages, mention highlight, high contrast, narrow width and reduced motion are each a control on the chat page; the feed changes at once; the choice is stored per user and applied before first paint; a test proves each control changes the rendered line.
 
 ### S-COMPONENT-INVENTORY — every hand-rolled part in every screen, listed against the shared components
@@ -708,7 +708,7 @@ Owner, verbatim, 2026-10-12: "first of all, not everything is reflecting that it
 
 ### S-MOD-CROSS-CHANNEL-HISTORY — what a person did in every channel I moderate, inside the viewer history (design first)
 Owner, verbatim: "i think this should be properly folded into the users ability to see what someone has typed and such in the moderation section. this can't just be added, it must be thought through."
-- **Input:** the viewer card and People pages, `channel.moderate` per moderator token for channels that do not run the bot, `benchmarks/moderation-tools.md`.
+- **Input:** the viewer card and People pages, `channel.moderate` per moderator token for channels that do not run the bot, `benchmarks.md#moderation-tools`.
 - **Done-when:** a design, settled with the owner, of how a moderator sees one person's messages and mod actions across every channel they moderate, in the moderation section; then the build slices.
 
 ---
@@ -806,9 +806,9 @@ Term set: **reply command** (PRODUCT-ALIGNMENT glossary). Hand-over window: **10
 
 Owner, verbatim: "cool, now that this research is done. i like you to do the same full deep research on restucturing and reorganizing the user interface from the ground up. all the features in the bot need to have a proper place and it must be prepared for so it can be executed in one shot without errors or contstant shuffling. i want all features to have a documented place in proper hirarchy, importance and organization by who uses it and so its ensured that everything is right in front of you when you need it the most or when you want to create some shenanigans on stream with all of its features. every viewer, mod and streamer differences all layed out. and then finally i want a verdict if kotlin multi platform still the right language and framework is for the goal of serving hundred thousands of users at once. do not leave a stone unturned and store everything you find along the way and give me a full report and plan at the end" (The KMP verdict is settled: the app was removed 2026-10-21 and the Vue dashboard replaces it.)
 
-Benchmark (rule research-is-a-benchmark): `benchmarks/dashboard-ia.md`. Research paper and the one plan:
-`ui-restructure-research-2026-10-11.md`. Every page, tab, server operation, event and viewer feature with its
-new place: `ui-placement-ledger-2026-10-11.md`.
+Benchmark (rule research-is-a-benchmark): `benchmarks.md#dashboard-ia`. Research paper and the one plan:
+`research.md` (section ui-restructure-research-2026-10-11). Every page, tab, server operation, event and viewer feature with its
+new place: `audits.md` (section ui-placement-ledger-2026-10-11).
 
 S-IA-SPEC, S-IA-ROUTES and S-IA-GUARD are closed (bdb16a7cd, 3d7d80cbd, 49cffc281; Stoney's yes 2026-10-11: "if you are sure that this matches human psychology for dashboards then you have my clearance to execute"). Order now: S-IA-NAV, then the lanes
 in parallel (at most 2 building), then the finishing slices. The scale slice runs at any time.
@@ -904,7 +904,7 @@ Owner words (2026-10-10, verbatim in `owner-words.md`): ban a name off every cha
 persistent per-channel opt-in; work it out properly with the dashboard tools; the bot joins a live channel only to
 hear `!allow massban` and leaves when the stream ends; Community and Moderation fold into one tabbed users area.
 
-Benchmark (rule research-is-a-benchmark): `benchmarks/moderation-tools.md`. Research paper and the one plan
+Benchmark (rule research-is-a-benchmark): `benchmarks.md#moderation-tools`. Research paper and the one plan
 for moderation and safety: `moderation-safety-research-2026-10-10.md`.
 
 Found live 2026-10-10 (the turk_bert / not_turk_bert ban, run by hand through the API because no screen
@@ -1392,7 +1392,7 @@ Arc's reading: the old branch `worktree-agent-a233e3d68170a3e99` (b77b1f9b5, 9e5
 
 Owner, verbatim: "THIS is a dropgame: https://github.com/CodingGarden/SeedlingDrop https://github.com/CodingGarden/ChristmasDrop" / "i like the drop game to be interchangable with other assets or versions, so make the logic generic and configurable and make the assets responsive and dynamically changable. for example i like a birds nest with an eagle that drops 'meat' (the user) to the nest... this is not now but needs to be prepared for" / "can we tweak the luck chance? ... give the lucky feather holder more drop luck" / "settings like always, look at PixelPush for their config options to see what we can onboard" / "do we calculate the random path with a seed or something? how do you intend to do this server side and how much would this cost saas?"
 
-Benchmark (rule research-is-a-benchmark): `benchmarks/drop-game.md`. Spec: `spec/drop-game.md`. Replaces S082. Every partial or missing benchmark row is a slice below. You may not earn money with NomNomzBot, and that right is reserved to NoMercy Labs; running it for yourself, your friends and your community is always free.
+Benchmark (rule research-is-a-benchmark): `benchmarks.md#drop-game`. Spec: `spec/drop-game.md`. Replaces S082. Every partial or missing benchmark row is a slice below. You may not earn money with NomNomzBot, and that right is reserved to NoMercy Labs; running it for yourself, your friends and your community is always free.
 
 - **S-DROP-SETTINGS** One dashboard form edits `DropRules` (command word, fixed or random target, mode, timers, volumes, hide-until-drop, announce template); values validate on save and persist in the `drop_game` `GameConfig`. Done-when: E2E change the command word and `!drop` stops while the new word starts a drop.
 - **S-DROP-RESPONSIVE** The overlay draws on a 1920x1080 stage and rescales live. Done-when: E2E at 1280x720 and 3840x2160 shows the same layout, and a resize mid-flight does not jump the drop.
@@ -1480,7 +1480,7 @@ Facts from the live Google docs, read 2026-11-10:
 
 Decision proposed to the owner: remove `youtubepartner` and `youtube.upload` from the Google project, keep 5.
 
-- **S-YT-VERIFY-FILM** The script and the text are written (`.claude/docs/design/youtube-verification-film.md`,
+- **S-YT-VERIFY-FILM** The script and the text are written (`.claude/docs/design/research.md`, section youtube-verification-film,
   6 shots, 947 characters). What is left is the owner's: remove `youtubepartner` and `youtube.upload` from the
   Google project, ask Google for access to `members.list`, run each shot once on dev, record the film and
   submit it. Done-when: Google's Data Access page shows the 5 scopes as verified. A shot that does not run as
@@ -1509,7 +1509,7 @@ features and lack of explaination. so throw in the psychology of how humans inte
 it for once and for all. no more slacking, use multiple research agents and come up with a reliable plan
 to work on. i am tired of asking for the 20th time"
 
-Benchmarks (rule research-is-a-benchmark): `benchmarks/code-editor.md`, `benchmarks/pipeline-editor.md`.
+Benchmarks (rule research-is-a-benchmark): `benchmarks.md#code-editor`, `benchmarks.md#pipeline-editor`.
 Every partial or missing row there is a slice below.
 
 Binding UX spec: `spec/editor-ux-rules.md` (25 rules, each with a check; **R#** below). Every slice
@@ -1519,11 +1519,11 @@ names its rules and proves their checks. Two lanes run in parallel: **Editor** (
 
 ### Editor lane
 
-**Runs after the S-IDE-* foundation of `code-editor-ide-audit-scope-and-plan.md` (owner request
+**Runs after the S-IDE-* foundation of `audits.md` section code-editor-ide-audit-scope-and-plan (owner request
 2026-12-04: WebStorm-grade editor, full Vue + TS, script library, SDK-generated settings forms).** The
 editor moves into the dashboard; the slices below are then built on that host.
 
-Ranked first (order of `benchmarks/code-editor.md` ## Ranking), then the rest.
+Ranked first (order of `benchmarks.md#code-editor` ### Ranking), then the rest.
 
 - **S-WIDGET-PLACE-COMPONENT** (owner 2026-12-11: "we need to have a special component in vue that handles the
   sizing and placing for the user so we don't have to do all these things by hand. this will also come in handy
@@ -1626,7 +1626,7 @@ Ranked first (order of `benchmarks/code-editor.md` ## Ranking), then the rest.
 
 ### Pipeline lane
 
-Ranked first (order of `benchmarks/pipeline-editor.md` ## Ranking), then the rest.
+Ranked first (order of `benchmarks.md#pipeline-editor` ### Ranking), then the rest.
 
 - **S-PIPE-BLOCK-HELP** A help panel for each block says what it does with a plain example; a reference
   list shows every variable and the text functions on them (lower, upper, length). R9, R10. Done-when: a
@@ -3439,7 +3439,7 @@ contribute system widgets every consumer benefits from.
   Events" has no nav entry of its own: it is the **On-stream alerts** filter chip inside Event Responses
   (after S-UF-A5). `frontend-ia.md` and `dashboard/src/layouts/dashboard/__tests__/useNavigation.spec.ts` match this grouping.
   UF·I3: Settings has six tabs (General · Bot voice · Bot account · Permissions · Billing · Data and
-  danger) as the I3 table in `user-flow-behavioral-spec-2026-10-03.md` lists them; the Bot account tab
+  danger) as the I3 table in `user-flow-behavioral-spec-2026-10-03.md` lists them (`research.md`, section user-flow-behavioral-spec-2026-10-03); the Bot account tab
   absorbs the 'White-label bot' card and Integrations' 'Bot account' row so the bot account has one home;
   stream info (title, category, tags) leaves Settings for the Home Prep layout (S-UF-H1); Appearance
   (emoji style) moves to the profile menu under 'On this device'; a test asserts every former Settings
@@ -4083,7 +4083,7 @@ contribute system widgets every consumer benefits from.
 - Per-locale tone catalogue and bot-reply language (S069) — does the bot ever reply in a non-English
   language, and what selects it? `Channel.Language` is saved but read nowhere; D9 needs a decision.
 - Stacked chat transition reference (S082). The drop game mechanic is decided (SeedlingDrop, `spec/drop-game.md`).
-- Pre-existing from BUILD-TODO: authz key names (Plane-C + Gate-2), self-host owner = platform admin,
+- Pre-existing (old build-todo, now `audits.md`): authz key names (Plane-C + Gate-2), self-host owner = platform admin,
   user-scripting model (JS-first), YouTube non-BYOC client, Stripe, pipelines 6-surface unification,
   community reposition, data-sources push-bridge, federation transport, Streamer.bot import.
 - UF D8: the spec marks some items **new** (S-UF-* tagged `[new]`, Phase 6/7). Ship each in its phase, or

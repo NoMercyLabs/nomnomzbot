@@ -363,3 +363,16 @@ Notes: design/README.md did not exist at run time, so no old-name mapping rows w
 | music-sr.md IMusicService, IMusicConfigService, IMusicProvider, ISongRequestPageTokenService, IFairQueue, IMusicProviderManageApi listings, trust "code reconciliation" note (1300 to 1052 lines) | cut to pointers or tables | 1cc2610c8; Application/Music/Services/IMusicService.cs, Domain/Music/Interfaces/IMusicProvider.cs, Application/Contracts/Music/IMusicProviderManageApi.cs |
 | music-sr.md unbuilt bump, raffle, sequencer, registry designs | kept | no BumpAsync or BumpSource in server/src; no proof of supersession |
 | music-sr.md section 4 DTO block, section 7 DI target block, twitch-eventsub.md | not done | see spec-read-2 handoff |
+
+## Round 3 design-root
+
+| old file | new file | lines before | lines after |
+|---|---|---|---|
+| ui-restructure-research, capability-parity-research-plan, old-bot-pipeline-capability-analysis, youtube-verification-film, youtube-without-oauth-or-key, OWNER-QUESTIONS, user-flow-behavioral-spec (7 files) | design/research.md | 2503 | 2485 |
+| requests/2026-11-17-music-favorites-sponsorblock-crossfade | dropped (built: a68a6b0ae, 0fffa404e, cc9cdf17f, 97e3aa75c); quotes in owner-words.md | n/a | 0 |
+| benchmarks/*.md (11) | design/benchmarks.md (check-benchmark-ledger.py and test now read sections) | 884 | 884 |
+| sleak-review, usability-inventory x3, usability-shortcomings, stability, widget-quality, code-editor-ide audit plans, ui-page-drawings, ui-placement-ledger, DESIGN-CONSISTENCY-PLAN, OVERLAY-AND-DROP-FIX-PLAN, GOAL-BRIEF, BUILD-TODO, ROADMAP (15) | design/audits.md | 2619 | 2612 |
+| reference/*.md (11) | .claude/docs/reference.md | 667 | 666 |
+| dashboard-owner-words | owner-words.md (all quotes kept) | n/a | merged |
+
+Notes: design/README.md does not exist, so no mapping rows were added. The section names in the new files equal the old short names. Spec files still cite old names and are left to the spec lane: spec/frontend.md (240, 325, 651, 663, 878), spec/_INDEX.md:77, spec/_GAP-AUDIT.md:8, spec/_INDEX.md:8, spec/pipeline-tree-and-editor.md:9, spec/roles-permissions.md:29. scoped-rules.json line 632 rule text still says benchmarks/<topic>.md (rule text not changed).

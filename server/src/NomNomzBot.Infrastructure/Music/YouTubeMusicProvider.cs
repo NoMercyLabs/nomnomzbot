@@ -146,7 +146,7 @@ public sealed class YouTubeMusicProvider
         _apiKeys.GetAsync(cancellationToken);
 
     /// <summary>Search and resolve run on YouTube's public pages with no key and no login, so every channel
-    /// can use YouTube (decisions/youtube-without-oauth-or-key.md).</summary>
+    /// can use YouTube (design/research.md, section youtube-without-oauth-or-key).</summary>
     public Task<bool> WorksWithoutConnectionAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(true);
 
