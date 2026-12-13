@@ -323,13 +323,6 @@ no further setup": "that was what i was thinking about, but lets put that on the
 
 ---
 
-## INCIDENT 2026-11-26 — the box disk filled to 91%; EventJournals is 24 GB
-
-Arc cleaned the box disk from 91% to 59% on 2026-11-26. The direct cause was 510 Postgres core dumps (core
-dumps are now off). The lasting cause is `EventJournals`: 24 GB for 226,779 rows, about 100 KB per row.
-
----
-
 ## OWNER REQUEST 2026-11-26 — an admin's change to a system widget wins over the shipped file
 
 Owner, verbatim: "and then there is the issue of you puttin all the system widgets as physical files in the
@@ -483,16 +476,13 @@ Stoney's checklist after validating the night run, verbatim per line (screenshot
 screenshot picker, a command form row, the voice listener page, Event responses with Pipeline, the pipeline
 editor, Economy balances, the music player buttons, Request rules, TTS Keys).
 
-- **S-OBS-BENTO** — "i still need you to properly make this a bento grid so te pannel is placed in view and not at the bottom... use the proper new grid css like i asked for." Done when: the OBS Live tab uses a CSS grid (grid-template-areas / auto-fit) with no panel pushed below the fold at desktop width.
 - **S-MOBILE-PASS** — Stoney, 2026-10-21, with phone screenshots: "Mobile view needs a lot of work on many pages". Seen in his shots: Stream › Schedule segment rows crush the title into one word per line ("Shenaniga / ns") because Recurring, Edit and Cancel sit inline (on a phone the actions go under the text or into a row menu); a viewer's chat line with a long Spotify link runs past the screen edge (no wrap); the inbox popover covers the page, repeats the same failure twice and shows a raw route ("/app/u/stoney_eagle/commands?view=builtin"); the viewer channel switcher finds no channel for "Zynkah". Stoney, 2026-10-21, second message: "Mobile needs more scrolling pages that are longer with proper sticky headers and footers, some content is cut off or super small, what works on desktop does not work for mobile". So on a phone a page is one long page scroll (no fixed-height boxes that clip or shrink content), the page header and any action footer stay sticky, and text and controls keep their readable size; a desktop layout is never just squeezed. Done when: every page, dialog and popover passes a 390 px check (no clipped text, no per-letter wrap, no sideways overflow, one primary per group), measured from a screenshot ledger of every route.
-- **S-DISCORD-BOT-TOKEN** — Stoney, 2026-10-23, with the Discord picker error ("The Discord bot is not set up on this bot server yet"): "i've kicked the 3rd party discord bot and we need to get this fully working now". Found on the box: `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` are set, `DISCORD_BOT_TOKEN` and `DISCORD_PUBLIC_KEY` are not. Done when: the platform admin enters the bot token in Admin › Providers (sealed, write-only, as `discord.bot_token`), the Discord channel picker lists the server's channels, and Stoney's own Discord server gets a live post.
-- **S-DISCORD-NETWORK** — Stoney, 2026-10-23, verbatim: "i want to be able to post in every channel that is setup, so if other streamers have setup their discord server then we allow eachother to post live noti's in eachothers discord servers." Design first (extends the both-opt-in rule in `spec/discord.md`: a server's admin must opt the network in, and a streamer must opt in to be posted). Done when: a streamer who joins the network has their go-live posted in every server whose admin opted in, with a per-server off switch, a rate limit, and a dispatch log. Stoney, 2026-12-12, verbatim: "discord rules take precedent over ours, a channel owner can post freely because it's theirs, if they are mod on servers". So: (1) Discord's own permissions decide first; if the bot or the user lacks the Discord permission to post in a channel, we do not post, whatever our settings say. (2) A channel owner posts freely in a Discord server they own, and in any server where they hold a mod role (Manage Server, Manage Channels or Manage Messages, read from Discord), with no extra network opt-in from that server. (3) Other servers still need their admin's opt-in.
+- **S-DISCORD-NETWORK** — Stoney, 2026-10-23, verbatim: "i want to be able to post in every channel that is setup, so if other streamers have setup their discord server then we allow eachother to post live noti's in eachothers discord servers." Design first (extends the both-opt-in rule in `spec/discord.md`: a server's admin must opt the network in, and a streamer must opt in to be posted). Done when: a streamer who joins the network has their go-live posted in every server whose admin opted in, with a per-server off switch, a rate limit, and a dispatch log. Stoney, 2026-12-12, verbatim: "discord rules take precedent over ours, a channel owner can post freely because it's theirs, if they are mod on servers". So: (1) Discord's own permissions decide first; if the bot or the user lacks the Discord permission to post in a channel, we do not post, whatever our settings say. (2) A channel owner posts freely in a Discord server they own, and in any server where they hold a mod role (Manage Server, Manage Channels or Manage Messages, read from Discord), with no extra network opt-in from that server. (3) Other servers still need their admin's opt-in. Decisions (Arc, 2026-12-12): one network opt-in row per guild and one per streamer; rate limit 1 post per streamer per guild per 10 minutes; the per-server off switch is that guild row; the dispatch log is the existing Discord dispatch log with a source-guild column.
 - **S-DISCORD-EVENTS** — found 2026-10-23 when saving a Discord rule failed with "Unknown trigger type 'stream.online'". The server posts to Discord for `go_live` only (DiscordGoLiveNotificationHandler). `new_clip`, `schedule` and `milestone` are accepted triggers with no event source, and follow, sub, gift, cheer, raid, poll, prediction and stream end have no Discord trigger at all. Done when: each of those events can be set up on the Discord page, posts to Discord when it happens, and the page lists exactly the triggers the server can fire (from the server, not a copy in the dashboard).
   - Built 2026-10-25: go_live, follow, subscription, gift_subscription, cheer, raid, stream_end, resubscription (Twitch subscription message, Kick renewal, YouTube membership), poll_end (completed polls only) and prediction_resolved (resolved with a winner only). Each has a handler test against the real dispatcher. What is left is `new_clip`, `schedule` and `milestone`, listed in `DiscordConfigDefaults.UnfiredTriggers` (a saved rule still validates, a new rule cannot pick them). Findings, checked 2026-10-25 against the Twitch EventSub subscription-types page (no type with "clip" or "schedule" in its name) and the code:
   - `new_clip`: no push source. Twitch has no clip EventSub type, and the bot has no domain event for a clip (`ITwitchClipsApi` only creates and reads clips). Smallest slice: a `ClipCreatedEvent` (clip id, title, creator, url, created-at) raised by a poller that reads the first page of `ITwitchClipsApi.GetClipsByBroadcasterAsync` (newest first) and keeps every clip newer than the last seen clip time, for channels that have a `new_clip` rule only (a cursor per channel, first run seeds the cursor without posting; the request has no started_at filter today, so adding one is part of the slice if the first page is not enough). Then `DiscordNewClipNotificationHandler` (dedupe key = clip id; placeholders clip.title, clip.url, clip.creator). Kick and YouTube have no equivalent in the code, so the trigger is Twitch only and its label must say so.
   - `schedule`: no push source. Twitch has no schedule EventSub type; `ITwitchScheduleApi` only reads and edits the schedule, and the only schedule event in the domain is `AdScheduleUpdatedEvent`, which is the ad schedule, not the stream schedule. Smallest slice: a `ScheduleChangedEvent` raised in two places: (1) after the bot's own `CreateSegmentAsync`/update/delete calls (LiveOpsController), and (2) a poll of `GetScheduleAsync` that compares a hash of the segment list against the last stored hash, so a change made on twitch.tv is seen too. Then `DiscordScheduleNotificationHandler` (dedupe key = hash of the new segment list; placeholders schedule.next.title, schedule.next.start, channel.display).
   - `milestone`: no event raises a value for a channel milestone. The only milestone in the domain is `WatchStreakMilestoneEvent`, which is one viewer's streak, not a channel total. The config misstates it in three places: `DiscordNotificationConfig.MilestoneType` (max 20 chars) has no list of allowed values anywhere; `MilestoneThreshold` is an int with no unit; the validation in `DiscordNotificationConfigService.ValidateAsync` requires both fields for `milestone` and rejects them for every other trigger, while the rule editor sends both as null, so a `milestone` rule cannot be saved from the page at all. The entity comment still lists the old four triggers. Smallest slice: define the types (`followers`, `subscribers`, `watch_streak`), add them to the catalog entry as a typed field (not free text), raise `ChannelMilestoneReachedEvent(type, value)` from one source first (follower total, read by `ITwitchChannelsApi` on the existing stream status poll, firing when the total crosses the next multiple of the threshold; dedupe key = type + threshold step), and add the two fields to the rule editor for this trigger only. `watch_streak` can reuse `WatchStreakMilestoneEvent` with no new source, but it is per viewer and needs its own placeholders (user.name, streak).
-- **S-DISCORD-LIVE-PRESENCE** — Stoney, 2026-10-23, verbatim: "discord already knows who is live via its own twitch linking system so we should use that just like streamcord". The live role now goes to the streamer's own Discord account, found through the Twitch account Discord links to it at install. Streamcord goes further: it reads Discord presence, so every member who streams gets the role. That needs a Discord gateway connection with the presence intent, which the bot does not have. Done when: members with a Twitch link who go live get the role by themselves, and the role leaves them when they stop. Stoney, 2026-12-12, verbatim: "we still need to trigger live notifications for every streamer in my discord server who has twitch linked and go purple status". So besides the role, every such member's go-live (the purple Streaming status, Twitch activity) also posts a live notification in the server's live channel, deduplicated per stream, with the same rate limit and dispatch log as S-DISCORD-NETWORK. Priority: next Discord slice. Arc's decisions, 2026-12-12 (Stoney: "No more questions"): (a) a streaming member who is not a NomNomzBot channel is posted with the server's own go-live rule (the guild owner's channel config, template and live channel); a member who is a NomNomzBot channel uses their own template inside that same rule. (b) Gateway: add Discord.Net's socket client (`Discord.Net.WebSocket`) for presence and member events only; REST stays as is. (c) The feature is off until the guild owner turns on "Post live members" in the server's Discord settings, and it degrades to a visible "presence intent not enabled" notice when the intents are off in the developer portal. (d) Dedupe: one post per member per stream (stream URL + start), and at most 1 post per member per 10 minutes. (e) Schema: one presence-post log table, both migration sets. S-DISCORD-NETWORK decisions: one network opt-in row per guild and one per streamer; rate limit 1 post per streamer per guild per 10 minutes; the per-server off switch is that guild row; the dispatch log is the existing Discord dispatch log with a source-guild column.
 - **S-NOTIFY-COMMAND** — Stoney, 2026-10-23, verbatim: "users can opt in to getting a dm from the discord bot via the user facing dashboard or via a !notify command with multiple sub arguments to configure it". Replaces and widens S-PINGDISCORD. Done when: a viewer picks streamers to get a DM for from the user dashboard, and `!notify` (with sub-arguments, for example on, off, list, add, remove) changes the same settings; both read and write one store.
 - **S-CRUD-COMPLETE** — Stoney, 2026-10-23: "editing, removing, adding something should be possible on anything. there are many pages that miss abilites to change names, be deleted or be added and all nessesary edit options MUST be available". Rule for every page: each thing a person sees as a row, card or setting can be added, renamed or edited, and removed (with the counted confirmation for one-way actions), unless the data comes from a platform that owns it (then the page says so and links there). Found: the Discord page has no add-server, rename or remove for its linked server (a disconnected server also could not be added again). Done when: (1) an audit script lists every page's entities with the create, edit, rename and delete actions each has, from the OpenAPI snapshot (which entities have POST, PUT or PATCH, DELETE endpoints) against the dashboard calls (which of those the UI uses), counted N of M; (2) every gap is a row in this plan with its page, entity and missing action; (3) each gap closes as one slice with a test that performs the action and checks the stored result; (4) a guard test fails when an entity has an endpoint but no UI action, unless the entity is on a named exception list with its reason.
   - Steps 1 and 4 built 2026-10-25: `node dashboard/scripts/crud-audit.mjs [--gaps]` and `dashboard/src/__tests__/crudCoverage.spec.ts` (exceptions in `crudExceptions.ts`, grandfathered gaps in `crudBaseline.ts`, which only shrinks: close a gap, delete its row there and here). Count: the dashboard calls 177 of 265 create/edit/delete endpoints (170 entities). 3 uncalled endpoints are exceptions (a sign-in code exchange, and two twin verbs of an edit the dashboard already makes), 85 are the rows below. The "page" is the sidebar area the entity belongs to, inferred from its API area, not from a route.
@@ -505,18 +495,14 @@ editor, Economy balances, the music player buttons, Request rules, TTS Keys).
 - **S-OPENAPI-NULLABLE-REF-OPTIONAL** - found 2026-10-30 in S-ADMIN-TENANTS: the server writes JSON with `WhenWritingNull` (`MvcJsonOptionsExtensions.cs:28`), so a null field is absent, but `OmitNullableRequiredSchemaTransformer` keeps a nullable object reference required, so the generated type says `channel: null | AdminTenantChannel` while the wire has no `channel` key; a `!== null` check then lets `undefined` through (it crashed the Act as dialog in a spec). Done when: every nullable property, object references included, is optional in `server/openapi/v1.json`, the dashboard type-check passes after `gen:api`, and a server test proves the schema of a DTO with a nullable record property lists it as not required.
 - **S-VIEWER-TEMPLATE-REFUSAL-NOTICE** - Found 2026-10-31 closing S-TEMPLATE-VIEWER-LOGIC. A viewer text refused as too_deep, too_long or no_permission is used as typed (`ViewerInputTemplateService.cs:86-91`), so chat shows and TTS speaks the raw braces, and `ViewerTemplateRefusedEvent` has no handler. Done when: the streamer sees the refusal (reason and viewer) where reward and TTS activity shows, and a test proves the event reaches that surface.
 - **S-TTS-EFFECT-HELPERS** - Stoney, 2026-10-30, asking for a template that makes Edge TTS sound funny: "i do like to have proper SSML control with them like yell". Read 2026-10-30: `{text.yell}` only uppercases and adds "!"; viewer TTS text is one plain segment, XML-escaped before `TtsSegmentSsml.Build` (no SSML injection); per-segment voice, rate, pitch and pauses exist (`TtsSegment`, `TtsProsody`) but only pipeline `play_tts` segments can set them, and there is no volume. Done when: `tts.*` template helpers (yell, whisper, slow, fast, pitch, pause, and the like) mark a part of the text, the TTS path turns the marks into segments with clamped prosody, chat shows the text without the marks, a viewer cannot forge a mark by typing it, Edge's support for each prosody attribute is proven with a real synthesis call (not assumed), and tests check the built SSML and the chat text. Also, Stoney, 2026-10-30, after `{text.leet:elite leet speak 1337}`: "there was 0 leetspeak pronounciation in there". The journal shows the voice got `3l173 l337 speak 1337`: `SpokenNameFormatter.ApplyToText` (BareLeetWord, de8cebb84, added so a typed name like f0xb17 is said "foxbit") decoded the helper's `5p34k` back to `speak`. Done also when: text a helper produced is spoken as produced (never leet-decoded or name-cleaned), the cleaner still fixes names and words a person typed, and a test speaks `{text.leet:speak}` as `5p34k` while a typed `f0xb17` is still `foxbit`. Also, Stoney, 2026-10-30, on `{text.repeat:3|b-}bye`: "this does not work with microsoft's voices, they don't stutter unless you phonetically control them they say teeheigts and so on". `text.stutter` and letter repeats are chat effects: Microsoft voices read a lone letter by its name. Done also when: a spoken stutter (and other sound effects such as a hiccup) is built from sayable sounds (a syllable like "buh", or an SSML `phoneme` if Edge accepts it, proven with a real synthesis call), never from bare letters, and a test checks the text or SSML the voice receives.
-- **S-OBS-LIVE-FULL-HEIGHT** — Stoney on the OBS Live tab (bento grid uses only the top two thirds; Sources and Audio mixer scroll inside fixed boxes): "span the page". Done when: the grid fills the viewport height and panels show all rows when the space is there. Checked by lane C2's acceptance (S-OBS-BENTO).
 - **S-TRIGGERS-TIMELINE-LAYOUT** — "triggers and timeline needs proper layout in its pannel."
 - **S-SELECTION-CONSISTENT** — "all but overlays start out with no selection so make this consistent please, it also overflows on the page."
 - **S-PLAYER-BUTTON-ORDER** — "the order of the buttons make no sense, it is unclear why the toggle is before the name and probably should just be at the end."
 - **S-PLAYER-BUTTONS-STREAMDECK** — "the button editor is not at all what i asked for, i just want to be able to pick from any of the streamdeck plugin buttons (as a integrated copy of all buttons) and be allowed to drag all the buttons around, so add a pannel header button with the add button button that opens up a picker with edit options too, same as the streamdeck plugin."
-- **S-PANEL-THIRD-COLUMN** — "the request rules pannel proably fits just fine as a 3rd  column on this breakpont and must be consistent with the other pannel behaviors."
 - **S-TTS-HISTORY-EMPTY** — "the tts history is empty."
 - **S-PROFANITY-OFF-STILL-BLOCKS** — "censor profanity is disabled but JD's !telsell message did not work untill he removed Dick from his message."
 - **S-PRONUNCIATION-PREVIEW** — "my name pronounciation is not lined up, and it needs a preview button so the broadcaster can make it right without using twitch to find out."
-- **S-MEDIA-SHARE-PLAYBACK** — "media share is still not showing any playback opportunities, it is not playing on stream either, i need full control on all fronts on this, settings pannel has the same breakpoint issue as the other one previously mentioned."
 - **S-SYSTEM-COMMANDS-APART** — "!permit and the inverse should be a system command that is always on, we need to better handle system stuff and not have user stuff mixed in, so please check what is a manual duplicate of system stuff and move it out to system please." Done when: !permit and its inverse are always-on system commands with no off switch; the Commands list shows only the channel's own commands, system commands sit in their own section; every channel command that duplicates a system one is counted (N of M) and moved to system.
-- **S-OVERLAY-OBS-SETUP-HINTS** — Stoney, setting up Required overlays: "what is the point of tts caption audio source?" and "what is the display size it need?". The page names neither. FirstPartyWidgetCatalogue.cs:284-288 even tells the streamer to keep "Control audio via OBS" ON for TTS Caption, while its live widget has enableAudio false and Bot Audio plays all TTS. Done when: every overlay row (Required overlays and the overlay list) says its browser-source size and whether to tick "Control audio via OBS", from one catalogue field each, and the caption description no longer claims it plays sound. Stoney then set the design: "i don't need extra text to read when a green light says it all. i mean to properly educate what a widget needs to be setup as, like audio control or not, shutdown or not, and what frame size, so i am thinking of adding a information dialog button next to the copy address, or better show a connect when not setup correctly and open the dialog and when it is connected then show a configure button. just a proper title and short desciption in the list and more details in the dialog". So the row keeps title, short description and status; its button is Connect (not loaded) or Configure (loaded), both opening one setup dialog with size, audio control, shutdown-when-hidden, the OBS steps and Copy address.
 ---
 
 ## OWNER REQUEST 2026-10-20 — live event subscriptions, and a page-by-page cleanup tour
@@ -1028,15 +1014,9 @@ no spend section.
 
 ## OWNER REQUEST 2026-10-10 — mass ban and the moderation tools, worked out properly in the dashboard
 
-Owner, verbatim: "where is the place where i can enter a username and kick them off all channels?" /
-"dude... i want to ban someone off all channels i manage for  easily, i had tasked you with this feature" /
-"make sure i get to opt in channels with persistent toggle status" / "don't rush to a hortfix, the whole
-thing needs to be worked out properly including the moderation tools in the dashboard" /
-"basically we need to start listening for the !allow massban when it's needed and then leave when the stream
-goes offline and then only join when a massban is needed live on stream" / "i think we need to combine community
-and moderation into a tabbed interface with a main info page about user standing and actions needed, like the
-streamer home dashboard but everything for managing users and their roles, permissions, and EVERYTHING user
-account"
+Owner words (2026-10-10, verbatim in `owner-words.md`): ban a name off every channel they moderate, with
+persistent per-channel opt-in; work it out properly with the dashboard tools; the bot joins a live channel only to
+hear `!allow massban` and leaves when the stream ends; Community and Moderation fold into one tabbed users area.
 
 Benchmark (rule research-is-a-benchmark): `benchmarks/moderation-tools.md`. Research paper and the one plan
 for moderation and safety: `moderation-safety-research-2026-10-10.md`.
@@ -1061,12 +1041,7 @@ Order: spec first (rule settle-specs-before-implementing), then one vertical sli
   each channel's status, one primary destructive "Ban everywhere" with the blast radius shown before
   confirming, then the per-channel result. Done-when: E2E bans a test account on the dev box and the
   screen shows the server's batch counts.
-- **S-MASSBAN-OPTIN-TOGGLES** Owner, 2026-10-10, verbatim, on the shared-doc line "We will not turn on a cross-channel feature for
-  you": "this means that i do not get the one click ban from all channels i mod for option that i desire as
-  a mod of 32 channels. can we at least allow this feature with channel toggles for what channels get this?
-  or at minimum mark them. i feel that the don't ban legit users rule prevents the power we sometimes need.
-  and i need confirmation on what we do with hate raids, follow bot infuxes and cheap viewer spam."
-  Settled (with the owner answer 2 below): one click bans in every channel the moderator switched on. One
+- **S-MASSBAN-OPTIN-TOGGLES** Settled (owner words in `owner-words.md`, 2026-10-10): one click bans in every channel the moderator switched on. One
   switch per moderated channel, off at the start, set by the moderator's own judgement, saved on the click
   and kept across sessions. The broadcaster's refusal wins over any moderator switch. Every channel on the
   screen shows its mark: on, off (gets a ban request if it runs NomNomzBot), refused by the streamer, live
@@ -1092,16 +1067,7 @@ Order: spec first (rule settle-specs-before-implementing), then one vertical sli
 - **S-MOD-NUKE-SCREEN** Nuke from the dashboard: phrase or regex, action, scrollback, radiation, the
   report, and rollback. Done-when: E2E nukes a test phrase on the dev box and rollback lifts it.
 
-Owner answers 2026-10-10, verbatim: "1: leadmods and up." / "2: opt outs should be an option for the
-broadcaster to make, and mods can use their own judgement on what channels the mass ban should cover, so the
-toggles should persist across sessions and changes should persist at toggle time." / "3: community and
-moderation are both very large pages that can be nicely folded into "een overzichtelijke" view that is easy to
-follow and all important information and actions are at the top of each page. we must be able to see every bit
-of information about the user in a proper user profile card with avatar name and everything going on with that
-user relative to the channel, if they are marked as suspicious and all. EVERYTHING must update live and fast,
-that includes all other pages on the dashboard, no delayed states"
-
-Settled:
+Owner answers 2026-10-10 (verbatim in `owner-words.md`), settled:
 - Release of a hold in a channel the bot joined only to listen: lead moderator and up may type `!allow massban`.
 - Coverage: the moderator picks the channels by judgement with one toggle per channel. Each toggle saves on
   the click and persists across sessions. The broadcaster can opt the channel out; an opt-out wins over any
@@ -1109,107 +1075,44 @@ Settled:
 - IA: Community and Moderation fold into one clear users area (S-USER-HUB). Every tab puts its key facts and
   actions at the top. The user profile card shows avatar, name, and everything about that user in this
   channel, including the suspicious flag.
-Owner, 2026-10-10, verbatim: "here is some feedback from one of the streamers caught tonight by that user, and
-we agree that this is a dangerous tool that can be abused for self-gain. WE MUST ENSURE THAT USERS NEVER GET
-BANNED FOR THE WRONG REASON"
+Owner words and the thecodedrift chat (2026-10-10, verbatim in `owner-words.md`): a mass ban is a dangerous tool
+that can be abused for self-gain, and no user may ever be banned for the wrong reason; the owner wants hate raids,
+follow bots and best-viewer spam auto-banned by trust score, never an established viewer who quotes the phrase.
 
-Chat with thecodedrift (streamer hit by turk_bert), 2026-10-10, quoted from the owner's screenshot:
-thecodedrift: "So unlike shared ban lists, it just propagates the ban?" / "Yep, and one bad node can ruin the
-trust layer" / "I'd use twitch shared ban lists as a first layer, adding a user puts them on monitor, and then
-have your bot whisper mods and say "new bans are awaiting your decision", drive the accept through a 3rd party
-dashboard. this way everything is explicitly approved which nips the abuse vectors straight away" / "it's the
-auto-ban that causes issues. But flag+notify is usually just as effective".
-Stoney_Eagle: "mods with this power should be aware of the consequenses of abusing it" / "a dispute on
-someone's stream should never result in using that tool" / "so basically we need to join our heads together and
-decide which mods can be objective with this power" / "a system that sends a message in chat that says: this
-user is marked. could work" / "but i do want to have hate raids and follow bots and best viewer spam to be
-autoban" / "i have a trust scoring system that looks at your ban status on all channels part of the system and
-based on that it either lets things slide or acts" / "an established viewer mentioning "i am tired of those best
-viewers spam" should not trigger the ban because they say best viewers"
-
-- **S-MASSBAN-ABUSE-GUARDS** Spec first. Hard goal: no user is ever banned for the wrong reason. Settled
-  outcome is under "Correction" below. Context quotes follow.
-  Owner, 2026-10-10, verbatim: "that is because i VETO'd the decition as system owner and i vouch to not abuse
-  my powers, and stand by my community. mass bans are for accounts that only spread hate and insults or cause
-  harm to the community". Kept: (g) a mass ban is only for accounts that spread hate and insults or cause harm
-  to the community; the request form makes the requester pick that ground and attach the evidence, and offers
-  no other ground.
-  thecodedrift, 2026-10-10, quoted from the owner's screenshot: "Even a ban propagating out as /restrict does a
-  lot" / "a troll that gets no airtime is really effective". (Restrict-first was dropped, see Correction.)
-  Chat, 2026-10-10, quoted from the owner's screenshot: thecodedrift: "Yeah, to avoid filling ban lists
-  unnecessarily" / Stoney_Eagle: "right, i think we SHOULD fill the list. just so twitch starts paying attention
-  about the fact that we joined forces to do THEIR job". Owner, verbatim: "streamers can "entrust" a mod with
-  this power." Kept: (i) an accepted request always ends as a real Twitch ban, so the ban lists fill.
-  Chat, 2026-10-10 19:04-19:07, quoted from the owner's screenshot. Stoney_Eagle: "the powers in my hand are
-  to make it auto cleanup permanently banned accounts" / thecodedrift: "I think you're on the right track. I'm
-  just saying if you centralize ban authority, you'll both be targeted and hated because you cannot trust
-  every leaf in the node" / "Bluesky went through this with ban lists, where a few centralized "lists"
-  suddenly became personal vendetta tools" / Stoney_Eagle: "i am considering taking the community aspect that
-  i already have gained with all the friendly streamers a bit further. instead of just being happy to hangout
-  with eachother and doing the whole shoutout, make it a stronger community hub" / thecodedrift: "Totally. I
-  just think the secret sauce is letting the streamer see what the ban was for and then going "yep, I want to
-  ban for that too"" / "That's something twitch isn't doing, and should, and would be incredibly valuable" /
-  "My shared ban lists can auto-restrict, and twitch's ban evasion tool is okay. What's missing is me knowing
-  why someone was banned from stoney's channel, seeing the last N messages, and with one click going "yeah,
-  fuck that guy"" / Stoney_Eagle: "that is my primary goal, close the gaps twitch leaves open. i am tired of
-  playing whack-a-mole on 32 channels and if i want to ban someone across all of them then i need to go to
-  every one of them and manually do so." / thecodedrift: "NoMercy Bot - The Effortless Enforcer".
-  Arc's reading: (k) the decision card in each channel is the core of the feature: who asked, the reason, the origin
-  channel, the account's last N messages there, and one primary "Ban here too" action (reject as the
-  secondary); (l) no central list: each ban is a request from one named mod to channels that trust that
-  mod, decided per channel, so no single list can become a vendetta tool.
-  Owner, 2026-10-10, verbatim, on the shared-doc line "We will not turn on a cross-channel feature for
-  you": "this means that i do not get the one click ban from all channels i mod for option that i desire as
-  a mod of 32 channels. can we at least allow this feature with channel toggles for what channels get this?
-  or at minimum mark them. i feel that the don't ban legit users rule prevents the power we sometimes need.
-  and i need confirmation on what we do with hate raids, follow bot infuxes and cheap viewer spam."
-  Correction, 2026-10-10: earlier readings (accept step for switched-on channels, automatic loss of the
-  power, owner override, restrict-first, entrust-gated reach) narrowed the owner's ask and were dropped.
-  Owner answer 2 settled the reach (the moderator's per-channel switch, the broadcaster's refusal wins).
-  Settled: one click bans in every switched-on channel; the refusal wins; own, attacked and offline channels
-  ban at once and a live channel waits for `!allow massban` (memory of 2026-10-05); a switched-off channel
-  that runs NomNomzBot gets the decision card (k); (g) the hate, insults or harm ground; (i) every ban is a
-  real Twitch ban; every batch is undone in one action; the evidence (message, channel, time) rides on every
-  batch.
-  Owner, 2026-10-10, verbatim: "to answer in simple terms, dukasoft and i are moderators on many channels
-  and we are entrusted with the power of being mod on all those channels, we should have the proper
-  standing in the community to act faithfully and only mass ban when the user is objectively a
-  net-negative for the community as a whole. twitch has shared ban lists and all that that streamers
-  actually use for this reason. "i trust you to only ban people that i also don't want in my channel""
-  Arc's reading: the moderator role in a channel is the streamer's trust for that channel, so a
-  moderator needs no second grant; the ground is an account that is objectively a net-negative for the
-  community as a whole. Neither earlier proposal was chosen: no lead-only floor, no restriction while a
-  card waits. `!allow massban` stays lead mod and up (owner answer 1).
+- **S-MASSBAN-ABUSE-GUARDS** Spec first. Hard goal: no user is ever banned for the wrong reason.
+  Settled (owner, 2026-10-10): one click bans in every switched-on channel; the broadcaster's refusal wins; own,
+  attacked and offline channels ban at once and a live channel waits for `!allow massban` (lead mod and up); a
+  switched-off channel that runs NomNomzBot gets the decision card (k). (g) A mass ban is only for accounts that
+  spread hate and insults or cause harm to the community, an account objectively a net-negative for the
+  community as a whole; the request form makes the requester pick that ground and attach the evidence, and
+  offers no other. (i) Every accepted ban ends as a real Twitch ban so the ban lists fill; every batch is undone
+  in one action; the evidence (message, channel, time) rides on every batch. (k) The decision card shows who
+  asked, the reason, the origin channel, the account's last N messages there, and one primary "Ban here too"
+  (reject secondary). (l) No central list: each ban is a request from one named mod to channels that trust that
+  mod, decided per channel, so no list becomes a vendetta tool. The moderator role is the streamer's trust for
+  that channel, so a moderator needs no second grant. Dropped: accept step for switched-on channels, automatic
+  loss of the power, owner override, restrict-first, entrust-gated reach, lead-only floor.
   Done-when: the spec is settled, and tests show a switched-on offline channel bans at once, a switched-off
   channel bans nobody and gets a card, and a refusal wins over a switch.
 - **S-SPAM-CONTEXT-TRUST** Auto-ban must weigh the trust score and context: an established viewer quoting a
   spam phrase ("i am tired of those best viewers spam") is never banned. Done-when: a test with that exact
   message from an established viewer takes no action, and the same phrase from a fresh account in a spam
   campaign still bans.
-- **S-SPAM-AUTOBAN** Owner, verbatim: "but i do want to have hate raids and follow bots and best viewer spam to
-  be autoban". Today nothing bans on its own: a high-confidence spam line is deleted, then the channel's
+- **S-SPAM-AUTOBAN** Owner wants hate raids, follow bots and best-viewer spam auto-banned. Today nothing bans on its own: a high-confidence spam line is deleted, then the channel's
   violation ladder acts, or else a timeout of the channel's heat length, 600 s when none is set
   (`SpamEnforcementExecutor.cs:118-139`, `:51`, `:292-301`). Fix: a high-confidence hate-raid line and a
   line in a confirmed spam campaign end in a Twitch ban for an account below established standing; the
   immune and shielded tiers keep their shields, and dry run acts on nobody. Done-when: a fresh account's
   hate-raid line and campaign line each end in a Twitch ban, and the same lines from an established viewer
   ban nobody (S-SPAM-CONTEXT-TRUST).
-- **S-FOLLOWBOT-AUTOBAN** Same owner quote. Today a follow spike ends in reversible blocks and never a ban
+- **S-FOLLOWBOT-AUTOBAN** Same owner ask. Today a follow spike ends in reversible blocks and never a ban
   (`FollowBotSweepService.cs:36-38`). Fix: ban each account the sweep proves, with the reason "follow bot";
-  an account with chat history or standing in a channel of the system is left out (owner: "i have a trust
-  scoring system that looks at your ban status on all channels part of the system and based on that it
-  either lets things slide or acts"); one action undoes the batch or one ban. Risk: a real follower caught
+  an account with chat history or standing in a channel of the system is left out (the owner's trust score reads an account's ban
+  status on all channels of the system); one action undoes the batch or one ban. Risk: a real follower caught
   in a wave sees a ban, where a block was silent. Done-when: a fresh wave is banned, a chatter in the same
   wave is spared, and undo lifts one ban.
-- **S-TOKEN-CUSTODY-THREAT** Owner worry, verbatim (chat, 2026-10-10 19:36): "one thing that i am concerned
-  about is the fact that i hold your account access with permanent refresh token cycles. i do encrypt them but i
-  am sooo fucking scared something is going to happen and i loose control" / "specially if big streamers join in
-  then i become an attack vector" / "the bot is build from the ground up to support 3 hosting models,
-  self-contained into one locally run application, a split model where you host it on docker or some other
-  server on your network or at a friend. or the saas hosted version where i do the hosting. this last one
-  concerns me the most." / "i can have webhooks and communication hooks so streamers can still self-host
-  everything and join the community aspect of the bot but that is something i am not skilled enough for yet" /
-  "i know im a badass when it comes to programming but i know enough to know that i don't know anything yet".
+- **S-TOKEN-CUSTODY-THREAT** Owner worry (2026-10-10, verbatim in `owner-words.md`): the owner holds every
+  streamer's refresh token, so a leak makes him an attack vector, most in the hosted model.
   Work: a threat model for every token the bot holds, per hosting model (what an attacker gets from the
   database alone, from the host, from the key; blast radius per scope; how fast every token is revoked), and a
   design for self-hosted bots that join the community features (mass ban, trust) through signed messages, so
@@ -1324,9 +1227,8 @@ checked" in a slice stays open until the slice reads it.
   gate as part of it. Done-when: tests send leet and spaced forms of a listed word through the speech gate,
   an alert name, a command echo and a reward input and each is blocked or masked; a clean word that holds a
   listed one inside it (the "class" case) still passes; an explicit song is refused when the gate is on.
-  Owner, 2026-10-11, verbatim: "do we have a proper profanity filter switch that instantly gets rid of all
-  profanity everywhere across the system facing the user on stream and other places?"
-  Proposal, not settled: one channel switch drives every surface at once, with no per-surface opt-in. The
+  Owner, 2026-10-11 (verbatim in `owner-words.md`): asks for one profanity switch that clears profanity
+  everywhere on stream. Proposal, not settled: one channel switch drives every surface at once, with no per-surface opt-in. The
   surfaces also include the on-stream chat overlay (viewer lines shown on stream), quotes read out or shown,
   now-playing titles, display names on every overlay, and dashboard views the streamer may share on stream.
   The switch takes effect on the next line with no restart. Done-when adds: one test flips the switch and
@@ -1424,9 +1326,8 @@ checked" in a slice stays open until the slice reads it.
   YouTube; a release check reads the X docs. Done-when: the Kick capability response marks chat modes,
   blocked terms and hold queue unavailable with a reason and the dashboard shows no switch for them; X Live
   shows all unavailable. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-CROSS-PLATFORM-BAN** Owner, 2026-10-10, verbatim, on the shared doc's cross-platform section: "section 7.1 makes totally no
-  sense, someone who intents to do bad will never tie their other platforms together..."
-  Links proven by login (`IExternalLoginService.cs:13-22`; `UserIdentityService.cs:78,154,320`, where
+- **S-MOD-CROSS-PLATFORM-BAN** Owner (2026-10-10, verbatim in `owner-words.md`): the shared doc's section 7.1 makes no sense, because an
+  attacker never ties their platforms together. Links proven by login (`IExternalLoginService.cs:13-22`; `UserIdentityService.cs:78,154,320`, where
   MergeIdentitiesAsync has no production caller) come from good viewers; an attacker never makes one.
   Proposal, not settled: a link carries standing to every platform; one ban action holds several accounts
   that the moderator picks, and each account is banned for its own messages on its own platform; the
@@ -1589,20 +1490,10 @@ Slices from the closing reads of the paper (its section 15.1).
 - **S-SAFETY-SHARED-RAID-DEFENCE** One raid-defence setting per community drives both Twitch (followers-only,
   verified chat) and the linked Discord (join-age gate, filters). Done-when: turning it on sets both sides and
   the protection page shows both. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-RAID-DEFENCE-SPEC** Spec first, no code until it is settled. Hard goal: never punish the wrong person.
-  Owner, 2026-10-11 12:53 (translated from Dutch; chat with streamer geennoob): "Section 1 is the most important.
-  Never punish the wrong person." / "A big raid should indeed not be a false trigger either." / "What the bot does
-  is look at everyone who comes along and what they say, and cross-reference that with their account age, and
-  based on that stricter or looser rules are set for each person. If the raid gets an influx of messages that
-  are flagged, then the action kicks in at the threshold." / "If the whole raid suddenly starts with fuck you...
-  do you want to play whack-a-mole, or would you like it if the bot, after 10 messages like that, kicks in and
-  automatically puts your channel in shield mode and restricts the raiders in what they can do? Overlays no
-  longer react, rewards do nothing anymore. Everything is locked for them while your friends can simply carry
-  on with all the entertainment." geennoob (translated from Dutch): "You do not want a normal first-time
-  viewer/raider to be flagged for a hate raid." Arc's reading: per-raider rules scale with account age and behaviour (the raider assessment
-  of a906a6e12 is the input); a big friendly raid never trips it; past a flagged-message threshold the bot turns
-  on Shield mode and restricts only the raiders (no overlays, no rewards for them), while regulars keep
-  everything. Done-when: the spec names the threshold, the per-raider rules and the undo, and Stoney settles it.
+- **S-RAID-DEFENCE-SPEC** Spec: `raid-defence-spec-2026-12-12.md` (draft; owner words 2026-10-11 and 2026-12-12 in
+  `owner-words.md`). Built: the raider assessment (a906a6e12) and restrict-and-hide with one release-all
+  (ab2795c4b). Open: Stoney settles the spec (threshold, per-raider rules, undo), then the Shield mode step runs
+  past the flagged-message threshold. Hard goal: never punish the wrong person.
 
 ## FINDING 2026-10-11 — overlays miss events (branch audit, proven on master)
 
@@ -2089,9 +1980,8 @@ Spam defence (`spec/spam-defense.md`) is built for L0–L5, the signature store 
   lost moderator status (today a Debug log, `BotLifecycleService.cs:381`), spam defence still in dry
   run or observation, a platform where automatic action is not available, EventSub moderation topics
   not subscribed, a failed platform moderation call (today Kick/YouTube failures are void + log only).
-- [ ] **S-FILTER-LINKPOLICY** `ChatFilter.LinkPolicyJson` is stored and never read; the LinkPolicy kind
-  and `ExemptMinRoleLevel` have no dashboard control. Done-when: the link policy (allowed domains,
-  bare-domain matching) is applied and editable.
+- [ ] **S-FILTER-LINKPOLICY** (remaining) The link policy is applied (17a4e5370, `ChatLinkAllowlist.cs`).
+  Left: `ExemptMinRoleLevel` has no dashboard control.
 - [ ] **S-SHAREDBAN-FEDERATE-OUT** shared bans are not published outward. Done-when: a ban in a
   publishing channel reaches every subscribed channel and the subscriber sees who published it.
 - [ ] **S-NETBLOCK-LEGS** a network block records no failed apply legs (`NetworkBlockService.cs:147-157`),
@@ -2103,13 +1993,9 @@ Spam defence (`spec/spam-defense.md`) is built for L0–L5, the signature store 
   raid or other event from the actor does nothing. Also: the block is saved Active before fan-out
   (`NetworkBlockService.cs:130-131`), and a lift unbans every leg (`:215`) — verify it never lifts a ban
   the streamer placed separately (same class as S-SPAM-CAMPAIGN-REVERSAL-OWN).
-- [ ] **S-RAID-VET** an incoming raid does nothing protective. The only handlers alert, pay currency
-  and broadcast (`RaidEventHandler.cs:21`, `EngagementEarningHandler.cs:35`, `RaidBroadcastHandler.cs:22`);
-  `RaidEvent` carries only the raider id, name and viewer count. Done-when: on an incoming raid the
-  moderators see a raider card (account age, earlier raids here, whether the raider is banned,
-  blocked or network-blocked here, size versus the raider's own usual audience), a channel setting
-  can hold a raid from an unknown or banned raider in a lockdown (feeds S-SPAM-LOCKDOWN-WIRE), and a
-  test raid from a banned channel triggers it while a known friend's raid does not.
+- [ ] **S-RAID-VET** (remaining) The raider card is built (a906a6e12, `ModToolsPanel.vue`). Left: a channel
+  setting that holds a raid from an unknown or banned raider in a lockdown (feeds S-SPAM-LOCKDOWN-WIRE), with
+  a test that a raid from a banned channel triggers it and a known friend's raid does not.
 - [ ] **S-SUSPICIOUS-USERS** (remaining) The store, the handlers (`SuspiciousUserHandlers.cs`), the
   moderation queue, the trust ladder and the viewer card are built. Left: a restricted or monitored user
   is marked on their chat lines, and a mod's change on Twitch shows live in the open dashboard.
@@ -2152,9 +2038,6 @@ survive independently as the queue is worked top to bottom.
   carries Retry when a retry makes sense (S-UF-X1a); the toast text and the inline text come from the
   same S-UF-X4b error map; progress shows only in the control that was used, never a full-page spinner
   for a single action.
-- **S-OBS-07** media page's `!media <url>` command works but the resulting media has no click-to-open
-  popup, no on-page player, and no overlay-widget playback — it's captured but never actually watchable
-  from the dashboard. Done-when: a `!media` result can be opened/played from the dashboard or an overlay.
 
 ---
 

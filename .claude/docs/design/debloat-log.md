@@ -237,3 +237,20 @@ Counts: spec/ files 78 -> 72 (excluding the 5 files of the other lane: 73 -> 67)
 | S067, S043, S069, S-SR-PUBLIC-PAGE, S-MOD-PIPELINE-ACTIONS, S-WALLET-UNIQUE, S-AGECONSENT-NULLABLE (ViewerAgeConsent.cs:28 non-null Guid), S-KEK-LINUX-MAC, S-AUTOMATION-EXPOSE-ALL (registry uses descriptors only), S024, S044, S056, S097, S101, S-RETIRE-LEGACY (PermissionsController, IPermissionService, ChannelSubscription still present) | kept | git grep finds the open symbol or no built one |
 | S-UF-* sampled strings ("Did you mean", "ready again in", "Waiting for OBS", "Mod home", "Ban across all", template picker) | kept | git grep finds none in dashboard/src or server/src |
 | other S-UF-*, S0xx, S1xx rows | kept, not checked in code | time budget used |
+
+## Round 3 plan-1
+
+Plan lines 4388 -> 4264. Mass-ban quote blocks moved to owner-words.md. N of M checked: about 120 of 272 slice IDs checked against code and git log; the rest kept, not checked in code (time budget used).
+
+| item | verdict | proof |
+|---|---|---|
+| S-DISCORD-BOT-TOKEN | deleted (built) | b13383f5b; `discord.bot_token` in ProviderCredentialService.cs |
+| S-DISCORD-LIVE-PRESENCE | deleted (built) | 42a2a59a9; DiscordPresenceGatewayHostedService.cs, DiscordPresencePost.cs |
+| S-OBS-BENTO, S-OBS-LIVE-FULL-HEIGHT | deleted (built) | 60cc48d88, b07d349e4 |
+| S-PANEL-THIRD-COLUMN, S-MEDIA-SHARE-PLAYBACK, S-OBS-07 | deleted (built) | 6547b84b7, 9b562946f, dbd6ac421, 38f64f801 |
+| S-OVERLAY-OBS-SETUP-HINTS | deleted (built) | RequiredOverlaysPanel.vue:15; ee5cea186, 5474483bc |
+| INCIDENT 2026-11-26 EventJournals | deleted (built) | 330fc6646, b239c07bb; EventJournalRetentionService.cs |
+| S-RAID-DEFENCE-SPEC | replaced by pointer to raid-defence-spec-2026-12-12.md | a906a6e12, ab2795c4b |
+| S-FILTER-LINKPOLICY, S-RAID-VET | trimmed to the remainder | 17a4e5370 ChatLinkAllowlist.cs; a906a6e12 ModToolsPanel.vue |
+| mass-ban quote blocks | condensed | quotes now in owner-words.md |
+| S-MASSBAN-SKIP-BANNED, S-SHOUTOUT-AS-BOT, S-TTS-CACHE-EVICT, S-OPENAPI-NULLABLE-REF-OPTIONAL, S-PROD-ENV, S-USER-HUB, S-VIEWER-*, S-SR-FALLBACK*, S-OBS-03, S-DISCORD-NETWORK | kept | git grep finds no implementation (TwitchChatApi.cs:73-100 and TtsService.cs:111 still old) |
