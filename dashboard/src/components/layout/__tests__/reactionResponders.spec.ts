@@ -77,6 +77,14 @@ const scripts = [
   },
 ];
 
+// The audio action as the server lists it (PlaySoundAction.cs): the step catalogue the Actions palette shows.
+const playSound = {
+  type: 'play_sound',
+  category: { key: 'pipeline.category.sound' },
+  description: { key: 'pipeline.play_sound.description' },
+  fields: [],
+};
+
 function ok(data: unknown): Answer {
   return { data: { data }, response: { ok: true, status: 200 } };
 }
@@ -86,6 +94,7 @@ function read(path: string): Answer {
   const target = world.target;
   const answers = new Map<string, unknown>([
     ['/api/v{version}/code-scripts', scripts],
+    [`${base}/pipelines/actions`, { actions: [playSound], conditions: [] }],
     [`${base}/timers/{id}`, timer(target)],
     [`${base}/timers`, [timer(target)]],
     [`${base}/event-responses/{eventType}`, eventResponse(target)],
@@ -135,7 +144,24 @@ function write(method: string, path: string, init?: { body?: Record<string, unkn
     body: init?.body ?? {},
   });
 
-  return { data: { data: { id: 'new-1' } }, response: { ok: true, status: 200 } };
+  const stored = path.endsWith('/pipelines') || path.endsWith('/pipelines/{id}');
+  const pipeline = {
+    id: 'new-1',
+    name: 'x',
+    graph: { steps: [] },
+    inputs: [],
+    triggerCount: 0,
+  };
+
+  // A pipeline answers with its graph; every other write answers with the new id only.
+  return {
+    data: {
+      data: stored
+        ? pipeline
+        : { id: 'new-1' },
+    },
+    response: { ok: true, status: 200 },
+  };
 }
 
 vi.mock('@/api/client', () => ({
@@ -377,7 +403,14 @@ const responders: Responder[] = [
       await settle();
     },
     save: () => clickSave('[data-editor-save]'),
-    sent: () => lastWrite('PATCH').body.target as Record<string, unknown>,
+    // The reward editor sends a bound pipeline as its id (the wire the bot reads); other targets travel as a target.
+    sent: () => {
+      const body = lastWrite('PATCH').body;
+
+      return typeof body.pipelineId === 'string' && body.pipelineId !== ''
+        ? { kind: 1, id: body.pipelineId }
+        : (body.target as Record<string, unknown>);
+    },
   },
   {
     name: 'RewardCreateDialog',
@@ -478,6 +511,28 @@ describe.each(responders)('$name reaction options', (responder) => {
 
     expect(world.writes).toEqual([]);
     expect(shown()).toContain('Choose the script this runs.');
+  });
+
+  // Issue 19: the audio action is an ordinary catalogue action. The first palette pick makes a pipeline with
+  // that one step and the responder saves a binding to it; a Random reply (above) is the positive control that
+  // the saved reply paths still write their own targets.
+  it('saves a play_sound action as a pipeline with that step and binds the responder to it', async () => {
+    await responder.open(null);
+    await press('Actions');
+    await press('Add actions instead');
+    await vi.waitFor(() => expect(document.body.querySelector('[data-palette-action="play_sound"]')).not.toBeNull());
+    document.body.querySelector<HTMLElement>('[data-palette-action="play_sound"]')!.click();
+    await settle();
+
+    const created = world.writes.find((entry): boolean => entry.method === 'POST' && entry.path.endsWith('/pipelines'));
+    const saved = world.writes.find((entry): boolean => entry.method === 'PUT' && entry.path.endsWith('/pipelines/{id}'));
+
+    expect(created).toBeDefined();
+    expect(saved?.body.graph).toMatchObject({ steps: [{ action: { type: 'play_sound' } }] });
+
+    await responder.save();
+
+    expect(responder.sent()).toEqual({ kind: 1, id: 'new-1' });
   });
 
   it('drops the refusal once the person picks another reaction', async () => {

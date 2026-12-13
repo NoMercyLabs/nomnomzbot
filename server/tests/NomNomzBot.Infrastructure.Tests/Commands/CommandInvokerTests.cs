@@ -17,9 +17,7 @@ using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.Contracts.Security;
-using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Application.Widgets.Dtos;
@@ -126,60 +124,20 @@ public sealed class CommandInvokerTests
                 }
             );
 
-        IOwnerActionService actions = Substitute.For<IOwnerActionService>();
-        IChannelTwitchBotResolver bots = Substitute.For<IChannelTwitchBotResolver>();
-        bots.ResolveAsync(Channel, Arg.Any<CancellationToken>())
-            .Returns(new ChannelTwitchBot("bot-9", "NomNomzBotLive"));
-
-        ITemplateResolver templates = Substitute.For<ITemplateResolver>();
-        templates
-            .ResolveAsync(
-                Arg.Any<string>(),
-                Arg.Any<IDictionary<string, string>>(),
-                Arg.Any<Guid?>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(call => "resolved:" + call.Arg<string>());
-        IChatProvider chat = Substitute.For<IChatProvider>();
-        chat.SendMessageAsync(Channel, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(true);
-
-        IBuiltinCommandCatalog catalog = Substitute.For<IBuiltinCommandCatalog>();
-        catalog.Get(Arg.Any<string>()).Returns((IBuiltinCommand?)null);
-
-        RecordingChatOverlayLineSender overlay = new();
-        IObsBrowserSourceRecoveryScheduler recovery =
-            Substitute.For<IObsBrowserSourceRecoveryScheduler>();
+        CommandInvokerRig rig = CommandInvokerRig.Build(db, engine, Channel);
 
         return new Harness
         {
-            Overlay = overlay,
-            Recovery = recovery,
-            Invoker = new CommandInvoker(
-                db,
-                engine,
-                actions,
-                bots,
-                templates,
-                chat,
-                TestReplyDispatcher.Over(
-                    Substitute.For<IInboundOriginChatSender>(),
-                    overlay,
-                    chat,
-                    recovery,
-                    bots
-                ),
-                catalog,
-                new OutboundSanctionAccessor(),
-                Substitute.For<IScriptRunner>()
-            ),
-            Catalog = catalog,
+            Overlay = rig.Overlay,
+            Recovery = rig.Recovery,
+            Invoker = rig.Invoker,
+            Catalog = rig.Catalog,
             Db = db,
-            Chat = chat,
-            Templates = templates,
+            Chat = rig.Chat,
+            Templates = rig.Templates,
             Engine = engine,
-            Actions = actions,
-            Bots = bots,
+            Actions = rig.Actions,
+            Bots = rig.Bots,
         };
     }
 
