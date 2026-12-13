@@ -1,6 +1,6 @@
 # Inventory of markdown files under .claude
 
-This table is generated: run `node scripts/gen-inventory.mjs` after adding, moving or removing a markdown file under `.claude` (worktrees excluded). Do not edit the rows by hand. 67 files.
+This table is generated: run `node scripts/gen-inventory.mjs` after adding, moving or removing a markdown file under `.claude` (worktrees excluded). Do not edit the rows by hand. 69 files.
 
 | path | purpose | read by |
 |---|---|---|
@@ -12,7 +12,9 @@ This table is generated: run `node scripts/gen-inventory.mjs` after adding, movi
 | `.claude/docs/design/2026-06-16-gdpr-and-data.md` | GDPR & Data Foundation — Design | sessions that work on the named area; Grimoira indexes it |
 | `.claude/docs/design/2026-06-16-stack-and-dependencies.md` | Stack & Dependencies — Decision Document | sessions that work on the named area; Grimoira indexes it |
 | `.claude/docs/design/2026-06-17-saas-architecture-flow.md` | SaaS & Self-Host Architecture — Stack + Flow | sessions that work on the named area; Grimoira indexes it |
+| `.claude/docs/design/INVENTORY.md` | Inventory of markdown files under .claude | every session that looks for a design document |
 | `.claude/docs/design/PRODUCT-ALIGNMENT.md` | Product alignment — the goal every doc and spec realigns to | sessions that work on the named area; Grimoira indexes it |
+| `.claude/docs/design/README.md` | Design docs: index and old-name map | every session that looks for a design document |
 | `.claude/docs/design/SHORTCOMINGS-EXECUTION-PLAN.md` | Execution plan — the slice index (one ordered queue, top to bottom) | every session (the work queue) and the plan check scripts |
 | `.claude/docs/design/audits.md` | Audits | sessions that work on the named area; Grimoira indexes it |
 | `.claude/docs/design/benchmarks.md` | Benchmarks | scripts/check-benchmark-ledger.py and benchmark work |
