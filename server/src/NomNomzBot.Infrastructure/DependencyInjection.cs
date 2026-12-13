@@ -2027,6 +2027,12 @@ public static class DependencyInjection
         // Live shared-chat session state (singleton): the shared-ban trust web's "active session"
         // precondition — fed by the shared_chat begin/update/end handlers, read at ban time.
         services.AddSingleton<ISharedChatSessionTracker, SharedChatSessionTracker>();
+        // Recently removed chat lines (singleton, 2-minute window): the overlay push skips a line whose removal
+        // notice or bot-side delete/ban got there first.
+        services.AddSingleton<
+            Application.Chat.Services.IRetractedChatRegistry,
+            Chat.RetractedChatRegistry
+        >();
         // Re-reads the session from Helix when the tracker is empty (a restart wipes it); scoped for the DbContext.
         services.AddScoped<ISharedChatSessionRestorer, SharedChatSessionRestorer>();
         // Outbound line shaping + pacing (S010): both singleton — the per-queue-key "last line sent"

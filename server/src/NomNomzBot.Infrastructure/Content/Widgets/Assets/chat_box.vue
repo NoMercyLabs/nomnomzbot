@@ -858,8 +858,34 @@ function whenImagesReady(urls: string[]): Promise<void> {
   });
 }
 
+// A removal notice can reach this page BEFORE the line it removes (the line waits behind the bot's own delete or
+// ban on the server). Each removal is remembered, and a line that matches is dropped when it finally arrives.
+// A message id is exact, so it is kept 2 minutes. A purged chatter is kept only a few seconds: it covers the
+// race, and still shows the chatter's next line after a short timeout ends.
+const TOMBSTONE_MESSAGE_MS = 2 * 60 * 1000;
+const TOMBSTONE_USER_MS = 15 * 1000;
+const goneMessages = new Map<string, number>();
+const goneUsers = new Map<string, number>();
+
+function bury(graves: Map<string, number>, key: string, keepMs: number): void {
+  const now: number = Date.now();
+
+  graves.forEach((until: number, other: string) => {
+    if (until <= now) graves.delete(other);
+  });
+  graves.set(key, now + keepMs);
+}
+
+function isBuried(message: NnzDashboardChatMessageDto): boolean {
+  const now: number = Date.now();
+  const messageUntil: number = goneMessages.get(String(message.id || '')) ?? 0;
+  const userUntil: number = goneUsers.get(message.userId || '') ?? 0;
+
+  return messageUntil > now || userUntil > now;
+}
+
 function onChat(message: NnzDashboardChatMessageDto): void {
-  if (!message || isFilteredOut(message)) return;
+  if (!message || isFilteredOut(message) || isBuried(message)) return;
 
   const look = lookOf(message.overlayLine);
 
@@ -1003,6 +1029,7 @@ function onMessageDeleted(data: NnzWidgetEventMap['MessageDeleted']): void {
 
   if (!id) return;
 
+  bury(goneMessages, id, TOMBSTONE_MESSAGE_MS);
   held = held.filter((line: ChatLine) => line.sourceId !== id);
   lines.value = lines.value.filter((line: ChatLine) => line.sourceId !== id);
 }
@@ -1020,6 +1047,7 @@ function onUserMessagesCleared(data: NnzWidgetEventMap['UserMessagesCleared']): 
 
   if (!targetUserId) return;
 
+  bury(goneUsers, targetUserId, TOMBSTONE_USER_MS);
   held = held.filter((line: ChatLine) => line.userId !== targetUserId);
   lines.value = lines.value.filter((line: ChatLine) => line.userId !== targetUserId);
 }
