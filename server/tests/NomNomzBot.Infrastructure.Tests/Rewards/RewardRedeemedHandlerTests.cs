@@ -214,6 +214,38 @@ public sealed partial class RewardRedeemedHandlerTests
             .ExecuteAsync(default, default!, default, default, default!);
     }
 
+    [Fact]
+    public async Task An_old_reply_only_reward_runs_its_reply_as_a_send_message_step_and_no_bound_pipeline()
+    {
+        Harness h = Build();
+        h.Db.Rewards.Add(
+            new()
+            {
+                Id = Guid.CreateVersion7(),
+                BroadcasterId = Channel,
+                Title = "Hydrate",
+                TwitchRewardId = "tw-reply-1",
+                Response = "drink water",
+            }
+        );
+        await h.Db.SaveChangesAsync();
+
+        await h.Handler.HandleAsync(Redemption("tw-reply-1"));
+
+        await h
+            .Engine.Received(1)
+            .ExecuteAsync(
+                Arg.Is<PipelineRequest>(r =>
+                    r.BroadcasterId == Channel
+                    && r.PipelineId == null
+                    && r.RewardId == "tw-reply-1"
+                    && r.PipelineJson!.Contains("\"type\":\"send_message\"")
+                    && r.PipelineJson.Contains("\"message\":\"drink water\"")
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     private static async Task<Harness> BuildWithRewardAsync(bool speaksViaTts)
     {
         Harness h = Build();

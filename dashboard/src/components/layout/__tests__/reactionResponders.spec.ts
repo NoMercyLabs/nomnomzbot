@@ -20,6 +20,9 @@ import { ref, type Component } from 'vue';
 
 import { i18n } from '@/i18n';
 import type { WireTarget } from '@/lib/bindingTarget';
+import CommandEditor from '@/views/dashboard/commands/components/CommandEditor.vue';
+import NewCommandDialog from '@/views/dashboard/commands/components/NewCommandDialog.vue';
+import CommandsEn from '@/views/dashboard/commands/i18n/en.json';
 import ChannelPointsEn from '@/views/dashboard/channel-points/i18n/en.json';
 import EventResponsesEn from '@/views/dashboard/event-responses/i18n/en.json';
 import ChatTriggerEditor from '@/views/dashboard/timers/components/ChatTriggerEditor.vue';
@@ -77,6 +80,14 @@ const scripts = [
   },
 ];
 
+// The audio action as the server lists it (PlaySoundAction.cs): the step catalogue the Actions palette shows.
+const playSound = {
+  type: 'play_sound',
+  category: { key: 'pipeline.category.sound' },
+  description: { key: 'pipeline.play_sound.description' },
+  fields: [],
+};
+
 function ok(data: unknown): Answer {
   return { data: { data }, response: { ok: true, status: 200 } };
 }
@@ -86,6 +97,7 @@ function read(path: string): Answer {
   const target = world.target;
   const answers = new Map<string, unknown>([
     ['/api/v{version}/code-scripts', scripts],
+    [`${base}/pipelines/actions`, { actions: [playSound], conditions: [] }],
     [`${base}/timers/{id}`, timer(target)],
     [`${base}/timers`, [timer(target)]],
     [`${base}/event-responses/{eventType}`, eventResponse(target)],
@@ -112,6 +124,27 @@ function timer(target: WireTarget | null) {
   };
 }
 
+function command() {
+  return {
+    id: '01HZX0000000000000000000C1',
+    name: 'hydrate',
+    tier: 'template',
+    minPermissionLevel: 'everyone',
+    isEnabled: true,
+    prefixMode: 'default',
+    matchMode: 'prefix',
+    cooldownSeconds: 0,
+    userCooldownSeconds: 0,
+    aliases: [],
+    useCount: 0,
+    createdAt: '2026-01-01T00:00:00Z',
+    templateResponse: '',
+    pipelineId: null,
+    replyDelivery: null,
+    target: null,
+  };
+}
+
 function eventResponse(target: WireTarget | null) {
   return {
     eventType: 'channel.follow',
@@ -135,7 +168,24 @@ function write(method: string, path: string, init?: { body?: Record<string, unkn
     body: init?.body ?? {},
   });
 
-  return { data: { data: { id: 'new-1' } }, response: { ok: true, status: 200 } };
+  const stored = path.endsWith('/pipelines') || path.endsWith('/pipelines/{id}');
+  const pipeline = {
+    id: 'new-1',
+    name: 'x',
+    graph: { steps: [] },
+    inputs: [],
+    triggerCount: 0,
+  };
+
+  // A pipeline answers with its graph; every other write answers with the new id only.
+  return {
+    data: {
+      data: stored
+        ? pipeline
+        : { id: 'new-1' },
+    },
+    response: { ok: true, status: 200 },
+  };
 }
 
 vi.mock('@/api/client', () => ({
@@ -248,7 +298,17 @@ type Responder = {
   open(target: WireTarget | null): Promise<void>;
   save(): Promise<void>;
   sent(): Record<string, unknown>;
+  // Commands send their reaction as a tier plus a pipeline or script id, not as a target; the target-shaped
+  // checks (random, code, reopen) do not apply to them.
+  commandWire?: true;
 };
+
+// A bound pipeline on a screen that sends its id (reward, command) as the target wire the other screens send.
+function pipelineWire(body: Record<string, unknown>): Record<string, unknown> {
+  return typeof body.pipelineId === 'string' && body.pipelineId !== ''
+    ? { kind: 1, id: body.pipelineId }
+    : (body.target as Record<string, unknown>);
+}
 
 let mounted: VueWrapper | null = null;
 
@@ -281,6 +341,29 @@ function lastWrite(method?: string): Write {
 }
 
 const responders: Responder[] = [
+  {
+    name: 'CommandEditor',
+    saved: true,
+    commandWire: true,
+    open: async () => {
+      mountWith(CommandEditor, { row: command() });
+      await settle();
+    },
+    save: () => clickSave('[data-editor-save]'),
+    sent: () => pipelineWire(lastWrite('PUT').body),
+  },
+  {
+    name: 'NewCommandDialog',
+    saved: false,
+    commandWire: true,
+    open: async () => {
+      mountWith(NewCommandDialog, { open: true });
+      await settle();
+      await type(document.body.querySelector<HTMLInputElement>('#new-command-name')!, 'hydrate');
+    },
+    save: () => clickSave(dialogSubmit),
+    sent: () => pipelineWire(lastWrite('POST').body),
+  },
   {
     name: 'TimerEditor',
     saved: true,
@@ -377,7 +460,7 @@ const responders: Responder[] = [
       await settle();
     },
     save: () => clickSave('[data-editor-save]'),
-    sent: () => lastWrite('PATCH').body.target as Record<string, unknown>,
+    sent: () => pipelineWire(lastWrite('PATCH').body),
   },
   {
     name: 'RewardCreateDialog',
@@ -409,7 +492,7 @@ beforeEach(() => {
   world.toasts = [];
   setActivePinia(createPinia());
 
-  for (const words of [TimersEn, EventResponsesEn, ChannelPointsEn, ShoutoutsEn]) {
+  for (const words of [TimersEn, EventResponsesEn, ChannelPointsEn, ShoutoutsEn, CommandsEn]) {
     i18n.global.mergeLocaleMessage('en', words);
   }
 
@@ -443,7 +526,7 @@ describe.each(responders)('$name reaction options', (responder) => {
     expect(segments).toEqual(['Text', 'Random reply', 'Code script', 'Actions']);
   });
 
-  it('saves Random reply as a send_random_message action with the two lines', async () => {
+  it.skipIf(responder.commandWire)('saves Random reply as a send_random_message action with the two lines', async () => {
     await responder.open(null);
     await press('Random reply');
     await writeRandomReplies();
@@ -452,7 +535,7 @@ describe.each(responders)('$name reaction options', (responder) => {
     expect(responder.sent()).toEqual(randomBody);
   });
 
-  it('saves Code as a run_code action with the chosen script', async () => {
+  it.skipIf(responder.commandWire)('saves Code as a run_code action with the chosen script', async () => {
     await responder.open(null);
     await press('Code script');
     await chooseScript('Lucky feather');
@@ -462,7 +545,7 @@ describe.each(responders)('$name reaction options', (responder) => {
   });
 
   // An empty one would save an action that fails every time it runs.
-  it('refuses a Random reply with no line, writes nothing and says why', async () => {
+  it.skipIf(responder.commandWire)('refuses a Random reply with no line, writes nothing and says why', async () => {
     await responder.open(null);
     await press('Random reply');
     await responder.save();
@@ -471,13 +554,35 @@ describe.each(responders)('$name reaction options', (responder) => {
     expect(shown()).toContain('Add at least one reply line to the random reply.');
   });
 
-  it('refuses Code with no script, writes nothing and says why', async () => {
+  it.skipIf(responder.commandWire)('refuses Code with no script, writes nothing and says why', async () => {
     await responder.open(null);
     await press('Code script');
     await responder.save();
 
     expect(world.writes).toEqual([]);
     expect(shown()).toContain('Choose the script this runs.');
+  });
+
+  // Issue 19: the audio action is an ordinary catalogue action. The first palette pick makes a pipeline with
+  // that one step and the responder saves a binding to it; a Random reply (above) is the positive control that
+  // the saved reply paths still write their own targets.
+  it('saves a play_sound action as a pipeline with that step and binds the responder to it', async () => {
+    await responder.open(null);
+    await press('Actions');
+    await press('Add actions instead');
+    await vi.waitFor(() => expect(document.body.querySelector('[data-palette-action="play_sound"]')).not.toBeNull());
+    document.body.querySelector<HTMLElement>('[data-palette-action="play_sound"]')!.click();
+    await settle();
+
+    const created = world.writes.find((entry): boolean => entry.method === 'POST' && entry.path.endsWith('/pipelines'));
+    const saved = world.writes.find((entry): boolean => entry.method === 'PUT' && entry.path.endsWith('/pipelines/{id}'));
+
+    expect(created).toBeDefined();
+    expect(saved?.body.graph).toMatchObject({ steps: [{ action: { type: 'play_sound' } }] });
+
+    await responder.save();
+
+    expect(responder.sent()).toEqual({ kind: 1, id: 'new-1' });
   });
 
   it('drops the refusal once the person picks another reaction', async () => {
@@ -491,7 +596,7 @@ describe.each(responders)('$name reaction options', (responder) => {
 });
 
 // A new-row dialog has no saved target, so only the responders that reopen a saved row take these.
-describe.each(responders.filter((responder): boolean => responder.saved))('$name saved reaction', (responder) => {
+describe.each(responders.filter((responder): boolean => responder.saved && responder.commandWire !== true))('$name saved reaction', (responder) => {
   it('reopens a saved random reply on Random reply with its lines', async () => {
     await responder.open(randomWire);
     await vi.waitFor(() => expect(document.body.querySelector('[data-reply-random]')).not.toBeNull());
