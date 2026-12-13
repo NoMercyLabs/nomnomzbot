@@ -17,7 +17,7 @@ Decisions taken 2026-11-28 on defaults (Stoney's rule: a decision with a recomme
 | D7 | timer firing | is an event (`timer.fired`) | every other schedule-like trigger is one |
 | D8 | Discord gateway | separate hosted service in the same process first, split later if load needs | smallest step |
 | D9 | permissions | one permission key per capability, no extra approval step; danger shows as a tier on the key (his 2026-10-13 rule) | |
-| D10 | script reach | scripts, pipelines and overlays run as the streamer and check no per-action key (his 2026-11-29 decision); the control is who may edit (Editor, lowerable to Moderator, or one named user: `spec/roles-permissions.md`). S-CAP-SEC-1/2 are dropped | |
+| D10 | script reach | scripts, pipelines and overlays run as the streamer and check no per-action key (his 2026-11-29 decision); the control is who may edit (Editor, lowerable to Moderator, or one named user: `spec/identity-access.md` (roles-permissions)). S-CAP-SEC-1/2 are dropped | |
 
 ### Settled facts that shape the slices (read from source 2026-11-28)
 - Reach: every registered pipeline action is reachable from scripts as `actions.invoke:<type>` (126 grants, no allowlist, `ScriptCapabilityBroker.ActionGate`) and runs through `OwnerActionService` under `pipelines:write`. A capability with an action has script `S` and overlay `S`; the gap is capabilities with no action (reads, setup, management). 27 more fixed script grants (`vars.read`, `chat.send`, `music.queue`, `economy.read`, `http.fetch`, and so on) are separate keys from the REST keys (section "R6 join fixed script grants").

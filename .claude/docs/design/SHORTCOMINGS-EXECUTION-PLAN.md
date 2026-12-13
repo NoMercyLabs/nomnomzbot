@@ -2256,7 +2256,7 @@ contribute system widgets every consumer benefits from.
   is generated once and persisted in Keychain / libsecret (no plaintext key file), the
   encrypted-file/env fallback stays only for headless hosts, and each backend has a round-trip test.
 - **S-AUTOMATION-EXPOSE-ALL** `AutomationEventRegistry` builds the public event catalog only from
-  hand-written `IAutomationEventDescriptor`s, but `spec/automation-api.md` D6 exposes every
+  hand-written `IAutomationEventDescriptor`s, but `spec/pipelines-commands.md` (automation-api) D6 exposes every
   `DomainEventBase` subtype under its wire name from attributes, with a PII projection. Done-when:
   an event type with no descriptor reaches a subscribed automation session under its default wire
   name, `[NotExposed]` members never leave the server, and `[Pii]` members are stripped for Public

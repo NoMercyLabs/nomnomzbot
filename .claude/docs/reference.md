@@ -281,7 +281,7 @@ dotnet test tests/NomNomzBot.Domain.Tests      # one project
 
   These public surfaces are **compiled widgets** — built from source at build time, served by the bot, and
   CDN-cached for SaaS; **not** static files (there is no `web/` folder). Widget source is compiled on the
-  server and served by the bot from the compiled-widget cache — see `spec/widget-sdk.md` and
+  server and served by the bot from the compiled-widget cache — see `spec/code-execution.md` (widget-sdk) and
   `spec/widgets-chat.md` (section widgets-overlays).
 
 #### Layout of `dashboard/src`
@@ -380,7 +380,7 @@ Default transport: per-owner EventSub WebSocket sessions. Conduit mode (WebSocke
 - Twitch sends a `reconnect` message every ~5 minutes (normal behavior, not a bug). `session_reconnect` is a handoff: subscriptions migrate to the new session and nothing is re-created.
 - When conduit mode is enabled and a Twitch app secret is configured, subscriptions live on an EventSub **conduit** (2 WebSocket
   shards, one per running instance) so a blue/green deploy hands over without losing an event — see
-  `.claude/docs/design/spec/twitch-eventsub.md` §10
+  `.claude/docs/design/spec/twitch-platform.md` (twitch-eventsub) §10
 
 **EventSub topics (sample — 74 topics subscribed):**
 - `stream.online` / `stream.offline`

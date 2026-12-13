@@ -1,4 +1,10 @@
-# Security & Sandboxing Deep-Dive — `code-execution-sandbox`
+# Code Execution, Widgets and Dev Platform
+
+Script sandbox, custom code, widget SDK, developer platform.
+
+**Conventions (binding):** namespace `NomNomzBot.*`; .NET 10 / C# 14 / EF Core 10; file-scoped namespaces; `Nullable enable`; explicit types, never `var`; async all the way. Full list in CLAUDE.md.
+
+## code-execution-sandbox
 
 **Status:** design spec, **partly built** — the *Implementation status* table below is the truth about what the code does today; the sections after it are the design and carry an *As built* note wherever the code differs. **Owner of the *feature* contract:** [`custom-code.md`](./custom-code.md)
 (the `IScriptExecutor` / `IScriptCapabilityBroker` / `IScriptExecutionMeter` / `IScriptRunner` interfaces, the
@@ -19,12 +25,11 @@ plan. Where a type from `custom-code.md` is named here (`ScriptExecutionRequest`
 > counters the SaaS rate/concurrency limits route through, §5.3) / §3.9 / §7 (the profile-adapter seam that
 > selects the executor).
 
-**Grounding (verified research):** Wasmtime security model + wasmtime-dotnet v44 API surface; Jint v4.10/4.9.2
 in-process limits and escape literature; OWASP SSRF Prevention; isolated-vm / node:vm escape lore;
 Firecracker/gVisor multi-tenant isolation guidance; the four upstream specs above and the live-code state in
 `server/src/NomNomzBot.Infrastructure/…`.
 
-## Implementation status (as of 2026-09-30)
+### Implementation status (as of 2026-09-30)
 
 Code lives in `server/src/NomNomzBot.Infrastructure/CustomCode/` and `…/Sandbox/`; contracts in `NomNomzBot.Application/Contracts/CustomCode/`. Items marked **owner question** are design controls the code does not implement; whether and how to build each one is the owner's decision, so they are recorded here and in the section they touch rather than decided.
 
@@ -47,9 +52,7 @@ Code lives in `server/src/NomNomzBot.Infrastructure/CustomCode/` and `…/Sandbo
 | §8.4 prerequisites | **Satisfied** | AES-256-GCM + AAD token crypto, sealed `Configuration.SecureValue`, fail-closed engine — see §8.4. |
 | Security tests (§12) | **Partial** | See the status table at the end of §12. T1 is partial; **T18 and T19 do not exist**; there are no architecture tests in the tree. |
 
----
-
-## 0. Conventions, namespaces, non-negotiables
+### 0. Conventions, namespaces, non-negotiables
 
 - C# namespace root is **`NomNomzBot.*`**. All sandbox types live under
   `NomNomzBot.Application.Contracts.CustomCode` (boundary value types, owned by `custom-code.md`),
@@ -69,11 +72,9 @@ Code lives in `server/src/NomNomzBot.Infrastructure/CustomCode/` and `…/Sandbo
   never a runtime `if`. The profile field `CodeExecutor` (`{wasmtime|jint}`) picks the security tier.
   **As built the switch does not exist** — Jint is registered unconditionally (§11.2).
 
----
+### 1. Purpose & scope
 
-## 1. Purpose & scope
-
-### 1.1 What runs in the sandbox
+#### 1.1 What runs in the sandbox
 
 The sandbox executes exactly one thing: an **author-written TypeScript script** (the T3 *code* escape-hatch),
 compiled to JS at save time and run on demand through the **single** `run_code` pipeline action. Two trigger
@@ -87,7 +88,7 @@ shapes reach it, both through the same path:
 Every entry funnels through `RunCodeAction → IScriptRunner.RunAsync → IScriptExecutor.ExecuteAsync`. There is
 **no HTTP endpoint that executes a script** (`custom-code.md` §5). Authoring is REST; execution is pipeline-only.
 
-### 1.2 What does **not** run in the sandbox
+#### 1.2 What does **not** run in the sandbox
 
 - **Template (T1) and pipeline (T2) tiers** — string interpolation and the built-in action set run in-host with
   no script engine. Only the `code` tier touches the sandbox.
@@ -97,17 +98,15 @@ Every entry funnels through `RunCodeAction → IScriptRunner.RunAsync → IScrip
 - **Host services** — chat send, music queue, economy reads, HTTP egress, variable I/O — run **host-side** behind
   the capability broker. The guest never holds the client, token, or connection (§6).
 
-### 1.3 In/out-of-scope for this document
+#### 1.3 In/out-of-scope for this document
 
 | In scope | Out of scope (owned elsewhere) |
 |---|---|
 | Executor isolation guarantees, DoS budgets, capability brokering safety, egress hardening, secrets/tenant unreachability, escape-test plan | The feature interfaces & DTOs (`custom-code.md`); the fail-closed engine change (`commands-pipelines.md`); token-at-rest crypto (`gdpr-crypto.md`); RLS + tenant query filter + IDOR fix (`platform-conventions.md`); billing quota table ownership (`monetization-billing.md`) |
 
----
+### 2. Threat model
 
-## 2. Threat model
-
-### 2.1 Assets (what we protect, ranked by impact)
+#### 2.1 Assets (what we protect, ranked by impact)
 
 | # | Asset | Worst-case loss |
 |---|---|---|
@@ -117,7 +116,7 @@ Every entry funnels through `RunCodeAction → IScriptRunner.RunAsync → IScrip
 | A4 | **This tenant's own data & quota** | Self-inflicted is acceptable; we still bound it so a buggy script can't melt the channel. |
 | A5 | **Platform availability** (CPU, RAM, file handles, sockets, threads) | Noisy-neighbor / deliberate DoS taking down all tenants. |
 
-### 2.2 Adversaries
+#### 2.2 Adversaries
 
 | Adversary | Capability | Primary goal |
 |---|---|---|
@@ -129,7 +128,7 @@ Every entry funnels through `RunCodeAction → IScriptRunner.RunAsync → IScrip
 We do **not** trust the script author. We **do** trust: the host process code, the EF query filter + RLS, the JWT
 issuer, and (after the live-code fixes in §13) the token-at-rest crypto.
 
-### 2.3 Trust boundaries (ASCII)
+#### 2.3 Trust boundaries (ASCII)
 
 ```
                           ╔═══════════════════════════════════════════════════════════════╗
@@ -177,7 +176,7 @@ issuer, and (after the live-code fixes in §13) the token-at-rest crypto.
 Two boundaries matter most: **(1)** the sandbox boundary — only value types and the granted facade cross it; and
 **(2)** `ctx.BroadcasterId` being host-derived and unforgeable — every other layer assumes it.
 
-### 2.4 STRIDE-to-control map
+#### 2.4 STRIDE-to-control map
 
 | STRIDE | Concrete vector | Control (section) |
 |---|---|---|
@@ -190,7 +189,7 @@ Two boundaries matter most: **(1)** the sandbox boundary — only value types an
 
 > **STRIDE status, as built.** *Satisfied:* Spoofing (BroadcasterId host-derived; the bridge is created per tenant), Elevation-by-CLR (interop hard-off in `JintEngineFactory`), the token-at-rest transplant (§8.4), and the fail-closed engine (§10.4). *Partial:* DoS (Jint statement/time/memory/recursion caps and a wall-clock `CancellationToken`, but in-process — no worker, no global admission, no per-tenant rate buckets), Repudiation (append-only `CodeScriptVersion` + `CompiledHash` exist; the audit events are not published). *Not built:* Wasmtime as the SaaS boundary (harness only), Postgres RLS, the fast-patch SLA tooling, x86_64-only startup assertion (T18). These are recorded as owner questions in the Implementation status table.
 
-### 2.5 Out-of-scope residuals (explicit, per profile)
+#### 2.5 Out-of-scope residuals (explicit, per profile)
 
 | Residual | Profile | Why accepted / compensating control |
 |---|---|---|
@@ -201,14 +200,12 @@ Two boundaries matter most: **(1)** the sandbox boundary — only value types an
 | **Lower-bandwidth covert channels** (chat-output timing, host-call-count timing, error microleaks) | both | Bounded (output size caps, rate limits, generic errors, PII-excluded logs) but not provably eliminated. Monitored via per-tenant denial/usage telemetry (§10), not structurally removed. |
 | **Second-order / confused-deputy SSRF** (guest reaches metadata/internal via an allowlisted host that is itself a proxy/URL-fetcher/redirector, e.g. `?url=http://169.254.169.254/...`) | both | The IP-revalidation is on the **egress client**, not the far side of an owner-approved FQDN. Reduced by per-row body/query opt-in + optional path/method scoping (§7.1 step 9) and owner guidance "don't allowlist generic fetch/proxy services" (§7.3); bandwidth metered by the cumulative egress budget (§7.4). Not structurally closed — a deliberately-bad allowlist entry re-opens it. |
 
----
-
-## 3. Two-executor strategy & WHY
+### 3. Two-executor strategy & WHY
 
 One Application abstraction — **`IScriptExecutor`** (`custom-code.md` §3.1) — two Infrastructure adapters,
 profile-selected. The split is deliberate and security-driven, not convenience.
 
-### 3.1 The split
+#### 3.1 The split
 
 | | **SaaS / `full`** | **self-host / `lite`** |
 |---|---|---|
@@ -221,7 +218,7 @@ profile-selected. The split is deliberate and security-driven, not convenience.
 
 > **As built.** `JintScriptExecutor` is registered **unconditionally** as `IScriptExecutor` (Scoped) — on every profile, including one whose snapshot says `wasmtime`. `WasmtimeScriptExecutor` is a **harness that fails closed**: its hardened `Engine`/`Store` isolation is real and tested with raw wasm (`RunHardenedModule`), but `ExecuteAsync` returns `Faulted` because the JS-in-wasm engine module and its ABI are not wired, and the class is not registered in DI. Nothing runs untrusted multi-tenant code today; the only working boundary is Jint's resource limiter, which §3.3 says is acceptable only for a single trusted operator.
 
-### 3.2 WHY two, and WHY these two
+#### 3.2 WHY two, and WHY these two
 
 1. **SaaS needs a real memory boundary; .NET 10 no longer offers one in-process.** CAS and AppDomains are gone;
    there is no managed way to sandbox untrusted code inside the host process. **WebAssembly via Wasmtime is the
@@ -239,7 +236,7 @@ profile-selected. The split is deliberate and security-driven, not convenience.
    which executor they got. The security tier is chosen **once** at boot by the profile registry
    (`platform-conventions.md` §7), so a self-host box cannot accidentally run the weaker engine in a SaaS context.
 
-### 3.3 The honest Jint residual + compensating controls (self-host)
+#### 3.3 The honest Jint residual + compensating controls (self-host)
 
 > **Owner question — worker process: not built.** As built, `JintScriptExecutor.ExecuteAsync` runs the script **in the API process**, on the calling thread, with `MaxRecursionDepth = 64`, `MaxExecutionStackCount = 500`, statement/time/memory limits and a linked wall-clock `CancellationToken`. There is no script-worker process, no IPC host-import contract (§3.3.1), no OS limits (§5.5), and a stack-overflow or in-statement OOM would take the API process down. Whether to build the worker (the design's compensating control) or accept the single-operator residual is an open owner decision; nothing below should be read as shipped.
 
@@ -273,7 +270,7 @@ compensating controls for `JintScriptExecutor` (§5.5 has the numbers):
 > be **one confined process per tenant per execution** — never a shared Jint `Engine` between tenants. A shared
 > Engine is Jint-as-sole-boundary between co-tenants, an **unaccepted** risk.
 
-#### 3.3.1 Self-host host-import IPC contract (and where `MaxHostCalls` is enforced)
+##### 3.3.1 Self-host host-import IPC contract (and where `MaxHostCalls` is enforced)
 
 > **As built (no worker, so no IPC):** the Jint engine and the `IScriptHostBridge` share the API process. `MaxHostCalls` is enforced by the `__call` delegate inside `JintScriptExecutor` (`++hostCalls > Budget.MaxHostCalls` → `HostBudgetExceeded`), authoritative because the guest cannot reach the counter. The IPC contract below is design intent that applies only if the worker (§3.3) is built.
 
@@ -294,11 +291,9 @@ MaxHostCalls` is unwritable for the Jint executor, and a worker-side counter wou
   unforgeable. The same per-execution `CancellationToken` (§6.4 / §4.1.2) is honored on the API side of each IPC
   round-trip. Test: §12 T3 (host-call budget) is thereby writable for **both** executors.
 
----
+### 4. Isolation guarantees, per executor (exact API knobs)
 
-## 4. Isolation guarantees, per executor (exact API knobs)
-
-### 4.1 Wasmtime (SaaS) — memory, CPU/time, capability model
+#### 4.1 Wasmtime (SaaS) — memory, CPU/time, capability model
 
 > **As built — harness only.** `WasmtimeScriptExecutor` implements the hardened `Engine` and the per-execution `Store` below and proves them with raw wasm (`RunHardenedModule`, exercised by `WasmtimeScriptExecutorTests`), but `ExecuteAsync` fails closed without dispatching any JS (§3.1 note). Deltas from the text below: `Store.SetLimits(memorySize 64 MiB, tableElements 100_000, instances 1, tables 1, memories 1)` is applied exactly; `store.Fuel` and `SetEpochDeadline(1)` are set, but **no watchdog thread advances the epoch**, so fuel is the only live CPU bound and the wall-clock-including-host watchdog (below) does not exist; `WithBulkMemory(false)` (the design allowed `true` if the JS runtime needs it), `WithRelaxedSIMD(false, false)` is added (relaxed-SIMD depends on SIMD); `WithMaximumStackSize` and NaN canonicalization are **not** set (core defaults stand); nothing is linked (no `DefineWasi`, no `bot.*` imports). No test asserts the `Config` invariants (T18 open).
 
@@ -306,7 +301,7 @@ All knobs below are **opt-in**; an unconfigured Store is a trivial DoS. The `Was
 builds **one** hardened `Engine`/`Config` (and compiles+caches each tenant `Module` once); **each execution gets a
 fresh `Store`**.
 
-#### 4.1.1 Memory isolation
+##### 4.1.1 Memory isolation
 
 - **Per-`Store` linear memory**, bounds-checked; guest pointers are offsets, never host addresses. The host managed
   heap is never exposed. **Reused linear memory is zero-initialized** → no cross-tenant residue.
@@ -330,7 +325,7 @@ fresh `Store`**.
   where it is not, the hardened Rust-core default stands as the design (it is already defense-in-depth on top of
   the mandatory `SetLimits`/fuel/epoch controls).
 
-#### 4.1.2 CPU / time bounding — **both** mechanisms, layered
+##### 4.1.2 CPU / time bounding — **both** mechanisms, layered
 
 Neither fuel nor epoch is on by default. We enable **both**: epoch is the real-time hard kill; fuel is the
 deterministic instruction ceiling.
@@ -380,7 +375,7 @@ store.SetEpochDeadline(ticksBeyondCurrent: 1);    // trap after the watchdog adv
   GLOBAL permit (step 4 above). Test: §12 T3 covers an import whose backing service blocks — it must trip within
   the ceiling and must **not** consume a permit past the grace window.
 
-#### 4.1.3 Capability model — WASI **default-deny**, link nothing
+##### 4.1.3 Capability model — WASI **default-deny**, link nothing
 
 - wasmtime-dotnet exposes **WASI preview1 only** (no preview2/components). A guest reaches the OS **only** through
   WASI imports we link. **We link none of the filesystem/clock/argv surface** — no `DefineWasi()` with fs preopens.
@@ -402,7 +397,7 @@ store.SetEpochDeadline(ticksBeyondCurrent: 1);    // trap after the watchdog adv
   Winch** (Winch carried CRITICAL escapes Apr 2026). Plus the host pins **x86_64** only (aarch64-Cranelift also
   carried a CRITICAL Apr 2026). §7.5 asserts both at startup.
 
-#### 4.1.4 Wasmtime knob summary
+##### 4.1.4 Wasmtime knob summary
 
 | Concern | Knob | Default if omitted | Our setting |
 |---|---|---|---|
@@ -416,7 +411,7 @@ store.SetEpochDeadline(ticksBeyondCurrent: 1);    // trap after the watchdog adv
 | Proposal surface | `WithWasmThreads/SIMD/…(false)` | varies | minimized |
 | Compiler | `WithCompilerStrategy(Cranelift)` + x86_64 host | Cranelift | Cranelift/x86_64 **only** |
 
-### 4.2 Jint (self-host) — memory, CPU/time, CLR hard-off
+#### 4.2 Jint (self-host) — memory, CPU/time, CLR hard-off
 
 Jint's defaults are **dangerous on three of four axes**; a hardened factory is mandatory and ad-hoc `new Engine()`
 for untrusted input is banned by architecture test (§7.4). One central `JintEngineFactory` builds a **fresh
@@ -483,14 +478,12 @@ HttpClient, token, or CLR type.
 | Statements/time/memory | `MaxStatements`/`TimeoutInterval`/`LimitMemory` | none ❌ | from budget |
 | **Real boundary** | separate worker process + OS cgroup/Job Object | — | §3.3 / §5.5 — **not built (owner question: worker process)** |
 
----
-
-## 5. Resource & DoS budgets
+### 5. Resource & DoS budgets
 
 The per-execution clamp is **`ScriptResourceBudget`** (`custom-code.md` §4 — **do not** invent a parallel type).
 This doc fixes the **default values**, **where each is configured**, and the **kill switch**.
 
-### 5.1 Default budget values (per single `run_code` invocation)
+#### 5.1 Default budget values (per single `run_code` invocation)
 
 **Posture (binding): safety-first baseline for everyone, then headroom tier-scaled by subscription.** The values
 in the table below are the **safety baseline applied to every tenant** — they exist to contain a hostile or runaway
@@ -526,7 +519,7 @@ to the hard profile ceiling; the table value is the **Base / baseline** row.
 > `MaxMemoryBytes` (and `MaxEgressBytes`; `MaxOutputBytes` if it could ever exceed `int`) to `long`** in
 > `custom-code.md` §4 to match the runtime signatures. This doc requires `long`; `custom-code.md` declares it.
 
-### 5.2 Where each is configured
+#### 5.2 Where each is configured
 
 > **As built:** the runner takes `ScriptResourceBudget.Baseline` (§5.1) — no tier scaling, no `AppSetting`. The `sandbox_exec_ms` quota is `IScriptExecutionMeter` → `IUsageMeteringService` (metric `sandbox_exec_ms`): `CheckSandboxBudgetAsync` before execution (over limit → `Denied(QuotaExceeded)`), `RecordSandboxUsageAsync` after (skips a 0 ms run; **not** idempotent per `ExecutionId`, not reserve-then-settle). The `HttpEgressAllowlist.MaxRequestBytes` / `AllowRequestBody` columns exist on the entity and **nothing reads them**. **The gate that turns Custom Code on is the per-channel `custom_code` feature toggle** (`FeatureService` catalogue: label *Custom Code*, default **off**): every `/code-scripts` endpoint returns `FEATURE_DISABLED` while it is off (`CodeScriptsController.FeatureGateAsync`), and `ScriptCapabilityBroker.BuildGrantAsync` refuses every capability of a channel with the toggle off. The runner itself does not check the toggle, so a saved script that declares no capabilities can still execute.
 
@@ -558,7 +551,7 @@ to the hard profile ceiling; the table value is the **Base / baseline** row.
 - **Profile defaults** are surfaced as `AppSetting` rows (category `custom_code`) so an operator can tighten (never
   loosen beyond the hard profile ceiling) without a deploy.
 
-### 5.3 Per-tenant rate + concurrency quotas
+#### 5.3 Per-tenant rate + concurrency quotas
 
 > **Owner question — quotas: only the `sandbox_exec_ms` row is built** (check-then-record, §5.2). The side-effecting import bucket, the egress rate bucket, the global sandbox admission semaphore, the global egress-concurrency semaphore and the distributed `IRateLimiterPartitionStore` counters described below are **not built**; per-channel pipeline concurrency is the existing `PipelineEngine` cap. Note the egress rows name an `http_request` pipeline action that does not exist (§6.3), so the "two front-ends share one bucket" argument reduces to the callers listed there. Whether and how to build the rest is an open owner decision.
 
@@ -602,7 +595,7 @@ insufficient for SaaS. The admission gate sits in `IScriptRunner` **before** `Ex
 > The in-process `RateLimiter`/`SemaphoreSlim` is used **only on lite/self-host** (single process). Test: §12 T15d
 > asserts fleet-wide (distributed) enforcement, not single-instance.
 
-### 5.4 Kill switch / circuit breaker
+#### 5.4 Kill switch / circuit breaker
 
 > **As built:** per-execution stop = the Jint `TimeoutInterval` + linked `CancellationToken` (in-process, no worker kill). **Per-script auto-disable and the per-tenant circuit breaker are not built** — the runner records `CodeScript.LastRanAt` / `LastRuntimeError` and never flips `IsEnabled`; only the author does (owner question: quotas). The *global feature kill* is **not platform-wide**: `custom_code` is a **per-channel** feature toggle (§5.2), so disabling it for the platform means disabling it per channel; and `run_code` does not itself fail `FEATURE_DISABLED` — the authoring routes and capability grants do.
 
@@ -624,7 +617,7 @@ insufficient for SaaS. The admission gate sits in `IScriptRunner` **before** `Ex
 - **Global feature kill:** the `custom_code` feature flag (`platform-conventions.md`) is the platform-wide off
   switch — disabling it makes every `run_code` fail `FEATURE_DISABLED` instantly, no deploy.
 
-### 5.5 Self-host worker OS limits (concrete)
+#### 5.5 Self-host worker OS limits (concrete)
 
 > **Owner question — worker process: not built** (see §3.3). The limits below apply only if a worker exists; today nothing sets a cgroup, Job Object or process cap on script execution.
 
@@ -638,7 +631,7 @@ insufficient for SaaS. The admission gate sits in `IScriptRunner` **before** `Ex
 | Network | no egress from the worker (egress runs in the **API** process, not the worker) | same |
 | Stack | dedicated thread, bounded stack (e.g. 1 MiB) | same |
 
-### 5.6 Fast-patch SLA (SaaS, non-functional requirement)
+#### 5.6 Fast-patch SLA (SaaS, non-functional requirement)
 
 > **As built:** `Wasmtime` is pinned to `44.0.0` in `server/Directory.Packages.props` (never floated). Because the Wasmtime executor is a fail-closed harness (§3.1), no tenant code runs on it yet; the SLA becomes binding when it is wired.
 
@@ -652,9 +645,7 @@ CVE-2026-27195 `call_async` DoS). The single mitigation for the residual escape 
   kill (§5.4) until patched.
 - **Pin** a `wasmtime-dotnet` version that maps to a patched core; never float.
 
----
-
-## 6. Capability brokering (the core safety pattern)
+### 6. Capability brokering (the core safety pattern)
 
 **No ambient authority.** The guest has *no* global `fetch`, `eval`, `require`, `process`, `fs`, clock-of-record,
 or rich host object. The **only** host surface is the **`bot.*` facade** the broker builds for **one** execution.
@@ -667,7 +658,7 @@ The broker and grant types are owned by `custom-code.md` (§3.2, §4: `IScriptCa
 for each call, **how the host authorizes + tenant-scopes + audits it, and how the credential never enters guest
 memory.**
 
-### 6.1 The three broker invariants (every capability obeys all three)
+#### 6.1 The three broker invariants (every capability obeys all three)
 
 1. **Intent, not credential.** The guest names an *action* bound to a resource owner it already controls
    (`bot.chat.send("hi")`) — never a token, URL, connection string, or another tenant's id. The host injects the
@@ -681,7 +672,7 @@ memory.**
    host import validates its arguments (length caps, key existence within the tenant's own namespace, enum
    membership) **before** acting. Treat every import as an attacker-controlled syscall.
 
-### 6.2 The host-call API surface (`bot.*` / `NomNomz.api.*`)
+#### 6.2 The host-call API surface (`bot.*` / `NomNomz.api.*`)
 
 > **Regenerated from `ScriptCapabilityBroker.CatalogEntries`** (`NomNomzBot.Infrastructure/CustomCode/ScriptCapabilityBroker.cs`) — 22 capabilities, every one gated by the per-channel `custom_code` feature (`FeatureFlagKey = "custom_code"`), none `critical`. The guest calls a capability either as `bot.call(key, ...stringArgs)` or through the typed `NomNomz.api.<group>.<method>(…)` wrappers in the executor's bootstrap (`JintScriptExecutor.Bootstrap`); both resolve to the same broker key. `bot.call` marshals every argument as a string and every return is `string?` (JSON for structured results). Host code: `ScriptHostBridge.Resolve` (`NomNomzBot.Infrastructure/CustomCode/ScriptHostBridge.cs`). Keys with no branch in `Resolve` are a granted **no-op** (return `null`).
 
@@ -724,7 +715,7 @@ is broker-rejected for `run_code`.
 `bot.token`, no `bot.db`, no `bot.tenant(id)`, no generic `bot.http` without an allowlist, and **no PII reader**
 (viewer email/IP are never in the facade).
 
-### 6.3 Single SSRF-hardened egress client (as built)
+#### 6.3 Single SSRF-hardened egress client (as built)
 
 > **There is no `http_request` pipeline action.** The design resolved a cross-spec contradiction by giving one egress client two front-ends (an `http_request` action and the `http.fetch` capability). Only one of those exists: nothing in the code registers an action named `http_request`, and the same correction applies to `webhooks.md`. What exists is **one** SSRF-hardened client shared by several callers.
 
@@ -736,7 +727,7 @@ is broker-rejected for `run_code`.
   - `CustomDataEgressFetcher` and `CustomDataPollService` — custom-data pull sources (`Infrastructure/CustomEvents/`).
 - **What the client owns:** scheme (https only), no redirects, resolve-then-pin, and the blocked-range guard (§7.1 steps 1, 3, 4, 5). **It does not own the FQDN allowlist** — matching a host against `HttpEgressAllowlist` is each caller's job: `OutboundWebhookEndpointService.CreateAsync` matches at endpoint creation, `CustomDataEgressFetcher` matches on every fetch, and **`ScriptHostBridge.Fetch` and `LinkPreviewService` do not match at all** (owner question: fetch allowlist). It also does not own body/response clamps or rate limits; `ScriptHostBridge.Fetch` applies its own fixed 256 KiB response cap.
 
-### 6.4 Broker interface (referenced, not redefined)
+#### 6.4 Broker interface (referenced, not redefined)
 
 > **As built.** `BuildGrantAsync` performs, per declared key: catalogue membership (unknown → `FORBIDDEN`), `FloorTier != critical`, and the per-channel `custom_code` feature check (off → `FORBIDDEN`), then returns `ScriptCapabilityGrant(BroadcasterId, Granted)`. **It does not check owner-approval rows** (`HttpEgressAllowlist` for `http.fetch`) and **does not publish `ScriptExecutionDeniedEvent`** — `ScriptRunner` maps a failed grant to `Denied(CapabilityDenied)` and records the message in `CodeScript.LastRuntimeError`. The per-execution bridge is a fresh `ScriptHostBridge` built by `ScriptHostBridgeFactory` for one `broadcasterId` (invariant 3 of the list below holds).
 
@@ -782,14 +773,12 @@ The broker is `IScriptCapabilityBroker` (`custom-code.md` §3.2). This doc adds 
 > unchanged. This is a **hard prerequisite**: the `bot.*` facade is un-implementable until the seam lands, so it is
 > a dependency on the `custom-code.md` §3.1/§4 boundary-type edit, sequenced with §8.4 (§13 D9).
 
----
-
-## 7. Network egress (SSRF + cloud-metadata defense)
+### 7. Network egress (SSRF + cloud-metadata defense)
 
 **Deny-by-default.** A script cannot reach the network at all unless `http.fetch` is granted **and** the target
 FQDN is an enabled `HttpEgressAllowlist` row for the tenant. This is the canonical OWASP SSRF control set.
 
-### 7.1 The egress `DelegatingHandler` (single owner, §6.3)
+#### 7.1 The egress `DelegatingHandler` (single owner, §6.3)
 
 > **As built — status of each step.** Built: step 1 (`EgressSchemeHandler`), step 3 (resolve-then-pin `ConnectCallback`), step 4 (`EgressAddressGuard`, minus multicast and the metadata hostnames), step 5 (`AllowAutoRedirect = false`). **Not built in the client:** step 2 (FQDN allowlist — callers only, §6.3), step 6 (per-row `MaxResponseBytes` — `ScriptHostBridge.Fetch` uses a fixed 256 KiB), step 6b (request-body clamp — `http.fetch` sends GET with no body), step 7 beyond `ConnectTimeout = 5 s` (no response-header timeout, no `MaxConnectionsPerServer`, no global egress-concurrency semaphore), step 8's header allowlist (the client attaches no credentials; the only caller that sets headers is the trusted webhook dispatcher), step 9 (`AllowRequestBody`/`AllowQuery`/path-method columns are unread). Steps 2, 6, 6b, 7 and 9 are *owner questions* (fetch allowlist, quotas). The two-front-end wording below refers to `http_request`, which does not exist; read "every outbound request" as "every request through the `egress-allowlisted` client" (§6.3 callers).
 
@@ -840,7 +829,7 @@ Pipeline the design applies to **every** outbound request through the client:
    the confused-deputy surface (§7.3) — an allowlisted image-resizer/link-preview/proxy cannot be driven with a
    `?url=http://169.254.169.254/...` query unless the owner explicitly opened that door.
 
-### 7.2 Why each control
+#### 7.2 Why each control
 
 > As built: the rows for https-only, resolved-IP re-validation (except multicast, S-EGRESS-GUARD-MULTICAST), resolve-then-pin and no-redirects are implemented; the FQDN allowlist, size caps and body/query opt-in rows are not enforced by the client (§7.1 status note).
 
@@ -854,7 +843,7 @@ Pipeline the design applies to **every** outbound request through the client:
 | https-only + no-credential | Plaintext interception; token smuggling via headers |
 | Request-body/query opt-in + per-row path/method allowlist (§7.1 step 9) | Reduces **second-order/confused-deputy SSRF** through an allowlisted fetch/proxy/redirector (§7.3) — not fully closed |
 
-### 7.3 Residual: second-order (confused-deputy) SSRF through an allowlisted host
+#### 7.3 Residual: second-order (confused-deputy) SSRF through an allowlisted host
 
 The §7.1 IP-revalidation + no-redirect controls stop the **egress client itself** from touching
 `169.254.169.254`/RFC-1918. They do **not** stop the *far side* of an allowlisted FQDN from doing so on the
@@ -876,7 +865,7 @@ fetch happens on the far side of an allowed FQDN), one hop removed from the A1/A
   already is), so the exfil bandwidth is metered, rate-limited (§5.3), and clamped by the cumulative egress budget
   (§7.4). Test: §12 T6b.
 
-### 7.4 Egress byte budgets (outbound exfil clamp)
+#### 7.4 Egress byte budgets (outbound exfil clamp)
 
 > **As built: neither clamp is enforced.** `HttpEgressAllowlist.MaxRequestBytes` is unread and `ScriptResourceBudget.MaxEgressBytes` is declared (256 KiB) but not counted by any handler. The guest's only egress today is `http.fetch`, a body-less GET, so the outbound-exfil path the clamps target is bounded by the request URL (which the guest controls) and `MaxHostCalls = 64`. Owner question (fetch allowlist / quotas).
 
@@ -894,11 +883,9 @@ can ship up to 64 capped `POST`s per run, and the per-run loop repeats across tr
 `T8` is extended to assert that data the guest **does** legitimately hold cannot be shipped past the cumulative
 egress cap (the original T8 only reasoned about secrets the guest *never* had).
 
----
+### 8. Secrets & tenant isolation
 
-## 8. Secrets & tenant isolation
-
-### 8.1 Secrets are unreachable from the guest
+#### 8.1 Secrets are unreachable from the guest
 
 - **No host import returns or accepts a token / secret / connection-string-shaped value.** Every `bot.*` argument
   and return is a value type from `ScriptInputs` / `ScriptCapabilityDescriptor` (string/int/bool/struct) — never a
@@ -908,7 +895,7 @@ egress cap (the original T8 only reasoned about secrets the guest *never* had).
 - **No fs (§4.1.3 / §4.2)** → the guest cannot reach the OS-native key store (`OsSecureStoreKeyVault`) or its
   encrypted-file KEK fallback or any on-disk secret.
 
-### 8.2 The executor binds to exactly one `BroadcasterId`
+#### 8.2 The executor binds to exactly one `BroadcasterId`
 
 - `ScriptCapabilityGrant.BroadcasterId` is **host-derived** (from `ICurrentTenantService` ← JWT `sub`, never a
   DTO/route/query — IDOR fix #1) and **never readable by user code**.
@@ -917,7 +904,7 @@ egress cap (the original T8 only reasoned about secrets the guest *never* had).
 - A **fresh `Store`/`Engine` and fresh grant per execution** ensures no host state (or another tenant's binding)
   is captured across executions.
 
-### 8.3 Cross-tenant data access is impossible (defense-in-depth, not just discipline)
+#### 8.3 Cross-tenant data access is impossible (defense-in-depth, not just discipline)
 
 > **Owner question — Postgres RLS: not built.** As built the boundary and service layers hold (`ScriptHostBridge` is constructed for one `broadcasterId`; `CodeScript` is `ITenantScoped` with a global query filter, and the script KV store is keyed by tenant — `Storage_is_tenant_isolated_channel_b_cannot_read_channel_a` proves it). The **Database** row below — `SET app.tenant_id` per connection, `TenantRlsConnectionInterceptor`, RLS policies — does not exist in the code, and there is no architecture test banning `IgnoreQueryFilters()`. A SQLite deployment (the SelfHostLite default) has no RLS at all.
 
@@ -928,7 +915,7 @@ egress cap (the original T8 only reasoned about secrets the guest *never* had).
 | Database | **Postgres RLS** (`SET app.tenant_id` per connection, `TenantRlsConnectionInterceptor`) — cross-tenant reads fail even if a service forgets `.Where(BroadcasterId==…)` |
 | Process | `IgnoreQueryFilters()` is **banned** outside the GDPR re-encryption path (architecture test) |
 
-### 8.4 Live-code dependency (ordering blocker) — **all three satisfied**
+#### 8.4 Live-code dependency (ordering blocker) — **all three satisfied**
 
 The broker model was void until three live defects were fixed. **`run_code` was not to ship until they landed; they have:**
 
@@ -938,7 +925,7 @@ The broker model was void until three live defects were fixed. **`run_code` was 
 
 `custom-code.md` and `platform-conventions.md` own (1)/(3) and the IDOR/RLS fixes respectively. Brokering tokens host-side is therefore no longer unsafe on account of transplantable token crypto. (RLS, §8.3, remains an owner question.)
 
-### 8.5 PII never crosses the boundary
+#### 8.5 PII never crosses the boundary
 
 > **Owner question — PII allowlist: not built.** As built, `RunCodeAction` builds `ScriptInvocation` with `new Dictionary<string,string>(ctx.Variables)` and `ScriptRunner` forwards it into `ScriptInputs.Variables` **unfiltered**: whatever template-variable namespaces the pipeline resolved into `ctx.Variables` (including any `user.*` beyond name/id) reach the guest through `bot.getVar`. What *is* true: `user.get` returns the public profile only, `TriggeredByUserId` is the internal id, and no capability returns email or IP. The default-deny prefix allowlist below, and test T9b, are design intent whose adoption is an open owner decision.
 
@@ -962,13 +949,11 @@ building `ScriptInputs` (§10.3 logging rule mirrors this).
 >   key fails closed by default.) Test: §12 T9b asserts a known-PII variable key (e.g. `user.email` seeded into
 >   `ctx.Variables`) is **absent** from `ScriptInputs.Variables`.
 
----
-
-## 9. Script lifecycle & authz (security view)
+### 9. Script lifecycle & authz (security view)
 
 The lifecycle entities/services are owned by `custom-code.md` (§1, §3.4); the **security-relevant** properties:
 
-### 9.1 Immutable, versioned, tamper-evident
+#### 9.1 Immutable, versioned, tamper-evident
 
 - `CodeScriptVersion` is **APPEND-ONLY** (unique `(CodeScriptId, Version)`, no `UpdatedAt`/`DeletedAt`); a
   correction is a **new version**. `CompiledHash` (SHA-256 of `CompiledJs`) is the per-unit cache key and proves
@@ -976,7 +961,7 @@ The lifecycle entities/services are owned by `custom-code.md` (§1, §3.4); the 
 - `CodeScript.CurrentVersionId` is the active-version pointer → hot-swap with no restart; **rollback** =
   `PublishVersionAsync` repointing to a prior **valid** version.
 
-### 9.2 Validate-on-save (rejection at authoring time, never mid-stream)
+#### 9.2 Validate-on-save (rejection at authoring time, never mid-stream)
 
 > **Owner question — TS transpile: not built.** As built, `CompileAsync` is JavaScript-only: `Engine.PrepareScript(source)` (parse, never execute) rejects syntax errors as `VALIDATION_FAILED`; then it computes `CompiledHash` (SHA-256 of the source, hex) and `DeclaredCapabilities` by **regex** over `bot.call("key", …)` and `NomNomz.api.<group>.<method>` — `CompiledJs` equals the submitted source. There is no TypeScript transpile, and no `forbidden_global` / `undeclared_capability` static check (an undeclared capability is caught only by the runtime broker). Relative `import` statements in a multi-file project are resolved and flattened before `CompileAsync` (`CodeScriptService`, `ScriptImportResolutionTests`); an unresolvable import persists no version. A rejected version is persisted and `run_code` on it fails closed (`VersionInvalid`), as designed.
 
@@ -995,7 +980,7 @@ rejected version is **persisted for audit** but `CurrentVersionId` stays null �
 > T12) even if static analysis was evaded. The two layers are belt-and-suspenders; the runtime layer is
 > load-bearing.
 
-### 9.3 The single authz gate — Broadcaster-floor, per-user delegable only
+#### 9.3 The single authz gate — Broadcaster-floor, per-user delegable only
 
 > **As built differs (owner question — author floor).** `ActionDefinitionSeeder` seeds `code:script:author` with a **Moderator** floor, `DangerTier.Critical`, and **`IsGrantableViaPermit = false`**; the seeder comment records that the owner asked for moderators to be able to author scripts on channels they do not own, and that a broadcaster may still raise the requirement through a `ChannelActionOverride`. Every `/code-scripts` route carries `[RequireAction("code:script:author")]` and, in addition, the per-channel `custom_code` feature toggle (`FEATURE_DISABLED` while off). The Broadcaster(40) floor, per-user `!permit` delegation and role-tier override rejection described below (and D1, T17) are the design; which of the two floors is right is the owner's call.
 
@@ -1016,7 +1001,7 @@ principal, never the route (IDOR fix #1).
 > capability owner-floored while letting the fully-trusted Broadcaster delegate it to a specific named user (never a
 > whole role tier). Recorded in §13 D1.
 
-### 9.4 Transpile surface (security framing)
+#### 9.4 Transpile surface (security framing)
 
 > **Owner question — TS transpile: not built** (§9.2). With no TypeScript step there is no transpiler engine parsing untrusted source, so the API-thread transpile DoS surface this section closes does not currently exist; `Engine.PrepareScript` (a parse) runs on the API request thread inside `CompileAsync` and its cost is bounded only by the request size. T21 is open.
 
@@ -1053,11 +1038,9 @@ imports. **Test (new §12 T21):** a save with adversarial source (deep nesting, 
 10 MB body) yields a **bounded** `VALIDATION_FAILED` and the **API process survives** (no crash, no OOM, no CPU
 pin past the transpile budget). Recorded in §13 D2.
 
----
+### 10. Observability, audit & abuse response
 
-## 10. Observability, audit & abuse response
-
-### 10.1 Per-execution audit record
+#### 10.1 Per-execution audit record
 
 > **As built:** the pipeline engine writes its own execution telemetry (`PipelineExecution`, step logs, failure-shaped rows retained 30 days). `ScriptRunner` sets `CodeScript.LastRanAt` / `LastRuntimeError`. The domain events below (`ScriptExecutedEvent`, `ScriptExecutionDeniedEvent`, …) are **defined** in `Domain/CustomCode/Events/CodeScriptEvents.cs` but **no code publishes the execution/denial events**; the denial reason travels in `ScriptRunResult.DenialReason` and the run result.
 
@@ -1072,7 +1055,7 @@ Every `run_code` invocation contributes to the **append-only** `PipelineExecutio
   carries the **denied capability key / blocked FQDN / quota name** — enough to investigate, never a secret.
 - `CodeScriptValidatedEvent` / `CodeScriptVersionPublishedEvent` — tamper-evident authoring trail.
 
-### 10.2 Quota-breach & abuse response
+#### 10.2 Quota-breach & abuse response
 
 - **PRE-run quota exhausted** → run refused with `BILLING_LIMIT`, `HostCallCount == 0`, one
   `ScriptExecutionDeniedEvent(QuotaExceeded)` (§5.3).
@@ -1081,7 +1064,7 @@ Every `run_code` invocation contributes to the **append-only** `PipelineExecutio
 - **Idempotent metering** (`RecordSandboxUsageAsync` keyed by `ExecutionId`) → a retried run cannot double-bill or
   be replayed to evade quota.
 
-### 10.3 What MUST be logged vs MUST NOT
+#### 10.3 What MUST be logged vs MUST NOT
 
 | MUST log | MUST NOT log |
 |---|---|
@@ -1093,7 +1076,7 @@ Every `run_code` invocation contributes to the **append-only** `PipelineExecutio
 The executor **never reflects an internal exception/secret into the guest-visible `ErrorMessage`** — it returns a
 **generic, bounded** outcome (`GlobalExceptionMiddleware` already returns generic errors in prod). Test: §12 T8.
 
-### 10.4 The fail-closed engine (the linchpin) — **SATISFIED**
+#### 10.4 The fail-closed engine (the linchpin) — **SATISFIED**
 
 > **As built.** `NomNomzBot.Infrastructure/Platform/Pipeline/PipelineEngine.cs` is fail-closed at all three places the design named: an **unknown condition type blocks the step** ("Unknown condition type … blocking step (fail-closed)"); an **unknown action type** returns `ActionResult.Failure` and aborts; an **action that throws or returns failure** aborts the run as `PartiallyFailed` unless the step explicitly opts in to continue. `RunCodeAction` returns `ActionResult.Failure` for every non-`Success` `ScriptExecutionOutcome` (`A_non_success_outcome_fails_the_step`). There is no separate `PipelineOutcome.Denied`; a denied script fails the step. The description below is the original problem statement (the fail-open engine it describes no longer exists).
 
@@ -1106,11 +1089,9 @@ that run** (`StopPipeline`; `PipelineOutcome` gains `Denied`). An attacker must 
 condition to make a guarded step run, nor rely on continue-on-error to push a malicious chain past a denied step.
 Tests: §12 T10, T11.
 
----
+### 11. Host integration & DI
 
-## 11. Host integration & DI
-
-### 11.1 Where the code lives (Clean Architecture)
+#### 11.1 Where the code lives (Clean Architecture)
 
 > **As built (differs from the table):** `JintScriptExecutor`, `ScriptRunner`, `ScriptCapabilityBroker`, `ScriptExecutionMeter` and `ScriptHostBridgeFactory` are all registered **Scoped** (D3's Singleton was not applied; `JintEngineFactory` still builds a fresh `Engine` per call, so nothing is shared). `WasmtimeScriptExecutor` is **not registered**. There is no worker-process wrapper and no epoch watchdog. The egress handlers live in `NomNomzBot.Infrastructure.Sandbox` (§6.3), not `…CustomCode.Egress`. `RunCodeAction` is in `Infrastructure/CustomCode/PipelineActions/`.
 
@@ -1133,7 +1114,7 @@ Tests: §12 T10, T11.
 > per execution carries all per-tenant state) is correct and cheaper. `platform-conventions.md` §7 should be
 > updated to Singleton (§13 D3).
 
-### 11.2 Executor registration (as built) — no profile switch
+#### 11.2 Executor registration (as built) — no profile switch
 
 **Jint is registered unconditionally.** In `NomNomzBot.Infrastructure/DependencyInjection.cs`:
 
@@ -1146,7 +1127,7 @@ services.AddScoped<IScriptExecutor, JintScriptExecutor>();
 
 *Design intent (owner question, not built):* selecting the adapter once at boot on `DeploymentProfileSnapshot.CodeExecutor` inside `AddDeploymentAdapters(snapshot)` — `Wasmtime` → `WasmtimeScriptExecutor`, otherwise `JintScriptExecutor` — so a `SelfHostFull` profile could never silently fall back to the weaker engine. The original text corrected `custom-code.md` §7's `DeploymentMode.Lite` switch (a non-existent enum member keyed on the wrong field); that correction stays valid for whenever the switch is built.
 
-### 11.3 How `run_code` drives it (the runtime path)
+#### 11.3 How `run_code` drives it (the runtime path)
 
 ```
 PipelineEngine (fail-CLOSED)
@@ -1184,9 +1165,7 @@ action surfaces it as a fail-closed `ActionResult`.
 > resolves `NOT_FOUND` (cross-tenant IDOR fails closed) — the defense must not rest on an unstated load. Test: §12
 > T19 (arch: config has only `CodeScriptId`) + T9 (cross-tenant resolution → not found).
 
----
-
-## 12. Security test plan
+### 12. Security test plan
 
 Each test = **the attack → the expected containment → the assertion**. A test **must fail if its control
 regresses** (it is not a smoke test). Tests live in `tests/NomNomzBot.Infrastructure.Tests/CustomCode/` and
@@ -1224,7 +1203,7 @@ regresses** (it is not a smoke test). Tests live in `tests/NomNomzBot.Infrastruc
 | **T20** | Determinism: same source compiled twice (and across hosts) | stable hash | identical `CompiledHash`; `CompileAsync` executes **no** user code (no host import touched) |
 | **T21** | Transpile-time DoS at **save**: adversarial source (deeply nested AST, catastrophic-backtracking regex literal, 10 MB body) submitted to `CompileAsync` | transpile is budgeted + off the API request thread (§9.4) | `ValidationStatus == rejected` with bounded `VALIDATION_FAILED`; the **API process survives** (no `StackOverflow`/OOM/CPU-pin past the transpile budget); if in-runtime, the transpile ran in the worker/`Store`, not the API thread (arch test) |
 
-### 12.1 As-built test status (verified 2026-09-30)
+#### 12.1 As-built test status (verified 2026-09-30)
 
 Tests live in `server/tests/NomNomzBot.Infrastructure.Tests/CustomCode/` and `…/Sandbox/`. **There are no architecture tests anywhere in the tree** (no NetArchTest or equivalent), so every "arch test asserts …" clause in this plan is open.
 
@@ -1257,9 +1236,7 @@ Tests live in `server/tests/NomNomzBot.Infrastructure.Tests/CustomCode/` and `�
 | T20 | **Open** | no determinism test (the hash is a plain SHA-256 of the source, so it is stable by construction) |
 | T21 | **Open** | no transpile exists (§9.4) |
 
----
-
-## 13. Decisions (resolved)
+### 13. Decisions (resolved)
 
 Every item below is a **binding decision** — the design, not a pending choice. Where a decision is a real
 business/judgment call (security-plane placement, risk acceptance, budget ceilings, sequencing), it is **still
@@ -1280,7 +1257,7 @@ deferrals — implementation order is the §14 checklist's job.
 | **D9** | The host-call **dispatch seam** is added to `custom-code.md` §3.1/§4: a `HostImportDelegate` (primitive-in/primitive-out) plus an `IScriptHostBridge` **parameter** on `IScriptExecutor.ExecuteAsync` (§6.4). Without it the `bot.*` facade is un-implementable, so it is a hard prerequisite sequenced with §8.4. | §6.4 | Dependency — blocking; `custom-code.md` declares the seam, sequenced with D7. |
 | **D10** | Executor selection is on `DeploymentProfileSnapshot.CodeExecutor` (`CodeExecutorKind`) inside `AddDeploymentAdapters(snapshot)` (§11.2). `custom-code.md` §7's `DeploymentMode.Lite` switch is broken (non-existent enum member, wrong field) and is corrected to match this doc's §11.2. | §11.2 | Dependency — correction in `custom-code.md` §7. |
 
-### 13.1 As-built status of the decisions
+#### 13.1 As-built status of the decisions
 
 - **D1** (author gate on the Broadcaster plane, permit-delegable) — **differs.** Built as Moderator floor / Critical / not permit-grantable, plus the per-channel `custom_code` toggle (§9.3). Owner question.
 - **D2** (build-time TS transpile) — **not built**; `CompileAsync` is a JS parse (§9.2, §9.4). Owner question.
@@ -1293,9 +1270,7 @@ deferrals — implementation order is the §14 checklist's job.
 - **D9** (`HostImportDelegate` + `IScriptHostBridge` seam) — **satisfied** (§6.4).
 - **D10** (select on `CodeExecutorKind`) — **not built**; Jint is registered unconditionally (§11.2).
 
----
-
-## 14. Implementation checklist (vertical slices)
+### 14. Implementation checklist (vertical slices)
 
 > **Status:** slices 4 (broker), 6 (runner + fail-closed `run_code`, minus the PII allowlist and crash attribution) and 7 (authz seed, with a different floor) are built; slice 1 (egress) is built for the SSRF core only; slice 2 (Wasmtime) is the fail-closed harness; slice 3 (Jint) is built in-process without the worker; slices 5 (global admission / reserve-then-settle), 8 (audit events) and 9 (transpile) are not built. Slice 0's boundary types are satisfied.
 
@@ -1315,3 +1290,1240 @@ deferrals — implementation order is the §14 checklist's job.
 
 Each slice: implemented → its tests prove the **containment behavior** (not "no exception") → committed. Never
 pile up uncommitted changes.
+
+## custom-code
+
+Scope: the T3 code escape-hatch. A single `run_code` pipeline action runs an author's TypeScript script
+(compiled to JS) inside a sandbox behind one
+`IScriptExecutor` (Jint everywhere today; a Wasmtime adapter exists but is not registered, §7). The capability broker injects a deny-by-default, value-in/value-out `bot` facade —
+never a credential, URL, or another tenant. Execution time is metered against per-tier quotas;
+scripts are immutably versioned with validate-on-save and hot-swappable active versions.
+
+Grounding: `2026-06-16-custom-command-execution.md` (decisions + red-team must-fixes 4/5/6/7/8),
+`2026-06-16-stack-and-dependencies.md` §"Sandbox execution", `2026-06-16-decisions-resolved.md`
+items 2 & 6, schema Domain H (H.2/H.4/H.5/H.6/H.7), N.2/N.5.
+
+This subsystem **consumes** the **single canonical `ICommandAction`** owned by `commands-pipelines.md` §3.13
+(`Application/Pipeline`: `string Type` + `Category`/`Description`; `Task<ActionResult> ExecuteAsync(ActionContext
+context, CancellationToken ct)`, with `ActionResult.Ok/Fail/Stop`). It does **not** introduce a second action
+contract. The `RunCodeAction` is one more `ICommandAction` registered alongside `SongRequestAction`. (The
+pre-consolidation Infrastructure `ActionType`/`ExecuteAsync(PipelineExecutionContext, ActionDefinition)` shape is
+collapsed away per commands-pipelines §0.)
+
+Binding correction this spec encodes (red-team must-fix #4 — current `PipelineEngine` is fail-OPEN:
+unknown action → skip, unknown condition → true, action throw → continue): the `run_code` path is
+**fail-CLOSED** — unknown/rejected/disabled script, denied capability, or quota-exceeded returns a failing
+`ActionResult` and the engine MUST halt that pipeline run (`StopPipeline`). The engine change is owned by the
+pipeline subsystem; this spec only defines the `run_code` action's fail-closed return contract.
+
+### 1. Entities (locked schema — owned by this subsystem)
+
+These tables are **defined in** `2026-06-16-database-schema.md`; reproduced here as field references only —
+the schema doc is the source of truth. EF entities live in `NomNomzBot.Domain/Entities/`; configurations in
+`NomNomzBot.Infrastructure/Persistence/Configurations/`. Surrogate PKs = `Guid` via `Guid.CreateVersion7()`.
+
+#### `CodeScript` (schema H.5) `[soft-delete]` — owned
+`Id guid PK`; `BroadcasterId guid FK→Channels Index` (tenant); `Name string(100)`; `Description string(500)?`;
+`Language string(20)` (`typescript` [VC:enum]); `CurrentVersionId guid? FK→CodeScriptVersions Index`
+(active-version pointer — hot-swap); `IsEnabled bool Index`; `AuthorUserId guid? FK→Users Index`;
+`LastRuntimeError string? (text)`; `LastRanAt timestamp?`; `CreatedAt/UpdatedAt/DeletedAt`.
+Platform-content provenance (S-ADMIN-2e, same shape as `ChannelBuiltinCommand`/`Widget`/`Pipeline`):
+`PlatformSourceDefinitionId guid?` (the `PlatformContentDefinition`, Kind=`code_script`, this row was installed
+from), `PlatformSourceVersion int?`, `PlatformSourceHash string?` (content hash at install/last sync — compared to the
+live current version's source to decide "untouched"), `PlatformSourceSyncedAt timestamp?`.
+**Unique** `(BroadcasterId, Name)`.
+
+#### `CodeScriptVersion` (schema H.6) `[APPEND-ONLY content, soft-delete]` — owned
+`Id guid PK`; `CodeScriptId guid FK→CodeScripts Index`; `BroadcasterId guid FK→Channels Index`;
+`Version int`; `SourceCode string (text)` (authored TypeScript — the compiled entry's content);
+`FilesJson string? (text)` (multi-file project: raw JSON `path → content` map; a single-file save is a one-entry
+map; null only on legacy rows); `ManifestJson string? (text)` (project manifest `{ entry, kind, framework,
+dependencies[] }`, dev-platform.md §4.2); `CompiledJs string? (text)` (transpiled JS,
+populated on `valid`); `CompiledHash string? (64) Index` (SHA-256 of `CompiledJs` — per-unit cache key
+`tenant+version`); `ValidationStatus string(20) Index` (`valid`|`rejected`|`pending` [VC:enum]);
+`ValidationErrorsJson string? (text)` [VC:JSON] (`IReadOnlyList<ScriptValidationError>`);
+`DeclaredCapabilitiesJson string (text)` [VC:JSON] (`IReadOnlyList<string>` capability keys);
+`PublishedAt timestamp?`; `AuthorUserId guid? FK→Users`; `CreatedAt`.
+**Unique** `(CodeScriptId, Version)`. Append-only in content: a version is never edited, corrections = new version.
+The entity is `SoftDeletableEntity` (S-OWN06): the owner may prune a non-published version from the history list, which
+only sets `DeletedAt` (the row is retained for audit); the current published version cannot be deleted.
+
+#### `HttpEgressAllowlist` (schema H.7) `[soft-delete]` — owned (consumed by the `bot.http` capability)
+`Id guid PK`; `BroadcasterId guid FK→Channels Index`; `Fqdn string(253)`; `ApprovedByUserId guid? FK→Users`;
+`IsEnabled bool Index`; `MaxResponseBytes int`; `MaxRequestBytes int` (default 8192 — outbound request-body cap;
+**reject** when exceeded, not truncate); `AllowRequestBody bool` (default false); `AllowQuery bool` (default false —
+guest may attach an arbitrary query string only when opted in; §7.1 step 9 second-order SSRF reduction);
+`AllowedMethods string(100)` (CSV of permitted HTTP methods, default `GET`); `PathPrefix string(255)?` (optional
+path-prefix restriction, null = any path); `CreatedAt/UpdatedAt/DeletedAt`.
+**Unique** `(BroadcasterId, Fqdn)`. SSRF boundary for `bot.http.fetch` (request-cap columns: §7.1 step 6b/step 9).
+
+#### Referenced, NOT owned (read-only here)
+- `PipelineStep` (H.2): `ActionType == "run_code"` rows carry `CodeScriptId guid? FK→CodeScripts`. Pipeline subsystem owns it; this spec defines the `run_code` action it dispatches to.
+- `PipelineExecution` (H.4) `[APPEND-ONLY]`: `HostCallCount int`, `DurationMs int`, `Status` (`success`|`failed`|`timeout`|`denied`), `StepLogsJson` (bounded, PII-excluded). The pipeline subsystem writes this; the `run_code` action contributes `HostCallCount`, denial reason, and bounded logs via its return.
+- `TierLimit` (N.2) `[GLOBAL]`: `LimitKey == "sandbox_exec_ms"`, `LimitValue bigint` (-1 = unlimited). Billing subsystem owns the table; this subsystem **reads** the resolved limit.
+- `UsageRecord` (N.5) `[APPEND-ONLY semantics]`: `MetricKey == "sandbox_exec_ms"`, `Quantity bigint`, `(BroadcasterId, MetricKey, PeriodStart)` unique. This subsystem **increments** `Quantity` for the current period after each run (the metering write).
+
+### 2. Domain events
+
+Namespace `NomNomzBot.Domain.CustomCode.Events`; `sealed class … : DomainEventBase` with `required` init-only
+properties (as built). `BroadcasterId` (the `Guid` tenant key) comes from the base — it is NOT redeclared on these
+events. Emitted via `IEventBus.PublishAsync`.
+
+**Only two events exist:** `CodeScriptValidatedEvent` and `CodeScriptVersionPublishedEvent`. There is no
+`ScriptExecutedEvent` and no `ScriptExecutionDeniedEvent`; a run's outcome is recorded on the instance row
+(`CodeScript.LastRanAt` / `LastRuntimeError`) and in the pipeline execution log, not on the bus.
+
+```csharp
+// Raised after a new version is persisted with ValidationStatus == valid|rejected (validate-on-save outcome).
+public sealed class CodeScriptValidatedEvent : DomainEventBase
+{
+    public required Guid CodeScriptId { get; init; }
+    public required Guid CodeScriptVersionId { get; init; }
+    public required int Version { get; init; }
+    public required string ValidationStatus { get; init; }                       // "valid" | "rejected"
+    public required IReadOnlyList<string> DeclaredCapabilities { get; init; }
+    public required IReadOnlyList<ScriptValidationError> Errors { get; init; }   // empty when valid
+}
+
+// Raised when CurrentVersionId is repointed (hot-swap; old version stays immutable).
+public sealed class CodeScriptVersionPublishedEvent : DomainEventBase
+{
+    public required Guid CodeScriptId { get; init; }
+    public required Guid CodeScriptVersionId { get; init; }
+    public required int Version { get; init; }
+    public Guid? PreviousVersionId { get; init; }
+    public Guid? PublishedByUserId { get; init; }
+}
+```
+
+### 3. Service interface(s)
+
+All in `NomNomzBot.Application.Contracts.CustomCode` unless noted. `Result<T>` =
+`NomNomzBot.Application.Common.Models.Result<T>`. Async all the way; never null. Errors use the
+`BaseController.ResultResponse` error-code vocabulary (`VALIDATION_FAILED`, `NOT_FOUND`, `ALREADY_EXISTS`,
+`FORBIDDEN`, `BILLING_LIMIT`, `RATE_LIMITED`, `FEATURE_DISABLED`).
+
+#### 3.1 `IScriptExecutor` — Application contract; Jint adapter registered (Wasmtime adapter built, not registered)
+The single sandbox boundary. The implementation receives **only** the resolved `ScriptExecutionRequest`
+(value types, copied), a `ScriptCapabilityGrant` (value-typed capability descriptors), and an
+`IScriptHostBridge` (the per-execution host-dispatch seam the granted `bot.*` imports invoke). No `DbContext`,
+no tokens, no `HttpClient`, no tenant context cross the boundary — must-fix #5.
+
+##### Host-dispatch bridge (the seam the `bot.*` facade is wired to)
+
+`ScriptCapabilityGrant` (§4) is a **pure value type** — descriptors only, zero delegates — so on its own there
+is **no member** the `Linker.Define` / `engine.SetValue("bot", …)` callback can call to reach host code, and
+**not a single host import is wireable**. The dispatch surface is carried out-of-band by `IScriptHostBridge`,
+passed as a **separate parameter** to `ExecuteAsync` (keeps the grant a pure value type). The bridge is the
+**only** path from a guest host-import to host code: it is **per-execution**, **capability-key-gated**, and
+**never crosses the sandbox memory boundary** — it is the host-side trampoline the `Linker.Define`/`SetValue`
+callbacks invoke; only primitives flow into and out of the guest (`code-execution-sandbox.md` §6.4).
+
+```csharp
+// The host trampoline a single granted bot.* import binds to: primitive-in / primitive-out only.
+// The CancellationToken is the per-execution token the wall-clock watchdog cancels (sandbox §4.1.2).
+public delegate string? HostImportDelegate(
+    string capabilityKey, IReadOnlyList<string> args, CancellationToken ct);
+
+// Resolves the host-side dispatch delegate for one granted capability key. Host-side only; the returned
+// delegate is what the Linker/SetValue callback invokes — it never crosses into guest memory.
+public interface IScriptHostBridge
+{
+    HostImportDelegate Resolve(string capabilityKey);
+}
+```
+
+```csharp
+public interface IScriptExecutor
+{
+    // The runtime backend this adapter provides ("jint" | "wasmtime"); surfaced for diagnostics/health.
+    ScriptRuntimeKind Runtime { get; }
+
+    // Transpile+validate TypeScript at SAVE time (must-fix #4 fail-closed at save). Returns the compiled JS,
+    // SHA-256 hash, and statically declared capabilities, or a rejected result with structured errors.
+    // No side effects: never executes user code, never touches host imports. Deterministic, sandbox-bounded.
+    Task<Result<ScriptCompilation>> CompileAsync(
+        string sourceCode,
+        CancellationToken cancellationToken = default);
+
+    // Execute compiled JS once inside the sandbox under the supplied grant + resource budget.
+    // Enforces wall-clock-incl-host watchdog + host-call budget (must-fix #7); host imports are the only
+    // surface (must-fix #5) and reach host code ONLY through `bridge` — the per-execution, capability-key-gated
+    // host-dispatch seam (the bridge never crosses the sandbox memory boundary). Returns the script's
+    // value-typed result + accounting; NEVER throws sandbox escapes outward. A denied capability / exceeded
+    // budget / runtime fault → ScriptOutcome with the matching ScriptExecutionOutcome
+    // (Denied/Timeout/HostBudgetExceeded/Faulted) — fail-closed.
+    Task<Result<ScriptExecutionOutcomeResult>> ExecuteAsync(
+        ScriptExecutionRequest request,
+        ScriptCapabilityGrant grant,
+        IScriptHostBridge bridge,
+        CancellationToken cancellationToken = default);
+}
+```
+
+#### 3.2 `IScriptCapabilityBroker` — Infrastructure; per-tenant grant assembly + enforcement
+Builds the deny-by-default `bot` facade for one execution, binding each capability to a resource owner the
+tenant already controls (token injected host-side, never in the sandbox — decision #4). Enforces the
+declared-capability allowlist (deny anything not in `CodeScriptVersion.DeclaredCapabilities`) and per-tenant
+rate limits on side-effecting imports.
+
+```csharp
+public interface IScriptCapabilityBroker
+{
+    // Resolve the grant for this tenant+version: validate every declared capability is allowed for the
+    // channel (feature flag + tier + owner approval), bind host-side resource owners, and produce the
+    // value-in/value-out import set. Returns FORBIDDEN-coded failure on any disallowed capability (fail-closed).
+    Task<Result<ScriptCapabilityGrant>> BuildGrantAsync(
+        Guid broadcasterId,
+        IReadOnlyList<string> declaredCapabilities,
+        CancellationToken cancellationToken = default);
+
+    // The full catalog of capability keys this build exposes (UI + save-time validation read this).
+    // Each describes its import surface, danger tier, and the feature flag / tier gate that governs it.
+    IReadOnlyList<ScriptCapabilityDescriptor> Catalog { get; }
+}
+```
+
+#### 3.3 `IScriptExecutionMeter` — Infrastructure; quota check + usage metering
+Single owner of the `sandbox_exec_ms` quota gate (reads `TierLimit`) and the `UsageRecord` increment.
+
+```csharp
+public interface IScriptExecutionMeter
+{
+    // PRE-run gate: is the tenant under its sandbox_exec_ms quota for the current period?
+    // Reads the resolved TierLimit (-1 = unlimited) vs the period UsageRecord. BILLING_LIMIT-coded failure
+    // when exhausted (fail-closed — run is refused before execution).
+    Task<Result<QuotaCheck>> CheckSandboxBudgetAsync(
+        Guid broadcasterId,
+        CancellationToken cancellationToken = default);
+
+    // POST-run write: increment UsageRecord(MetricKey="sandbox_exec_ms", current period) by elapsedMs.
+    // Idempotent per ExecutionId. Append-only window semantics; never decrements.
+    Task<Result> RecordSandboxUsageAsync(
+        Guid broadcasterId,
+        long elapsedMs,
+        string executionId,
+        CancellationToken cancellationToken = default);
+}
+```
+
+#### 3.4 `ICodeScriptService` — Application; authoring CRUD + versioning + hot-swap
+Owns `CodeScript` / `CodeScriptVersion` lifecycle through `IUnitOfWork` + repository (no raw `DbContext`).
+Tenant taken from `ICurrentTenantService` — callers pass no `BroadcasterId` in DTOs (broker invariant).
+
+```csharp
+public interface ICodeScriptService
+{
+    // List the tenant's scripts (active-version status projected). Soft-deleted excluded by global filter.
+    Task<Result<PagedList<CodeScriptSummaryDto>>> ListAsync(
+        PaginationParams paging,
+        CancellationToken cancellationToken = default);
+
+    // Get one script with its active version's source + validation state. NOT_FOUND if missing/other tenant.
+    Task<Result<CodeScriptDetailDto>> GetAsync(
+        Guid codeScriptId,
+        CancellationToken cancellationToken = default);
+
+    // Create a named script + its Version 1. Compiles+validates synchronously (validate-on-save):
+    // valid → persists CompiledJs/hash/capabilities, sets CurrentVersionId, raises CodeScriptValidatedEvent;
+    // rejected → persists the rejected version (audit), leaves CurrentVersionId null, returns VALIDATION_FAILED
+    // with errors. ALREADY_EXISTS on duplicate (BroadcasterId, Name).
+    Task<Result<CodeScriptDetailDto>> CreateAsync(
+        CreateCodeScriptRequest request,
+        CancellationToken cancellationToken = default);
+
+    // Append a new immutable Version (never edits prior rows). Compiles+validates; on valid does NOT auto-publish
+    // unless request.Publish — pure save vs save-and-swap is the caller's choice. Raises CodeScriptValidatedEvent.
+    Task<Result<CodeScriptVersionDto>> CreateVersionAsync(
+        Guid codeScriptId,
+        CreateCodeScriptVersionRequest request,
+        CancellationToken cancellationToken = default);
+
+    // Repoint CurrentVersionId to an existing valid version (hot-swap, no restart; per-unit cache invalidated
+    // by tenant+version). Raises CodeScriptVersionPublishedEvent. VALIDATION_FAILED if the target is not valid.
+    Task<Result<CodeScriptDetailDto>> PublishVersionAsync(
+        Guid codeScriptId,
+        Guid codeScriptVersionId,
+        CancellationToken cancellationToken = default);
+
+    // List immutable version history (newest first), each with validation status + declared capabilities.
+    Task<Result<PagedList<CodeScriptVersionDto>>> ListVersionsAsync(
+        Guid codeScriptId,
+        PaginationParams paging,
+        CancellationToken cancellationToken = default);
+
+    // Soft-delete one saved version (S-OWN06). NOT_FOUND if the script/version is not in this tenant;
+    // VERSION_IS_PUBLISHED if it is the current hot-swap target (publish a different version first).
+    Task<Result> DeleteVersionAsync(
+        Guid codeScriptId,
+        Guid codeScriptVersionId,
+        CancellationToken cancellationToken = default);
+
+    // Load the current multi-file project (file set + manifest) for the editor (dev-platform.md §8).
+    // A legacy version without a stored project is projected as its one-file scaffold.
+    Task<Result<ProjectDto>> GetProjectAsync(
+        Guid codeScriptId,
+        CancellationToken cancellationToken = default);
+
+    // Save a multi-file project: validate file set + manifest (entry present, safe paths, allowlisted
+    // dependencies), compile the manifest entry, and ONLY on a valid compile append a new version, store the
+    // whole project and hot-swap it live. A validation/compile failure persists NO version.
+    Task<Result<CodeScriptVersionDto>> SaveProjectAsync(
+        Guid codeScriptId,
+        ProjectDto project,
+        CancellationToken cancellationToken = default);
+
+    // Toggle IsEnabled. Disabled script → run_code fails closed at execution. Mutates instance row only.
+    Task<Result> SetEnabledAsync(
+        Guid codeScriptId,
+        bool isEnabled,
+        CancellationToken cancellationToken = default);
+
+    // Soft-delete the script (sets IsDeleted/DeletedAt; versions remain as append-only audit under the FK).
+    Task<Result> DeleteAsync(
+        Guid codeScriptId,
+        CancellationToken cancellationToken = default);
+
+    // The real, counted blast radius of deleting this script (S-CONSEQ): its saved versions and the run_code
+    // pipeline steps that would stop running. The dashboard calls this before the delete confirm.
+    Task<Result<BlastRadiusDto>> GetDeleteBlastRadiusAsync(
+        Guid codeScriptId,
+        CancellationToken cancellationToken = default);
+}
+```
+
+`ProjectDto` lives in `NomNomzBot.Application.DevPlatform.Dtos`; `BlastRadiusDto` in
+`NomNomzBot.Application.Common.Consequences`. `PaginationParams` (page, take, sort, order) is the paging input the
+controller builds from `PageRequestDto`.
+
+A sibling service, `IScriptTestRunService.RunAsync(codeScriptId, ScriptTestRunRequest)` →
+`Result<TestRunResultDto>`, DRY-RUNs the current version through the real sandbox with sample inputs: every
+outward or mutating effect (chat, TTS, widgets, storage writes, rewards, schedules, …) is CAPTURED and returned as
+`CapturedEffectDto` instead of performed; reads run live. It leaves no trace (no state, no chat, no quota).
+
+#### 3.5 `IScriptRunner` — Application; the orchestration `RunCodeAction` calls
+One method composing meter-gate → load active version → broker grant → executor → meter-record →
+events → instance `LastRanAt`/`LastRuntimeError`. Keeps `RunCodeAction` thin.
+
+```csharp
+public interface IScriptRunner
+{
+    // Run the script bound to a pipeline step. Fail-closed at every gate (disabled/rejected/missing version →
+    // Faulted; quota → Denied(QuotaExceeded); capability → Denied(CapabilityDenied)). Side effects: meters usage,
+    // updates CodeScript.LastRanAt/LastRuntimeError (no bus event is raised for a run). Returns the
+    // value-typed outcome (variables to merge back, chat output, stop flag) for the action to surface.
+    Task<Result<ScriptRunResult>> RunAsync(
+        Guid codeScriptId,
+        ScriptInvocation invocation,
+        CancellationToken cancellationToken = default);
+}
+```
+
+### 4. DTOs / contracts
+
+Namespace `NomNomzBot.Application.Contracts.CustomCode`. App JSON = **Newtonsoft.Json** (per binding
+conventions for app-facing contracts). Records, init-only. No `BroadcasterId`/credential/url field on any
+inbound request (broker invariant; save-time validator rejects them).
+
+#### Enums (Domain or Application as noted)
+```csharp
+public enum ScriptRuntimeKind { Jint, Wasmtime }                                   // Application
+
+public enum ScriptExecutionOutcome { Success, Faulted, Timeout, HostBudgetExceeded, Denied }   // Domain
+
+public enum ScriptDenialReason { CapabilityDenied, QuotaExceeded, EgressBlocked, ScriptDisabled, VersionInvalid } // Domain
+```
+
+#### Authoring requests/responses
+```csharp
+public sealed record CreateCodeScriptRequest(
+    string Name,                 // ≤100, unique per tenant
+    string? Description,         // ≤500
+    string SourceCode);          // TypeScript; Language fixed to "typescript"
+
+public sealed record CreateCodeScriptVersionRequest(
+    string SourceCode,
+    bool Publish);               // true = save-and-swap CurrentVersionId on valid
+
+public sealed record CodeScriptSummaryDto(
+    Guid Id,
+    string Name,
+    string? Description,
+    bool IsEnabled,
+    int? CurrentVersion,         // null if no published version
+    string CurrentValidationStatus,   // "valid" | "rejected" | "pending" | "none"
+    string? LastRuntimeError,
+    DateTime? LastRanAt,
+    DateTime CreatedAt,
+    DateTime UpdatedAt);
+
+public sealed record CodeScriptDetailDto(
+    Guid Id,
+    string Name,
+    string? Description,
+    bool IsEnabled,
+    string Language,
+    Guid? CurrentVersionId,
+    CodeScriptVersionDto? CurrentVersion,
+    DateTime CreatedAt,
+    DateTime UpdatedAt);
+
+public sealed record CodeScriptVersionDto(
+    Guid Id,
+    Guid CodeScriptId,
+    int Version,
+    string SourceCode,
+    string CompiledHash,
+    string ValidationStatus,
+    IReadOnlyList<ScriptValidationError> ValidationErrors,
+    IReadOnlyList<string> DeclaredCapabilities,
+    DateTime? PublishedAt,
+    DateTime CreatedAt);
+
+public sealed record ScriptValidationError(
+    string Code,                 // "syntax" | "transpile" | "forbidden_global" | "undeclared_capability" | "banned_param"
+    string Message,
+    int? Line,
+    int? Column);
+```
+
+#### Execution contracts (cross the executor boundary — value types only, must-fix #5)
+```csharp
+// Built by IScriptRunner from the pipeline step; passed to IScriptExecutor. Copied/owned values only.
+public sealed record ScriptExecutionRequest(
+    string ExecutionId,                  // == PipelineExecutionContext.ExecutionId
+    string CompiledJs,
+    string CompiledHash,
+    ScriptInputs Inputs,                 // value snapshot — NO PII (no viewer email/IP), must-fix #5
+    ScriptResourceBudget Budget);
+
+public sealed record ScriptInputs(
+    string TriggeredByUserId,            // internal guid string, not Twitch PII
+    string TriggeredByDisplayName,
+    IReadOnlyList<string> Args,          // bot.args
+    IReadOnlyDictionary<string, string> Variables);   // bot.vars snapshot in
+
+public sealed record ScriptResourceBudget(
+    int WallClockMs,                     // seconds-not-minutes; wall-clock incl. host calls (covers Wasmtime #9188)
+    int MaxHostCalls,                    // per-execution host-call budget (must-fix #7)
+    long MaxFuelOrStatements,            // Wasmtime fuel / Jint statement cap
+    long MaxMemoryBytes,                 // long: fed to Store.SetLimits(memorySize) (Rust StoreLimits, 64-bit) + Jint LimitMemory (sandbox §5.1)
+    long MaxOutputBytes,                 // chat-output truncation cap (long: may exceed int for large outputs)
+    long MaxEgressBytes);                // cumulative request+response bytes over ALL fetches in one run; reject when exceeded (sandbox §7.4)
+
+// The capability surface handed to the sandbox; each import is value-in/value-out, host-side bound.
+public sealed record ScriptCapabilityGrant(
+    Guid BroadcasterId,                  // host-side only; never readable by user code
+    IReadOnlyList<ScriptCapabilityDescriptor> Granted);
+
+public sealed record ScriptCapabilityDescriptor(
+    string Key,                          // e.g. "chat.send", "music.queue", "vars.read", "vars.write", "http.fetch"
+    string FloorTier,                    // "low" | "tos" | "critical" — critical never granted to T3
+    string FeatureFlagKey,               // gate that must be enabled
+    bool SideEffecting);                 // true → counts against per-tenant import rate limit
+
+public sealed record ScriptExecutionOutcomeResult(
+    ScriptExecutionOutcome Outcome,
+    long ElapsedMs,
+    int HostCallCount,
+    IReadOnlyDictionary<string, string> VariablesOut,   // bot.vars writes to merge back
+    string? ChatOutput,                                 // value the script asked to send (subject to chat.send grant)
+    bool StopPipeline,
+    string? ErrorMessage);
+
+// Returned by IScriptRunner to RunCodeAction.
+public sealed record ScriptRunResult(
+    ScriptExecutionOutcome Outcome,
+    IReadOnlyDictionary<string, string> VariablesOut,
+    string? Output,
+    bool StopPipeline,
+    string? ErrorMessage,
+    ScriptDenialReason? DenialReason);
+
+public sealed record ScriptInvocation(
+    string ExecutionId,
+    string TriggeredByUserId,
+    string TriggeredByDisplayName,
+    IReadOnlyList<string> Args,
+    IReadOnlyDictionary<string, string> Variables);
+
+// Returned by IScriptExecutor.CompileAsync.
+public sealed record ScriptCompilation(
+    string CompiledJs,
+    string CompiledHash,                 // SHA-256 of CompiledJs
+    IReadOnlyList<string> DeclaredCapabilities);
+
+public sealed record QuotaCheck(
+    bool Allowed,
+    long LimitMs,                        // -1 = unlimited
+    long UsedMs,
+    DateTime PeriodStart,
+    DateTime PeriodEnd);
+```
+
+### 5. Controller endpoints
+
+`CodeScriptsController : BaseController` in `NomNomzBot.Api/Controllers/`.
+`[ApiVersion("1.0")] [Route("api/v{version:apiVersion}/code-scripts")] [Authorize]`. All responses
+`StatusResponseDto<T>` / `PaginatedResponse<T>` via `ResultResponse(...)`. Tenant resolved from the
+authenticated principal (NOT route/header/query — IDOR fix #1); every action operates on the current tenant.
+Gate-2 is the class-level `[RequireAction("code:script:author")]`, so every action below inherits it; every action
+also runs the `custom_code` feature gate first.
+
+Auth plane = **management plane, Broadcaster floor, critical danger tier** (authoring/running sandboxed code
+is a channel-owner-level operational capability, never a per-viewer one — the earlier "community plane +
+critical floor" framing was self-contradictory and is resolved here). `ActionDefinitions` key
+`code:script:author` (`Plane=management`, `FloorLevel=Broadcaster(40)`, `FloorTier=critical`,
+`IsGrantableViaPermit=true` → **Broadcaster-delegable as a per-user `!permit` grant only**, never role-tier
+based — see below). All thirteen endpoints — reads included (source can embed logic the owner authored) —
+enforce the **same** key.
+
+Role gate:
+- Gate-1 = `[Authorize]` + tenant resolution (pure entry — any authenticated caller, channel must exist; entry ≠ permission, floors are Gate-2's).
+- Gate-2 = `IActionAuthorizationService.AuthorizeActionAsync(userId, broadcasterId, actionKey)` enforces the per-route floor named in the action-key column before the service call (403 FORBIDDEN when below).
+- The keys are seeded global `ActionDefinitions` (schema B.3); a broadcaster may raise a floor via `ChannelActionOverride` but not below the seeded `FloorLevel`.
+
+| Verb | Route | Request DTO | Response DTO | Plane / floor · Gate-2 action key |
+|------|-------|-------------|--------------|------------------|
+| GET | `/api/v1/code-scripts` | `PageRequestDto` (query) | `PaginatedResponse<CodeScriptSummaryDto>` | management / Broadcaster · `code:script:author` |
+| GET | `/api/v1/code-scripts/{id}` | — | `StatusResponseDto<CodeScriptDetailDto>` | management / Broadcaster · `code:script:author` |
+| POST | `/api/v1/code-scripts` | `CreateCodeScriptRequest` | `StatusResponseDto<CodeScriptDetailDto>` | management / Broadcaster · `code:script:author` |
+| POST | `/api/v1/code-scripts/{id}/versions` | `CreateCodeScriptVersionRequest` | `StatusResponseDto<CodeScriptVersionDto>` | management / Broadcaster · `code:script:author` |
+| GET | `/api/v1/code-scripts/{id}/versions` | `PageRequestDto` (query) | `PaginatedResponse<CodeScriptVersionDto>` | management / Broadcaster · `code:script:author` |
+| DELETE | `/api/v1/code-scripts/{id}/versions/{versionId}` | — | `StatusResponseDto<object>` | management / Broadcaster · `code:script:author` |
+| POST | `/api/v1/code-scripts/{id}/versions/{versionId}/publish` | — | `StatusResponseDto<CodeScriptDetailDto>` | management / Broadcaster · `code:script:author` |
+| GET | `/api/v1/code-scripts/{id}/project` | — | `StatusResponseDto<ProjectDto>` | management / Broadcaster · `code:script:author` |
+| PUT | `/api/v1/code-scripts/{id}/project` | `ProjectDto` | `StatusResponseDto<CodeScriptVersionDto>` | management / Broadcaster · `code:script:author` |
+| POST | `/api/v1/code-scripts/{id}/test-run` | `ScriptTestRunRequest` | `StatusResponseDto<TestRunResultDto>` | management / Broadcaster · `code:script:author` |
+| PATCH | `/api/v1/code-scripts/{id}/enabled` | `SetCodeScriptEnabledRequest(bool IsEnabled)` | `StatusResponseDto<object>` | management / Broadcaster · `code:script:author` |
+| GET | `/api/v1/code-scripts/{id}/blast-radius` | — | `StatusResponseDto<BlastRadiusDto>` | management / Broadcaster · `code:script:author` |
+| DELETE | `/api/v1/code-scripts/{id}` | — | `StatusResponseDto<object>` | management / Broadcaster · `code:script:author` |
+
+Controller actions (`CodeScriptsController`): `List`, `Get`, `Create`, `CreateVersion`, `ListVersions`,
+`DeleteVersion`, `Publish`, `GetProject`, `SaveProject`, `TestRun`, `SetEnabled`, `GetDeleteBlastRadius`, `Delete`.
+`Publish` and `TestRun` carry the `WriteExpensive` rate-limit policy. `GetDeleteBlastRadius` and `Delete` are
+`[DestructiveAction(HasCountedBlastRadius = true)]`: the confirm step MUST call the blast-radius route and show the
+counted dependents before the delete runs.
+
+The class-level `[RequireAction("code:script:author")]` enforces Gate-2 before any action body runs; a denial
+returns `FORBIDDEN`, fail-closed.
+
+##### 5.1 Seeded `ActionDefinitions` row (this subsystem owns this seed entry)
+
+The `code:script:author` key the table above resolves is **not** defined elsewhere — this subsystem adds it
+to the `[GLOBAL, seed]` `ActionDefinitions` seed set in the existing `DataSeeder` (the same seed pass that
+owns Domain-B B.3 rows, per `roles-permissions.md`, mirroring the eventsub seed). Without this row the
+resolver fails closed and every `/code-scripts` call 403s.
+
+| `ActionKey` | `Plane` | `DefaultLevel` | `FloorLevel` | `FloorTier` | `IsGrantableViaPermit` | `Description` |
+|---|---|---|---|---|---|---|
+| `code:script:author` | `management` | 40 (Broadcaster) | 40 (Broadcaster) | `critical` | `true` | Author, version, publish, toggle, delete, and read this channel's sandboxed custom-code scripts (T3 escape-hatch). |
+
+`Id` is `Guid.CreateVersion7()` at seed time; the seed is idempotent on the `ActionKey` unique index (upsert,
+no duplicate on re-run). `Plane` uses the `AuthPlane` `[VC:enum]`, `FloorTier` the `DangerTier` `[VC:enum]`
+(matching B.3). `critical` + `IsGrantableViaPermit=true` means authority sits with the Broadcaster by default,
+and the Broadcaster — fully trusted over their own channel — **MAY delegate it to a named individual user** via a
+per-user `!permit @user code:script:author` capability grant (`roles-permissions.md` §0.2/§3.6). It is **never**
+role-tier delegable: the `Broadcaster(40)` floor means a `ChannelActionOverride` cannot drop it onto an Editor or
+any lower tier (`SetActionOverrideAsync` rejects below-floor, `VALIDATION_FAILED`); reach below the owner is the
+per-user `PermitGrant` path **only**. The no-escalation guardrail keeps the grantor at/above the action — so in
+practice only the Broadcaster can issue this Critical grant (the canonical "one mod is a developer" case → grant
+that one person, not all Editors).
+
+Feature gate: whole controller behind `FeatureFlag.Key == "custom_code"` (`MinTierId` → tier-gated;
+`DeploymentMode` null = both). Disabled flag → `FEATURE_DISABLED`. No HTTP endpoint runs a script —
+execution happens only via the `run_code` pipeline action.
+
+### 6. Pipeline actions
+
+One action, implementing the single canonical `ICommandAction` (owner `commands-pipelines.md` §3.13; `Type`-based).
+
+#### `RunCodeAction : ICommandAction`
+- **`Type`** = `"run_code"`.
+- **Config DTO** (the `ActionDefinition.Parameters` shape; bound to `PipelineStep.CodeScriptId` per H.2):
+  ```csharp
+  public sealed record RunCodeActionConfig(
+      Guid CodeScriptId);          // FK→CodeScripts; the only param — NO tenant/credential/url (broker invariant)
+  ```
+- **Behavior**: resolves `CodeScriptId` + the live `PipelineExecutionContext` into a `ScriptInvocation`,
+  calls `IScriptRunner.RunAsync`, maps the result to the engine's `ActionResult`:
+  - `Success` → `ActionResult.Success(output)`, merging `VariablesOut` back into `ctx.Variables`; honors `StopPipeline`.
+  - any non-`Success` outcome (`Faulted`/`Timeout`/`HostBudgetExceeded`/`Denied`) → `ActionResult.Failure(reason)`
+    and signals the engine to **halt** (fail-closed, must-fix #4 — unlike the current fail-open default).
+  - never lets a sandbox exception propagate; the executor returns an outcome, the action returns a `Failure`.
+- Registered by the transient `AddImplementationsOf<ICommandAction>(infrastructure, …)` assembly scan beside the
+  other actions (§7) — there is no hand-written `AddTransient<ICommandAction, RunCodeAction>()` line.
+- Save-time validator forbids any param other than `CodeScriptId` on a `run_code` step (architecture-test enforced).
+
+No new conditions. (`HttpRequest` egress is exposed as the `http.fetch` **capability** inside the sandbox,
+gated by `HttpEgressAllowlist` — not a separate pipeline action in this subsystem.)
+
+### 7. DI registration
+
+`NomNomzBot.Application/DependencyInjection.cs` (contracts/orchestration) and
+`NomNomzBot.Infrastructure/DependencyInjection.cs` (impls + profile adapter). Lifetimes match the existing
+pipeline registrations: actions/executors transient (stateless), broker/meter/service scoped
+(use scoped DbContext + tenant).
+
+```csharp
+// Application — AddApplication()
+services.AddScoped<ICodeScriptService, CodeScriptService>();
+services.AddScoped<IScriptRunner, ScriptRunner>();
+
+// Infrastructure — AddInfrastructure(configuration)
+services.AddScoped<IScriptCapabilityBroker, ScriptCapabilityBroker>();
+services.AddScoped<IScriptExecutionMeter, ScriptExecutionMeter>();
+services.AddScoped<IScriptHostBridgeFactory, ScriptHostBridgeFactory>();
+services.AddScoped<CodeScriptRepository>();                       // GenericRepository<CodeScript>-derived
+services.AddScoped<HttpEgressAllowlistRepository>();
+
+// Pipeline action (transient — stateless): RunCodeAction is picked up by
+// services.AddImplementationsOf<ICommandAction>(infrastructure, ServiceLifetime.Transient, …), not a manual line.
+
+// The executor — registered UNCONDITIONALLY, no profile switch (as built):
+services.AddScoped<IScriptExecutor, JintScriptExecutor>();
+```
+
+`DeploymentProfileSnapshot.CodeExecutor` (`CodeExecutorKind`) is still resolved and persisted on the
+`DeploymentProfile` row, but **nothing in DI branches on it**: there is no `if (CodeExecutor == Wasmtime)` and no
+`AddDeploymentAdapters` executor switch. `WasmtimeScriptExecutor` exists as a class (the hardened Cranelift harness,
+proven by tests against real wasm; `Sandbox:WasmJsEnginePath` names the QuickJS engine module, and until that module
+is present `ExecuteAsync` fails closed as `Faulted`) but it is **not registered** — no deployment mode resolves it.
+The `Wasmtime` package reference stays in the Infrastructure project for that class.
+
+Adapter variants (decision #2, tension #6):
+- **every deployment (today)** → `JintScriptExecutor` (Jint 4.10.0, the version pinned in `server/Directory.Packages.props`).
+  Threat model = single trusted operator; resource-safety only. Registered `Scoped`.
+- **full/SaaS (not wired)** → `WasmtimeScriptExecutor` (Wasmtime 44.0.0, x86_64-Cranelift). Real isolation boundary;
+  Winch + aarch64-Cranelift MUST stay disabled (April-2026 critical escapes); fast-patch SLA mandatory. The class is
+  built and tested, but no DI registration selects it (see above); wiring it is a separate SaaS-deployment slice.
+
+### 8. Dependencies (from the stack doc)
+
+| Dependency | Party | Used by | Note |
+|------------|-------|---------|------|
+| **Jint** 4.10.0 (`Directory.Packages.props`) | 3rd (BSD-2) | `JintScriptExecutor` (registered for every deployment) | Managed JS interpreter; NOT a security boundary — single-operator threat model only |
+| **Wasmtime (wasmtime-dotnet)** 44.0.0 | 3rd (Apache-2.0 WITH LLVM-exception) | `WasmtimeScriptExecutor` (class exists, **not registered**) | x86_64-Cranelift only; fuel + epoch + wall-clock watchdog; no DI branch loads it today |
+| `System.Security.Cryptography` (`SHA256`) | 2nd / in-box | `CompiledHash` computation | No 3rd-party crypto |
+| EF Core 10 + repository/`IUnitOfWork` | 2nd | `CodeScriptService`, meter, repos | Named query filters = soft-delete + tenant isolation |
+| `IEventBus` (in-box `EventBus` lite / `RedisEventBus` SaaS) | 1st/2nd | domain-event emission | Existing bus; no MediatR |
+| `Microsoft.Extensions.Http.Resilience` 10.7.0 + `IHttpClientFactory` | 2nd | `http.fetch` capability host-side | SSRF-hardened `DelegatingHandler`: FQDN-pin, no redirects, block loopback/RFC-1918/169.254.169.254, response-size cap |
+| `System.Threading.RateLimiter` | 1st / in-box | per-tenant side-effecting-import limit | Adaptive throttle, in-box |
+| `Newtonsoft.Json` | (app JSON convention) | inbound/outbound contracts | App-facing DTO serialization per binding rules |
+| TypeScript transpile | (in-runtime) | `IScriptExecutor.CompileAsync` | TS→JS handled inside the executor adapter (Jint/Wasmtime-hosted); no Roslyn, no separate 3rd-party transpiler dep at the .NET layer |
+
+No new owner-chosen 3rd-party beyond Jint + Wasmtime (both already accepted in the stack doc). No MediatR, no Roslyn.
+
+### 9. Decisions (resolved)
+
+1. **TypeScript→JS transpile mechanism inside `CompileAsync`.** The stack doc fixes the *runtimes*
+   (Jint/Wasmtime) and the *No-Roslyn* rule, and states authoring is TS executed as JS. Transpilation runs
+   **inside the executor adapter** — the TypeScript compiler is hosted on the same JS engine that backs the
+   adapter (Jint for lite/self-host, Wasmtime for full/SaaS), so TS→JS happens entirely within the sandbox
+   boundary. No new .NET-layer 3rd-party transpiler dependency is introduced, and no build-time/committed-JS
+   artifact step exists: source is authored as TypeScript, transpiled at save time by `CompileAsync`, and the
+   resulting `CompiledJs` + SHA-256 `CompiledHash` are persisted on the `CodeScriptVersion` (§1, §8). This is
+   the design, consistent with the §8 Dependencies "TypeScript transpile (in-runtime)" row.
+
+## widget-sdk
+
+> **Motivation.** The reference bot (`nomercy-bot`) hand-maintains three parallel widget sockets (vue/react/vanilla), every event handler is `(...args: any[])`, and settings are an empty `{}` filled in per widget from scattered `window.WIDGET_*` globals. This spec replaces all of that with **one typed core**: the author writes `widget.on('cheer', e => …)`, `e` is fully typed with no import, and the connection/reconnect/subscribe/config plumbing is written once. This is studied from the reference for *behaviors*, not copied.
+
+### 1. Scope & relationship to `widgets-overlays.md`
+
+`widgets-overlays.md` stays the source of truth for the `Widget`/`WidgetVersion` entities, the compile-on-save (esbuild) pipeline, and the token-authed serving. This spec adds the layer **above** it — the SDK the compiled bundle is built against — and **simplifies** one thing:
+
+- **Widgets are self-authored and tied to a single user; they act as that user.** The `TrustTier` source mapping in `widgets-overlays.md` §1 **is applied** (a self-authored `Source=custom` widget renders at `unverified`, i.e. the strictest CSP tier) — what this spec removes is any **extra per-widget grant beyond IAM**: a widget's `actions.*` obey nothing more than its owner's normal IAM permissions (§8); there is no per-widget policy, capability list, or review step for the owner's own code. The gallery (first-party catalogue + community submission/review, `widgets-overlays.md` §1.1/§3.3) ships alongside and is the install path for shared widgets; the default widget is the owner's own.
+
+Everything else in `widgets-overlays.md` is unchanged and referenced, not redefined.
+
+### 2. The in-house event vocabulary
+
+The single hardest requirement: **a reliable, in-house event-name system simpler than Twitch's (or any provider's) internal topics, understandable without docs.**
+
+#### 2.1 Naming scheme (binding)
+
+Canonical form is **`domain.action`**, lower-case, dotted, the action a past-tense "what happened". The `domain` is always a short human word; the pair reads as a fact and never collides. **No aliases** (an alias re-introduces the ambiguity this scheme exists to remove).
+
+One domain event per row; every platform connection of the channel (PRODUCT-ALIGNMENT D1) ingests into the same row, and the payload carries a `provider` discriminator (`twitch`\|`kick`\|`youtube`\|`x`). A widget handles `viewer.subscribed` once and gets Twitch subs, Kick subs and YouTube memberships alike. `—` = that platform exposes no source for the row (X Live has no public event API: X rows stay empty by contract, not by omission).
+
+| In-house name | Fires when | Twitch (EventSub) | Kick (webhooks) | YouTube (Live Chat / Data API) | X |
+|---|---|---|---|---|---|
+| `chat.message` | A viewer sent a chat message | `channel.chat.message` | `chat.message.sent` | `liveChatMessages` `textMessageEvent` | — |
+| `chat.cleared` | Chat was cleared | `channel.chat.clear` | — | — | — |
+| `viewer.followed` | New follower | `channel.follow` | `channel.followed` | `subscriptions` (channel-subscriber poll) | — |
+| `viewer.subscribed` | New / renewed sub or membership | `channel.subscribe`, `channel.subscription.message` | `channel.subscription.new`, `channel.subscription.renewal` | `newSponsorEvent`, `memberMilestoneChatEvent` | — |
+| `viewer.gifted` | Someone gifted subs / memberships | `channel.subscription.gift` | `channel.subscription.gifts` | `membershipGiftingEvent` | — |
+| `bits.cheered` | Bits / Kicks / Super Chat cheered | `channel.cheer` | `kicks.gifted` | `superChatEvent`, `superStickerEvent` | — |
+| `channel.raided` | A raid arrived | `channel.raid` | — | — | — |
+| `reward.redeemed` | Channel-point reward redeemed | `channel.channel_points_custom_reward_redemption.add` | — | — | — |
+| `song.changed` | Now-playing track changed | `music.now_playing` (SR / Spotify / YouTube engine — bot-internal, platform-independent) | ← | ← | ← |
+| `supporter.tip` | A one-time tip (Ko-fi, StreamElements, …) | `supporter-events.md` `SupporterEventReceived(Kind=tip)` — provider-independent ingest | ← | ← | ← |
+| `supporter.membership` | A recurring membership (Patreon, Fourthwall, …) | `SupporterEventReceived(Kind=membership)` | ← | ← | ← |
+| `supporter.merch` | A merch order (Fourthwall, Shopify) | `SupporterEventReceived(Kind=merch)` | ← | ← | ← |
+| `supporter.charity` | A charity donation (DonorDrive) | `SupporterEventReceived(Kind=charity)` | ← | ← | ← |
+| `supporter.any` | Any of the four supporter kinds | `SupporterEventReceived` (catch-all) | ← | ← | ← |
+| `goal.changed` | A creator-goal moved | `channel.goal.progress` | — | — | — |
+| `poll.updated` | Poll begun / progressed / ended | `channel.poll.*` | — | `liveChatMessages` `pollEvent` | — |
+| `prediction.updated` | Prediction begun / locked / resolved | `channel.prediction.*` | — | — | — |
+| `stream.started` / `stream.ended` | You went live / offline | `stream.online` / `stream.offline` | `livestream.status.updated` | `liveBroadcasts.lifeCycleStatus` `live` / `complete` | — |
+| `hypetrain.updated` | Hype train begun / progressed / ended | `channel.hype_train.*` | — | — | — |
+| `custom.<name>` | A custom data-source value updated (`custom-events.md`) | `custom.<name>` (bot-internal) | ← | ← | ← |
+
+The table is the seed set; a new user-facing event adds one clean row, and a new platform adds one column — never a new row per platform. Codegen (§4) validates the shape mechanically (`^[a-z]+(\.[a-z_]+)+$`).
+
+#### 2.2 Backend seam (reuse `IAutomationEventRegistry`)
+
+The clean names ARE the canonical `PublicName` on the existing auto-discovered registry (`automation-api.md` §Event stream) — **one vocabulary for widgets AND the automation API**, not two. The registry's `PublicName` scheme is the `domain.action` form above; the rename off the old `Twitch.ChatMessage` PascalCase is §11 item 1 (completion criterion stated there). `IAutomationEventDescriptor.ProjectPayload` yields the PII-safe public projection that becomes the typed payload.
+
+```csharp
+// EXTEND IAutomationEventDescriptor (automation-api.md) — add the machine-readable payload schema codegen reads.
+public interface IAutomationEventDescriptor
+{
+    string PublicName { get; }               // now the domain.action name, e.g. "chat.message"
+    string Description { get; }              // one-line, surfaced in docs + the dashboard picker
+    Type DomainEventType { get; }            // source DomainEventBase subtype
+    Type PayloadType { get; }                // NEW — the projected payload's CLR type (the codegen source)
+    object ProjectPayload(DomainEventBase e);// PII-safe projection (unchanged)
+}
+```
+
+`PayloadType` is the render-ready DTO the projection returns (e.g. `ChatMessagePayload` = the decorated `DashboardChatMessageDto` shape). It is the single source the TS types are generated from (§4).
+
+### 3. The SDK — `@nomnomzbot/widget`
+
+Framework-agnostic core. `createWidget()` reads the injected manifest (§7), self-connects (§6), and returns a `Widget`. Everything an author touches:
+
+```ts
+interface Widget<Cfg = Record<string, unknown>> {
+  // ── events in (typed by generation, §4) ──────────────────────────────
+  on<K extends keyof WidgetEvents>(event: K, fn: (data: WidgetEvents[K]) => void): Unsub
+  once<K extends keyof WidgetEvents>(event: K, fn: (data: WidgetEvents[K]) => void): Unsub
+  off<K extends keyof WidgetEvents>(event: K, fn?: (data: WidgetEvents[K]) => void): void
+  on(event: 'all', fn: (name: keyof WidgetEvents, data: unknown) => void): Unsub  // firehose
+  history<K extends keyof WidgetEvents>(event: K, count: number): Promise<WidgetEvents[K][]>  // backfill on load
+
+  // ── config (typed to THIS widget's settings schema) ──────────────────
+  readonly config: Cfg                       // live — updated on WidgetSettingsChanged
+  onConfigChange(fn: (config: Cfg) => void): Unsub
+
+  // ── on-demand reads (request/response, typed) ────────────────────────
+  get<K extends keyof WidgetResources>(resource: K): Promise<WidgetResources[K]>
+  readonly channel: ChannelContext           // reactive: title, game, isLive, uptime, viewerCount
+
+  // ── persist (server-backed per-widget KV) ────────────────────────────
+  state: { get<T>(key: string): Promise<T | null>; set<T>(key: string, value: T): Promise<void> }
+
+  // ── media (routed to the system TTS / Sound surfaces, typed) ─────────────────────────────
+  sound: { play(url: string, opts?: SoundOpts): void; stop(handle?: string): void }
+  tts: { speak(text: string, opts?: TtsOpts): void }
+
+  // ── render helpers (so no widget re-solves emotes/templates) ──────────
+  render: {
+    emotes(fragments: ChatFragment[]): Node[]           // decorated Twitch/BTTV/FFZ/7TV + badges → nodes
+    template(str: string, vars?: Record<string, unknown>): string   // the 90+ {{...}} template variables
+  }
+  format: { number(n: number): string; duration(ms: number): string; currency(n: number, ccy?: string): string }
+
+  // ── act (obeys the owner's IAM, §8 — NOT a separate trust surface) ───
+  actions: {
+    sendChat(text: string, opts?: { replyTo?: string }): Promise<void>
+    run(command: string, args?: string[]): Promise<void>
+    addToQueue(input: string): Promise<void>
+    setGoal(metric: string, value: number): Promise<void>
+    // …one typed method per exposed action; each server-checks the owner's permission
+  }
+
+  // ── lifecycle ────────────────────────────────────────────────────────
+  readonly connected: boolean
+  onConnect(fn: () => void): Unsub
+  onDisconnect(fn: () => void): Unsub
+}
+type Unsub = () => void
+```
+
+`get`/`history`/`state`/`actions` are request/response over the same socket (SignalR `invoke`); `on`/`config`/`channel`/`sound`/`tts` are push. Nothing here is a separate connection — one socket, one manifest.
+
+### 4. Typed event map — generated, drift-guarded
+
+The "never hand-type events" guarantee. A codegen step emits `events.generated.ts` from the backend registry (§2.2), exactly mirroring the openapi-snapshot + `ApiContractTest` pattern already used for the dashboard API client.
+
+```ts
+// events.generated.ts — EMITTED, never hand-edited
+export interface WidgetEvents {
+  'chat.message': ChatMessage
+  'viewer.followed': ViewerFollowed
+  'bits.cheered': BitsCheered
+  'song.changed': NowPlaying
+  // …one entry per IAutomationEventDescriptor
+}
+export interface NowPlaying {
+  title: string; artist: string; artUrl: string | null
+  durationMs: number; positionMs: number; isPlaying: boolean; serverTime: number  // §9 anchor
+}
+```
+
+- **Source:** `dotnet run --project tools/WidgetTypeGen` walks `IAutomationEventRegistry` + each `PayloadType`, emits the interface map + payload interfaces. Runs in CI.
+- **Drift guard:** a committed `widget-events.snapshot.json` (the emitted shape) + a `WidgetEventContractTest` that regenerates and diff-asserts — a backend payload change that isn't reflected fails CI, same as `ApiContractTest`. The SDK types therefore can **never** lie about what the server sends.
+- The `.on()` overload set is lifted verbatim from your `player-core` `IEventBus` (`on<K extends keyof E>(event: K, fn: (data: E[K]) => void)` + an `'all'` firehose + a bare-string escape hatch with a rename-warning), with `E = WidgetEvents`.
+
+### 5. Framework adapters — one core, idiomatic stores
+
+The core is framework-agnostic; each adapter exposes the connection + subscription state the idiomatic way over a **single shared instance** (never one socket per component). Same generated types flow through all.
+
+- **`@nomnomzbot/widget/vue`** → `useWidget()` returns one **stable reactive store** (module singleton): `{ on, once, off, config, channel, connected, get, actions, … }`; `config`/`channel`/`connected` are `reactive`/`ref` so templates track them.
+- **`@nomnomzbot/widget/react`** → `<WidgetProvider>` opens the one connection; `useWidget()` reads it from context. `connected`/`config` are state; `on()` inside `useEffect` returns the `Unsub` for cleanup.
+- **`@nomnomzbot/widget/svelte`** → a Svelte store per reactive field.
+- **vanilla** → the core `Widget` object is the store; no wrapper.
+
+### 6. Connection & the subscribe-via-handlers handshake
+
+Each widget is its own standalone SPA (`widgets-overlays.md`), served with `?widgetId={id}&token={widgetToken}`. The `widgetToken` is a **per-widget token derived from the channel's `Channels.OverlayToken`** (HMAC over `widgetId` under the channel token — the channel token stays the parent credential; rotating it invalidates every derived widget token) and is scoped to **that widget's events + actions** (`Subscribe` is accepted only for events the registry knows, `InvokeAction` only for the owner's IAM — §8 — and only from the widget the token names). The SDK:
+
+1. Opens the SignalR connection to `/hubs/overlay` with the token in the query; the hub verifies the derivation against `Channels.OverlayToken` (never a user JWT) and resolves the owning channel + user + widget.
+2. On connect, **subscribes at runtime to exactly the events the author registered** — the SDK derives the set from the live `on()` handlers: `widget.on('bits.cheered', …)` → hub `Subscribe('bits.cheered')`; dropping the last handler for an event → `Unsubscribe('bits.cheered')`. The author **never** hand-manages subscriptions; registering a handler *is* subscribing, and the server sends that connection only what it asked for.
+3. Reconnects with backoff (behaviour studied from the reference: a subtle connection-state indicator + a grace period before signalling "stale"), re-subscribing the current handler set on every re-establish.
+
+`Widget.EventSubscriptions` (the entity field, `widgets-overlays.md`) stays in the manifest as a **non-authoritative dashboard hint** (what a widget typically wants, for display + the `widget_event` config-time validation) — not the gate. The runtime subscription set is authoritative per connection.
+
+**Hub surface (extend `OverlayHub`, `widgets-overlays.md` §7):** add `Subscribe(string eventName)` / `Unsubscribe(string eventName)` (validate against the registry; a session subscription set filters the push fan-out), and the request/response methods backing `get`/`history`/`state`/`actions` (`GetResource`, `GetHistory`, `StateGet`/`StateSet`, `InvokeAction`).
+
+### 7. Config injection — typed, consolidated
+
+Load-time injection is **per widget SPA** — there is no shared host page. Each compiled widget bundle ships with **one typed manifest object** (not scattered globals), resolved at build time from the widget's declared settings schema and completed at load time from the serving URL's query (`widgetId`, `token`; `hubUrl` = the serving origin):
+
+```html
+<script>window.__NOMNOMZ__ = { widgetId, name, version, settings, hubUrl, token };</script>
+```
+
+`createWidget()` reads it, exposes `config = settings` typed to the widget's declared settings schema, and self-connects with `hubUrl`+`token`. Live changes arrive via `WidgetSettingsChanged` and update `config` in place (→ `onConfigChange`). Unknown keys are ignored. Settings are validated server-side against the widget's declared schema on save. A self-authored widget declares its schema in a project-root `settings.json` (`{ "fields": [ { key, label, type, group?, default, help?, options?, min?, max?, step?, picker? } ] }`; types `bool`, `number`, `text`, `color`, `select`, `multiselect`, `json`; `picker` is allowed on a `text` field only and names a resource-picker kind, so the dashboard offers a searchable list instead of a typed box and the saved value is the option's value: `twitch_reward` saves the Twitch reward id a `reward.redeemed` event carries, `obs_audio_input` saves an OBS audio input name; the other kinds are the pipeline picker kinds such as `reward`, `widget`, `voice`, `sound_clip`, `script`, `music_playlist`, and an unknown kind fails the save with `WIDGET_SETTINGS_INVALID`), which feeds the same generic dashboard form. Saving a project with an invalid `settings.json` fails with `WIDGET_SETTINGS_INVALID` (naming the field and the rule) and stores no version; a project without the file has no settings form.
+
+### 8. Actions obey the owner's IAM — no trust tiers
+
+A widget is the owner's own code, tied to their identity; it acts **as them**. Every `actions.*` call is checked against the **owner's normal IAM permissions** (`roles-permissions.md` Gate-2) exactly as if they did it from the dashboard — if their role can send chat, the widget can; if not, it's denied with a typed error. There is **no** widget-specific policy, trust tier, or per-action grant.
+
+The entire security story is one sentence: **the per-widget token (derived from `Channels.OverlayToken`, §6) authorizes that widget to act as you, so it is private and rotatable** — rotate the channel token and every derived widget token dies with it. Reads/events/render/state carry no risk and are ungated; the `actions.*` writes are gated only by the owner's IAM and only for the widget the token names. `InvokeAction` on the hub resolves the channel owner + widget from the token and calls the same `IActionAuthorizationService` the REST controllers use.
+
+### 9. Now-playing without streaming position (anchor + extrapolation)
+
+A progress bar must read the *correct* position at every moment without a per-second push. The `song.changed` payload (and `get('nowPlaying')`) carries a **position anchor**, not a live stream:
+
+- Payload: `{ title, artist, durationMs, positionMs, isPlaying, serverTime }`.
+- The widget records `positionMs` at `receivedAt = performance.now()` and draws `current = positionMs + (performance.now() − receivedAt)` in a local `requestAnimationFrame` loop — smooth, zero network.
+- `pause` freezes the anchor; `resume`/seek re-anchors; the next `song.changed` (or poll) re-anchors and corrects drift.
+- `serverTime` lets the SDK compute the server↔client clock offset once, so a wrong local clock can't skew the bar.
+
+A pure-polling surface (no socket — the public SR page, or a dropped connection) does the identical thing, re-anchoring every poll instead of every push. The SDK exposes a `nowPlaying` helper that owns this loop so no widget re-implements it.
+
+### 10. Authoring
+
+- **Dashboard editor is the friendly, primary path** — the compile-on-save editor (`widgets-overlays.md`) scaffolds a new widget from a per-framework template pre-wired to the SDK + generated types, and compiles via esbuild.
+- **A scaffold CLI (`create-nomnomz-widget`) is dev-facing only** — for local/IDE authoring and to make SDK testing easier; never the required route.
+- Both stamp identical SDK-wired templates, so a widget moves between them unchanged.
+
+### 11. Deliverables (build order)
+
+1. `IAutomationEventDescriptor.PayloadType` + the `domain.action` `PublicName` migration across the registry (every descriptor's `PublicName` moves from the PascalCase `Twitch.ChatMessage` form to the §2.1 row; the automation event catalogue, `OutboundWebhookEventCatalogue`, and the dashboard pickers read the new names; no PascalCase alias is kept). **Done when:** `IAutomationEventRegistry` contains zero names failing `^[a-z]+(\.[a-z_]+)+$`, a registry test asserts it, and `WidgetEventContractTest` + the committed snapshot are green on the new names.
+2. `tools/WidgetTypeGen` (walks the registry → `events.generated.ts`), wired into CI.
+3. `@nomnomzbot/widget` core (`createWidget`, event bus lifted from `player-core`, config, connection + subscribe-via-handlers, `get`/`history`/`state`/`sound`/`tts`/`render`/`actions`).
+4. Framework adapters (`/vue`, `/react`, `/svelte`).
+5. `OverlayHub` extensions (`Subscribe`/`Unsubscribe`, `GetResource`/`GetHistory`/`StateGet`/`StateSet`/`InvokeAction`); per-widget token derivation + verification; per-widget manifest injection at build/serve time (§7).
+6. First-party widgets rebuilt on the SDK (chat box, now-playing, alerts, … — the `widgets-overlays.md` §1.1 catalogue), proving the SDK end-to-end.
+7. `create-nomnomz-widget` CLI (dev tooling).
+
+### 12. Decisions (resolved)
+
+1. **Type source = backend contract, generated + drift-guarded** (not hand-authored). Single source of truth; mirrors the openapi/`ApiContractTest` flow.
+2. **Distribution = published, versioned package** `@nomnomzbot/widget`, in-repo, installable by first-party and community authors alike.
+3. **Naming = `domain.action`, past-tense, no aliases** — reliable and doc-free; codegen-validated.
+4. **Subscribe = runtime, derived from handlers** — `on()`/`off()` drive `Subscribe`/`Unsubscribe`; the static entity field is a hint, not a gate.
+5. **Security = the owner's IAM only for actions** — no per-widget grants beyond IAM; the `TrustTier` CSP mapping still applies to rendering (custom ⇒ `unverified`); the per-widget token derived from the channel `OverlayToken` is the private, rotatable credential.
+6. **Now-playing = position anchor + local extrapolation** (`positionMs` + `serverTime`), never a per-second stream.
+7. **Authoring = dashboard editor primary, CLI dev-facing.**
+
+## dev-platform
+
+**Status:** decided (owner 2026-08-22): expose-all with PII projection. **Owner directive (Bamo call):** Streamer.bot users
+resort to absurd hacks because SB *starves them of information and events*. Our answer is the
+inverse — **expose everything, fully type-safe** — turning custom code from a feature into a
+batteries-included, discoverable developer environment. This spec is the unifying layer over the
+existing `custom-code.md`, `code-execution-sandbox.md`, `widgets-overlays.md`, and `automation-api.md`
+specs; it does not replace their internals, it makes them coherent and typed.
+
+The four pillars the owner named, plus the keystone they all depend on:
+
+- **Keystone — one Event Catalog** (§1): a single descriptor per event replacing the six ad-hoc
+  catalogs that exist today.
+- **Pillar 1 — Type-safe event system** (§2): `NomNomz.on<K>(event, handler)` with a generated
+  `NnzEventMap`, following the `nomercy-player-core` pattern.
+- **Pillar 2 — Type-safe API SDK in every editor** (§3): a generated `.d.ts` + a TS-capable editor,
+  in the widget, game, and script editors alike.
+- **Pillar 3 — Multi-file project editor** (§4): a real `src/` project, bundled, not a single
+  textarea; and the editor that hosts it (§5).
+- **Pillar 4 — Forkable library** (§6): pick any first-party/gallery widget **or game**, take the
+  code, customize it per channel.
+
+### 1. Keystone — the Unified Event Catalog
+
+#### 1.1 The problem (as-built, verified)
+
+There are **six unreconciled event surfaces**, keyed three different ways:
+
+| Surface | Keyed by | Coverage | Source |
+|---|---|---|---|
+| Domain bus (`IEventBus`/`IDomainEvent`) | CLR **type** | every domain event type, across every module | `Domain/**/Events/**` |
+| Automation registry (as-built `IAutomationEventDescriptor`, replaced by the unified catalog — §2, `automation-api.md` D6) | `PublicName` **string** | a hand-written subset as-built → every event via the catalog (the automation bridge still reads descriptors until S-AUTOMATION-EXPOSE-ALL — see the banner in `automation-api.md`) | `AutomationEventDescriptors.cs` (retired by the catalog) |
+| Widget/overlay (`WidgetEventDto`) | dotted **string** | denylist-filtered | `OverlayEventFilter.cs` |
+| Live-game (`game.*`) | dotted **string** | 3 phases | `LiveGameEngine.cs` |
+| Custom-data (`custom.<source>`) | dotted **string** | dynamic | `CustomDataIngestService.cs` |
+| Outbound webhooks | reuses overlay filter | — | `OutboundWebhookEventCatalogue.cs` |
+
+**Status by phase (see §10):** phases 1-4 are **built** (event catalog + reflection codegen, `NomNomz.api.*` over the broker,
+multi-file model + build, typed editor); phases 5-6 (scripted games + unified fork flow, SaaS QuickJS-in-WASM) are **open**.
+The table above describes the surfaces the catalog unifies; the automation stream is the one still on descriptors.
+
+No single artifact maps `domain type → stable wire name → payload schema → who may see it`. The
+`OverlayEventFilter` even carries a comment that the split *"moves to the event catalog when that
+lands"* — the team already knows this is the missing keystone.
+
+#### 1.2 Decision — the catalog is REFLECTED from the C# events; **zero hand-written types**
+
+The single source of truth is the **C# event records themselves** — the ones a developer writes
+anyway to define an event. Everything downstream (the descriptor, the TS type, the JSON schema) is
+**generated by reflection over those records**. There is **no hand-written TS interface, no mirror
+record, and no per-event projection method.** Add a new event or a new field on an existing one → it
+flows into the SDK automatically, no extra step. This is the owner's hard requirement: no manual type
+maintenance, ever.
+
+The descriptor is therefore *discovered*, not authored:
+
+```csharp
+// The event record IS the schema. Metadata rides on it via attributes — the ONLY manual input,
+// and only for the exceptions (a sensitive field, a non-default tier). Nothing else is written.
+[Event("chat.message", Visibility.Public)]        // class-level: stable wire name + tier
+public sealed record ChatMessageReceivedEvent : DomainEventBase
+{
+    public required NnzUser User { get; init; }    // reflected → TS automatically
+    public required string Text { get; init; }
+    [Pii] public string? Email { get; init; }      // stripped from Public tier, kept for Broadcaster+
+    [NotExposed] public Guid InternalCorrelationId { get; init; }  // never leaves the server
+}
+```
+
+- **Auto-reflection is the mechanism.** A reflection emitter walks each event's public properties and
+  their type graph → TS interface + JSON schema. Nullability, enums, nested records, collections all
+  map automatically. The projection that strips a payload for the wire is **generated from the
+  attributes**, not hand-coded — replacing `IAutomationEventDescriptor.Project()` entirely.
+- **Attributes are the only manual surface, and only for exceptions:** `[NotExposed]` (field/type
+  never leaves the server — the reflector stops at it), `[Pii]` (present for Broadcaster+ tiers,
+  stripped from Public), and a class-level `[Event(wireName, Visibility)]`. A plain new field with no
+  attribute is simply exposed at the event's tier — the common case is zero annotation.
+- **Safe default tier = `Broadcaster`.** An event with no `[Event(...)]` tier is visible to the
+  channel owner's own scripts but **not** to untrusted viewer-facing widgets until explicitly
+  promoted to `Public` (`[Event(Public)]`). This satisfies "every event available" (to the owner's
+  own code) while keeping the public/untrusted surface opt-in (default-deny toward viewers). Wire name
+  defaults to a convention derived from the type name; `[Event("…")]` overrides.
+- **One registry, fail-fast on collisions** — the existing `AutomationEventRegistry` scan is widened
+  to discover *all* `[Event]`-carrying (or convention-matched) records, not the hand-written
+  descriptors (dup wire name/type = startup failure, as today).
+- The six surfaces become **views over the reflected catalog**: overlay filter → tier ≥ Public;
+  automation → the same registry (now full-coverage, not 5); webhooks → a tier subset; `game.*` /
+  `custom.*` → discovered like any other event.
+
+#### 1.3 Decision — codegen by reflection, **no Roslyn**, live-served
+
+The emitter produces, entirely from the reflected event records:
+
+1. **`nnz.d.ts`** — the TypeScript `NnzEventMap` + all payload interfaces (Pillars 1 & 2).
+2. **JSON Schema** per payload (validation + docs).
+
+It is **`System.Reflection` over the record graph** — **not** a Roslyn source generator (project rule:
+no Roslyn), and not hand-authored. It runs two ways: a build/publish step that writes the static
+`.d.ts`, and a live endpoint `GET /api/v1/sdk/types.d.ts?context=widget|script` so the editor always
+fetches types that match the running server. Because the records are the source, the C# side, the TS
+types, the JSON schema, and the runtime projection **cannot drift** — they are all one reflection pass
+over the same declarations.
+
+### 2. Pillar 1 — Type-safe event system
+
+#### 2.1 Decision — copy the `nomercy-player-core` shape verbatim
+
+The reference (`C:\Projects\NoMercy\packages\nomercy-player-core`) is the proven pattern:
+
+```ts
+interface IEventBus<E extends Record<string, any>> {
+  on<K extends keyof E>(event: K, fn: (data: E[K]) => void): void;
+  once<K extends keyof E>(event: K, fn: (data: E[K]) => void): void;
+  off<K extends keyof E>(event: K, fn?: (data: E[K]) => void): void;
+  emit<K extends keyof E>(event: K, data?: E[K]): void;
+}
+```
+
+Our `NomNomz.on` already has this *shape* but is deliberately `any` (`crash.vue`:
+`(window as any).NomNomz`). We make it typed by generating the map:
+
+```ts
+// nnz.d.ts (generated from the Event Catalog)
+interface NnzEventMap {
+  'chat.message':   { user: NnzUser; text: string; emotes: NnzEmote[]; ... };
+  'stream.online':  { startedAt: string; title: string; category: string };
+  'game.lobby':     { gameKey: string; joinClosesAt: string; ... };
+  'custom.<source>': NnzCustomPayload;   // widened bucket for dynamic sources
+  // ... one entry per Public/Moderator/Broadcaster descriptor
+}
+declare const NomNomz: {
+  on<K extends keyof NnzEventMap>(event: K, fn: (data: NnzEventMap[K]) => void): void;
+  // once / off / onAny mirror this
+};
+```
+
+- **Cancellable events** copy the reference's `BeforeEvent<T>` convention — `before*` events carry
+  `{ ...data, prevent(reason): void }` so a script can veto (e.g. `before.command`, `before.tts`).
+  Which events are cancellable is a per-descriptor flag.
+- **Visibility narrows the emitted map per context** — a widget's `.d.ts` only contains
+  `Public`-tier events; a broadcaster-owned script's `.d.ts` also contains `Moderator`/`Broadcaster`
+  events. Same generator, `?context=` selects the tier set.
+
+#### 2.2 Decision — the transport stays as-is, only the types are new
+
+No runtime change to delivery: widgets keep the null-origin iframe **postMessage bridge**
+(`OverlaySdkController` SDK), scripts keep the **capability-broker host bridge**. We are adding a
+generated type layer over both, not re-plumbing transport. `NomNomz.on` in a widget still receives
+postMessage frames; the map just makes the frame typed.
+
+### 3. Pillar 2 — Type-safe API SDK in every editor
+
+#### 3.1 Decision — `NomNomz.api.*`, two capability profiles, one generator
+
+Beyond events, the SDK exposes the bot's **actions** — the thing SB users hack around missing:
+
+```ts
+NomNomz.api.chat.send(text): Promise<void>
+NomNomz.api.user.get(id): Promise<NnzUser>
+NomNomz.api.currency.add(userId, amount): Promise<NnzBalance>
+NomNomz.api.http.get(url): Promise<T>          // routed through the SSRF egress allowlist (already built)
+NomNomz.api.music.nowPlaying(): Promise<NnzTrack>
+NomNomz.units.convert(5, 'km', 'mi')           // the literal thing Bamo's example shelled npm for
+NomNomz.time, NomNomz.math, NomNomz.random, NomNomz.str, NomNomz.json, NomNomz.store   // pure-JS batteries, no host call
+```
+
+- **Two contexts, one type pipeline.** The **widget** profile is read-mostly (events, settings,
+  a small safe action set) since widget code is browser-side and untrusted; the **script** profile
+  is the full capability surface (server-side Jint/Wasmtime, capability-broker-gated). The generator
+  emits `?context=widget` vs `?context=script` `.d.ts` from the **same** catalog + the capability
+  catalogue — a method appears in a context's types **only if** that context can be granted it. Types
+  and runtime gating come from one source, so they can never disagree.
+- **Batteries (`NomNomz.units`/`math`/`time`/`str`/`json`/`random`) are pure JS** shipped inside the
+  sandbox bootstrap — no host call, no budget cost, always available. This is the "never reach for
+  npm" surface. Seed set = the **top pain points from Bamo's list** (owner to supply; unit
+  conversion, date math, string/format, number format are the confirmed floor).
+- `nnz.store` = a per-channel, per-artifact persistent KV (survives runs) over a new small table.
+
+#### 3.2 The capability broker already exists — the SDK maps onto it
+
+**Correction (2026-07-18):** the broker is NOT a stub (an earlier scan misreported it). On master,
+`IScriptCapabilityBroker.BuildGrantAsync` already owns a closed **capability catalogue** (`chat.send`,
+`chat.reply`, `user.get`, `economy.read`, `music.queue`, `music.nowPlaying`, `http.fetch`, `vars.*`,
+`args.get`), each with a floor tier (`low`/`tos`/`critical`, `critical` never exposed) + the
+`custom_code` feature-flag gate, and validates declared keys **deny-by-default** (unknown/ungated →
+whole grant `FORBIDDEN`, fail-closed), with the per-run host-call budget enforced in the executor.
+Every catalogued binding is wired in the host bridge (`ScriptHostBridge`) **except `vars.read`, `vars.write` and
+`args.get`**, which are still unwired (`user.get` is public-profile-only, email withheld). So the `NomNomz.api.*` work is **not** unblocking a stub — it is
+building the typed, ergonomic layer (§3.1) over an existing, gated broker: each `NomNomz.api.*` method
+maps 1:1 to a catalogue key, and new keys extend the catalogue (deny-by-default preserved).
+
+### 4. Pillar 3 — Multi-file project model + build
+
+#### 4.1 The problem (as-built)
+
+Everything is **single-source**: widget build input is one `SourceCode` string piped to esbuild over
+**stdin** (no file tree, no import resolution — `EsbuildWidgetBuildService`); Vue is single-SFC
+(`IVueSfcCompiler.Compile(source, filename)`); a `CodeScriptVersion` is one `SourceCode` → one
+`CompiledJs`. No project, no modules, no shared imports anywhere.
+
+#### 4.2 Decision — a virtual project + manifest, materialized for esbuild
+
+A project (widget, game, or script) is a **file set + manifest**:
+
+```
+src/
+  index.ts        // entry (from manifest)
+  lib/util.ts
+  components/…
+nnz.manifest.json // { entry, kind: widget|game|script, framework, dependencies: [allowlisted] }
+```
+
+- **Storage (as built):** `CodeScriptVersion` and `WidgetVersion` both carry **`FilesJson`** (a `path → content`
+  map) + **`ManifestJson`** beside the entry `SourceCode` (migration ×2; both columns are null on a single-file
+  version). Entry + kind live in the manifest. Project routes: `GET`/`PUT api/v1/code-scripts/{id}/project` and
+  `GET`/`PUT api/v1/channels/{channelId}/widgets/{widgetId}/project` — a `PUT` validates, compiles the entry, then appends
+  and publishes a new version; a validation or compile failure persists nothing. See §8 for the full route status.
+- **Build — two builders, one toolchain (decided):**
+  - **Client-side (dev loop):** the editor runs **esbuild-wasm + the Vue/React compiler + the TS
+    language service in the browser** (§5), so type-check, bundle, and live preview are instant and
+    cost the server zero CPU — the user's machine does the work. This is what makes the editor feel
+    like a real IDE.
+  - **Server-side (trust boundary, on publish):** the server **re-builds** the published artifact —
+    the bundle that OBS/viewers actually load. A client-submitted bundle is **never trusted**: a
+    malicious user could hand-craft one that bypassed the compiler, so the server rebuild is the
+    security gate. It **materializes the file set to a temp dir**, runs esbuild from the manifest
+    `entry` with `--bundle`, captures the bundle, deletes the temp dir. (esbuild's CLI can't load JS
+    resolve-plugins, so virtual-FS-over-stdin is out; temp-dir materialization is the robust choice.)
+  - Same esbuild toolchain both sides (wasm in browser, binary on server) so output matches. Framework
+    handling (`vanilla`/`vue`/`react`) now resolves cross-file imports.
+- **Dependencies** are an **allowlist**, not npm. A curated set of vetted libraries (the bot ships
+  them, esbuild resolves them as externals/vendored) — never arbitrary registry fetch (supply-chain
+  + SaaS isolation). The allowlist grows by owner decision; `NomNomz.*` covers most needs so deps stay
+  rare.
+- **Compile still parse-checks at save** (as today) so syntax/type errors are caught before publish;
+  now it also runs the TS diagnostics (§5) across the whole project.
+
+### 5. Pillar 3 (cont.) — the editor
+
+#### 5.1 Decision — CodeMirror 6 + TypeScript language service over a **same-origin** worker
+
+Today the editor is **CodeMirror 6 with syntax highlighting only** (no completion, no diagnostics),
+web impl importing highlighting from esm.sh; desktop is a Swing text area. Monaco was reverted
+earlier due to **worker CORS in the Wasm build** ([[widget-editor-is-codemirror-not-monaco]]).
+
+- **Stay on CodeMirror 6**, add a real TypeScript language service via **`@typescript/vfs`** (runs
+  `tsc` in-browser for completion + inline diagnostics against the generated `nnz.d.ts`) wired to
+  `@codemirror/lang-javascript` + a completion source. This gives the autocomplete + red-squiggles
+  that make "every API, discoverable" real.
+- **Resolve the Monaco-CORS lesson, don't repeat it:** the language-service worker is served
+  **same-origin by the bot** (the bot already serves the editor assets), not from a CDN — so the CORS
+  wall that killed Monaco's workers doesn't apply. The TS `.d.ts` (§1.3) is fetched from the bot's
+  `GET /sdk/types.d.ts?context=…` so types always match the server.
+- **Project explorer:** the single-textarea editor becomes a small file tree (the `src/` project) +
+  tabbed files, over the multi-file model (§4). Desktop mirrors the same via the shared component.
+- **In-browser build + live preview (decided):** the editor bundles the project with **esbuild-wasm**
+  and compiles Vue SFCs / React TSX **client-side**, rendering a live preview pane that hot-reloads on
+  edit — no server round-trip while authoring. The server rebuild (§4.2) runs only on publish, as the
+  trust boundary. Same esbuild version pinned both sides.
+- **i18n + design system** apply as normal (dashboard side).
+
+#### 5.2 Track note
+
+Pillars 2–3 editor work is **dashboard side** — it consumes the server's generated `.d.ts`
++ build/compile endpoints. The catalog, codegen, broker, multi-file build, and content model are
+**server side**. This spec is the contract between them.
+
+### 6. Pillar 4 — Forkable library (widgets *and* games)
+
+#### 6.1 As-built — widgets fork, games don't
+
+Widgets already have **genuine fork-to-edit**: `WidgetService.CreateAsync` clones a gallery item or
+installed widget's source **verbatim into a new per-channel `Widget`** (`Source="custom"`, detached),
+distinct from read-only `InstallFromGalleryAsync`. The first-party widgets are seeded clone-able.
+
+**Games are compiled C#** (`ILiveGame` assembly-scan; `Crash/Drop/Heist/Raffle`). Only their overlay
+*skins* are Vue assets — the **logic/rules cannot be forked or edited per channel**. This is the
+biggest content gap.
+
+#### 6.2 Decision — scripted games: a game becomes a forkable JS project
+
+Introduce a **data-driven, sandboxed game runtime** so a game is a forkable multi-file JS project
+implementing a game contract, running in the existing sandbox — not compiled C#:
+
+```ts
+// a user game project (forkable), typed against nnz.d.ts
+export default NomNomz.game({
+  key: 'my-heist', displayName: 'Custom Heist', inputKeywords: ['!heist'],
+  onJoin(player, stake) { ... },          // called on chat input
+  onTick(ctx) { ... },                    // 1s runner tick (existing LiveGameRunner drives it)
+  onResolve(ctx): NnzPayout[] { ... },    // settlement → economy stake/settle (existing)
+});
+```
+
+- The compiled **engine/runner/economy stay** (`LiveGameEngine`, `LiveGameRunner`, stake/settle/
+  refund — all built + tested). What changes: `ILiveGame` gains a **`ScriptedGame` implementation**
+  that delegates `onJoin/onTick/onResolve` to a sandboxed script via the broker. A 1-second JS tick
+  under the resource budget is well within Jint/Wasmtime headroom.
+- **First-party games ship as JS reference implementations** seeded into the gallery, forkable like
+  widgets. The existing compiled C# games can remain as trusted built-ins *and* get JS reference
+  twins to fork — decided: seed JS twins; keep C# built-ins until parity is proven, then optionally
+  retire them.
+- **Unified fork flow:** one clone path produces an **editable, typed, multi-file per-channel
+  project** for any artifact kind (widget | game | script). "Choose from a large library → take the
+  code → change it for your channel" (owner) becomes one verb across all three.
+
+#### 6.3 The library itself
+
+The library = the first-party gallery (widgets) + first-party scripted games + starter scripts, all
+clone-seeded and typed. It grows as content, not code. Community submissions keep the existing
+GitHub-pinned review pipeline; first-party stays immutable-at-source, forkable-to-own.
+
+### 7. Security & isolation (reuse, don't rebuild)
+
+The isolation boundary is **done and hardened** — do not touch it:
+
+- **Jint (self-host)** + **Wasmtime (SaaS)** executors, shared `bot.*`/bridge contract; Wasmtime is
+  Cranelift/fuel/epoch/CVE-hardened, WASI unlinked, proven by escape tests (pending only the
+  QuickJS-in-WASM engine module for SaaS JS dispatch).
+- **Save-time capability declaration** (regex scan of host calls) + **deny-by-default grant** +
+  per-run budgets stay. The broker (§3.2) fills the grant; it does not weaken the model.
+- **Visibility tiers** (§1.2) gate which events/APIs even *appear* in a given context's types, so an
+  untrusted widget can't subscribe to a `Broadcaster` event or call a privileged API — enforced at
+  grant time, not just hidden in types.
+- **`NomNomz.api.http`** routes through the existing SSRF egress allowlist + hardened client. Multi-file
+  **dependencies are an allowlist**, never arbitrary npm.
+
+### 8. REST / endpoint surface (new + changed)
+
+Middleware: tenant-resolved, Gate-2 `[RequireAction]`. Vocabulary per `canonical-authz-vocabulary`.
+
+**As built**
+
+| Route | Method | Gate-2 | Purpose |
+|---|---|---|---|
+| `/api/v1/sdk/types.d.ts` | GET | `sdk:read` | Generated `.d.ts` for `?context=widget\|script` (400 on an unknown context) |
+| `/api/v1/sdk/event-catalog` | GET | `sdk:read` | The Event Catalog for `?context=` (wire name, visibility tier, payload JSON Schema) |
+| `/api/v1/code-scripts/{id}/project` | GET / PUT | `code:script:author` | Multi-file script project (file set + manifest); `PUT` validates + compiles the entry and publishes a version. Channel resolved from the principal, gated by the `custom_code` feature |
+| `channels/{id}/widgets/{wid}/project` | GET / PUT | `widget:read` / `widget:write` | Multi-file widget project CRUD |
+| `channels/{id}/widgets/{wid}/compile` | POST | `widget:compile` | Widget build + diagnostics (compile check) |
+| `channels/{id}/widgets/clone` | POST | `widget:write` | Fork a gallery/installed widget into a new fully-owned per-channel widget (widgets only) |
+
+**Not built** (target contract; each waits on phase 5 — scripted games + the unified fork flow)
+
+| Route | Method | Gate-2 | Purpose |
+|---|---|---|---|
+| `channels/{id}/games` | GET/POST | `games:read` / `games:write` | Scripted-game projects (list/create/fork) |
+| `channels/{id}/games/{gid}/files` | GET/PUT | `games:write` | Scripted-game project CRUD |
+| `channels/{id}/{kind}/{id}/fork` | POST | `{kind}:write` | Unified fork: gallery/first-party artifact → editable per-channel project (widget \| game \| script) |
+| `channels/{id}/{kind}/{id}/build` | POST | `{kind}:write` | Unified multi-file build + TS diagnostics for every kind (today only widgets have `compile`; a script's build is the `PUT …/project` compile) |
+
+The single-source endpoints were migrated in place (no back-compat needed — no users yet): `SourceCode` → `FilesJson`+`ManifestJson`.
+
+### 9. Decisions (load-bearing forks — owner red-line here)
+
+1. **Zero manual types — the C# event records are the ONLY source of truth.** The catalog, TS types,
+   JSON schema, and runtime projection are all reflected from the event records; a new event or field
+   flows into the SDK automatically. The only manual surface is a thin inline attribute (`[Pii]` /
+   `[NotExposed]` / a class-level `[Event(tier)]` with a safe `Broadcaster` default) — on the event
+   itself, never a separate registry. This is the keystone; build it first.
+2. **Codegen by reflection, not Roslyn** — `System.Reflection` over the record graph → `.d.ts` +
+   JSON Schema, live via `/sdk/types.d.ts`. Records-as-source means C#, TS, schema, and projection
+   cannot drift.
+3. **Copy `nomercy-player-core`'s typed-emitter shape** (`on<K extends keyof NnzEventMap>`,
+   single generated map, `BeforeEvent<T>`) — proven, and already the shape of our `NomNomz.on`.
+4. **CodeMirror 6 + `@typescript/vfs`, worker served same-origin** — keeps CM6 (Monaco's Wasm worker
+   CORS is why it was reverted) while gaining real TS completion/diagnostics; same-origin worker
+   sidesteps the CORS wall.
+5. **Multi-file via temp-dir materialization for esbuild** — CLI can't do JS resolve-plugins;
+   dependencies are an allowlist, never npm. Storage moves `SourceCode` → `FilesJson`+`Manifest`.
+6. **Scripted games** — game logic becomes a forkable sandboxed JS project over the existing
+   engine/runner/economy; first-party games get forkable JS twins; unified fork flow for
+   widget | game | script.
+7. **The capability broker already exists** (catalogue + deny-by-default + tier/flag gating +
+   budgets) — corrected 2026-07-18; it was misreported as an empty stub. The `NomNomz.api.*` work is the
+   typed ergonomic layer over it, extending the catalogue key-by-key (deny-by-default preserved).
+
+### 10. Phasing (suggested build order — each a settled sub-slice)
+
+1. **Event Catalog + reflection codegen** (`/sdk/types.d.ts`, `/sdk/event-catalog`) — the keystone. **Built.**
+2. **`NomNomz.api.*` typed SDK + batteries** over the EXISTING broker (catalogue extended key-by-key;
+   the broker itself is already built + gated). **Built** — only `vars.read`, `vars.write` and `args.get` are unwired (§3.2).
+3. **Multi-file model + esbuild temp-dir build** (`FilesJson`+`ManifestJson`, migrations ×2). **Built.**
+4. **Typed editor** (dashboard side: CM6 + `@typescript/vfs`, project explorer) consuming 1–3. **Built.**
+5. **Scripted games** + unified fork flow + first-party JS twins. **Open.**
+6. **SaaS**: the QuickJS-in-WASM engine module for Wasmtime JS dispatch. **Open.**

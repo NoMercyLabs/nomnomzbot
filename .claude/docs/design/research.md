@@ -461,12 +461,12 @@ Phase R1 replaces them.
 
 | Source | What it gives | State |
 |---|---|---|
-| `spec/dev-platform.md` | event catalog reflected from C# events; SDK types generated | the spec says phases 1-4 built, 5-6 open. Not re-checked |
+| `spec/code-execution.md` (dev-platform) | event catalog reflected from C# events; SDK types generated | the spec says phases 1-4 built, 5-6 open. Not re-checked |
 | `spec/action-reach.md` | reach of actions per surface, defects D1-D4, parity test, slices S-REACH-* | measured 2026-10-13 |
-| `spec/automation-api.md` | external REST and WebSocket design | its banner says the expose-all event stream is not built |
-| `spec/webhooks.md`, `spec/widget-sdk.md`, `spec/custom-code.md` | per-surface contracts | not re-read |
-| `spec/twitch-helix.md`, `spec/twitch-eventsub.md` | vendor coverage | not re-read |
-| `spec/template-helpers-catalog.md`, `spec/custom-events.md`, `spec/stream-deck.md` | more surfaces | not re-read |
+| `spec/pipelines-commands.md` (automation-api) | external REST and WebSocket design | its banner says the expose-all event stream is not built |
+| `spec/webhooks.md`, `spec/code-execution.md` (widget-sdk, custom-code) | per-surface contracts | not re-read |
+| `spec/twitch-platform.md` (twitch-helix, twitch-eventsub) | vendor coverage | not re-read |
+| `spec/pipelines-commands.md` (template-helpers-catalog, custom-events), `spec/stream-deck.md` | more surfaces | not re-read |
 | `Infrastructure/DevPlatform/` | working reflection and type writers (`EventCatalog`, `SdkReflection`, `ActionParamsTypeWriter`) | in code |
 
 #### 4.3 Problems already visible
@@ -873,7 +873,7 @@ Cross-checked against current specs: `commands-pipelines.md` (flat pipeline acti
 `if`/`switch`/`loop`/`random_branch`/`run_pipeline`). When this analysis was written (2026-08-24) the AND/OR
 condition tree and wait-for-event were absent from the code; both are built now (see "Where this went").
 
-**Where this went.** The gap list below fed `spec/pipeline-tree-and-editor.md` (condition tree, `try`,
+**Where this went.** The gap list below fed `spec/pipelines-commands.md` (pipeline-tree-and-editor) (condition tree, `try`,
 `detached_step`, `wait_for_event`, persisted runs, triggers) and the code that followed it. Old-bot behaviour
 is now shipped as ordinary editable pipelines built from generic blocks, not as bespoke features:
 `server/src/NomNomzBot.Infrastructure/Content/Commands/CommandFlowImporter.cs` turns a command spec into
@@ -1075,7 +1075,7 @@ Banger-text/Weather/Whisper/Slow/Yell all reduce to:
 ### 3. Gap list — closed vs open (2026-09-30)
 
 Checked against the code on 2026-09-30. Numbers refer to the original 22-item gap list (the original text was
-removed; `spec/pipeline-tree-and-editor.md` §3 maps each number to its primitive).
+removed; `spec/pipelines-commands.md` (pipeline-tree-and-editor) §3 maps each number to its primitive).
 
 **Closed (built):**
 - #1 boolean condition tree — `PipelineStepCondition` is a self-referencing tree.

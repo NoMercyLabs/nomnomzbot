@@ -402,3 +402,23 @@ Consumers fixed: scripts/render-recap.py, reference.md, SHORTCOMINGS-EXECUTION-P
 
 Cuts: domain draft "Built ... Status: DRAFT" preambles (kept only in tts and discord, where the line names domains the coverage check needs). No draft was dropped as finished: every S-CAP slice is still unbuilt (R9: `git log --grep=S-CAP` finds none), so the drafts' gap lists stay open. EventSub fixtures "Source of the fixtures" line dropped (the test file names the source).
 Consumers fixed: check-coverage.mjs, check-join.mjs, check-actions.mjs (read sections of capability-ledger.md), scripts/check-parity-ledger.py (default path), SHORTCOMINGS-EXECUTION-PLAN.md (2), audits.md, research.md, owner-words.md (2), EventSampleFieldCoverageTests.cs (comment). Checks: check-coverage (996 routes, 137 domains), check-join, check-actions all OK; check-parity-ledger_test, check-benchmark-ledger_test, check-page-map OK. New: scripts/gen-inventory.mjs writes design/INVENTORY.md.
+
+## Round 3 spec-core
+
+| old file | new file | lines before | lines after |
+|---|---|---|---|
+| commands-pipelines, pipeline-control-flow, pipeline-tree-and-editor, custom-events, automation-api, template-helpers-catalog, 2026-06-16-custom-command-execution | spec/pipelines-commands.md | 4586 | 4489 |
+| code-execution-sandbox, custom-code, widget-sdk, dev-platform | spec/code-execution.md | 2613 | 2529 |
+| 2026-06-16-database-schema, event-store, per-viewer-data, gdpr-crypto, 2026-06-16-gdpr-and-data | spec/data-schema.md | 3409 | 3304 |
+| twitch-eventsub, twitch-helix, platform-conventions, platform-identity, supporter-events, broadcaster-liveops, 2026-06-16-stack-and-dependencies | spec/twitch-platform.md | 2813 | 2376 |
+| identity-auth, roles-permissions, role-login-scopes, federation-oidc, 2026-06-17-saas-architecture-flow, 2026-06-16-deployment-profile, 2026-06-16-decisions-resolved | spec/identity-access.md | 2342 | 2289 |
+| spec/_INDEX, spec/_GAP-AUDIT | design/README.md (index, schema-domain owners, old-name map) | 91 | 55 |
+
+| cut | verdict | proof |
+|---|---|---|
+| twitch-eventsub built interface, event, enum and DTO code listings (613 to about 330 lines) | cut to one-line pointers | server/src: Contracts/Twitch/I*.cs, Domain/Twitch/Events/EventSubConnectedEvent.cs, Domain/Platform/Enums/EventSubTransportKind.cs, DTOs/Twitch/EventSub/*.cs |
+| twitch-eventsub migration note, DbSet list, DI pseudocode, dependency table | deleted | EventSubSubscription.cs and EventSubSubscriptionConfiguration.cs exist; deps live in server/Directory.Packages.props |
+| twitch-eventsub webhook controller and verifier (5.2, 3.6) | kept as unbuilt design | no EventSubWebhookController or HmacWebhookSignatureVerifier in server/src |
+| Status, Conventions (binding), Grounding, Sources-of-truth, dated "Source: design dialogue" lines, "---" rules | deleted (duplicate boilerplate; conventions live in CLAUDE.md) | no verbatim quotes in them |
+
+Consumers fixed: CLAUDE.md, agents/spec-editor.md, reference.md, research.md, SHORTCOMINGS-EXECUTION-PLAN.md, capability-ledger.md, spec/integrations.md, spec/platform-ops.md (full paths only). Short-name citations in code comments stay (README maps them). Still citing old full paths and owned by spec-features: spec/economy-engagement.md (453, 1809, 2117), spec/moderation.md (14-16, 33). INVENTORY.md rows for removed files are stale until gen-inventory.mjs runs again.

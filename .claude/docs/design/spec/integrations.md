@@ -213,7 +213,7 @@ No deployment-profile adapter pair — the flow is identical across profiles; on
 ## discord
 
 **Scope:** Per-channel Discord guild link (both-opt-in handshake), encrypted bot token storage, notification rules (event → Discord channel → template), member opt-in roles, and the dispatch + dedupe log.
-**Grounds:** locked schema `.claude/docs/design/2026-06-16-database-schema.md` §P.10; stack `.claude/docs/design/2026-06-16-stack-and-dependencies.md`; decisions `.claude/docs/design/2026-06-16-decisions-resolved.md`.
+**Grounds:** locked schema `.claude/docs/design/spec/data-schema.md` §P.10; stack `.claude/docs/design/spec/twitch-platform.md`; decisions `.claude/docs/design/spec/identity-access.md`.
 
 ### Conventions inherited (binding)
 
@@ -832,9 +832,9 @@ This is **distinct from Twitch EventSub** (`twitch-eventsub.md`) — that is the
 **Status:** implemented; see the *Implementation status* note below for where the code departs from this spec.
 
 **Grounding:**
-- Locked schema — new Domain H sub-block H.8–H.10 (Webhooks); reuses O.1 `EventJournal` (+`Source="webhook"`), O.4 `IdempotencyKey`, H.7 `HttpEgressAllowlist`. `.claude/docs/design/2026-06-16-database-schema.md`.
+- Locked schema — new Domain H sub-block H.8–H.10 (Webhooks); reuses O.1 `EventJournal` (+`Source="webhook"`), O.4 `IdempotencyKey`, H.7 `HttpEgressAllowlist`. `.claude/docs/design/spec/data-schema.md`.
 - Reused contracts (do **not** reinvent): `event-store.md` (§3.1 `IEventJournal`, §3.7 `ITenantSequenceAllocator`, §3.10 `IIdempotencyGuard`), `commands-pipelines.md` (§3.8 `IEventResponseService.TriggerAsync`, §6.1 `ICommandAction`, §6.3 template engine, H.1 `Pipeline.TriggerKind`, I.2 `EventResponse`), `code-execution-sandbox.md` (§7 SSRF egress: `egress-allowlisted` named client + `ConnectCallback` pinned-IP connect, H.7 allowlist — built as `NomNomzBot.Infrastructure/Sandbox/EgressHttpClient.cs` + `EgressAddressGuard.cs`; note there is **no `http_request` pipeline action** in the code — the egress client's callers are listed in `code-execution-sandbox.md` §7.1), `gdpr-crypto.md` (§3.1 `IKeyVault`, §3.2 `IFieldCipher`, §3.4 `ISubjectKeyService`), `platform-conventions.md` (Channels.OverlayToken addressing model, §3.7 `IRateLimiterPartitionStore`, §3.8 `IRunOnceGuard`, `ExposureModel`), `twitch-eventsub.md` (§3.6 `IWebhookSignatureVerifier` in-box HMAC pattern — mirrored, not shared).
-- Stack — `.claude/docs/design/2026-06-16-stack-and-dependencies.md` (in-box crypto only, hand-rolled HTTP egress, EF Core 10, profile adapters, Newtonsoft for `[VC:JSON]`).
+- Stack — `.claude/docs/design/spec/twitch-platform.md` (in-box crypto only, hand-rolled HTTP egress, EF Core 10, profile adapters, Newtonsoft for `[VC:JSON]`).
 
 #### Binding conventions applied here
 - .NET 10 / C# 14 / EF Core 10; file-scoped namespaces; `Nullable` enabled; async all the way (no `.Result`/`.Wait`).
@@ -866,7 +866,7 @@ This is **distinct from Twitch EventSub** (`twitch-eventsub.md`) — that is the
 
 ### 1. Entities (locked-schema, this subsystem owns)
 
-New Domain H sub-block **H.8–H.10**, placed beside `HttpEgressAllowlist` (H.7) — webhooks are the user-facing egress/ingress surface that reuses H.7's SSRF boundary, so they live in the same domain. Defined in `.claude/docs/design/2026-06-16-database-schema.md`. **As built, the code differs from the schema on the secret columns and adds two columns** (called out below) — the entity classes are the truth. EF entity classes live in `NomNomzBot.Domain/Webhooks/Entities/` (namespace `NomNomzBot.Domain.Webhooks.Entities`); the three configurations live flat in `NomNomzBot.Infrastructure/Platform/Persistence/Configurations/`.
+New Domain H sub-block **H.8–H.10**, placed beside `HttpEgressAllowlist` (H.7) — webhooks are the user-facing egress/ingress surface that reuses H.7's SSRF boundary, so they live in the same domain. Defined in `.claude/docs/design/spec/data-schema.md`. **As built, the code differs from the schema on the secret columns and adds two columns** (called out below) — the entity classes are the truth. EF entity classes live in `NomNomzBot.Domain/Webhooks/Entities/` (namespace `NomNomzBot.Domain.Webhooks.Entities`); the three configurations live flat in `NomNomzBot.Infrastructure/Platform/Persistence/Configurations/`.
 
 **Sealed secret envelope (as built).** Every secret is one column holding an `ITokenProtector` sealed envelope — key id, nonce, ciphertext and tag are serialized inside the single string. The schema's separate `*Cipher` + `*Nonce` column pairs do **not** exist. `EncryptionKeyId` is kept on each endpoint row as the id of the tenant's webhook DEK. Reading a secret is `ITokenProtector.TryUnprotectAsync(envelope, context)`, which returns `null` (never throws) when the envelope is malformed, the DEK was crypto-shredded, or authentication fails; the dispatchers treat `null` as "secret cannot be decrypted" (inbound: reject; outbound: the attempt fails with `Signing secret could not be decrypted.`).
 

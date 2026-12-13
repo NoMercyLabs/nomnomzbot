@@ -674,10 +674,10 @@ owned elsewhere — it adds **no new domain events, no new schema columns, and (
 net-new dependency is a .NET mDNS library (§7).
 
 **Source of truth:** `2026-06-16-deployment-profile.md` (the profile axis + selection + first-run probe),
-`spec/platform-conventions.md` §3.3 (`IDeploymentProfileService` — boot detect, host-capabilities probe),
+`spec/twitch-platform.md` (platform-conventions) §3.3 (`IDeploymentProfileService` — boot detect, host-capabilities probe),
 `spec/scaling-qos.md` (stateless instances, `IRunOnceGuard`, vertical knobs, data tier),
 `spec/rollout-updates.md` (deploy model, expand-contract migrations, auto-migrate-under-guard),
-`spec/gdpr-crypto.md` §3.1/§7 (`IKeyVault` — `OsSecureStoreKeyVault` / `AzureKeyVaultKeyVault` KEK custody),
+`spec/data-schema.md` (gdpr-crypto) §3.1/§7 (`IKeyVault` — `OsSecureStoreKeyVault` / `AzureKeyVaultKeyVault` KEK custody),
 `spec/frontend-vue-foundation.md` §6 (what is served; the direct-connect model; mDNS as a "backend concern"),
 `2026-06-17-saas-architecture-flow.md` (the runtime topology this spec turns into infra).
 
@@ -1131,8 +1131,8 @@ for adding commands/actions**. This is a **rulebook** — it defines *process an
 services, or events. Every mechanism it relies on already exists; this spec is the playbook that composes them.
 
 Source of truth: `2026-06-16-deployment-profile.md` (the profile axis), `spec/scaling-qos.md` (stateless
-instances, `IRunOnceGuard`), `spec/event-store.md` §3.6 (upcasters), `spec/backend-structure.md` §4–5
-(auto-discovery, seed order), `spec/platform-conventions.md` §3.4 (`IFeatureFlagService`) + schema **P.12**
+instances, `IRunOnceGuard`), `spec/data-schema.md` (event-store) §3.6 (upcasters), `spec/backend-structure.md` §4–5
+(auto-discovery, seed order), `spec/twitch-platform.md` (platform-conventions) §3.4 (`IFeatureFlagService`) + schema **P.12**
 (`DeploymentProfile`) / **P.13** (`FeatureFlag` / `FeatureFlagOverride`), `spec/stream-admin.md` (the flag
 admin write surface).
 
@@ -3229,7 +3229,7 @@ Directly-implementable interface contract. Owner codes from this first-try. No a
 
 ### 1. Entities
 
-All tables are defined in the **LOCKED** schema `.claude/docs/design/2026-06-16-database-schema.md`. This subsystem **owns** (reads + writes) the following; it does not redefine them — fields/types are authoritative there. Key columns restated only for the surface this spec touches.
+All tables are defined in the **LOCKED** schema `.claude/docs/design/spec/data-schema.md`. This subsystem **owns** (reads + writes) the following; it does not redefine them — fields/types are authoritative there. Key columns restated only for the surface this spec touches.
 
 #### Stream tools
 - **`StreamPresets`** (schema F.10) `[soft-delete, tenant]` — saved title/game/tag presets.
