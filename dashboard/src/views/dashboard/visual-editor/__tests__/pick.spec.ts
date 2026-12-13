@@ -50,6 +50,20 @@ describe('canvas pick', () => {
     expect(hitsAt([card, fullScreen, middle], { x: 200, y: 150 }, fullHd)).toEqual(['now-playing', 'chat']);
   });
 
+  it('keeps a selected full-canvas box under the pointer, so a press there drags it', () => {
+    const hits: string[] = hitsAt([card, fullScreen, middle], { x: 200, y: 150 }, fullHd, 'alerts');
+
+    expect(hits).toEqual(['now-playing', 'chat', 'alerts']);
+    expect(grabbed(hits, 'alerts')).toBe('alerts');
+    expect(nextHit(hits, 'alerts')).toBe('now-playing');
+  });
+
+  it('keeps every full-canvas box in the cycle where no small box is, even with one selected', () => {
+    const stage = { id: 'stage', box: fullScreen.box } as const satisfies PickBox;
+
+    expect(hitsAt([fullScreen, stage, card], { x: 1000, y: 900 }, fullHd, 'alerts')).toEqual(['stage', 'alerts']);
+  });
+
   it('picks the full-canvas box where no smaller box is under the pointer', () => {
     expect(hitsAt([fullScreen, card], { x: 1000, y: 900 }, fullHd)).toEqual(['alerts']);
   });

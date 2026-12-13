@@ -47,16 +47,21 @@ function isFullCanvas(box: Box, canvas: Size): boolean {
 /**
  * The ids under the point, smallest box first; equal sizes keep the top one (the last painted) first. Where a smaller
  * box is under the point, the full-canvas boxes stay out, so clicks there cycle only among the small widgets; the
- * layers list still reaches every widget.
+ * layers list still reaches every widget. The selected box stays in when it is under the point, so it can be dragged.
  */
-export function hitsAt(items: readonly PickBox[], point: Point, canvas: Size): string[] {
+export function hitsAt(
+  items: readonly PickBox[],
+  point: Point,
+  canvas: Size,
+  selected: string | null = null,
+): string[] {
   const hits = items
     .map((item, order) => ({ item, order }))
     .filter(({ item }) => contains(item.box, point))
     .sort((a, b) => area(a.item.box) - area(b.item.box) || b.order - a.order);
-  const small = hits.filter(({ item }) => !isFullCanvas(item.box, canvas));
-  const candidates = small.length > 0
-    ? small
+  const anySmall = hits.some(({ item }) => !isFullCanvas(item.box, canvas));
+  const candidates = anySmall
+    ? hits.filter(({ item }) => item.id === selected || !isFullCanvas(item.box, canvas))
     : hits;
 
   return candidates.map(({ item }) => item.id);

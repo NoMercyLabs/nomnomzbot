@@ -177,7 +177,7 @@ function startOf(item: CanvasItem) {
 function startDrag(event: PointerEvent): void {
   event.preventDefault();
 
-  const hits = hitsAt(pickBoxes.value, canvasPoint(event), props.canvas);
+  const hits = hitsAt(pickBoxes.value, canvasPoint(event), props.canvas, props.selected);
   const wasSelected = props.selected !== null && hits.includes(props.selected)
     ? props.selected
     : null;
