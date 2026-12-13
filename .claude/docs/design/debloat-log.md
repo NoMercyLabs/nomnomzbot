@@ -438,3 +438,10 @@ Consumers fixed: CLAUDE.md, agents/spec-editor.md, reference.md, research.md, SH
 | line 443 "So:" derivation | reworded to "Arc's reading:" | check-owner-words.py ok |
 
 Plan 4107 to 3698 lines (target 1500 not reached). Cause: no remaining row has a completion commit (67 of 575 IDs appear in git log, all docs or partial commits), so no row has proof to delete; the rest of the cut needs per-row condensing. Left: Phase 4 (2162-3339), Phase 6, Phase 7, Editor and Pipeline lanes, S-SPAM, S-SR-* rows.
+
+### Round 4 spec-b (partial)
+
+| cut | verdict | proof |
+|---|---|---|
+| twitch-platform twitch-helix 3.1-3.4b (26 sub-client signature blocks, per-method tables) | cut to one pointer plus non-obvious facts (2376 to 1892) | all `ITwitch*Api.cs` exist in server/src/NomNomzBot.Application/Contracts/Twitch/; scopes live in `[RequiresTwitchScope]` |
+| platform-ops, integrations, rest of twitch-platform | not started (0 of 2 files) | reading cost 41k tokens per 800 lines; handoff in scratchpad |
