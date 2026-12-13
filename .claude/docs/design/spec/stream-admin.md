@@ -631,8 +631,6 @@ services.AddScoped<IpcDevModeKeyRepository>();
 | Audit/feature-flag JSON-config columns | Newtonsoft.Json `[VC:JSON]` converters | `IamAuditLog.MetadataJson` (read), flag config |
 | Logging | `ILogger` + `[LoggerMessage]` source-gen + OpenTelemetry (2nd) | all services |
 
-No **new** third-party dependency is introduced by this subsystem. `DistributedLock.Postgres` / `Cronos` are already accepted in the stack doc (§1c); `DistributedLock.Postgres` runs on the SaaS profile (no-op on lite), and `Cronos` covers recurring-cron next-fire arithmetic.
-
 ---
 
 ## 9. Decisions (resolved)
@@ -644,11 +642,9 @@ No **new** third-party dependency is introduced by this subsystem. `DistributedL
 - **Guest Star — ingest-only, EventSub-owned (no manageable Helix write endpoints in this app).** Twitch has **not** deprecated Guest Star — live docs still list all four EventSub topics (`channel.guest_star_session.begin|.end`, `channel.guest_star_guest.update`, `channel.guest_star_settings.update`, all `beta`). This app does not build a Guest Star session-management UI; it ingests the four topics read-side (`GuestStarTranslators.cs` → domain events), scope-gated on the read scopes (`channel:read:guest_star` / `moderator:read:guest_star`) with the same per-topic graceful degradation as every other beta/optional topic. Not a stream-admin write surface.
 - **Charity & Goals — ingest-only, EventSub-owned.** Charity campaigns and creator Goals have **no manageable Helix write endpoints** (Twitch exposes them only as read/EventSub topics — `channel.charity_campaign.*`, `channel.goal.*`). They are therefore **not** a stream-admin write surface, and there is no write-side service here. The read-side ingest is built (`HypeTrainGoalCharityTranslators.cs` → the `Community` charity/goal domain events).
 
-All surfaces are pinned by the locked schema, the existing code conventions, and the stack/decisions docs; there is no remaining ambiguity.
-
 ---
 
-## As-built — IPC dev-mode key registry (2026-07-17, item 23 slice A)
+## IPC dev-mode (as built): key registry
 
 - `IpcDevModeController` at `api/v1/system/ipc` (a NEW controller, not routes on `SystemController`),
   gated by the Plane-C policy **`system:ipc:manage`** (sensitive, category FeatureFlag, granted to
@@ -661,16 +657,14 @@ All surfaces are pinned by the locked schema, the existing code conventions, and
 - Dev mode "enabled" = at least one live, enabled, unexpired key AND profile != saas.
 - Revoke both tombstones (`DeletedAt`) and flips `IsEnabled=false`; create validates label ≤100 and
   a future `ExpiresAt`.
-- The local socket listener (`IpcDevModeListenerService`) ships alongside the registry — see the
-  as-built addendum below (2026-07-17).
 
-### As-built addendum — IPC socket listener (2026-07-17)
+### IPC socket listener
 
-- `IpcDevModeListenerService` shipped: Windows = named pipe `nomnomzbot-ipc`; POSIX = Unix domain
+- `IpcDevModeListenerService`: Windows = named pipe `nomnomzbot-ipc`; POSIX = Unix domain
   socket at `SelfHostDataPaths.BaseDirectory/ipc.sock` (NOMNOMZ_DATA_DIR-aware, stale file deleted
   on bind, cleaned up on stop); NEVER TCP. Registered only in the non-SaaS DI branch (excluded from
   the hosted-worker scan) AND refuses in StartAsync — a double guard.
-- **Wire (defined as-built — §7 specified gating/transport only):** newline-delimited JSON. First
+- **Wire:** newline-delimited JSON. First
   frame `{"key":"nnzb_ipc_…"}` → `{"ok":true}` or one `FORBIDDEN` refusal + close (auth via the
   scoped `AuthenticateConnectionAsync`, re-checked per connection so runtime revocation holds).
   Post-auth: `{"type":"ping"}` and `{"type":"status"}` only — no invented capabilities; unknown or
