@@ -60,7 +60,7 @@ export type ChatLine =
 
 export const chatMessageMaxLength = 500;
 
-export type ChatScope = 'this_channel' | 'all_moderated';
+export type ChatScope = 'this_channel';
 
 export type SendChatInput = {
   message: string;

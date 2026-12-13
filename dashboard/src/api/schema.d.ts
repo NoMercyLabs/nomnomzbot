@@ -48575,11 +48575,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Ban a viewer — in THIS channel (a permanent ban, or a timeout when `DurationSeconds` is set) or across
-         *     EVERY channel the operator moderates (chat-client.md §3.5, `Scope = "all_moderated"`). Both scopes return
-         *     a NetworkBanResultDto; `this_channel` is a one-row result. The `all_moderated` sweep is
-         *     best-effort per channel and issues each ban AS THE OPERATOR (their own token), so Twitch — not us — decides
-         *     where the ban is permitted.
+         * Ban a viewer in THIS channel (a permanent ban, or a timeout when `DurationSeconds` is set). Returns a
+         *     one-row NetworkBanResultDto. Any scope other than `this_channel` is refused with a 400.
          */
         post: {
             parameters: {
@@ -49447,10 +49444,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Unban a viewer — in THIS channel or across EVERY channel the operator moderates (the reversal of the network
-         *     ban, `Scope = "all_moderated"`). Both scopes return a NetworkBanResultDto; `this_channel`
-         *     is a one-row result. The `all_moderated` sweep is best-effort per channel and lifts each ban AS THE
-         *     OPERATOR (their own token), so Twitch — not us — decides where it is permitted.
+         * Unban a viewer in THIS channel. Returns a one-row NetworkBanResultDto. Any scope other than
+         *     `this_channel` is refused with a 400.
          */
         post: {
             parameters: {
@@ -51633,8 +51628,8 @@ export interface paths {
         put?: never;
         /**
          * Block a term in the operator's own channel AND every channel Twitch says they moderate, AS THE OPERATOR (their
-         *     own token), best-effort per channel — the same sweep as the `all_moderated` ban, so Twitch decides where
-         *     it is permitted. Returns one outcome row per channel.
+         *     own token), best-effort per channel, so Twitch decides where it is permitted. Returns one outcome row per
+         *     channel.
          */
         post: {
             parameters: {
@@ -94540,9 +94535,8 @@ export interface components {
             reason: string;
         };
         /**
-         * @description A dashboard ban request (chat-client.md §3.5). string BanUserRequest.Scope is `"this_channel"` (default) or
-         *     `"all_moderated"`. A int? BanUserRequest.DurationSeconds turns a `this_channel` action into a timeout;
-         *     `all_moderated` is always a permanent ban across every channel Twitch says the operator moderates.
+         * @description A dashboard ban request. string BanUserRequest.Scope is only `"this_channel"` (default); any other value is refused
+         *     with a 400. A int? BanUserRequest.DurationSeconds turns the ban into a timeout.
          */
         BanUserRequest: {
             targetTwitchUserId: string;
@@ -99579,8 +99573,7 @@ export interface components {
             waitsForMusicPlayer: boolean;
         };
         /**
-         * @description The outcome of a ban for either scope. `this_channel` collapses to a one-row result; `all_moderated`
-         *     carries one ChannelBanOutcomeDto per channel the fan-out touched.
+         * @description The outcome of a ban, unban or blocked-term sweep: one ChannelBanOutcomeDto per channel touched.
          */
         NetworkBanResult: {
             /** Format: int32 */
@@ -110564,9 +110557,8 @@ export interface components {
             resolutionText?: null | string;
         };
         /**
-         * @description A dashboard unban request — the reversal of BanUserRequest. string UnbanUserRequest.Scope is
-         *     `"this_channel"` (default) or `"all_moderated"`, which lifts the ban across every channel Twitch says
-         *     the operator moderates (the "un-nuke").
+         * @description A dashboard unban request — the reversal of BanUserRequest. string UnbanUserRequest.Scope is only
+         *     `"this_channel"` (default); any other value is refused with a 400.
          */
         UnbanUserRequest: {
             targetTwitchUserId: string;

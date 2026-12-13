@@ -2180,7 +2180,6 @@
     <string name="chat_ban_title">Ban %1$s?</string>
     <string name="chat_ban_scope_label">Where should this ban apply?</string>
     <string name="chat_ban_scope_this_channel">Just this channel</string>
-    <string name="chat_ban_scope_all_moderated">Every channel I moderate</string>
     <string name="chat_ban_reason_label">Reason (optional)</string>
     <string name="chat_ban_confirm">Ban</string>
     <string name="chat_ban_dismiss">Cancel</string>

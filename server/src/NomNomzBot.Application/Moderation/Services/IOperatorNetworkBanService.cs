@@ -14,36 +14,13 @@ using NomNomzBot.Application.Common.Models;
 namespace NomNomzBot.Application.Moderation.Services;
 
 /// <summary>
-/// The operator-scoped "ban everywhere I moderate" fan-out (chat-client.md §3.5). It resolves the actor's channel
-/// set from Twitch's authority — Get Moderated Channels for the operator, not the local DB — and bans the target in
-/// each AS THE OPERATOR (their own token, <c>moderator_id</c> = them). Twitch is the sole gate: the operator can only
-/// ban where Twitch already made them a moderator, so there is zero privilege escalation.
-/// <para>
-/// Distinct from <c>moderation:nuke</c> (a SuperMod PLATFORM power over tenant channels regardless of the actor's
-/// per-channel Twitch mod status) and from the single-channel <see cref="IModerationService.BanAsync"/>. Best-effort:
-/// a channel that fails (rate-limit, no longer a mod, missing scope) is recorded in the result, never aborts the rest.
-/// </para>
+/// The operator-scoped blocked-term fan-out. It resolves the actor's channel set from Twitch's authority — Get
+/// Moderated Channels for the operator, not the local DB — and acts in each AS THE OPERATOR (their own token).
+/// Best-effort: a channel that fails (rate-limit, no longer a mod, missing scope) is recorded in the result, never
+/// aborts the rest. The ban and unban fan-out was removed (S-MASSBAN-P1-REMOVE).
 /// </summary>
 public interface IOperatorNetworkBanService
 {
-    Task<Result<NetworkBanResult>> BanAcrossModeratedAsync(
-        Guid operatorUserId,
-        string targetTwitchUserId,
-        string? reason,
-        CancellationToken ct = default
-    );
-
-    /// <summary>
-    /// The reversal of <see cref="BanAcrossModeratedAsync"/> — lifts the target's ban across every channel Twitch
-    /// says the operator moderates, AS THE OPERATOR, best-effort per channel (a channel that fails is recorded and
-    /// the sweep continues).
-    /// </summary>
-    Task<Result<NetworkBanResult>> UnbanAcrossModeratedAsync(
-        Guid operatorUserId,
-        string targetTwitchUserId,
-        CancellationToken ct = default
-    );
-
     /// <summary>
     /// Adds <paramref name="text"/> to the Twitch blocked-terms list of the operator's own channel and of every
     /// channel Twitch says they moderate, AS THE OPERATOR, best-effort per channel. Twitch returns the existing term
