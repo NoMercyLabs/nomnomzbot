@@ -118,12 +118,7 @@ ban in channel X". Each spread is one batch row with a one-click revert. DPIA in
 Done-when: tests per path prove (1) no Helix ban call outside the source channel, (2) no restrict into a channel
 that did not opt in, (3) the reason never leaves the source channel, (4) revert lifts every restrict of the batch.
 
-### S-MASSBAN-P1-REMOVE: remove the unguarded `Scope=all_moderated` ban and unban
-`POST actions/ban` and the unban route with `Scope=all_moderated` (`ModerationController.cs:130`, `:451`) call
-`OperatorNetworkBanService` and ban or unban in every channel the mod moderates: no opt-in, no live hold, no batch
-row, no notice. It goes around every mass-ban guard. The dashboard never sends it (`chat.ts:63` type only). Remove
-the scope (request returns 400), the service, its DI line and its tests; keep `this_channel`. Test first: a request
-with `all_moderated` returns 400 and calls no Twitch ban.
+- **S-MASSBAN-TERM-SWEEP** The blocked-term sweep across moderated channels (`ModerationController.cs:993`, `:1016`) still uses `OperatorNetworkBanService`. Fold it into S-MASSBAN-O2-BUILD: own channel only, opt-in elsewhere.
 
 ### S-RAID-DEFENCE-SPEC rework (owner correction 2026-12-12)
 The trigger is not a message count. A hate raid is made of strangers: the raider and almost every account in it have
