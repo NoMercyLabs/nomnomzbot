@@ -25,6 +25,7 @@ import {
   fetchBlastRadius,
   useCreateCodeScript,
   useDeleteCodeScript,
+  useRenameCodeScript,
   useSaveScriptSettings,
   useScriptDetail,
   useSetScriptEnabled,
@@ -43,6 +44,7 @@ import KeyValueList from '@/components/layout/KeyValueList.vue';
 import type { KeyValueItem } from '@/components/layout/keyValueItem';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import RenameControl from '@/components/layout/RenameControl.vue';
 import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vue';
 import { errorText } from '@/lib/errors';
 import type { JsonObject } from '@/lib/json';
@@ -76,6 +78,7 @@ const { can } = useCan();
 const detail = useScriptDetail(() => props.scriptId);
 const setEnabled = useSetScriptEnabled();
 const remove = useDeleteCodeScript();
+const rename = useRenameCodeScript();
 const create = useCreateCodeScript();
 const planGate = useScriptPlanGate();
 const editor = useScriptEditor(
@@ -253,7 +256,13 @@ function confirmDelete(): void {
   >
     <template #header>
       <div data-page-inset class="flex flex-wrap items-center gap-3">
-        <h2 class="min-w-0 truncate text-lg font-semibold">{{ script.name }}</h2>
+        <RenameControl
+          heading
+          class="min-w-0"
+          :name="script.name"
+          :can-write="can('code:script:author')"
+          :save="(name: string) => rename.mutateAsync({ id: scriptId, name })"
+        />
         <div class="ml-auto flex flex-wrap items-center gap-3">
           <LabeledSwitch
             v-if="can('code:script:author') && !library"

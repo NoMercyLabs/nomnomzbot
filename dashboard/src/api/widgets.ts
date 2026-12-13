@@ -216,6 +216,23 @@ function changed(
   );
 }
 
+type WidgetRenameInput = { widgetId: string; name: string };
+
+// The id stays; the bot refuses an empty or too long name with its reason, and the list reloads on success.
+export function useRenameWidget(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<Widget[], Error, WidgetRenameInput, undefined> {
+  const queries = useQueryClient();
+
+  return useMutation<Widget[], Error, WidgetRenameInput, undefined>({
+    mutationFn: ({ widgetId, name }: WidgetRenameInput): Promise<Widget[]> =>
+      putWidget(toValue(channelId) as string, widgetId, { name }, 'rename widget'),
+    onSuccess: async (): Promise<void> => {
+      await queries.invalidateQueries({ queryKey: widgetsKey(toValue(channelId)) });
+    },
+  });
+}
+
 // The switch moves at once; a refused save puts it back and reaches the error inbox.
 export function useSetWidgetEnabled(
   channelId: MaybeRefOrGetter<string | null>,

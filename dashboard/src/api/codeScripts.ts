@@ -152,6 +152,29 @@ export function useSaveScriptSettings() {
   });
 }
 
+type RenameChange = { id: string; name: string };
+
+// The id stays; the bot refuses an empty, too long or taken name with its reason, and a library with importers.
+export function useRenameCodeScript() {
+  const queries = useQueryClient();
+
+  return useMutation<void, Error, RenameChange>({
+    mutationFn: async ({ id, name }: RenameChange): Promise<void> => {
+      const { error, response } = await client.PATCH('/api/v{version}/code-scripts/{id}/name', {
+        params: { path: { version, id } },
+        body: { name },
+      });
+
+      if (error !== undefined)
+        throw refusal('rename code script', error, response.status);
+    },
+    onSuccess: async (_none: void, { id }: RenameChange): Promise<void> => {
+      await queries.invalidateQueries({ queryKey: codeScriptKey(id) });
+      await queries.invalidateQueries({ queryKey: codeScriptsKey });
+    },
+  });
+}
+
 // Resolves to the new script's id, or null when the bot does not echo it.
 export function useCreateCodeScript() {
   const queries = useQueryClient();

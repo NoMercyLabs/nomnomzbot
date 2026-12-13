@@ -41,6 +41,7 @@ import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import DateTime from '@/components/layout/DateTime.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
+import RenameControl from '@/components/layout/RenameControl.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import SidePanel from '@/components/layout/SidePanel.vue';
@@ -618,6 +619,13 @@ const leaveOpen = computed<boolean>({
     :back="{ name: 'dashboard-pipelines' }"
     :back-label="$t('dashboard.pipelines.back')"
   >
+    <template v-if="pipeline.data.value" #title>
+      <RenameControl
+        :name="pipeline.data.value.name"
+        :can-write="canWrite"
+        :save="(name: string) => saving.mutateAsync({ id: pipeline.data.value!.id, name })"
+      />
+    </template>
     <template v-if="pipeline.data.value && !pipeline.data.value.isEnabled" #status>
       <StatusBadge tone="off" :label="$t('dashboard.pipelines.workbench.off')" />
     </template>

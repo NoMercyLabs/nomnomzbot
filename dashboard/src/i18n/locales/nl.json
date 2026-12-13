@@ -67,6 +67,11 @@
     "close": "Sluiten",
     "back": "Terug",
     "cancel": "Annuleren",
+    "rename": {
+      "action": "Naam wijzigen",
+      "inputLabel": "Nieuwe naam",
+      "save": "Naam opslaan"
+    },
     "resetToDefaults": "Standaardwaarden herstellen",
     "resetField": "Standaardwaarde herstellen",
     "copied": "Gekopieerd",

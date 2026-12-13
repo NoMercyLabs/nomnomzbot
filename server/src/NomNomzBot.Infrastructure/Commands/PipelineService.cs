@@ -230,7 +230,12 @@ public class PipelineService : IPipelineService
         }
 
         if (request.Name is not null)
-            entity.Name = request.Name;
+        {
+            Result<string> renamed = NameRules.Normalize(request.Name, 200);
+            if (renamed.IsFailure)
+                return renamed.ToTyped<PipelineDto>();
+            entity.Name = renamed.Value;
+        }
         if (request.Description is not null)
             entity.Description = request.Description;
         if (request.IsEnabled.HasValue)

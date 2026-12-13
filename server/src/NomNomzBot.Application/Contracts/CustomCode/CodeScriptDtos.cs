@@ -42,6 +42,9 @@ public sealed record ScriptLibraryDto(
 /// <summary>Toggle a script's enabled state (custom-code.md §5).</summary>
 public sealed record SetCodeScriptEnabledRequest(bool IsEnabled);
 
+/// <summary>Rename a script or library (custom-code.md §5).</summary>
+public sealed record RenameCodeScriptRequest(string Name);
+
 public sealed record CodeScriptSummaryDto(
     Guid Id,
     string Name,

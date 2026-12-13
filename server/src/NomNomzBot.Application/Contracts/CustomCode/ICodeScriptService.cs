@@ -135,6 +135,13 @@ public interface ICodeScriptService
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>Renames a script or library; the id stays. A name another live script of the channel holds is refused.</summary>
+    Task<Result<CodeScriptDetailDto>> RenameAsync(
+        Guid codeScriptId,
+        string name,
+        CancellationToken cancellationToken = default
+    );
+
     Task<Result> DeleteAsync(Guid codeScriptId, CancellationToken cancellationToken = default);
 
     /// <summary>
