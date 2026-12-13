@@ -99671,9 +99671,7 @@ export interface components {
             /** @default false */
             waitsForMusicPlayer: boolean;
         };
-        /**
-         * @description The outcome of a ban, unban or blocked-term sweep: one ChannelBanOutcomeDto per channel touched.
-         */
+        /** @description The outcome of a ban, unban or blocked-term sweep: one ChannelBanOutcomeDto per channel touched. */
         NetworkBanResult: {
             /** Format: int32 */
             attempted: number | string;
