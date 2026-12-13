@@ -189,8 +189,10 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
         _services = services.BuildServiceProvider();
 
         _handler = new SpamDefenseHandler(
-            _services.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<SpamDefenseHandler>.Instance
+            new SpamDefenseRunner(
+                _services.GetRequiredService<IServiceScopeFactory>(),
+                NullLogger<SpamDefenseRunner>.Instance
+            )
         );
     }
 
