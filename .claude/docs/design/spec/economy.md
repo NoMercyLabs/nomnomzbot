@@ -128,27 +128,7 @@ Economy-specific error codes (added to the `ResultResponse` map): `INSUFFICIENT_
 
 ### 3.1 `ICurrencyConfigService` — currency definition + earning rules
 
-```csharp
-public interface ICurrencyConfigService
-{
-    // Returns the channel's currency definition (null-data Result if not yet configured → caller seeds defaults).
-    Task<Result<CurrencyConfigDto>> GetConfigAsync(Guid broadcasterId, CancellationToken ct = default);
-
-    // Upserts CurrencyConfig (Unique(BroadcasterId)); validates name non-empty, StartingBalance>=0,
-    // MaxBalance>=StartingBalance when set. Persists; no ledger effect. Returns the saved config.
-    Task<Result<CurrencyConfigDto>> UpsertConfigAsync(Guid broadcasterId, UpsertCurrencyConfigRequest request, CancellationToken ct = default);
-
-    // Lists all EarningRules for the channel (one per Source). Read-only.
-    Task<Result<IReadOnlyList<EarningRuleDto>>> ListEarningRulesAsync(Guid broadcasterId, CancellationToken ct = default);
-
-    // Upserts one EarningRule by (BroadcasterId, Source); validates Source ∈ allowed set, Rate>=0, caps>=0.
-    // Persists the rule (opt-in: IsEnabled defaults false). No ledger effect. Returns saved rule.
-    Task<Result<EarningRuleDto>> UpsertEarningRuleAsync(Guid broadcasterId, UpsertEarningRuleRequest request, CancellationToken ct = default);
-
-    // Soft-deletes an EarningRule by id (sets DeletedAt). Idempotent; NOT_FOUND if absent.
-    Task<Result> DeleteEarningRuleAsync(Guid broadcasterId, Guid ruleId, CancellationToken ct = default);
-}
-```
+Built: `ICurrencyConfigService` (get/upsert config, list/upsert/soft-delete earning rules; earning rules are opt-in, `IsEnabled` defaults false). The interface in `server/src` is the contract (`Infrastructure/Economy/CurrencyConfigService.cs`).
 
 ### 3.2 `ICurrencyAccountService` — wallets, balance, and the ledger (the core mutation surface)
 
@@ -165,49 +145,7 @@ public interface ICurrencyConfigService
 >
 > **`GetBalanceAsync` reads the `Balance` column only.** The "fold the ledger when the projection is stale" branch in the comment below is not built: because `AppendAsync` updates `Balance` synchronously, the column is never behind the ledger inside a committed transaction. It returns `0` when the viewer has no wallet (no lazy create). `PostLedgerEntryAsync` publishes the `Currency(Credited|Debited)Event` + `LedgerEntryRecordedEvent` (§2).
 
-```csharp
-public interface ICurrencyAccountService
-{
-    // Gets the viewer's wallet for this channel, creating it lazily (Balance=StartingBalance, one seed
-    // ledger entry EntryType=admin_adjust SourceType=account_open) under a tx if absent. Returns the account.
-    Task<Result<CurrencyAccountDto>> GetOrCreateAccountAsync(Guid broadcasterId, Guid viewerUserId, CancellationToken ct = default);
-
-    // Reads CurrencyAccounts.Balance (no ledger fold — see the as-built note above); 0 when no wallet. Read-only.
-    Task<Result<long>> GetBalanceAsync(Guid broadcasterId, Guid viewerUserId, CancellationToken ct = default);
-
-    // Paginated wallet list for the channel (dashboard "balances" table), ordered by Balance desc by default.
-    Task<Result<PagedList<CurrencyAccountDto>>> ListAccountsAsync(Guid broadcasterId, PaginationParams pagination, CancellationToken ct = default);
-
-    // THE atomic mutation primitive. Within one tx: locks the account; rejects if IsFrozen
-    // (ACCOUNT_FROZEN) or currency disabled (CURRENCY_DISABLED); for credits enforces MaxBalance
-    // (MAX_BALANCE_EXCEEDED), for debits enforces Balance+Amount>=0 (INSUFFICIENT_FUNDS); assigns
-    // TenantPosition from TenantSequences('currency_ledger_position') under the per-tenant lock; appends
-    // ONE CurrencyLedgerEntry with BalanceAfter; updates Balance + LastActivityAt via the atomic CAS (the
-    // Lifetime* totals are folded by CurrencyBalanceProjection, not here); commits; publishes
-    // Currency(Credited|Debited)Event + LedgerEntryRecordedEvent.
-    // Amount sign in the command decides credit vs debit. Returns the committed entry.
-    // EntryType extension: giveaways.md contributes spend_giveaway (entry-cost debit) and
-    // earn_giveaway (currency/pot prize credit) — same ledger primitive, no new behavior.
-    // EntryType extension: media-share.md contributes spend_media (clip-submission entry cost) and
-    // refund_media (rejected/skipped refund) — same ledger primitive, no new behavior.
-    Task<Result<CurrencyLedgerEntryDto>> PostLedgerEntryAsync(Guid broadcasterId, PostLedgerEntryCommand command, CancellationToken ct = default);
-
-    // Moves Amount (>0) between two accounts in the same channel as a linked debit+credit pair
-    // (EntryType=transfer, each row's RelatedEntryId pointing at the other) inside one tx. Same guards as
-    // PostLedgerEntry on both sides. Returns both entries.
-    Task<Result<TransferResultDto>> TransferAsync(Guid broadcasterId, TransferCommand command, CancellationToken ct = default);
-
-    // Broadcaster/admin manual credit or debit (EntryType=admin_adjust). Records ActorUserId + Reason.
-    // Same guards. Returns the entry.
-    Task<Result<CurrencyLedgerEntryDto>> AdminAdjustAsync(Guid broadcasterId, AdminAdjustCommand command, CancellationToken ct = default);
-
-    // Freezes/unfreezes an account (anti-abuse). Sets IsFrozen; no ledger effect. Returns the account.
-    Task<Result<CurrencyAccountDto>> SetFrozenAsync(Guid broadcasterId, Guid viewerUserId, bool frozen, CancellationToken ct = default);
-
-    // Paginated ledger history for one viewer, newest first (TenantPosition desc). Read-only audit view.
-    Task<Result<PagedList<CurrencyLedgerEntryDto>>> GetLedgerAsync(Guid broadcasterId, Guid viewerUserId, PaginationParams pagination, CancellationToken ct = default);
-}
-```
+Built: `ICurrencyAccountService` (`CurrencyAccountService.cs`): get-or-create wallet (seed entry `admin_adjust`/`account_open`), balance, list, `PostLedgerEntryAsync` (the one atomic mutation primitive: frozen/disabled/MaxBalance/INSUFFICIENT_FUNDS guards, `TenantPosition` from `TenantSequences('currency_ledger_position')`, one ledger row, events), `TransferAsync` (linked debit+credit via `RelatedEntryId`), `AdminAdjustAsync`, `SetFrozenAsync`, `GetLedgerAsync`. The sign of `Amount` decides credit vs debit. Other specs add entry types on the same primitive: giveaways (`spend_giveaway`, `earn_giveaway`), media-share (`spend_media`, `refund_media`).
 
 ### 3.3 `ICurrencyEarningService` — applies earning rules to engagement/Twitch events
 
@@ -215,40 +153,7 @@ Built: `ICurrencyEarningService` (`ApplyEarningAsync`, `ApplyWatchTimeBatchAsync
 
 ### 3.4 `ICatalogService` — store catalog + redemptions (the spend surface)
 
-```csharp
-public interface ICatalogService
-{
-    Task<Result<PagedList<CatalogItemDto>>> ListItemsAsync(Guid broadcasterId, PaginationParams pagination, CancellationToken ct = default);
-    Task<Result<CatalogItemDto>> GetItemAsync(Guid broadcasterId, Guid itemId, CancellationToken ct = default);
-
-    // Creates a catalog item; sets NameNormalized (lowercased), rejects duplicate name (ALREADY_EXISTS via
-    // Unique(BroadcasterId,NameNormalized)); validates Cost>=0, SinkType ∈ allowed set, PipelineId exists when set.
-    Task<Result<CatalogItemDto>> CreateItemAsync(Guid broadcasterId, CreateCatalogItemRequest request, CancellationToken ct = default);
-
-    // Partial update (PATCH semantics); re-normalizes name on change; same validation. Returns saved item.
-    Task<Result<CatalogItemDto>> UpdateItemAsync(Guid broadcasterId, Guid itemId, UpdateCatalogItemRequest request, CancellationToken ct = default);
-
-    // Soft-deletes a catalog item (DeletedAt). Existing purchases retain their ItemNameSnapshot.
-    Task<Result> DeleteItemAsync(Guid broadcasterId, Guid itemId, CancellationToken ct = default);
-
-    // THE redemption flow. In one tx: loads item (must IsEnabled, currency enabled); checks the action's
-    // role/permission floor (Permission) via the access service (FORBIDDEN); enforces cooldown
-    // (ON_COOLDOWN, per-user when CooldownPerUser), per-viewer-per-stream cap, and stock
-    // (OUT_OF_STOCK → decrements StockRemaining); debits Cost via PostLedgerEntryAsync
-    // (EntryType=spend_catalog, SourceType=catalog_item, SourceId=itemId) → INSUFFICIENT_FUNDS bubbles up;
-    // writes a CatalogPurchase (status=completed, LedgerEntryId set, ItemNameSnapshot, InputArgs);
-    // if PipelineId set, enqueues that pipeline for execution (fire-and-forget, not awaited);
-    // publishes CatalogItemPurchasedEvent. Returns the purchase. Idempotent per IdempotencyKey when supplied.
-    Task<Result<CatalogPurchaseDto>> PurchaseAsync(Guid broadcasterId, PurchaseRequest request, CancellationToken ct = default);
-
-    // Reverses a completed purchase: posts a reversing credit (EntryType=refund_catalog,
-    // RelatedEntryId=original), restores stock, sets CatalogPurchase row's Status via a NEW append-only
-    // purchase row (status=refunded) — original row stays immutable; publishes CatalogPurchaseRefundedEvent.
-    Task<Result<CatalogPurchaseDto>> RefundPurchaseAsync(Guid broadcasterId, long purchaseId, RefundRequest request, CancellationToken ct = default);
-
-    Task<Result<PagedList<CatalogPurchaseDto>>> ListPurchasesAsync(Guid broadcasterId, PurchaseFilter filter, PaginationParams pagination, CancellationToken ct = default);
-}
-```
+Built: `ICatalogService` (`CatalogService.cs`): item CRUD (name normalized and unique per channel, soft delete keeps `ItemNameSnapshot` on past purchases), `PurchaseAsync`, `RefundPurchaseAsync`, `ListPurchasesAsync`. Purchase runs in one tx: permission floor, cooldown (per user when set), per-viewer-per-stream cap, stock, debit `spend_catalog`, `CatalogPurchase` row, optional fire-and-forget pipeline, idempotent per `IdempotencyKey`. Refund posts `refund_catalog` (`RelatedEntryId` = original), restores stock, and appends a new `refunded` purchase row (the original stays immutable).
 
 ### 3.5 `IGameService` — mini-games + gambling (optional 18+ toggle)
 
@@ -263,48 +168,7 @@ public interface ICatalogService
 > `PlayAsync` runs the game for anyone with **no** age check and **no** prompt. The 18+ inference +
 > consent path (§3.6) engages **only** when a streamer flips `Requires18Plus=true` on that game.
 
-```csharp
-public interface IGameService
-{
-    Task<Result<IReadOnlyList<GameConfigDto>>> ListGamesAsync(Guid broadcasterId, CancellationToken ct = default);
-
-    // Upserts a GameConfig by (BroadcasterId, GameType); validates odds ranges, MinBet<=MaxBet,
-    // Category ∈ {minigame,gambling}; gambling games default IsEnabled=false (TOS-sensitive, opt-in).
-    // Requires18Plus defaults false (optional streamer toggle — not a compliance requirement).
-    Task<Result<GameConfigDto>> UpsertGameAsync(Guid broadcasterId, UpsertGameConfigRequest request, CancellationToken ct = default);
-
-    // Resolves and settles one play in a single tx: loads config (IsEnabled else GAMBLING_DISABLED/
-    // FEATURE_DISABLED). The 18+ gate is OFF by default (Requires18Plus=false): when off, NO age check
-    // and NO prompt — the game runs for anyone. ONLY if the streamer set Requires18Plus=true does it
-    // verify the gate via IAgeConsentService.HasGrantedAsync — passes on affirmative confirmation OR an
-    // account-age/Twitch-personnel inference (§3.6); else AGE_CONSENT_REQUIRED (prompt for self-confirm).
-    // Then validates bet ∈ [MinBet,MaxBet] (BET_OUT_OF_RANGE); enforces cooldown
-    // (ON_COOLDOWN) and MaxPlaysPerStream; debits the bet (EntryType=spend_game) → INSUFFICIENT_FUNDS;
-    // rolls the outcome using HouseEdge/WinChance/PayoutMultiplier with a CSPRNG; credits any payout
-    // (EntryType=earn_game) in the same tx; appends a GamePlay row linking BetLedgerEntryId/
-    // PayoutLedgerEntryId; publishes GamePlayedEvent. Returns the play outcome.
-    Task<Result<GamePlayResultDto>> PlayAsync(Guid broadcasterId, PlayGameRequest request, CancellationToken ct = default);
-
-    Task<Result<PagedList<GamePlayDto>>> GetGameHistoryAsync(Guid broadcasterId, GameHistoryFilter filter, PaginationParams pagination, CancellationToken ct = default);
-
-    // Live-games entry stake: debits the entry fee for one joiner via PostLedgerEntryAsync
-    // (EntryType=spend_game, SourceType=live_game, SourceId=sessionId). Guards INSUFFICIENT_FUNDS /
-    // frozen account. Returns the account + the bet ledger-entry id (the engine stashes it for
-    // settlement/refund). Consumed by live-games.md (ILiveGameEngine).
-    Task<Result<LiveGameStakeResult>> StakeLiveGameEntryAsync(Guid broadcasterId, LiveGameStakeCommand command, CancellationToken ct = default);
-
-    // Live-games settlement: in ONE IUnitOfWork tx, for each line credits Payout (>0) via
-    // PostLedgerEntryAsync (EntryType=earn_game, SourceType=live_game, SourceId=sessionId) and appends a
-    // GamePlay (GameSessionId set, BetAmount=Stake, Outcome, PayoutAmount, NetResult,
-    // BetLedgerEntryId/PayoutLedgerEntryId linked); publishes GamePlayedEvent per row. Atomic.
-    Task<Result<LiveGameSettlementResult>> SettleLiveGameAsync(Guid broadcasterId, LiveGameSettlement settlement, CancellationToken ct = default);
-
-    // Live-games refund (cancel / startup sweep): posts reversing credits (EntryType=refund_game,
-    // RelatedEntryId=original) for every spend_game entry with SourceType=live_game + SourceId=sessionId
-    // not already settled. Idempotent per session.
-    Task<Result> RefundLiveGameAsync(Guid broadcasterId, Guid sessionId, CancellationToken ct = default);
-}
-```
+Built: `IGameService` (`GameService.cs`). `PlayAsync` runs in one tx: config enabled (else `GAMBLING_DISABLED`), the 18+ gate only when `Requires18Plus=true` (via `IAgeConsentService.HasGrantedAsync`, else `AGE_CONSENT_REQUIRED`), bet range, cooldown, `MaxPlaysPerStream`, debit `spend_game`, CSPRNG roll (HouseEdge/WinChance/PayoutMultiplier), payout `earn_game`, a `GamePlay` row linking both ledger entries. Gambling games default `IsEnabled=false`. Live games use `StakeLiveGameEntryAsync` (debit `spend_game`, `SourceType=live_game`), `SettleLiveGameAsync` (atomic credits plus one `GamePlay` per line) and `RefundLiveGameAsync` (`refund_game`, idempotent per session); the contracts are in `Application/DTOs/Economy/LiveGameEconomyContracts.cs`.
 
 ### 3.6 `IAgeConsentService` — lightweight 18+ toggle (auto-pass + one-tap self-confirm)
 
@@ -356,33 +220,7 @@ allowed18Plus =
   to the `ConsentRecords` ledger — so the consent ledger keeps meaning strictly "the human affirmatively
   self-confirmed".
 
-```csharp
-public interface IAgeConsentService
-{
-    // True iff the viewer is allowed through the 18+ gate by ANY of three methods (precedence order):
-    //   (1) HasActiveConsent(age_18_gambling) — a granted, non-revoked ViewerAgeConsent whose linked
-    //       ConsentRecords row is Status=granted (reads K.8 cache first, falls back to ConsentRecords);
-    //   (2) inferred_account_age — Users.CreatedAt age ≥ Age18AccountYears (default 7y; ≥5y is the proven
-    //       floor since Twitch min signup age is 13). MONOTONIC, no re-verification;
-    //   (3) inferred_twitch_personnel — live Helix `type` ∈ {staff,admin,global_mod}.
-    // Affiliate/Partner/broadcaster are NOT adulthood signals (Twitch allows 13-17 minors). FAIL-CLOSED:
-    // unknown/missing CreatedAt or type, or any uncertainty → returns false (caller prompts). When (2)/(3)
-    // first hold, materializes a distinct K.8 inference row (ConfirmationMethod=inferred_*,
-    // LawfulBasis=legitimate_interest, snapshot basis: InferredAccountCreatedAt / InferredFromStatus +
-    // StatusVerifiedAt) — NEVER a ConsentRecords(age_18_gambling,granted,consent) row. Read-only w.r.t.
-    // ConsentRecords. Idempotent on the K.8 inference row.
-    Task<Result<bool>> HasGrantedAsync(Guid broadcasterId, Guid viewerUserId, CancellationToken ct = default);
-
-    // Records consent: creates/updates the authoritative ConsentRecords row (ConsentType=age_18_gambling,
-    // LawfulBasis=consent, IP cipher proof) AND the ViewerAgeConsent cache in one tx; publishes
-    // AgeConsentGrantedEvent. Idempotent per (BroadcasterId,ViewerUserId). Returns the consent view.
-    Task<Result<AgeConsentDto>> GrantAsync(Guid broadcasterId, GrantAgeConsentRequest request, CancellationToken ct = default);
-
-    // Withdraws consent: sets ConsentRecords.Status=withdrawn + cache RevokedAt; publishes
-    // AgeConsentRevokedEvent. Idempotent. Returns the consent view.
-    Task<Result<AgeConsentDto>> RevokeAsync(Guid broadcasterId, Guid viewerUserId, CancellationToken ct = default);
-}
-```
+Built: `IAgeConsentService` (`AgeConsentService.cs`): `HasGrantedAsync` (the three methods above, read-only against `ConsentRecords`, idempotent K.8 inference row), `GrantAsync` (writes the authoritative `ConsentRecords` row, `ConsentType=age_18_gambling`, `LawfulBasis=consent`, plus the `ViewerAgeConsent` cache in one tx; publishes `AgeConsentGrantedEvent`) and `RevokeAsync` (status `withdrawn`, cache `RevokedAt`; publishes `AgeConsentRevokedEvent`).
 
 ### 3.7 `ISavingsJarService` — pooled cross-channel accounts (federation-trust gated)
 
@@ -390,46 +228,7 @@ All jar mutations enforce the **membership predicate** (`JarId ∈ accepted Savi
 acting tenant`) — the cross-tenant RLS guard (schema §4) — before any balance change. A partner can never
 withdraw beyond its `WithdrawalCap` / `MaxWithdrawalPerChannel`.
 
-```csharp
-public interface ISavingsJarService
-{
-    // Creates a jar owned by broadcasterId + the owner SavingsJarMembership (Role=owner, Status=accepted)
-    // in one tx. Returns the jar.
-    Task<Result<SavingsJarDto>> CreateJarAsync(Guid broadcasterId, CreateSavingsJarRequest request, CancellationToken ct = default);
-
-    Task<Result<SavingsJarDto>> GetJarAsync(Guid broadcasterId, Guid jarId, CancellationToken ct = default);
-
-    // Jars this tenant owns or has an accepted membership in. Read-only.
-    Task<Result<IReadOnlyList<SavingsJarDto>>> ListJarsForChannelAsync(Guid broadcasterId, CancellationToken ct = default);
-
-    // Owner invites a partner channel: creates a SavingsJarMembership (Status=pending) with caps;
-    // publishes SavingsJarInviteSentEvent. JAR_MEMBERSHIP_REQUIRED if caller isn't owner. Returns membership.
-    Task<Result<SavingsJarMembershipDto>> InviteChannelAsync(Guid broadcasterId, InviteChannelRequest request, CancellationToken ct = default);
-
-    // Invited channel accepts its own pending membership (mutual-consent federation): Status=accepted,
-    // AcceptedAt set; publishes SavingsJarMembershipChangedEvent. Returns membership.
-    Task<Result<SavingsJarMembershipDto>> AcceptMembershipAsync(Guid broadcasterId, Guid membershipId, CancellationToken ct = default);
-
-    // Owner or self revokes a membership: Status=revoked; publishes SavingsJarMembershipChangedEvent.
-    Task<Result> RevokeMembershipAsync(Guid broadcasterId, Guid membershipId, CancellationToken ct = default);
-
-    // Contributes Amount(>0) from a viewer's channel account into the jar in one tx: verifies membership +
-    // jar IsOpen (JAR_NOT_OPEN) + ContributionCapPerStream (JAR_CAP_EXCEEDED); debits the viewer account
-    // (EntryType=jar_contribute) → INSUFFICIENT_FUNDS; increments SavingsJar.Balance; appends an audited
-    // JarContribution (MovementType=contribute, LedgerEntryId set); publishes JarContributedEvent and
-    // JarGoalReachedEvent when GoalAmount is crossed. Returns the movement.
-    Task<Result<JarMovementDto>> ContributeAsync(Guid broadcasterId, JarContributeRequest request, CancellationToken ct = default);
-
-    // Withdraws Amount(>0) from the jar back to a channel account in one tx: verifies membership +
-    // WithdrawalCap + MaxWithdrawalPerChannel (JAR_CAP_EXCEEDED) + jar Balance>=Amount; decrements
-    // SavingsJar.Balance; credits the target account (EntryType=jar_withdraw); appends an audited
-    // JarContribution (MovementType=withdraw, ActorUserId set); publishes JarWithdrawnEvent. Returns the movement.
-    Task<Result<JarMovementDto>> WithdrawAsync(Guid broadcasterId, JarWithdrawRequest request, CancellationToken ct = default);
-
-    // Paginated audited movement log for a jar (federation audit view). Read-only.
-    Task<Result<PagedList<JarMovementDto>>> GetJarHistoryAsync(Guid broadcasterId, Guid jarId, PaginationParams pagination, CancellationToken ct = default);
-}
-```
+Built: `ISavingsJarService` (`SavingsJarService.cs`): create jar (plus owner membership), get/list, invite (pending) / accept / revoke membership (mutual-consent federation), `ContributeAsync` (membership, `IsOpen`, `ContributionCapPerStream`, debit `jar_contribute`, audited `JarContribution`, goal-reached event) and `WithdrawAsync` (caps, credit `jar_withdraw`), `GetJarHistoryAsync`.
 
 ### 3.8 `IEconomyLeaderboardService` — rankings (channel + jar), opt-out respected
 
@@ -444,88 +243,7 @@ New file `NomNomzBot.Application/DTOs/Economy/EconomyDtos.cs` (responses) and
 
 ### Responses
 
-```csharp
-public sealed record CurrencyConfigDto(Guid Id, Guid BroadcasterId, string CurrencyName, string? CurrencyNamePlural, string? IconUrl, bool IsEnabled, long StartingBalance, long? MaxBalance, int DecimalPlaces, DateTime CreatedAt, DateTime UpdatedAt);
-
-public sealed record EarningRuleDto(Guid Id, string Source, bool IsEnabled, long Rate, int? UnitWindowSeconds, long? PerWindowCap, long? PerStreamCap, int? MinRoleLevel, int ConfigSchemaVersion, IReadOnlyDictionary<string, object?>? BonusConfig);
-
-public sealed record CurrencyAccountDto(Guid Id, Guid ViewerUserId, string ViewerExternalUserId, string ViewerProvider, long Balance, long LifetimeEarned, long LifetimeSpent, bool IsFrozen, DateTime? LastActivityAt);
-
-public sealed record CurrencyLedgerEntryDto(long Id, long TenantPosition, Guid AccountId, Guid ViewerUserId, long Amount, long BalanceAfter, string EntryType, string? SourceType, Guid? SourceId, long? RelatedEntryId, Guid? EventId, string? Reason, Guid? ActorUserId, DateTime CreatedAt);
-
-public sealed record TransferResultDto(CurrencyLedgerEntryDto Debit, CurrencyLedgerEntryDto Credit);
-
-public sealed record CatalogItemDto(Guid Id, string Name, string? Description, string SinkType, long Cost, string? IconUrl, bool IsEnabled, string Permission, Guid? PipelineId, int CooldownSeconds, bool CooldownPerUser, int? StockLimit, int? StockRemaining, int? MaxPerViewerPerStream, int SortOrder, DateTime CreatedAt, DateTime UpdatedAt);
-
-public sealed record CatalogPurchaseDto(long Id, Guid CatalogItemId, Guid BuyerUserId, Guid BuyerAccountId, long CostPaid, string ItemNameSnapshot, string Status, long? LedgerEntryId, string? InputArgs, DateTime CreatedAt);
-
-public sealed record GameConfigDto(Guid Id, string GameType, string Category, bool IsEnabled, bool Requires18Plus, long? MinBet, long? MaxBet, decimal? HouseEdgePercent, decimal? WinChancePercent, decimal? PayoutMultiplier, int CooldownSeconds, int CooldownFloorSeconds, int? MaxPlaysPerStream, string Permission, IReadOnlyDictionary<string, object?>? Config);
-
-public sealed record GamePlayDto(long Id, Guid GameConfigId, Guid PlayerUserId, long BetAmount, string Outcome, long PayoutAmount, long NetResult, DateTime CreatedAt);
-
-public sealed record GamePlayResultDto(long Id, string GameType, string Outcome, long BetAmount, long PayoutAmount, long NetResult, long BalanceAfter, IReadOnlyDictionary<string, object?>? Result);
-
-// Live-games ↔ economy currency-domain contracts (consumed by live-games.md §3.3).
-public sealed record LiveGameStakeCommand(Guid SessionId, Guid ViewerUserId, long Amount);
-public sealed record LiveGameStakeResult(CurrencyAccountDto Account, long BetLedgerEntryId);
-public sealed record LiveGameSettlement(Guid SessionId, IReadOnlyList<LiveGameSettlementLine> Lines);
-public sealed record LiveGameSettlementLine(Guid UserId, Guid AccountId, long Stake, long BetLedgerEntryId, string Outcome, long Payout);  // Outcome ∈ win|lose|push|jackpot
-public sealed record LiveGameSettlementResult(int WinnerCount, long TotalPaidOut, IReadOnlyList<long> GamePlayIds);
-
-public sealed record AgeConsentDto(Guid ViewerUserId, Guid ConsentRecordId, bool Granted, DateTime ConfirmedAt, DateTime? RevokedAt, string ConfirmationMethod);
-
-public sealed record SavingsJarDto(Guid Id, Guid OwnerBroadcasterId, string Name, string? Description, long? GoalAmount, long Balance, string? IconUrl, bool IsOpen, long? MaxWithdrawalPerChannel, DateTime CreatedAt, DateTime UpdatedAt);
-
-public sealed record SavingsJarMembershipDto(Guid Id, Guid JarId, Guid MemberBroadcasterId, string Role, string Status, long? ContributionCapPerStream, long? WithdrawalCap, Guid? InvitedByBroadcasterId, DateTime? AcceptedAt);
-
-public sealed record JarMovementDto(long Id, Guid JarId, Guid SourceBroadcasterId, Guid? ContributorUserId, long Amount, string MovementType, long JarBalanceAfter, long? LedgerEntryId, Guid? ActorUserId, DateTime CreatedAt);
-
-public sealed record EarnResultDto(Guid ViewerUserId, long AmountCredited, bool Capped);
-
-public sealed record LeaderboardConfigDto(Guid Id, Guid? BroadcasterId, Guid? JarId, string Metric, string Scope, string Period, bool IsPublic, int TopN, DateTime CreatedAt, DateTime UpdatedAt);
-
-public sealed record LeaderboardEntryDto(int Rank, Guid? SubjectUserId, Guid? SubjectAccountId, string DisplayName, long Value);
-```
-
-### Requests / commands
-
-```csharp
-public sealed record UpsertCurrencyConfigRequest(string CurrencyName, string? CurrencyNamePlural, string? IconUrl, bool IsEnabled, long StartingBalance, long? MaxBalance, int DecimalPlaces);
-
-public sealed record UpsertEarningRuleRequest(string Source, bool IsEnabled, long Rate, int? UnitWindowSeconds, long? PerWindowCap, long? PerStreamCap, int? MinRoleLevel, IReadOnlyDictionary<string, object?>? BonusConfig);
-
-// Sign of Amount decides credit (+) vs debit (-). EntryType MUST be one of the [VC:enum] tokens.
-public sealed record PostLedgerEntryCommand(Guid ViewerUserId, long Amount, string EntryType, string? SourceType, Guid? SourceId, Guid? EventId, string? Reason, Guid? ActorUserId, string? IdempotencyKey);
-
-public sealed record TransferCommand(Guid FromViewerUserId, Guid ToViewerUserId, long Amount, string? Reason, Guid? ActorUserId);
-
-public sealed record AdminAdjustCommand(Guid ViewerUserId, long Amount, string Reason, Guid ActorUserId);
-
-public sealed record EarnRequest(Guid ViewerUserId, string Source, long Units, Guid? EventId, int? ViewerRoleLevel, IReadOnlyDictionary<string, object?>? Context);
-
-public sealed record WatchTimeBatchRequest(IReadOnlyList<WatchTimeViewer> Viewers, int WindowSeconds, Guid? StreamId);
-public sealed record WatchTimeViewer(Guid ViewerUserId, int PresentSeconds, bool PresenceVerified, int RoleLevel);
-
-public sealed record CreateCatalogItemRequest(string Name, string? Description, string SinkType, long Cost, string? IconUrl, bool IsEnabled, string Permission, Guid? PipelineId, int CooldownSeconds, bool CooldownPerUser, int? StockLimit, int? MaxPerViewerPerStream, int SortOrder);
-public sealed record UpdateCatalogItemRequest(string? Name, string? Description, long? Cost, string? IconUrl, bool? IsEnabled, string? Permission, Guid? PipelineId, int? CooldownSeconds, bool? CooldownPerUser, int? StockLimit, int? MaxPerViewerPerStream, int? SortOrder);
-
-public sealed record PurchaseRequest(Guid ItemId, Guid BuyerUserId, string? InputArgs, int RoleLevel, string? IdempotencyKey);
-public sealed record RefundRequest(string Reason, Guid ActorUserId);
-public sealed record PurchaseFilter(Guid? CatalogItemId, Guid? BuyerUserId, string? Status);
-
-public sealed record UpsertGameConfigRequest(string GameType, string Category, bool IsEnabled, bool Requires18Plus, long? MinBet, long? MaxBet, decimal? HouseEdgePercent, decimal? WinChancePercent, decimal? PayoutMultiplier, int CooldownSeconds, int? MaxPlaysPerStream, string Permission, IReadOnlyDictionary<string, object?>? Config);
-public sealed record PlayGameRequest(Guid GameConfigId, Guid PlayerUserId, long BetAmount, int RoleLevel);
-public sealed record GameHistoryFilter(Guid? GameConfigId, Guid? PlayerUserId, string? Outcome);
-
-public sealed record GrantAgeConsentRequest(Guid ViewerUserId, string ConfirmationMethod, string? IpAddress, string? ConsentVersion);
-
-public sealed record CreateSavingsJarRequest(string Name, string? Description, long? GoalAmount, string? IconUrl, bool IsOpen, long? MaxWithdrawalPerChannel);
-public sealed record InviteChannelRequest(Guid JarId, Guid InvitedBroadcasterId, string Role, long? ContributionCapPerStream, long? WithdrawalCap);
-public sealed record JarContributeRequest(Guid JarId, Guid ContributorUserId, long Amount);
-public sealed record JarWithdrawRequest(Guid JarId, Guid TargetViewerUserId, long Amount, Guid ActorUserId);
-
-public sealed record UpsertLeaderboardConfigRequest(Guid? Id, string Metric, string Scope, string Period, bool IsPublic, int TopN, Guid? JarId);
-```
+All response DTOs and request/command records are built as C# records in `server/src/NomNomzBot.Application/DTOs/Economy/` (`EconomyDtos.cs`, `EconomyRequests.cs`, `LiveGameEconomyContracts.cs`); those files are the contract. A ledger command's `Amount` sign decides credit vs debit, and `EntryType` must be a registered ledger token.
 
 ---
 
@@ -650,20 +368,7 @@ Not part of this subsystem's own controllers — the live-games overlay rounds (
 One class per action, one file each, in `NomNomzBot.Infrastructure/Economy/PipelineActions/`, each implementing the
 **live `ICommandAction`** (`NomNomzBot.Application/Abstractions/Pipeline/ICommandAction.cs`):
 
-```csharp
-public interface ICommandAction
-{
-    string ActionType { get; }
-    LocalizedText Category { get; }     // a resource KEY, one per domain folder — economy uses "pipeline.category.economy"
-    LocalizedText Description { get; }  // a resource KEY, unique per action, e.g. "pipeline.grant_currency.description"
-    IReadOnlyList<PipelineActionFieldDescriptor> Fields => [];   // typed step-form schema (number / text / …), Description = help KEY
-    bool ResolvesOwnTemplates => false;                          // false: the engine's central pass renders templated fields
-    Task<ActionResult> ExecuteAsync(PipelineExecutionContext ctx, ActionDefinition action);
-}
-```
-
-Params are read from the step's `ActionDefinition` with `action.GetInt("amount")` / `action.GetString("reason")` (already template-rendered). The tenant is `ctx.BroadcasterId` (a `Guid` — no parse), the viewer is `Guid.TryParse(ctx.TriggeredByUserId, …)` (a `string` on the context — fail closed when it is not a valid id), the token is `ctx.CancellationToken`, and outputs go into `ctx.Variables` (a `Dictionary<string,string>`, so values are `ToString()`ed). These let economy ride the existing command/event pipeline (e.g. `!balance`, reward-driven payouts). The consolidated `ActionContext` / `Type` shape this section used to target does not exist — `ICommandAction` above is the only contract.
-
+Economy uses the category key `pipeline.category.economy`. Params are read from the step's `ActionDefinition` with `action.GetInt("amount")` / `action.GetString("reason")` (already template-rendered). The tenant is `ctx.BroadcasterId` (a `Guid` — no parse), the viewer is `Guid.TryParse(ctx.TriggeredByUserId, …)` (a `string` on the context — fail closed when it is not a valid id), the token is `ctx.CancellationToken`, and outputs go into `ctx.Variables` (a `Dictionary<string,string>`, so values are `ToString()`ed). These let economy ride the existing command/event pipeline (e.g. `!balance`, reward-driven payouts).
 | Action | `ActionType` | Config params | Behavior |
 |---|---|---|---|
 | `GrantCurrencyAction` | `grant_currency` | `amount:int` (or template), `reason:string?`, `source_type:string?` | Credits the triggering viewer via `ICurrencyAccountService.PostLedgerEntryAsync` (EntryType=earn_pipeline). Output = new balance. Fails closed if currency disabled. |
@@ -696,8 +401,7 @@ services.AddScoped<
 - **Projection and event handlers — scanned.** `CurrencyBalanceProjection` is an `IProjection` and `ChatEarningHandler`, `EngagementEarningHandler` and `EarningRuleSeedOnOnboardingHandler` (`Economy/EventHandlers/`) are `IEventHandler<>`s, all picked up by the assembly scans rather than named in DI.
 
 **Deployment-profile adapters** (one boot-time `App__DeploymentMode` switch — schema §4, stack §1):
-- `ITenantSequenceAllocator` — **one implementation, provider branch inside it** (see the DI list above): `TenantSequenceAllocator` pins the `TenantSequences` row with `SELECT … FOR UPDATE` on Npgsql and relies on SQLite's write-transaction exclusion (`BEGIN IMMEDIATE`) otherwise. It is the **only** economy code that is provider-specific; everything else is one EF model across both providers. The earlier design of two impls (`PostgresTenantSequenceAllocator` / `SqliteTenantSequenceAllocator`) selected by `DeploymentProfile.DbProvider` was not built.
-- Cross-tenant `SavingsJar*` isolation: Postgres profile adds the membership-predicate RLS interceptor; lite
+- `ITenantSequenceAllocator` — **one implementation, provider branch inside it** (see the DI list above): `TenantSequenceAllocator` pins the `TenantSequences` row with `SELECT … FOR UPDATE` on Npgsql and relies on SQLite's write-transaction exclusion (`BEGIN IMMEDIATE`) otherwise. It is the **only** economy code that is provider-specific; everything else is one EF model across both providers.- Cross-tenant `SavingsJar*` isolation: Postgres profile adds the membership-predicate RLS interceptor; lite
   (SQLite) relies on the EF membership-predicate query filter alone (same predicate code path,
   `RlsEnabled=false`). No separate economy impl — the persistence layer's profile adapter handles it.
 - No economy service needs Redis/Wasmtime/Jint/KMS branches; it inherits `ICacheService` (HybridCache
@@ -736,10 +440,7 @@ existing `BackgroundService` + `PeriodicTimer`, guarded by `IRunOnceGuard` on mu
 
 Two cross-subsystem alignment decisions, both binding:
 
-1. **`BroadcasterId` is `Guid` across the entire economy subsystem.** The locked schema (§1.1) mandates the
-   `string`→`Guid` widening of `ITenantScoped.BroadcasterId` as part of this rebuild, so the economy
-   interfaces are coded to `Guid` and never weakened back to `string`. The widening is done
-   (`ITenantScoped.BroadcasterId` is `Guid`, `ITenantScoped.cs:16`).
+1. **`BroadcasterId` is `Guid` across the entire economy subsystem** (`ITenantScoped.cs:16`); never weaken it back to `string`.
 2. **Economy ledger PII protection is row-level `[PII-hash]`/`[PII-scrub]`, not per-event crypto-shred.** No
    economy event is multi-subject (gift-sub/raid live in the engagement domain), so per-event crypto-shred
    does not apply here; ledger subject PII is protected as `[PII-hash]`/`[PII-scrub]` row data. Subject-level
