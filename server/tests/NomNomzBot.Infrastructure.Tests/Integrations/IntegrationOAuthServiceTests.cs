@@ -1870,6 +1870,13 @@ public sealed class IntegrationOAuthServiceTests
             CancellationToken ct = default
         ) => throw new NotSupportedException();
 
+        public Task<Result> SetPostLiveMembersAsync(
+            Guid broadcasterId,
+            Guid connectionId,
+            bool enabled,
+            CancellationToken ct = default
+        ) => throw new NotSupportedException();
+
         public Task<Result<BlastRadiusDto>> GetDisconnectBlastRadiusAsync(
             Guid broadcasterId,
             Guid connectionId,

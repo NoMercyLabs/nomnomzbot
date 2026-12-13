@@ -84,6 +84,11 @@
   <ItemGroup Label="Ed25519 (Discord interactions signature)">
     <PackageVersion Include="NSec.Cryptography" Version="26.4.0" />
   </ItemGroup>
+  <!-- Discord gateway socket client: presence and member events only (S-DISCORD-LIVE-PRESENCE).
+       REST stays on DiscordRestBotGateway. -->
+  <ItemGroup Label="Discord gateway">
+    <PackageVersion Include="Discord.Net.WebSocket" Version="3.20.2" />
+  </ItemGroup>
   <ItemGroup Label="Resilience">
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.6.0" />
     <PackageVersion Include="Polly.Core" Version="8.6.6" />

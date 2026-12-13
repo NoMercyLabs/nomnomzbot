@@ -288,6 +288,22 @@ public sealed class DiscordGuildService : IDiscordGuildService
         return Result.Success();
     }
 
+    public async Task<Result> SetPostLiveMembersAsync(
+        Guid broadcasterId,
+        Guid connectionId,
+        bool enabled,
+        CancellationToken ct = default
+    )
+    {
+        DiscordGuildConnection? connection = await FindAsync(broadcasterId, connectionId, ct);
+        if (connection is null)
+            return Errors.NotFound<object>("Discord connection", connectionId.ToString());
+
+        connection.PostLiveMembers = enabled;
+        await _db.SaveChangesAsync(ct);
+        return Result.Success();
+    }
+
     public async Task<Result> DisconnectAsync(
         Guid broadcasterId,
         Guid connectionId,
@@ -402,7 +418,8 @@ public sealed class DiscordGuildService : IDiscordGuildService
             c.StreamerEnabled,
             IsActive(c),
             c.CreatedAt,
-            c.UpdatedAt
+            c.UpdatedAt,
+            c.PostLiveMembers
         );
 
     /// <summary>

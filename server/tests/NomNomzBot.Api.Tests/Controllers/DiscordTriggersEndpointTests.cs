@@ -42,7 +42,8 @@ public sealed class DiscordTriggersEndpointTests
             Substitute.For<IDiscordLiveRoleConfigService>(),
             Substitute.For<IDiscordNotificationRoleService>(),
             Substitute.For<IDiscordNotificationDispatcher>(),
-            Substitute.For<IDiscordGuildDirectoryService>()
+            Substitute.For<IDiscordGuildDirectoryService>(),
+            Substitute.For<IDiscordPresenceStatus>()
         );
 
         IActionResult result = controller.GetTriggers(Guid.CreateVersion7());

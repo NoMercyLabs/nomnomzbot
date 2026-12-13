@@ -71,8 +71,14 @@ public sealed class DiscordOAuthControllerTests
         redirect.Url.Should().Contain("state=");
 
         // The bot asks for what it needs to post and repair its own channel access: View Channel, Send Messages,
-        // Embed Links, Read History (0x4c00 + 0x10000) and Manage Roles (0x10000000) = 268,520,448.
-        redirect.Url.Should().Contain("&permissions=268520448");
+        // Embed Links, Read History (0x4c00 + 0x10000), Mention Everyone (0x20000) and Manage Roles (0x10000000)
+        // = 268,651,520. The applications.commands scope comes in the same invite, so a server joins only once.
+        redirect.Url.Should().Contain("&permissions=268651520");
+        redirect
+            .Url.Should()
+            .Contain(
+                $"&scope={Uri.EscapeDataString("bot applications.commands guilds identify connections")}"
+            );
 
         // The loopback redirect was carried server-side in the issued Discord flow state (never in the query).
         await state
@@ -488,6 +494,13 @@ public sealed class DiscordOAuthControllerTests
         ) => throw new NotSupportedException();
 
         public Task<Result> SetStreamerEnabledAsync(
+            Guid broadcasterId,
+            Guid connectionId,
+            bool enabled,
+            CancellationToken ct = default
+        ) => throw new NotSupportedException();
+
+        public Task<Result> SetPostLiveMembersAsync(
             Guid broadcasterId,
             Guid connectionId,
             bool enabled,

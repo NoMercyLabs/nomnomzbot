@@ -1760,6 +1760,11 @@ public static class DependencyInjection
             Application.Contracts.Discord.IDiscordNotificationDispatcher,
             Discord.DiscordNotificationDispatcher
         >();
+        // The presence feed's state is one value shared by the gateway host (writer) and the API (reader).
+        services.AddSingleton<Discord.Gateway.DiscordPresenceStatus>();
+        services.AddSingleton<Application.Contracts.Discord.IDiscordPresenceStatus>(sp =>
+            sp.GetRequiredService<Discord.Gateway.DiscordPresenceStatus>()
+        );
         // Discord REST/gateway adapter — the only thing that talks to Discord. The named "discord" typed
         // HttpClient carries the resilience handler that honours Discord's 429 Retry-After (like Spotify/Twitch).
         services.AddTransient<OutboundSanctionHandler>();

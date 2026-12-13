@@ -3065,6 +3065,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
+                    b.Property<bool>("PostLiveMembers")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("ServerConsentStatus")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -3394,6 +3397,62 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("DiscordNotificationRoles");
+                });
+
+            modelBuilder.Entity("NomNomzBot.Domain.Discord.Entities.DiscordPresencePost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BroadcasterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DiscordUserId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GuildConnectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("PostedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("RoleApplied")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("StreamKey")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("TwitchLogin")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BroadcasterId");
+
+                    b.HasIndex("GuildConnectionId", "DiscordUserId", "PostedAt");
+
+                    b.HasIndex("GuildConnectionId", "DiscordUserId", "StreamKey")
+                        .IsUnique();
+
+                    b.ToTable("DiscordPresencePosts");
                 });
 
             modelBuilder.Entity("NomNomzBot.Domain.Economy.Entities.CatalogItem", b =>
@@ -13015,6 +13074,25 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                 });
 
             modelBuilder.Entity("NomNomzBot.Domain.Discord.Entities.DiscordNotificationRole", b =>
+                {
+                    b.HasOne("NomNomzBot.Domain.Identity.Entities.Channel", "Channel")
+                        .WithMany()
+                        .HasForeignKey("BroadcasterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NomNomzBot.Domain.Discord.Entities.DiscordGuildConnection", "GuildConnection")
+                        .WithMany()
+                        .HasForeignKey("GuildConnectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Channel");
+
+                    b.Navigation("GuildConnection");
+                });
+
+            modelBuilder.Entity("NomNomzBot.Domain.Discord.Entities.DiscordPresencePost", b =>
                 {
                     b.HasOne("NomNomzBot.Domain.Identity.Entities.Channel", "Channel")
                         .WithMany()
