@@ -487,6 +487,21 @@ Quotes moved to owner-words.md: drop game, continuous cycle, Heist/Crash, landin
 | S-CHAT-HISTORY-REPLAY | dropped as open | commit 1d32ebfc5 |
 | open items kept | S-SPAM-NETWORK, S-VIEWER-RESTRICTION-D1, S-MOD-PIPELINE-ACTIONS, S075, raid-defence API route and dashboard UI, Q1 to Q4, average viewers, open S-MOD-* and S-TOKEN-* slices | no proof of done |
 
+### Round 4 spec-c (identity-access)
+
+identity-access.md 2289 to 352 lines. No doc or script references it (grep).
+
+| Cut | What | Proof |
+|---|---|---|
+| roles-permissions | entity, DTO, interface code blocks and the 222+25 key and 27 permission tables cut to rules plus pointers | `ActionDefinitionSeeder.cs`, `IamCatalogSeeder.cs`, `AuthorizationEvents.cs`, `PermissionLevel.cs` |
+| role-login-scopes | "draft" status dropped; Twitch login and View as marked built; code inventory table cut | `TwitchLoginRole.cs`, `TwitchLoginScopes.cs`, `LoginView.vue:131-148`, `HttpViewAsScope.cs`, `ViewAsBanner.vue` |
+| open scope question | settled as "minimal set, widen per feature" | `TwitchLoginScopes.cs`, `FeatureScopeMap.cs` |
+| federation-oidc | DTO, interface, DI tables and sequence detail cut; built vs not built split | built: `Contracts/Federation/*`, `FederationController.cs`; not built (kept open): handshake, remote bus and adapters, OpenIddict issuer, OIDC client registrar, mTLS, outbound dispatcher |
+| saas-flow, deployment-profile, decisions-resolved | diagrams cut; properties and binding decisions kept | none needed |
+| open items kept | Kick, YouTube, X role split; S-ROLE-LOGIN-TOKEN; S-ROLE-SCOPE-UPGRADE; S-RETIRE-LEGACY; S-JWT-HANDLER; unbuilt federation parts | no proof of done |
+
+Quotes moved to owner-words.md: 2 (2026-10-11 role login, 2026-10-16 view as). The 2026-10-19 OBS quote was already there.
+
 Quotes moved to owner-words.md: link answers, aidan, emoji, raid recap, rate defense, mass-ban research, thecodedrift, hate-raid goal, flag+notify.
 
 ## Round 4 audits-research (audits)
