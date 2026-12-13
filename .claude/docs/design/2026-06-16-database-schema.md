@@ -55,8 +55,6 @@ Verified 2026-09-30 against the `server/src/NomNomzBot.Domain` entities and the 
 | F.9 | EventSubConduitShards | BUILT | `EventSubConduitShard` | — |
 | F.10 | StreamPresets | NOT BUILT | — | S106 (Stream / live-ops page); owner spec `stream-admin.md` |
 | F.11 | ScheduledStreamChanges | NOT BUILT | — | S106 (Stream / live-ops page); owner specs `stream-admin.md`, `broadcaster-liveops.md` |
-| F.12 | ActivePolls | NOT BUILT | — | S106 (polls with live results); owner spec `broadcaster-liveops.md` |
-| F.13 | ActivePredictions | NOT BUILT | — | S106 (predictions with live results); owner spec `broadcaster-liveops.md` |
 | G.1 | ChatMessages | BUILT | `ChatMessage` | — |
 | G.2 | Commands | BUILT | `Command` | — |
 | G.2a | ChannelBuiltinCommands | BUILT | `ChannelBuiltinCommand` | — |
@@ -893,46 +891,7 @@ Purpose: local source-of-truth for a channel-point reward, mirrored to/from Twit
 
 **Index** `(BroadcasterId, ScheduledFor)`, `(Status, ScheduledFor)` (due-now sweep). Purpose: queued title/game/tag changes to apply at a scheduled time (e.g. mid-stream segment switch). `Channels` holds only current values; this drives the scheduler.
 
-### F.12 ActivePolls `[soft-delete]` — live-poll mirror (broadcaster-liveops)
-| Name | Type | Key/Null/Index/Unique | Notes |
-|---|---|---|---|
-| Id | guid | PK | Surrogate (UUIDv7). |
-| BroadcasterId | guid | FK→Channels, Index | Tenant. |
-| TwitchPollId | string(50) | Index | Twitch poll id (reconciliation key). |
-| Title | string(60) | | |
-| Choices | text | | **[VC:JSON]** `List<ActivePollChoice>` — `ActivePollChoice(Title, TwitchChoiceId?, Votes)`. |
-| DurationSeconds | int | | |
-| ChannelPointsVotingEnabled | bool | | |
-| ChannelPointsPerVote | int | Null | |
-| Status | string(20) | Index | `active`\|`completed`\|`terminated`\|`archived` [VC:enum]. |
-| StartedByUserId | guid | FK→Users, Null | |
-| StartedAt | timestamp | | |
-| EndsAt | timestamp | | |
-| EndedAt | timestamp | Null | |
-| WinningChoiceTitle | string(60) | Null | |
-| CreatedAt/UpdatedAt/DeletedAt | timestamp | DeletedAt Null | |
-
-**Filtered-unique** `(BroadcasterId)` WHERE `Status='active' AND DeletedAt IS NULL` (one live poll per channel); **Index** `(BroadcasterId, TwitchPollId)`. Purpose: thin pre-EventSub mirror of the active poll so the dashboard shows live state; reconciled from the ingested `PollBeganEvent`/`PollEndedEvent` (twitch-eventsub) by `ILiveOpsReconciler`. Twitch is system of record.
-
-### F.13 ActivePredictions `[soft-delete]` — live-prediction mirror (broadcaster-liveops)
-| Name | Type | Key/Null/Index/Unique | Notes |
-|---|---|---|---|
-| Id | guid | PK | Surrogate (UUIDv7). |
-| BroadcasterId | guid | FK→Channels, Index | Tenant. |
-| TwitchPredictionId | string(50) | Index | Twitch prediction id (reconciliation key). |
-| Title | string(45) | | |
-| Outcomes | text | | **[VC:JSON]** `List<ActivePredictionOutcome>` — `ActivePredictionOutcome(Title, TwitchOutcomeId?, Color?, ChannelPoints, Users)`. |
-| PredictionWindowSeconds | int | | |
-| Status | string(20) | Index | `active`\|`locked`\|`resolved`\|`canceled` [VC:enum]. |
-| WinningOutcomeId | string(50) | Null | |
-| StartedByUserId | guid | FK→Users, Null | |
-| StartedAt | timestamp | | |
-| LocksAt | timestamp | | |
-| LockedAt | timestamp | Null | |
-| EndedAt | timestamp | Null | |
-| CreatedAt/UpdatedAt/DeletedAt | timestamp | DeletedAt Null | |
-
-**Filtered-unique** `(BroadcasterId)` WHERE `Status IN ('active','locked') AND DeletedAt IS NULL`; **Index** `(BroadcasterId, TwitchPredictionId)`. Purpose: thin mirror of the active prediction; reconciled from the ingested `PredictionBeganEvent`/`PredictionLockedEvent`/`PredictionEndedEvent` (twitch-eventsub). Twitch is system of record.
+F.12 `ActivePolls` and F.13 `ActivePredictions` were dropped: decided no local mirror (`spec/broadcaster-liveops.md`).
 
 ---
 

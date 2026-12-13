@@ -97,10 +97,10 @@ The 150 operations with no app call (mode A) plus the 30 with a client method bu
 | POST /auth/twitch/callback (B) | Auth | no screen | OAuth start or callback (launcher, not a screen) | - |
 | POST /auth/twitch/channels/{channelId}/bot/device (A) | Auth | no screen | device API: bot-account device-code start (the Integrations bot card is the screen side) | - |
 | POST /auth/twitch/device (A) | Auth | no screen | device API: device-code sign-in start | - |
-| POST /auth/twitch/device/poll (A) | Auth | no screen | device API: device-code sign-in poll (the sign-in button Use a device code instead calls the provider form, AuthApi.kt:96) | - |
+| POST /auth/twitch/device/poll (A) | Auth | no screen | device API: device-code sign-in poll | - |
 | GET /auth/{provider}/authorize (B) | Auth | no screen | OAuth start or callback (launcher, not a screen) | - |
 | GET /auth/{provider}/callback (A) | Auth | no screen | OAuth callback | - |
-| POST /auth/{provider}/device/poll (A) | Auth | no screen | device API: device-code sign-in poll (the sign-in button Use a device code instead calls the provider form, AuthApi.kt:96) | - |
+| POST /auth/{provider}/device/poll (A) | Auth | no screen | device API: device-code sign-in poll | - |
 | GET /automation/pair/device/approve (A) | Automation | Connect / API & devices / Approve a device | - | S-IA-GAPS |
 | POST /automation/pair/device/approve (A) | Automation | Connect / API & devices / Approve a device | - | S-IA-GAPS |
 | GET /channels/{channelId}/automation/events/catalog (A) | Automation | Live / Deck / Edit (event picker for a button) | - | S-IA-DECK |
@@ -132,8 +132,8 @@ The 150 operations with no app call (mode A) plus the 30 with a client method bu
 | GET /channels/{channelId}/chat-polls/{pollId} (A) | ChatPolls | Live / Stream / Interactions (poll detail) | - | S-IA-STREAM |
 | GET /channels/{channelId}/community/me/standing (A) | Community | Viewer shell / Me / My standing | - | S-IA-ROLE-HOMES |
 | POST /code-scripts/{id}/versions (B) | Custom Code | Build / Scripts / Editor (save version) | - | S-IA-SCRIPTS |
-| GET /sdk/event-catalog (A) | Developer SDK | no screen | SDK endpoint (script editor typings and event catalogue; editor use at CodeScriptsController.kt:278 per the census note) | - |
-| GET /sdk/types.d.ts (B) | Developer SDK | no screen | SDK endpoint (script editor typings and event catalogue; editor use at CodeScriptsController.kt:278 per the census note) | - |
+| GET /sdk/event-catalog (A) | Developer SDK | no screen | SDK endpoint (script editor typings and event catalogue) | - |
+| GET /sdk/types.d.ts (B) | Developer SDK | no screen | SDK endpoint (script editor typings and event catalogue) | - |
 | DELETE /channels/{channelId}/discord/connections/{connectionId} (A) | Discord | Connect / Discord | - | S-IA-GAPS |
 | GET /channels/{channelId}/discord/connections/{connectionId} (A) | Discord | Connect / Discord | - | S-IA-GAPS |
 | GET /channels/{channelId}/discord/connections/{connectionId}/blast-radius (A) | Discord | Connect / Discord | - | S-IA-GAPS |

@@ -71,7 +71,7 @@ Per-subsystem endpoint counts are not kept here: the subsystems have shipped, so
 | Integration OAuth (Spotify/YouTube) | `integrations-oauth.md` | — (connect flow; no schema — tokens via identity-auth) | 2 | 0 |
 | Community & Dashboard | `community-dashboard.md` | — (read-only aggregation; owns no schema) | 2 | 0 |
 | Pronoun Provider | `pronouns.md` | A.1 `Users.AltPronounId` (col) | 3 | 0 |
-| Broadcaster Live-Ops | `broadcaster-liveops.md` | F.12 `ActivePolls`, F.13 `ActivePredictions` | 2 (+ the granular Helix category sub-clients, twitch-helix §3.4a) | 5 |
+| Broadcaster Live-Ops | `broadcaster-liveops.md` | — (no mirror tables; Twitch is the system of record) | 2 (+ the granular Helix category sub-clients, twitch-helix §3.4a) | 5 |
 | Deployment & Distribution (rulebook) | `deployment-distribution.md` | — (ops: packaging/run, SaaS phasing, wasm hosting, mDNS; no schema) | 0 | 0 |
 | Dashboard Chat Client | `chat-client.md` | — (renders/sends; no schema) | 4 (+2 extended) | 0 |
 | Developer Platform (typed events, API SDK, multi-file editor, library) | `dev-platform.md` | — (unifying layer over custom-code / sandbox / widgets / automation; no schema) | 3 | 0 |
