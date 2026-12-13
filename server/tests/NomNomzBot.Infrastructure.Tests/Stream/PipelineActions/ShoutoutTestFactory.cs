@@ -25,6 +25,7 @@ using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands.Builtins;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Stream;
+using NomNomzBot.Infrastructure.Stream.Clips;
 using NomNomzBot.Infrastructure.Stream.PipelineActions;
 using NomNomzBot.Infrastructure.Tests.Chat;
 using NomNomzBot.Infrastructure.Tests.Commands.Builtins;
@@ -48,7 +49,8 @@ internal static class ShoutoutTestFactory
         IChatProvider? botChat = null,
         ITwitchStreamsApi? streams = null,
         ICommandInvoker? invoker = null,
-        IYouTubeShoutoutSender? youTube = null
+        IYouTubeShoutoutSender? youTube = null,
+        IShoutoutClipPlayer? clipPlayer = null
     ) =>
         new(
             users,
@@ -63,7 +65,8 @@ internal static class ShoutoutTestFactory
             time,
             NullLogger<ShoutoutAction>.Instance,
             TestMentionTargets.LoginsOnly(),
-            youTube
+            youTube,
+            clipPlayer
         );
 
     /// <summary>A channels client whose category lookup fails — the shoutout then falls back to its default game text.</summary>

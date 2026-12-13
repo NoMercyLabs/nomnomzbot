@@ -56,6 +56,16 @@ public interface ITwitchClipsApi
     );
 
     /// <summary>
+    /// Get Clips — one page of ANOTHER channel's clips, newest first, by that channel's Twitch id (a shoutout
+    /// target is a Twitch user, not a tenant). App token; no scope; no tenant.
+    /// </summary>
+    Task<Result<TwitchPage<TwitchClip>>> GetClipsByTwitchBroadcasterAsync(
+        string twitchBroadcasterId,
+        TwitchPageRequest page,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
     /// Get Clips — looks up specific clips by their ids (up to 100, one repeated <c>id</c> query param each).
     /// App token; no scope; no tenant (clip ids are global).
     /// </summary>

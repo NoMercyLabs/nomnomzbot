@@ -37,6 +37,7 @@ public sealed class WidgetLayoutSettingsTests
         ["now_playing"] = "bottom-left",
         ["sr_queue"] = "top-right",
         ["media_share"] = "center",
+        ["shoutout_clip"] = "center",
         ["tts_caption"] = "bottom",
         ["poll_prediction"] = "left",
         ["redemption_alert"] = "top",
@@ -63,9 +64,9 @@ public sealed class WidgetLayoutSettingsTests
         new WidgetSettingsSchemaProvider().GetByKey(key)!;
 
     [Fact]
-    public void The_19_sized_overlays_each_have_anchor_edge_offset_and_scale_with_the_place_they_sit_today()
+    public void The_20_sized_overlays_each_have_anchor_edge_offset_and_scale_with_the_place_they_sit_today()
     {
-        AnchorToday.Should().HaveCount(19);
+        AnchorToday.Should().HaveCount(20);
 
         foreach ((string key, string anchor) in AnchorToday)
         {
@@ -344,7 +345,7 @@ public sealed class WidgetLayoutSettingsTests
     }
 
     [Fact]
-    public void The_19_sized_overlays_each_have_four_empty_side_margins_from_0_to_2000()
+    public void The_20_sized_overlays_each_have_four_empty_side_margins_from_0_to_2000()
     {
         foreach (string key in AnchorToday.Keys)
         {

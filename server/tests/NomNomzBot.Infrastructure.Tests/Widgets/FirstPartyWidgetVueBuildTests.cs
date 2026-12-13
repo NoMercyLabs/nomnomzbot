@@ -70,6 +70,7 @@ public sealed class FirstPartyWidgetVueBuildTests : IClassFixture<VueSfcCompiler
     [InlineData("emote_wall")]
     [InlineData("custom_data")]
     [InlineData("raid_recap")]
+    [InlineData("shoutout_clip")]
     public async Task First_party_sfc_compiles_and_bundles_to_a_vue_iife(string key)
     {
         string sfc = LoadAsset(key);

@@ -54,6 +54,8 @@ public sealed class OverlaySdkController : ControllerBase
            reportMediaSharePlayerState(requestId | null, state, positionSeconds, durationSeconds, volume) -> Promise<boolean>
            tells the bot what the media-share player does (state idle, playing, paused, ended or error); an ended or
            error report moves the queue on. True when the bot accepted the report.
+           loadClipPlayer() -> Promise<{ createClipController }>: adds the bot's clip player script once and gives the
+           player; it rejects when the script does not load, and the next call tries again.
            data.nowPlaying() / data.queue() / data.storage(key) -> Promise: the channel's current snapshots, read
            with the SDK's own token (header X-Overlay-Token); they reject when the request fails.
            data.streamStats({ stream?, metrics }) -> Promise: the stream window plus the requested metric keys.
@@ -539,6 +541,34 @@ public sealed class OverlaySdkController : ControllerBase
             ]);
           }
 
+          // The clip player script the bot serves is added once for the page. A failed load is forgotten, so the next call tries again.
+          var clipPlayerLoad = null;
+          function loadClipPlayer() {
+            if (window.NomNomzPlayer) {
+              return Promise.resolve(window.NomNomzPlayer);
+            }
+            if (!clipPlayerLoad) {
+              clipPlayerLoad = new Promise(function (resolve, reject) {
+                function fail(message) {
+                  clipPlayerLoad = null;
+                  reject(new Error(message));
+                }
+                var script = document.createElement("script");
+                script.src = "/vendor/nomercy-player.js";
+                script.onload = function () {
+                  if (window.NomNomzPlayer) {
+                    resolve(window.NomNomzPlayer);
+                  } else {
+                    fail("The clip player script did not define the player");
+                  }
+                };
+                script.onerror = function () { fail("The clip player script did not load"); };
+                document.head.appendChild(script);
+              });
+            }
+            return clipPlayerLoad;
+          }
+
           // A call made before the widget has joined (e.g. in onMounted) waits for the join, up to this long.
           var JOIN_WAIT_MS = 15000;
           var waitingCalls = [];
@@ -763,6 +793,7 @@ public sealed class OverlaySdkController : ControllerBase
             },
             reportYouTubePlayerState: reportYouTubePlayerState,
             reportMediaSharePlayerState: reportMediaSharePlayerState,
+            loadClipPlayer: loadClipPlayer,
             get settings() { return currentSettings; },
           };
           window.NomNomz = api;

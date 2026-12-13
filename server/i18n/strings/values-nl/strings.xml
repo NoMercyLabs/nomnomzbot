@@ -5301,6 +5301,13 @@
     <string name="widget_sr_queue_accentColor_label">Accentkleur</string>
     <string name="widget_media_share_showTitle_label">Titel tonen</string>
     <string name="widget_media_share_accentColor_label">Accentkleur</string>
+    <string name="widget_shoutout_clip_volume_label">Clipvolume (%)</string>
+    <string name="widget_shoutout_clip_volume_help">Hoe hard de clip speelt. 0 is stil.</string>
+    <string name="widget_shoutout_clip_showTitle_label">Cliptitel tonen</string>
+    <string name="widget_shoutout_clip_showCreator_label">Tonen wie de clip maakte</string>
+    <string name="widget_shoutout_clip_showCreator_help">Noemt de kijker die de clip maakte.</string>
+    <string name="widget_shoutout_clip_creditPrefix_label">Tekst voor de naam van de clipper</string>
+    <string name="widget_shoutout_clip_creditPrefix_help">Staat voor de naam van de kijker die de clip maakte.</string>
     <string name="widget_audio_showIndicator_label">Spreekindicator tonen (alleen instellen)</string>
     <string name="widget_audio_accentColor_label">Accentkleur</string>
     <string name="widget_music_player_volume_label">Volume (0-100)</string>
@@ -5779,6 +5786,7 @@
     <string name="pipeline_set_viewer_data_key_help">De naam van het per-kijker gegevensveld dat wordt ingesteld.</string>
     <string name="pipeline_set_viewer_data_target_help">Van welke kijker de gegevens worden ingesteld. Leeg richt zich op de gebruiker die deze pipeline activeerde.</string>
     <string name="pipeline_set_viewer_data_value_help">De waarde die voor deze kijker wordt opgeslagen. Ondersteunt sjabloonvariabelen (bijv. {user.name}).</string>
+    <string name="pipeline_shoutout_clip_help">Speelt ook een willekeurige clip van het kanaal dat je een shoutout geeft af op de clip-overlay, met de naam van de kijker die hem maakte. Doet niets zolang de clip-overlay niet open staat in OBS.</string>
     <string name="pipeline_shoutout_cooldown_minutes_help">Minuten voordat dezelfde kijker opnieuw kan worden uitgelicht. Leeg laten voor geen afkoelperiode per kijker.</string>
     <string name="pipeline_shoutout_global_cooldown_minutes_help">Minuten voordat er weer een shoutout kan plaatsvinden, ongeacht de kijker. Leeg laten voor geen kanaalbrede afkoelperiode.</string>
     <string name="pipeline_shoutout_priority_help">Wacht in de wachtrij met raid-voorrang, vóór handmatige shoutouts, in plaats van overgeslagen te worden tijdens de globale cooldown. Gebruik dit voor een mijlpaal zoals een modiversary.</string>
@@ -6494,6 +6502,8 @@
     <string name="widget_gallery_lucky_feather_description">Toont wie de Lucky Feather vasthoudt en kondigt elke diefstal aan.</string>
     <string name="widget_gallery_media_share_name">Media delen</string>
     <string name="widget_gallery_media_share_description">Speelt de clips en filmpjes af die kijkers deelden, nadat jij ze goedkeurt.</string>
+    <string name="widget_gallery_shoutout_clip_name">Shoutout-clip</string>
+    <string name="widget_gallery_shoutout_clip_description">Speelt een clip van het kanaal uit !soclip, met de naam van de maker.</string>
     <string name="widget_gallery_raid_recap_name">Raid-terugblik</string>
     <string name="widget_gallery_raid_recap_description">De aftiteling van je stream, getoond als je uitraidt.</string>
 

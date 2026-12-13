@@ -55,6 +55,7 @@ public sealed class FirstPartyWidgetCatalogueSeederTests
         "custom_data",
         "lucky_feather",
         "raid_recap",
+        "shoutout_clip",
     ];
 
     private const string AssetPrefix = "NomNomzBot.Infrastructure.Content.Widgets.Assets.";

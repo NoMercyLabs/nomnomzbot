@@ -2614,6 +2614,17 @@
             "declaresVariable": false
           },
           {
+            "name": "clip",
+            "kind": "boolean",
+            "required": false,
+            "repeatable": false,
+            "description": {
+              "key": "pipeline.shoutout.clip.help"
+            },
+            "templated": false,
+            "declaresVariable": false
+          },
+          {
             "name": "template",
             "kind": "text",
             "required": false,

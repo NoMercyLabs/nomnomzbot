@@ -22,6 +22,7 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Stream.Clips;
 
 namespace NomNomzBot.Infrastructure.Stream.PipelineActions;
 
@@ -91,6 +92,7 @@ public sealed class ShoutoutAction : ICommandAction
     private readonly ILogger<ShoutoutAction> _logger;
     private readonly IMentionTargetResolver _mentionTargets;
     private readonly IYouTubeShoutoutSender? _youTube;
+    private readonly IShoutoutClipPlayer? _clipPlayer;
 
     public string ActionType => "shoutout";
 
@@ -128,6 +130,11 @@ public sealed class ShoutoutAction : ICommandAction
                 Description: new("pipeline.shoutout.priority.help")
             ),
             new(
+                "clip",
+                PipelineActionFieldKind.Boolean,
+                Description: new("pipeline.shoutout.clip.help")
+            ),
+            new(
                 "template",
                 PipelineActionFieldKind.Text,
                 Templated: true,
@@ -148,10 +155,12 @@ public sealed class ShoutoutAction : ICommandAction
         TimeProvider timeProvider,
         ILogger<ShoutoutAction> logger,
         IMentionTargetResolver mentionTargets,
-        IYouTubeShoutoutSender? youTube = null
+        IYouTubeShoutoutSender? youTube = null,
+        IShoutoutClipPlayer? clipPlayer = null
     )
     {
         _youTube = youTube;
+        _clipPlayer = clipPlayer;
         _mentionTargets = mentionTargets;
         _users = users;
         _channels = channels;
@@ -245,6 +254,8 @@ public sealed class ShoutoutAction : ICommandAction
         }
         if (target is null)
             return ActionResult.Failure($"shoutout target '{rawUserId}' was not found on Twitch");
+
+        await PlayClipAsync(ctx, action, target);
 
         int perUserMinutes = action.GetInt("cooldown_minutes", 60);
         int globalMinutes = action.GetInt("global_cooldown_minutes", 2);
@@ -384,6 +395,33 @@ public sealed class ShoutoutAction : ICommandAction
 
     // A chat shoutout that waits for Twitch's cooldown says so in chat, in the channel's tone, so the
     // requester knows it was not lost. A failed send is logged and never fails the shoutout.
+    /// <summary>
+    /// The <c>clip</c> option: a clip of the target plays on the overlay at request time, also when the
+    /// shoutout itself waits in the queue. No overlay or no clip leaves the plain shoutout as it was.
+    /// </summary>
+    private async Task PlayClipAsync(
+        PipelineExecutionContext ctx,
+        ActionDefinition action,
+        TwitchUser target
+    )
+    {
+        if (_clipPlayer is null || !action.GetBool("clip"))
+            return;
+
+        Result<ShoutoutClip> played = await _clipPlayer.PlayAsync(
+            ctx.BroadcasterId,
+            target,
+            ctx.CancellationToken
+        );
+        if (played.IsFailure)
+            _logger.LogInformation(
+                "Shoutout clip for {Target} in channel {ChannelId} not played: {Code}",
+                target.Login,
+                ctx.BroadcasterId,
+                played.ErrorCode
+            );
+    }
+
     private async Task TellChatQueuedAsync(PipelineExecutionContext ctx, TwitchUser target)
     {
         try

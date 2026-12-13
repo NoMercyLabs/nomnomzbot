@@ -2460,6 +2460,9 @@
       }
     },
     "shoutout": {
+      "clip": {
+        "help": "Also plays a random clip of the shouted-out channel on the clip overlay, with credit to the viewer who made it. It does nothing while the clip overlay is not open in OBS."
+      },
       "cooldown_minutes": {
         "help": "Minutes before this same viewer can be shouted out again. Leave blank for no per-viewer cooldown."
       },
@@ -3274,6 +3277,10 @@
         "description": "Shows who redeemed which channel point reward.",
         "name": "Redemption Alert"
       },
+      "shoutout_clip": {
+        "description": "Plays a random clip of the channel you shout out with !soclip, with credit to its maker.",
+        "name": "Shoutout Clip"
+      },
       "socials": {
         "description": "Shows your social accounts, one after the other.",
         "name": "Socials"
@@ -3620,6 +3627,23 @@
       "theme": {
         "help": "The look of this widget. Pick the same theme on every widget for one matching set.",
         "label": "Theme"
+      }
+    },
+    "shoutout_clip": {
+      "creditPrefix": {
+        "help": "Shown in front of the name of the viewer who clipped it.",
+        "label": "Text before the clipper name"
+      },
+      "showCreator": {
+        "help": "Credits the viewer who clipped it.",
+        "label": "Show who made the clip"
+      },
+      "showTitle": {
+        "label": "Show the clip title"
+      },
+      "volume": {
+        "help": "How loud the clip plays. 0 is silent.",
+        "label": "Clip volume (%)"
       }
     },
     "socials": {

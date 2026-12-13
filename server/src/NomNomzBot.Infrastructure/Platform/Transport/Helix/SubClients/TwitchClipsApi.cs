@@ -140,6 +140,30 @@ public sealed class TwitchClipsApi(
         return await transport.GetPageAsync<TwitchClip>(request, ct);
     }
 
+    public async Task<Result<TwitchPage<TwitchClip>>> GetClipsByTwitchBroadcasterAsync(
+        string twitchBroadcasterId,
+        TwitchPageRequest page,
+        CancellationToken ct = default
+    )
+    {
+        List<KeyValuePair<string, string>> query =
+        [
+            new("broadcaster_id", twitchBroadcasterId),
+            new("first", page.PageSize.ToString()),
+        ];
+        if (page.After is not null)
+            query.Add(new("after", page.After));
+
+        TwitchHelixRequest request = new(
+            HttpMethod.Get,
+            "clips",
+            TwitchHelixAuth.App,
+            Query: query
+        );
+
+        return await transport.GetPageAsync<TwitchClip>(request, ct);
+    }
+
     public async Task<Result<IReadOnlyList<TwitchClip>>> GetClipsByIdsAsync(
         IReadOnlyList<string> clipIds,
         CancellationToken ct = default

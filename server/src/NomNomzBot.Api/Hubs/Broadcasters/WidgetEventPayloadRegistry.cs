@@ -16,6 +16,7 @@ using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Infrastructure.Games.Frames;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Stage;
+using NomNomzBot.Infrastructure.Stream.Clips;
 using NomNomzBot.Infrastructure.Widgets;
 using NomNomzBot.Infrastructure.Widgets.EventHandlers;
 
@@ -53,6 +54,7 @@ internal sealed class WidgetEventPayloadRegistry : IWidgetEventPayloadRegistry
         new("cheer", typeof(CheerAlertDto)),
         new("raid", typeof(RaidAlertDto)),
         new("raid_recap.show", typeof(StreamStatsDto)),
+        new(ShoutoutClipPlayer.EventType, typeof(ShoutoutClipPayload)),
         new("ban", typeof(ModActionDto)),
         new("timeout", typeof(ModActionDto)),
         new("unban", typeof(ModActionDto)),

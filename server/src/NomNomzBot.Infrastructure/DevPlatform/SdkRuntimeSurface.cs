@@ -401,6 +401,10 @@ internal static class SdkRuntimeSurface
         sb.AppendLine(
             "  reportMediaSharePlayerState(requestId: string | null, state: string, positionSeconds: number, durationSeconds: number, volume: number): Promise<boolean>;"
         );
+        sb.AppendLine(
+            "  /** Adds the bot's clip player script once and gives the player. Rejects when the script does not load; the next call tries again. */"
+        );
+        sb.AppendLine("  loadClipPlayer(): Promise<NnzClipPlayerModule>;");
         sb.AppendLine("  /** The settings of this widget, as the streamer saved them. */");
         sb.AppendLine($"  readonly settings: {settingsType};");
         sb.AppendLine("  readonly actions: NnzOverlayActions;");
@@ -415,6 +419,39 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("  readonly template: NnzOverlayTemplate;");
         sb.AppendLine("  /** Who this page is. */");
         sb.AppendLine("  readonly widget: NnzOverlayWidget;");
+        sb.AppendLine("}");
+        sb.AppendLine();
+        sb.AppendLine("/** What a clip widget tells the clip player to play. */");
+        sb.AppendLine(
+            "interface NnzClipRequest { slug: string; id: string; title: string; volume: number }"
+        );
+        sb.AppendLine("/** What a clip widget hears from the clip player. */");
+        sb.AppendLine("interface NnzClipHandlers {");
+        sb.AppendLine("  onPlaying(): void;");
+        sb.AppendLine("  onPause?(): void;");
+        sb.AppendLine("  onEnded(): void;");
+        sb.AppendLine("  onError(): void;");
+        sb.AppendLine("}");
+        sb.AppendLine("/** One clip player in the element with this id. */");
+        sb.AppendLine("interface NnzClipPlayer {");
+        sb.AppendLine("  play(): Promise<void>;");
+        sb.AppendLine("  pause(): Promise<void>;");
+        sb.AppendLine("  time(): number;");
+        sb.AppendLine("  time(seconds: number): Promise<void>;");
+        sb.AppendLine("  duration(): number;");
+        sb.AppendLine("  volume(): number;");
+        sb.AppendLine("  volume(level: number): Promise<void>;");
+        sb.AppendLine("}");
+        sb.AppendLine("interface NnzClipController {");
+        sb.AppendLine("  /** The video player of the clip, or undefined before the first clip. */");
+        sb.AppendLine("  player(): NnzClipPlayer | undefined;");
+        sb.AppendLine("  play(request: NnzClipRequest): Promise<void>;");
+        sb.AppendLine("  stop(): void;");
+        sb.AppendLine("}");
+        sb.AppendLine("interface NnzClipPlayerModule {");
+        sb.AppendLine(
+            "  createClipController(containerId: string, handlers: NnzClipHandlers): NnzClipController;"
+        );
         sb.AppendLine("}");
         sb.AppendLine();
         sb.AppendLine("interface NnzMusicQueueItem {");

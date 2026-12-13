@@ -2460,6 +2460,9 @@
       }
     },
     "shoutout": {
+      "clip": {
+        "help": "Speelt ook een willekeurige clip van het kanaal dat je een shoutout geeft af op de clip-overlay, met de naam van de kijker die hem maakte. Doet niets zolang de clip-overlay niet open staat in OBS."
+      },
       "cooldown_minutes": {
         "help": "Minuten voordat dezelfde kijker opnieuw kan worden uitgelicht. Leeg laten voor geen afkoelperiode per kijker."
       },
@@ -3274,6 +3277,10 @@
         "description": "Toont wie welke kanaalpuntenbeloning heeft ingewisseld.",
         "name": "Beloningsmelding"
       },
+      "shoutout_clip": {
+        "description": "Speelt een clip van het kanaal uit !soclip, met de naam van de maker.",
+        "name": "Shoutout-clip"
+      },
       "socials": {
         "description": "Toont je socialmedia-accounts, de een na de ander.",
         "name": "Socials"
@@ -3620,6 +3627,23 @@
       "theme": {
         "help": "Het uiterlijk van deze widget. Kies op elke widget hetzelfde thema voor één passende set.",
         "label": "Thema"
+      }
+    },
+    "shoutout_clip": {
+      "creditPrefix": {
+        "help": "Staat voor de naam van de kijker die de clip maakte.",
+        "label": "Tekst voor de naam van de clipper"
+      },
+      "showCreator": {
+        "help": "Noemt de kijker die de clip maakte.",
+        "label": "Tonen wie de clip maakte"
+      },
+      "showTitle": {
+        "label": "Cliptitel tonen"
+      },
+      "volume": {
+        "help": "Hoe hard de clip speelt. 0 is stil.",
+        "label": "Clipvolume (%)"
       }
     },
     "socials": {
