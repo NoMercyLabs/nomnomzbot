@@ -25,6 +25,17 @@
         "denied": "Denied",
         "review": "Review the message from {name}",
         "unknownSender": "Unknown sender",
+        "reason": {
+          "automod": "Held by AutoMod",
+          "automodCategory": "AutoMod: {category}",
+          "viewerReport": "A viewer reported it",
+          "botFlag": "The bot flagged it",
+          "chatFilter": "A chat filter held it",
+          "heat": "The chatter crossed the heat limit",
+          "suspicious": "Twitch marked this chatter as suspicious",
+          "newcomer": "New account or new follower",
+          "other": "Held for review"
+        },
         "shieldOn": "Shield mode on",
         "shieldOff": "Shield mode off"
       },

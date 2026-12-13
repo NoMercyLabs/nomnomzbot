@@ -334,7 +334,31 @@ describe('HomeView', () => {
     expect(document.body.querySelector('a[href="/app/chat"]')?.textContent).toContain('Open chat');
   });
 
+  // Owner 2026-12-12 "bad ui": a held row named nobody's reason and no time, so a moderator could not judge it.
+  it('says why each held message waits and how long ago it was held', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-13T10:05:00Z'));
+
+    queue = [
+      heldMessage('q1', 'sample_viewer', 'what the heck'),
+      {
+        ...heldMessage('q2', 'DukaSoft', 'buy followers here'),
+        source: 'suspicioususer',
+        autoModCategory: null,
+      },
+    ];
+
+    await open();
+
+    expect(rowOf('sample_viewer').textContent).toContain('AutoMod: swearing');
+    expect(rowOf('sample_viewer').textContent).toContain('5 minutes ago');
+    expect(rowOf('DukaSoft').textContent).toContain('Twitch marked this chatter as suspicious');
+    expect(rowOf('DukaSoft').textContent).not.toContain('AutoMod');
+  });
+
   it('titles the page Home and puts the live stream line on its own row under the title', async () => {
+    // The uptime ticks every second; a frozen clock keeps a slow machine from reading 1:02:06.
+    vi.useFakeTimers({ toFake: ['Date'] });
     await open();
 
     const title = document.body.querySelector('h1');

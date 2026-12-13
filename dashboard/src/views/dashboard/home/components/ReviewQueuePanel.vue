@@ -24,6 +24,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { DEFAULT_UNDO_MS } from '@/composables/useInlineFlow';
 import { usePanelState } from '@/composables/usePanelState';
+import { useTime } from '@/composables/useTime';
 
 import { SHRINK_WHEN_EMPTY } from './shrinkWhenEmpty';
 
@@ -32,6 +33,7 @@ defineProps<{ live: boolean }>();
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
+const time = useTime();
 
 const queueQuery = useReviewQueue(channelId);
 const { data: shieldOn } = useShieldMode(channelId);
@@ -43,6 +45,31 @@ const queueState = usePanelState(queueQuery, (items: ReviewQueueItem[]) =>
 
 function sender(item: ReviewQueueItem): string {
   return item.targetUsernameSnapshot ?? t('dashboard.home.queue.unknownSender');
+}
+
+// The server sends the hold source as the lower-case enum name (ModerationQueueService).
+const REASON_KEYS = {
+  automod: 'dashboard.home.queue.reason.automod',
+  viewerreport: 'dashboard.home.queue.reason.viewerReport',
+  botflag: 'dashboard.home.queue.reason.botFlag',
+  chatfilter: 'dashboard.home.queue.reason.chatFilter',
+  heatthreshold: 'dashboard.home.queue.reason.heat',
+  suspicioususer: 'dashboard.home.queue.reason.suspicious',
+  accountagegate: 'dashboard.home.queue.reason.newcomer',
+} as const satisfies Record<string, string>;
+
+function reason(item: ReviewQueueItem): string {
+  if (item.source === 'automod' && item.autoModCategory) {
+    return t('dashboard.home.queue.reason.automodCategory', { category: item.autoModCategory });
+  }
+
+  const key = (REASON_KEYS as Record<string, string | undefined>)[item.source];
+
+  return t(key ?? 'dashboard.home.queue.reason.other');
+}
+
+function heldLine(item: ReviewQueueItem): string {
+  return `${reason(item)} · ${time.relative(item.createdAt)}`;
 }
 
 function allow(item: ReviewQueueItem): void {
@@ -99,7 +126,11 @@ onBeforeUnmount(() => {
     </template>
     <RowGroup>
       <div v-for="item in queue" :key="item.id" data-queue-item>
-        <SummaryRow :title="sender(item)" :detail="item.messageContentSnapshot ?? ''">
+        <SummaryRow
+          :title="sender(item)"
+          :detail="item.messageContentSnapshot ?? ''"
+          :meta="heldLine(item)"
+        >
           <template v-if="can('moderation:queue:resolve')" #trailing>
             <div data-queue-actions class="flex items-center gap-2">
               <Button variant="outline" size="sm" @click.stop="allow(item)">
