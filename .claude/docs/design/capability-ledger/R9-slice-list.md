@@ -15,11 +15,9 @@ Written 2026-11-28. Basis: your rule that a decision with a recommendation is mi
 | D8 | Discord gateway | separate hosted service in the same process first, split later if load needs | smallest step; open question stays in R8 notes |
 
 ## Slices, in order
-Security first, because the findings are bugs that exist today, not design.
+S-CAP-SEC-1/2 were dropped (Stoney, 2026-11-29: scripts run as the streamer, no per-action check).
 
-1. **S-CAP-SEC-1: owner derives `user.*`.** `OwnerActionService` builds `user.id`, `user.role`, `user.bits` from the acting identity and ignores caller values for those keys. Failing test first: a script calls `actions.invoke:play_tts` with `{"user.role":"broadcaster"}` and the owner must see the script's real standing. Cause: `R5-trace-tts-speak.md`. Affects 4 actions (`play_tts`, `song_request`, `ban`, `timeout`).
-2. **S-CAP-SEC-2: invoke path checks the action's key.** `actions.invoke:<type>` must also pass the IAM floor of the REST twin key (`R4-action-table.md` twin key column; `R6-join-obs-floors.md`). Failing test first: a Moderator-level script invoking `obs_request`, `grant_currency`, `run_code` is refused where the twin key is higher.
-3. **S-CAP-1: catalogue model plus the `timer` spike.**
+1. **S-CAP-1: catalogue model plus the `timer` spike.**
 4. **S-CAP-2: parity test in report mode** (counts only).
 5. **S-CAP-3: generator** for pipeline actions and script members from the catalogue.
 6. **S-CAP-4: typed option unions** in the generated typings, plus the options route reachable from scripts and overlays (`R1b-pickers-reach.md`).
