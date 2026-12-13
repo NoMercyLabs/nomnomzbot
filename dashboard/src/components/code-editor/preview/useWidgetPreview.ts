@@ -13,7 +13,7 @@
 // them in the sandboxed frame and reports what the widget does. This is a dev-loop aid only; Save & Compile
 // on the server stays the build that counts.
 import { useDebounceFn } from '@vueuse/core';
-import { onMounted, ref, shallowRef, type ShallowRef } from 'vue';
+import { onMounted, ref, shallowRef, watch, type ShallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { EditorFiles, EditorWidget } from '@/composables/useEditorBridge';
 import { planHtmlPage, renderHtmlPage } from '../../../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Html/html-page.js';
@@ -25,6 +25,7 @@ import type { ConsoleEntry } from '../useEditorConsole';
 import { bundleWidget, type Bundle, type Translate } from './bundler';
 import { bundleDocument, htmlDocument, type FrameDocument, type FrameScripts } from './frame-document';
 import { hostActionReply, runHostAction, type HostAction } from './host-action';
+import type { LiveMusic } from './live-music';
 import { loadOverlayTheme } from './overlay-theme';
 import { buildError, runError, type PreviewError } from './preview-error';
 import type { LogEntry, LogRow } from './preview-log';
@@ -52,6 +53,8 @@ export type WidgetPreviewOptions = {
   libraries: readonly EditorLibrary[];
   widget: () => EditorWidget | undefined;
   fireSamples?: JsonObject;
+  // The channel's real music now; the frame answers data reads with it and the fixture when it is empty.
+  live?: () => LiveMusic;
   eventSubscriptions: readonly string[];
   console: {
     add: (entry: ConsoleEntry) => void;
@@ -134,6 +137,8 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
     return {
       globals: {
         WIDGET_PREVIEW_STATS: options.fireSamples?.[STREAM_STATS_SAMPLE] ?? null,
+        WIDGET_PREVIEW_NOW_PLAYING: options.live?.().nowPlaying ?? null,
+        WIDGET_PREVIEW_QUEUE: options.live?.().queue ?? null,
         WIDGET_ID: widget?.id ?? 'preview',
         WIDGET_TOKEN: 'preview',
         WIDGET_NAME: widget?.name ?? t('codeEditor.labels.previewWidgetName'),
@@ -338,6 +343,13 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
   /** Gives the running widget new settings, as the bot does after a save; the widget does not restart. */
   function applySettings(settings: JsonObject): void {
     frameMessages.post({ __nnzSettings: settings });
+  }
+
+  // A song change reaches the running widget's next read; the widget itself does not restart.
+  if (options.live) {
+    watch(options.live, (music) => {
+      frameMessages.post({ __nnzLive: music });
+    });
   }
 
   async function start(): Promise<void> {

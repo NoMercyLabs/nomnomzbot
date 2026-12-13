@@ -1820,6 +1820,7 @@
       "previewLogRanFailed": "{actionType} mislukt {params}: {code}",
       "previewLogClaim": "{key} geclaimd",
       "previewLogData": "{what} gelezen (voorbeeldgegevens)",
+      "previewLogDataLive": "{what} gelezen (live)",
       "previewLogError": "Fout",
       "consoleTitle": "Console",
       "consoleClear": "Wissen",

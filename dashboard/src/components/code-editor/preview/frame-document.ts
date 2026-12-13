@@ -15,6 +15,9 @@ import type { JsonValue } from '@/lib/json';
 
 export type FrameGlobals = {
   WIDGET_PREVIEW_STATS: JsonValue | null;
+  // The channel's real music, in the shape data.nowPlaying() and data.queue() answer; null answers the fixture.
+  WIDGET_PREVIEW_NOW_PLAYING: JsonValue | null;
+  WIDGET_PREVIEW_QUEUE: JsonValue | null;
   WIDGET_ID: string;
   WIDGET_TOKEN: string;
   WIDGET_NAME: string;

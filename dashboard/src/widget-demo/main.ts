@@ -49,6 +49,8 @@ function setGlobals(): void {
   Object.assign(window, {
     Vue,
     WIDGET_PREVIEW_STATS: null,
+    WIDGET_PREVIEW_NOW_PLAYING: null,
+    WIDGET_PREVIEW_QUEUE: null,
     WIDGET_ID: 'demo',
     WIDGET_TOKEN: 'demo',
     WIDGET_NAME: 'Demo',
