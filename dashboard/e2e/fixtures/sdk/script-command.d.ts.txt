@@ -1944,6 +1944,26 @@ interface NnzNetworkNukeExecuted {
   channelCount: number;
 }
 
+/** The bot could not carry out part of the defence (Twitch refused the restrict call or Shield Mode). Output silence still holds. Sent once per wave and kind so the moderators learn what to fix. */
+interface NnzRaidDefenceActionFailed {
+  /** The raid wave the failed call belongs to. */
+  waveId: string;
+  /** restrict or shield. */
+  action: string;
+  /** The Twitch scope the call needs when the refusal names a missing permission. */
+  missingScope?: string | null;
+  /** Why the call failed, as Twitch reported it. */
+  error: string;
+}
+
+/** A wave of strangers looks like a hate raid and the bot silenced the marked ones. */
+interface NnzRaidWaveSuspected {
+  /** The raid wave the bot is defending against. */
+  waveId: string;
+  /** What opened the wave: raid or burst. */
+  trigger: string;
+}
+
 /** A ban issued in a channel while it was in an ACTIVE Twitch shared-chat session, offered to the trust web (moderation.md §3.5). Published ONLY when the origin channel opted in (SharedBanSettings.ShareOutgoingBans); partners apply it only if they trust the origin AND share the same session (SharedChatSessionId) — the double opt-in. BroadcasterId = the ORIGIN channel. */
 interface NnzSharedChatBanIssued {
   /** The Twitch id of the shared chat session the ban happened in. */
@@ -2298,6 +2318,14 @@ interface NnzSongPlaybackFailed {
   trackUri: string;
   /** The title of the track; empty when the player was never told it. */
   trackName: string;
+}
+
+/** A song request left the queue without playing: its start failed twice, or its video was removed because YouTube was turned off. Published after the row is gone, so the queue shown to viewers can refresh. */
+interface NnzSongRequestDropped {
+  /** The queue row's id: its short code, or track and requester for a row without one. */
+  itemId: string;
+  /** The id of the track at the music service. */
+  trackUri: string;
 }
 
 /** The request at the head of the queue cannot start because its engine has nothing to play on (a YouTube request with no Music Player page open). The queue plays the requests behind it and keeps this one, so it plays once the page opens. Published once per request, so the wait is announced instead of silent. */
@@ -3529,7 +3557,7 @@ interface NnzScriptValidationError {
   file?: string | null;
 }
 
-/** One upcoming request in the snapshot — exactly the fields the sr_queue overlay renders. */
+/** One upcoming request in the snapshot: the whole track (uri, name, artist, album, cover, length, provider) plus the request fields (requester, number, code, cost). The first five fields are the older shape and stay. */
 interface NnzSongRequestQueueSnapshotItem {
   /** The song title. */
   title: string;
@@ -3541,6 +3569,20 @@ interface NnzSongRequestQueueSnapshotItem {
   number: number;
   /** The short handle a viewer says to name this request, for example K7QM. Empty only for a snapshot made before codes existed. */
   code: string;
+  /** The artist name. Empty only when the provider gave none. */
+  artist: string;
+  /** The album name, or null when unknown (for example a request restored after a restart). */
+  album?: string | null;
+  /** The cover image URL, or null when the provider has none. */
+  imageUrl?: string | null;
+  /** The provider URI of the track, for example spotify:track:... or a YouTube link. */
+  trackUri: string;
+  /** The provider the track plays from: spotify or youtube. */
+  provider: string;
+  /** The song length in milliseconds. */
+  durationMs: number;
+  /** What the request cost; 0 for a free request. */
+  cost: number;
 }
 
 /** One viewer who received a gifted sub. */
