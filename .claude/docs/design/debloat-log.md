@@ -421,4 +421,122 @@ Consumers fixed: check-coverage.mjs, check-join.mjs, check-actions.mjs (read sec
 | twitch-eventsub webhook controller and verifier (5.2, 3.6) | kept as unbuilt design | no EventSubWebhookController or HmacWebhookSignatureVerifier in server/src |
 | Status, Conventions (binding), Grounding, Sources-of-truth, dated "Source: design dialogue" lines, "---" rules | deleted (duplicate boilerplate; conventions live in CLAUDE.md) | no verbatim quotes in them |
 
+### Round 4 spec-a (partial)
+
+| cut | verdict | proof |
+|---|---|---|
+| pipelines-commands 0 status table, history; 3.x signature blocks; 4.x DTO code; 5 route table; 7 DI listing; 8-9 | cut to one-line pointers (4489 to 4174) | all files exist under server/src/NomNomzBot.Application (Commands/Services, Abstractions/Pipeline, Commands/Dtos), Api/Controllers/V1/*Controller.cs, server/openapi/v1.json |
+| code-execution: sandbox §0-§14, custom-code §1-§9, widget-sdk §1-§12, dev-platform §1-§10 | restated code and built phases cut to pointers; open owner questions and the D2-vs-in-runtime-TS conflict kept (2529 to 663) | `Infrastructure/DevPlatform/EventCatalog.cs`, `Api/Controllers/V1/SdkController.cs`, `OverlayHub.cs`, `CodeScriptEvents.cs`; `Script*Event` types and `@nomnomzbot/widget` do not exist (grep, find) |
+| data-schema 3304 to 461 | column tables, DTO/service blocks, 124-module ITenantScoped list, stale "SQLite not wired / jsonb" claims cut; open items kept (legacy tables, RLS, NOT BUILT list, unbuilt event-store parts) | `UseSqlite` in Infrastructure/DependencyInjection.cs; entities in Domain/*/Entities; migration paths exist; no owner quotes in file |
+| pipelines-commands finish: tree-editor §3.4-7 (26-behavior map, keyboard table, migration), custom-events, automation-api (entity, DTO, interface and route blocks) | restated code cut to pointers; decisions kept as "Decision:" lines; 4174 to about 540 lines | server/src/NomNomzBot.Infrastructure/CustomEvents/, AutomationApi/ exist; open items (S-CUSTOMDATA-PUSH, S-AUTOMATION-EXPOSE-ALL, unbuilt validations) kept |
+| template-helpers-catalog rows 7.1-7.19, lanes, benchmark, row count | cut (registry is the source; lanes built) | Platform/Templating/Helpers/, ITemplateHelperProvider, RewriteRetiredTemplateKeys migration exist; naming, argument syntax, cut table, viewer text, D1-D3 kept |
+| custom-command-execution red-team resolved #1-#4, #6, #9 | removed | TenantResolutionMiddleware, AesGcmFieldCipher, PipelineEngine, EgressAddressGuard, ErasureService; #2 RLS half, #5, #7, #8 stay open |
+
 Consumers fixed: CLAUDE.md, agents/spec-editor.md, reference.md, research.md, SHORTCOMINGS-EXECUTION-PLAN.md, capability-ledger.md, spec/integrations.md, spec/platform-ops.md (full paths only). Short-name citations in code comments stay (README maps them). Still citing old full paths and owned by spec-features: spec/economy-engagement.md (453, 1809, 2117), spec/moderation.md (14-16, 33). INVENTORY.md rows for removed files are stale until gen-inventory.mjs runs again.
+
+## Round 4 plan
+
+| section | verdict | proof |
+|---|---|---|
+| SHORTCOMINGS-EXECUTION-PLAN.md, mass-ban section (old lines 901-1383, 63 rows) | all rows kept as open, each cut to 1-3 lines (file refs, fix, key done-when); 483 to 150 lines | no step-up, outbound-filter or revoke-all code in server/src (git grep 2026-12-13); detail stays in spec/moderation.md and owner-words.md; every slice ID kept |
+| line 443 "So:" derivation | reworded to "Arc's reading:" | check-owner-words.py ok |
+| SHORTCOMINGS-EXECUTION-PLAN.md, line 330 to end (phases 0-7, owner calls) | every row cut to one line "ID - what - status"; no row proven done, none deleted; file 3528 to about 855 lines | design prose stays in spec/*.md; S-PAR-CMD-* and S-SDK-NPM IDs kept in full; check-page-map, check-owner-words, check-english-docs ok |
+| plan part 3 quotes | long quotes cut from rows (S-DISCORD-EVENTS, S-SR-OWNER-HANDOVER, 2026-10-19 night) point to owner-words.md | not re-verified one by one; see handoff if gaps remain |
+
+Part 2: plan 3698 to 3528 lines. Lines 24-330 condensed (S-SUBATHON, S-BRICK-*, S-MASSBAN-*, request headers); every ID kept, all verbatim quotes moved to owner-words.md. Left: from "viewer feedback 2026-12-10" on (about 3300 lines); no row has a completion sha, so only condensing.
+
+Plan 4107 to 3698 lines (target 1500 not reached). Cause: no remaining row has a completion commit (67 of 575 IDs appear in git log, all docs or partial commits), so no row has proof to delete; the rest of the cut needs per-row condensing. Left: Phase 4 (2162-3339), Phase 6, Phase 7, Editor and Pipeline lanes, S-SPAM, S-SR-* rows.
+
+### Round 4 spec-b (partial)
+
+| cut | verdict | proof |
+|---|---|---|
+| twitch-platform twitch-helix 3.1-3.4b (26 sub-client signature blocks, per-method tables) | cut to one pointer plus non-obvious facts (2376 to 1892) | all `ITwitch*Api.cs` exist in server/src/NomNomzBot.Application/Contracts/Twitch/; scopes live in `[RequiresTwitchScope]` |
+| platform-ops, integrations, rest of twitch-platform | not started (0 of 2 files) | reading cost 41k tokens per 800 lines; handoff in scratchpad |
+| integrations 2469 to 181: entity, DTO, signature, route and DI listings cut to code pointers; decisions and open items kept (webhook idempotency, rate tiers, retry cap, taint, policy split, S110, pairing row) | cut | every cited class exists under server/src/NomNomzBot.Infrastructure (Discord, Webhooks, Obs, Vts, MediaShare, Integrations) and tools/streamdeck |
+| media-share overlay "NOT BUILT" claim | corrected, S104 kept | `media_share` at FirstPartyWidgetCatalogue.cs:308; widget events not found in server/src |
+| webhook "Streamlabs ships on this seam" and design-time 5-attempt schedule as settled | dropped as settled, kept as open | no Streamlabs adapter; no MaxAttempts in code |
+| platform-ops 3889 to 357: entity, DTO, signature, route and DI listings of marketplace, billing, analytics, stream-admin, platform-admin cut to code pointers; decisions and open items kept | built parts pointed at code | git grep 2026-12-13: IBundleImportService, ISubscriptionService, IPlatformAnalyticsService, IIpcDevModeService exist |
+| platform-ops stream tools (IStreamToolsService, presets, schedules, set_stream_metadata) | kept as open design | git grep found no match in server/src |
+| platform-ops open and unchecked | scaling log-first design, G2-G16 admin gaps, S-KEK-LINUX-MAC, KMS adapter kept open; PlatformSource backfill and legacy ChannelSubscription retirement marked "not checked" | no code match or not verified |
+
+### Round 4 spec-b (twitch-platform, finished)
+
+- twitch-platform 1892 to about 455 lines: entity, DTO, signature, route and DI listings cut to code pointers (Supporters, LiveOpsController, StartRaidAction, IRunOnceGuard verified to exist).
+- Open items kept: webhook path, IAppSettingsService, RLS, RedisEventBus, S024, S019-remaining, S031, S032, login-flag delta.
+- Dependency table cut to pins, accepted and avoided lists; no Stoney quotes found in removed text.
+
+### Round 4 spec-c (economy-engagement)
+
+| Cut | What | Proof |
+|---|---|---|
+| economy-engagement 2533 to 182 | entity, DTO, signature, route and DI listings cut to code pointers | paths exist: Application/Economy/Services, Application/Rewards/Services, Application/Giveaways, Application/Engagement, Games/ILiveGame.cs, QuoteService.cs, PronounSeeder.cs, Api/Controllers/V1 |
+| drop-game tables | cost and PixelPlush tables cut to the measured result | Infrastructure/Games/Catalog/DropBumpSimulation.cs |
+| shared-game-platform | narrative cut to conclusions, marked "not re-read line by line" | not verified |
+| open items kept | S-WALLET-UNIQUE, S023-remaining, adjust-floor owner question, S065-remaining, S-DROP-PACK-EAGLE, live-games tier candidates | no proof of done |
+
+Quotes moved to owner-words.md: drop game, continuous cycle, Heist/Crash, landing feel, open ecosystem, ambitious default.
+
+### Round 4 spec-c (frontend)
+
+| Cut | What | Proof |
+|---|---|---|
+| frontend.md 2090 to 482 | token, variant and component tables cut to pointers; KMP-era patterns dropped; page-map kept intact for the script; community, onboarding and editor rules condensed | dashboard/src/components/ui, src/layouts, src/styles exist (ls 2026-12-13); check-page-map.py OK |
+| open items kept | S-IA-MOD-FLOORS, S-IA-GUARD, S-IA-SETUP, participant pages, V19, V25 keychain, editor-ux-gates suite, Deck route | git grep 2026-12-13 found no code |
+| not in server/ | ICommunityService, IDashboardService, ISetupService, SetupStage kept as target design, marked not found | git grep 2026-12-13 |
+
+Quotes moved to owner-words.md: navigation juggling, shield mode toggle, TTS tabs, font per language, Lead Moderator, risky items, V0, moderator permissions, V14, V21, V22, V23, V24.
+
+### Round 4 spec-c (moderation)
+
+| Cut | What | Proof |
+|---|---|---|
+| moderation.md 2346 to about 640 | 7 bundled specs condensed; entity, DTO, interface, route listings cut | headings kept: design/README.md:56 map, code cites of sections 2 and 3.x |
+| spam-seed-corpus | 176-term lists cut to the measured result (135 entries) | SpamCorpusSeeder in Infrastructure |
+| raid-recap | stat ledger, API and widget text cut to decisions; marked built | commits 56c6f9d20, e4b7cdf60; raid_recap.vue, StreamRecapService.cs |
+| raid-defence | header "nothing built" replaced: backend built | commits ab2795c4b, a906a6e12; RaidDefenceServiceTests.cs |
+| massban-research | P1 removal marked done | commit 8ba831eda, ModerationControllerRemovedScopeTests.cs |
+| S-CHAT-HISTORY-REPLAY | dropped as open | commit 1d32ebfc5 |
+| open items kept | S-SPAM-NETWORK, S-VIEWER-RESTRICTION-D1, S-MOD-PIPELINE-ACTIONS, S075, raid-defence API route and dashboard UI, Q1 to Q4, average viewers, open S-MOD-* and S-TOKEN-* slices | no proof of done |
+
+### Round 4 spec-c (identity-access)
+
+identity-access.md 2289 to 352 lines. No doc or script references it (grep).
+
+| Cut | What | Proof |
+|---|---|---|
+| roles-permissions | entity, DTO, interface code blocks and the 222+25 key and 27 permission tables cut to rules plus pointers | `ActionDefinitionSeeder.cs`, `IamCatalogSeeder.cs`, `AuthorizationEvents.cs`, `PermissionLevel.cs` |
+| role-login-scopes | "draft" status dropped; Twitch login and View as marked built; code inventory table cut | `TwitchLoginRole.cs`, `TwitchLoginScopes.cs`, `LoginView.vue:131-148`, `HttpViewAsScope.cs`, `ViewAsBanner.vue` |
+| open scope question | settled as "minimal set, widen per feature" | `TwitchLoginScopes.cs`, `FeatureScopeMap.cs` |
+| federation-oidc | DTO, interface, DI tables and sequence detail cut; built vs not built split | built: `Contracts/Federation/*`, `FederationController.cs`; not built (kept open): handshake, remote bus and adapters, OpenIddict issuer, OIDC client registrar, mTLS, outbound dispatcher |
+| saas-flow, deployment-profile, decisions-resolved | diagrams cut; properties and binding decisions kept | none needed |
+| open items kept | Kick, YouTube, X role split; S-ROLE-LOGIN-TOKEN; S-ROLE-SCOPE-UPGRADE; S-RETIRE-LEGACY; S-JWT-HANDLER; unbuilt federation parts | no proof of done |
+
+Quotes moved to owner-words.md: 2 (2026-10-11 role login, 2026-10-16 view as). The 2026-10-19 OBS quote was already there.
+
+Quotes moved to owner-words.md: link answers, aidan, emoji, raid recap, rate defense, mass-ban research, thecodedrift, hate-raid goal, flag+notify.
+
+## Round 4 audits-research (audits)
+
+audits.md 2612 to 471 lines. No script reads audits.md (grep scripts/, .githooks, .github).
+
+| section | verdict | proof |
+|---|---|---|
+| sleak-review | 14 findings cut to 10 bullets; marked "re-check on Vue" | pre-Vue pixels, no code proof |
+| usability-inventory 09-24 scope plan + findings-ledger L2-L17 | ledger merged into B2-B8 (same findings twice), ledger-only items kept; fixed items already listed with proof stay out | `AuthService.cs:570`, `PermissionService.cs:174`, `AutoModerationHandler.cs:102-103`; open: `SCOPES_REQUIRED` and `IEventHandler<CatalogItemPurchasedEvent>` not found, `ApplyWatchTimeBatchAsync` only defined (git grep 2026-12-13) |
+| admin-and-authoring, shortcomings plan, stability F-table, widget-quality, code-editor-ide | trimmed to open items, ids kept | not re-verified items marked as such |
+| ui-page-drawings, ui-placement-ledger | drawings and about 500 table rows cut to rules plus pointers | S-IA-* still open in the plan (lines 654-706) |
+| design-consistency-plan, overlay-and-drop-fix-plan | icon, route, screen tables cut to counts; done parts removed | `ObsControlService.cs:718,1205`, `DropGameIdleBoardTests.cs:42-48`, `PageBody.vue:29`; Subathon not found (git grep) so kept open |
+| goal-brief, build-todo, roadmap | shortened, owner calls kept | no proof of done |
+
+Quotes moved to owner-words.md: 8 (clearance to execute 2026-10-11; overlay-and-drop answers and requests). Unresolved: cut tables are re-derivable from code, not re-verified row by row; check-research-coverage fails on research.md (no "Coverage ledger" section, not touched by this lane).
+
+### Round 4 audits-research (research)
+
+| Cut | What | Proof |
+|---|---|---|
+| research.md 2485 to 560 | six papers condensed to decisions and sources; "Today" narratives, pixel layouts and history dropped | UI paper sections 1, 9, 12, 14 already gone (KMP app removed 2026-10-21) |
+| open items kept | old-bot gaps 5-9, 12, 19, 20; all 77 owner questions; S-UF-* items; capability-parity R2-R9; youtube-verification-film unrun shots | no sha proves them done |
+| unresolved | check-research-coverage.py fails: no "Coverage ledger" section (failed before this round; an earlier round removed the ledger) | script output |
+
+Quotes moved to owner-words.md: none (all verbatim quotes kept in place).
