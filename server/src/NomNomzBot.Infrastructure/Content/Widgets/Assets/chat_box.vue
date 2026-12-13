@@ -871,8 +871,11 @@ function bury(graves: Map<string, number>, key: string, keepMs: number): void {
   const now: number = Date.now();
 
   graves.forEach((until: number, other: string) => {
-    if (until <= now) graves.delete(other);
+    if (until <= now) {
+      graves.delete(other);
+    }
   });
+
   graves.set(key, now + keepMs);
 }
 
