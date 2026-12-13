@@ -1,7 +1,7 @@
 # TTS Subsystem — Interface Specification
 
 **Status:** Implementable. Code from this directly.
-**As-built status:** one capability is **open**: moderation retraction (**open — S-RETRACT-c**, §2 / §3.4a). Per-segment utterances are built (§3.4b). `TtsConfigUpdatedEvent`, `ITtsService.SynthesizeForChannelAsync`, `ITtsAudioStore` and the `TtsCacheEntry` read/write path are not built. The controller layout in §5, the config fields in §1/§4 and the request/outcome shapes in §3.4 are the as-built ones.
+**As-built status:** moderation retraction is built, in the audio page and the broadcast handler (S-RETRACT-c, 3af025ba6; §3.4a). Per-segment utterances are built (§3.4b). `TtsConfigUpdatedEvent`, `ITtsService.SynthesizeForChannelAsync`, `ITtsAudioStore` and the `TtsCacheEntry` read/write path are not built. The controller layout in §5, the config fields in §1/§4 and the request/outcome shapes in §3.4 are the as-built ones.
 **Grounding:** LOCKED schema (`2026-06-16-database-schema.md` Domain P / Q.1 / R.1), stack doc (`2026-06-16-stack-and-dependencies.md`), decisions doc (`2026-06-16-decisions-resolved.md`).
 **Conventions:** C# namespace `NomNomzBot.*`; .NET 10 / C# 14 / EF Core 10; file-scoped namespaces; `Nullable` enabled; async all the way; `Result<T>` over exceptions/null; Repository + `IUnitOfWork`; typed-interface DI, no MediatR; `Newtonsoft.Json` for app JSON; surrogate guid PKs via `Guid.CreateVersion7()`; tenant key `BroadcasterId` is `Guid`; soft-delete (`IsDeleted`+`DeletedAt`) global filter; deployment-profile adapters chosen by DI.
 
@@ -141,18 +141,9 @@ public sealed class TtsUtteranceRejectedEvent : DomainEventBase
 }
 ```
 
-**Open — S-RETRACT-c (not built).** The retraction event below is the target contract; it does not exist in code yet, and neither do `ITtsDispatchService.RetractAsync` nor the TTS-side moderation handler (§3.4a). `TtsConfigUpdatedEvent` is also not built.
+Retraction has no TTS domain event: it rides the generic overlay retraction (§3.4a). `TtsConfigUpdatedEvent` is not built.
 
 ```csharp
-/// <summary>OPEN — S-RETRACT-c. A dispatched utterance must be retracted: its source message was deleted, or its author was
-/// timed out / banned. Consumed by the overlay/TTS clients to stop playback mid-sentence and drop anything still queued.</summary>
-public sealed class TtsUtteranceRetractedEvent : DomainEventBase
-{
-    public required Guid UtteranceId { get; init; }
-    public required string Reason { get; init; }     // message_deleted | user_timeout | user_ban | mod_retract
-    public Guid? RetractedByUserId { get; init; }    // null when automated
-}
-
 /// <summary>NOT BUILT. Per-channel TTS configuration changed.</summary>
 public sealed class TtsConfigUpdatedEvent : DomainEventBase
 {
@@ -298,26 +289,20 @@ public sealed record TtsDispatchOutcome(
 
 One utterance carries an ordered list of `TtsSegment` (`Domain/Tts/Interfaces/TtsSegment.cs`: `Text`, `VoiceId`, `RatePercent`, `PitchPercent`, `BreakAfterMs`, `VolumePercent`, `Stressed`, `Phonemes`, `Style`, `SayAs`). Each provider has `SynthesizeSegmentsAsync` and joins the parts into one audio file. The pipeline action `play_tts` takes a `segments` parameter and scripts call `speakSequence(...)`. The voice is resolved per segment before synthesis. A voice-mode enum (`ChannelDefault`/`TriggeringUser`/`Explicit`) and a `BypassQueue` flag do not exist (git grep BypassQueue, TtsVoiceMode: no hits).
 
-#### 3.4a Moderation retraction — TTS must un-say what was deleted — **open — S-RETRACT-c (not built)**
-
-> **Status: open — S-RETRACT-c.** Not built: `ITtsDispatchService.RetractAsync`, `TtsUtteranceRetractedEvent` (§2), `TtsModerationRetractionHandler` and the `IOverlayClient.TtsRetract` push do not exist. The generic overlay-retraction plumbing (`OverlayModerationRetractionHandler`, `IOverlayRetractionNotifier` in the Widgets module) exists; the TTS surface is not yet hooked to it. The contract below is what S-RETRACT-c builds.
+#### 3.4a Moderation retraction — TTS must un-say what was deleted — built (S-RETRACT-c)
 
 A deleted message that is still being read aloud is worse than the message: the deletion is
 invisible to anyone listening, and the payload lands anyway. **Any moderation action that removes
 a message must silence its audio, and a timeout/ban must silence everything still pending from
 that author.**
 
-`TtsModerationRetractionHandler` (`Infrastructure/Tts/EventHandlers/`, to be built) subscribes to the
-moderation events — message deleted, user timed out, user banned, and the network-nuke batch —
-and calls `RetractAsync` (target signature: `Task<Result<int>> RetractAsync(Guid broadcasterId, string? sourceMessageId, Guid? authorUserId, string reason, CancellationToken ct = default)` — drops matching pending queue entries as rejected, dispatches `IOverlayClient.TtsRetract`, emits `TtsUtteranceRetractedEvent` per affected utterance, idempotent) with the matching `SourceMessageId` (already carried on `TtsSpeakRequest`)
-or the author's user id.
+As built, there is no TTS-side retraction service. The generic overlay retraction (`OverlayModerationRetractionHandler`, `IOverlayRetractionNotifier`, Widgets module) already pushes a `Retract` to every overlay. The audio page is the only place TTS plays, and it reads that push (3af025ba6):
 
-Ordering: retraction is dispatched on the **same hub connection** as the original `TtsSpeak`, so a
-retraction can never overtake the utterance it cancels. An utterance whose audio has already
-finished is a no-op, reported as zero affected rather than an error.
-
-Applies to every entry point equally — chat TTS, channel-point redemptions, pipeline `tts_speak`,
-and approved queue entries.
+- `TtsSpeakRequest.SourceMessageId` (the chat message the line reads) and `AuthorUserId` (the viewer's platform id) travel on every TTS line, through `TtsDispatchService` and `TtsSpeakBroadcastHandler` (`TtsSpeakRetractionTests`).
+- A deleted message stops its line at once, or drops it from the queue. A ban or timeout (no message id) stops every line of that viewer. Sound clips are not touched (`OverlaySdkController.cs`, `OverlaySdkTtsRetractTests`).
+- A message deleted while its line is still being synthesized never plays and shows no caption: `TtsSpeakBroadcastHandler.SourceWasDeletedAsync` checks `ChatMessages.DeletedAt`.
+- Retraction arrives on the same hub connection as the original `TtsSpeak`, so it cannot overtake the line it cancels.
+- It applies to every entry point that carries a source message id.
 
 ### 3.5 `ITtsProfanityCensor` (Application — NEW)
 `Application/Contracts/Tts/ITtsProfanityCensor.cs`. The opt-out light swear filter — deliberately thin (AutoMod upstream is the real filter; do not duplicate it).
