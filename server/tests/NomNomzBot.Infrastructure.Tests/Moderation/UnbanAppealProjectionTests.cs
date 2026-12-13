@@ -18,6 +18,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Enums;
 using NomNomzBot.Domain.Moderation.Events;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Moderation.EventHandlers;
 using NomNomzBot.Infrastructure.Platform.Persistence;
@@ -137,13 +138,8 @@ public sealed class UnbanAppealProjectionTests : IDisposable
         spam.EvaluateAsync(Arg.Any<SpamEvaluationRequest>(), Arg.Any<CancellationToken>())
             .Returns(
                 new SpamEvaluationResult(
-                    new NomNomzBot.Domain.Moderation.SpamDefense.SpamDecision(
-                        NomNomzBot.Domain.Moderation.SpamDefense.SpamOutcome.None,
-                        NomNomzBot.Domain.Moderation.SpamDefense.SpamOutcome.DeleteAndQueue,
-                        true,
-                        "advert"
-                    ),
-                    NomNomzBot.Domain.Moderation.SpamDefense.SpamConfidence.High,
+                    new SpamDecision(SpamOutcome.None, SpamOutcome.DeleteAndQueue, true, "advert"),
+                    SpamConfidence.High,
                     default,
                     [],
                     null,

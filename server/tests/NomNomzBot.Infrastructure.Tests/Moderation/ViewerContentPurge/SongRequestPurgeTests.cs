@@ -51,7 +51,7 @@ public sealed class SongRequestPurgeTests
             SpotifyChannel.ToString()
         );
         before.Should().NotBeNull();
-        before!.IsPlaying.Should().BeTrue();
+        before.IsPlaying.Should().BeTrue();
         before.RequestedBy.Should().Be("viewer-s1");
         ViewerContentPurgeHandler purgeHandler = new(
             [new SongRequestPurge(sut)],
