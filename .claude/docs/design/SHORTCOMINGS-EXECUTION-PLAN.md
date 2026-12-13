@@ -60,7 +60,7 @@ how other tools do it (Twitch Shared Ban Info, Sery_Bot, Wick, CommanderRoot, Bl
 today. Output: a research paper with a recommendation Stoney can say yes or no to. Builds on
 `moderation-safety-research-2026-10-10.md`. S-MOD-ATTACKED-PROOF and the mass-ban opt-in question wait for it.
 
-Research done: `.claude/docs/design/massban-research-2026-12-12.md`. Recommendation O2 on O1: bulk ban only in the
+Research done: `.claude/docs/design/spec/moderation.md` (section massban-research). Recommendation O2 on O1: bulk ban only in the
 mod's own channel; spread to other channels only as a Twitch restrict, where that channel's streamer opted in; drop
 the owner-token leg (P3); privacy-policy line + DPIA. Waiting on Stoney's 5 questions (paper section 8). The network
 nuke (P6, `NetworkNukeService`) is a cross-channel ban too and follows his answer to question 1.
@@ -525,7 +525,7 @@ Benchmark (rule research-is-a-benchmark): `benchmarks.md#song-request-playback` 
 
 ### S-SR-OWNER-HANDOVER: Spotify one-ahead, YouTube takes over at Spotify's song boundary, Spotify resumes 3 s before YouTube ends
 
-Done when: the spec rows 31-37 in `spec/music-playback-determinism.md` pass as director tests (red on the old code first); the Music Player page reports ENDING 3 s before a video ends; a live YouTube request on a channel with Spotify playing pauses Spotify within about 1 s of its next song starting and resumes it 3 s before the YouTube song ends (journal proof).
+Done when: the spec rows 31-37 in `spec/music.md` section music-playback-determinism pass as director tests (red on the old code first); the Music Player page reports ENDING 3 s before a video ends; a live YouTube request on a channel with Spotify playing pauses Spotify within about 1 s of its next song starting and resumes it 3 s before the YouTube song ends (journal proof).
 
 ### S-SR-FALLBACK-PLAYLIST: with an empty queue and no Spotify, the Music Player plays the streamer's fallback music
 
@@ -1233,7 +1233,7 @@ checked" in a slice stays open until the slice reads it.
 - **S-MOD-RISK-WEIGHTS** The six account-risk multipliers are fixed numbers in code
   (`AccountRisk.cs:128-133`: 1.6, 1.3, 1.1, 1.2, 1.15, 1.4). The settings catalogue has no key for them
   (`SpamDefenseSettings.cs:226-290`), while the spec says every threshold is a stored, editable setting
-  (`spec/spam-defense.md` section 6) and the rule says values like these are channel data. Trust
+  (`spec/moderation.md` section spam-defense, 6) and the rule says values like these are channel data. Trust
   thresholds and watch-hour bars are already editable. Fix: move the six into the settings catalogue with
   these defaults, per channel. Done-when: a test changes one weight for a channel and the risk score of the
   same account changes by that factor there and not in another channel; a default channel is unchanged.
@@ -1376,7 +1376,7 @@ Slices from the closing reads of the paper (its section 15.1).
 - **S-SAFETY-SHARED-RAID-DEFENCE** One raid-defence setting per community drives both Twitch (followers-only,
   verified chat) and the linked Discord (join-age gate, filters). Done-when: turning it on sets both sides and
   the protection page shows both. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-RAID-DEFENCE-SPEC** Spec: `raid-defence-spec-2026-12-12.md` (draft; owner words 2026-10-11 and 2026-12-12 in
+- **S-RAID-DEFENCE-SPEC** Spec: `spec/moderation.md` section raid-defence (draft; owner words 2026-10-11 and 2026-12-12 in
   `owner-words.md`). Built: the raider assessment (a906a6e12) and restrict-and-hide with one release-all
   (ab2795c4b). Open: Stoney settles the spec (threshold, per-raider rules, undo), then the Shield mode step runs
   past the flagged-message threshold. Hard goal: never punish the wrong person.
@@ -1392,7 +1392,7 @@ Arc's reading: the old branch `worktree-agent-a233e3d68170a3e99` (b77b1f9b5, 9e5
 
 Owner, verbatim: "THIS is a dropgame: https://github.com/CodingGarden/SeedlingDrop https://github.com/CodingGarden/ChristmasDrop" / "i like the drop game to be interchangable with other assets or versions, so make the logic generic and configurable and make the assets responsive and dynamically changable. for example i like a birds nest with an eagle that drops 'meat' (the user) to the nest... this is not now but needs to be prepared for" / "can we tweak the luck chance? ... give the lucky feather holder more drop luck" / "settings like always, look at PixelPush for their config options to see what we can onboard" / "do we calculate the random path with a seed or something? how do you intend to do this server side and how much would this cost saas?"
 
-Benchmark (rule research-is-a-benchmark): `benchmarks.md#drop-game`. Spec: `spec/drop-game.md`. Replaces S082. Every partial or missing benchmark row is a slice below. You may not earn money with NomNomzBot, and that right is reserved to NoMercy Labs; running it for yourself, your friends and your community is always free.
+Benchmark (rule research-is-a-benchmark): `benchmarks.md#drop-game`. Spec: `spec/economy-engagement.md` section drop-game. Replaces S082. Every partial or missing benchmark row is a slice below. You may not earn money with NomNomzBot, and that right is reserved to NoMercy Labs; running it for yourself, your friends and your community is always free.
 
 - **S-DROP-SETTINGS** One dashboard form edits `DropRules` (command word, fixed or random target, mode, timers, volumes, hide-until-drop, announce template); values validate on save and persist in the `drop_game` `GameConfig`. Done-when: E2E change the command word and `!drop` stops while the new word starts a drop.
 - **S-DROP-RESPONSIVE** The overlay draws on a 1920x1080 stage and rescales live. Done-when: E2E at 1280x720 and 3840x2160 shows the same layout, and a resize mid-flight does not jump the drop.
@@ -1685,11 +1685,11 @@ Ranked first (order of `benchmarks.md#pipeline-editor` ### Ranking), then the re
 
 ---
 
-<!-- parity:begin (one slice per gap in LEGACY-PARITY-LEDGER.md; scripts/check-parity-ledger.py keeps them in step) -->
+<!-- parity:begin (one slice per gap in parity-ledger.md; scripts/check-parity-ledger.py keeps them in step) -->
 ## OWNER REQUEST 2026-10-04 — legacy parity (rule legacy-parity-ledger), stream-facing first
 
 Stoney: "i am frustrated that i have to ask once more to match behavior from my old bot". Every partial or
-missing row of `LEGACY-PARITY-LEDGER.md` is a slice below; the ledger row holds both file:line cites and the
+missing row of `parity-ledger.md` is a slice below; the ledger row holds both file:line cites and the
 exact gap. Done-when for every slice: each of its ledger rows reads matched after the fix, and each fix has
 a test that failed first.
 
@@ -1763,7 +1763,7 @@ defects first, then S-SDK-DOCS-ATLAS documents the fixed code.
   `nnz.api.music.nowPlaying()` and all 4 callers of `GetCurrentTrackAsync` (`MusicService.cs:1033` read,
   `:1807` poller publish, `:2012` lost-at-provider release, `:2100` duplicate gate) see null for YouTube, no
   `PlaybackStateChangedEvent` fires, and `SongRequestQueueReconciler.cs:56` never advances a YouTube request.
-  Root cause: the playback driver for YouTube is the `ISongRequestSequencer` of `spec/music-sr.md` §3.5.2
+  Root cause: the playback driver for YouTube is the `ISongRequestSequencer` of `spec/music.md` (section music-sr) §3.5.2
   ("target, not built"; YouTube plays through the browser-source IFrame, track-end via `onStateChange(ENDED)`).
   Order: first a scout proves end to end on the dev box whether a YouTube song request ever plays today;
   then the §3.5.2 sequencer is built in slices. Landed: the request is handed to the open player page
@@ -1832,7 +1832,7 @@ Read this block first. It is the only summary; everything below is detail.
 
 ### S-SPAM — Sery-parity spam defence (owner 2026-09-03: "get the bot to behave like Sery bot")
 
-Spam defence (`spec/spam-defense.md`) is built for L0–L5, the signature store and the dashboard surfaces. Open:
+Spam defence (`spec/moderation.md` section spam-defense) is built for L0–L5, the signature store and the dashboard surfaces. Open:
 
 - [ ] **S-SPAM-NETWORK** Signature subscribe/contribute across instances. **BLOCKED, not deferred:**
       it needs a signature service at NoMercy that does not exist, and nothing in this repo can start
@@ -4082,7 +4082,7 @@ contribute system widgets every consumer benefits from.
 - Cooldown DB write-through (S040) — scaling investment, defer?
 - Per-locale tone catalogue and bot-reply language (S069) — does the bot ever reply in a non-English
   language, and what selects it? `Channel.Language` is saved but read nowhere; D9 needs a decision.
-- Stacked chat transition reference (S082). The drop game mechanic is decided (SeedlingDrop, `spec/drop-game.md`).
+- Stacked chat transition reference (S082). The drop game mechanic is decided (SeedlingDrop, `spec/economy-engagement.md` section drop-game).
 - Pre-existing (old build-todo, now `audits.md`): authz key names (Plane-C + Gate-2), self-host owner = platform admin,
   user-scripting model (JS-first), YouTube non-BYOC client, Stripe, pipelines 6-surface unification,
   community reposition, data-sources push-bridge, federation transport, Streamer.bot import.

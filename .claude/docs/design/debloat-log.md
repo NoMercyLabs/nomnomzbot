@@ -376,3 +376,18 @@ Notes: design/README.md did not exist at run time, so no old-name mapping rows w
 | dashboard-owner-words | owner-words.md (all quotes kept) | n/a | merged |
 
 Notes: design/README.md does not exist, so no mapping rows were added. The section names in the new files equal the old short names. Spec files still cite old names and are left to the spec lane: spec/frontend.md (240, 325, 651, 663, 878), spec/_INDEX.md:77, spec/_GAP-AUDIT.md:8, spec/_INDEX.md:8, spec/pipeline-tree-and-editor.md:9, spec/roles-permissions.md:29. scoped-rules.json line 632 rule text still says benchmarks/<topic>.md (rule text not changed).
+
+## Round 3 spec-features (file merge)
+
+README.md was missing when this lane finished: mapping is here. Section names in each new file equal the old short names (raid-defence, massban-research, moderation-safety-research, shared-game-platform are the short names of the dated design-root files).
+
+| old files | new file | before | after |
+|---|---|---|---|
+| spec/moderation, spam-defense, data/spam-seed-corpus, raid-recap, raid-defence-spec-2026-12-12, massban-research-2026-12-12, moderation-safety-research-2026-10-10 | spec/moderation.md | 2374 | 2346 |
+| spec/music-sr, music-automation-controls, music-playback-determinism | spec/music.md | 1613 | 1482 |
+| spec/economy, rewards, giveaways, engagement, drop-game, live-games, 2026-11-05-shared-game-platform, quotes, pronouns | spec/economy-engagement.md | 2647 | 2533 |
+| spec/tts, sound-system | spec/voice-sound.md | 782 | 749 |
+| spec/widgets-overlays, chat-decoration, chat-box-redesign, chat-client | spec/widgets-chat.md | 1510 | 1493 |
+
+music-sr cuts (proof: git grep in server/src): built provider remote/manage DTOs and SongRequestPageDto (MusicProviderManageDtos.cs, SongRequestPageDto.cs), built route table (MusicController.cs), DI target block (ISongRequestSequencer, INowPlayingFeed, IMusicProviderRegistry have zero hits, so kept as one paragraph), decisions 1-2 (Channel.cs:198 SongRequestPageToken, IMusicProvider.cs:379-384 TrackInfo flags). Other sources: merge only (blank-line and rule collapse), no deeper content review.
+Consumers fixed: scripts/render-recap.py, reference.md, SHORTCOMINGS-EXECUTION-PLAN.md (8 full paths), audits.md (3), benchmarks.md (1). Short-name refs in code comments, generated schema.d.ts/openapi and about 45 "Paper: moderation-safety-research-2026-10-10.md" plan lines stay: they resolve through the section names.

@@ -1,4 +1,8 @@
-# Interface Specification — `music-sr` subsystem
+# Music and song requests
+
+Song-request queue, providers, automation controls and playback determinism.
+
+## music-sr
 
 **Status:** As-built reference + target design. What ships today is the in-memory `FairQueue<T>` song-request queue described in *As-built* below. The relational model in §1–§2 and every service, route and action marked **target** are the unbuilt design; each awaits an owner build-or-cut decision, and none is scheduled. Do not code from a **target** block without that decision.
 **Area:** ONE interleaved fair song-request queue across Spotify + YouTube (drip-feed/browser-source playback sequencer), track metadata, request provenance, tiered allowances, public SR-page tokens, now-playing widget feed.
@@ -6,7 +10,7 @@
 
 > **Migration note — as-built.** The queue is one in-memory `FairQueue<SongRequestEntry>` per channel, held by the singleton `ISongRequestQueueStore`. `SongRequestQueueItem` is a **restart mirror** of that queue, not a queue of record: `SongRequestQueuePersistence` rewrites a channel's rows after every mutation and `SongRequestQueueRestoreHostedService` replays them at startup. The relational model in §1 (`SongRequestQueues`, `SongRequestItems`, `SongRequestTrustScores`, the raffle and bump tables, `MusicProviderConfig`) is the **unbuilt target**. Provider connection lives in `IntegrationConnections`; the SR/music settings are the `music:config` key-value blob read by `IMusicConfigService`. Every signature in §3 that differs from the code is labelled **target**. Where a type already exists, extending it in place stays the intent (no parallel `ISongRequestService` next to `IMusicService`).
 
-## As-built (what ships today)
+### As-built (what ships today)
 
 **Queue.** `FairQueue<SongRequestEntry>` (`Infrastructure/Music/FairQueue.cs`, behind `Domain/Music/Interfaces/IFairQueue.cs`) is the ordering authority, one per channel, held in the singleton `ISongRequestQueueStore` (`Infrastructure/Music/SongRequestQueueStore.cs`), keyed by the broadcaster id string. The store also holds the one **in-flight** entry (the request already handed to the provider), its 30 s re-check schedule, and a per-channel handover lock. Playback is drip-fed: `MusicService` hands the head to the provider when the provider is idle, and `SongRequestQueueReconciler` (an `IEventHandler<PlaybackStateChangedEvent>`) removes an entry once live playback shows it has started and hands over the next. `MusicStatePollingService` polls every connected provider at 1 s and publishes `PlaybackStateChangedEvent`.
 
@@ -24,9 +28,7 @@
 
 **Not built (target):** `SongRequestQueues`, `SongRequestItems`, `SongRequestTrustScores`, the raffle and bump tables, `MusicProviderConfig`, `IMusicProviderRegistry`, `ISongRequestQueueStateService`, `ISongRequestTrustService`, `ISongRequestSequencer` (+ its loop), `INowPlayingFeed`, `ISongRequestBumpService`, the three-band model, the paid lane, `MinYouTubeTrustScore`, `SongRequestRejectedEvent`, `SongRequestRaffleEvent`, and the actions `song_bump`, `song_raffle`, `song_raffle_enter`.
 
----
-
-## 1. Entities (owned by this subsystem — defined in the LOCKED schema, not redefined here)
+### 1. Entities (owned by this subsystem — defined in the LOCKED schema, not redefined here)
 
 **Target — none of these tables exists except as noted in *As-built* (`SongRequestQueueItem` is a restart mirror; `BlockedTrack` is built).** All from `.claude/docs/design/2026-06-16-database-schema.md`. This subsystem **owns** L.4/L.5/L.6, the song-bump raffle tables L.7/L.8/L.9, and the generic provider config table `MusicProviderConfig` (E.5). It **reads** `IntegrationConnections`/`IntegrationTokens` (Domain E, owned by integrations) and `Channels.OverlayToken` (A.2, owned by identity), and **debits channel points through** the economy `CatalogPurchases` (K.11, owned by economy) for raffle entry — the same `CatalogPurchaseId` link the paid lane uses (§3.8/§3.11).
 
@@ -45,9 +47,7 @@
 
 **Repository/DbSet naming (EF):** `DbSet<SongRequestQueue> SongRequestQueues`, `DbSet<SongRequestItem> SongRequestItems`, `DbSet<SongRequestTrustScore> SongRequestTrustScores`, `DbSet<MusicProviderConfig> MusicProviderConfigs` on `IApplicationDbContext`. The entity classes are singular (`SongRequestItem`), DbSets plural. Access in services via `IApplicationDbContext`; controllers go through services only.
 
----
-
-## 2. Domain events
+### 2. Domain events
 
 **As-built shapes are listed under *As-built*; the field lists below are the target.** All inherit the canonical `DomainEventBase` (`NomNomzBot.Domain.Platform`, platform-conventions §2.0), which supplies `Guid EventId`, `DateTimeOffset OccurredAt`, `Guid BroadcasterId` (events add only payload fields, never redeclaring the base). **Four of these events already exist in `Domain/Music/Events/` and are extended in place when built** (do not create duplicates). All key/id fields are widened from raw strings to carry the persistent `SongRequestItemId Guid` so handlers can join to `SongRequestItems`.
 
@@ -60,13 +60,11 @@
 | **`SongRequestQueueChangedEvent`** | EXISTS (`Domain/Music/Events/SongRequestQueueChangedEvent.cs`; as-built payload `Items: IReadOnlyList<SongRequestQueueSnapshotItem(Title, RequestedBy, DurationSec, Code)>`, published after every queue mutation) — the fields below are the target | `QueueId Guid`; `ChangeKind string` (`item_added`\|`item_removed`\|`item_played`\|`reordered`\|`bumped`\|`cleared`\|`opened`\|`closed`\|`paused`\|`resumed`); `SongRequestItemId Guid?`; `int QueueLength`. Drives live SR-page and dashboard queue refresh over the feed. `bumped` = an item moved into the bump band (raffle win / `!bump` / queue-jump redeem) — a queue-structure reorder. |
 | **`SongRequestRaffleEvent`** | NEW, target — not built (`Domain/Music/Events/SongRequestRaffleEvent.cs`) | `QueueId Guid`; `RaffleId Guid`; `Phase string` (`started`\|`drawn`); `int EntryCost`; `int WinnerCount`; `IReadOnlyList<SongRequestRaffleWinner> Winners` (empty on `started`). `SongRequestRaffleWinner` = `record(Guid UserId, string DisplayName, Guid? BumpedItemId, bool GrantedBumpToken)` — `BumpedItemId` set when the winner had a queued song moved to the bump band, `GrantedBumpToken` true when they had none and got a token instead. Overlays celebrate the start + the draw; the feed mirrors it over SignalR (§3.6). |
 
----
-
-## 3. Service interfaces (full signatures)
+### 3. Service interfaces (full signatures)
 
 **Target conventions** (the as-built `IMusicService` and `IMusicConfigService` still take `string broadcasterId`): all methods async, return `Task<Result<T>>` (or `Task<Result>` for void outcomes). `Guid broadcasterId` is the tenant key. Namespaces: contracts under `NomNomzBot.Application.Contracts.Music`; config/page-token services under `NomNomzBot.Application.Services` (matching the existing `IMusicConfigService` placement).
 
-### 3.1 `IMusicService` — as-built (`Application/Music/Services/IMusicService.cs`) + target
+#### 3.1 `IMusicService` — as-built (`Application/Music/Services/IMusicService.cs`) + target
 
 **As-built.** Namespace `NomNomzBot.Application.Music.Services`; `broadcasterId` is a `string`; `Result` / `Result<T>` come from `Application.Common.Models`. The queue is addressed by zero-based **position**, not by item id. The gate on every request is the channel's `MusicConfig` (§3.4): `SR_DISABLED` when `IsEnabled` is off, `MIN_TRUST_LEVEL` when `requesterRoleLevel` sits below `MinTrustLevel` (a null level skips the floor check, never the `IsEnabled` check), `TRACK_BLOCKED` for a blocklisted track, `SERVICE_UNAVAILABLE` with no active provider, `NOT_FOUND` when nothing resolves.
 
@@ -157,7 +155,7 @@ public interface IMusicService
 }
 ```
 
-### 3.2 `ISongRequestQueueStateService` — NEW, target (`Application/Contracts/Music/ISongRequestQueueStateService.cs`) — not built
+#### 3.2 `ISongRequestQueueStateService` — NEW, target (`Application/Contracts/Music/ISongRequestQueueStateService.cs`) — not built
 
 Queue lifecycle/config that is **not** per-track. Separated from `IMusicService` (single responsibility: queue state vs. track operations).
 
@@ -190,7 +188,7 @@ public interface ISongRequestQueueStateService
 }
 ```
 
-### 3.3 `ISongRequestTrustService` — NEW, target (`Application/Contracts/Music/ISongRequestTrustService.cs`) — not built
+#### 3.3 `ISongRequestTrustService` — NEW, target (`Application/Contracts/Music/ISongRequestTrustService.cs`) — not built
 
 Owns L.6 read/compute/gate/block and is the home of **Bamo's trust scoring** (full algorithm + DTOs in §3.9). Distinct from the global moderation `UserTrustScores`; this is SR-specific request trust on a **0–100** scale.
 
@@ -224,7 +222,7 @@ public interface ISongRequestTrustService
 }
 ```
 
-### 3.4 `IMusicConfigService` — as-built (`Application/Music/Services/IMusicConfigService.cs`) + target
+#### 3.4 `IMusicConfigService` — as-built (`Application/Music/Services/IMusicConfigService.cs`) + target
 
 **As-built.** Namespace `NomNomzBot.Application.Music.Services`; `string broadcasterId`; two methods only. The settings live in the `music:config` key-value blob, not in a relational table.
 
@@ -256,7 +254,7 @@ public interface IMusicConfigService
 ```
 Adding a provider needs **no** new method here — `provider` is the open registry key; the registry validates its settings shape.
 
-### 3.5 `IMusicProvider` — as-built (`Domain/Music/Interfaces/IMusicProvider.cs`)
+#### 3.5 `IMusicProvider` — as-built (`Domain/Music/Interfaces/IMusicProvider.cs`)
 
 **As-built.** `IMusicProvider` takes `Guid broadcasterId` on every member, exposes a `Provider` discriminator and a `Capabilities` flagset (so the SR/now-playing logic gates on **what a provider can do**, not on its name), and `ResolveTrackAsync` (turns a raw URI/id into authoritative metadata). Implementations: `SpotifyMusicProvider`, `YouTubeMusicProvider` in `Infrastructure/Music/`. The interface, the `MusicProviderCapabilities` flags (`Search`, `Queue`, `PlaybackControl`, `Volume`, `Skip`, `Seek`, `NowPlaying`, `AcceptsSongRequests`, `Previous`, `Shuffle`, `Repeat`, `TransferDevice`, `Library`, `Playlists`, `Subscriptions`, `EmbeddedPlayback`), `MusicProviderFailureReason` and `MusicDeviceInfo` are in `Domain/Music/Interfaces/IMusicProvider.cs`. `SearchAsync` and `ResolveTrackAsync` return `(result, MusicProviderFailureReason)` tuples; `GetCurrentTrackAsync` takes `isBackgroundPoll`.
 
@@ -272,7 +270,7 @@ Adding a provider needs **no** new method here — `provider` is the open regist
 - Per-operation gates check the relevant flag and return `Failure("CAPABILITY_UNSUPPORTED")` if absent (e.g. `SetVolumeAsync` requires `Volume`, `SeekAsync` requires `Seek`, `PreviousAsync` requires `Previous`, `SetShuffleAsync` requires `Shuffle`, `SetRepeatAsync` requires `Repeat`, `TransferPlaybackAsync`/`GetDevicesAsync` require `TransferDevice`, the `IMusicProviderManageApi` library calls require `Library`, playlist calls require `Playlists`, subscription calls require `Subscriptions`).
 - **Spotify playback requires Premium.** Transport/remote control on Spotify additionally needs a **Premium** account (Web API restriction). This is surfaced as a runtime **capability**, not a connect error: a remote call on a non-Premium Spotify account returns `Failure("PREMIUM_REQUIRED")` (distinct from `CAPABILITY_UNSUPPORTED`), and `IntegrationStatusDto.Capabilities["spotify.premium"]` (integrations-oauth §3) is `false` so the dashboard can disable the controls rather than letting them fail. Connect still succeeds without Premium (search/library/playlist read-write all work; only transport is gated).
 
-### 3.5.1 `IMusicProviderRegistry` — NEW, target (`Application/Contracts/Music/IMusicProviderRegistry.cs`) — not built
+#### 3.5.1 `IMusicProviderRegistry` — NEW, target (`Application/Contracts/Music/IMusicProviderRegistry.cs`) — not built
 
 Single resolution point for providers by their open registry key. Providers are DI-keyed by `Provider`; each self-registers its `Capabilities` and a settings-schema/validator (which validates the `MusicProviderConfig.ProviderSettings` JSON for that provider). Adding a provider = register the `IMusicProvider` + its settings schema here; **zero** new tables, service methods, or migrations.
 
@@ -303,7 +301,7 @@ public interface IMusicProviderRegistry
 
 These names (Pretzel, StreamBeats) are illustrative of the kinds the model fits — they are **not** specified as providers; the point is that each slots in by registering capabilities + a settings schema, with no queue-logic or schema change.
 
-### 3.5.2 Playback sequencing — `ISongRequestSequencer` (NEW, target — not built; today `MusicService` + `SongRequestQueueReconciler` + `MusicStatePollingService` drive playback, see *As-built*)
+#### 3.5.2 Playback sequencing — `ISongRequestSequencer` (NEW, target — not built; today `MusicService` + `SongRequestQueueReconciler` + `MusicStatePollingService` drive playback, see *As-built*)
 
 The fair queue (§3.8) is the **ordering authority**; the **sequencer** is the **playback driver**. It owns ONE now-playing pointer and plays strictly **one item at a time** across both providers — the queue is interleaved (item N may be Spotify, N+1 YouTube), so the sequencer drives whichever engine the playable head belongs to. Impl `SongRequestSequencer` (Infrastructure), run by the existing now-playing poller / `IHostedService` loop.
 
@@ -360,7 +358,7 @@ public sealed record PlaybackStateDto(
 
 Explicitly: a provider **OUTAGE** holds items in `waiting` indefinitely; only **per-item** errors on a **healthy** provider use the bounded `retrying` path; content errors are removed immediately.
 
-### 3.6 `INowPlayingFeed` — NEW, target (`Application/Contracts/Music/INowPlayingFeed.cs`) — not built (today `SrQueueBroadcastHandler` and `SongChangedProjector` feed overlays and the dashboard)
+#### 3.6 `INowPlayingFeed` — NEW, target (`Application/Contracts/Music/INowPlayingFeed.cs`) — not built (today `SrQueueBroadcastHandler` and `SongChangedProjector` feed overlays and the dashboard)
 
 The now-playing **widget feed** boundary. Application-layer abstraction; the Infrastructure/Api impl wraps `IHubContext<OverlayHub, IOverlayClient>` and pushes a `WidgetEventDto` to the channel's overlay group. Keeps `IMusicService` free of SignalR.
 
@@ -381,16 +379,14 @@ public sealed record SongRequestQueueChangedPayload(string ChangeKind, Guid? Son
 ```
 Impl (`NowPlayingFeed`, Infrastructure or Api) is subscribed to `TrackChangedEvent` + `SongRequestQueueChangedEvent` via the `IEventBus` handler registration and calls `_overlayHub.Clients.Group($"widget-{broadcasterId}-now-playing").WidgetEvent(new WidgetEventDto("now-playing", "track.changed", nowPlaying))` (group naming matches `OverlayHub.JoinWidget`: `widget-{broadcasterId}-{widgetId}`).
 
-### 3.7 `ISongRequestPageTokenService` — built (`Application/Music/Services/ISongRequestPageTokenService.cs`)
+#### 3.7 `ISongRequestPageTokenService` — built (`Application/Music/Services/ISongRequestPageTokenService.cs`)
 
 **Public SR-page tokens.** The public `/(public)/sr/[channel]` page must let viewers submit requests without a JWT. This is a per-channel opaque capability token, **distinct** from `Channels.OverlayToken` (which is for OBS browser sources). It resolves a token → `BroadcasterId` for the public submit endpoint.
 
 `ResolveAsync(pageToken)` and `ResolveByChannelNameAsync` (the shareable `/sr/@name` link; resolves once a token is minted) return `SongRequestPageDto` (`BroadcasterId`, `ChannelName`, `IsAcceptingRequests`, `EnabledProviders`; NOT_FOUND on an unknown token). `GetOrCreateAsync` mints an opaque 32+ character token on first call (idempotent); `RotateAsync` replaces it and revokes the old link.
 > **Storage (as-built).** The SR-page token is the `Channel.SongRequestPageToken` column (`string?`, A.2) — a single per-channel opaque, rotatable string mirroring the existing `OverlayToken` pattern. `GetOrCreateAsync` mints it on first call; `RotateAsync` overwrites it. **No PII** (per A.2 `OverlayToken` precedent).
 
----
-
-### 3.8 Fair-queue ordering — Bamo's algorithm (`IFairQueue<T>`)
+#### 3.8 Fair-queue ordering — Bamo's algorithm (`IFairQueue<T>`)
 
 Queue order is **not FIFO** — it is **Bamo's rank-based fair scheduler** (`NomNomzBot.Domain.Music.Interfaces.IFairQueue<T>`, impl `NomNomzBot.Infrastructure.Music.FairQueue<T>` — **already in the tree**; reused with the insertion-direction fix in *Code reconciliation* below). One in-memory `FairQueue<SongRequestEntry>` per active channel is the **ordering authority** (as-built); the as-built persisted form is the `SongRequestQueueItem` restart mirror (`Sequence` = play-order index, see *As-built*); `SongRequestItems.Position` (L.5) is the **target** materialization.
 
@@ -418,7 +414,7 @@ Members: `Enqueue` (rank = owner's queued count + 1), `TryEnqueueUnique` (atomic
 - **`queue-jump`** (`QueueJumpEnabled`) — priority placement: a "queue-jump raffle" redeem (redeemers enter a draw for the next priority slot) and a "one-time bump my song" redeem (moves the redeemer's already-queued item ahead of the fair-ordered remainder, once). Placed **ahead of the fair-ordered items** (priority prefix); fairness is preserved among the non-jumped remainder.
 - **`extra-slot`** (`PaidExtraSlotEnabled`) — adds a request at **normal fair position**, bypassing the free `PendingLimits` cap (it buys an additional slot, not priority).
 
-Both link the redemption via `SongRequestItems.CatalogPurchaseId` (`economy.md`). With neither enabled, every request takes fair-rank order under the free cap. Mod `MoveAsync` is a deliberate manual override: it moves the item to the chosen index. Because the schedule is **never globally re-sorted**, the moved item simply stays where it was placed — later inserts splice around it and a head-pop never disturbs it — so the override is durable with no pin flag or extra column.
+Both link the redemption via `SongRequestItems.CatalogPurchaseId` (`economy-engagement.md`). With neither enabled, every request takes fair-rank order under the free cap. Mod `MoveAsync` is a deliberate manual override: it moves the item to the chosen index. Because the schedule is **never globally re-sorted**, the moved item simply stays where it was placed — later inserts splice around it and a head-pop never disturbs it — so the override is durable with no pin flag or extra column.
 
 **Bump group (owner definitions, 2026-10-13).** The owner asked for this in these words (SHORTCOMINGS-EXECUTION-PLAN, "OWNER REQUEST 2026-10-13 — fair queueing definitions"): "the fair queueing system needs some definitions, when someone requests their first song of the stream they should be fairly bumped to the top without pushing away other first songs that have been bumped already. when bumping a song it should be directly reflected in spotify's queue by removing the queue and pushing the bumped song. bumping a song sshould be possible by a reward created by the user as a pipeline/single action, it should be a setting for the music system to enable or disable the auto bump for first requests while upholding any rules set on who is allowed to play what so the channel stays safe. removing a song should also directly reflect and be removed, starting it and then removing it defeats the purpose of the faur queueing system, its the same as for chat messages or tts speeches, something removed should ALWAYS take president over permissive actions. so the reply to the !sr command should also allow for !bump. everything should always be available across all features like code scripts, overlays, chat and everywhere a user may want to trigger this." A later message set the term: "and i mean reply with !bump, lets set the terminology in the rules, "a reply command"".
 
@@ -459,7 +455,7 @@ Who may run `!bump` follows the command's role setting like any command (default
 
 **Fair queue implementation.** One impl: `NomNomzBot.Infrastructure.Music.FairQueue<T>` (`server/src/NomNomzBot.Infrastructure/Music/FairQueue.cs`) behind `IFairQueue<T>`. `Dequeue` is a head-pop (the schedule is kept; the in-place rank renumber keeps stored rank equal to live positional rank). `Enqueue` scans front-to-back and inserts before the first higher-rank item (`insert`/`rank_of` at `https://fair-queueing.netlify.app/`); the queue is never re-sorted. Front-to-back is load-bearing: after a `Dequeue` the list is not rank-monotonic, and an end-scan would bury a fresh rank-1 request. Example: `[P1,P2,O2]` + `Q1` gives `[P1,Q1,P2,O2]`. `FairQueueTests` asserts this order (fixed in `0b17eb39a`).
 
-### 3.9 Trust scoring — Bamo's exponential-decay algorithm (`TrustScoreCalculator`)
+#### 3.9 Trust scoring — Bamo's exponential-decay algorithm (`TrustScoreCalculator`)
 
 **As-built.** The calculator lives in `Domain/Trust/`, tuned per channel by `TrustPolicy` (`Domain/Trust/Entities/TrustPolicy.cs`, resolved through `ITrustPolicyService`); its caller today is the moderation rollup (`ModerationProjectionService`), not song requests. **Song requests are gated only by the `MinTrustLevel` role enum** on `MusicConfigDto` (`everyone|subscribers|vip|moderators|broadcaster`), checked in `MusicService.RequestTrackAsync` and refused with `MIN_TRUST_LEVEL`. The `MinYouTubeTrustScore` gate, `SongRequestTrustScores`, `ISongRequestTrustService` and the `TrustTier` bands below are **unbuilt (target)**; the `TrustScoringConfig` names below are the target shape of what is `TrustPolicy` today.
 
@@ -556,7 +552,7 @@ public enum TrustTier { Untrusted, Low, Standard, Trusted }   // mirrors Infrast
 
 **Persistence & wiring (target — not built).** `ISongRequestTrustService.RecomputeAsync` (§3.3) builds `TrustContext`, calls `TrustScoreCalculator.Calculate`, upserts `SongRequestTrustScores.Score` (`decimal(8,4)`, 0–100 scale) and bumps the L.6 counters on accept/skip/reject. `RequestAsync` calls it before the YouTube trust gate (configurable `MinYouTubeTrustScore` + role bypass); Spotify requests skip the trust gate entirely. YouTube channel stats come from the YouTube provider's `channels.list` read (cached per channel-id).
 
-### 3.10 `IMusicProviderManageApi` — built (`Application/Contracts/Music/IMusicProviderManageApi.cs`; the §5 provider-scoped REST routes are not built — pipeline actions and the automation API are its callers)
+#### 3.10 `IMusicProviderManageApi` — built (`Application/Contracts/Music/IMusicProviderManageApi.cs`; the §5 provider-scoped REST routes are not built — pipeline actions and the automation API are its callers)
 
 The **per-user manage surface** that is **not** the SR queue and **not** transport playback: playlist CRUD, saved-tracks/library, follow/unfollow, and ratings/subscriptions. Separated from `IMusicService` (single responsibility — SR queue vs. the user's own library) and from `IMusicProvider` (which is the playback/queue seam). One generic shape across providers; the active provider's `Capabilities` decide which calls are supported (`Library`/`Playlists`/`Subscriptions`), gated by flag — **no name checks**.
 
@@ -575,7 +571,7 @@ A manage call without the scope returns `MISSING_SCOPE`; a provider without the 
 
 These are management-plane writes against the **broadcaster's own** provider account (never a viewer's) — gated by `music:library:write` (§5). No domain events (provider-side state, mirrored on next read). Token decrypt/refresh and the connect/re-auth that grants the `spotify.library`/`youtube.manage` scope-set are delegated to the integrations vault + `integrations-oauth.md`, never handled here.
 
-### 3.11 `ISongRequestBumpService` — NEW, target (`Application/Contracts/Music/ISongRequestBumpService.cs`) — not built
+#### 3.11 `ISongRequestBumpService` — NEW, target (`Application/Contracts/Music/ISongRequestBumpService.cs`) — not built
 
 Owns the **song-bump raffle** and the **bump tokens** (L.7/L.8/L.9). Single responsibility — raffle orchestration, distinct from the queue lifecycle (`ISongRequestQueueStateService`) and per-track ops (`IMusicService`). **The bump itself is `IMusicService.BumpAsync` (§3.8)**, the one call every surface uses; this service is the implementation behind the raffle and token paths and calls `BumpAsync` with `BumpSource.Raffle` (a raffle win is a bump). It holds no ordering logic of its own. **No standalone raffle/giveaway primitive existed in the design corpus** (economy's "raffle" is the colloquial name of a `queue-jump` redeem, and economy games are gambling, not random-winner draws), so this is an SR-owned raffle; it **reuses the economy `CatalogPurchases` debit** (K.11) for paid entry — the exact `CatalogPurchaseId` link the paid lane uses (§3.8) — rather than inventing a parallel spend path. Bump/raffle moderation reuses the existing `music:queue:moderate` action key; viewer raffle entry reuses `music:request:submit`.
 
@@ -636,7 +632,7 @@ public enum RaffleTrigger { Manual, Auto }           // mirrors L.7 Trigger [VC:
 
 The interval auto-run (`RaffleIntervalMinutes`, L.4) is driven by the existing `SongRequestSequencerLoop` `IHostedService` tick (§7) — when the cadence elapses it calls `StartRaffleAsync(…, RaffleTrigger.Auto)` then `DrawRaffleAsync` after the entry window; no new hosted service. `IMusicService.RequestAsync` (§3.1) calls `ISongRequestBumpService.TryConsumeBumpTokenAsync` after enqueue (within its UoW) so a token holder's next request is bumped; the first-song auto bump (§3.8) is applied by `RequestAsync` calling `BumpAsync(…, BumpSource.AutoFirst)` when `AutoBumpFirstSong` is on and the request is the viewer's first admitted one of the current stream, after every admission rule has passed.
 
-## 4. DTOs / contracts (records — `NomNomzBot.Application.Contracts.Music` unless noted)
+### 4. DTOs / contracts (records — `NomNomzBot.Application.Contracts.Music` unless noted)
 
 **As-built DTOs** (`Application/Music/Dtos/`, namespace `NomNomzBot.Application.Music.Dtos`): `SongRequestDto(Query, RequestedBy?)` (`Query` `[Required, MaxLength(500)]`, `RequestedBy` `[MaxLength(50)]` — a free-text display label, untrusted on the public page), `QueueItemDto(Position, TrackName, Artist, ImageUrl?, DurationMs, RequestedBy?, Cost)`, `NowPlayingDto` (adds `ShuffleState`, `RepeatState` and the `Can*` flags), `MusicQueueDto(NowPlayingDto?, IReadOnlyList<QueueItemDto>)`, `MusicConfigDto` / `UpdateMusicConfigDto` (§3.4), `BlockedTrackDto` / `BlockTrackRequest`, `SongRequestPageDto` (§3.7). Provider-manage DTOs are in `Application/Contracts/Music/MusicProviderManageDtos.cs`. Everything below is the **target** (namespace `NomNomzBot.Application.Contracts.Music`); it extends or replaces the as-built records, and every field that differs from them is unbuilt.
 
@@ -780,48 +776,10 @@ public sealed record UpdateMusicProviderConfigDto
     // against the provider's registered schema before persist (no provider-typed record here).
 }
 
-// ── Provider remote / transport ─────────────────────────────────────────────────
-public sealed record MusicDeviceDto(
-    string Id, string Name, string Type, bool IsActive, int? VolumePercent);
-public sealed record SetRepeatDto { public required MusicRepeatMode Mode { get; init; } }
-public sealed record SeekDto { [Range(0, 86400)] public required int PositionSeconds { get; init; } }
-public sealed record TransferPlaybackDto { public required string DeviceId { get; init; } public bool StartPlaying { get; init; } = true; }
-
-// ── Provider manage (library / playlists / follow / ratings) ─────────────────────
-public sealed record MusicPlaylistDto(
-    string Id, string Name, string? Description, bool IsPublic, int TrackCount, string? ImageUrl, string Provider);
-
-public sealed record CreateMusicPlaylistDto
-{
-    [Required, MaxLength(150)] public required string Name { get; init; }
-    [MaxLength(300)] public string? Description { get; init; }
-    public bool IsPublic { get; init; }
-}
-
-public sealed record UpdateMusicPlaylistDto
-{
-    [MaxLength(150)] public string? Name { get; init; }
-    [MaxLength(300)] public string? Description { get; init; }
-    public bool? IsPublic { get; init; }
-}
-
-public sealed record PlaylistTracksDto { public required IReadOnlyList<string> TrackUris { get; init; } }
-public sealed record SavedTracksDto { public required IReadOnlyList<string> TrackUris { get; init; } }
-public sealed record RateTrackDto { public required string TrackUri { get; init; } public required MusicRating Rating { get; init; } }
-public sealed record FollowDto { public required MusicFollowTarget Target { get; init; } public required string TargetId { get; init; } }
-
-public enum MusicRating { None, Like, Dislike }
-public enum MusicFollowTarget { Channel, Artist, Playlist }
-
-// ── Public SR-page ─────────────────────────────────────────────────────────────
-public sealed record SongRequestPageDto(
-    string ChannelName, bool IsOpen, bool IsPaused, IReadOnlyList<string> Providers, int CurrentLength);
-// Providers = the channel's EnabledProviders (which providers the public page may submit to), not all registered providers.
+// Provider remote/transport/manage DTOs and SongRequestPageDto: built, see Application/Contracts/Music/MusicProviderManageDtos.cs and Application/Music/Dtos/SongRequestPageDto.cs.
 ```
 
----
-
-## 5. Controller endpoints
+### 5. Controller endpoints
 
 Two controllers, both built: `MusicController` (`Api/Controllers/V1/MusicController.cs`, authed) and `PublicSongRequestController` (`Api/Controllers/V1/PublicSongRequestController.cs`, public). The 5.1 and 5.2 tables list the **as-built** routes; the tables marked **target** list routes that do not exist.
 
@@ -834,35 +792,9 @@ Two controllers, both built: `MusicController` (`Api/Controllers/V1/MusicControl
 
 Floors as seeded (target design): read = community plane, `Everyone`; submit a request = community plane, authenticated viewer (dynamically gated by queue config — `MinStandingToRequest`, `SubscriberOnly`, the YouTube `MinYouTubeTrustScore` floor + role bypass, the per-standing `PendingLimits` / `PaidPendingLimit` / `PerStreamLimit` caps, duration limits — in `IMusicService.RequestAsync`); mutating queue state, removing/reordering others' items, clearing, config, trust-block = management plane, `Moderator` (`SuperMod`/`Broadcaster` inherit); provider config + token read/rotate = management plane, `Broadcaster`/`Editor` floor. The **advanced `TrustScoringConfig`** (§3.9 per-modifier buff/debuff toggles + magnitudes, L.4) is sensitive and rides the existing **`config` GET/PUT** route via `MusicConfigDto`/`UpdateMusicConfigDto` (`music:config:write`, **Editor/Broadcaster** floor) — **not** the mod-level `queue/settings` route; **no new route or action key**. The simple `MinYouTubeTrustScore` floor stays on `queue/settings` (`music:queue:moderate`) as before. All the new allowance / duration / provider-enablement / cross-resolve / ad-strip / **auto-bump-first-song + raffle** config (`AutoBumpFirstSong`/`RaffleEnabled`/`RaffleEntryCost`/`RaffleTicketsPerUser`/`RaffleWinnerCount`/`RaffleIntervalMinutes`) lands on the existing `PUT queue/settings` route via the extended `UpdateSongRequestQueueDto` (`music:queue:moderate`) — **no new config routes**; the Spotify locked device + sequencer playback-state ride `music:remote:control` (live-show control). Bump + raffle **moderation** (bump-a-song, raffle start/draw/cancel) reuses `music:queue:moderate` (Moderator floor — matches StreamElements' song-control-commands-default-Moderator+ precedent); **viewer raffle entry** reuses `music:request:submit` (community plane, dynamically gated by `RaffleEnabled`); reading the active raffle is community-plane `Everyone`. **No new action keys are introduced.**
 
-### 5.1 `MusicController` — `[Route("api/v{version:apiVersion}/channels/{channelId}/music")]` `[Authorize]` (as-built)
+#### 5.1 `MusicController` — `[Route("api/v{version:apiVersion}/channels/{channelId}/music")]` `[Authorize]` (as-built)
 
-> `channelId` is a plain `string` route segment (not `:guid`); the service and blocklist routes parse it. Queue items are addressed by **zero-based position**, not id. Responses are `StatusResponseDto<T>` unless noted; a `204` means no body.
-
-| Verb | Route | Request | Response | Plane / floor · Gate-2 action key |
-|---|---|---|---|---|
-| GET | `config` | — | `StatusResponseDto<MusicConfigDto>` | management / Moderator (floor Vip) · `music:config:read` |
-| PUT | `config` | `UpdateMusicConfigDto` | `StatusResponseDto<MusicConfigDto>` | management / Editor · `music:config:write` |
-| GET | `sr-page-token` | — | `StatusResponseDto<string>` | management / Broadcaster · `music:token:read` |
-| POST | `sr-page-token/rotate` | — | `StatusResponseDto<string>` | management / Broadcaster · `music:token:rotate` |
-| GET | `queue` | — | `StatusResponseDto<MusicQueueDto>` | community / Everyone (`[Authorize]` only, no action key) |
-| POST | `queue` | `SongRequestDto` | `StatusResponseDto<object>` | community / Everyone · `music:request:submit` |
-| DELETE | `queue/{position:int}` | — | 204 | management / Moderator · `music:queue:moderate` |
-| POST | `queue/{position:int}/promote` | — | 204 (moves the item to the front) | management / Moderator · `music:queue:moderate` |
-| POST | `queue/{position:int}/ban` | — | `StatusResponseDto<BlockedTrackDto>` | management / Moderator · `music:queue:moderate` |
-| GET | `blocked-tracks` | `PageRequestDto` (query) | `PaginatedResponse<BlockedTrackDto>` | management / Moderator (floor Vip) · `music:config:read` |
-| POST | `blocked-tracks` | `BlockTrackRequest` | `StatusResponseDto<BlockedTrackDto>` | management / Moderator · `music:queue:moderate` |
-| DELETE | `blocked-tracks/{blockedTrackId:guid}` | — | 204 | management / Moderator · `music:queue:moderate` |
-| POST | `skip` | — | `StatusResponseDto<object>` | management / Moderator · `music:queue:moderate` |
-| POST | `pause` | — | `StatusResponseDto<object>` | management / Moderator · `music:queue:moderate` |
-| POST | `resume` | — | `StatusResponseDto<object>` | management / Moderator · `music:queue:moderate` |
-| POST | `seek` | `SeekDto(PositionMs)` | 204 / 503 | management / Moderator · `music:remote:control` |
-| PATCH | `shuffle` | `ShuffleDto(Enabled)` | 204 / 503 | management / Moderator · `music:remote:control` |
-| PATCH | `repeat` | `RepeatDto(Mode)` (`off`\|`track`\|`context`) | 204 / 503 | management / Moderator · `music:remote:control` |
-| GET | `devices` | — | `StatusResponseDto<IReadOnlyList<MusicDeviceDto>>` | management / Moderator · `music:remote:control` |
-| POST | `transfer` | `TransferDto(DeviceId, Play = false)` | 204 / 503 | management / Moderator · `music:remote:control` |
-| GET | `playlists` | `offset`, `limit` (query) | `StatusResponseDto<IReadOnlyList<MusicPlaylistDto>>` | management / Moderator · `music:library:write` |
-| POST | `play-context` | `PlayContextDto(ContextUri)` | 204 / 503 | management / Moderator · `music:remote:control` |
-| GET | `now-playing` | — | `StatusResponseDto<NowPlayingDto>` | community / Everyone (`[Authorize]` only, no action key) |
+Built routes: read `Api/Controllers/V1/MusicController.cs` and `PublicSongRequestController.cs` (config, sr-page-token, queue, blocked-tracks, skip/pause/resume, seek/shuffle/repeat, devices/transfer, playlists, play-context, now-playing). Queue items are addressed by zero-based position. Responses are `StatusResponseDto<T>` unless noted.
 
 **Target routes (unbuilt).** None of these exists in `MusicController`. `previous` has a service method (`IMusicService.PreviousAsync`) and the `song_previous` action but no REST route.
 
@@ -897,7 +829,7 @@ Floors as seeded (target design): read = community plane, `Everyone`; submit a r
 | POST | `providers/{provider}/follow` | `FollowDto` | `StatusResponseDto<object>` | management / Editor · `music:library:write` |
 | POST | `providers/{provider}/unfollow` | `FollowDto` | `StatusResponseDto<object>` | management / Editor · `music:library:write` |
 
-### 5.2 `PublicSongRequestController` — `[Route("api/v{version:apiVersion}/public/sr")]` `[AllowAnonymous]` (as-built)
+#### 5.2 `PublicSongRequestController` — `[Route("api/v{version:apiVersion}/public/sr")]` `[AllowAnonymous]` (as-built)
 
 No JWT. Rate-limited by the `Anonymous` policy (`[EnableRateLimiting(RateLimitPolicyNames.Anonymous)]`). Backs the `/sr/[channel]` page. The token sits in the route: `{token}` is the opaque SR-page token, `by-channel/{channelName}` is the shareable name link (resolves only once the channel has minted a token).
 
@@ -918,9 +850,7 @@ The requester label is untrusted display text: `RequestedBy` defaults to `"Anony
 | POST | `{pageToken}/request` | `SongRequestInputDto` | `StatusResponseDto<SongRequestItemDto>` | SR-page token; viewer identity `(RequesterProvider, RequesterLoginOrId)` resolved through `IUserIdentityService` → `Users`; gates in `RequestAsync` |
 | GET | `{pageToken}/raffle` | — | `StatusResponseDto<SongRequestRaffleDto>` | SR-page token (null body when none open) |
 
----
-
-## 6. Pipeline actions
+### 6. Pipeline actions
 
 **As-built.** Actions implement `ICommandAction` (`Application/Abstractions/Pipeline/ICommandAction.cs`), live in `Infrastructure/Music/PipelineActions/`, and are registered by assembly scan (`AddImplementationsOf<ICommandAction>`, Transient) — there are no per-class DI lines. Each carries a stable `ActionType` string. The action catalogue itself is served by `GET pipelines/actions` (see `commands-pipelines.md`).
 
@@ -949,9 +879,7 @@ There is no `song_seek` action: seek is `music_seek`. Capability and Premium fai
 | `song_raffle` | `{ "action": string = "start" }` (`start`\|`draw`\|`cancel`) | **Target.** `!raffle` — Moderator+. Routes to `StartRaffleAsync`/`DrawRaffleAsync`/`CancelRaffleAsync`; chat-announces start/winners. Fails (chat reply) when `RaffleEnabled` is false. |
 | `song_raffle_enter` | `{}` | **Target.** Viewer raffle entry (`music:request:submit`, gated by `RaffleEnabled`). Calls `EnterRaffleAsync(broadcasterId, ctx.TriggeredByUserId)`; chat-confirms entry or replies the channel-point debit failure / per-user ticket cap. |
 
----
-
-## 7. DI registration
+### 7. DI registration
 
 **As-built registrations** (`Infrastructure/DependencyInjection.cs`):
 
@@ -963,53 +891,12 @@ There is no `song_seek` action: seek is `music_seek`. Capability and Premium fai
 - Pipeline actions: `AddImplementationsOf<ICommandAction>(…, Transient)` — scanned, not listed. Event handlers (`SongRequestQueueReconciler`, `SrQueueBroadcastHandler`, `SongChangedProjector`, `PlayOnceResumeHandler`, `SongRequestLostAtProviderChatNotice`) are scanned as `IEventHandler<T>`.
 - `IMusicProviderRegistry` is **not registered** (the type does not exist).
 
-**Target block below (unbuilt).** Extend the existing music block; existing lines noted. All tenant-scoped services **Scoped** (they touch `IApplicationDbContext`); the overlay feed adapter is **Scoped** too (resolves `IHubContext`, itself singleton). Profile-adapter variants chosen by `App__DeploymentMode` (lite SQLite / SaaS Postgres) — the SR services are profile-agnostic (they use `IApplicationDbContext`, which is the adapter); only `INowPlayingFeed` has no profile variance (SignalR is single-process lite / Redis-backplane SaaS, but the interface is identical — backplane is wired at the SignalR registration, not here).
-
-```csharp
-// Music providers (EXISTING — keep) — registered THROUGH the registry by their Capabilities
-services.AddHttpClient("spotify").AddSpotifyResilienceHandler();
-services.AddScoped<SpotifyMusicProvider>();
-services.AddScoped<YouTubeMusicProvider>();
-services.AddScoped<IMusicProvider, SpotifyMusicProvider>();   // ADD: expose via interface for the registry's IEnumerable<IMusicProvider>
-services.AddScoped<IMusicProvider, YouTubeMusicProvider>();   // ADD
-services.AddScoped<IMusicProviderRegistry, MusicProviderRegistry>();     // NEW (target): keyed by Provider; aggregates Capabilities + settings schemas. Must be Scoped — the IMusicProvider implementations are Scoped, so a Singleton registry would hold them as captive dependencies
-
-// SR services
-services.AddScoped<IMusicService, MusicService>();                                   // EXISTING (rewritten to persistence)
-services.AddScoped<IMusicConfigService, MusicConfigService>();                       // EXISTING (extended)
-services.AddScoped<ISongRequestQueueStateService, SongRequestQueueStateService>();   // NEW
-services.AddScoped<ISongRequestTrustService, SongRequestTrustService>();             // NEW
-services.AddScoped<ISongRequestPageTokenService, SongRequestPageTokenService>();     // NEW
-services.AddScoped<IMusicProviderManageApi, MusicProviderManageApi>();               // NEW (library/playlist/follow/ratings; delegates to the active IMusicProvider)
-services.AddScoped<INowPlayingFeed, NowPlayingFeed>();                               // NEW (wraps IHubContext<OverlayHub,IOverlayClient>)
-services.AddScoped<ISongRequestSequencer, SongRequestSequencer>();                   // NEW (drip-feed/browser-source playback driver §3.5.2; one now-playing pointer, playable-head + autoplay watchdog)
-services.AddScoped<ISongRequestBumpService, SongRequestBumpService>();               // NEW (song-bump raffle + bump tokens §3.11; calls IMusicService.BumpAsync; reuses economy CatalogPurchases for paid entry)
-services.AddSingleton<IStreamFirstRequestTracker, StreamFirstRequestTracker>();        // NEW (BumpAsync/AutoBumpFirstSong: per (channel, viewer identity, stream session) first-admitted-request marker; Singleton like ISongRequestQueueStore — BumpAsync and the hand-over window use the existing ISongRequestQueueStore, ISongRequestQueuePersistence and IUnitOfWork)
-services.AddHostedService<SongRequestSequencerLoop>();                               // NEW (IHostedService poll tick → ISongRequestSequencer.PollAsync per active channel; also fires RaffleIntervalMinutes auto-raffle via ISongRequestBumpService; resolves the Scoped services per tick)
-
-// Pipeline actions (EXISTING five + two transport + three bump/raffle actions)
-services.AddTransient<ICommandAction, SongRequestAction>();
-services.AddTransient<ICommandAction, SongSkipAction>();
-services.AddTransient<ICommandAction, SongCurrentAction>();
-services.AddTransient<ICommandAction, SongQueueAction>();
-services.AddTransient<ICommandAction, SongVolumeAction>();
-services.AddTransient<ICommandAction, SongPreviousAction>();   // NEW
-services.AddTransient<ICommandAction, SongSeekAction>();       // NEW
-services.AddTransient<ICommandAction, SongBumpAction>();        // NEW (reward single action, pipeline step, !bump reply command; calls IMusicService.BumpAsync)
-services.AddTransient<ICommandAction, SongRaffleAction>();      // NEW (!raffle start|draw|cancel)
-services.AddTransient<ICommandAction, SongRaffleEnterAction>(); // NEW (viewer raffle entry)
-
-// Event→feed handlers (NEW — subscribe NowPlayingFeed to TrackChangedEvent + SongRequestQueueChangedEvent)
-services.AddScoped<IEventHandler<TrackChangedEvent>, NowPlayingFeedHandler>();
-services.AddScoped<IEventHandler<SongRequestQueueChangedEvent>, NowPlayingFeedHandler>();
-```
+**Not built (target registrations).** `IMusicProviderRegistry` (Scoped, keyed by provider, aggregates capabilities and settings schemas), `ISongRequestQueueStateService`, `ISongRequestTrustService`, `INowPlayingFeed` (+ `NowPlayingFeedHandler` for `TrackChangedEvent` and `SongRequestQueueChangedEvent`), `ISongRequestSequencer` + hosted `SongRequestSequencerLoop` (also fires the interval auto-raffle), `ISongRequestBumpService`, Singleton `IStreamFirstRequestTracker`, and the transient actions `SongPreviousAction`, `SongSeekAction`, `SongBumpAction`, `SongRaffleAction`, `SongRaffleEnterAction`. All tenant-scoped services are Scoped (they touch `IApplicationDbContext`).
 > **As-built:** `MusicService` is already Scoped and the in-memory queue lives in the Singleton `ISongRequestQueueStore`; no `Dictionary` singleton remains. **Target:** drop the `_db.Services` provider lookup; `MusicService` resolves providers through `IMusicProviderRegistry` over `IntegrationConnections` (`Provider`/`Status=connected`), routing requests only to providers in `SongRequestQueues.EnabledProviders` whose `Capabilities` include `AcceptsSongRequests` (a now-playing-only provider is never picked), and using `ProviderPriority` solely for ambiguous-request preference + cross-resolve (§3.1). Playback itself is owned by `ISongRequestSequencer` (§3.5.2) — it drip-feeds the head to Spotify (never a queue dump) or drives the YouTube browser-source player, one item at a time, never both at once.
 
 **Per-tenant ordering lock (target; as-built the store's per-channel handover `SemaphoreSlim` and the `FairQueue<T>` lock serialize queue mutation).** `RequestAsync`/`RemoveAsync`/`MoveAsync`/`ClearAsync`/`AdvanceAsync` and the bump/raffle writes (`IMusicService.BumpAsync`, `ISongRequestBumpService.TryConsumeBumpTokenAsync`/`DrawRaffleAsync`) assign/renumber `Position` **within the affected group** under the per-tenant lock defined by schema §1.4 (`TenantSequences` row `(BroadcasterId, "sr_position")` read-incremented in the same transaction; `SELECT … FOR UPDATE` on Postgres, `BEGIN IMMEDIATE` on SQLite). Use the existing `IUnitOfWork` transaction (`BeginTransactionAsync`/`CommitTransactionAsync`) — the raffle entry/draw and cancel-refund are multi-write and wrapped all-or-nothing (rollback on failure), per the UoW transaction-boundary rule.
 
----
-
-## 8. Dependencies (from the stack doc)
+### 8. Dependencies (from the stack doc)
 
 | Dependency | Party | Use here |
 |---|---|---|
@@ -1023,14 +910,10 @@ services.AddScoped<IEventHandler<SongRequestQueueChangedEvent>, NowPlayingFeedHa
 
 No new third-party dependency is introduced by this subsystem. Provider token decrypt/refresh is delegated to the integrations token vault (Domain E), not handled here.
 
----
-
-## 9. Decisions (resolved)
+### 9. Decisions (resolved)
 
 These decisions describe the **target** design unless a line cites the as-built code; none of the target items is built or scheduled.
 
-1. **SR-page token storage shape (§3.7).** The LOCKED schema carries `Channels.SongRequestPageToken string(64) Null Unique` (A.2), mirroring `OverlayToken`. The token lives in that column; there is no separate `SongRequestPageTokens` table.
-2. **`TrackInfo` explicit/age/embeddable flags (§3.5).** `TrackInfo` gains `ProviderTrackId`, `IsExplicit`, `IsAgeRestricted`, and `IsEmbeddable` as init-only properties with safe `false`/empty defaults. They are required to enforce the `MusicProviderConfig` gates (`BlockExplicit`, and the YouTube `BlockAgeRestricted`/`EmbeddableOnly` knobs in `ProviderSettings`). The safe defaults keep every existing construction site of this shared Domain type valid without change.
 3. **`MusicProviderConfig.ProviderSettings` validation source of truth.** Each `IMusicProvider` impl supplies a **declarative settings schema** (key → type/range/regex) that it registers with `IMusicProviderRegistry`; `IMusicProviderRegistry.ValidateSettings(provider, json)` interprets those schemas generically. This keeps validation in-box, lets a new provider self-describe its knobs without touching `ValidateSettings`, and lets the dashboard render a generic settings form from the schema without provider-specific UI code. The table and interface shapes are unchanged — `ValidateSettings` is the single contract regardless.
 4. **YouTube trust gate is a configurable floor + role bypass, not fixed tier bands (§3.1/§3.3/§3.9).** YouTube requests gate on the broadcaster-configurable `SongRequestQueues.MinYouTubeTrustScore` (L.4, renamed from `MinTrustScore`); a request auto-approves when the requester's effective community standing is `Vip`/`Moderator`-and-above (role bypass) or the recomputed Bamo score is at/above the floor, else `reject(trust_too_low)`. `MinYouTubeTrustScore = null` means no YouTube floor. **Spotify is never trust-gated** (inherently safer source). Bamo's trust-score tuning (§3.9 weights/decays/follow penalty/YouTube quality penalties/violation penalties) is **kept exactly as-is**; the `TrustTier` table is **informative defaults** (labels + the seeded default floor `Standard`/51), not the operative gate.
 5. **Queue-jump / priority placement is opt-in, OFF by default (§3.1/§3.8).** The fair rank-based queue admits no paid lane unless the broadcaster enables one. When enabled, jumping is via **channel-point redeems** — a "queue-jump raffle" redeem and a "one-time bump my song" redeem — not an always-on paid tier and not a trust-tier perk. A redeemed jump sets `SongRequestItems.CatalogPurchaseId` and is placed ahead of the fair-ordered remainder; ordinary requests carry null and take fair-rank order.
@@ -1050,3 +933,550 @@ These decisions describe the **target** design unless a line cites the as-built 
 19. **Bump command actor model — role setting, default Moderator; a reward is the viewer path (§3.8/§6).** Who may run `!bump` follows the command's role setting like any command; the default is **Moderator** (`music:queue:moderate` floor). `!bump` is a reply command on the bot's `!sr` answer (or takes `<user|songCode|position>`) and calls `IMusicService.BumpAsync`. A viewer can bump through a reward the streamer creates, with `song_bump` as its single action or a pipeline step. Raffle moderation (`!raffle` start/draw/cancel) reuses the same `music:queue:moderate`; viewer raffle entry reuses `music:request:submit` (gated by `RaffleEnabled`). **No new action keys** were introduced.
 20. **`SongRequestQueueChangedEvent.ChangeKind += bumped` + a raffle event (§2).** A bump IS a queue-structure reorder, so `ChangeKind` gains `bumped` (this resolves the previously-flagged gap). A new `SongRequestRaffleEvent` (Phase `started`\|`drawn` with winners) lets overlays celebrate the raffle and the feed mirror it over SignalR. `SongRequestItems.BumpSource` (`raffle`\|`command`\|`redeem`) records bump provenance for display/analytics.
 21. **Trust scoring is advanced-configurable per modifier; metric base stays fixed (§3.9, L.4 `TrustScoringConfig`).** The **core metric base** — the four metric scores (`requestScore`/`accountScore`/`contentScore`/`popularityScore`), their weights (0.25/0.25/0.30/0.20) and decay constants (0.599/0.499/0.999/0.0003) — is **intentionally NOT configurable**; it is Bamo's fixed foundation. Each **buff/debuff** on top of it (reputation boost, follow penalty, the YouTube channel-quality penalty group, skip/timeout/ban penalties) is **individually toggleable + tunable** via the per-channel `TrustScoringConfig` (L.4 `[VC:JSON]` column). **Every toggle defaults ON and every magnitude defaults to Bamo's current constant, so behavior is unchanged by default** — only a deliberate advanced edit alters it; a disabled modifier drops its line from the computation entirely (not a zeroed weight); validation keeps multipliers in (0,1], penalties/thresholds ≥ 0, and the final score `clamp(0,100)`. Because the config is sensitive, it rides the existing `config` GET/PUT (`music:config:write`, **Editor/Broadcaster** floor) via `MusicConfigDto`/`UpdateMusicConfigDto` — **no new route, DTO route, or action key**; the simple `MinYouTubeTrustScore` floor stays on the mod-level `queue/settings` route as before.
+
+## music-automation-controls
+
+**Status:** Implementable. Code the owner writes from this should compile first-try.
+**Sources of truth:** `music.md` §3.5 (`IMusicProvider`, `MusicProviderCapabilities`), §3.10 (`IMusicProviderManageApi`) — both entirely reused, zero new provider methods; `commands-pipelines.md` §3.13 (`ICommandAction` canonical contract); `automation-api.md` (§3 `IAutomationCommandService`, `AutomationPrincipal`, scopes `invoke`/`read`/`events`, `IAutomationEventDescriptor`/`IAutomationEventRegistry` D6 auto-discovery); `stream-deck.md` (the pairing handshake this rides — unchanged, reused as-is); `widget-sdk.md` §9 (`song.changed` position-anchor payload shape, reused verbatim for the automation event); `roles-permissions.md` (Gate-2, `DangerTier`).
+**Conventions (binding):** namespace `NomNomzBot.*`; .NET 10 / C# 14 / EF Core 10; file-scoped namespaces; `Nullable enable`; **explicit types — never `var`** (IDE0008 = error); async all the way; `Result<T>` over exceptions/null; typed-interface DI, no MediatR, no Roslyn; `StatusResponseDto<T>`; `[ApiVersion("1.0")]`; Newtonsoft.Json.
+
+> **Why.** The existing `song_*` pipeline actions (`music.md` §6: `song_request`, `song_skip`, `song_current`, `song_volume`, `song_previous`, `song_seek`) are viewer-chat-command flavored — every one posts a chat reply. A Stream Deck key (or any silent automation client) firing `PlayPause` or polling favorite-state every few seconds cannot use those without spamming chat. This spec adds a **second, silent action family** over the same already-built `IMusicProvider`/`IMusicProviderManageApi` seams — no new provider capability, no new schema, purely a fire-and-forget pipeline-action wrapper plus a typed read/event surface on the Automation API so a key can show live state (elapsed time, shuffle/repeat, saved) without polling. Built to satisfy full first-party parity with third-party Spotify control surfaces (BarRaider's Stream Deck plugin) and beyond — every `IMusicProvider`/`IMusicProviderManageApi` member gets an action, not a curated subset.
+
+### 0. Decisions (binding)
+
+| # | Decision |
+|---|---|
+| D1 | **Silent action family, separate from `song_*`.** AS-BUILT: one file, `Infrastructure/Music/PipelineActions/MusicControlActions.cs` (beside the `song_*` actions), one public class per action (`MusicPlayAction`, `MusicSeekAction`, …), each implementing the canonical `ICommandAction`. Category is the shared `pipeline.category.music` (`LocalizedText`) — there is no separate "Music Control" category. Actions are found by the `ICommandAction` assembly scan (`AddImplementationsOf<ICommandAction>`) — no registration edit. None post a chat reply — result surfaces only via the caller (pipeline execution result / `AutomationInvokeResult`). Existing `song_*` actions are untouched. |
+| D2 | **Both discrete and toggle/cycle actions ship — no curation.** Every `IMusicProvider`/`IMusicProviderManageApi` member that makes sense as a single fire gets a discrete action (`music_play`, `music_pause`, `music_save_track`, …) **and**, where the member has an observable on/off/mode state, a convenience toggle/cycle wrapper (`music_play_pause`, `music_toggle_shuffle`, `music_cycle_repeat`, `music_toggle_saved`) that reads current state via `GetCurrentTrackAsync`/`AreTracksSavedAsync` then flips it. A pipeline (or a Stream Deck key) picks whichever fits — this is the full hook surface, not a subset. |
+| D3 | **Read surface added to `IAutomationCommandService`, scope `read`.** `GetNowPlayingAsync`, `GetDevicesAsync`, `GetPlaylistsAsync` — thin wrappers over `IMusicProvider.GetCurrentTrackAsync`/`GetDevicesAsync` and `IMusicProviderManageApi.ListPlaylistsAsync`. Needed for: (a) a key's *initial* paint before the first event arrives, (b) a device/playlist picker in a client's property-inspector-equivalent UI. Same `CAPABILITY_UNSUPPORTED` failure shape as every other music surface. |
+| D4 | **`song.changed` becomes a public automation event.** Register `SongChangedAutomationEventDescriptor : IAutomationEventDescriptor` (auto-discovered, `automation-api.md` D6) wrapping `SongChangedEvent` (`Domain/Music/Events/`), the domain event that already drives the overlay now-playing widget (`widget-sdk.md` §9). AS-BUILT: `SongChangedEvent` is built by `SongChangedProjector` through the shared `MusicAutomationProjection`, so the descriptor is a field-for-field passthrough to `AutomationNowPlayingDto` (no re-derivation). Payload is the position-anchor shape (`title, artist, durationMs, positionMs, isPlaying, serverTime`) **plus `isSaved: bool?`**, `shuffleEnabled`/`repeatMode`, and the as-built extras `volumePercent`, `albumArtUrl` and the seven live capability flags (`canSetShuffle`, `canSetRepeat`, `canSkipNext`, `canSkipPrevious`, `canSeek`, `canPause`, `canResume`). `serverTime` is the event's `OccurredAt`. Automation clients subscribe once (scope `events`) and extrapolate position locally exactly like overlay widgets do — no per-second polling from any client, Stream Deck included. |
+| D5 | **Gate-2:** new action key `music:control:write` — one seeded floor, **Broadcaster** (every action here operates the broadcaster's own connected Spotify/YouTube account); a broadcaster delegates it per channel via `ChannelActionOverride` (lowering to Moderator or granting a named user), never a second seeded floor. Governs which `AllowedPipelineIds`/scopes a management-plane token mint can grant; the existing `automation:tokens:write` still governs minting the token itself. Read methods ride existing scope `read` — no new key needed for reads. |
+| D6 | **Schema: none.** Every action/read is a wrapper over already-schema'd surfaces (`music.md`, `automation-api.md` P.17). No new tables, no new domain events beyond the existing `song.changed` source event carrying the extra now-playing fields on its **public** (automation) payload — the extra fields ride the event and `AutomationNowPlayingDto` (as-built above), not a schema change. |
+
+### 1. Entities
+
+**None.** Zero new tables — see D6.
+
+### 2. Domain events
+
+**None new.** `SongChangedAutomationEventDescriptor` (D4) is an `IAutomationEventDescriptor` over the existing `SongChangedEvent` (`widget-sdk.md` §9's source), not a new `DomainEventBase` subtype. `isSaved` is resolved once, at publish time, by `MusicAutomationProjection` via `IMusicProviderManageApi.AreTracksSavedAsync` (single-track) — cheap, capability-gated (`Library` absent ⇒ `isSaved: null`, never a failed projection).
+
+### 3. Service interfaces
+
+#### 3.1 Pipeline actions — `NomNomzBot.Infrastructure.Music.PipelineActions` (`MusicControlActions.cs`)
+
+Each `: ICommandAction` (AS-BUILT contract, `NomNomzBot.Application.Abstractions.Pipeline`: `string ActionType`, `LocalizedText Category`, `LocalizedText Description`, optional `Fields` (`PipelineActionFieldDescriptor`s the builder renders), `Task<ActionResult> ExecuteAsync(PipelineExecutionContext ctx, ActionDefinition action)`; params read with `action.GetString/GetInt`, tenant = `ctx.BroadcasterId`). The `Type` column below is the `ActionType`. Actions call `IMusicService` (the active-provider seam `song_*` also uses) and, for library/playlist/follow, `IMusicProviderManageApi`. All resolve the broadcaster's active provider the same way `song_*` does; all fail `CAPABILITY_UNSUPPORTED` when the required `MusicProviderCapabilities` flag is absent, `PREMIUM_REQUIRED` on the same Spotify-transport 403 path `song_*` already surfaces, `MISSING_SCOPE` when the provider connection lacks the needed OAuth scope. None post to chat.
+
+| `Type` | Params | Capability required | Calls |
+|---|---|---|---|
+| `music_play` | `{}` | `PlaybackControl` | `PlayAsync` |
+| `music_pause` | `{}` | `PlaybackControl` | `PauseAsync` |
+| `music_play_pause` | `{}` | `PlaybackControl`, `NowPlaying` | `GetCurrentTrackAsync().IsPlaying` → `PauseAsync`/`PlayAsync` |
+| `music_next` | `{}` | `Skip` | `SkipAsync` |
+| `music_previous` | `{}` | `Previous` | `PreviousAsync` |
+| `music_set_volume` | `{ volume: int 0-100 }` (supports `{var}`) | `Volume` | `SetVolumeAsync` |
+| `music_seek` | `{ positionSeconds: int }` (supports `{var}`) | `Seek` | `SeekAsync` |
+| `music_set_shuffle` | `{ enabled: bool }` | `Shuffle` | `SetShuffleAsync` |
+| `music_toggle_shuffle` | `{}` | `Shuffle`, `NowPlaying` | reads `NowPlaying.ShuffleEnabled` → `SetShuffleAsync(!current)` |
+| `music_set_repeat` | `{ mode: "off"\|"track"\|"context" }` | `Repeat` | `SetRepeatAsync` |
+| `music_cycle_repeat` | `{}` | `Repeat`, `NowPlaying` | reads `NowPlaying.RepeatMode` → advances `Off→Track→Context→Off` → `SetRepeatAsync` |
+| `music_transfer_device` | `{ deviceId: string }` (supports `{var}`) | `TransferDevice` | `TransferPlaybackAsync(deviceId, play: true)` |
+| `music_save_track` | `{}` | `Library`, `NowPlaying` | current track's `TrackUri` → `SaveTracksAsync([uri])` |
+| `music_unsave_track` | `{}` | `Library`, `NowPlaying` | current track's `TrackUri` → `RemoveSavedTracksAsync([uri])` |
+| `music_toggle_saved` | `{}` | `Library`, `NowPlaying` | `AreTracksSavedAsync([uri])[0]` → `RemoveSavedTracksAsync`/`SaveTracksAsync` |
+| `music_add_to_playlist` | `{ playlistId: string }` (supports `{var}`) | `Playlists`, `NowPlaying` | current track's `TrackUri` → `AddPlaylistTracksAsync(playlistId, [uri])` |
+| `music_remove_from_playlist` | `{ playlistId: string }` (supports `{var}`) | `Playlists`, `NowPlaying` | current track's `TrackUri` → `RemovePlaylistTracksAsync(playlistId, [uri])` |
+| `music_follow_artist` | `{}` | `Library`, `NowPlaying` | current track's primary artist id → `FollowAsync(target: Artist, artistId)` |
+| `music_unfollow_artist` | `{}` | `Library`, `NowPlaying` | current track's primary artist id → `UnfollowAsync(target: Artist, artistId)` |
+
+**Extra actions built beyond the table** (same file, same silent contract): `music_volume_up` / `music_volume_down` (`step` param; read the active device's volume, then set it), `music_volume_mute` (toggles 0 ↔ the remembered pre-mute level via `IMuteVolumeMemory`; optional `unmuteVolume` fallback), and `play_track_once` (`track_uri`; plays one track now via `IMusicService.PlayTrackOnceAsync`, and `PlayOnceResumeHandler` restores what was playing afterwards — never touches the song-request fair queue). The three save/unsave/toggle actions also publish `TrackSavedChangedEvent` so the overlay's heart animation reacts at once.
+
+`music_*` actions needing "current track's artist id" read it from the `NowPlaying` returned by `IMusicService.GetNowPlayingAsync` (`ArtistId` is already carried, as it is on `TrackInfo`) — no second provider round-trip.
+
+#### 3.2 Read surface — extend `IAutomationCommandService` (`automation-api.md` §3)
+
+```csharp
+public interface IAutomationCommandService
+{
+    // ...existing InvokePipelineAsync / ListPipelinesAsync / ListCommandsAsync / GetInfoAsync / SendChatAsync...
+
+    // Scope `read`. Capability-gated identically to the pipeline actions above.
+    Task<Result<AutomationNowPlayingDto>> GetNowPlayingAsync(AutomationPrincipal principal, CancellationToken ct = default);
+    Task<Result<IReadOnlyList<AutomationDeviceDto>>> GetDevicesAsync(AutomationPrincipal principal, CancellationToken ct = default);
+    Task<Result<IReadOnlyList<AutomationPlaylistDto>>> GetPlaylistsAsync(AutomationPrincipal principal, int limit = 20, int offset = 0, CancellationToken ct = default);
+}
+
+// NomNomzBot.Application.AutomationApi.Dtos (AS-BUILT)
+public sealed record AutomationNowPlayingDto(
+    string? Title, string? Artist, int DurationMs, int PositionMs,
+    bool IsPlaying, bool ShuffleEnabled, string RepeatMode, bool? IsSaved,
+    DateTimeOffset ServerTime, int VolumePercent, string? AlbumArtUrl,
+    bool CanSetShuffle = true, bool CanSetRepeat = true, bool CanSkipNext = true,
+    bool CanSkipPrevious = true, bool CanSeek = true, bool CanPause = true, bool CanResume = true
+);
+public sealed record AutomationDeviceDto(string Id, string Name, string Type, bool IsActive, int? VolumePercent);
+public sealed record AutomationPlaylistDto(string Id, string Name, string Uri, int TrackCount, string? ImageUrl);
+```
+
+`GetNowPlayingAsync` maps `IMusicService.GetNowPlayingAsync` + one `AreTracksSavedAsync` call through the static `MusicAutomationProjection.ToNowPlayingAsync(NowPlaying, provider, broadcasterId, manageApi, timeProvider, ct)` (`Infrastructure/AutomationApi/Events/`), the same projection `SongChangedProjector` uses when it builds `SongChangedEvent` — so the REST read and the event payload can never drift. `GetDevicesAsync`/`GetPlaylistsAsync` map `IMusicProvider.GetDevicesAsync`/`IMusicProviderManageApi.ListPlaylistsAsync` 1:1.
+
+#### 3.3 Event descriptor
+
+```csharp
+namespace NomNomzBot.Infrastructure.AutomationApi.Events;
+
+// AS-BUILT: IAutomationEventDescriptor = PublicName + Description + DomainEventType + ProjectPayload.
+public sealed class SongChangedAutomationEventDescriptor : IAutomationEventDescriptor
+{
+    public string PublicName => "song.changed";
+    public string Description => "The broadcaster's now-playing track/state changed.";
+    public Type DomainEventType => typeof(SongChangedEvent); // Domain/Music/Events — the widget-sdk.md §9 source event
+    public object ProjectPayload(DomainEventBase domainEvent) =>
+        new AutomationNowPlayingDto(/* field-for-field from the SongChangedEvent */); // already built via MusicAutomationProjection
+}
+```
+
+**Move to the unified event catalog.** The per-event `IAutomationEventDescriptor` (and `AutomationEventRegistry`, which fails fast on duplicate names/types) is the as-built seam. Slice **S-AUTOMATION-EXPOSE-ALL** (`automation-api.md` D6, `dev-platform.md` §1–§2) replaces it with the unified `EventCatalog` (`[Event]`/`[NotExposed]`/`[Pii]` attributes on the domain events), and `song.changed` then comes from `SongChangedEvent`'s catalog entry. When that lands, `SongChangedAutomationEventDescriptor` is deleted; the payload shape and `MusicAutomationProjection` stay, because the projection is what builds `SongChangedEvent` itself.
+
+### 4. REST surface
+
+No new controller. Extends the existing data-plane routes (`automation-api.md` §4, `/automation/v1/*`, `IAutomationTokenAuthenticator`-authed):
+
+| Verb | Path | Scope | Response |
+|---|---|---|---|
+| GET | `/automation/v1/music/now-playing` | `read` | `StatusResponseDto<AutomationNowPlayingDto>` |
+| GET | `/automation/v1/music/devices` | `read` | `StatusResponseDto<IReadOnlyList<AutomationDeviceDto>>` |
+| GET | `/automation/v1/music/playlists?limit=&offset=` | `read` | `StatusResponseDto<IReadOnlyList<AutomationPlaylistDto>>` (`limit` 1–50, default 20; `offset` ≥ 0) |
+
+The `music_*` pipeline actions carry no dedicated route — they run exclusively through the existing `POST /automation/v1/invoke` (and the ordinary in-dashboard pipeline editor/manual trigger, same as any other `ICommandAction`).
+
+### 5. DI & testing
+
+AS-BUILT: no installer names any of these. The `music_*` and `play_track_once` actions ride the `ICommandAction` scan (`AddImplementationsOf<ICommandAction>`, backend-structure.md §4); `SongChangedAutomationEventDescriptor` rides the `IAutomationEventDescriptor` scan into `AutomationEventRegistry`; the three reads live on the existing `AutomationCommandService`. No new DI module.
+
+**Tests (prove behavior, not surface):**
+- Each `music_*` action: capability present → calls the right provider member with the right args (verify via provider test double, not "no exception"); capability absent → `CAPABILITY_UNSUPPORTED`, provider member never invoked.
+- Toggle actions (`music_play_pause`, `music_toggle_shuffle`, `music_cycle_repeat`, `music_toggle_saved`): given a fixed current-state fixture (playing/shuffled/repeat mode/saved), asserts the *opposite* state is what gets written — not just "some write happened."
+- `GetNowPlayingAsync`/event descriptor share `MusicAutomationProjection`: one test proves the REST read and the event payload produce byte-identical DTOs for the same domain state (guards the "never drift" claim in §3.2).
+- `isSaved` on a provider without `Library` capability → `null`, not a thrown `CAPABILITY_UNSUPPORTED` (projection must degrade gracefully since it's read-implicitly on every `song.changed` event, not requested per-call).
+- `GetDevicesAsync`/`GetPlaylistsAsync`: capability-gated identically to their action counterparts; playlist pagination matches the existing dashboard-facing pagination contract (no `pageSize` ignored — `pagination-cap-bug-and-plan` regression class).
+- Gate-2: minting an automation token without `music:control:write` on the actor's role still succeeds for non-music scopes but the resulting token's pipeline-invoke of a `music_*`-containing pipeline is rejected — proves the new key actually gates, not just exists.
+
+### 6. Decisions (resolved)
+
+Silent `MusicControlActions` family separate from chat-flavored `song_*` (D1); full discrete + toggle/cycle hook coverage, no curated subset (D2); `read`-scoped now-playing/devices/playlists surface on `IAutomationCommandService` for initial paint + pickers (D3); `song.changed` promoted to a public automation event carrying `isSaved`/`shuffleEnabled`/`repeatMode`, position-anchor shape reused verbatim from `widget-sdk.md` §9 (D4); new Gate-2 `music:control:write`, `Critical` tier (D5); zero schema changes (D6).
+
+### 7. Music control grid (dashboard Music page; NOT BUILT)
+
+Owner ask (2026-10-16, verbatim in `../owner-words.md`): all Stream Deck music buttons on the Music page as a pick-and-place grid, replacing the centered transport row; the streamer drops controls where they please, with options such as the playlist for "add to playlist". Code check 2026-12-13: no `MusicControlLayout` in `server/` or `dashboard/`.
+
+**Control set.** The 22 backend `music_*` types of §3.1 (Now Playing stays the Now Playing card, not a cell). Per-type options are the keys the Stream Deck plugin sends (`tools/streamdeck/music/src/actions/*.ts`): `volume` 0-100, `step` (10), `unmuteVolume` (50), `positionSeconds`, `enabled`, `mode` off|track|context, `deviceId` and `playlistId` from pickers. The grid drops the plugin's per-key `backgroundColor` (design tokens decide the look).
+
+**Gaps on the page today.** `MusicView.vue` wires only pause, resume and skip. `NowPlayingCard.vue` emits previous, seek, volume, shuffle and repeat unwired. The server has routes for previous, volume, seek, shuffle, repeat, devices, transfer and playlists. New server routes are needed for save/unsave/toggle-saved track, add/remove playlist and follow/unfollow artist, plus mute-level memory for mute/unmute.
+
+**Decisions.**
+- G1 One run path: `POST /channels/{channelId}/music/controls/run` with `{ type, options }` runs the same `music_*` `ICommandAction` the Stream Deck uses. Errors `CAPABILITY_UNSUPPORTED`, `PREMIUM_REQUIRED`, `MISSING_SCOPE` pass through.
+- G2 Gate `music:remote:control` for run and layout routes; the playlist picker route accepts either that key or `music:library:write`.
+- G3 The layout is per-channel server data, one row (`MusicControlLayout`: `BroadcasterId` unique, `Columns` 4-8 default 6, `Rows` 1-4 default 2, `CellsJson` max 16 KB of `{ cell, type, options }`, `UpdatedAt`, `UpdatedByUserId`), not `useLocalStorage`. Both migration sets. Edit mode is transient.
+- G4 `GET/PUT/DELETE controls/layout`. Save publishes one `ChannelConfigChangedEvent` with `Domain = "music-control-grid"`, `Action = "updated"` (reuses the ConfigChanged pipe). An unknown `type`, duplicate `cell` or wrong option shape is a 400; shrinking under a placed control is a 409.
+- G5 Fixed cell grid (not free x/y). Drag and drop uses `sortablejs` with `useSortable` from `@vueuse/integrations`, already in `dashboard/package.json`.
+- G6 Pickers live in the control's options popover (playlist select from `GET music/playlists`, device select from `GET music/devices`). A control with an unset option stays inert with a warning badge.
+- G7 Default layout when no row: Previous, Play/Pause, Next, Toggle Shuffle, Cycle Repeat, Favorite Toggle. Save on Done (one PUT, one event), no autosave. Streamer and moderators only, no overlay or viewer panel.
+- G8 UI: icon-only `size="icon"` buttons; "Edit controls" is `outline`, "Done" the one primary while editing. Files under `dashboard/src/views/dashboard/music/components/`: `ControlGrid.vue`, `ControlCell.vue`, `ControlPicker.vue`, `ControlOptions.vue`, `controlCatalog.ts`; hooks in `dashboard/src/api/musicControls.ts`. Live state (shuffle, repeat, volume) comes from `GET music/queue` `nowPlaying`; `isSaved` and capability flags come from `MusicAutomationProjection` (never guessed).
+
+**Slices (each vertical).** S1 dashboard hooks for the existing routes, wired to the `NowPlayingCard` events. S2 server `controls/run` plus `isSaved` and capability flags on the dashboard now-playing DTO plus mute memory. S3 storage, layout service, layout routes, ConfigChanged event, both migrations, tests. S4 `ControlGrid`, `ControlCell`, `ControlPicker`, `controlCatalog`, default layout, view mode. S5 edit mode: drag, swap, remove, resize, options popover. S6 live check with a throwaway channel row, side by side with the Stream Deck key set. S1 and S3 run in parallel; S2 follows S1; S4 needs S2 and S3; S5 follows S4.
+
+**Tests that prove behavior.** Save then read returns identical cells; shrink under a placed control returns 409 and leaves the row unchanged; tenant isolation on the row; one `ChannelConfigChangedEvent` per save; run calls the matching provider member with the given options, and a missing capability returns `CAPABILITY_UNSUPPORTED` without invoking it; dropping a picker item on cell 7 produces a PUT body with `cell: 7`; a `music-control-grid` hub event refetches the layout; `scripts/refresh-openapi` and the schema drift check pass.
+
+## music-playback-determinism
+
+Status: design, 2026-10-18 (rev 2: equal engines, separate music and bot audio). No code yet.
+
+Stoney, verbatim (2026-10-18): "i paused spotify and it started playing through my old tts widget
+instead of the new audio source. it then started spotify again while it was still active. i need a
+better and more reliable solution and more deterninistic behavior from this".
+
+### 1. Facts (read on the live box, 2026-10-18)
+
+Channel `019f146e-8303-71ef-b698-18d1098d7d7e`.
+
+Widgets that carry `enableAudio` (Postgres `Widgets` + `WidgetGalleryItems`):
+
+| Widget | Id | Gallery key | Source | enableAudio | Updated |
+|---|---|---|---|---|---|
+| TTS Audio | 01a03a23-d5f7-7978-abc8-8954f55a8561 | `audio` | first_party | true | 2026-10-18 19:44 |
+| Spotify NowPlaying | 019f7867-58fa-7564-bdc4-f1c5405b243e | none | custom | true | 2026-10-17 23:03 |
+| TTS Caption | 01a1190f-70f4-787e-8dba-c603239c9262 | `tts_caption` | first_party | false | 2026-10-08 |
+
+- "TTS Audio" IS the system audio widget (gallery key `audio`). Its name says "TTS".
+  So Stoney sees it as "the old TTS widget". There is no second `audio` widget.
+- "Spotify NowPlaying" is a custom widget with `enableAudio=true`. It can be a second player. Not proven.
+- Presence (which widgets are attached now): not checked.
+- The "new audio source" Stoney names: not identified in the database. Ask him which OBS source it is.
+
+The pause, from the event journal and the API log:
+
+| Time (UTC) | Event |
+|---|---|
+| 20:57:22 | Spotify plays "In This Shirt" (1.7 s). Queue = [No Limit (YouTube), KE6X]. |
+| 20:57:29 | `POST music/pause` (dashboard). Spotify IsPlaying=false. |
+| 20:57:30.17 | YouTube "No Limit" starts (ProgressMs 28). |
+| 20:57:30.27 | Queue snapshot `Items: []`. |
+| 20:57:37 | `POST music/resume`. Spotify IsPlaying=true while YouTube plays. |
+| 20:57:39 | `POST music/pause`. |
+
+Cause of the pause incident:
+- `MusicStatePollingService.cs:277` calls `HandOverNextAsync` on every poll tick.
+- With Spotify paused, the "is another engine playing" check passes. So the waiting YouTube head starts.
+- A pause is read as "the engine is free". That is wrong. A pause is owner intent.
+- `MusicService.ResumeAsync` resumes the active provider (Spotify). It does not know YouTube plays.
+
+Earlier incidents tonight (cause files in the session scratchpad):
+1. Queue wipe: `FairQueue.RemoveThrough` removes up to a deep match. 16 rows went.
+2. Push+skip played a stray Spotify track.
+3. A new Spotify request jumped a waiting YouTube head (`HandOverAdmittedIfIdleAsync`, MusicService.cs:1221).
+   Then the head was removed as played.
+4. The YouTube player ran in the wrong overlay.
+5. Spotify resumed while YouTube played.
+6. A manual pause by the owner caused a hand-over (above).
+
+Shared root: six places can start playback (`HandOverNextAsync` callers: OverlayHub.cs:488-489,
+MusicStatePollingService.cs:277, SongRequestQueueReconciler.cs:168, YouTubePlayerReportService.cs:80,
+PlayOnceResumeHandler.cs:108, YouTubeMusicProvider.cs:160). Each one guesses the state from what it sees.
+Nobody owns the state.
+
+Later on 2026-10-18 (owner action, by Arc): `enableAudio` set to false on "Spotify NowPlaying"
+(019f7867-...). The old Settings value is backed up in the session scratchpad.
+
+Facts for the equal-engine rules (read in the repo, 2026-10-18):
+- `IMusicProvider` (Domain/Music/Interfaces/IMusicProvider.cs:181-215) already has Play, Pause, Skip,
+  Previous, SetVolume, Seek, SetShuffle, SetRepeat. Start-a-track is split over `IMusicProviderPlayNow`
+  and `IMusicProviderStartTrack`.
+- The Stream Deck plugin (tools/streamdeck/music/src/actions, 24 actions) calls the Automation API through
+  `automationClient.invoke` (musicAction.ts:95). It names no engine. It is engine-neutral today on its side.
+- The overlay already gets a Spotify Web Playback SDK token: `GET /api/v{version}/overlay/spotify-token`
+  (server/openapi/v1.json:69473). So the music widget can host both engines in the browser.
+- The YouTube provider no-ops Previous, Shuffle, Repeat, Devices, Transfer and the embedded token; the dashboard gates on `Capabilities`.
+
+### 2. Rule: one playback owner per channel
+
+- One class owns playback for a channel: `PlaybackDirector` (one instance state per channel).
+- It is the ONLY code that starts, pauses, resumes, skips, seeks, sets volume or hands over an engine.
+- Every other code sends it an input event. No other code calls an engine's play, pause or push.
+- Inputs are handled one at a time per channel (a per-channel lock or channel queue).
+- Every transition writes one journal event: `PlaybackTransitionedEvent { From, To, Input, Engine, QueueItemId, Reason }`.
+
+#### 2.1 Equal engines (Stoney, verbatim, 2026-10-18)
+
+"i need youtube and spotify to get equal treatment, controls via streamdeck/ui and the now playing widgets
+should ALL work with both. the queue MUST be able to switch effortlessly and obey the fair queue system."
+
+- One engine interface: `IPlaybackEngine`. Spotify and YouTube each implement all of it. No optional part.
+
+  | Member | Meaning |
+  |---|---|
+  | `EngineKind Kind` | `Spotify` or `YouTube`. Data only; no caller branches on it. |
+  | `Start(item)` | Play this queue item now. Spotify: PUT /me/player/play {uris}. YouTube: `music.play` to the music widget. |
+  | `Pause()` / `Resume()` | Pause or resume the current track. |
+  | `Stop()` | Pause and forget the track (used at a hand-over). |
+  | `Seek(ms)` | Move inside the current track. |
+  | `SetVolume(0-100)` | Engine volume (the music level, see 3). |
+  | `Previous()` | Restart the current track if progress > 3 s, else replay the last played item (see below). |
+  | `Reports` | A stream of `EngineReport` and `TrackEnded` in one shape for both. |
+
+- `Previous` is the director's job, not the engine's. The director keeps a played-history list per channel
+  (the last 20 played items). Previous puts the last played item back at the head and starts it.
+  Spotify's own previous is never called: it would leave our queue and history.
+- One now-playing shape for both engines: `NowPlaying { Engine, ItemId?, Title, Artists[], AlbumArtUrl,
+  DurationMs, ProgressMs, IsPlaying, RequestedBy?, Volume, Muted, State }`. The director builds it from reports.
+  One hub event carries it: `music.nowPlaying`. One REST read returns it: `GET music/now-playing`.
+- Every control surface sends director inputs, never engine calls:
+  - Dashboard music page and the mini player.
+  - Automation API (the Stream Deck plugin and any client). Same action names as today.
+  - Chat commands (`!skip`, `!pause`, `!resume`, `!volume`, `!song`, `!previous`).
+  - Pipeline actions (music play/pause/skip/seek/volume/previous).
+- Every now-playing widget (first-party and custom) reads `music.nowPlaying` only. A widget never calls
+  the Spotify API or reads a YouTube player for its data.
+- Account features with no YouTube counterpart (save track, follow artist, add to a Spotify playlist) stay as
+  they are. They act on the Spotify catalog id of the item. For a YouTube item they return a typed
+  `NotSupportedForEngine` result. The Stream Deck key shows it dimmed (the `disallows` path, musicAction.ts:58).
+  They are account actions, not playback controls, so they do not break equal playback treatment.
+- Guard: a source-scan test fails if any controller, chat command, pipeline action, Automation handler or widget
+  file names `Spotify` or `YouTube` while it calls a playback control (allow-list: the two engine classes and their adapters).
+
+#### States
+
+| State | Meaning |
+|---|---|
+| `Idle` | Nothing plays. Queue empty or no engine ready. |
+| `Starting(engine, item)` | A start was sent. We wait to SEE it play. Deadline 10 s. |
+| `Playing(engine, item?)` | An engine plays. `item` is the queue head, or null for the owner's own music. |
+| `PausedByOwner(engine, item?)` | The owner paused. Nothing starts until the owner acts. |
+| `Blocked(reason)` | A start is needed but impossible (music widget not open, token dead). Visible error. |
+
+Music mute is not a state. It is a flag on the music output (see 3). A muted engine keeps playing and
+keeps its place in the queue.
+
+#### Inputs
+
+| Input | Source |
+|---|---|
+| `RequestAdded` | Song request admitted to the fair queue. |
+| `EngineReport(engine, uri, isPlaying, progress)` | Spotify poll, YouTube player report. Same shape. |
+| `TrackEnded(engine, uri)` | YouTube ENDED; Spotify: uri changed or progress reset after near-end. |
+| `OwnerPause / OwnerResume / OwnerSkip / OwnerPrevious` | Any control surface (2.1), or detected in an engine (see 4). |
+| `OwnerSeek(ms) / OwnerVolume(level) / OwnerMute(on)` | Any control surface. |
+| `DuckStart(percent) / DuckEnd` | Bot audio (TTS, sounds) starts and ends. While ducked the music level is the owner level times percent. |
+| `OutputAttached / OutputDetached` | Music widget presence. |
+| `StartTimeout` | `Starting` deadline passed. |
+
+#### Transitions (the full table; anything not listed is ignored and logged)
+
+`next` means the fair-queue head (`FairQueue<T>`, music-sr.md §3.8/§3.9). The director never picks an item itself.
+
+| From | Input | To | Action |
+|---|---|---|---|
+| Idle | RequestAdded, head ready | Starting(head.engine, head) | start head on its engine |
+| Idle | EngineReport playing (owner music) | Playing(engine, null) | none |
+| Starting(e, i) | EngineReport e plays i.uri | Playing(e, i) | mark i as played (see 6) |
+| Starting(e, i) | StartTimeout | Blocked("did not start") | keep i at head; show error. When the start paused the owner's music on another engine, that music resumes and the director follows it |
+| Playing(Spotify, *) | any input or deadline tick, a Spotify request waits, none lined up, 15 s or less left of the song that plays | same | the first Spotify item in fair order (not only the head) goes into Spotify's own queue (`QueueNext`), journal `lined_up`. One at a time. A refused add is retried on a later input or tick |
+| Playing(Spotify, *) | EngineReport Spotify plays the lined-up row, head is not YouTube | Playing(Spotify, row) | the row leaves the queue as played; the next Spotify item is lined up |
+| Playing(Spotify, *) | EngineReport Spotify plays a new uri, head is YouTube | Starting(YouTube, head) | pause Spotify, seek it to 0, remember the pause, start the head. A lined-up row seen there stays in the queue unplayed |
+| Playing(e, null) | RequestAdded | Playing(e, null) | line up as above; no cut of the owner track |
+| Playing(YouTube, i) | TrackEnding(YouTube, i.uri), next is not YouTube, Spotify paused by us | Playing(YouTube, i) | resume Spotify; Skip instead when a lined-up row waits and Spotify's paused track is not that row |
+| Playing(YouTube, i) | TrackEnded(YouTube, i.uri), next is YouTube | Starting(YouTube, next) | Spotify stays paused |
+| Playing(YouTube, i) | TrackEnded(YouTube, i.uri), Spotify paused by us, no TrackEnding came | Playing(Spotify, *) | resume (or skip, as above) at ENDED: fallback for an old cached page |
+| Playing(e, i) | TrackEnded(e, i.uri) | Starting(next) or Idle | if next.engine != e: e already ended, start next on its engine |
+| Playing(e, *) | OwnerSkip, e has its own queue (Spotify) | Starting(next) or Playing(e, null) | e is never paused: a head e already holds plays through e's skip; another head on e starts over the current track; no head: e's skip moves on to the owner's next track |
+| Playing(e, *) | OwnerSkip, e has no queue of its own (YouTube) or the head is on another engine | Starting(next) or Idle | stop e; wait for e's paused report (max 2 s); start next |
+| Playing(e, *) | OwnerPrevious, progress > 3 s | Playing(e, *) | seek e to 0 |
+| Playing(e, *) | OwnerPrevious, progress <= 3 s | Starting(last.engine, last) | put last played item at head; stop e; start it |
+| Playing(e, *) | OwnerSeek / OwnerVolume / OwnerMute | Playing(e, *) | apply to e (mute: see 3) |
+| Playing(e, *) | DuckStart / DuckEnd | Playing(e, *) | set e to the effective level: muted ? 0 : ducked ? volume * percent / 100 : volume |
+| PausedByOwner(e, *) | OwnerSeek / OwnerVolume / OwnerMute / DuckStart / DuckEnd | PausedByOwner(e, *) | apply to e, same effective level |
+| Playing(e, *) | OwnerPause | PausedByOwner(e, *) | pause e |
+| PausedByOwner(e, *) | OwnerResume | Playing(e, *) | resume e ONLY |
+| PausedByOwner(e, *) | RequestAdded, EngineReport paused, poll tick | PausedByOwner | none |
+| PausedByOwner(e, *) | OwnerSkip | Starting(next) or Idle | start head; a head e already holds in its own queue plays through e's skip |
+| PausedByOwner(e, *) | OwnerSeek / OwnerVolume / OwnerMute | PausedByOwner(e, *) | apply to e. Arc's decision, pending Stoney: OwnerSeek, OwnerVolume, OwnerMute are accepted in PausedByOwner |
+| any | EngineReport of an engine that is not the owner engine, playing | same | pause that engine; log `foreign_engine_silenced` |
+| Blocked | EngineReport playing | Idle, then Playing(engine, null) or Playing(engine, row) | follow that music (journal `music_playing`); a waiting head lines up at its end |
+| Blocked | OutputAttached / token restored | Idle | re-evaluate |
+| Blocked | RequestAdded | Idle, then Starting(head) | an engine whose last report plays is followed first, so the head never starts over it; otherwise re-evaluate the kept head and start it as Idle + RequestAdded does; journal reason `request_added`. While the head's engine still cannot start (no Music Player page open), the tick changes nothing |
+
+Changed 2026-10-19 night (owner logic). Stoney, verbatim:
+
+"so let me be clear one more time about the logic.
+spotify plays it's own auto queue and does its own magic, the fair queue system will ALWAYS dispatch ONE song into the manual spotify queue if there is one requested, so spotify has its auto queue AND 1 song dispatched automatically. and then handle the youtube transition on top of that by pausing spotify playback right as the next song plays, then make youtube play, when youtube is end - 3s we resume spotify again
+it is really important to keep spotify doing what it does best while we correctly handle youtube's takeover and its ending of playback"
+
+"so if the queue says: 1 yt:abcd, 2: sp:abcd then we queue sp:abcd to spotify even if yt:abcd needs to play first, it ensures that spotify plays the right song when we resume it's playback after youtube has finished, the same goes for when there are 3 youtube songs before the next spotify song"
+
+Arc's decisions under these words (main session): the near-end cut (6 s) and the head-only 15 s line-up are
+gone. Exactly one Spotify request sits in Spotify's own queue at a time, lined up as soon as Spotify has a
+device. A YouTube head never cuts a Spotify song: it takes over when Spotify reports its next track (pause,
+seek 0, start YouTube). The Music Player page reports `ENDING` once at 3 s left (input `TrackEnding`); Spotify
+resumes then. Only YouTube: no Spotify command is sent. Only Spotify: Spotify's own queue does every song change.
+
+**Changed 2026-11-17.** Stoney: "the fair queue system really needs to enqueue the next song later, almost at the
+end of the current song so that other people can queue their slot without having to do the whole juggling of
+removing it and requeueing the person who got moved down". The line-up waits for the last 15 s of the song that
+plays (Spotify's song, or the video Spotify is held for); the 1 s deadline tick checks it. Until then the request
+stays in the fair queue, where a later request can still rank above it. A song of unknown length lines up at once.
+15 s is above Spotify's longest crossfade (12 s) and the owner hand-over (6 s).
+
+**Changed 2026-12-01.** Stoney, during his stream: "when a song request comes in at the very last moment right
+before it needs to transition it needs to not override the pending track, we already enqueue a song at the last
+moment so lets not override this at the very last moment, this is bad for the music flow". The pending song is
+locked: the lined-up request, else the request that is starting, else the queue head (a waiting video) once the
+playing song has 15 s or less left. A later request is placed behind it, and a fair re-sort does not pass it.
+Requests already ranked above it keep their place. A manual move by the streamer or a moderator still wins
+(then "fair order first" of 2026-11-08 applies to that move).
+
+Changed 2026-10-19 evening (qtkitte live: every YouTube request was refused twice and dropped while her OBS had no
+Music Player page open). An engine that cannot take a start (no player page, Spotify not connected, a typed
+engine block) is not a fault of the item: the item waits at the head and never counts a failed start. Only a
+start the engine accepts the shape of and then refuses or times out counts.
+
+Changed 2026-10-19 (behavior audit). Source: Stoney 2026-10-19, "the music should NEVER EVER be cleared out".
+Arc's reading: a skip, a failed start or a Blocked state never leaves the music paused or stopped. The old
+rows paused Spotify on every skip and left it paused after a failed YouTube hand-over. Row 28 still blocks at
+the device change itself; the next playing report from the new device is followed (no transfer is sent).
+
+Engine switch (Spotify to YouTube or back) happens ONLY at the queue head, in the rows above.
+No timer guesses the gap. The next engine starts after the old engine's `TrackEnded` or its confirmed
+paused report, never on a fixed delay. A missing confirmation after 2 s is logged `stop_unconfirmed`
+and the start goes ahead (the foreign-engine row silences the old engine if it plays on).
+
+The poll tick is NOT an input. A poll only produces `EngineReport`. The recovery tick at
+MusicStatePollingService.cs:277 goes away; `Blocked` plus `OutputAttached` replace it.
+
+Decided (Stoney, 2026-10-19, picked 'Blocked error'): when the bot cannot start a requested song, the requester sees a clear, visible Blocked error that says why, the same as other blocked actions.
+
+Arc's decision, pending Stoney: a play-once video that ends with no resume pending lets the director start the waiting request.
+
+Arc's decision, pending Stoney: Blocked + RequestAdded retries the head (Blocked -> Idle, re-evaluate head).
+
+Arc's decision, pending Stoney: PREMIUM_REQUIRED already wired. A Spotify start that answers PremiumRequired ends the director Blocked with the premium reason (thrown at SpotifyMusicProvider.cs:2056-2059, mapped at EngineBlockMap.cs:28, proven by commit 217872749).
+
+### 3. Rule: two system widgets, two audio levels
+
+Stoney, verbatim (2026-10-18): "we need a separate widget for the music, and one for the tts and other audio
+comming from the bot. music must be controllable individually and be allowed to run on the users machine with
+a different volume than chat hears."
+
+#### 3.1 Two first-party widgets
+
+| Widget | Gallery key | Plays | Never plays |
+|---|---|---|---|
+| Music Player | `music_player` (new) | YouTube iframe player and the Spotify Web Playback SDK player | TTS, alerts, sounds |
+| Bot Audio | `audio` (existing, renamed) | TTS, alert sounds, sound commands, other bot audio | music |
+
+- Music output goes to ONE widget: the enabled widget with gallery key `music_player`. Lookup by gallery key only.
+- `enableAudio` on any other widget is ignored for music. A custom widget never gets a music command.
+- Before `Starting` on any engine that plays in the overlay: the director checks presence of the music widget.
+  Missing → `Blocked("music widget not open")`, an error in the actionable-errors inbox, and one chat notice.
+- Two `music_player` widgets present: the director picks the newest connection, tells the others `music.stop`,
+  and logs `duplicate_output`.
+- Each widget is its own OBS browser source. So OBS shows two mixer rows: "Music" and "Bot Audio".
+
+#### 3.2 Music level, mute and pause apart from bot audio
+
+- The music widget has its own level and mute, set by `OwnerVolume` / `OwnerMute`. Bot audio has a separate level.
+- Music mute sets the player volume to 0 and keeps it playing. Music pause pauses the engine. Neither touches bot audio.
+- TTS ducking (if enabled) lowers the music widget level while TTS plays. It is a director action, so a
+  ducked level never overwrites the owner's set level.
+
+#### 3.3 Hear music at home at a different level than the stream
+
+Options:
+
+| Option | How | Verdict |
+|---|---|---|
+| A. Local monitor player in sync | A second player in the dashboard tab plays the same track at the same position. | Rejected. Spotify plays on one device per account at a time; a second Spotify player takes the stream away from OBS. Sync drift on YouTube needs constant seeks. |
+| B. OBS monitoring of the Music source | Music source set to "Monitor and Output". | Chosen, with a condition (below). One player, so no drift and no second Spotify device. |
+| C. Spotify desktop app as the engine device | OBS captures the Spotify app with application audio capture. | Allowed for owner music only. The bot cannot reach a YouTube item that way. |
+
+Condition for B: in plain OBS, the monitor plays the source after its volume fader (not checked; S-PD-9
+proves it). Then the stream and the monitor hear the same level. Two ways to split them:
+1. The streamer's monitor device has its own volume in the OS mixer (Windows: the OBS row in the volume mixer, or a
+   separate output device). Simple; it changes all monitored sources together.
+2. The exeldro "Audio Monitor" OBS plugin gives the Music source its own monitor volume. Per source; an extra plugin.
+
+The setup guide lists both. The dashboard shows a one-time hint on the Music Player widget: "To hear music at a
+different level, set the Music source to Monitor and Output in OBS".
+
+What Spotify's own client does: Spotify plays on one active device per account. If the streamer opens Spotify on the
+PC while the overlay player is the active device, playback moves to the PC app and the stream loses the music. The
+director sees the device change in the poll (`device.id` differs) and reports `Blocked("Spotify moved to another
+device")` with a one-click "Move back" (the existing transferDevice action). It never moves the device back by itself.
+
+### 4. Rule: owner intent wins
+
+- Owner pause, resume, skip and previous are inputs. They never cause a hand-over by themselves.
+- Every control surface sends `OwnerPause` etc. to the director. Not to an engine.
+- `music/resume` resumes the engine in the state. If the state is `Playing(youtube)` it never touches Spotify.
+- Detection in the Spotify app (no API call from us):
+  - The director keeps `expected` = what it last told Spotify (play or pause) and when.
+  - A Spotify report of `isPlaying=false` with the same uri, mid-track (progress < duration - 6 s),
+    and no pause sent by us in the last 5 s = `OwnerPause`.
+  - `isPlaying=true` while state is `PausedByOwner(spotify)` and we sent no resume = `OwnerResume`.
+  - A uri change mid-track that we did not send = `OwnerSkip` (owner picked a track in Spotify).
+    The new track is owner music: `Playing(spotify, null)`. The queue head stays.
+- Detection in YouTube: the music widget reports PAUSED without a `music.pause` from us = `OwnerPause`.
+
+### 5. Rule: no engine resumes while another is active
+
+- Only the director resumes. It resumes only the engine of its state.
+- `ResumeSpotifyAfterYouTubeAsync` runs only on `TrackEnded(youtube)` with an empty queue,
+  and only if Spotify was playing owner music before the YouTube item started (remembered in state).
+  The same rule holds the other way: owner music on YouTube is resumed after a Spotify item on the same terms.
+- Hand-over happens only at `TrackEnded`, at Spotify's next track while a YouTube head waits, at `OwnerSkip`,
+  or at `OwnerPrevious`. A Spotify song is never cut.
+- A new request goes to an engine only as the head in `Idle` or a hand-over, or as the one Spotify line-up.
+  This removes the jump in incident 3 (`HandOverAdmittedIfIdleAsync` must route through the director).
+- At most one request waits in Spotify's own queue at a time (the line-up, owner 2026-10-19 night). It is the
+  first Spotify request in fair order, even when YouTube requests are above it. It is lined up in the last 15 s
+  of the song that plays (2026-11-17).
+
+### 6. Rule: only the owner of state changes the queue
+
+- The queue is `FairQueue<T>` (Bamo's algorithm, music-sr.md §3.8/§3.9). The director reads its head; it never
+  reorders. One queue holds both engines' items; engine is a field of the item, not a separate queue.
+- An item leaves the queue only when the director sees it play as the head (`Starting → Playing`),
+  or by an explicit remove (owner, mod, requester), or when it fails to start twice (`Blocked`, then dropped with a notice).
+  An engine that cannot take a start at all (no Music Player page open) never counts as a failed start.
+- `FairQueue.RemoveThrough` is deleted. No removal by a match at any depth.
+- A report of a queued track that is not the head (Spotify played it on its own) removes that one row only
+  and logs `played_out_of_order`. Rows above it stay.
+- The reconciler stops changing the queue. It becomes a report adapter that sends `EngineReport` / `TrackEnded`.
+
+### 7. Test matrix (scenario tests, Infrastructure.Tests/Music/PlaybackDirectorTests)
+
+Each test drives inputs into the director with fake engines and a fake clock. It asserts the final state,
+the engine calls made (and not made), the queue rows, the `music.nowPlaying` payload, and the journal transition events.
+Every control test (marked E) runs twice: once with the playing item on Spotify, once on YouTube. Same assertions.
+
+| # | Scenario | Expected |
+|---|---|---|
+| 1 | 16 items, Spotify reports item 16 playing | 15 rows stay; only row 16 removed; `played_out_of_order` |
+| 2 | Push+skip path: start head | one `PlayNowAsync(head)`; no push, no skip call |
+| 3 | YouTube head waits on owner Spotify music; Spotify request arrives | Spotify request stays #2 and is lined up in Spotify's queue in the last 15 s of the owner's song; when Spotify reaches it, Spotify pauses on it and the YouTube head starts; the Spotify request leaves only when it plays after the resume; nothing removed early |
+| 4 | Two widgets have `enableAudio`; one has gallery key `music_player` | music commands only to `music_player` |
+| 5 | YouTube plays; dashboard resume | no Spotify call; YouTube resumes if paused |
+| 6 | Owner Spotify music; YouTube head waits; owner pauses in dashboard | `PausedByOwner`; YouTube not started on 10 poll ticks |
+| 7 | Same as 6, pause detected from Spotify report | same as 6 |
+| 8 | PausedByOwner; owner resumes in Spotify | `Playing(spotify)`; queue untouched |
+| 9 | PausedByOwner; owner skips | head starts |
+| 10 | YouTube plays; owner pauses in the widget | `PausedByOwner(youtube)`; Spotify untouched |
+| 11 | Spotify starts on its own while YouTube plays | Spotify paused; `foreign_engine_silenced` |
+| 12 | YouTube ends, queue empty, Spotify was playing before | Spotify resumes once |
+| 13 | YouTube ends, queue empty, Spotify was paused by owner before | Spotify stays paused |
+| 14 | Music widget missing at start | `Blocked`; error in inbox; head kept |
+| 15 | Music widget attaches while `Blocked` | head starts |
+| 16 | Start sent, no report in 10 s | `Blocked("did not start")`; head kept |
+| 17 | Owner picks a non-queue track in Spotify mid-request | `Playing(spotify, null)`; head kept |
+| 18 E | Pause, resume, skip, seek, volume from dashboard | same state, same engine-call count, same journal events for both engines |
+| 19 E | Same controls through the Automation API (Stream Deck path) | identical to 18 |
+| 20 E | Same controls through chat commands and pipeline actions | identical to 18 |
+| 21 E | `music.nowPlaying` payload | every field filled for both engines; `Engine` differs only |
+| 22 E | Previous at progress 10 s / at 1 s | seek to 0 / last played item back at head and started; queue order below unchanged |
+| 23 | Queue: Spotify A (user1), YouTube B (user2), Spotify C (user1); A ends | B starts on YouTube after A's `TrackEnded`; no fixed delay; then C; order equals the FairQueue order |
+| 24 | Spotify item ends; YouTube head; Spotify never reports paused | YouTube starts at 2 s; `stop_unconfirmed` logged |
+| 25 | Music mute while TTS plays | music level 0, music still plays; bot audio level unchanged; no TTS call |
+| 26 | TTS ducking ends after owner changed the volume mid-TTS | music returns to the owner's new level |
+| 27 | TTS played: which widget gets it | only `audio` (Bot Audio); `music_player` gets no TTS |
+| 28 | Spotify device changes to the PC app while the overlay was active | `Blocked("Spotify moved to another device")`; no automatic transfer |
+| 29 | Save-track on a YouTube item | `NotSupportedForEngine`; no Spotify call |
+| 30 | Source-scan guard | fails when a control surface or widget names an engine at a control call |
+| 31 | Spotify plays; queue [yt1, sp1] | sp1 lined up in the song's last 15 s; Spotify song plays to its end; next Spotify track: pause + seek 0, yt1 starts, sp1 stays queued; ENDING of yt1: Spotify resumes; Spotify plays sp1, sp1 played |
+| 32 | Spotify plays; queue [yt1, yt2, yt3, sp1] | sp1 lined up; yt1, yt2, yt3 start at each ENDED with Spotify paused; ENDING of yt3: Spotify resumes |
+| 33 | Spotify plays; queue [sp1, yt1, sp2] | sp1 lined up; Spotify plays sp1 (played); sp2 lined up; Spotify reaches sp2: pause + seek 0, yt1 starts, sp2 stays queued; ENDING: resume; sp2 played |
+| 34 | A Spotify request arrives while YouTube plays (Spotify paused by us) | it is lined up in the video's last 15 s; at ENDING Spotify skips (its paused track is not the request) |
+| 35 | Only Spotify, 2 requests | one lined up; after it plays, the second; no pause, skip or start sent |
+| 36 | Only YouTube, 2 requests | yt1 starts, yt2 at ENDED; no Spotify command; empty queue = Idle |
+| 37 | ENDING never arrives | Spotify resumes at ENDED |
+
+### 8. Implementation plan (one builder item each)
+
+Built: the director, the `IPlaybackEngine` adapters (Spotify, YouTube), queue ownership in the director, the single entry point (the legacy hand-over was deleted in S-PD-4c2b), control surfaces, owner-intent detection, the `music_player` widget and Bot Audio split, the channel migration (`acbdf1ffd`), now-playing widgets and dashboard state. No S-PD slice remains in the execution plan. The live proof on the box (the six incidents, an engine switch both ways, every Stream Deck control on both engines, the OBS monitor level check in 3.3) is not checked here.
+
+### 9. Migration for existing channels
+
+Runs once per channel (a run-once guard by DB provider; both migration sets if a column changes).
+
+1. Every channel gets one `music_player` widget row, created disabled-for-music until its first OBS attach.
+   Name "Music Player". It is a new widget, so OBS needs a new browser source: the dashboard shows an
+   actionable-errors entry "Add the Music Player to OBS" with the URL and a copy button.
+2. Until that widget attaches, the existing `audio` widget keeps playing music (the current behavior), so no
+   channel loses music on deploy. The first `music_player` attach moves music over; `audio` then plays bot audio only.
+3. The existing `audio` widget (first-party): default name changes to "Bot Audio" only where the row still has the
+   default name "TTS Audio". A name the streamer changed stays.
+4. Custom widgets with `enableAudio=true`: nothing is changed in their row. They never got music after S-PD-7
+   (gallery-key rule). The dashboard lists them once: "These custom widgets have audio on: <names>. Music now plays
+   in the Music Player."
+5. Stoney's channel: "Spotify NowPlaying" (019f7867-...) already has `enableAudio=false` (backup in the session
+   scratchpad). After S-PD-10 it reads `music.nowPlaying`, so it shows YouTube items too. If his custom code calls
+   Spotify directly, it keeps working for Spotify only; the migration does not edit custom code. S-PD-9 reports it.
+6. No music volume is stored on the `audio` widget settings (checked 2026-10-18). The music level is a new stored value, seeded with 100. The bot audio level keeps the old value.

@@ -1,4 +1,8 @@
-# TTS Subsystem — Interface Specification
+# Voice and sound
+
+Text to speech and the sound system.
+
+## tts
 
 **Status:** Implementable. Code from this directly.
 **As-built status:** moderation retraction is built, in the audio page and the broadcast handler (S-RETRACT-c, 3af025ba6; §3.4a). Per-segment utterances are built (§3.4b). `TtsConfigUpdatedEvent`, `ITtsService.SynthesizeForChannelAsync`, `ITtsAudioStore` and the `TtsCacheEntry` read/write path are not built. The controller layout in §5, the config fields in §1/§4 and the request/outcome shapes in §3.4 are the as-built ones.
@@ -18,13 +22,11 @@
 > - `TtsVoice`: add `Accent`, `Age`, `StylesJson`, `TagsJson`, `Description`, `PreviewUrl` (all nullable) — catalog-search + preview metadata.
 > - `TtsConfig`: add `ViewerVoiceSelfServiceEnabled bool` (default true).
 
----
-
-## 1. Entities (owned by this subsystem)
+### 1. Entities (owned by this subsystem)
 
 All from the LOCKED schema Domain P (TTS) + Q.1 (`CryptoKey`, referenced) + R.1 (`Pronouns`, referenced for username pronunciation). Fields below name the load-bearing columns; the schema is authoritative for the full column list, indexes, and converter flags.
 
-### P.1 `TtsConfig` — per-channel TTS behavior (tenant-scoped, soft-delete)
+#### P.1 `TtsConfig` — per-channel TTS behavior (tenant-scoped, soft-delete)
 | Field | Type | Notes |
 |---|---|---|
 | `Id` | `Guid` | PK (UUIDv7). |
@@ -53,19 +55,19 @@ All from the LOCKED schema Domain P (TTS) + Q.1 (`CryptoKey`, referenced) + R.1 
 
 > **BYOK cipher envelope (gdpr-crypto, do not duplicate).** Each BYOK key is stored as the gdpr-crypto `CipherPayload(CipherText, Nonce)` envelope split across `*Cipher`/`*Nonce` columns plus the `*KeyVersion`. Encrypt/decrypt **only** via the token vault — `IIntegrationTokenVault` / `ISubjectKeyService.ProtectAsync`/`UnprotectAsync` (gdpr-crypto §3.4) under `SubjectKeyId` — with `CipherAad(TenantId=BroadcasterId, Provider=azure|elevenlabs, TokenType=api_key, KeyVersion)`. This subsystem **does not** define its own AES-GCM primitive; `IFieldCipher` is gdpr-crypto's, reached through the vault.
 
-### P.2 `TtsVoice` — global voice catalog (GLOBAL, seed)
+#### P.2 `TtsVoice` — global voice catalog (GLOBAL, seed)
 `Id string(255) PK` (external voice id, not PII); `Name string(100)`; `DisplayName string(255)`; `Locale string(10) Index`; `Gender string(10)`; `Provider string(50) Index` (`edge`\|`azure`\|`elevenlabs`); `IsDefault bool`; **NEW metadata (the ElevenLabs/Polly label model, all nullable):** `Accent string(50)? Index` (e.g. American, British); `Age string(20)?` (e.g. young, middle_aged, old); `StylesJson string? [VC:JSON]` (list of provider style/emotion names, e.g. Azure cheerful/angry); `TagsJson string? [VC:JSON]` (searchable use-case labels, e.g. narration, gaming); `Description string(1000)?`; `PreviewUrl string(2048)?` (provider sample-audio url; null for edge/self-synth). **No `BroadcasterId`.** These power catalogue search/filter and a preview-before-pick UX; provider metadata that the adapters currently discard (ElevenLabs `preview_url` + labels) is now captured. (Live `TtsVoice : BaseEntity` gains the metadata columns.)
 
-### P.3 `UserTtsVoice` — per-viewer voice assignment (tenant-scoped)
+#### P.3 `UserTtsVoice` — per-viewer voice assignment (tenant-scoped)
 `Id Guid PK`; `BroadcasterId Guid FK→Channels Index`; `UserId Guid FK→Users Index`; `UserTwitchUserId string(50) Index` **[PII-hash]**; `VoiceId string(255)` (→`TtsVoice.Id`). **Unique** `(BroadcasterId, UserId)`.
 
-### P.4 `TtsUsageRecord` — per-utterance cost/quota ledger (tenant-scoped, **[APPEND-ONLY]**)
+#### P.4 `TtsUsageRecord` — per-utterance cost/quota ledger (tenant-scoped, **[APPEND-ONLY]**)
 `Id Guid PK`; `BroadcasterId Guid FK→Channels Index`; `UserId Guid FK→Users Index`; `UserTwitchUserId string(50) Index` **[PII-hash]**; `Provider string(20)`; `VoiceId string(255)`; `CharacterCount int`; `WasCensored bool`; `WasModApproved bool?`; `StreamId Guid? FK→Streams Index`; `OccurredAt timestamp Index`; `CreatedAt` (no `UpdatedAt`/`DeletedAt`).
 
-### P.5 `TtsCacheEntry` — content-addressed audio cache (GLOBAL)
+#### P.5 `TtsCacheEntry` — content-addressed audio cache (GLOBAL)
 `Id Guid PK`; `ContentHash string(64) Unique Index`; `AudioData blob?` (null when not inline); `StorageRef string(2048)?` (disk path / object-store key); `StorageKind string(20)` (`inline`\|`disk`\|`object_store` [VC:enum]); `SizeBytes int?`; `DurationMs int`; `Provider string(20)`; `VoiceId string(255)`. **Unique** `ContentHash`. **No `BroadcasterId`** (cache is cross-tenant; key is content hash).
 
-### `TtsApprovalQueueEntry` — mod-approval queue (tenant-scoped, soft-delete) — schema **P.1a**
+#### `TtsApprovalQueueEntry` — mod-approval queue (tenant-scoped, soft-delete) — schema **P.1a**
 > Defined in the LOCKED schema as **P.1a** (sibling of `TtsConfig`); the columns below are field references — the schema doc is the source of truth. One row per pending utterance.
 
 | Field | Type | Notes |
@@ -90,11 +92,9 @@ All from the LOCKED schema Domain P (TTS) + Q.1 (`CryptoKey`, referenced) + R.1 
 
 **Index** `(BroadcasterId, Status, CreatedAt)`. Purpose: cautious-streamer pre-speak review gate; default-deny when `ModApprovalRequired` is on.
 
-### Referenced (not owned): `Pronouns` (R.1), `CryptoKey` (Q.1), `Channels` (A.2), `Users` (A.1), `Streams`.
+#### Referenced (not owned): `Pronouns` (R.1), `CryptoKey` (Q.1), `Channels` (A.2), `Users` (A.1), `Streams`.
 
----
-
-## 2. Domain events
+### 2. Domain events
 
 All inherit `DomainEventBase` (the **abstract class** defined in platform-conventions §2.0, providing `Guid EventId`, `Guid BroadcasterId`, `DateTimeOffset OccurredAt`; events must NOT redeclare these). Events are **sealed classes**. Published via `IEventBus` (singleton). File: `Domain/Tts/Events/TtsEvents.cs`, namespace `NomNomzBot.Domain.Tts.Events`. The four events below are built with these shapes.
 
@@ -154,13 +154,11 @@ public sealed class TtsConfigUpdatedEvent : DomainEventBase
 }
 ```
 
----
-
-## 3. Service interfaces
+### 3. Service interfaces
 
 > All `BroadcasterId` parameters are `Guid` (post-widening). Behavior notes state the state change / events emitted / side effects.
 
-### 3.1 `ITtsProvider` (Domain — KEEP as-is)
+#### 3.1 `ITtsProvider` (Domain — KEEP as-is)
 `Domain/Interfaces/ITtsProvider.cs`. Per-provider synthesis adapter. **Unchanged surface** (already implemented by `EdgeTtsProvider`/`AzureTtsProvider`/`ElevenLabsTtsProvider`). Add one property to let the resolver pick by `TtsConfig.DefaultProvider` without prefix-sniffing:
 
 ```csharp
@@ -177,7 +175,7 @@ public interface ITtsProvider
 ```
 *Behavior:* `SynthesizeAsync` calls the provider's edge/HTTP API; returns audio bytes + content hash; never throws on provider error (returns empty result) — matches live impl.
 
-### 3.2 `IByokTtsProviderFactory` (Application — NEW)
+#### 3.2 `IByokTtsProviderFactory` (Application — NEW)
 `Application/Contracts/Tts/IByokTtsProviderFactory.cs`. BYOK keys are per-channel and encrypted, so Azure/ElevenLabs providers cannot be plain singletons keyed off global config — they must be built per request from the channel's decrypted key.
 
 ```csharp
@@ -199,7 +197,7 @@ public interface IByokTtsProviderFactory
 ```
 *Behavior:* reads `TtsConfig`, decrypts the BYOK key via `IIntegrationTokenVault` / `ISubjectKeyService.UnprotectAsync(SubjectKeyId, CipherPayload(*Cipher, *Nonce), CipherAad(BroadcasterId, provider, "api_key", *KeyVersion))` (gdpr-crypto §3.4 — `Failure("KEY_DESTROYED")` surfaces when the DEK was crypto-shredded), constructs the provider. No persistence. No events. Does not define its own cipher.
 
-### 3.3 `ITtsService` (Application — EXTEND)
+#### 3.3 `ITtsService` (Application — EXTEND)
 `Application/Contracts/Tts/ITtsService.cs`. Keep the existing two methods; add the BYOK-aware overload and a cache-aware synth used by the dispatch path.
 
 ```csharp
@@ -218,7 +216,7 @@ public interface ITtsService
 ```
 *Behavior:* `SynthesizeForChannelAsync` — compute `ContentHash`; on cache hit load bytes (`AudioData` inline or via `ITtsAudioStore` from `StorageRef`) and return; on miss build the channel provider, synthesize, persist a `TtsCacheEntry`, return. No domain events (the orchestrator emits those). `SynthesizeAsync`/`GetAvailableVoicesAsync` unchanged from live impl.
 
-### 3.4 `ITtsDispatchService` (Application — NEW; the orchestrator)
+#### 3.4 `ITtsDispatchService` (Application — NEW; the orchestrator)
 `Application/Contracts/Tts/ITtsDispatchService.cs`. The end-to-end utterance pipeline: gate → censor → queue-or-speak → dispatch → ledger. This is the load-bearing service the chat/redemption/pipeline callers use.
 
 ```csharp
@@ -285,11 +283,11 @@ public sealed record TtsDispatchOutcome(
     string? PlaybackUrl);
 ```
 
-#### 3.4b Segments (built)
+##### 3.4b Segments (built)
 
 One utterance carries an ordered list of `TtsSegment` (`Domain/Tts/Interfaces/TtsSegment.cs`: `Text`, `VoiceId`, `RatePercent`, `PitchPercent`, `BreakAfterMs`, `VolumePercent`, `Stressed`, `Phonemes`, `Style`, `SayAs`). Each provider has `SynthesizeSegmentsAsync` and joins the parts into one audio file. The pipeline action `play_tts` takes a `segments` parameter and scripts call `speakSequence(...)`. The voice is resolved per segment before synthesis. A voice-mode enum (`ChannelDefault`/`TriggeringUser`/`Explicit`) and a `BypassQueue` flag do not exist (git grep BypassQueue, TtsVoiceMode: no hits).
 
-#### 3.4a Moderation retraction — TTS must un-say what was deleted — built (S-RETRACT-c)
+##### 3.4a Moderation retraction — TTS must un-say what was deleted — built (S-RETRACT-c)
 
 A deleted message that is still being read aloud is worse than the message: the deletion is
 invisible to anyone listening, and the payload lands anyway. **Any moderation action that removes
@@ -304,7 +302,7 @@ As built, there is no TTS-side retraction service. The generic overlay retractio
 - Retraction arrives on the same hub connection as the original `TtsSpeak`, so it cannot overtake the line it cancels.
 - It applies to every entry point that carries a source message id.
 
-### 3.5 `ITtsProfanityCensor` (Application — NEW)
+#### 3.5 `ITtsProfanityCensor` (Application — NEW)
 `Application/Contracts/Tts/ITtsProfanityCensor.cs`. The opt-out light swear filter — deliberately thin (AutoMod upstream is the real filter; do not duplicate it).
 
 ```csharp
@@ -319,7 +317,7 @@ public interface ITtsProfanityCensor
 public sealed record TtsCensorResult(string Text, bool WasCensored);
 ```
 
-### 3.6 `ITtsConfigService` (Application — EXTEND; back onto the `TtsConfig` table)
+#### 3.6 `ITtsConfigService` (Application — EXTEND; back onto the `TtsConfig` table)
 `Application/Tts/Services/ITtsConfigService.cs`. The impl is re-targeted from the JSON-blob `Configuration` row to the `TtsConfig` table and `broadcasterId` is `Guid`. As built, the per-viewer methods key the viewer by their **platform user id string** (what the dispatch resolver reads), and BYOK keys are written through dedicated methods, not `UpdateConfigAsync`.
 
 ```csharp
@@ -358,7 +356,7 @@ public interface ITtsConfigService
 - `ClearUserVoiceAsync` — soft-deletes the `UserTtsVoice` row; `NOT_FOUND` if absent.
 - `SetOwnVoiceAsync`/`ClearOwnVoiceAsync`/`GetOwnVoiceAsync` — FIRST check the channel `TtsConfig`: `Failure(FEATURE_DISABLED)` when `IsEnabled==false` OR `ViewerVoiceSelfServiceEnabled==false`; then upsert/clear/read the caller's own `UserTtsVoice (BroadcasterId, callerUserId)`, validating the voice exists (Set). No event.
 
-### 3.7 `ITtsAudioStore` (Application — NEW; cache `StorageRef` adapter)
+#### 3.7 `ITtsAudioStore` (Application — NEW; cache `StorageRef` adapter)
 `Application/Contracts/Tts/ITtsAudioStore.cs`. Abstracts where cached audio bytes live, matching `TtsCacheEntry.StorageKind` (`inline`\|`disk`\|`object_store`). Profile adapter (see §7).
 
 ```csharp
@@ -376,9 +374,7 @@ public interface ITtsAudioStore
 public sealed record TtsStoredAudio(string StorageKind, string? StorageRef, byte[]? InlineData, int SizeBytes);
 ```
 
----
-
-## 4. DTOs / contracts
+### 4. DTOs / contracts
 
 `Application/Tts/Dtos/` (plus `Application/Contracts/Tts/` for dispatch records). Existing records kept; widened/added as noted.
 
@@ -457,15 +453,13 @@ public sealed record TtsQueueEntryDto(
     string Status, DateTime CreatedAt, DateTime ExpiresAt, string? SourceMessageId);
 ```
 
----
-
-## 5. Controller endpoints
+### 5. Controller endpoints
 
 **Three controllers** (`Api/Controllers/V1/`), not one: `TtsConfigController` (config, voices, lexicon, overlay, playback, per-viewer voices), `TtsQueueController` (the approval queue) and `TtsVoiceDefaultsAdminController` (Plane-C platform default voice). The two tenant controllers share the base route `api/v{version:apiVersion}/channels/{channelId}/tts` (`{channelId}` is a string — a ULID on the wire, see platform-conventions §5 "Wire id format"), are `[ApiVersion("1.0")]`, `[Authorize]`, and return via `BaseController.ResultResponse(...)` → `Api.Models.StatusResponseDto<T>` / `PaginatedResponse<T>`.
 
 **Role gate:** every tenant route is tenant-scoped. Management routes carry a Gate-2 floor; the three `/me/voice` routes carry NO action key — the caller acts on their OWN identity, gated only by Gate-1 + the channel's `ViewerVoiceSelfServiceEnabled` + `IsEnabled` toggles (the service returns `FEATURE_DISABLED` when either is off). Gate-1 = `[Authorize]` + tenant resolution (pure entry — entry ≠ permission, floors are Gate-2's). Gate-2 = `IActionAuthorizationService.AuthorizeActionAsync(userId, broadcasterId, actionKey)` enforces the floor named in the action-key column (403 FORBIDDEN when below). The keys are seeded global `ActionDefinitions` (`roles-permissions.md` §7.1); a broadcaster may raise a floor via `ChannelActionOverride` but not below the seeded `FloorLevel`.
 
-### 5.1 `TtsConfigController`
+#### 5.1 `TtsConfigController`
 
 | Route (relative to base) | Verb | Request DTO | Response DTO | Plane / floor · Gate-2 action key |
 |---|---|---|---|---|
@@ -492,7 +486,7 @@ public sealed record TtsQueueEntryDto(
 | `/me/voice` | PUT | `SetUserVoiceDto` | `StatusResponseDto<UserTtsVoiceDto>` | self · self-scoped (no action key; same gates) |
 | `/me/voice` | DELETE | — | `StatusResponseDto<object>` | self · self-scoped (no action key; same gates) |
 
-### 5.2 `TtsQueueController` — base `…/channels/{channelId}/tts/queue`
+#### 5.2 `TtsQueueController` — base `…/channels/{channelId}/tts/queue`
 
 | Route | Verb | Request DTO | Response DTO | Plane / floor · Gate-2 action key |
 |---|---|---|---|---|
@@ -500,7 +494,7 @@ public sealed record TtsQueueEntryDto(
 | `/{entryId:guid}/approve` | POST | — | `StatusResponseDto<object>` | management · `tts:queue:review` (write-expensive tier: approval synthesizes) |
 | `/{entryId:guid}/reject` | POST | — | `StatusResponseDto<object>` | management · `tts:queue:review` |
 
-### 5.3 `TtsVoiceDefaultsAdminController` — `api/v{version:apiVersion}/admin/platform-defaults/tts-voice` (Plane-C)
+#### 5.3 `TtsVoiceDefaultsAdminController` — `api/v{version:apiVersion}/admin/platform-defaults/tts-voice` (Plane-C)
 
 `[PlatformPlane]`, `[Authorize(Policy = "platform:defaults:manage")]`, `admin` rate tier. One edit moves every channel that follows the platform default voice (a channel with no voice of its own).
 
@@ -513,9 +507,7 @@ public sealed record TtsQueueEntryDto(
 
 > `action key` mapping (`ActionDefinitions`): `tts:config:read`, `tts:config:write`, `tts:voice:read`, `tts:voice:test`, `tts:uservoice:write`, `tts:queue:review`, `tts:playback:control` — all seeded with a Moderator floor (`tts:config:read` / `tts:voice:read` default Moderator with a Vip floor). Seeds live in `ActionDefinitionSeeder`. The `TtsVoice` catalog is reference data — seeded by `TtsVoiceSeeder` AND periodically synced from live provider voice lists via `ITtsVoiceCatalogSync` (§7), not a per-channel endpoint.
 
----
-
-## 6. Pipeline actions
+### 6. Pipeline actions
 
 One action: **`play_tts`** (the `PlayMusic`/`SendMessage` sibling), `Infrastructure/Tts/PipelineActions/PlayTtsAction.cs`, implementing the **live `ICommandAction`** (contract in `stream-admin.md` §6: `ActionType`, `Category`/`Description` as resource keys, `Fields`, `ResolvesOwnTemplates`, `ExecuteAsync(PipelineExecutionContext, ActionDefinition)`). It is auto-discovered by the `ICommandAction` scan; there is no config record — parameters are read from the step's `ActionDefinition`.
 
@@ -527,17 +519,17 @@ One action: **`play_tts`** (the `PlayMusic`/`SendMessage` sibling), `Infrastruct
 - **Behavior:** resolves the templates, builds ONE `TtsSpeakRequest` (single `Text`) from `PipelineExecutionContext`: `BroadcasterId`, the speaker from `as`, the trigger's REAL bits (`user.bits` variable) and community standing (`user.role`, default `everyone`) so the channel's bits gate and `MinPermission` floor see the true caller, `SourceMessageId = ctx.MessageId`, and `ChannelEventId = ctx.ChannelEventId` (so Replay correlates the utterance). It calls `ITtsDispatchService.RequestSpeakAsync` once and returns `ActionResult.Success` with the spoken/queued text on `Dispatched`/`Queued`, or `ActionResult.Failure(reason)` when the dispatch gate rejects. It emits no events directly (the dispatch service owns them).
 - **Segments (built).** `play_tts` accepts a `segments` list (§3.4b), so one utterance can mix voices, for example an announcer in the channel voice and the viewer's message in their own. The `as` param is the single-voice way to choose whose voice speaks.
 
-### 6.2 System TTS surface + voice resolution
+#### 6.2 System TTS surface + voice resolution
 
 > **Status.** The system TTS surface and the ordered client-side queue are built. A `tts_speak` event carries one pre-rendered audio clip (segments are joined server-side, §3.4b); the three-mode voice precedence below was not built.
 
-The TTS audio plays on the **system TTS surface** (`widgets-overlays.md` §1.2): a channel-owned page provisioned with the channel (never installed from the gallery; disable-only), owned by the TTS page, added to OBS once. It keeps an **ordered utterance queue** — one `TtsSpeak` payload = one queue item; items play one at a time, each item's `Segments` back-to-back — and renders an optional caption (`showText`). Per segment it plays the segment's `AudioUrl`: on every plane the bot synthesizes the audio (free Edge voices on the standard `self_host` plane, the channel's own key on `byok`), so OBS captures it and the voice and volume are the same on every streaming PC. The surface never uses the browser's `speechSynthesis` (retired 2026-10-05, owner: "edge tts is available everywhere and must be the standard. that lame outdated browser native tts goes away"). A native app may later synthesize Edge audio on the device itself; that is the same audio contract, not a browser voice.
+The TTS audio plays on the **system TTS surface** (`widgets-chat.md` §1.2): a channel-owned page provisioned with the channel (never installed from the gallery; disable-only), owned by the TTS page, added to OBS once. It keeps an **ordered utterance queue** — one `TtsSpeak` payload = one queue item; items play one at a time, each item's `Segments` back-to-back — and renders an optional caption (`showText`). Per segment it plays the segment's `AudioUrl`: on every plane the bot synthesizes the audio (free Edge voices on the standard `self_host` plane, the channel's own key on `byok`), so OBS captures it and the voice and volume are the same on every streaming PC. The surface never uses the browser's `speechSynthesis` (retired 2026-10-05, owner: "edge tts is available everywhere and must be the standard. that lame outdated browser native tts goes away"). A native app may later synthesize Edge audio on the device itself; that is the same audio contract, not a browser voice.
 
 **Voice resolution — as built (per utterance):** `VoiceIdOverride` (the `voice` param) → the speaker's `UserTtsVoice` for this channel → `TtsConfig.DefaultVoiceId` (the platform default voice while the channel follows it) → the first catalogue voice; an override that is not a catalogue voice is rejected (`unknown_voice`), never silently replaced.
 
 Voice lookup (`!voice <query>`, `SearchVoicesAsync`, `VoiceId` validation) matches `TtsVoice.Id` **and** `Locale` **case-insensitively** (`en-us` = `en-US`; `en-US-AriaNeural` = `en-us-arianeural`), then `Name`/`DisplayName` fuzzy.
 
-## 6.1 Built-in chat command — `!voice` (viewer self-service)
+### 6.1 Built-in chat command — `!voice` (viewer self-service)
 
 A code-defined built-in command family (NOT a pipeline action; a sibling of the reserved built-ins), named `voice`, that lets a viewer manage their OWN voice from chat:
 
@@ -549,9 +541,7 @@ A code-defined built-in command family (NOT a pipeline action; a sibling of the 
 
 **Gating:** requires `TtsConfig.IsEnabled` AND `ViewerVoiceSelfServiceEnabled`; respects the channel's TTS `MinPermission` floor; per-user cooldown. It is a normal (non-reserved) built-in — the channel may disable it. It reads/writes state **only** via `ITtsConfigService` (`SearchVoicesAsync`/`SetOwnVoiceAsync`/`GetOwnVoiceAsync`/`ClearOwnVoiceAsync`) — no direct DB.
 
----
-
-## 7. DI registration
+### 7. DI registration
 
 `Infrastructure/DependencyInjection.cs`. Existing TTS lines (kept, lifetimes shown) plus additions. Providers stay singletons; channel-bound BYOK providers are built per request by the factory.
 
@@ -592,9 +582,7 @@ services.AddScoped<ITtsVoiceCatalogSync, TtsVoiceCatalogSync>();
 - **`ITtsAudioStore`** chosen by `DeploymentProfile` (disk vs object-store vs inline), aligned to `TtsCacheEntry.StorageKind`.
 - **BYOK key crypto** goes through gdpr-crypto's vault — `IIntegrationTokenVault` / `ISubjectKeyService.ProtectAsync`/`UnprotectAsync` (envelope `CipherPayload`+`keyVersion`, AAD `tenantId‖provider‖tokenType‖keyVersion`) — whose `IKeyVault` KEK adapter (`local_aes` vs `kms_envelope`) is already selected by `DeploymentProfile.TokenVault`. This subsystem only references the vault service + `CryptoKey`; it neither picks the adapter nor defines a parallel cipher.
 
----
-
-## 8. Dependencies (stack-doc libs)
+### 8. Dependencies (stack-doc libs)
 
 | Need | Library (party) | Note |
 |---|---|---|
@@ -611,9 +599,7 @@ services.AddScoped<ITtsVoiceCatalogSync, TtsVoiceCatalogSync>();
 
 No new third-party dependency is introduced by this subsystem.
 
----
-
-## 9. Decisions (resolved)
+### 9. Decisions (resolved)
 
 1. **App-JSON serializer.** App JSON (DTO/config serialization) uses `Newtonsoft.Json`, per the binding CONVENTIONS line. The stack doc's preference for `System.Text.Json` does not govern this subsystem; the project convention is authoritative. The `[VC:JSON]` `ValueConverter` serializer is therefore `Newtonsoft.Json`.
 2. **`TtsApprovalQueueEntry`.** Lives in the LOCKED schema as Domain P **P.1a** (tenant-scoped, soft-delete). Reference the schema directly as the source of truth for its columns.
@@ -623,9 +609,7 @@ No new third-party dependency is introduced by this subsystem.
 6. **Viewers self-select their voice (binding, toggle-default-on).** With TTS enabled, a viewer may set their OWN voice via `PUT /me/voice` (self-scoped, caller identity) and the `!voice` chat command — Firebot's model (each viewer owns their voice; the channel default reads for everyone else). Gated by `TtsConfig.ViewerVoiceSelfServiceEnabled` (default true; the streamer may lock it). Moderators retain the `/user-voice` override for setting others.
 7. **Catalog sync.** `ITtsVoiceCatalogSync` upserts live provider voice lists (Azure/ElevenLabs when keyed, Edge from seed) into `TtsVoice`, so the browsable catalog reflects real provider inventory instead of a static 10.
 
----
-
-## 10. As built — pronunciation lexicon + bulk voice-assignment import (2026-07-19)
+### 10. As built — pronunciation lexicon + bulk voice-assignment import (2026-07-19)
 
 The per-channel **pronunciation lexicon** shipped as `TtsLexiconEntry` (tenant-scoped, soft-delete; unique
 `(BroadcasterId, Phrase, MatchKind)` filtered on `DeletedAt IS NULL`): `Phrase` (≤100) is spoken as
@@ -650,6 +634,116 @@ array `[{twitchUserId, voiceId}]`, ≤500 rows. Each row upserts `UserTtsVoice`;
 fallback pre-sync) is returned in `skipped` with its reason — no User rows are ever created. Response:
 `{imported, skipped:[{twitchUserId, reason}]}` (`TtsVoiceImportResultDto`).
 
----
-
 _End of spec._
+
+## sound-system
+
+**Status:** Implementable. Code the owner writes from this should compile first-try.
+**Sources of truth:** Streamer.bot's sound sub-actions (Play Sound / Play Sound From Folder / Stop — the ecosystem reference). Corpus: `voice-sound.md` (the audio-store + overlay-playback pattern — `ITtsAudioStore` deployment-profile abstraction, `IOverlayClient.TtsSpeak`); `widgets-chat.md` (§7 `IOverlayClient`, `widget_event`, the system Sound surface as the audio output); `commands-pipelines.md` (§3.13 `ICommandAction`/`ActionContext`, §6.1 action list); `platform-conventions.md` (`IDeploymentProfileService`, `ICacheService`); `scaling-qos.md` (`IRateLimiter`); `roles-permissions.md` (Gate-2, §5 cell format); locked schema `2026-06-16-database-schema.md` (Domain P — overlay/audio media, beside TTS P.1–P.5 and widgets P.6–P.9).
+**Conventions (binding):** namespace `NomNomzBot.*`; .NET 10 / C# 14 / EF Core 10; file-scoped namespaces; `Nullable enable`; **explicit types — never `var`** (IDE0008 = error); async all the way; `Result<T>` over exceptions/null; Repository + `IUnitOfWork`; typed-interface DI, no MediatR, no Roslyn; `StatusResponseDto<T>` / `PaginatedResponse<T>`; `[ApiVersion("1.0")]`; UUIDv7 `Guid` PKs; `BroadcasterId Guid` tenant scope; soft-delete filter; Newtonsoft.Json.
+
+> **Why.** Audio is currently TTS-only. Every serious bot plays **sound clips** — alert stingers, meme SFX, hype horns — triggered by commands, redemptions, and events. This subsystem adds a per-channel **sound-clip library** (upload/manage curated clips) and a **`play_sound`** pipeline action that plays a clip on the **system Sound surface** (the system Sound surface, `widgets-chat.md` §1.2 — a sibling of the system TTS surface, added to OBS once). It is streamer-curated (no per-play approval queue — unlike viewer-submitted TTS), bounded by tier-scaled size/count limits.
+
+### 0. Decisions (binding)
+
+| # | Decision |
+|---|---|
+| D1 | **`play_sound` plays a library clip on the system Sound surface.** The pipeline action resolves a clip (by id or name) and pushes a `PlaySound` payload to the system Sound surface (`widgets-chat.md` §1.2) via `IOverlayClient` — the **same delivery path as TTS** (`voice-sound.md`), so no new OBS setup. Params: clip ref, `Volume` (0–100), `WaitForFinish` (the action awaits playback end before the next action), optional `Handle` (a name for targeted stop). A `stop_sound` action stops a handle or all playback. **Known gap (S104): stopping by handle does not work today** — `play_sound` reads `handle` but never passes it on (`SoundPlaybackDto` has no `Handle`, `ISoundClipOverlayNotifier.PlaySoundAsync` takes only the playback DTO), so the overlay never registers a handled slot and `stop_sound { Handle }` matches nothing. Only `stop_sound { All }` and the dashboard Stop work. The handle must be threaded end-to-end (action → `SoundPlaybackDto` → `PlaySoundPayload` → overlay SDK). |
+| D2 | **Curated library, no approval queue.** Clips are uploaded and managed by the broadcaster/editor (`SoundClip` library); playing one is gated by who can edit the pipeline that calls it. There is **no per-play moderation queue** — the library is streamer-chosen content (contrast `voice-sound.md`, which queues viewer-submitted *text*). |
+| D3 | **Durable clip storage via a deployment-profile store.** `ISoundClipStore` mirrors the `ITtsAudioStore` adapter pattern — disk on self-host, object-store on SaaS — but with **durable** retention (user uploads, not regenerable cache). The Sound surface fetches a clip by a tokened playback URL (the overlay-asset access pattern). |
+| D4 | **Tier-scaled limits, validated formats.** Per-clip max size, per-channel total library size, and clip count are safe-baseline + tier-scaled (the limits rule). Accepted formats: `mp3`/`ogg`/`wav` (validated by content sniff, not just extension); duration is probed and stored. Uploads pass `IRateLimiter`. |
+| D5 | **Schema delta P.18 `SoundClip`.** No play-log table — a play is a transient push to the Sound surface (`CommandLogEntry`/event journal already record the pipeline run). `IOverlayClient` gains `PlaySound` (parallel to `TtsSpeak`, `widgets-chat.md` §7); `commands-pipelines.md` gains `play_sound` + `stop_sound` actions. |
+
+### 1. Entities
+
+Domain P. UUIDv7 PK, `BaseEntity` timestamps, soft-delete filter, `BroadcasterId Guid` tenant scope.
+
+| Table | Schema ref | Scope | Key fields (type) |
+|---|---|---|---|
+| **`SoundClip`** | **P.18 (NEW)** `[soft-delete]` `ITenantScoped` | tenant | `Id Guid` PK; `BroadcasterId Guid` FK→`Channels.Id` Index; `Name string(50)` (slug used by `play_sound`); `DisplayName string(100)`; `StorageKey string(200)` (key in `ISoundClipStore`); `MimeType string(40)` (`audio/mpeg`\|`audio/ogg`\|`audio/wav`); `DurationMs int`; `SizeBytes long`; `DefaultVolume int` (0–100, default 80); `IsEnabled bool` (default true); **soundboard fields:** `CooldownSeconds int` (global per-clip cooldown for the chat trigger, 0 = none); `MinPermissionLevel int` (community-standing ladder level needed to fire the chat trigger, 0 = everyone; below the floor the trigger is silently refused); `TriggerWord string?` (bare, prefix-less chat word; a chat message equal to it, case-insensitive whole-message, plays the clip; null = no chat trigger); `CreatedByUserId Guid` FK→`Users.Id`; `CreatedAt/UpdatedAt/DeletedAt`. **Unique** `(BroadcasterId, Name)`. |
+
+### 2. Domain events
+
+None new. A sound play is a side effect of a pipeline run (already journaled via `CommandLogEntry`/the pipeline-execution record). Library mutations are ordinary CRUD (audited by the standard management-audit path).
+
+### 3. Service interfaces
+
+Namespace `NomNomzBot.Application.Sound`. `Task<Result<T>>` / `Task<Result>`. Impl in `NomNomzBot.Infrastructure/Sound/`.
+
+```csharp
+public interface ISoundClipService
+{
+    Task<Result<PagedList<SoundClipDto>>> ListAsync(Guid broadcasterId, PaginationParams pagination, CancellationToken ct = default);
+    Task<Result<SoundClipDto>> GetAsync(Guid broadcasterId, Guid id, CancellationToken ct = default);
+
+    // Validates format/size/limits, probes duration, stores the blob via ISoundClipStore, persists metadata.
+    Task<Result<SoundClipDto>> UploadAsync(Guid broadcasterId, Guid actorUserId, UploadSoundClipRequest request, CancellationToken ct = default);
+    Task<Result<SoundClipDto>> UpdateAsync(Guid broadcasterId, Guid id, Guid actorUserId, UpdateSoundClipRequest request, CancellationToken ct = default);
+    Task<Result> DeleteAsync(Guid broadcasterId, Guid id, Guid actorUserId, CancellationToken ct = default);
+
+    // Resolves a clip (id or name) → a tokened playback URL + effective volume for the Sound surface.
+    Task<Result<SoundPlaybackDto>> ResolveForPlaybackAsync(Guid broadcasterId, string clipRef, int? volumeOverride, CancellationToken ct = default);
+
+    // Plays a clip on the Sound surface now (dashboard preview / test).
+    Task<Result> PreviewAsync(Guid broadcasterId, Guid id, CancellationToken ct = default);
+
+    // Stops all clip playback on the channel's overlay now (dashboard Stop; S-OBS-06). Fails NOT_ATTACHED when no overlay is connected.
+    Task<Result> StopAsync(Guid broadcasterId, CancellationToken ct = default);
+}
+
+// Deployment-profile blob store for durable user-uploaded clips (mirrors ITtsAudioStore; disk | object-store).
+public interface ISoundClipStore
+{
+    Task<Result<string>> PutAsync(Guid broadcasterId, string fileName, Stream content, string mimeType, CancellationToken ct = default); // returns StorageKey
+    Task<Result<Stream>> OpenAsync(string storageKey, CancellationToken ct = default);
+    Task<Result> DeleteAsync(string storageKey, CancellationToken ct = default);
+    Task<Result<string>> GetPlaybackUrlAsync(string storageKey, CancellationToken ct = default); // tokened, overlay-fetchable
+}
+
+public sealed record UploadSoundClipRequest(string Name, string DisplayName, string FileName, string MimeType, Stream Content, int DefaultVolume, int CooldownSeconds = 0, string MinPermissionLevel = "Everyone", string? TriggerWord = null);
+public sealed record UpdateSoundClipRequest(string DisplayName, int DefaultVolume, bool IsEnabled, int CooldownSeconds = 0, string MinPermissionLevel = "Everyone", string? TriggerWord = null);
+// MinPermissionLevel is a rung NAME (e.g. "Moderator"), never a number. PreviewUrl = relative URL of the anonymous stream endpoint (in-browser preview).
+public sealed record SoundClipDto(Guid Id, string Name, string DisplayName, string MimeType, int DurationMs, long SizeBytes, int DefaultVolume, bool IsEnabled, int CooldownSeconds, string MinPermissionLevel, string? TriggerWord, DateTime CreatedAt, string PreviewUrl);
+public sealed record SoundPlaybackDto(Guid ClipId, string PlaybackUrl, int Volume, int DurationMs);
+```
+
+### 4. Pipeline actions & the Sound surface
+
+Two `ICommandAction`s (canonical contract, `commands-pipelines.md §3.13). Register in `NomNomzBot.Infrastructure/Sound/PipelineActions/`.
+
+| Action `Type` | Parameters | Behavior |
+|---|---|---|
+| **`play_sound`** | `{ string Clip (id or name), int? Volume, bool WaitForFinish, string? Handle }` | `ISoundClipService.ResolveForPlaybackAsync` → `IOverlayClient.PlaySound`. If `WaitForFinish`, the action awaits `DurationMs` (capped) before completing. Unknown/disabled clip → typed action failure (no throw). |
+| **`stop_sound`** | `{ string? Handle, bool All }` | Pushes a stop to the Sound surface for the named handle, or all playback when `All`. |
+
+**Sound surface (`widgets-chat.md` §1.2, §7):** add `IOverlayClient.PlaySound(PlaySoundPayload)` (parallel to `TtsSpeak`). `PlaySoundPayload = (string PlaybackUrl, int Volume, string? Handle)`. The system Sound surface holds the `<audio>` elements and plays/stops on the pushed payload; sound plays on the **shared overlay audio bus** (the overlay SDK `/overlay/sdk.js` that every widget page loads holds the `<audio>` elements, so a clip plays on whichever browser source is connected). **Single-clip rule (S-OBS-06, `75dd21483`):** a clip started with no `Handle` is the one "current" clip — starting another stops it first, so clips never stack. A clip with a `Handle` is its own independent slot, stopped only by that handle or by `StopSound(All)`. `WaitForFinish` serializes at the **pipeline** level, not the surface. The soundboard also fires a clip from chat: a bare `TriggerWord` message → floor check (`MinPermissionLevel`) → per-clip cooldown → the same resolve-and-push path as `play_sound`.
+
+### 5. REST surface
+
+Controller `SoundClipsController`, `[Route("api/v{version:apiVersion}/sound-clips")]`. `[Authorize]`; Gate-2 keys. Upload is `multipart/form-data`.
+
+| Verb | Path | Request | Response | Gate |
+|---|---|---|---|---|
+| GET | `/` | — | `PaginatedResponse<SoundClipDto>` | management / Moderator · `sounds:read` |
+| GET | `/{id}` | — | `StatusResponseDto<SoundClipDto>` | management / Moderator · `sounds:read` |
+| POST | `/` | multipart (`UploadSoundClipRequest`) | `StatusResponseDto<SoundClipDto>` | management / Moderator · `sounds:write` |
+| PUT | `/{id}` | `UpdateSoundClipRequest` | `StatusResponseDto<SoundClipDto>` | management / Moderator · `sounds:write` |
+| DELETE | `/{id}` | — | `StatusResponseDto<bool>` | management / Moderator · `sounds:write` |
+| POST | `/{id}/preview` | — | `StatusResponseDto<bool>` | management / Moderator · `sounds:write` |
+| POST | `/stop` | — | `StatusResponseDto<bool>` (409 `NOT_ATTACHED` when no overlay is connected) | management / Moderator · `sounds:write` |
+| GET | `/{id}/blast-radius` | — | `StatusResponseDto<BlastRadiusDto>` (counted pipeline references; the dashboard shows it before delete) | management / Moderator · `sounds:write` |
+| GET | `/stream/{*storageKey}` | — | audio bytes, range-enabled, anonymous (opaque per-broadcaster key; the overlay has no JWT) | `[AllowAnonymous]` |
+
+Upload form fields: `Name`, `DisplayName`, `DefaultVolume`, `CooldownSeconds`, `MinPermissionLevel` (rung name, default `Everyone`), `TriggerWord`, `File`.
+
+Seed in `roles-permissions.md` (floors): **`sounds:read`** (`management`, default Moderator 10, **floor Vip 4**, `Low` — the broadcaster may lower it to a VIP; includes preview playback), **`sounds:write`** (`management`, default = floor Moderator 10, `Low` — cannot be lowered below Moderator).
+
+### 6. DI & testing
+
+`NomNomzBot.Infrastructure/Sound/DependencyInjection.cs` (`AddSound()`): `ISoundClipService`→`SoundClipService` (Scoped); `SoundClipRepository` (Scoped); `ISoundClipStore`→`DiskSoundClipStore` / `ObjectStoreSoundClipStore` selected by `IDeploymentProfileService.Current` (the `ITtsAudioStore` selection pattern); `play_sound` + `stop_sound` actions auto-discovered into the pipeline action registry. `IOverlayClient.PlaySound` is consumed by the system Sound surface (`widgets-chat.md` §1.2).
+
+**Tests (prove behavior):** uploading a valid `mp3` stores the blob, probes a non-zero `DurationMs`, and persists metadata; an oversized clip or a file whose **content** isn't audio (extension spoofed) is rejected and **nothing is stored**; a library that would exceed the tier total-size cap rejects the upload; `play_sound` by name resolves the clip and pushes exactly one `PlaySound` to the Sound surface with the effective volume (clip default unless overridden), and an unknown/disabled clip yields a typed failure with **no push to the surface**; `WaitForFinish` makes the action's completion follow the (capped) duration so a following `send_message` runs after; `stop_sound` with a handle pushes a targeted stop (**not met today — S104**, the handle is dropped before the push), `All` stops everything; deleting a clip removes both the row and the stored blob; upload rate-limit denial performs no store write.
+
+### 7. Decisions (resolved)
+
+`play_sound`/`stop_sound` on the system Sound surface, same delivery path as TTS (D1); curated library, no per-play approval (D2); durable deployment-profile `ISoundClipStore`, tokened playback URL (D3); tier-scaled size/count limits + content-sniffed format validation (D4); schema delta **P.18 `SoundClip`**, `IOverlayClient.PlaySound` + two pipeline actions, no play-log table (D5).

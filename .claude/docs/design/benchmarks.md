@@ -759,7 +759,7 @@ Short names in the Source column: SE = the StreamElements URL, NB = the Nightbot
 | Filter by video rating or view count | StreamElements, Nightbot (Limit to Liked Videos), Streamlabs | SE; NB; SL2 (rating and view count cross-reference) | none | missing | S-SR-RATING-FILTER |
 | Request a start and end time inside the video | Moobot | MB (`#start=00m00s&end=00m00s` after the link) | none | missing | S-SR-REQUEST-RANGE |
 | Request by link, video ID or search words | StreamElements, Nightbot, Moobot, Streamlabs (link only) | SE; NBS (`!songs request`); MB; SL1 ("You can only request with a link") | MusicService.cs:889 (SongSearchRanker on search text); MusicService.cs:958 (links) | have | |
-| Music audio captured apart from the voice so VODs can leave it out | Moobot | MB (OBS Application Audio Capture of the player window) | spec/music-playback-determinism.md:201-237 (two system widgets, two audio levels) | have | |
+| Music audio captured apart from the voice so VODs can leave it out | Moobot | MB (OBS Application Audio Capture of the player window) | spec/music.md (music-playback-determinism):201-237 (two system widgets, two audio levels) | have | |
 
 ### YouTube Mix embed proof (2026-10-19)
 

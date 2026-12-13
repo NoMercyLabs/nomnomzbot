@@ -282,7 +282,7 @@ dotnet test tests/NomNomzBot.Domain.Tests      # one project
   These public surfaces are **compiled widgets** — built from source at build time, served by the bot, and
   CDN-cached for SaaS; **not** static files (there is no `web/` folder). Widget source is compiled on the
   server and served by the bot from the compiled-widget cache — see `spec/widget-sdk.md` and
-  `spec/widgets-overlays.md`.
+  `spec/widgets-chat.md` (section widgets-overlays).
 
 #### Layout of `dashboard/src`
 

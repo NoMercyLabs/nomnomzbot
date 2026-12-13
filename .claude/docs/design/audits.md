@@ -653,7 +653,7 @@ B3 `WarningAcknowledgedEvent` handler (`WarningAcknowledgedBroadcastHandler.cs:2
 - `Tts/PipelineActions/PlayTtsAction.cs:35-79`: one text + one voice, no `bypassQueue` (spec `tts.md` §6 lists it). `TtsSynthesizeAction.cs:55-120`: one clip per call.
 - `ITtsDispatchService.cs:34-37,88-99`: single `Text` + `VoiceIdOverride`. `ResolveVoiceAsync` (`TtsDispatchService.cs:647`) is reusable per segment.
 - `PipelinesController.cs:89-108`: action catalogue has no field schema, no list field kind.
-- Fix: amend `spec/tts.md` §6 to a segment list; one `tts_speak` payload with ordered `{text, voice, audioUrl, durationMs}`; implement or drop `BypassQueue`; ship the "sub streak redeem" preset.
+- Fix: amend `spec/voice-sound.md` (section tts) §6 to a segment list; one `tts_speak` payload with ordered `{text, voice, audioUrl, durationMs}`; implement or drop `BypassQueue`; ship the "sub streak redeem" preset.
 
 #### A6. Discord go-live is primitive
 - Triggers closed set `go_live|new_clip|schedule|milestone` (`Discord/DiscordNotificationConfigService.cs:33-36`). No `go_offline`, no `hype_train`. Only `ChannelOnlineEvent` has a handler (`DiscordGoLiveNotificationHandler.cs:26`).
@@ -773,7 +773,7 @@ Scope: first-party overlay widgets (`server/src/NomNomzBot.Infrastructure/Conten
 
 ### Decided
 
-- **Drop game**: the old RNG-only mechanic is replaced by the SeedlingDrop design (`spec/drop-game.md`, `S-DROP-*` slices in the execution plan). `Games/Catalog/DropGame.cs:53,88` still draws target and seed from `IGameRandom`; skill input, proximity score and leaderboard are in that spec, not here. Open here: `drop_game.vue` shows a plain dot, no numeric proximity score although the server sends `distance`.
+- **Drop game**: the old RNG-only mechanic is replaced by the SeedlingDrop design (`spec/economy-engagement.md` section drop-game, `S-DROP-*` slices in the execution plan). `Games/Catalog/DropGame.cs:53,88` still draws target and seed from `IGameRandom`; skill input, proximity score and leaderboard are in that spec, not here. Open here: `drop_game.vue` shows a plain dot, no numeric proximity score although the server sends `distance`.
 - **Multi-file widgets**: the compile pipeline already supports them (`EsbuildWidgetBuildService.BuildVueAsync`, `WidgetVersion.FilesJson`, `Domain/Widgets/Entities/WidgetVersion.cs:37`). First-party widgets still ship as one asset in `WidgetGalleryItem.SourceCode` via `FirstPartyWidgetCatalogueSeeder`.
 
 ### Open
@@ -797,7 +797,7 @@ Owner ask (2026-12-04, full text in `owner-words.md`): a script editor that is a
 
 - The editor is dashboard Vue on the shadcn tokens; the Stoney-approved layout of 2026-10-17 stays. `monaco-editor` + `@volar/monaco` + `@vue/language-service` from npm, set up as `@vue/repl` does.
 - The preview frame is the bot's `/editor/preview-frame.html` (editor CSP), never a dashboard-made srcdoc (dashboard CSP blocks inline scripts). After the iframe page is gone, `esm.sh` and `cdn.jsdelivr.net` leave both policies.
-- SDK capability catalogue: decisions D1-D8, option C (`capability-ledger/R9-slice-list.md`). R9's S-CAP-SEC-1/2 are dropped: scripts run as the streamer and get no per-action check (Stoney, 2026-11-29: "I permit someone to do it, they get to do it. It's that simple.").
+- SDK capability catalogue: decisions D1-D8, option C (`capability-ledger/capability-ledger.md`, section R9). R9's S-CAP-SEC-1/2 are dropped: scripts run as the streamer and get no per-action check (Stoney, 2026-11-29: "I permit someone to do it, they get to do it. It's that simple.").
 - Test events: one server-owned library; samples are the official EventSub fixtures with named field changes, so a sample always matches the domain type the SDK `.d.ts` declares. Every surface sends `{ eventType, variantId, overrides }`; the `key=value` and free-text inputs go. A "no fake community data" rule covers what the dashboard shows as community, not test input.
 - Settings per use: a reaction picker shows the chosen script's declared fields under it, prefilled; a change is stored on the binding as an override; a run merges default, script value, binding override.
 - `defineSettings({ rainbow: true, speed: field.number(5, { min: 1, max: 10 }) })`: property name = key, plain value gives control + type + default, `field.<kind>()` adds label/help/limits/picker; the server reads the call without running it.
@@ -2235,7 +2235,7 @@ Date: 2026-11-27. Status: **partly built (2026-11-28), not deployed.** Local gat
 | Game start and wait time | `NomNomzBot.Infrastructure/Games/LiveGameEngine.cs`, `LiveGameOverlayResolver.cs`, `NomNomzBot.Application/Games/ILiveGame.cs` |
 | Late-page replay | `NomNomzBot.Infrastructure/Games/LiveGameSeedProvider.cs` |
 | Drop widget and its settings | `NomNomzBot.Infrastructure/Content/Widgets/Assets/drop_game.vue`, `FirstPartyWidgetCatalogue.cs` |
-| Drop spec | `.claude/docs/design/spec/drop-game.md` |
+| Drop spec | `.claude/docs/design/spec/economy-engagement.md` (section drop-game) |
 | Planned drop slices | `.claude/docs/design/SHORTCOMINGS-EXECUTION-PLAN.md`, `S-DROP-*` |
 
 Update the drop spec and the slices to match Part C before building it.
