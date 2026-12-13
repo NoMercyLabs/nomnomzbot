@@ -489,6 +489,21 @@ Quotes moved to owner-words.md: drop game, continuous cycle, Heist/Crash, landin
 
 Quotes moved to owner-words.md: link answers, aidan, emoji, raid recap, rate defense, mass-ban research, thecodedrift, hate-raid goal, flag+notify.
 
+## Round 4 audits-research (audits)
+
+audits.md 2612 to 471 lines. No script reads audits.md (grep scripts/, .githooks, .github).
+
+| section | verdict | proof |
+|---|---|---|
+| sleak-review | 14 findings cut to 10 bullets; marked "re-check on Vue" | pre-Vue pixels, no code proof |
+| usability-inventory 09-24 scope plan + findings-ledger L2-L17 | ledger merged into B2-B8 (same findings twice), ledger-only items kept; fixed items already listed with proof stay out | `AuthService.cs:570`, `PermissionService.cs:174`, `AutoModerationHandler.cs:102-103`; open: `SCOPES_REQUIRED` and `IEventHandler<CatalogItemPurchasedEvent>` not found, `ApplyWatchTimeBatchAsync` only defined (git grep 2026-12-13) |
+| admin-and-authoring, shortcomings plan, stability F-table, widget-quality, code-editor-ide | trimmed to open items, ids kept | not re-verified items marked as such |
+| ui-page-drawings, ui-placement-ledger | drawings and about 500 table rows cut to rules plus pointers | S-IA-* still open in the plan (lines 654-706) |
+| design-consistency-plan, overlay-and-drop-fix-plan | icon, route, screen tables cut to counts; done parts removed | `ObsControlService.cs:718,1205`, `DropGameIdleBoardTests.cs:42-48`, `PageBody.vue:29`; Subathon not found (git grep) so kept open |
+| goal-brief, build-todo, roadmap | shortened, owner calls kept | no proof of done |
+
+Quotes moved to owner-words.md: 8 (clearance to execute 2026-10-11; overlay-and-drop answers and requests). Unresolved: cut tables are re-derivable from code, not re-verified row by row; check-research-coverage fails on research.md (no "Coverage ledger" section, not touched by this lane).
+
 ### Round 4 audits-research (research)
 
 | Cut | What | Proof |
