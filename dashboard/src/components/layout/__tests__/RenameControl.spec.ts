@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import RenameControl from '@/components/layout/RenameControl.vue';
 import { i18n } from '@/i18n';
 
-type Save = (name: string) => Promise<unknown>;
+type Save = (name: string) => Promise<object | void>;
 
 let mounted: VueWrapper | null = null;
 
