@@ -40,5 +40,5 @@ Method: product docs fetched 2026-10-10 (one source URL per row). Ours = `Modera
 | Mod comments on a user, shared by mods | Twitch | https://blog.twitch.com/en/2019/01/31/new-channel-moderation-tools-are-now-live-in-chat-4188af21dbf9/ | notes API `ModerationController.cs:1407-1472` | partial | S-USER-HUB |
 | Delete one message without a timeout | Twitch | https://blog.twitch.com/en/2019/01/31/new-channel-moderation-tools-are-now-live-in-chat-4188af21dbf9/ | not checked | partial | S-USER-HUB |
 | All mod settings on one page | Twitch | https://blog.twitch.com/en/2019/01/31/new-channel-moderation-tools-are-now-live-in-chat-4188af21dbf9/ | split over Community and Moderation | partial | S-USER-HUB |
-| Ban list with search and unban | Twitch | https://blog.twitch.com/en/2019/01/31/new-channel-moderation-tools-are-now-live-in-chat-4188af21dbf9/ | `bans` API, no client | partial | S-MOD-BANLIST |
+| Ban list with search and unban | Twitch | https://blog.twitch.com/en/2019/01/31/new-channel-moderation-tools-are-now-live-in-chat-4188af21dbf9/ | ban list with search and unban (69725c253, 01d1c3aef) | have | |
 | Share bans with up to 30 channels, request and accept | Twitch | not checked | opt-in model differs | partial | S-MOD-TOOLS-SPEC |
