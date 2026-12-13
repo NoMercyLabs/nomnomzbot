@@ -488,3 +488,13 @@ Quotes moved to owner-words.md: drop game, continuous cycle, Heist/Crash, landin
 | open items kept | S-SPAM-NETWORK, S-VIEWER-RESTRICTION-D1, S-MOD-PIPELINE-ACTIONS, S075, raid-defence API route and dashboard UI, Q1 to Q4, average viewers, open S-MOD-* and S-TOKEN-* slices | no proof of done |
 
 Quotes moved to owner-words.md: link answers, aidan, emoji, raid recap, rate defense, mass-ban research, thecodedrift, hate-raid goal, flag+notify.
+
+### Round 4 audits-research (research)
+
+| Cut | What | Proof |
+|---|---|---|
+| research.md 2485 to 560 | six papers condensed to decisions and sources; "Today" narratives, pixel layouts and history dropped | UI paper sections 1, 9, 12, 14 already gone (KMP app removed 2026-10-21) |
+| open items kept | old-bot gaps 5-9, 12, 19, 20; all 77 owner questions; S-UF-* items; capability-parity R2-R9; youtube-verification-film unrun shots | no sha proves them done |
+| unresolved | check-research-coverage.py fails: no "Coverage ledger" section (failed before this round; an earlier round removed the ledger) | script output |
+
+Quotes moved to owner-words.md: none (all verbatim quotes kept in place).
