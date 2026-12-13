@@ -1,6 +1,6 @@
 # Domain: discord (R2, R4 draft)
 
-Built 2026-11-28 from `R2-rest-ledger.md` (`## discord` 31 routes, `discord_interactions` 1, `discord_oauth` 2), `R3-vendor-youtube-discord-confirm.md` and Grep reads this turn. Status: DRAFT, grouped rows. States: S same, D differs, M missing, ? not checked.
+Built 2026-11-28 from `R2-rest-ledger.md` (`## discord` 31 routes, `discord_interactions` 1, `discord_oauth` 2), `R3-vendor-gaps.md` and Grep reads this turn. Status: DRAFT, grouped rows. States: S same, D differs, M missing, ? not checked.
 
 Owner: `IDiscordBotGateway` (`Application/Contracts/Discord/IDiscordBotGateway.cs`), 14 methods (Grep, lines 28-161): `PostMessageAsync`, `OpenDmChannelAsync`, `PostButtonMessageAsync`, `AddMemberRoleAsync`, `RemoveMemberRoleAsync`, `GetGuildAsync`, `GetGuildRolesAsync`, `SearchGuildMembersAsync`, `GetGuildMemberAsync`, `GetGuildChannelsAsync`, `ValidateRoleAssignableAsync`, `GetAssignableGuildRolesAsync`, `GetPostableGuildChannelsAsync`, `CreateChannelInviteAsync`. The config and connection routes use other services (not read).
 
@@ -30,7 +30,7 @@ Counts: REST 31 + 1 interactions callback (anonymous) + 2 OAuth routes (anonymou
 6. **Events:** not read (member joined, role changed, opt-in done). `?`.
 
 ## Script column rule (applied 2026-11-28)
-`send_discord_notification` is reachable from a script through `actions.invoke:send_discord_notification` (`R6-script-reach-correction.md`). The other 30 routes have no action, so their script cell stays `M`. Question to settle in R6: does the action re-check the Discord key? Not read.
+`send_discord_notification` is reachable from a script through `actions.invoke:send_discord_notification` (`R9-slice-list.md` D10). The other 30 routes have no action, so their script cell stays `M`. Question to settle in R6: does the action re-check the Discord key? Not read.
 
 ## Not read
 Config, connection and role service method lists, event classes, what `send_discord_notification` takes (channel, embed, mention), option sources (guild, channel and role pickers could be dropdowns from the REST reads: the autocomplete gap, `?` per field), script grants for Discord, chat built-ins, the per-endpoint vendor diff.

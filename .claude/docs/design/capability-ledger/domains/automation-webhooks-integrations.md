@@ -2,13 +2,13 @@
 
 Built 2026-11-28 from `R2-rest-ledger.md` (`automation_data` 19 routes, `automation_pairing` 3, `automation_tokens` 5, `webhooks` 19, `inbound_webhook` 1, `integrations` 6, `integration_oauth` 4 = 57 routes) and one Grep this turn. Status: DRAFT, grouped. Owner services not read (`?`). States: S same, D differs, M missing, ? not checked.
 
-Pipeline: Grep of `ActionType =>` for `webhook|http|api|integration|automation|spotify|youtube` found 1 action, `send_webhook` (`Webhooks/PipelineActions/SendWebhookAction.cs:35`). Script: no direct member; `send_webhook` is reachable through `actions.invoke:send_webhook` (`R6-script-reach-correction.md`, read 2026-11-28). It sends to a configured endpoint, so a script holding that grant can trigger any of the channel's outbound endpoints.
+Pipeline: Grep of `ActionType =>` for `webhook|http|api|integration|automation|spotify|youtube` found 1 action, `send_webhook` (`Webhooks/PipelineActions/SendWebhookAction.cs:35`). Script: no direct member; `send_webhook` is reachable through `actions.invoke:send_webhook` (`R9-slice-list.md` D10, read 2026-11-28). It sends to a configured endpoint, so a script holding that grant can trigger any of the channel's outbound endpoints.
 
 ## Rule check (plan lines 196-203)
 `withheld` is not allowed on a user surface. Below, token create and rotate, webhook secret rotation and the Spotify credential routes are credentials: they become `not possible`, reason 3 (would send a secret to untrusted code), for script and pipeline only. Every other "withheld" in this file is expose under the IAM key.
 
 ## automation_data (19 routes): the token API, a second front door
-Routes with IAM `(none)` because they use an automation token scope (see `R6-permission-settlement.md`, not re-read): send chat, list commands, event history, info, `invoke`, 3 music reads (devices, now playing, playlists), 6 OBS reads, list pipelines, refresh, plus 3 anonymous pairing routes (`redeem_pairing`, `init_device_pairing`, `poll_device_pairing`).
+Routes with IAM `(none)` because they use an automation token scope (see `R9-slice-list.md` D9, not re-read): send chat, list commands, event history, info, `invoke`, 3 music reads (devices, now playing, playlists), 6 OBS reads, list pipelines, refresh, plus 3 anonymous pairing routes (`redeem_pairing`, `init_device_pairing`, `poll_device_pairing`).
 Findings:
 1. **It is a hand-picked subset of the full API**: 1 chat write, 1 generic `invoke`, 9 reads, 2 list routes. The plan wants the full API reachable by tokens. Everything else (about 940 of 996 routes) is M here. The reach comes only through `invoke` (action keys on the Stream Deck allowlist `music_`, `obs_`), so a token cannot call `song_skip` or any non-allowlisted action. High.
 2. **The OBS and music reads exist here and as REST**, so the same getter has two routes and two result shapes (not compared: `?`). Medium: one owner method, two adapters. Matches R5 `chat.send`.

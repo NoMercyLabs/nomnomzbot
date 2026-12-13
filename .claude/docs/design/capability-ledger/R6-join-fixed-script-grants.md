@@ -21,7 +21,7 @@ Tier column: the grant's tier in the broker (`low` or `tos`). SideEffect: the br
 | `widget.emit` | low | yes | `widget_test_event.fire` | `widget:write` | ? | test event is not the same as emit |
 | `stats.viewer` | low | no | `viewer_profile.get_profile` | `chat:viewer:read` | ? | profile source "same as `{viewer.*}` stats" per broker comment |
 | `stats.stream` | low | no | `dashboard.get_stream_stats` | `dashboard:read` | ? | the overlay copy is anonymous |
-| `user.get` | low | no | `users.get_user` | none (no key) | D | open no-key route in `R6-no-key-routes.md` |
+| `user.get` | low | no | `users.get_user` | none (no key) | D | open no-key route (`R9-slice-list.md`) |
 | `user.lookup` | low | no | none | none | n/a | Helix Get Users by login with the app token; no REST route |
 | `template.render` | low | no | `templates.get_helpers` | `commands:read` | ? | helpers list is not the render |
 | `schedule.pipeline` | low | yes | `pipelines.test_run_pipeline` | `pipelines:write` | ? | different thing: delayed run; no REST route for a delayed run found |
@@ -37,7 +37,7 @@ Count: 27 grants = 18 rows of one grant + vars/args 3 + storage 4 + 2 (the 3 `tt
 ## Result
 - **Same key on both sides: 0 of 27.** The two vocabularies never meet (REST `domain:noun:verb`, script `noun.verb`). This confirms R6's earlier "1 of 27 after normalizing" in a stricter form: even where I judged the route to be the same capability, the strings differ.
 - **No REST counterpart for 10 grants:** `tts.speak`, `tts.speakSequence`, `user.lookup`, `vars.*`, `args.get`, `storage.set|delete|list`, `http.fetch`. For `tts.speak`, `user.lookup` and `storage.*` that is a gap in REST (a token or dashboard cannot do it). For `vars.*` and `args.get` it is correct (script-local).
-- **Tier is a third vocabulary.** `low` and `tos` is a platform-safety tier, not a permission. The plan's permission model (R6) must say how it relates to the IAM key: proposal in `R7-R9-proposal.md` (unchanged).
+- **Tier is a third vocabulary.** `low` and `tos` is a platform-safety tier, not a permission. The plan's permission model (R6) must say how it relates to the IAM key: open question at the end of `R9-slice-list.md`.
 - **Several grants guard a write under a read-style name** (`music.queue`, `economy.read` is honest). `widget.emit` has no true REST twin.
 
 ## Not done

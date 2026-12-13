@@ -1,10 +1,10 @@
 # Domain: obs (R2, R4 draft)
 
-Built 2026-11-28 from `R2-rest-ledger.md` (lines 991-1038), `R3-vendor-obs-probe.md` and source reads this turn. Status: DRAFT, row format of `reward.md`. States: S same, D differs, M missing, ? not checked. `?` is never `same`.
+Built 2026-11-28 from `R2-rest-ledger.md` (lines 991-1038), `R3-vendor-gaps.md` and source reads this turn. Status: DRAFT, row format of `reward.md`. States: S same, D differs, M missing, ? not checked. `?` is never `same`.
 
 Owner: `IObsControlService` (`Application/Obs/Services/IObsControlService.cs`), 43 methods (Grep of `Task<...> *Async(`, 43 hits at lines 26-295). The service talks to OBS through the generic request pass-through (`RequestAsync`, `RequestBatchAsync`, `CallVendorAsync`).
 
-REST: 44 routes in the `obs` domain plus 1 in `obs_bridge_host`. Pipeline: 21 `obs_*` actions in 4 files (`ObsAudioMediaActions.cs` 7, `ObsOutputAndRawActions.cs` 7, `ObsSceneActions.cs` 5, `ObsSceneBuildActions.cs` 2). Script: 0 OBS grants (Grep `obs` in `CustomCode/`, 1 hit, `CodeScriptTriggerResolver.cs`, a trigger, not a grant). Stream Deck: `obs_` is on the allowlist (`StreamDeckActions.cs:28`), so all 21 actions are reachable from a key. Automation REST: 6 read routes (`automation/v1/obs/state|scenes|inputs|scene-items|scene-transitions|source-filters`, `R6-no-key-routes.md`) and no control route.
+REST: 44 routes in the `obs` domain plus 1 in `obs_bridge_host`. Pipeline: 21 `obs_*` actions in 4 files (`ObsAudioMediaActions.cs` 7, `ObsOutputAndRawActions.cs` 7, `ObsSceneActions.cs` 5, `ObsSceneBuildActions.cs` 2). Script: 0 OBS grants (Grep `obs` in `CustomCode/`, 1 hit, `CodeScriptTriggerResolver.cs`, a trigger, not a grant). Stream Deck: `obs_` is on the allowlist (`StreamDeckActions.cs:28`), so all 21 actions are reachable from a key. Automation REST: 6 read routes (`automation/v1/obs/state|scenes|inputs|scene-items|scene-transitions|source-filters`, `R9-slice-list.md` (no-key routes)) and no control route.
 
 ## Rows: do capabilities (REST `S` when a route exists; the pipeline cell names the action)
 
@@ -55,10 +55,10 @@ REST: 44 routes in the `obs` domain plus 1 in `obs_bridge_host`. Pipeline: 21 `o
 Setup and connection routes (`obs.upsert_connection`, `obs.get_bridge_setup`, `obs.rotate_bridge_token`, `obs.get_bridge_status`, `obs.install_overlays`): setup of the connection itself, `obs:config:*` keys. Candidate reason `withheld`: connection secrets. Needs a decision in R6.
 
 ## Events
-OBS events arrive generically: `ObsEventTriggerSource.cs:55` dispatches every event as a pipeline trigger `obs.<EventType>` with flat variables (read in the R3b probe). Delivery to script, overlay and webhook: `?` (not checked). The trigger has no typed field list per event (arguments gap). Events with no literal name in code: 36 of 60 (`R3-vendor-obs-probe.md`), not a delivery gap.
+OBS events arrive generically: `ObsEventTriggerSource.cs:55` dispatches every event as a pipeline trigger `obs.<EventType>` with flat variables (read in the R3b probe). Delivery to script, overlay and webhook: `?` (not checked). The trigger has no typed field list per event (arguments gap). Events with no literal name in code: 36 of 60 (`R3-vendor-gaps.md`), not a delivery gap.
 
 ## Differences (R5 first pass)
-1. **Script has 0 direct members, but reaches all 21 `obs_*` actions through `actions.invoke:<type>`** (`R6-script-reach-correction.md`, read 2026-11-28: no allowlist, one `pipelines:write` check). What a script cannot reach is everything with no action: the reads, and the 86 vendor requests with no wrapper. Severity: high for reads, closed for the 21 actions.
+1. **Script has 0 direct members, but reaches all 21 `obs_*` actions through `actions.invoke:<type>`** (`R9-slice-list.md` D10, read 2026-11-28: no allowlist, one `pipelines:write` check). What a script cannot reach is everything with no action: the reads, and the 86 vendor requests with no wrapper. Severity: high for reads, closed for the 21 actions.
 2. **Pipeline has no `get` actions.** Reads (state, scenes, inputs, items, filters, stats) exist in REST and 6 in the automation API, but no pipeline action returns them. A pipeline cannot branch on OBS state (for example, "is the stream live in OBS"). Pipeline conditions were not checked: `?`. Severity: high.
 3. **Automation REST reads, but cannot control.** 6 read routes, 0 control routes. Control goes only through Stream Deck action keys. Severity: medium.
 4. **Permission tiers inside one domain**: `obs:scene:read` (reads), `obs:control` (control), `obs:control:broadcast` (start or stop stream and record, and raw requests), `obs:config:*` (setup). The REST side is consistent. The pipeline action cells: permission check `?`.

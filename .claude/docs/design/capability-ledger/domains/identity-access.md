@@ -20,7 +20,7 @@ Count check: the login flows are 14 routes, not 17 (counted by name from the led
 
 ## users (6 routes)
 `users.get_user`, `get_user_channels`, `get_user_profile`, `update_user_profile`, `get_user_stats`: all key `(none)`. `search_users`: `community:read`. Pipeline M, script M. Findings:
-1. Five routes have no key. Proposed class "own profile" for `update_user_profile` and `get_user_profile`, but `get_user` and `get_user_stats` take a user id: are they readable by anyone signed in? Not read: `?`. These are two of the 5 open no-key routes in `R6-no-key-routes.md` (`GET users/{userId}`).
+1. Five routes have no key. Proposed class "own profile" for `update_user_profile` and `get_user_profile`, but `get_user` and `get_user_stats` take a user id: are they readable by anyone signed in? Not read: `?`. These are two of the 5 open no-key routes in `R9-slice-list.md` (no-key routes) (`GET users/{userId}`).
 2. A pipeline or script that needs "who is this viewer" has only the trigger fields. Reads for a viewer profile are a gap (see `community` and `viewer_*` drafts, pending).
 
 ## roles, permissions, permits, platform_iam (20 routes): who may do what

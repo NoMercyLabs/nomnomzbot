@@ -155,7 +155,7 @@ The list is itself checked in R0. A surface found later is added, and earlier do
 
 OBS and VTube Studio are targets of capabilities. R2 lists them as domains.
 
-R0 found surfaces outside the 21 (`capability-ledger/R0-prior-art.md`, "New surfaces"). They join the list:
+R0 found surfaces outside the 21 (`capability-ledger/R9-slice-list.md`, "Surfaces beyond the 21"). They join the list:
 
 | # | Surface | Direction |
 |---|---|---|

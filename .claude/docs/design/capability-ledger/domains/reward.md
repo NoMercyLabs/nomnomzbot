@@ -1,6 +1,6 @@
 # Pilot domain: reward (R2, R4, R5 draft)
 
-Built 2026-11-28 from the R1 dump (`R1-csharp-extract.md`) and file reads. Status: DRAFT for Stoney's pilot gate.
+Built 2026-11-28 from the R1 dump (the route ledger) and file reads. Status: DRAFT for Stoney's pilot gate.
 Cells marked `?` are not yet checked. A `?` is never counted as `same`.
 
 ## Row format used
