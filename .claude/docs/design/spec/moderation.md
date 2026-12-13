@@ -4,7 +4,7 @@
 
 **Status:** the locked-schema **target** spec; the subsystem is **partly built** and the code departs from it in several places (below). Namespace is `NomNomzBot.*` in every `.cs` file; folders/products are `NomNomzBot.*`.
 
-> **Implementation status (2026-09-30).** The moderation module is live in `server/src/NomNomzBot.{Domain,Application,Infrastructure}/Moderation/` (module-first — every path in this spec is under those folders, not the layer-first `Entities/Moderation`, `Services/Moderation`, `DTOs/Moderation` folders the original text used). Built and serving: ban/timeout/unban/warn/clear-chat, moderator roster, Twitch-relayed shield mode / blocked terms / unban requests / suspicious users, the automod queue, chat filters, the escalation ladder, viewer reports, user notes and history, network nuke, shared bans (both legs), the J.4/J.5 projections, spam defence and trust-and-safety review. Differences that matter are called out in place with **Built today** / **As built** notes. Whether to rewrite this spec to the as-built shape, or to migrate the code to the target shape, is an **open owner decision** — until then the sections below stay the target and the notes record the truth. Tracker ids used below: **S-VIEWER-RESTRICTION-D1**, **S-CHATFILTER-HOLD**, **S-MOD-PIPELINE-ACTIONS**.
+> **Implementation status (2026-09-30).** The moderation module is live in `server/src/NomNomzBot.{Domain,Application,Infrastructure}/Moderation/` (module-first — every path in this spec is under those folders, not the layer-first `Entities/Moderation`, `Services/Moderation`, `DTOs/Moderation` folders the original text used). Built and serving: ban/timeout/unban/warn/clear-chat, moderator roster, Twitch-relayed shield mode / blocked terms / unban requests / suspicious users, the automod queue, chat filters, the escalation ladder, viewer reports, user notes and history, network nuke, shared bans (both legs), the J.4/J.5 projections, spam defence and trust-and-safety review. Differences that matter are called out in place with **Built today** / **As built** notes. Sections for what is not yet built stay the target; the **Built today** / **As built** notes record the truth. Tracker ids used below: **S-VIEWER-RESTRICTION-D1**, **S-CHATFILTER-HOLD**, **S-MOD-PIPELINE-ACTIONS**.
 
 **Grounding:**
 - Locked schema — Domain J (Moderation), tables J.1–J.11; cross-cut O.8 `ModerationAuditLog`. `.claude/docs/design/2026-06-16-database-schema.md`.
@@ -22,7 +22,7 @@
 - Twitch ids are indexed attribute columns, never keys. Tenant key `BroadcasterId` is `Guid` (FK→`Channels.Id`).
 - Soft-delete (`IsDeleted`/`DeletedAt`) global filter on `[soft-delete]` tables; append-only tables carry `CreatedAt` only.
 
-> **Pre-existing-code reconciliation (binding for the owner).** The live `IModerationService`, `ModerationDtos`, `ModerationController` use `string broadcasterId`/`string channelId`, `int ruleId`, and a free-form `Configuration` key/value bag (`shield.mode`, `blocked-terms`). This spec is the **locked-schema rebuild target**: `BroadcasterId` widens `string`→`Guid` (schema §1.1, owner decision #1), rule ids become the first-class `ChatFilters.Id (bigint)` / `AutoModConfigs.Id (guid)`, and the `Configuration`-bag automod/shield/blocked-terms storage is replaced by `AutoModConfigs` (J.7) + `ChatFilters` (J.6). **Extend the existing `IModerationService`** (same file, same name) to the surface below — do not create a parallel `IModerationServiceV2`. The existing four-built-in-rule `AutomodConfigDto` shape is superseded by `AutoModConfigDto` (J.7-shaped) below; migrate callers. New capabilities (queue, nuke, shared-bans, reports, notes, filters, trust) land as **sibling interfaces** in the same `NomNomzBot.Application.Services.Moderation` namespace, each one responsibility.
+> **Pre-existing-code reconciliation (binding for the owner).** The live `IModerationService`, `ModerationDtos`, `ModerationController` use `string broadcasterId`/`string channelId`, `int ruleId`, and a free-form `Configuration` key/value bag (`shield.mode`, `blocked-terms`). This spec is the **locked-schema rebuild target**: `BroadcasterId` widens `string`→`Guid` (schema §1.1, owner decision #1), rule ids become the first-class `ChatFilters.Id (bigint)` / `AutoModConfigs.Id (guid)`, and the `Configuration`-bag automod/shield/blocked-terms storage is replaced by `AutoModConfigs` (J.7) + `ChatFilters` (J.6). **Extend the existing `IModerationService`** (same file, same name) to the surface below — do not create a parallel `IModerationServiceV2`. New capabilities (queue, nuke, shared-bans, reports, notes, filters, trust) land as **sibling interfaces** in the same `NomNomzBot.Application.Services.Moderation` namespace, each one responsibility.
 
 ---
 
@@ -88,156 +88,7 @@ Namespace `NomNomzBot.Domain.Moderation.Events`. **Events are `sealed class`es d
 
 **Not built** from the catalogue below: `ModerationActionAppliedEvent`, `ModerationActionRevertedEvent`, `ModerationQueueItemEnqueuedEvent`, `ModerationQueueItemResolvedEvent`, `NetworkNukeRevertedEvent`, `ViewerReportFiledEvent`, `ShieldModeUpdatedEvent` (built as the Began/Ended pair), `ChatAnnouncementSentEvent`, `ChannelVipChangedEvent` (built as Added/Removed), `ChannelModeratorRemovedEvent` (built as `ModeratorRemovedEvent`), `UserBlockListChangedEvent`, `SuspiciousUserTreatmentUpdatedEvent` (built as `SuspiciousUserUpdatedEvent`). The action facts the projection and dashboard consume are the Twitch-relayed events above; the `moderation_action` provenance is a `Record` row, not a J.2 table.
 
-The catalogue that follows is the **design target**.
-
-```csharp
-namespace NomNomzBot.Domain.Moderation.Events;
-
-using NomNomzBot.Domain.Moderation.Enums;
-
-/// <summary>A mod action was applied (local, shared-chat, nuke fan-out, or federation). One per ModerationAction row.</summary>
-public sealed record ModerationActionAppliedEvent(
-    long ActionId,
-    ModerationActionType ActionType,
-    Guid TargetUserId,
-    string? TargetTwitchUserId,
-    Guid ActorUserId,
-    ModerationActorKind ActorKind,
-    ModerationActionOrigin Origin,
-    Guid? NetworkNukeBatchId,
-    int? DurationSeconds,
-    string? Reason
-) : DomainEventBase;
-
-/// <summary>A prior mod action was reverted (unban/untimeout, or un-nuke unit). Carries the reversing action id.</summary>
-public sealed record ModerationActionRevertedEvent(
-    long RevertedActionId,
-    long RevertingActionId,
-    ModerationActionType ActionType,
-    Guid TargetUserId,
-    Guid ActorUserId,
-    Guid? NetworkNukeBatchId
-) : DomainEventBase;
-
-/// <summary>An item entered the unified queue (automod hold / viewer report / bot flag).</summary>
-public sealed record ModerationQueueItemEnqueuedEvent(
-    long QueueItemId,
-    ModerationQueueSource Source,
-    Guid TargetUserId,
-    string? AutoModCategory,
-    long? ChatMessageId
-) : DomainEventBase;
-
-/// <summary>A queue item was resolved (approve/deny/timeout/ban inline).</summary>
-public sealed record ModerationQueueItemResolvedEvent(
-    long QueueItemId,
-    ModerationQueueStatus Status,
-    string? ResolutionAction,
-    Guid ResolvedByUserId
-) : DomainEventBase;
-
-/// <summary>A network-nuke batch finished fanning out. ChannelCount = channels actually actioned.</summary>
-public sealed record NetworkNukeExecutedEvent(
-    Guid BatchId,
-    Guid OriginBroadcasterId,
-    Guid InitiatedByUserId,
-    Guid? TargetUserId,
-    string? TargetTwitchUserId,
-    int ChannelCount
-) : DomainEventBase;
-
-/// <summary>A network-nuke batch was reversed. Status = reverted (all) or partial (some legs failed).</summary>
-public sealed record NetworkNukeRevertedEvent(
-    Guid BatchId,
-    Guid OriginBroadcasterId,
-    Guid RevertedByUserId,
-    NetworkNukeStatus Status,
-    int RevertedChannelCount
-) : DomainEventBase;
-
-/// <summary>
-/// Opt-in shareable event: a LeadModerator ban on the origin channel during an active Shared Chat session.
-/// Delivered cross-instance via the federation bus; partner accepts iff it opted in + trusts the origin.
-/// </summary>
-public sealed record SharedChatBanIssuedEvent(
-    long OriginActionId,
-    Guid OriginBroadcasterId,
-    string OriginTwitchChannelId,
-    Guid TargetUserId,
-    string TargetTwitchUserId,
-    Guid ActorUserId,
-    string? Reason,
-    string SharedChatSessionId
-) : DomainEventBase;
-
-/// <summary>A viewer report was filed; feeds the queue and (optionally) an evidence packet.</summary>
-public sealed record ViewerReportFiledEvent(
-    long ReportId,
-    Guid ReportedUserId,
-    Guid? ReporterUserId,
-    int EvidenceCount
-) : DomainEventBase;
-
-/// <summary>A user's trust/heat score was recomputed past a threshold that may trigger auto-action.</summary>
-public sealed record UserHeatThresholdCrossedEvent(
-    Guid SubjectUserId,
-    decimal HeatScore,
-    decimal Threshold
-) : DomainEventBase;
-
-/// <summary>Shield Mode was toggled for the channel (emergency lockdown on/off).</summary>
-public sealed record ShieldModeUpdatedEvent(
-    bool IsActive,
-    Guid ActorUserId,
-    string ModeratorTwitchUserId
-) : DomainEventBase;
-
-/// <summary>A chat announcement was sent (color = blue/green/orange/purple/primary).</summary>
-public sealed record ChatAnnouncementSentEvent(
-    string Color,
-    Guid ActorUserId
-) : DomainEventBase;
-
-/// <summary>A VIP grant/removal was applied via Helix. Granted=true on add, false on remove.</summary>
-public sealed record ChannelVipChangedEvent(
-    Guid TargetUserId,
-    string TargetTwitchUserId,
-    bool Granted,
-    Guid ActorUserId
-) : DomainEventBase;
-
-/// <summary>A moderator was removed from the channel via Helix (mod-grant is owned by the roles subsystem; this is the Twitch-native demotion leg).</summary>
-public sealed record ChannelModeratorRemovedEvent(
-    Guid TargetUserId,
-    string TargetTwitchUserId,
-    Guid ActorUserId
-) : DomainEventBase;
-
-/// <summary>A Twitch unban request was resolved (approved/denied) by a moderator.</summary>
-public sealed record UnbanRequestResolvedEvent(
-    string UnbanRequestId,
-    Guid TargetUserId,
-    string TargetTwitchUserId,
-    UnbanRequestStatus Status,
-    Guid ResolvedByUserId,
-    string? ResolutionText
-) : DomainEventBase;
-
-/// <summary>The broadcaster's personal block list changed (block/unblock — distinct from a channel ban or shared-ban).</summary>
-public sealed record UserBlockListChangedEvent(
-    string TargetTwitchUserId,
-    bool Blocked,
-    Guid ActorUserId
-) : DomainEventBase;
-
-/// <summary>A suspicious user's monitoring treatment was changed (none/active-monitoring/restricted).</summary>
-public sealed record SuspiciousUserTreatmentUpdatedEvent(
-    Guid TargetUserId,
-    string TargetTwitchUserId,
-    SuspiciousUserTreatment Treatment,
-    Guid ActorUserId
-) : DomainEventBase;
-```
+The record shapes of the unbuilt events were dropped from this spec: nothing implements them (no hit in `server/src`), and the built events above carry the facts.
 
 **New enums** (namespace `NomNomzBot.Domain.Moderation.Enums`, each `[VC:enum]` ↔ schema text). **As built** only five enums exist there — `ModerationActionType { Timeout, Ban, Delete, Warn }` (**not yet extended** to the full set below), `ModerationQueueSource`, `ModerationQueueStatus`, `ChatFilterType`, and `ChatFilterAction { Delete, Timeout, Hold, Flag, Escalate }` — and the rest are plain string columns on their entities (report status, nuke status, unban-request status, suspicious-user treatment). The `ModerationActionType` extension (do not create a second enum) to the full schema set is the target:
 
@@ -323,35 +174,9 @@ public interface IModerationService
 
 The built standing methods are described under J.12 above (same note, not repeated).
 
-### 3.2 `IAutoModConfigService` — automod settings (J.7) + filters (J.6)
+### 3.2 Automod settings and chat filters — as built
 
-```csharp
-namespace NomNomzBot.Application.Moderation.Services;
-
-using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Moderation.Dtos;
-
-public interface IAutoModConfigService
-{
-    /// Reads the single AutoModConfig (J.7) for the channel; returns a default-shaped config (not persisted) if none exists. Read-only.
-    Task<Result<AutoModConfigDto>> GetConfigAsync(Guid broadcasterId, CancellationToken ct = default);
-
-    /// Upserts the AutoModConfig (J.7) and pushes Twitch-native automod level via Helix; diffs the blocklist-type ChatFilter terms against Twitch and pushes the delta via Helix POST/DELETE /moderation/blocked_terms (scope moderator:manage:blocked_terms), reading current terms via GET /moderation/blocked_terms; sets BlockedTermsSyncedAt. Returns persisted config.
-    Task<Result<AutoModConfigDto>> SaveConfigAsync(Guid broadcasterId, SaveAutoModConfigRequest request, CancellationToken ct = default);
-
-    /// Lists custom ChatFilters (J.6) for the channel, paged. Read-only.
-    Task<Result<PagedList<ChatFilterDto>>> ListFiltersAsync(Guid broadcasterId, PaginationParams pagination, CancellationToken ct = default);
-
-    /// Inserts a ChatFilter (J.6) (regex/blocklist/link_policy). Validates the regex compiles. Returns created filter.
-    Task<Result<ChatFilterDto>> CreateFilterAsync(Guid broadcasterId, CreateChatFilterRequest request, CancellationToken ct = default);
-
-    /// Patches an existing ChatFilter (J.6). Returns updated filter. Fails NOT_FOUND if absent/soft-deleted.
-    Task<Result<ChatFilterDto>> UpdateFilterAsync(Guid broadcasterId, long filterId, UpdateChatFilterRequest request, CancellationToken ct = default);
-
-    /// Soft-deletes a ChatFilter (J.6). Idempotent-safe; returns NOT_FOUND if absent.
-    Task<Result> DeleteFilterAsync(Guid broadcasterId, long filterId, CancellationToken ct = default);
-}
-```
+There is no `IAutoModConfigService` and no `AutoModConfig` (J.7) table. Chat filters (J.6) are served by `IChatFilterService` (`ChatFiltersController`). The Twitch-native automod level, blocked terms and Shield Mode are relayed by `ModerationController` (`/automod/twitch`, `/blocked-terms`, `/shield`; §5). Blocked terms push through Helix `POST/DELETE /moderation/blocked_terms` (scope `moderator:manage:blocked_terms`).
 
 ### 3.3 `IModerationQueueService` — unified action queue (J.1)
 
@@ -469,26 +294,9 @@ public interface IViewerReportService
 }
 ```
 
-### 3.7 `IUserContextService` — per-user mod panel (notes J.3, history J.4, trust J.5)
+### 3.7 User context — as built
 
-```csharp
-namespace NomNomzBot.Application.Moderation.Services;
-
-public interface IUserContextService
-{
-    /// Aggregated per-user context: pinned+recent notes (J.3), rollup counts (J.4), trust/heat (J.5), recent actions (J.2), current bot-side standings (J.12 — one per platform identity; empty = normal). Read-only.
-    Task<Result<UserContextDto>> GetContextAsync(Guid broadcasterId, Guid subjectUserId, CancellationToken ct = default);
-
-    /// Adds a shared UserNote (J.3). Returns created note. Content is [PII-scrub].
-    Task<Result<UserNoteDto>> AddNoteAsync(Guid broadcasterId, Guid authorUserId, Guid subjectUserId, AddUserNoteRequest request, CancellationToken ct = default);
-
-    /// Toggles UserNote.Pinned (J.3). NOT_FOUND if absent.
-    Task<Result<UserNoteDto>> SetNotePinnedAsync(Guid broadcasterId, long noteId, bool pinned, CancellationToken ct = default);
-
-    /// Soft-deletes a UserNote (J.3). NOT_FOUND if absent.
-    Task<Result> DeleteNoteAsync(Guid broadcasterId, long noteId, CancellationToken ct = default);
-}
-```
+There is no `IUserContextService`. Notes (J.3), history (J.4) and trust (J.5) are served by `IModerationService`, `IModerationHistoryService` and `ModerationController` (`/users/{userId}/context`, `/users/{userId}/notes`, `/notes/{noteId}`; §5). The context read aggregates pinned and recent notes, the J.4 counts, J.5 trust and heat, recent actions and the bot-side standings (J.12). Note content is `[PII-scrub]`.
 
 ### 3.8 `IModerationProjectionService` — rebuildable projections (J.4, J.5)
 
@@ -514,79 +322,13 @@ public interface IModerationProjectionService
 >
 > **HeatScore accrual (decided; the numbers are `TrustPolicy` defaults).** Heat is a 0–100 signal with exponential decay. The half-life and every per-violation delta below are the **shipped defaults of the per-channel `TrustPolicy` row** (`NomNomzBot.Domain/Trust/Entities/TrustPolicy.cs`: `HeatHalfLifeHours = 24`, `HeatDeltaBan = 40`, `HeatDeltaTimeout = 15`, `HeatDeltaReportValidated = 10`, `HeatDeltaAutoModDenied = 5`, `HeatDeltaFilterHit = 5`), tunable per channel through `GET|PUT /channels/{channelId}/trust/policy` (`trust:policy:read|manage`); a channel that never edits the policy gets these values. As built `IModerationProjectionService.ApplyActionAsync` (below) applies them. On every recompute: `HeatScore = clamp(HeatScore × 0.5^(Δt / 24h) + delta, 0, 100)` with `Δt` = time since `LastHeatEventAt`. Per-violation deltas: filter/blocked-term hit **+5**; AutoMod-held message denied (confirmed violation; `AutoModMessageUpdatedEvent` with status `denied`) **+5**; validated viewer report **+10**; timeout **+15**; ban **+40**; the `apply_heat` pipeline action supplies its explicit `delta`. There is no negative accrual (unban/report-dismissed add nothing) — decay is the only cool-down. `UserHeatThresholdCrossedEvent` fires only on an **upward** crossing of `AutoModConfig.HeatTimeoutThreshold`.
 
-### 3.9 `IChatControlService` — chat & channel controls (Group B)
+### 3.9 Chat and channel controls — as built
 
-Twitch-native chat/channel knobs that are **Helix-relayed, not row-owned** here: chat settings, Shield Mode, announcements, and the bot's own chat color all mutate Twitch state via `ITwitchHelixClient` (Helix sub-clients). The single persisted bit is `AutoModConfigs.ShieldModeActive` (J.7, new column — Twitch is the system of record for the live toggle; the flag is a denormalized cache for dashboard reads without a Helix round-trip). Each write fires the matching §2 event + appends `ModerationAuditLog` (O.8, `EventType=action_taken`); none writes a `ModerationAction` row (these aren't per-target actions).
+There is no `IChatControlService`. Chat settings, announcements and Shield Mode are Helix-relayed (Twitch is the system of record) on the controllers listed at the top of §5. Scopes, all progressive (`TwitchScopeRequirements`, `twitch-helix.md` §9): chat settings `moderator:manage:chat_settings`, announcements `moderator:manage:announcements`, Shield Mode `moderator:manage:shield_mode`, the bot's own chat color `user:manage:chat_color` (bot identity). The built events are `ShieldModeBeganEvent` / `ShieldModeEndedEvent` and `ChatSettingsUpdatedEvent`. The `AutoModConfigs.ShieldModeActive` cache column is not built.
 
-```csharp
-namespace NomNomzBot.Application.Moderation.Services;
+### 3.10 Directory writes — as built
 
-using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Moderation.Dtos;
-
-public interface IChatControlService
-{
-    /// Reads current chat settings from Helix (GET /chat/settings). Read-only.
-    Task<Result<ChatSettingsDto>> GetChatSettingsAsync(Guid broadcasterId, CancellationToken ct = default);
-
-    /// Patches chat settings via Helix (PATCH /chat/settings — slow/follower-only/subs-only/emote-only/unique-chat/non-mod delay). Only set fields change. Fires ChatSettingsUpdatedEvent + audit. Returns the post-update settings.
-    Task<Result<ChatSettingsDto>> UpdateChatSettingsAsync(Guid broadcasterId, Guid actorUserId, UpdateChatSettingsRequest request, CancellationToken ct = default);
-
-    /// Reads Shield Mode status from Helix (GET /moderation/shield_mode), reconciling the AutoModConfigs.ShieldModeActive cache. Read-only.
-    Task<Result<ShieldModeStatusDto>> GetShieldModeAsync(Guid broadcasterId, CancellationToken ct = default);
-
-    /// Toggles Shield Mode via Helix (PUT /moderation/shield_mode); upserts AutoModConfigs.ShieldModeActive (J.7); fires ShieldModeUpdatedEvent + audit. Returns the post-update status.
-    Task<Result<ShieldModeStatusDto>> SetShieldModeAsync(Guid broadcasterId, Guid actorUserId, bool isActive, CancellationToken ct = default);
-
-    /// Sends a chat announcement via Helix (POST /chat/announcements, color blue/green/orange/purple/primary). Fires ChatAnnouncementSentEvent + audit. No row written.
-    Task<Result> SendAnnouncementAsync(Guid broadcasterId, Guid actorUserId, SendAnnouncementRequest request, CancellationToken ct = default);
-
-    /// Updates the BOT's own chat name color via Helix (PUT /chat/color, user:manage:chat_color on the bot identity). Cosmetic; fires no moderation event, appends audit only. Returns the applied color.
-    Task<Result<string>> UpdateBotChatColorAsync(Guid broadcasterId, Guid actorUserId, string color, CancellationToken ct = default);
-}
-```
-
-> **Identity note.** `UpdateBotChatColorAsync` is the only Group-B call made on the **bot** identity (`user:manage:chat_color`); the rest use the broadcaster/moderator identity exactly like the §3.1 direct actions. `SendAnnouncementAsync` uses `moderator:manage:announcements`; Shield Mode `moderator:manage:shield_mode`; chat settings `moderator:manage:chat_settings`. All are **progressive** scopes (requested when the feature is enabled), per the `TwitchScopeRequirements` map (`twitch-helix.md` §9).
-
-### 3.10 `IModerationDirectoryService` — VIP / moderator / unban-request / block-list / suspicious-user writes (Group C)
-
-The Twitch-native directory/treatment mutations that complete the moderation write surface. Each relays through the §3.3 `ITwitchModerationApi` Helix legs (VIP/moderator via `AddVipAsync`/`RemoveVipAsync`/`RemoveModeratorAsync`; unban-requests/blocks/suspicious-users via their Helix endpoints). VIP/moderator/block/suspicious changes fire the matching §2 event + audit (O.8); none writes a `ModerationAction` row (those are target-message/ban actions, not directory edits). Unban-request *resolve* additionally writes a `ModerationAction(unban, origin=local)` when the resolution approves and lifts the standing ban.
-
-```csharp
-namespace NomNomzBot.Application.Moderation.Services;
-
-using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Moderation.Dtos;
-
-public interface IModerationDirectoryService
-{
-    /// Grants VIP via Helix (POST /channels/vips). Fires ChannelVipChangedEvent(Granted=true) + audit. Surfaces Twitch's VIP-slot-limit as a Result.Failure.
-    Task<Result> AddVipAsync(Guid broadcasterId, Guid actorUserId, string targetTwitchUserId, CancellationToken ct = default);
-
-    /// Removes VIP via Helix (DELETE /channels/vips). Fires ChannelVipChangedEvent(Granted=false) + audit.
-    Task<Result> RemoveVipAsync(Guid broadcasterId, Guid actorUserId, string targetTwitchUserId, CancellationToken ct = default);
-
-    /// Removes a Twitch moderator via Helix (DELETE /moderation/moderators). Fires ChannelModeratorRemovedEvent + audit. The mirrored ManagementRole demotion is owned by the roles subsystem reacting to the resulting EventSub channel.moderator.remove, not written here.
-    Task<Result> RemoveModeratorAsync(Guid broadcasterId, Guid actorUserId, string targetTwitchUserId, CancellationToken ct = default);
-
-    /// Lists pending Twitch unban requests via Helix (GET /moderation/unban_requests). Read-only. Twitch scope `moderator:read:unban_requests` (progressive).
-    Task<Result<PagedList<UnbanRequestDto>>> ListUnbanRequestsAsync(Guid broadcasterId, UnbanRequestQuery query, CancellationToken ct = default);
-
-    /// Resolves a Twitch unban request via Helix (PATCH /moderation/unban_requests, status approved/denied). Twitch scope `moderator:manage:unban_requests` (progressive). On approve, also writes ModerationAction(unban, origin=local) + bumps UserModerationHistory. Fires UnbanRequestResolvedEvent + audit. Returns the resolved request.
-    Task<Result<UnbanRequestDto>> ResolveUnbanRequestAsync(Guid broadcasterId, Guid actorUserId, ResolveUnbanRequestRequest request, CancellationToken ct = default);
-
-    /// Adds to the broadcaster's personal block list via Helix (PUT /users/blocks). Distinct from a channel ban / shared-ban. Fires UserBlockListChangedEvent(Blocked=true) + audit.
-    Task<Result> BlockUserAsync(Guid broadcasterId, Guid actorUserId, string targetTwitchUserId, CancellationToken ct = default);
-
-    /// Removes from the broadcaster's personal block list via Helix (DELETE /users/blocks). Fires UserBlockListChangedEvent(Blocked=false) + audit.
-    Task<Result> UnblockUserAsync(Guid broadcasterId, Guid actorUserId, string targetTwitchUserId, CancellationToken ct = default);
-
-    /// Updates a suspicious user's treatment via Helix (PUT /moderation/suspicious_users — none/active_monitoring/restricted). Twitch scope `moderator:read:suspicious_users` (progressive). Fires SuspiciousUserTreatmentUpdatedEvent + audit.
-    Task<Result> UpdateSuspiciousUserAsync(Guid broadcasterId, Guid actorUserId, UpdateSuspiciousUserRequest request, CancellationToken ct = default);
-}
-```
-
-> **No new rows.** Unban-requests, blocks, and suspicious-user treatment are **Twitch-owned state** — moderation relays the call and emits its event/audit but persists no Domain-J table for them (Twitch is the system of record; the dashboard reads them live via the `List*`/`Get*` Helix reads). The lone exception is the `unban → ModerationAction(unban)` row when an unban request is *approved*, which reuses the existing J.2 ban-reversal path. Suspicious-user *detection* arrives via EventSub `channel.suspicious_user.*` (owned by the EventSub subsystem); this service only writes the treatment back.
+There is no `IModerationDirectoryService`; its one open method, `DiscoverModeratedChannelsAsync`, is planned in §10. As built, VIP add/remove is `/community/{userId}/vip`, moderator add/remove is `/moderators`, unban requests are `/unban-requests` and suspicious users are `/suspicious` (§5). Unban requests, blocks and suspicious-user treatment are **Twitch-owned state**: moderation relays the Helix call and persists no Domain-J table for them. Approving an unban request lifts the ban through the J.2 reversal path. Suspicious-user detection arrives through EventSub `channel.suspicious_user.*` (owned by the EventSub subsystem).
 
 ### 3.11 `IModerationEscalationService` — auto-mod escalation ladder (J.10/J.11)
 
@@ -627,7 +369,7 @@ public sealed record UpsertEscalationPolicyRequest(bool IsEnabled, IReadOnlyList
 
 Namespace `NomNomzBot.Application.Moderation.Dtos` (`NomNomzBot.Application/Moderation/Dtos/`; as built the files are `ModerationDtos.cs`, `ChatFilterDtos.cs`, `EscalationDtos.cs`, `ModerationHistoryDtos.cs`, `ModerationQueueDtos.cs`, `NetworkBanDtos.cs`, `NetworkBlockDtos.cs`, `NetworkNukeDtos.cs`, `SharedBanDtos.cs`, `SpamDefenseDtos.cs`, `TrustSafetyReviewDtos.cs`, `ViewerReportDtos.cs` — one concern per file; there is no `UserContextDtos.cs`, the user-context records sit in `ModerationDtos.cs`). All `sealed record`. Inbound request records validated by the in-box `.NET 10 AddValidation()` source generator.
 
-**Kept/retyped from existing `ModerationDtos.cs`:** `ModerationActionResult(bool Success, string? Message)` (kept). `ModerationActionLog` retyped — `ModeratorId`/`TargetUserId` become `Guid`, adds `Origin`, `IsReverted`. `BannedUserDto` kept. The old `AutomodConfigDto`/`AutomodLinkFilterDto`/`AutomodCapsFilterDto`/`AutomodBannedPhrasesDto`/`AutomodEmoteSpamDto` and `ModerationRuleListItem`/`ModerationRuleDetail`/`CreateModerationRuleRequest`/`UpdateModerationRuleRequest`/`ModLogEntryDto` are **superseded** by the J.6/J.7-shaped records below; remove after migrating callers.
+**Kept from existing `ModerationDtos.cs`:** `ModerationActionResult(bool Success, string? Message)` and `BannedUserDto`; `ModerationActionLog` is retyped (`ModeratorId`/`TargetUserId` become `Guid`, adds `Origin`, `IsReverted`). The as-built automod config stays the four-rule `AutomodConfigDto` family, served by the §5 routes; the J.7-shaped `AutoModConfigDto` is not built.
 
 ```csharp
 namespace NomNomzBot.Application.Moderation.Dtos;
@@ -658,25 +400,6 @@ public sealed record ViewerRestrictionDto(Guid UserId, string Restriction, strin
 
 // Body of POST /users/{userId}/restriction (§5) — the D1 target of SetModerationStandingRequest below. userId comes from the route.
 public sealed record SetViewerRestrictionRequest(string Restriction, string? Reason);   // Restriction ∈ muted|shadowbanned|blacklisted
-
-// ── AutoMod config (J.7) ───────────────────────────────────────────────────
-public sealed record AutoModConfigDto(
-    Guid Id, bool IsEnabled, int OverallLevel, IReadOnlyDictionary<string,int> CategoryLevels,
-    int HeldMessageTimeoutSeconds, bool BlockHyperlinks, bool RequireVerifiedAccount,
-    bool RequireVerifiedEmail, bool AutoTimeoutOnHeat, decimal? HeatTimeoutThreshold, DateTime? BlockedTermsSyncedAt);
-
-public sealed record SaveAutoModConfigRequest
-{
-    public required bool IsEnabled { get; init; }
-    public required int OverallLevel { get; init; }          // 0–4 (Twitch automod levels)
-    public Dictionary<string,int>? CategoryLevels { get; init; }
-    public int HeldMessageTimeoutSeconds { get; init; } = 300;
-    public bool BlockHyperlinks { get; init; }
-    public bool RequireVerifiedAccount { get; init; }
-    public bool RequireVerifiedEmail { get; init; }
-    public bool AutoTimeoutOnHeat { get; init; }
-    public decimal? HeatTimeoutThreshold { get; init; }
-}
 
 // ── Chat filters (J.6) ─────────────────────────────────────────────────────
 public sealed record ChatFilterDto(
@@ -818,52 +541,6 @@ public sealed record AddUserNoteRequest
     public required string Content { get; init; }
     public bool Pinned { get; init; }
 }
-
-// ── Chat & channel controls (Group B — Helix-relayed) ──────────────────────
-public sealed record ChatSettingsDto(
-    bool SlowMode, int? SlowModeWaitSeconds, bool FollowerMode, int? FollowerModeDurationMinutes,
-    bool SubscriberMode, bool EmoteMode, bool UniqueChatMode, int? NonModeratorChatDelaySeconds);
-
-public sealed record UpdateChatSettingsRequest
-{
-    public bool? SlowMode { get; init; }
-    public int? SlowModeWaitSeconds { get; init; }              // 3–120 when SlowMode=true
-    public bool? FollowerMode { get; init; }
-    public int? FollowerModeDurationMinutes { get; init; }      // 0–129600
-    public bool? SubscriberMode { get; init; }
-    public bool? EmoteMode { get; init; }
-    public bool? UniqueChatMode { get; init; }
-    public int? NonModeratorChatDelaySeconds { get; init; }     // 2 | 4 | 6
-}
-
-public sealed record ShieldModeStatusDto(bool IsActive, string? ModeratorTwitchUserId, string? ModeratorName, DateTime? LastActivatedAt);
-
-public sealed record SendAnnouncementRequest
-{
-    public required string Message { get; init; }              // ≤ 500 chars
-    public string Color { get; init; } = "primary";           // blue | green | orange | purple | primary
-}
-
-// ── Moderation directory / treatment (Group C — Helix-relayed) ─────────────
-public sealed record UnbanRequestDto(
-    string UnbanRequestId, Guid TargetUserId, string TargetTwitchUserId, string TargetUsername,
-    string Text, UnbanRequestStatus Status, string? ResolutionText, Guid? ResolvedByUserId,
-    DateTime CreatedAt, DateTime? ResolvedAt);
-
-public sealed record UnbanRequestQuery(int Page = 1, int PageSize = 25, UnbanRequestStatus Status = UnbanRequestStatus.Pending);
-
-public sealed record ResolveUnbanRequestRequest
-{
-    public required string UnbanRequestId { get; init; }
-    public required UnbanRequestStatus Status { get; init; }    // approved | denied
-    public string? ResolutionText { get; init; }
-}
-
-public sealed record UpdateSuspiciousUserRequest
-{
-    public required string TargetTwitchUserId { get; init; }
-    public required SuspiciousUserTreatment Treatment { get; init; }   // none | active_monitoring | restricted
-}
 ```
 
 ---
@@ -960,28 +637,13 @@ Notes on the table:
 - **Target routes with no as-built counterpart:** `/actions/timeout` (built inside the generic `POST /actions`, whose body `PerformModerationActionRequest.Action` is `timeout`, `ban` or `unban`), `/actions/delete-message` (single-message delete is `DELETE /channels/{channelId}/chat/messages/{messageId}` on the chat controller via `IOperatorMessageDeleter`; `POST /chat/clear` clears the whole room), `/actions/warn` (built as `POST /warn`), `/queue` (built as `/automod/queue`), `/users/{targetUserId}/evidence-packet`, `PATCH /reports/{id}/status` (built as `PATCH /reports/{reportId}`), `PUT /chat/color`, `/vips/{id}` (built under `/community/{userId}/vip`), `PUT|DELETE /blocks/{id}`, `PUT /suspicious-users` (built as `POST|DELETE /suspicious`), `/notes/{id}/pin` (built as `PUT /notes/{noteId}`), and the nuke/shared-ban DTO shapes above.
 - Routes that exist but the design never listed: chat-filter `GET /{filterId}` and `POST /test`, `automod/twitch` (Twitch-native automod level), `moderators` roster, `chat/clear`, `history`, `stats`, and the `shoutout*` family.
 
-**Thin request records added for controller binding** (namespace `NomNomzBot.Application.Moderation.Dtos`; design shapes — as built, several are named differently, see the route table):
-
-```csharp
-// TimeoutUserRequest + BanUserRequest are the canonical records in Contracts.Twitch (twitch-helix.md §4.1); the
-// moderation controller binds those directly — NOT redeclared here (single owner, no duplicate).
-public sealed record DeleteMessageRequest(string MessageId, Guid TargetUserId);
-public sealed record WarnUserRequest(Guid TargetUserId, string Reason);
-public sealed record SetReportStatusRequest(ViewerReportStatus Status);
-public sealed record SetNotePinnedRequest(bool Pinned);
-public sealed record SetModerationStandingRequest(string Provider, string Standing, string? Reason);   // BUILT TODAY (per platform identity); standing ∈ muted|shadowbanned|blacklisted. D1 target: SetViewerRestrictionRequest (§4)
-public sealed record AddTrustedChannelRequest(Guid TrustedChannelId);
-public sealed record SetShieldModeRequest(bool IsActive);
-public sealed record SetChatColorRequest(string Color);   // bot's own chat color: blue/green/orange/… or hex (Prime/Turbo)
-```
-
-> The existing free-form `shield`, `blocked-terms`, `stats` actions on the current controller move to: `blocked-terms` → `ChatFilter(blocklist)` (J.6) plus the Twitch-native blocked-terms push (`IAutoModConfigService.SaveConfigAsync` → Helix `POST/DELETE /moderation/blocked_terms`, §3.2); `stats` → a `GetActionsAsync`-derived aggregate (or `IDashboardService`); `shield` → the first-class `IChatControlService.SetShieldModeAsync`/`GetShieldModeAsync` (§3.9, Helix Shield Mode via `ITwitchModerationApi`), persisted as the `AutoModConfigs.ShieldModeActive` cache column (J.7), NOT a `Configuration` key. These are migrations, not new surface — fold them in when porting the controller off `string` ids.
+`SetModerationStandingRequest(Provider, Standing, Reason)` is the built bot-side standing body (per platform identity; standing is `muted`, `shadowbanned` or `blacklisted`); the D1 target is `SetViewerRestrictionRequest` (§4). `TimeoutUserRequest` and `BanUserRequest` are the canonical records in `Contracts.Twitch` (`twitch-helix.md` §4.1), bound directly by the controller.
 
 ---
 
 ## 6. Pipeline actions
 
-**As built, three moderation pipeline actions exist** — `BanAction` (`"ban"`), `TimeoutAction` (`"timeout"`) and `DeleteMessageAction` (`"delete_message"`) — in `NomNomzBot.Infrastructure/Moderation/PipelineActions/`. They implement the **live `ICommandAction`** (`NomNomzBot.Application/Abstractions/Pipeline/ICommandAction.cs`): `string ActionType`; `LocalizedText Category` and `LocalizedText Description` (localization **keys**, e.g. `pipeline.category.moderation`); `IReadOnlyList<PipelineActionFieldDescriptor> Fields` (the typed step form: `TwitchUser`, `Number`, `Text`, `ResourceId`, with `Required` / `Templated` flags); `bool ResolvesOwnTemplates`; and `Task<ActionResult> ExecuteAsync(PipelineExecutionContext ctx, ActionDefinition action)`, reading params through `action.GetString("…")` / `action.GetInt("…", default)` and falling back to `ctx.Variables` (`target.id` → `user.id`). (The single-contract wording the earlier text attributed to `commands-pipelines.md` §3.13 — `Type` / `ExecuteAsync(ActionContext, CancellationToken)` / `context.Parameters` — is not the code.) **They call `IChatProvider` directly** (`BanUserAsync`, `TimeoutUserAsync`, `DeleteMessageAsync`), so no `ModerationAction` row, event or audit is written from a pipeline step; re-pointing them at `IModerationService` is part of the work below. **The missing actions — `warn`, `add_chat_filter_hit`, `apply_heat` — are tracked as S-MOD-PIPELINE-ACTIONS**, together with that re-point. Actions are discovered by the `ICommandAction` assembly scan; there is no manual registration.
+**As built, three moderation pipeline actions exist** — `BanAction` (`"ban"`), `TimeoutAction` (`"timeout"`) and `DeleteMessageAction` (`"delete_message"`) — in `NomNomzBot.Infrastructure/Moderation/PipelineActions/`. They implement the **live `ICommandAction`** (`NomNomzBot.Application/Abstractions/Pipeline/ICommandAction.cs`): `string ActionType`; `LocalizedText Category` and `LocalizedText Description` (localization **keys**, e.g. `pipeline.category.moderation`); `IReadOnlyList<PipelineActionFieldDescriptor> Fields` (the typed step form: `TwitchUser`, `Number`, `Text`, `ResourceId`, with `Required` / `Templated` flags); `bool ResolvesOwnTemplates`; and `Task<ActionResult> ExecuteAsync(PipelineExecutionContext ctx, ActionDefinition action)`, reading params through `action.GetString("…")` / `action.GetInt("…", default)` and falling back to `ctx.Variables` (`target.id` → `user.id`). **They call `IChatProvider` directly** (`BanUserAsync`, `TimeoutUserAsync`, `DeleteMessageAsync`), so no `ModerationAction` row, event or audit is written from a pipeline step; re-pointing them at `IModerationService` is part of the work below. **The missing actions — `warn`, `add_chat_filter_hit`, `apply_heat` — are tracked as S-MOD-PIPELINE-ACTIONS**, together with that re-point. Actions are discovered by the `ICommandAction` assembly scan; there is no manual registration.
 
 | Type string | Config keys (`context.Parameters`) | Behavior |
 |-------------|----------------------------------------|----------|
@@ -998,31 +660,7 @@ Each new action: `ActionType` = the snake_case string above; resolve `user_id`/`
 
 ## 7. DI registration
 
-In `NomNomzBot.Infrastructure/DependencyInjection.cs`. **As built, the moderation services are bound by the `*Service` naming-convention scan (`AddServicesByConvention`), event handlers by the `IEventHandler<>` scan, and pipeline actions by the `ICommandAction` scan** — the explicit lines below are the design listing, not code to add. All **Scoped** (per-request, DbContext-bound) except the stateless calculator. Profile-adapter variants are selected by `DeploymentProfile`/`App__DeploymentMode` exactly as the cache/bus/executor adapters.
-
-```csharp
-// Core moderation services — Scoped (DbContext / IUnitOfWork lifetime)
-services.AddScoped<IModerationService, ModerationService>();                 // extend existing registration
-services.AddScoped<IAutoModConfigService, AutoModConfigService>();
-services.AddScoped<IModerationQueueService, ModerationQueueService>();
-services.AddScoped<INetworkNukeService, NetworkNukeService>();
-services.AddScoped<ISharedBanService, SharedBanService>();
-services.AddScoped<IViewerReportService, ViewerReportService>();
-services.AddScoped<IUserContextService, UserContextService>();
-services.AddScoped<IModerationProjectionService, ModerationProjectionService>();
-services.AddScoped<IChatControlService, ChatControlService>();               // Group B — chat/channel controls (Helix-relayed)
-services.AddScoped<IModerationDirectoryService, ModerationDirectoryService>(); // Group C — VIP/mod/unban-request/block/suspicious
-services.AddScoped<IModerationEscalationService, ModerationEscalationService>(); // auto-mod escalation ladder (J.10/J.11)
-
-// Pipeline actions (ban / timeout / delete_message, and any added under S-MOD-PIPELINE-ACTIONS) are picked up by the
-// ICommandAction assembly scan — no manual registration lines. The automod path is AutoModerationHandler, an IEventHandler
-// discovered by the same kind of scan.
-
-// Event handlers maintaining projections (Scoped, resolved per publish)
-services.AddScoped<IEventHandler<ModerationActionAppliedEvent>, ModerationProjectionHandler>();
-services.AddScoped<IEventHandler<ModerationActionRevertedEvent>, ModerationProjectionHandler>();
-services.AddScoped<IEventHandler<ViewerReportFiledEvent>, ViewerReportQueueLinkHandler>();
-```
+In `NomNomzBot.Infrastructure/DependencyInjection.cs`. **As built, the moderation services are bound by the `*Service` naming-convention scan (`AddServicesByConvention`), event handlers by the `IEventHandler<>` scan, and pipeline actions by the `ICommandAction` scan** — no explicit registration lines. Services are **Scoped** (per-request, DbContext-bound) except the stateless calculator. The automod path is `AutoModerationHandler`, an `IEventHandler`. Profile-adapter variants are selected by `DeploymentProfile`/`App__DeploymentMode` exactly as the cache/bus/executor adapters.
 
 **Deployment-profile adapter variants** (selected in the `App__DeploymentMode` switch, mirroring the existing DB/cache/bus/executor adapters):
 
@@ -1033,7 +671,7 @@ services.AddScoped<IEventHandler<ViewerReportFiledEvent>, ViewerReportQueueLinkH
 | Network-nuke fan-out target resolution | channels in the local DB the actor mods | local DB; cross-instance partner legs only via federation when enabled |
 | Held-message expiry sweep (`IModerationQueueService.ExpireStaleAsync`) | `BackgroundService` + `PeriodicTimer` (single-instance safe) | same, behind `IRunOnceGuard` (no double-fire on multi-node) |
 
-The eleven core service interfaces have **one implementation each** regardless of profile (they call profile-agnostic abstractions: `ITwitchHelixClient`, `IEventBus`, `IUnitOfWork`); only the federation/sweep edges are adapter-swapped, so no second impl set is needed. `IModerationEscalationService` is likewise profile-agnostic (pure DB + `IModerationService` delegation). `IChatControlService` and `IModerationDirectoryService` are pure Helix relays (Twitch is the system of record) — profile-agnostic, no adapter variants.
+The core service interfaces have **one implementation each** regardless of profile (they call profile-agnostic abstractions: `ITwitchHelixClient`, `IEventBus`, `IUnitOfWork`); only the federation/sweep edges are adapter-swapped, so no second impl set is needed. `IModerationEscalationService` is likewise profile-agnostic (pure DB + `IModerationService` delegation).
 
 ---
 
