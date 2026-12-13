@@ -177,3 +177,11 @@ Each step is one validated slice.
 6. The page map (V23).
 7. Pages, one slice each, stream-facing first: Home, Chat, Stream, TTS, Music, People, Commands, then the rest of the 33. Stoney walks each page in the running app; what does not feel right is fixed in the component, so every page gets it.
 8. Desktop shell (V19), not started.
+
+## 6. Client contract and first-run gate
+
+- **Direct connect.** The dashboard talks REST (v1) and SignalR straight to the bot that served it. There is no broker, so a self-host bot needs no NoMercy infrastructure. `dashboard/src/stores/connections.ts` keeps the known bot origins (V25); `dashboard/src/api/client.ts` points every call at the chosen bot.
+- **One typed client.** Screens call the backend only through `dashboard/src/api/*` and `dashboard/src/realtime/*` (V3, V4, V8). `npm run gen:api` regenerates `schema.d.ts`; the CI dashboard job fails on drift.
+- Route guards for sign-in, channel scope and access floors: `dashboard/src/router/accessGuard.ts`, `rungGuard.ts`. i18n is `en` + `nl`, with no hardcoded user-facing string and no reload on a language switch. The Sleak skill loads before any UI work.
+- **Public pages** (overlays, song request, OAuth landing) are served by the API host and are not the dashboard shell.
+- **First-run gate.** The app asks the anonymous `GET /api/v1/system/status` (`SystemStatus { onboardingComplete, checks }`). `onboardingComplete == false` sends the user to the setup wizard before any sign-in. The wizard renders from `GET /api/v1/system/setup/wizard`, so a new backend step needs no client code. Anonymous during the first-run window: `PUT /system/setup/credentials/{provider}`, `POST /system/setup/credentials/twitch/use-shared`, `GET /system/setup/bot/oauth-url`, `GET /system/setup/bot/status`, `POST /system/setup/complete`. Client: `dashboard/src/api/setup.ts`, `system.ts`; view: `dashboard/src/views/site/setup/`. Otherwise a signed-in user lands on the dashboard and a signed-out user on sign-in.

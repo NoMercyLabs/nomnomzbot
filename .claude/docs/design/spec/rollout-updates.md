@@ -70,7 +70,7 @@ per-tenant state in process, so they are interchangeable and replaceable.
 The schema evolves by the expand-contract (parallel-change) discipline, as a chain of **incremental migrations in
 both assemblies**: Postgres in `NomNomzBot.Infrastructure` (`Platform/Persistence/Migrations`) and SQLite in the
 separate `NomNomzBot.Migrations.Sqlite` project. The chain started from one greenfield `..._Initial` migration per
-provider (2026-06-29, clean slate, `_BUILD-ORDER.md` Phase 1) and every change since is a new migration added to
+provider (2026-06-29, clean slate) and every change since is a new migration added to
 **both** sets; this rule governs every change.
 
 **The one rule: a migration must never break the currently-running code.** During a roll, old and new
@@ -174,7 +174,7 @@ surface, it does not add to it.
 ## 6. The release gate (what is enforced vs what is review-only)
 
 Every release passes this gate before it rolls — the deploy-time complement to the per-slice green bar
-(`_BUILD-ORDER.md`). **There is no single automated "release gate" job.** CI (`.github/workflows/ci.yml`) runs the
+(`scripts/slice-check.ps1`). **There is no single automated "release gate" job.** CI (`.github/workflows/ci.yml`) runs the
 `test` and `contract` jobs, builds/pushes the image, then the `deploy` job does the blue/green swap; none of them
 runs a migration-safety check. The four checks below are therefore split by how they are actually enforced:
 

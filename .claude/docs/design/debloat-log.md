@@ -198,3 +198,26 @@ Proof for all rows: `git grep` of every removed name over `.claude scripts CLAUD
 | S-TOKEN-DP-RING-REMOVE, S-OVERLAY-RESYNC, S-OVERLAY-UNDECLARED, S-MOD-RISK-WEIGHTS, S-MOD-BAN-RATE-STEPUP, S-MOD-NUKE-SCREEN, S-FOLLOWBOT-AUTOBAN, S-SPAM-AUTOBAN, S-MASSBAN-*, S-MOD-FILTER-LOOKALIKE, other S-DROP-*, S-PIPE-STEP-IO | kept open | git grep found no implementation |
 | S-SELFHOST-ESBUILD, S-EDGE-TTS-BLOCKED, S-WRONGSONG-*, S-SR-SEARCH-MATCH, S-CHAT-MENTION-LOGIN | kept | inconclusive, no proof |
 | UI validation round, S-PAGE-*, S-VIEWER-*, S-SR-*, S-OVL-*, S-PAYLOAD-*, S-ROLE-*, S-SPAM-*, S-DISCORD-*, S-PROD-ENV, rest of item 2 | not checked, kept | time budget used |
+
+## Round 2 spec-prune
+
+Counts: spec/ files 78 -> 72 (excluding the 5 files of the other lane: 73 -> 67). Top-level design/*.md 45 -> 38 before the other lanes' changes. Reference/ untouched (CLAUDE.md lists all 11 paths).
+
+| file | verdict | proof |
+|---|---|---|
+| spec/_READINESS.md | deleted | status table of "Ready" rows, superseded by `_GAP-AUDIT.md` (own text, line 7). Dangling: CLAUDE.md:192 still names it (rule text, not changed; manager to decide) |
+| spec/_BUILD-ORDER.md | deleted | one-shot implementation sequence for a pass that shipped (every phase subsystem has its spec and code); refs in rollout-updates.md fixed (slice-check.ps1 replaces the gate) |
+| spec/figma-design-system-rules.md | deleted | owner decision 49 in OWNER-QUESTIONS; its 7 rules survive as one sentence in frontend-design-system.md DS1 |
+| spec/frontend.md | folded | content now frontend-vue-foundation.md section 6 (direct connect, typed client, first-run gate); refs fixed in deployment-distribution, frontend-ia (2), onboarding-setup, obs-control, backend-structure, reference/frontend-architecture.md |
+| spec/music-control-grid.md | folded + cut 191 -> 30 lines | now music-automation-controls.md section 7 (decisions G1-G8, slices, tests). Dropped: the 23-row ledger copy and the dashboard gap table (stale snapshot, re-derivable from `tools/streamdeck/music/src/actions`), open Q1-Q4 replaced by chosen defaults. Unbuilt: `git grep -i MusicControlLayout -- server dashboard` is empty. Stoney's quote moved to owner-words.md |
+| spec/_INDEX.md | cut 321 -> about 95 lines | removed the 2026-06-16 consistency report A-H and the 12 readiness resolutions (all marked RESOLVED, full text in git), the #Iface/#PipeActions count columns ("nominal, not a contract"), rows of deleted files; added rows for specs that had none |
+| 2026-06-16-twitch-rebuild.md | deleted | marked "implemented; see spec/"; facts are in twitch-helix.md (adaptive limiter, circuit breaker, scopes) and twitch-eventsub.md; refs fixed in both specs and IPlatformApi.cs (comment only) |
+| 2026-06-16-widgets.md | deleted | self-marked "built, background only"; authoritative widgets-overlays.md and widget-sdk.md; ref removed in widgets-overlays.md header |
+| 2026-06-16-monetization.md | deleted | self-marked "implemented"; prices and no-free-tier in monetization-billing.md section 10 item 2, founders badge section 3.4; the surviving product model (premium gates, no AI headline, invite-only launch) added to section 10 |
+| 2026-06-16-onboarding.md | deleted | guidance level, DB recommendation, instant value, two-account model are in onboarding-setup.md lines 9-13; refs removed |
+| 2026-06-16-tts-stream-admin-devmode.md | deleted | TTS BYOK and opt-out censor in tts.md (`ProfanityCensorEnabled`, BYOK cipher columns); IPC dev mode in stream-admin.md:8,37; stream presets and scheduled changes marked for deletion by OWNER-QUESTIONS 47 |
+| EXECUTION-PROMPT.md, 2026-06-18-implementation-workflow.md | deleted | no referrers (git grep); orchestrator workflow now lives in the dispatch-a-builder and commit-a-slice skills and the global agent rules |
+| sleak-review-2026-08-22.md | kept | SHORTCOMINGS-EXECUTION-PLAN.md:7 names it as source K; it is Compose-era (needs a plan-lane decision) |
+| stream-deck.md + streamdeck-plugin.md, music-automation-controls.md | kept separate | 15 to 20 code comments cite them by name and section (git grep); a fold needs a code-comment pass |
+| capability-parity-research-plan.md, frontend-design-system.catalogue.md, chat-box-redesign.md, editor-ux-rules.md, role-login-scopes.md | kept | live research or unbuilt/unrolled work; no proof of done |
+| check scripts | run | check-page-map.py OK. check-research-coverage (3 problems), check-benchmark-ledger (2), check-parity-ledger (legacy repo not found) fail on files this lane did not touch (moderation-safety-research, ui-restructure-research, pipeline-editor benchmark) |

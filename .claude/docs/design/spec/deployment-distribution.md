@@ -14,7 +14,7 @@ Closes gaps **P4 / P5 / P6** (`_GAP-AUDIT.md`).
 `spec/scaling-qos.md` (stateless instances, `IRunOnceGuard`, vertical knobs, data tier),
 `spec/rollout-updates.md` (deploy model, expand-contract migrations, auto-migrate-under-guard),
 `spec/gdpr-crypto.md` §3.1/§7 (`IKeyVault` — `OsSecureStoreKeyVault` / `AzureKeyVaultKeyVault` KEK custody),
-`spec/frontend.md` (what is served; the direct-connect model; mDNS as a "backend concern"),
+`spec/frontend-vue-foundation.md` §6 (what is served; the direct-connect model; mDNS as a "backend concern"),
 `2026-06-17-saas-architecture-flow.md` (the runtime topology this spec turns into infra).
 
 ## 0. What this spec owns (and does not)
@@ -31,7 +31,7 @@ Closes gaps **P4 / P5 / P6** (`_GAP-AUDIT.md`).
   `scaling-qos.md`); the `IKeyVault` adapters + envelope-encryption data plane (`gdpr-crypto.md` §3.1/§7); the
   stateless topology, fair scheduler, rate limiter, chat transport, data-tier scaling, and vertical knobs
   (`scaling-qos.md`); the frontend's single-origin model
-  (`frontend.md`). This spec **consumes** those; it does not redefine them.
+  (`frontend-vue-foundation.md` §6). This spec **consumes** those; it does not redefine them.
 
 ---
 

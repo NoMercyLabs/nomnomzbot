@@ -43,7 +43,7 @@ area. Siblings: `frontend-vue-foundation.md` (stack, folders, routing), `fronten
 | **B — Management** | `ManagementRole`: `Moderator`(10) `LeadModerator`(20) `Editor`(30) `Broadcaster`(40) | **Main shell** (§2–§5) | the streamer + anyone they delegate a `ManagementRole` (or an active `PermitGrant`, or a Plane-C `tenant:access`) |
 | **C — Platform IAM** | `IamRole`: `platform-super-admin` `platform-iam-admin` `platform-analyst` | **Admin area** (§6) | NoMercy Labs staff / service principals (SaaS only; self-host = `OwnerIsFullIamService` no-op) |
 
-**Entry resolution (in the shell, after the first-run and sign-in gate in `frontend.md`):**
+**Entry resolution (in the shell, after the first-run and sign-in gate in `frontend-vue-foundation.md` §6):**
 1. The signed-in principal's **Plane-B `ManagementRole`** for the active channel decides which shell pages
    and actions are visible (§7). A SaaS admin with `tenant:access` enters a channel shell at an effective
    `Broadcaster` floor via break-glass (audited, §6).
@@ -317,7 +317,7 @@ Opened from the profile block. Contents, top to bottom:
 - **Switch to Admin** — *only if the principal holds any Plane-C `IamRole`*; routes to the Admin graph (§6).
 - **Theme** — Light / Dark / System (the dynamic chat-color accent still derives per `frontend-design-system.md`
   §8; this toggles only the light/dark base).
-- **Language** — runtime switch (`frontend.md`, i18n). The same control also appears in onboarding.
+- **Language** — runtime switch (`frontend-vue-foundation.md` §6, i18n). The same control also appears in onboarding.
 - **Exit impersonation** — *only while an admin impersonates a user*; the only control that shows the admin
   identity during impersonation.
 - **Log out** — clears the active-connection token (`TokenVault.clear`) and returns to the Connect/Setup gate.

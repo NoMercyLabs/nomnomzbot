@@ -143,3 +143,27 @@ AS-BUILT: no installer names any of these. The `music_*` and `play_track_once` a
 ## 6. Decisions (resolved)
 
 Silent `MusicControlActions` family separate from chat-flavored `song_*` (D1); full discrete + toggle/cycle hook coverage, no curated subset (D2); `read`-scoped now-playing/devices/playlists surface on `IAutomationCommandService` for initial paint + pickers (D3); `song.changed` promoted to a public automation event carrying `isSaved`/`shuffleEnabled`/`repeatMode`, position-anchor shape reused verbatim from `widget-sdk.md` §9 (D4); new Gate-2 `music:control:write`, `Critical` tier (D5); zero schema changes (D6).
+
+---
+
+## 7. Music control grid (dashboard Music page; NOT BUILT)
+
+Owner ask (2026-10-16, verbatim in `../owner-words.md`): all Stream Deck music buttons on the Music page as a pick-and-place grid, replacing the centered transport row; the streamer drops controls where they please, with options such as the playlist for "add to playlist". Code check 2026-12-13: no `MusicControlLayout` in `server/` or `dashboard/`.
+
+**Control set.** The 22 backend `music_*` types of §3.1 (Now Playing stays the Now Playing card, not a cell). Per-type options are the keys the Stream Deck plugin sends (`tools/streamdeck/music/src/actions/*.ts`): `volume` 0-100, `step` (10), `unmuteVolume` (50), `positionSeconds`, `enabled`, `mode` off|track|context, `deviceId` and `playlistId` from pickers. The grid drops the plugin's per-key `backgroundColor` (design tokens decide the look).
+
+**Gaps on the page today.** `MusicView.vue` wires only pause, resume and skip. `NowPlayingCard.vue` emits previous, seek, volume, shuffle and repeat unwired. The server has routes for previous, volume, seek, shuffle, repeat, devices, transfer and playlists. New server routes are needed for save/unsave/toggle-saved track, add/remove playlist and follow/unfollow artist, plus mute-level memory for mute/unmute.
+
+**Decisions.**
+- G1 One run path: `POST /channels/{channelId}/music/controls/run` with `{ type, options }` runs the same `music_*` `ICommandAction` the Stream Deck uses. Errors `CAPABILITY_UNSUPPORTED`, `PREMIUM_REQUIRED`, `MISSING_SCOPE` pass through.
+- G2 Gate `music:remote:control` for run and layout routes; the playlist picker route accepts either that key or `music:library:write`.
+- G3 The layout is per-channel server data, one row (`MusicControlLayout`: `BroadcasterId` unique, `Columns` 4-8 default 6, `Rows` 1-4 default 2, `CellsJson` max 16 KB of `{ cell, type, options }`, `UpdatedAt`, `UpdatedByUserId`), not `useLocalStorage`. Both migration sets. Edit mode is transient.
+- G4 `GET/PUT/DELETE controls/layout`. Save publishes one `ChannelConfigChangedEvent` with `Domain = "music-control-grid"`, `Action = "updated"` (reuses the ConfigChanged pipe). An unknown `type`, duplicate `cell` or wrong option shape is a 400; shrinking under a placed control is a 409.
+- G5 Fixed cell grid (not free x/y). Drag and drop uses `sortablejs` with `useSortable` from `@vueuse/integrations`, already in `dashboard/package.json`.
+- G6 Pickers live in the control's options popover (playlist select from `GET music/playlists`, device select from `GET music/devices`). A control with an unset option stays inert with a warning badge.
+- G7 Default layout when no row: Previous, Play/Pause, Next, Toggle Shuffle, Cycle Repeat, Favorite Toggle. Save on Done (one PUT, one event), no autosave. Streamer and moderators only, no overlay or viewer panel.
+- G8 UI: icon-only `size="icon"` buttons; "Edit controls" is `outline`, "Done" the one primary while editing. Files under `dashboard/src/views/dashboard/music/components/`: `ControlGrid.vue`, `ControlCell.vue`, `ControlPicker.vue`, `ControlOptions.vue`, `controlCatalog.ts`; hooks in `dashboard/src/api/musicControls.ts`. Live state (shuffle, repeat, volume) comes from `GET music/queue` `nowPlaying`; `isSaved` and capability flags come from `MusicAutomationProjection` (never guessed).
+
+**Slices (each vertical).** S1 dashboard hooks for the existing routes, wired to the `NowPlayingCard` events. S2 server `controls/run` plus `isSaved` and capability flags on the dashboard now-playing DTO plus mute memory. S3 storage, layout service, layout routes, ConfigChanged event, both migrations, tests. S4 `ControlGrid`, `ControlCell`, `ControlPicker`, `controlCatalog`, default layout, view mode. S5 edit mode: drag, swap, remove, resize, options popover. S6 live check with a throwaway channel row, side by side with the Stream Deck key set. S1 and S3 run in parallel; S2 follows S1; S4 needs S2 and S3; S5 follows S4.
+
+**Tests that prove behavior.** Save then read returns identical cells; shrink under a placed control returns 409 and leaves the row unchanged; tenant isolation on the row; one `ChannelConfigChangedEvent` per save; run calls the matching provider member with the given options, and a missing capability returns `CAPABILITY_UNSUPPORTED` without invoking it; dropping a picker item on cell 7 produces a PUT body with `cell: 7`; a `music-control-grid` hub event refetches the layout; `scripts/refresh-openapi` and the schema drift check pass.

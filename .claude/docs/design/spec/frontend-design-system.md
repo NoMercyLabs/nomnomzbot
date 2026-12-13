@@ -16,7 +16,7 @@ Siblings: `frontend-vue-foundation.md` (stack, folders, type roles V21, grouped 
 
 ## 0. Decisions (binding)
 
-- **DS1 — shadcn/ui is the design source of truth.** Ported as shadcn-vue (Reka UI) with Tailwind 4. Its token contract, component set and variant/size/state model are used 1:1. Figma is not canonical; `figma-design-system-rules.md` is a reference note for reading Figma input.
+- **DS1 — shadcn/ui is the design source of truth.** Ported as shadcn-vue (Reka UI) with Tailwind 4. Its token contract, component set and variant/size/state model are used 1:1. Figma is not canonical. A Figma frame is a direction only: map every color, radius, spacing and size to the nearest token, never copy a Figma value.
 - **DS2 — Style = new-york** (tighter padding, smaller radii, subtler shadows).
 - **DS3 — Closed token contract, verbatim shadcn (Tailwind v4, OKLCH).** No token is added, renamed or dropped without editing this spec.
 - **DS4 — Neutral base.** Static tokens are shadcn's published Neutral theme (achromatic), kept in `shadcn.css`, never hand-tuned except the contrast override in §1.2.

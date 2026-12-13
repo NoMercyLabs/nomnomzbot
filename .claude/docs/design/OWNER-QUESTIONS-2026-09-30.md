@@ -33,7 +33,7 @@ Product or policy choices held back from the realignment. Each line is the quest
 29. Lawful basis for D4 free viewer accounts: consent plus contract via ToS.
 30. Token custody: fix the web wording now; build OS-keychain custody for desktop as a slice (if a desktop client returns; the KMP app is removed).
 31. D12 impersonation on self-host: amend D12 to the shipped rule (not mode-gated, gated by `user:impersonate`).
-32. Work queue: `SHORTCOMINGS-EXECUTION-PLAN.md` is the single queue. ROADMAP = unsliced owner-confirm items. HISTORICAL banners on `_BUILD-ORDER` and the 2026-08-22 audit. Order: open runtime/security, stream-facing, admin + authoring, the rest.
+32. Work queue: `SHORTCOMINGS-EXECUTION-PLAN.md` is the single queue. ROADMAP = unsliced owner-confirm items. HISTORICAL banners on the old build order (deleted) and the 2026-08-22 audit. Order: open runtime/security, stream-facing, admin + authoring, the rest.
 33. Postgres row-level security: drop it; add an arch test that confines `IgnoreQueryFilters`.
 34. Onboarding spec: rewrite to the as-built `/system/setup` wizard.
 35. Pipeline triggers, `wait_for_event`, limits: adopt shipped semantics plus a `MaxTotalActions` slice.
@@ -50,7 +50,7 @@ Product or policy choices held back from the realignment. Each line is the quest
 46. Realtime audience routing and the clock ban: class groups plus a user-lane slice; soften the clock rule.
 47. Stream tools: build `set_stream_metadata` as a slice; delete presets, scheduled changes and extensions.
 48. TTS: fix the `[Range(1,500)]` cap, drop the audio store, re-key `UserTtsVoice` in Phase 5.
-49. Design system: update the spec to shipped; delete `figma-design-system-rules.md`.
+49. Design system: update the spec to shipped; delete the Figma reference note (done).
 50. Widgets: document shipped catalogue and surfaces; delete link auto-embed.
 51. Discord triggers `new_clip`, `schedule`, `milestone` have no producer: label them in the UI now, build in S056.
 52. Event-store unbuilt interfaces (replay, snapshot, shred-linker, idempotency): delete them.

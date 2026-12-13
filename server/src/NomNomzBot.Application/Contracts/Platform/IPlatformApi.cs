@@ -17,8 +17,8 @@ namespace NomNomzBot.Application.Contracts.Platform;
 /// The provider-agnostic channel-ops seam (BUILD slice 3b, the `IPlatformApi` third of the platform
 /// trio beside `IChatPlatform`/`IEventSource`): what a caller uses to change a channel's stream metadata
 /// without knowing the platform. Deliberately WRITE-only and single-op for now — updating stream info is
-/// the one channel operation the product exercises cross-platform today (2026-06-16-twitch-rebuild
-/// "thin seams": abstract only where platforms actually diverge). Reads stay on the platform-native
+/// the one channel operation the product exercises cross-platform today (the "thin seams"
+/// rule: abstract only where platforms actually diverge). Reads stay on the platform-native
 /// clients with honest degradation.
 /// </summary>
 public interface IPlatformChannelApi
