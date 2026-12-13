@@ -44,6 +44,17 @@ the next slice"
   the playing one skips, the queue-changed event fires with the full track objects
   (S-PAYLOAD-FULL-TRACK), and the overlay drops them; one test per other content place found.
 
+### S-UNBAN-APPEAL-SPAM-VERDICT: an unban appeal is stored and gets a spam verdict (decision by Arc, 2026-12-13)
+
+- **Now:** the bot does not store unban appeals. `UnbanRequestCreatedEvent.Text` reaches the dashboard only as a
+  config push, so the spam check cannot mark an appeal (SPAM-SUSPICIOUS item 3, blocked).
+- **Must change:** new table for appeals (channel, requester, text, created, verdict, verdict reason), one migration
+  in BOTH sets (Postgres and SQLite). Additive only: old clients and the existing API keep working. The spam runner
+  gives a verdict and marks the appeal; it never bans from an appeal. OpenAPI refreshed with `gen:api`.
+- **Order:** after the master gate is green; one Sonnet builder; its Opus security check joins the O8 list.
+- **Done-when:** a test creates an appeal with spam text, and the row is stored with a spam verdict; a normal appeal
+  is stored unmarked; both migrations apply on an old database; the old API response shape is unchanged.
+
 ## OWNER WORDS 2026-12-12 (evening) — whisper privacy, rename, mass bans, raid defence, subathon, Discord
 
 Stoney, verbatim: "Make sure that the whisper error just makes a notice without calling the person, because
