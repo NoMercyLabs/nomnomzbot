@@ -12,7 +12,7 @@
 # Gate for rule legacy-parity-ledger (Stoney 2026-10-04: "i am frustrated that i have to ask once more to
 # match behavior from my old bot"). Fails when:
 #   - a legacy command, reward, event handler, background service or TTS call site (listed by script from
-#     the legacy repo) has no row in .claude/docs/design/LEGACY-PARITY-LEDGER.md;
+#     the legacy repo) has no row in .claude/docs/design/parity-ledger.md;
 #   - a ledger row has a status other than matched / partial / missing / n/a;
 #   - a partial or missing row names no slice, or names a slice that is not in SHORTCOMINGS-EXECUTION-PLAN.md.
 # Closing a parity slice therefore means: fix it, set its ledger rows to matched, then delete the slice.
@@ -115,7 +115,7 @@ def check(ledger_text, plan_text, inventory):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--legacy', default=str(PROJECTS_ROOT / 'StoneyEagle/nomercy-bot/src'))
-    parser.add_argument('--ledger', default=str(ROOT / '.claude/docs/design/LEGACY-PARITY-LEDGER.md'))
+    parser.add_argument('--ledger', default=str(ROOT / '.claude/docs/design/parity-ledger.md'))
     parser.add_argument('--plan', default=str(ROOT / '.claude/docs/design/SHORTCOMINGS-EXECUTION-PLAN.md'))
     args = parser.parse_args()
     legacy = pathlib.Path(args.legacy)

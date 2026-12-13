@@ -391,3 +391,14 @@ README.md was missing when this lane finished: mapping is here. Section names in
 
 music-sr cuts (proof: git grep in server/src): built provider remote/manage DTOs and SongRequestPageDto (MusicProviderManageDtos.cs, SongRequestPageDto.cs), built route table (MusicController.cs), DI target block (ISongRequestSequencer, INowPlayingFeed, IMusicProviderRegistry have zero hits, so kept as one paragraph), decisions 1-2 (Channel.cs:198 SongRequestPageToken, IMusicProvider.cs:379-384 TrackInfo flags). Other sources: merge only (blank-line and rule collapse), no deeper content review.
 Consumers fixed: scripts/render-recap.py, reference.md, SHORTCOMINGS-EXECUTION-PLAN.md (8 full paths), audits.md (3), benchmarks.md (1). Short-name refs in code comments, generated schema.d.ts/openapi and about 45 "Paper: moderation-safety-research-2026-10-10.md" plan lines stay: they resolve through the section names.
+
+## Round 3 audits-ledger
+
+| old file | new file | lines before | lines after |
+|---|---|---|---|
+| capability-ledger/R9-slice-list, R3-vendor-gaps, R6-join-actions, R6-join-fixed-script-grants, domains/*.md (20) | capability-ledger/capability-ledger.md | 1033 | 1007 |
+| capability-ledger/R2-rest-ledger.md | kept (read by check-coverage.mjs, check-join.mjs) | 1686 | 1686 |
+| LEGACY-PARITY-LEDGER.md, ledgers/eventsub-fixtures-vs-docs.md | parity-ledger.md | 410 | 410 |
+
+Cuts: domain draft "Built ... Status: DRAFT" preambles (kept only in tts and discord, where the line names domains the coverage check needs). No draft was dropped as finished: every S-CAP slice is still unbuilt (R9: `git log --grep=S-CAP` finds none), so the drafts' gap lists stay open. EventSub fixtures "Source of the fixtures" line dropped (the test file names the source).
+Consumers fixed: check-coverage.mjs, check-join.mjs, check-actions.mjs (read sections of capability-ledger.md), scripts/check-parity-ledger.py (default path), SHORTCOMINGS-EXECUTION-PLAN.md (2), audits.md, research.md, owner-words.md (2), EventSampleFieldCoverageTests.cs (comment). Checks: check-coverage (996 routes, 137 domains), check-join, check-actions all OK; check-parity-ledger_test, check-benchmark-ledger_test, check-page-map OK. New: scripts/gen-inventory.mjs writes design/INVENTORY.md.

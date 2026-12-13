@@ -1,4 +1,4 @@
-// Guards R6-join-fixed-script-grants.md against typos.
+// Guards the "R6 join fixed script grants" section of capability-ledger.md against typos.
 // Usage: node check-join.mjs
 // Fails when a REST route id or a REST key named in the join table is not in R2-rest-ledger.md,
 // or when the table does not name all 27 grants of ScriptCapabilityBroker.cs.
@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ledger = readFileSync(join(here, 'R2-rest-ledger.md'), 'utf8');
-const table = readFileSync(join(here, 'R6-join-fixed-script-grants.md'), 'utf8');
+const table = readFileSync(join(here, 'capability-ledger.md'), 'utf8')
+  .split('\n## R6 join fixed script grants')[1]
+  .split('\n## Domain drafts')[0];
 const broker = readFileSync(
   join(here, '../../../../server/src/NomNomzBot.Infrastructure/CustomCode/ScriptCapabilityBroker.cs'),
   'utf8',
