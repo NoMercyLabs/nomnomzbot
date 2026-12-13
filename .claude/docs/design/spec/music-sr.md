@@ -70,42 +70,7 @@
 
 **As-built.** Namespace `NomNomzBot.Application.Music.Services`; `broadcasterId` is a `string`; `Result` / `Result<T>` come from `Application.Common.Models`. The queue is addressed by zero-based **position**, not by item id. The gate on every request is the channel's `MusicConfig` (§3.4): `SR_DISABLED` when `IsEnabled` is off, `MIN_TRUST_LEVEL` when `requesterRoleLevel` sits below `MinTrustLevel` (a null level skips the floor check, never the `IsEnabled` check), `TRACK_BLOCKED` for a blocklisted track, `SERVICE_UNAVAILABLE` with no active provider, `NOT_FOUND` when nothing resolves.
 
-```csharp
-namespace NomNomzBot.Application.Music.Services;
-
-public interface IMusicService
-{
-    Task<IReadOnlyList<MusicTrack>> SearchAsync(string broadcasterId, string query, int maxResults = 5, CancellationToken cancellationToken = default);
-    Task<Result> PlayAsync(string broadcasterId, CancellationToken cancellationToken = default);
-    Task<Result> PauseAsync(string broadcasterId, CancellationToken cancellationToken = default);
-    Task<Result> SkipAsync(string broadcasterId, string skippedByUserId, CancellationToken cancellationToken = default); // the actor is resolved to the internal user id for SongSkippedEvent
-    Task<Result> PreviousAsync(string broadcasterId, CancellationToken cancellationToken = default);
-    Task<MusicQueue> GetQueueAsync(string broadcasterId, CancellationToken cancellationToken = default);
-    Task<Result> AddToQueueAsync(string broadcasterId, string trackUri, string? requestedBy = null,
-        CancellationToken cancellationToken = default, string? requesterUserId = null);                    // the one admission path
-    Task<Result<MusicTrack>> RequestTrackAsync(string broadcasterId, string query, string? requestedBy = null,
-        int? requesterRoleLevel = null, CancellationToken cancellationToken = default, string? requesterUserId = null); // the !sr entry point
-    Task<Result> SetVolumeAsync(string broadcasterId, int volume, CancellationToken cancellationToken = default);
-    Task<NowPlaying?> GetNowPlayingAsync(string broadcasterId, CancellationToken cancellationToken = default, bool isBackgroundPoll = false);
-    Task<Result> PlayTrackOnceAsync(string broadcasterId, string trackUri, CancellationToken cancellationToken = default);
-    Task<bool?> TryGetCachedIsPlayingAsync(string broadcasterId, CancellationToken cancellationToken = default);
-    Task<string?> GetActiveProviderKeyAsync(string broadcasterId, CancellationToken cancellationToken = default);
-    Task<string?> GetActiveProviderAuthStatusAsync(string broadcasterId, CancellationToken cancellationToken = default); // needs_reauth | forbidden | null
-    Task<bool> RemoveFromQueueAsync(string broadcasterId, int position, CancellationToken cancellationToken = default);
-    Task<bool> PromoteToTopAsync(string broadcasterId, int position, CancellationToken cancellationToken = default);
-    Task<Result<BlockedTrackDto>> BanQueuedTrackAsync(string broadcasterId, int position, string? blockedByUserId = null, CancellationToken cancellationToken = default);
-    Task<Result> SeekAsync(string broadcasterId, int positionMs, CancellationToken cancellationToken = default);            // milliseconds
-    Task<Result> SetShuffleAsync(string broadcasterId, bool enabled, CancellationToken cancellationToken = default);
-    Task<Result> SetRepeatAsync(string broadcasterId, string mode, CancellationToken cancellationToken = default);         // off | track | context
-    Task<Result> TransferPlaybackAsync(string broadcasterId, string deviceId, bool play = false, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<MusicDeviceDto>> GetDevicesAsync(string broadcasterId, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<MusicPlaylistDto>> GetPlaylistsAsync(string broadcasterId, int offset = 0, int limit = 20, CancellationToken cancellationToken = default);
-    Task<bool> PlayContextAsync(string broadcasterId, string contextUri, CancellationToken cancellationToken = default);
-    Task<Result<string>> GetEmbeddedPlaybackTokenAsync(string broadcasterId, CancellationToken cancellationToken = default);
-}
-```
-
-`MusicTrack`, `NowPlaying`, `MusicQueue`, `MusicQueueItem` (with `Code`), `MusicDeviceDto` and `MusicPlaylistDto` are records in the same file. There is no `RequestAsync(SongRequestInputDto)`, `MoveAsync`, `ClearAsync` or `AdvanceAsync`: the reconciler advances the queue (see *As-built*).
+The interface in `Application/Music/Services/IMusicService.cs` is the contract: search, play/pause/skip/previous, volume, seek, shuffle, repeat, devices and transfer, playlists and play-context, `GetQueueAsync`, `AddToQueueAsync` (the one admission path), `RequestTrackAsync` (the `!sr` entry point), `RemoveFromQueueAsync`, `PromoteToTopAsync`, `BanQueuedTrackAsync`, `PlayTrackOnceAsync`, now-playing and provider-status reads. `MusicTrack`, `NowPlaying`, `MusicQueue`, `MusicQueueItem` (with `Code`), `MusicDeviceDto` and `MusicPlaylistDto` are records in the same file. There is no `RequestAsync(SongRequestInputDto)`, `MoveAsync`, `ClearAsync` or `AdvanceAsync`: the reconciler advances the queue (see *As-built*).
 
 **Target surface (unbuilt; every signature below differs from the as-built code above).** Widen `string broadcasterId` → `Guid broadcasterId` on every existing member, convert return types to `Result<T>`, and add the persistence-backed SR members. Final surface:
 
@@ -115,45 +80,9 @@ namespace NomNomzBot.Application.Contracts.Music;
 
 public interface IMusicService
 {
-    // ── Provider passthrough (existing, widened to Guid + Result) ──────────────
-    Task<Result<IReadOnlyList<MusicTrack>>> SearchAsync(
-        Guid broadcasterId, string query, int maxResults = 5, CancellationToken cancellationToken = default);
-    // Searches the active provider. No state change. Returns [] on no match (success), failure only on provider error.
-
-    Task<Result> PlayAsync(Guid broadcasterId, CancellationToken cancellationToken = default);
-    // Resumes provider playback. Side effect: provider Play call. No queue mutation. Emits no domain event.
-
-    Task<Result> PauseAsync(Guid broadcasterId, CancellationToken cancellationToken = default);
-    // Pauses provider playback. Side effect: provider Pause call.
-
-    Task<Result> SetVolumeAsync(Guid broadcasterId, int volume, CancellationToken cancellationToken = default);
-    // Sets provider volume (0–100). Returns Failure("CAPABILITY_UNSUPPORTED") when the active provider's
-    // Capabilities lack `Volume` (e.g. YouTube). No provider name checks — gated purely on the capability flag.
-
-    // ── Provider remote / transport (NEW — capability-gated, no queue mutation) ──
-    Task<Result> PreviousAsync(Guid broadcasterId, CancellationToken cancellationToken = default);
-    // Provider previous-track. Gated on `Previous`; CAPABILITY_UNSUPPORTED if absent, PREMIUM_REQUIRED on non-Premium Spotify.
-
-    Task<Result> SeekAsync(Guid broadcasterId, int positionSeconds, CancellationToken cancellationToken = default);
-    // Seeks within the current track (finishes the half-spec'd `Seek` capability). Gated on `Seek`.
-    // CAPABILITY_UNSUPPORTED if absent (e.g. YouTube), PREMIUM_REQUIRED on non-Premium Spotify, VALIDATION_FAILED if positionSeconds < 0.
-
-    Task<Result> SetShuffleAsync(Guid broadcasterId, bool enabled, CancellationToken cancellationToken = default);
-    // Toggles provider shuffle. Gated on `Shuffle`. CAPABILITY_UNSUPPORTED / PREMIUM_REQUIRED as above.
-
-    Task<Result> SetRepeatAsync(Guid broadcasterId, MusicRepeatMode mode, CancellationToken cancellationToken = default);
-    // Sets repeat mode (off|track|context). Gated on `Repeat`. CAPABILITY_UNSUPPORTED / PREMIUM_REQUIRED as above.
-
-    Task<Result<IReadOnlyList<MusicDeviceDto>>> GetDevicesAsync(Guid broadcasterId, CancellationToken cancellationToken = default);
-    // Lists the user's available playback devices. Gated on `TransferDevice`. Read-only. CAPABILITY_UNSUPPORTED if absent.
-
-    Task<Result> TransferPlaybackAsync(
-        Guid broadcasterId, string deviceId, bool startPlaying, CancellationToken cancellationToken = default);
-    // Moves active playback to another of the user's devices. Gated on `TransferDevice`.
-    // CAPABILITY_UNSUPPORTED / PREMIUM_REQUIRED as above, NOT_FOUND if deviceId is not one of the user's devices.
-
-    Task<Result<NowPlayingDto>> GetNowPlayingAsync(Guid broadcasterId, CancellationToken cancellationToken = default);
-    // Reads current track from active provider + the `playing` SongRequestItem (for RequestedBy). No state change.
+    // Provider passthrough and transport members (search, play, pause, volume, previous, seek, shuffle,
+    // repeat, devices, transfer, now-playing) are built (see the as-built list above); they keep their
+    // capability gating (CAPABILITY_UNSUPPORTED, PREMIUM_REQUIRED) and only widen to Guid + Result<T> here.
 
     // ── Persistent song-request queue (NEW — schema L.4/L.5) ───────────────────
     Task<Result<MusicQueueDto>> GetQueueAsync(Guid broadcasterId, CancellationToken cancellationToken = default);
@@ -299,21 +228,7 @@ public interface ISongRequestTrustService
 
 **As-built.** Namespace `NomNomzBot.Application.Music.Services`; `string broadcasterId`; two methods only. The settings live in the `music:config` key-value blob, not in a relational table.
 
-```csharp
-namespace NomNomzBot.Application.Music.Services;
-
-public interface IMusicConfigService
-{
-    Task<Result<MusicConfigDto>> GetConfigAsync(string broadcasterId, CancellationToken cancellationToken = default);
-    Task<Result<MusicConfigDto>> UpdateConfigAsync(string broadcasterId, UpdateMusicConfigDto request, CancellationToken cancellationToken = default);
-}
-
-// Application/Music/Dtos/MusicConfigDtos.cs
-public sealed record MusicConfigDto(bool IsEnabled, string PreferredProvider, int MaxQueueSize,
-    int MaxRequestsPerUser, bool AllowYouTube, bool AllowSpotify, string MinTrustLevel);
-// PreferredProvider ∈ auto|spotify|youtube; MinTrustLevel ∈ everyone|subscribers|vip|moderators|broadcaster.
-// UpdateMusicConfigDto = the same fields, all nullable, with [Range]/[RegularExpression] validation.
-```
+`GetConfigAsync` / `UpdateConfigAsync` over `MusicConfigDto` (`Application/Music/Dtos/MusicConfigDtos.cs`: `IsEnabled`, `PreferredProvider` auto|spotify|youtube, `MaxQueueSize`, `MaxRequestsPerUser`, `AllowYouTube`, `AllowSpotify`, `MinTrustLevel` everyone|subscribers|vip|moderators|broadcaster; the update DTO is the same fields, all nullable, validated).
 
 **Target (unbuilt).** Widen `string broadcasterId` → `Guid`, and **add** the generic per-provider accessors backed by the single `MusicProviderConfig` table. One pair of methods serves every provider — the `provider` registry key selects the row; provider-specific knobs ride in `ProviderSettings` and are validated by the registry.
 
@@ -343,68 +258,8 @@ Adding a provider needs **no** new method here — `provider` is the open regist
 
 ### 3.5 `IMusicProvider` — as-built (`Domain/Music/Interfaces/IMusicProvider.cs`)
 
-**As-built.** `IMusicProvider` takes `Guid broadcasterId` on every member, exposes a `Provider` discriminator and a `Capabilities` flagset (so the SR/now-playing logic gates on **what a provider can do**, not on its name), and `ResolveTrackAsync` (turns a raw URI/id into authoritative metadata). Implementations: `SpotifyMusicProvider`, `YouTubeMusicProvider` in `Infrastructure/Music/`. The block below is the as-built surface. **Target-only shapes** that the code does not use: `SearchAsync` returning a bare `IReadOnlyList<TrackInfo>`, `ResolveTrackAsync` returning a bare `TrackInfo?`, `GetCurrentTrackAsync` without the `isBackgroundPoll` flag — all superseded by the failure-reason tuples below.
+**As-built.** `IMusicProvider` takes `Guid broadcasterId` on every member, exposes a `Provider` discriminator and a `Capabilities` flagset (so the SR/now-playing logic gates on **what a provider can do**, not on its name), and `ResolveTrackAsync` (turns a raw URI/id into authoritative metadata). Implementations: `SpotifyMusicProvider`, `YouTubeMusicProvider` in `Infrastructure/Music/`. The interface, the `MusicProviderCapabilities` flags (`Search`, `Queue`, `PlaybackControl`, `Volume`, `Skip`, `Seek`, `NowPlaying`, `AcceptsSongRequests`, `Previous`, `Shuffle`, `Repeat`, `TransferDevice`, `Library`, `Playlists`, `Subscriptions`, `EmbeddedPlayback`), `MusicProviderFailureReason` and `MusicDeviceInfo` are in `Domain/Music/Interfaces/IMusicProvider.cs`. `SearchAsync` and `ResolveTrackAsync` return `(result, MusicProviderFailureReason)` tuples; `GetCurrentTrackAsync` takes `isBackgroundPoll`.
 
-```csharp
-namespace NomNomzBot.Domain.Music.Interfaces;
-
-public enum MusicProviderFailureReason { None, NotConnected, Unavailable, UnsupportedContentType }
-
-[Flags]
-public enum MusicProviderCapabilities
-{
-    None               = 0,
-    Search             = 1 << 0, // can resolve a query → tracks
-    Queue              = 1 << 1, // has a provider-side queue to push to
-    PlaybackControl    = 1 << 2, // Play/Pause
-    Volume             = 1 << 3, // SetVolume
-    Skip               = 1 << 4, // Skip current track
-    Seek               = 1 << 5, // seek within current track
-    NowPlaying         = 1 << 6, // can report the currently-playing track
-    AcceptsSongRequests = 1 << 7, // may be routed viewer song requests by the SR pipeline
-    Previous           = 1 << 8, // previous-track on the provider's player
-    Shuffle            = 1 << 9, // toggle shuffle on the provider's player
-    Repeat             = 1 << 10, // set repeat mode (off|track|context)
-    TransferDevice     = 1 << 11, // move active playback to another of the user's devices
-    Library            = 1 << 12, // save/remove saved tracks, follow/unfollow, ratings
-    Playlists          = 1 << 13, // create/read/update playlists + add/remove tracks
-    Subscriptions      = 1 << 14, // follow/unfollow channels (YouTube subscriptions)
-    EmbeddedPlayback   = 1 << 15, // an in-browser SDK player can hold a scoped token (Spotify Web Playback SDK)
-}
-
-public enum MusicRepeatMode { Off, Track, Context }   // Context = playlist/album (Spotify "context")
-
-public sealed record MusicDeviceInfo(
-    string Id, string Name, string Type, bool IsActive, int? VolumePercent);
-
-public interface IMusicProvider
-{
-    string Provider { get; } // registry key ("spotify" | "youtube" | …) — selection key for ProviderPriority.
-
-    MusicProviderCapabilities Capabilities { get; } // what this provider supports; gates routing instead of name checks.
-
-    Task PlayAsync(Guid broadcasterId, CancellationToken cancellationToken = default);
-    Task PauseAsync(Guid broadcasterId, CancellationToken cancellationToken = default);
-    Task SkipAsync(Guid broadcasterId, CancellationToken cancellationToken = default);
-    Task PreviousAsync(Guid broadcasterId, CancellationToken cancellationToken = default);                          // requires Previous
-    Task SetVolumeAsync(Guid broadcasterId, int volumePercent, CancellationToken cancellationToken = default);      // requires Volume (0–100)
-    Task SeekAsync(Guid broadcasterId, int positionSeconds, CancellationToken cancellationToken = default);        // requires Seek
-    Task SetShuffleAsync(Guid broadcasterId, bool enabled, CancellationToken cancellationToken = default);         // requires Shuffle
-    Task SetRepeatAsync(Guid broadcasterId, MusicRepeatMode mode, CancellationToken cancellationToken = default);  // requires Repeat
-    Task<IReadOnlyList<MusicDeviceInfo>> GetDevicesAsync(Guid broadcasterId, CancellationToken cancellationToken = default);        // requires TransferDevice
-    Task TransferPlaybackAsync(Guid broadcasterId, string deviceId, bool play, CancellationToken cancellationToken = default);      // requires TransferDevice
-    Task<TrackInfo?> GetCurrentTrackAsync(Guid broadcasterId, CancellationToken cancellationToken = default, bool isBackgroundPoll = false);
-    Task<(IReadOnlyList<TrackInfo> Tracks, MusicProviderFailureReason Failure)> SearchAsync(
-        Guid broadcasterId, string query, int maxResults = 5, CancellationToken cancellationToken = default);
-    Task<(TrackInfo? Track, MusicProviderFailureReason Failure)> ResolveTrackAsync(
-        Guid broadcasterId, string uriOrId, CancellationToken cancellationToken = default);
-    // Authoritative single-track metadata lookup (provider track id/uri → TrackInfo). Track null + a Failure reason if not found/unavailable.
-    Task<bool> AddToQueueAsync(Guid broadcasterId, string trackUri, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<TrackInfo>?> GetQueueAsync(Guid broadcasterId, CancellationToken cancellationToken = default);   // the provider's own queue; null when unsupported
-    Task<string?> GetEmbeddedPlaybackTokenAsync(Guid broadcasterId, CancellationToken cancellationToken = default);     // requires EmbeddedPlayback
-    bool TryGetCoolingUntil(Guid broadcasterId, out DateTimeOffset until);                                              // default interface member: (false, default)
-}
-```
 `TrackInfo` (`Domain/Music/Interfaces/IMusicProvider.cs`) already carries `ProviderTrackId`, `IsExplicit`, `IsAgeRestricted`, `IsEmbeddable`, plus `ArtistId`, playback-state fields (`IsPlaying`, `ProgressMs`, `VolumePercent`, `ShuffleEnabled`, `RepeatMode`) and the `Can*` transport flags; `DurationMs` stays. `IMusicRemoteProvider` (same folder) is the residual paged-playlists and play-context surface. The explicit/age/embeddable gates that would consume the flags are **target** (they need `MusicProviderConfig`).
 
 **Capability set per shipped provider.** `SpotifyMusicProvider` = `Search | Queue | PlaybackControl | Volume | Skip | Seek | NowPlaying | AcceptsSongRequests | Previous | Shuffle | Repeat | TransferDevice | Library | Playlists | EmbeddedPlayback` (full remote + library/playlist manage; **no `Subscriptions`** — Spotify has no channel-follow analogue here). `YouTubeMusicProvider` = `Search | Queue | NowPlaying | AcceptsSongRequests | Library | Playlists | Subscriptions` (search-fed queue + manage surface) **minus `Volume`/`Seek`/`Previous`/`Shuffle`/`Repeat`/`TransferDevice`** — YouTube Data API has **no playback-transport control** (those ride the embedded player, not the API), so the remote-transport calls below return `CAPABILITY_UNSUPPORTED` on YouTube. `Library` on YouTube = `videos.rate` (like/dislike); `Subscriptions` = `subscriptions.insert`/`delete`. The rest of the subsystem gates purely on the capability flag — **no name checks anywhere**.
@@ -530,26 +385,7 @@ Impl (`NowPlayingFeed`, Infrastructure or Api) is subscribed to `TrackChangedEve
 
 **Public SR-page tokens.** The public `/(public)/sr/[channel]` page must let viewers submit requests without a JWT. This is a per-channel opaque capability token, **distinct** from `Channels.OverlayToken` (which is for OBS browser sources). It resolves a token → `BroadcasterId` for the public submit endpoint.
 
-```csharp
-namespace NomNomzBot.Application.Music.Services;   // as-built (the target had NomNomzBot.Application.Services)
-
-public interface ISongRequestPageTokenService
-{
-    Task<Result<SongRequestPageDto>> ResolveAsync(string pageToken, CancellationToken cancellationToken = default);
-    // Maps an opaque SR-page token → channel context. As-built SongRequestPageDto(Guid BroadcasterId, string ChannelName,
-    // bool IsAcceptingRequests, IReadOnlyList<string> EnabledProviders); the target record (§4) adds IsPaused and CurrentLength.
-    // Failure NOT_FOUND on unknown/disabled token. Used by the public (AllowAnonymous) submit/read endpoints.
-
-    Task<Result<SongRequestPageDto>> ResolveByChannelNameAsync(string channelName, CancellationToken cancellationToken = default);
-    // As-built addition: the human-shareable /sr/@name link. Resolves only once the channel has minted a token; NOT_FOUND otherwise.
-
-    Task<Result<string>> GetOrCreateAsync(Guid broadcasterId, CancellationToken cancellationToken = default);
-    // Returns the channel's SR-page token, minting one (opaque, 32+ chars, not PII) on first call. Idempotent.
-
-    Task<Result<string>> RotateAsync(Guid broadcasterId, CancellationToken cancellationToken = default);
-    // Invalidates the old token and returns a fresh one (revokes public access via the old link).
-}
-```
+`ResolveAsync(pageToken)` and `ResolveByChannelNameAsync` (the shareable `/sr/@name` link; resolves once a token is minted) return `SongRequestPageDto` (`BroadcasterId`, `ChannelName`, `IsAcceptingRequests`, `EnabledProviders`; NOT_FOUND on an unknown token). `GetOrCreateAsync` mints an opaque 32+ character token on first call (idempotent); `RotateAsync` replaces it and revokes the old link.
 > **Storage (as-built).** The SR-page token is the `Channel.SongRequestPageToken` column (`string?`, A.2) — a single per-channel opaque, rotatable string mirroring the existing `OverlayToken` pattern. `GetOrCreateAsync` mints it on first call; `RotateAsync` overwrites it. **No PII** (per A.2 `OverlayToken` precedent).
 
 ---
@@ -570,26 +406,7 @@ Queue order is **not FIFO** — it is **Bamo's rank-based fair scheduler** (`Nom
 
 **As-built `IFairQueue<T>` members** (`Domain/Music/Interfaces/IFairQueue.cs`, impl `Infrastructure/Music/FairQueue.cs`):
 
-```csharp
-public interface IFairQueue<T>   // NomNomzBot.Domain.Music.Interfaces
-{
-    void Enqueue(string ownerKey, T item);                                  // rank = owner's queued count + 1
-    bool TryEnqueueUnique(string ownerKey, T item, Func<T, bool> isDuplicate); // atomic "not already queued" check + enqueue under the queue lock
-    T?   Dequeue();                                                         // remove the head ONLY — no re-sort, no re-promote
-    T?   Peek();                                                            // current head
-    int  Count { get; }
-    bool IsEmpty { get; }
-    void Clear();
-    int  RemoveByOwner(string ownerKey);                                    // remove the owner's items; surviving order stays valid
-    int  RemoveThrough(Func<T, bool> predicate);                            // remove every item up to and including the last match
-    bool RemoveFirst(Func<T, bool> predicate);                              // remove the first item matching the predicate
-    bool RemoveAt(int position);                                            // remove one item by position
-    bool MoveToFront(int position);                                         // moderator "play next" (the dashboard promote action)
-    IReadOnlyList<(T Item, int Rank, string OwnerKey)> GetSnapshot();       // items in play order; Rank = live positional rank
-}
-```
-
-`Enqueue` scans front-to-back and inserts before the first higher-rank item (fixed in commit `0b17eb39a`; see *Code reconciliation*).
+Members: `Enqueue` (rank = owner's queued count + 1), `TryEnqueueUnique` (atomic not-already-queued check), `Dequeue` (head only, no re-sort), `Peek`, `Count`, `IsEmpty`, `Clear`, `RemoveByOwner`, `RemoveThrough`, `RemoveFirst`, `RemoveAt`, `MoveToFront` (moderator play-next), `GetSnapshot` (play order with live rank). `Enqueue` scans front-to-back and inserts before the first higher-rank item (fixed in commit `0b17eb39a`; see *Code reconciliation*).
 
 **Persistence (as-built).** `MusicService` admits through `TryEnqueueUnique`/`Enqueue`, then calls `ISongRequestQueuePersistence.SyncAsync` with `GetSnapshot()` (rows keyed `(BroadcasterId, Sequence)`, `Sequence` = snapshot index, plus `IsInFlight` for the entry already handed to the provider). Startup restore replays the rows in `Sequence` order; the target rebuild-by-`Position` rule below is what that replay approximates.
 
@@ -739,87 +556,22 @@ public enum TrustTier { Untrusted, Low, Standard, Trusted }   // mirrors Infrast
 
 **Persistence & wiring (target — not built).** `ISongRequestTrustService.RecomputeAsync` (§3.3) builds `TrustContext`, calls `TrustScoreCalculator.Calculate`, upserts `SongRequestTrustScores.Score` (`decimal(8,4)`, 0–100 scale) and bumps the L.6 counters on accept/skip/reject. `RequestAsync` calls it before the YouTube trust gate (configurable `MinYouTubeTrustScore` + role bypass); Spotify requests skip the trust gate entirely. YouTube channel stats come from the YouTube provider's `channels.list` read (cached per channel-id).
 
-**Code reconciliation (as-built).** `TrustScoreCalculator` (0–100, `TrustPolicy`-tunable) is the only trust calculator in the tree. The orphan `Services/General/TrustService.cs` and the 0–1 `ITrustService` no longer exist (checked 2026-09-30), and `MusicService.CheckTrustPermission` was replaced by the `MinTrustLevel` role check — nothing to delete.
-
 ### 3.10 `IMusicProviderManageApi` — built (`Application/Contracts/Music/IMusicProviderManageApi.cs`; the §5 provider-scoped REST routes are not built — pipeline actions and the automation API are its callers)
 
 The **per-user manage surface** that is **not** the SR queue and **not** transport playback: playlist CRUD, saved-tracks/library, follow/unfollow, and ratings/subscriptions. Separated from `IMusicService` (single responsibility — SR queue vs. the user's own library) and from `IMusicProvider` (which is the playback/queue seam). One generic shape across providers; the active provider's `Capabilities` decide which calls are supported (`Library`/`Playlists`/`Subscriptions`), gated by flag — **no name checks**.
 
 > **AUTH STANCE (binding, stated once).** **YouTube search** (the SR queue source, §3.5) rides the **app-level `YouTube:ApiKey`** — **no per-user OAuth**; a channel queues YouTube tracks without any YouTube connect. **Per-user manage** here (YouTube `videos.rate` / `subscriptions` / playlist writes) uses the **`youtube` OAuth scope** (scope-set `youtube.manage`). **Spotify is always per-user OAuth**; its **transport/remote** additionally needs **Premium** (surfaced as the `spotify.premium` capability, not a connect error — §3.5). **The connect/scope-set flow is owned by `integrations-oauth.md`** (descriptors + seeded scope-sets `spotify.playback`/`spotify.library`/`youtube.manage`/`youtube.readonly`, PKCE, progressive re-auth) — this spec **references it, does not duplicate it**. A manage call on an unconnected/insufficiently-scoped provider returns `Failure("MISSING_SCOPE")` (the connect/re-auth is initiated through integrations-oauth, not here).
 
-```csharp
-namespace NomNomzBot.Application.Contracts.Music;
+Every method takes `(Guid broadcasterId, string provider, …)`; the interface in `Application/Contracts/Music/IMusicProviderManageApi.cs` is the contract. Provider wire mapping (live-verified 2026-07-05):
 
-public interface IMusicProviderManageApi
-{
-    // ── Playlists (capability: Playlists) ──────────────────────────────────────
-    Task<Result<IReadOnlyList<MusicPlaylistDto>>> ListPlaylistsAsync(
-        Guid broadcasterId, string provider, CancellationToken cancellationToken = default);
-    // Lists the user's playlists on the provider. Read. MISSING_SCOPE if unscoped, CAPABILITY_UNSUPPORTED if no Playlists.
+| Group (capability) | Methods | Spotify | YouTube |
+|---|---|---|---|
+| Playlists (`Playlists`) | list, create, update, delete, add and remove tracks | create is `POST /me/playlists` (the `/users/{id}/playlists` form is retired); delete = unfollow own playlist (no hard delete) | `playlists.insert`, `playlists.delete` |
+| Library (`Library`) | `SaveTracksAsync`, `RemoveSavedTracksAsync`, `RateTrackAsync` | `PUT` / `DELETE /me/library?uris=` (max 40 URIs per call, chunk; `/me/tracks` writes are deprecated); like/none map to save/remove, dislike is `CAPABILITY_UNSUPPORTED` | `videos.rate` (like, dislike, none) |
+| Follow (`Library` for artists and playlists, `Subscriptions` for channels) | `FollowAsync`, `UnfollowAsync` | playlist follows ride `/me/library`; artist follows stay on `PUT /me/following?type=artist` (deprecated in docs but the only artist wire, so degrade gracefully) | `subscriptions.insert`, `subscriptions.delete` |
+| Reads | `GetSavedTracksAsync`, `AreTracksSavedAsync`, `GetFollowedAsync` | `GET /me/tracks`, `/me/tracks/contains`, `/me/following?type=artist`; followed playlists come from `GET /me/playlists` (no dedicated read) | liked-videos list, `videos.getRating`, `subscriptions.list` |
 
-    Task<Result<MusicPlaylistDto>> CreatePlaylistAsync(
-        Guid broadcasterId, string provider, CreateMusicPlaylistDto request, CancellationToken cancellationToken = default);
-    // Creates a playlist (Spotify: POST /me/playlists — the /users/{id}/playlists form is retired, live-verified 2026-07-05; YouTube: playlists.insert). Capability: Playlists.
-
-    Task<Result<MusicPlaylistDto>> UpdatePlaylistAsync(
-        Guid broadcasterId, string provider, string playlistId, UpdateMusicPlaylistDto request, CancellationToken cancellationToken = default);
-    // Renames / re-describes / sets visibility. NOT_FOUND if the playlist is not the user's. Capability: Playlists.
-
-    Task<Result> DeletePlaylistAsync(
-        Guid broadcasterId, string provider, string playlistId, CancellationToken cancellationToken = default);
-    // Spotify: unfollow-own-playlist (Spotify has no hard delete); YouTube: playlists.delete. Capability: Playlists.
-
-    Task<Result> AddPlaylistTracksAsync(
-        Guid broadcasterId, string provider, string playlistId, IReadOnlyList<string> trackUris, CancellationToken cancellationToken = default);
-    // Appends tracks to a playlist. Capability: Playlists.
-
-    Task<Result> RemovePlaylistTracksAsync(
-        Guid broadcasterId, string provider, string playlistId, IReadOnlyList<string> trackUris, CancellationToken cancellationToken = default);
-    // Removes tracks from a playlist. Capability: Playlists.
-
-    // ── Library / saved tracks + ratings (capability: Library) ─────────────────
-    Task<Result> SaveTracksAsync(
-        Guid broadcasterId, string provider, IReadOnlyList<string> trackUris, CancellationToken cancellationToken = default);
-    // Spotify: PUT /me/library?uris= (Save Items to Library; /me/tracks WRITE is deprecated — live-verified 2026-07-05; max 40 URIs per call, chunk). YouTube: videos.rate(rating="like"). Capability: Library.
-
-    Task<Result> RemoveSavedTracksAsync(
-        Guid broadcasterId, string provider, IReadOnlyList<string> trackUris, CancellationToken cancellationToken = default);
-    // Spotify: DELETE /me/library?uris= (/me/tracks WRITE is deprecated); YouTube: videos.rate(rating="none"). Capability: Library.
-
-    Task<Result> RateTrackAsync(
-        Guid broadcasterId, string provider, string trackUri, MusicRating rating, CancellationToken cancellationToken = default);
-    // YouTube videos.rate(like|dislike|none). On Spotify, like/none map to save/remove; dislike → CAPABILITY_UNSUPPORTED. Capability: Library.
-
-    // ── Follow / unfollow (capability: Library for artists/playlists; Subscriptions for channels) ─────────
-    Task<Result> FollowAsync(
-        Guid broadcasterId, string provider, MusicFollowTarget target, string targetId, CancellationToken cancellationToken = default);
-    // Spotify: playlist follows ride PUT /me/library (the /playlists/{id}/followers endpoints are deprecated); artist
-    // follows stay on PUT /me/following?type=artist — deprecated in docs but the ONLY artist wire (/me/library accepts
-    // no artist URIs; docs contradiction, live-verified 2026-07-05 — graceful degradation). YouTube: subscriptions.insert.
-    // Capability resolved by target kind: channel→Subscriptions, artist/playlist→Library.
-
-    Task<Result> UnfollowAsync(
-        Guid broadcasterId, string provider, MusicFollowTarget target, string targetId, CancellationToken cancellationToken = default);
-    // Inverse of FollowAsync (Spotify: DELETE /me/library for playlists, DELETE /me/following?type=artist for artists;
-    // YouTube: subscriptions.delete). Same capability resolution.
-
-    // ── Library reads (capability: Library; channel-follow list: Subscriptions) — added 2026-07-05, the write surface needs its reads ──
-    Task<Result<IReadOnlyList<TrackInfo>>> GetSavedTracksAsync(
-        Guid broadcasterId, string provider, int limit = 50, int offset = 0, CancellationToken cancellationToken = default);
-    // Spotify: GET /me/tracks (read remains live even though its writes are deprecated); YouTube: the liked-videos list. Paged.
-
-    Task<Result<IReadOnlyList<bool>>> AreTracksSavedAsync(
-        Guid broadcasterId, string provider, IReadOnlyList<string> trackUris, CancellationToken cancellationToken = default);
-    // Positional contains-check. Spotify: GET /me/tracks/contains (live-verified 2026-07-05, user-library-read);
-    // YouTube: videos.getRating per id.
-
-    Task<Result<IReadOnlyList<MusicFollowDto>>> GetFollowedAsync(
-        Guid broadcasterId, string provider, MusicFollowTarget target, int limit = 50, CancellationToken cancellationToken = default);
-    // Spotify: artists → GET /me/following?type=artist; playlists → GET /me/playlists (owned+followed — Spotify has
-    // NO dedicated followed-playlists read, live-verified 2026-07-05). YouTube: subscriptions.list (channel →
-    // Subscriptions capability). MusicFollowDto = (TargetId, Name, ImageUrl?).
-}
-```
+A manage call without the scope returns `MISSING_SCOPE`; a provider without the capability returns `CAPABILITY_UNSUPPORTED`.
 
 These are management-plane writes against the **broadcaster's own** provider account (never a viewer's) — gated by `music:library:write` (§5). No domain events (provider-side state, mirrored on next read). Token decrypt/refresh and the connect/re-auth that grants the `spotify.library`/`youtube.manage` scope-set are delegated to the integrations vault + `integrations-oauth.md`, never handled here.
 
