@@ -80,7 +80,7 @@ const scripts = [
   },
 ];
 
-// The audio action as the server lists it (PlaySoundAction.cs): the step catalogue the Actions palette shows.
+// The audio action as the server lists it (PlaySoundAction.cs): the step catalog the Actions palette shows.
 const playSound = {
   type: 'play_sound',
   category: { key: 'pipeline.category.sound' },
@@ -563,7 +563,7 @@ describe.each(responders)('$name reaction options', (responder) => {
     expect(shown()).toContain('Choose the script this runs.');
   });
 
-  // Issue 19: the audio action is an ordinary catalogue action. The first palette pick makes a pipeline with
+  // Issue 19: the audio action is an ordinary catalog action. The first palette pick makes a pipeline with
   // that one step and the responder saves a binding to it; a Random reply (above) is the positive control that
   // the saved reply paths still write their own targets.
   it('saves a play_sound action as a pipeline with that step and binds the responder to it', async () => {
