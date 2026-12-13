@@ -51,7 +51,7 @@ public sealed class MusicServiceSkipThroughDirectorTests
         );
 
     /// <summary>Requests the given tracks on an idle channel and lets the engine report the first one as playing.</summary>
-    private static async Task<(
+    internal static async Task<(
         MusicService Sut,
         RecordingHttpHandler Handler,
         DirectorRig Rig,

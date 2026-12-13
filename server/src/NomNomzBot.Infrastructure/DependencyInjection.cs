@@ -50,6 +50,7 @@ using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Integrations.Kick;
 using NomNomzBot.Infrastructure.Integrations.YouTube;
 using NomNomzBot.Infrastructure.Moderation;
+using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Music.Playback;
 using NomNomzBot.Infrastructure.Platform;
@@ -273,6 +274,10 @@ public static class DependencyInjection
             typeof(CapturingCommandAction)
         );
         services.AddImplementationsOf<ICommandCondition>(infrastructure, ServiceLifetime.Transient);
+
+        // What a ban (or an opted-in timeout) takes off the stream: one purge per content place, found by scan.
+        services.AddImplementationsOf<IViewerContentPurge>(infrastructure, ServiceLifetime.Scoped);
+        services.AddScoped<ViewerContentPurgeSettings>();
 
         // Pipeline resource-picker option providers (scoped — multi-binding consumed by the registry below,
         // S-RICH-PICKERS). One implementation per PipelineActionFieldKind resource-picker kind; the registry
