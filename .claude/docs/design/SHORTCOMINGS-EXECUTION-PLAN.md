@@ -3572,8 +3572,8 @@ than each consumer needing their own clone-and-customize pass.
   Remove runs at once with the 10 s Undo, which restores the request to its old place. The requester's
   name opens the user card. This also discharges usability-inventory Part C #23 "address queue entries
   by code, not position".
-  Files: `MusicQueueDtos.cs`, `MusicController.cs`, `MusicService`, `SongRequestsController.kt`,
-  Song Requests screen. Depends: S-UF-X1, S-UF-M1b.
+  Files: `MusicQueueDtos.cs`, `MusicController.cs`, `MusicService`,
+  `dashboard/src/views/dashboard/music/MusicView.vue` (queue rows). Depends: S-UF-X1, S-UF-M1b.
   Done-when: a test removes request R while another request ahead of it is dequeued in between, and R
   (not its neighbour) is removed. Undo puts R back at its old index.
 - **S-UF-T7a** [fix] The TTS approval queue holds only viewer text, runs oldest first, expires on the server,
@@ -3588,13 +3588,13 @@ than each consumer needing their own clone-and-customize pass.
   - Every row shows its expiry countdown.
   - Approved items play in approval order after the current line.
   Files: `TtsDispatchService.cs`, `TtsQueueController.cs` (server), a hub push, an expiry sweeper,
-  `TtsQueueController.kt`, `TtsScreen.kt` queue section.
+  the queue section of `dashboard/src/views/dashboard/tts/`.
   Depends: S-UF-T6a.
   Done-when:
   - two concurrent approves of one entry produce exactly one `TtsUtteranceDispatchedEvent`;
   - an entry 10 min 1 s old is gone and refunded;
   - an event-response line on an approval channel dispatches directly;
-  - the jvmTest list re-orders from a pushed queue event without reload.
+  - a vitest list re-orders from a pushed queue event without reload.
   M6 later hosts these rows (S-UF-M6).
 - **S-UF-M6a** [fix] Queue is one oldest-first list of everything waiting on a moderator, with one row component.
   Build: Review Queue becomes **Queue**. A server read returns one list, oldest first: held messages,
@@ -3660,17 +3660,16 @@ than each consumer needing their own clone-and-customize pass.
   Done-when: a resource test fails when any catalogue event type has no sentence key in en or nl; a jvmTest
   asserts a row with chat on and TTS off renders a filled Chat chip and an outline TTS chip, and no row text
   contains a `.`-separated event key.
-- **S-UF-A5c** [fix] **Test** on an event-response row fires a sample through the real path, previewed, not broadcast.
-  Add `POST .../event-responses/{eventType}/test` that runs the response with the event's typed sample
-  payload; the chat line returns to the A2a preview only unless the user ticks **Also send to chat**; the
-  overlay part goes only to the response's alert widget (via the targeted test of S-UF-O4b), never every
-  subscribed widget; TTS and sound follow the same "targeted, opt-in" rule. Nothing touches currency,
-  loyalty or reward state.
-  Files: `EventResponsesController.cs` + service, `openapi/v1.json`, the event responses view.
+- **S-UF-A5c** [fix] **Test** on an event-response row sends nothing live unless the user opts in.
+  Built: `POST .../event-responses/{eventType}/test` previews the chat line, speech, overlay alerts and
+  pipeline steps and touches no currency, loyalty or counters (`EventResponsesController.cs:203`, sha
+  fe43ae5a8; dialog `event-responses/components/EventResponseTestResult.vue`). Open (no `alsoSendToChat`
+  found in server/src or dashboard/src): an **Also send to chat** tick, and an overlay part that reaches only the
+  response's alert widget (S-UF-O4b), never every subscribed widget.
+  Files: `EventResponsesController.cs` + service, `openapi/v1.json`, `dashboard/src/views/dashboard/event-responses/`.
   Depends: S-UF-A2a, S-UF-O4b.
-  Done-when: an Api test asserts a follow test returns the rendered line and sends zero chat messages by
-  default and exactly one with **Also send to chat**; a hub-capture test asserts the overlay event reached
-  only the bound widget.
+  Done-when: an Api test asserts a follow test sends zero chat messages by default and exactly one with
+  **Also send to chat**; a hub-capture test asserts the overlay event reached only the bound widget.
 - **S-UF-A6a** [fix] Trigger and timer forms load before they are editable, explain a bad interval, and always offer a pipeline.
   The timer edit form shows a skeleton until the detail loads and only then becomes editable (no re-seed over
   typed input). An out-of-range interval shows "Pick between 1 and 1,440 minutes" under the field. The
@@ -3747,71 +3746,25 @@ than each consumer needing their own clone-and-customize pass.
   Depends: S-UF-A2a.
   Done-when: a jvmTest with a live game opens a new quote with that game selected, and the preview renders
   the same line the quote builtin produces for that quote.
-- **S-UF-N1a** [fix] Sidebar groups open in one click, start collapsed except the active page's group, and
-  remember their state.
-  Fix the two-click Setup toggle (`ShellScreen.kt:882-885`, the default and the negation disagree). Every
-  group starts collapsed except the group holding the active page. The expanded set is saved per user and
-  restored on reload.
-  Files: app `feature/shell/ui/ShellScreen.kt`, a small prefs store.
-  Depends: none.
-  Done-when: a compose test shows one click expands Setup. On first render only the active page's group is
-  expanded. A toggle survives a recreated shell.
-- **S-UF-A5b** [fix] The Alerts page is removed; its route opens Event Responses with the On-stream alerts filter.
-  Today two pages edit the same rows with different powers and Alerts asks for raw keys
-  (`AlertsScreen.kt:517-523`). Remove the Alerts screen and its controller; the `alerts` route and nav entry
-  redirect to Event Responses with the **On-stream alerts** filter on; anything only Alerts could do (the
-  alert queue view) moves into Event Responses first.
-  Files: `feature/alerts/` (delete), `feature/eventresponses/`, shell routes/nav, strings.
-  Depends: S-UF-A5a; the sidebar entry itself moves with S072 and S-UF-N1a.
-  Done-when: a navigation test opening the alerts route lands on Event Responses with the filter active; the
-  alert-queue panel renders there; no file under `feature/alerts/` remains.
-- **S-UF-N5a** [fix] An unknown or forbidden route explains itself and offers Back to Dashboard, instead of
-  silently opening Dashboard.
+- **S-UF-N5a** [fix] A forbidden route explains itself and offers Back to Dashboard, instead of silently
+  opening Dashboard.
   A forbidden page renders its own title and "You need <readFloor role> or higher to open <Page>. Ask the
-  broadcaster for access." with **Back to Dashboard**. An unknown slug renders "That page doesn't exist" with
-  the same button. A live permission drop on the open page shows the same explanation.
-  Files: app `feature/shell/ui/ShellScreen.kt`, `ShellRouteSlug.kt` (`find` in place of `parse` for the
-  intent), strings.
+  broadcaster for access." with **Back to Dashboard**. A live permission drop on the open page shows the same
+  explanation. An unknown slug already has the not-found route (`dashboard/src/router/index.ts:35`); the
+  forbidden case is open (`router/accessGuard.ts` holds no such page).
+  Files: `dashboard/src/router/accessGuard.ts`, a forbidden-page view, locale files.
   Depends: none.
-  Done-when: a compose test as a Moderator, opening Pipelines with its floor raised, renders the explanation
-  naming Editor, and the button selects Dashboard. A `PermissionChanged` that revokes the open page shows the
+  Done-when: a vitest as a Moderator, opening Pipelines with its floor raised, renders the explanation
+  naming Editor, and the button goes to Dashboard. A permission change that revokes the open page shows the
   explanation, not Dashboard.
-- **S-UF-N5b** [fix] Browser Back on the first shell page warns before signing out.
-  The first `disconnectRequests` emission shows "Press Back again to sign out" for 3 s and re-pushes the
-  current page entry. A second Back within 3 s signs out.
-  Files: app `App.kt`, `RouteStore` (web actual).
+- **S-UF-I3c** [fix] A stale count never lets Reset configuration run.
+  Built (sha 15fab49ce): `GET /channels/{id}/reset-preview` (`ChannelsController.cs:711`) counts per settings
+  area, and the confirm in `ChannelManagementView.vue:293-297` lists them and types the channel name. Open:
+  `POST /channels/{id}/reset` (`ChannelsController.cs:724`) has no `[DestructiveAction(HasCountedBlastRadius = true)]`
+  and does not refuse a stale confirmed count.
+  Files: `Api/Controllers/V1/ChannelsController.cs`, `dashboard/src/views/dashboard/settings/channel-management/`.
   Depends: none.
-  Done-when: a test with a fake clock shows that one Back leaves the session connected and shows the notice,
-  that two Backs within 3 s call logout, and that two Backs 4 s apart do not.
-- **S-UF-I3a** [fix] The Settings page scrolls, so every card is reachable.
-  Today the root `Column` does not scroll and the stream-info `Box` holds `weight(1f)` above nine unweighted cards
-  (`SettingsScreen.kt:316-381`), so Billing and Event journal are cut off on a laptop-height window. Build: one
-  scroll container for the page; the stream-info card sizes to content.
-  Files: `app/feature/settings/ui/SettingsScreen.kt`. Depends: none.
-  Done-when: a jvmTest at an 800 dp tall window scrolls to and clicks the Event journal export button; the
-  stream-info form still saves.
-- **S-UF-I3b** [fix] A red-bordered Danger zone holds Leave, Reset and Delete; Delete channel shows its counted
-  preview and needs the channel name typed.
-  Today Delete sits beside Join (`SettingsScreen.kt:740-805`) and confirms with static copy
-  (`SettingsScreen.kt:408-421`); the delete preview (`ChannelsController.cs:516`) is never shown. Build: Join stays
-  in General; a separate Danger zone card (destructive border token) holds Leave channel, Reset configuration and
-  Delete channel; Delete opens the S-UF-X2c type-to-confirm dialog showing the delete-preview counts and the 30-day
-  restore window, armed only when the typed text equals the channel name; the button reads "Delete channel".
-  Files: `SettingsScreen.kt`, `SettingsController.kt`, `ChannelsApi.kt`, `strings.xml`. Depends: S-UF-X2c.
-  Done-when: a jvmTest asserts the dialog renders the preview counts from a fake API, the button stays disabled
-  for a wrong or partial name, and a correct name issues exactly one `DELETE /channels/{id}`.
-- **S-UF-I3c** [fix] Reset configuration lists what it resets, with counts, before it runs.
-  Today `POST /channels/{id}/reset` deletes every `Configuration` row for the channel with no preview and no
-  destructive marker (`ChannelsController.cs:553-574`); the dialog says nothing countable. Build:
-  `GET /channels/{id}/reset-preview` counts the `Configuration` rows reset deletes, grouped by area (settings, TTS,
-  shield, blocked terms, …) with plain labels; the reset endpoint gains `[DestructiveAction(HasCountedBlastRadius =
-  true)]` and refuses a stale confirmed count; the confirm lists the groups and names the act ("Reset
-  configuration"). It lists only what reset really deletes (see Notes: the spec's example counts commands, which
-  reset does not touch).
-  Files: `Api/Controllers/V1/ChannelsController.cs`, a reset-preview service, `SettingsScreen.kt`, `strings.xml`.
-  Depends: S-UF-I3b.
-  Done-when: an Api test seeds known Configuration rows, asserts the preview counts per group, and asserts a reset
-  carrying a stale count deletes nothing; a jvmTest asserts the dialog lists the groups.
+  Done-when: an Api test asserts a reset carrying a stale count deletes nothing.
 - **S-UF-I4a** [fix] Discord consent comes from the OAuth identity of whoever connected the server; no id is typed.
   Today `InstalledByDiscordUserId` is hard-coded null (`DiscordOAuthController.cs:257`) and re-approving after a
   revoke needs a typed Discord user ID (`DiscordScreen.kt:434`, `strings.xml:2517`). Build: the install exchange
@@ -3819,35 +3772,35 @@ than each consumer needing their own clone-and-customize pass.
   re-runs the install OAuth (or uses the dashboard user's linked Discord identity) instead of a text field; the
   typed-id dialog and `discord_consent_discord_user_id` are removed.
   Files: `Api/Controllers/V1/DiscordOAuthController.cs`, `Infrastructure/Discord/DiscordGuildService.cs`,
-  `DiscordScreen.kt`, `DiscordController.kt`, `strings.xml`. Depends: none.
+  `dashboard/src/views/dashboard/discord/` (`useDiscordInstall.ts`). Depends: none.
   Done-when: an Api test runs the callback against a fake Discord token + `/users/@me` handler and asserts the
-  stored approver id; a jvmTest asserts no text field asks for an id and Re-approve starts the OAuth URL.
+  stored approver id; a vitest asserts no text field asks for an id and Re-approve starts the OAuth URL.
 - **S-UF-I5a** [fix] Disconnecting the bot account confirms with the visible consequence, on both surfaces.
-  Today Integrations disconnects at once (`IntegrationsScreen.kt:337`) and Settings' confirm copy names a shared
+  Today Integrations disconnects at once (`IntegrationsView.vue:307`) and Settings' confirm copy names a shared
   bot that may not exist (`strings.xml:1433`). Build: a bot-disconnect blast radius from the server that resolves
   the real fallback sender (`HelixChatProvider.ResolveBotSenderAsync` order: shared platform bot, else the
   streamer's account); both surfaces use the counted dialog; with no shared bot the text reads "The bot will type as
   {streamer} with the {marker} marker until you connect another bot account." (marker from the D5 setting); button
   "Disconnect bot account".
-  Files: `Api/Controllers/V1/IntegrationsController.cs` (or ChannelsController bot route), `IntegrationsScreen.kt`,
-  `SettingsScreen.kt` (ChannelBotSection), `strings.xml`. Depends: none.
+  Files: `Api/Controllers/V1/IntegrationsController.cs` (or ChannelsController bot route), `dashboard/src/views/dashboard/settings/integrations/IntegrationsView.vue`,
+  `settings/white-label-bot/`, locale files. Depends: none.
   Done-when: an Api test asserts the preview names the streamer as fallback with no shared bot and the shared bot
-  when one is connected; a jvmTest asserts clicking Disconnect issues no request until the dialog's confirm.
+  when one is connected; a vitest asserts clicking Disconnect issues no request until the dialog's confirm.
 - **S-UF-I5b** [fix] "Take control" states what changes on Twitch before it runs.
-  Today one click recreates the reward (`RewardsScreen.kt:244,270`). Build: a confirm that says a new reward is
+  Today one click recreates the reward (`dashboard/src/views/dashboard/channel-points/`; no confirm found). Build: a confirm that says a new reward is
   created under the bot with the same title, cost and prompt; the old reward's Twitch redemption history stays with
   the old reward; if the title is taken the streamer must delete the original in the Twitch dashboard first
   (`RewardService.cs:890-898`); button "Take control on Twitch".
-  Files: `RewardsScreen.kt`, `strings.xml`. Depends: none.
-  Done-when: a jvmTest asserts no recreate call before confirm, and exactly one after.
+  Files: `dashboard/src/views/dashboard/channel-points/`, locale files. Depends: none.
+  Done-when: a vitest asserts no recreate call before confirm, and exactly one after.
 - **S-UF-I5c** [fix] A Bundles import with Overwrite lists the items it will replace before running.
-  Today Overwrite installs immediately (`BundlesScreen.kt:506,796`) and inspect returns no conflicts
+  Today Overwrite installs immediately (`dashboard/src/views/dashboard/catalog/`) and inspect returns no conflicts
   (`IBundleImportService.cs:79-83`). Build: `BundleInspection` gains `Conflicts` (kind, name, existing id) computed
   against the channel; choosing Overwrite with conflicts shows them in a confirm, button "Replace {n} items"; zero
   conflicts runs without a dialog.
   Files: `Application/Marketplace/Services/IBundleImportService.cs`, its implementation, `BundlesController.cs`,
-  `BundlesApi.kt`, `BundlesScreen.kt`, `strings.xml`, OpenAPI snapshot. Depends: none.
-  Done-when: an Infrastructure test inspects a bundle with two name clashes and asserts both conflicts; a jvmTest
+  `dashboard/src/views/dashboard/catalog/`, OpenAPI snapshot. Depends: none.
+  Done-when: an Infrastructure test inspects a bundle with two name clashes and asserts both conflicts; a vitest
   asserts Overwrite shows the two names and imports only after confirm.
 - **S-UF-I6b** [fix] The public request page link is called "Public request page" and rotating keeps the old link
   working for 15 minutes.
@@ -3856,7 +3809,7 @@ than each consumer needing their own clone-and-customize pass.
   expiry (the widget `PreviousOverlayToken` pattern), the public endpoint accepts both until then; the rotate dialog
   says so.
   Files: `Infrastructure/Music/SongRequestPageTokenService.cs`, its entity (BOTH migration sets),
-  `PublicSongRequestController`, `SongRequestsScreen.kt`, `strings.xml`. Depends: S-SR-PUBLIC-PAGE.
+  `PublicSongRequestController`, `dashboard/src/views/dashboard/music/`, locale files. Depends: S-SR-PUBLIC-PAGE.
   Done-when: a test rotates, asserts the old token still resolves at +14 min and is rejected at +16 min (fake clock).
 - **S-UF-T11d** [fix] The "Read aloud (TTS)" step names `{input}` "Viewer's message" and its help uses single
   braces.
