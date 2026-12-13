@@ -421,4 +421,20 @@ Consumers fixed: check-coverage.mjs, check-join.mjs, check-actions.mjs (read sec
 | twitch-eventsub webhook controller and verifier (5.2, 3.6) | kept as unbuilt design | no EventSubWebhookController or HmacWebhookSignatureVerifier in server/src |
 | Status, Conventions (binding), Grounding, Sources-of-truth, dated "Source: design dialogue" lines, "---" rules | deleted (duplicate boilerplate; conventions live in CLAUDE.md) | no verbatim quotes in them |
 
+### Round 4 spec-a (partial)
+
+| cut | verdict | proof |
+|---|---|---|
+| pipelines-commands 0 status table, history; 3.x signature blocks; 4.x DTO code; 5 route table; 7 DI listing; 8-9 | cut to one-line pointers (4489 to 4174) | all files exist under server/src/NomNomzBot.Application (Commands/Services, Abstractions/Pipeline, Commands/Dtos), Api/Controllers/V1/*Controller.cs, server/openapi/v1.json |
+| code-execution, data-schema | not started (0 of 2); pipelines-commands sections 6.3 onward, pipeline-tree-and-editor, custom-events, automation-api untouched | handoff in scratchpad |
+
 Consumers fixed: CLAUDE.md, agents/spec-editor.md, reference.md, research.md, SHORTCOMINGS-EXECUTION-PLAN.md, capability-ledger.md, spec/integrations.md, spec/platform-ops.md (full paths only). Short-name citations in code comments stay (README maps them). Still citing old full paths and owned by spec-features: spec/economy-engagement.md (453, 1809, 2117), spec/moderation.md (14-16, 33). INVENTORY.md rows for removed files are stale until gen-inventory.mjs runs again.
+
+## Round 4 plan
+
+| section | verdict | proof |
+|---|---|---|
+| SHORTCOMINGS-EXECUTION-PLAN.md, mass-ban section (old lines 901-1383, 63 rows) | all rows kept as open, each cut to 1-3 lines (file refs, fix, key done-when); 483 to 150 lines | no step-up, outbound-filter or revoke-all code in server/src (git grep 2026-12-13); detail stays in spec/moderation.md and owner-words.md; every slice ID kept |
+| line 443 "So:" derivation | reworded to "Arc's reading:" | check-owner-words.py ok |
+
+Plan 4107 to 3698 lines (target 1500 not reached). Cause: no remaining row has a completion commit (67 of 575 IDs appear in git log, all docs or partial commits), so no row has proof to delete; the rest of the cut needs per-row condensing. Left: Phase 4 (2162-3339), Phase 6, Phase 7, Editor and Pipeline lanes, S-SPAM, S-SR-* rows.

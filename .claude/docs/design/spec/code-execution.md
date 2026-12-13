@@ -82,7 +82,7 @@ shapes reach it, both through the same path:
 
 | Trigger | How it reaches the sandbox |
 |---|---|
-| **Command (T3 code tier)** | A custom command of `Tier == Code` whose pipeline contains a `run_code` step (`commands-pipelines.md` §4.2 `CommandTier.Code`). |
+| **Command (T3 code tier)** | A custom command of `Tier == Code` whose pipeline contains a `run_code` step (`pipelines-commands.md` §1 `Command.Tier = code`). |
 | **Event response / timer pipeline** | Any pipeline (`TriggerKind = event|timer|command|manual`) containing a `run_code` step. Event handlers and timers are *just pipelines*; there is no separate sandbox entry point. |
 
 Every entry funnels through `RunCodeAction → IScriptRunner.RunAsync → IScriptExecutor.ExecuteAsync`. There is

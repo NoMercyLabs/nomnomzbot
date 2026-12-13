@@ -29,39 +29,9 @@ enabled, async all the way, `Result<T>` (`NomNomzBot.Application.Common.Models`)
 > (`IEventBus`/`IDomainEventDispatcher`), HTTP egress vault (`HttpEgressAllowlist` rows are owned here as config but
 > the `http_request` action's SSRF-hardened client is the sandbox subsystem's), token vault, crypto.
 
-### 0. History note and implementation status
+### 0. Status
 
-**History.** This spec began as the rebuild plan for two parallel pipeline stacks and `int`-keyed entities. That rebuild landed: one action/condition contract (`ICommandAction` / `ICommandCondition`, `Application/Abstractions/Pipeline`), `Guid` keys, the normalized `Pipeline` / `PipelineStep` / `PipelineStepCondition` model, and a fail-closed engine (an unknown action or condition aborts the run; an action exception stops it). The old per-row "existing → action" table is retired. Later work added the tree model (`pipeline-control-flow.md`, `pipeline-tree-and-editor.md`), deferred execution (§10) and the built-in reply catalogue (§11).
-
-#### Implementation status (checked 2026-09-30)
-
-| § | Subject | Status |
-|---|---|---|
-| 1 | Entities | Built. Column deltas and the extra entities are listed in §1. `CommandCooldownState` (G.3) and `CommandUsage` (M.5) exist but no code writes them. |
-| 2 | Domain events | Partly built: `CommandExecutedEvent` (a failed run has `Succeeded = false`) (plus `VoiceTriggerFiredEvent`). Every other event is **unbuilt**. |
-| 3.1 | `ICommandService` | Built; different signatures. |
-| 3.2 | Command dispatch | Built as `ChatMessageHandler`; `ICommandDispatcher` does not exist. |
-| 3.3 | `IPipelineEngine` | Built; different request/outcome shape plus the resume methods. |
-| 3.4 | `IPipelineService` | Built; no `ValidateAsync` (validation is `POST pipelines/validate` → `ICommandConfigValidator`); adds `GetBlastRadiusAsync`. |
-| 3.5 | `IPipelineCompiler` | **Unbuilt.** |
-| 3.6 | `ICommandConfigValidator` | Built in a smaller shape; the tainted-payload guard and trigger validation are **unbuilt**. |
-| 3.7 | Timers | Built as `ITimerManagementService` + the `TimerService` background worker. |
-| 3.8 | `IEventResponseService` | Built; no `TriggerAsync` (runtime is `IEventResponseExecutor`). |
-| 3.9 | `IBuiltinCommandService` | Built; different shape. |
-| 3.10 | `IBuiltinCommandCatalog` / `IBuiltinCommand` | Built. |
-| 3.11 | `ICooldownManager` | Built; synchronous and in-memory, string-keyed. |
-| 3.12 | Registries | **Unbuilt**; actions and conditions are DI-scanned. |
-| 3.13 | Action / condition contract | Built as `ICommandAction` / `ICommandCondition`. |
-| 3.13a | Tier authoring caps | Wired for `custom_commands` through `LimitedResourceRegistry`; the other keys were not re-checked. |
-| 4 | DTOs | Built; the shapes differ (§4). |
-| 5 | Endpoints | Built; §5 lists the as-built routes. |
-| 6.1 | Actions | Built except `random_response`, `http_request`, `send_whisper`. Catalogue: `GET channels/{channelId}/pipelines/actions`. |
-| 6.2 | Conditions | `user_role`, `random`, `comparison` built; `var_compare`, `cooldown` **unbuilt**. |
-| 6.3 | Template variables | Built as `ITemplateResolver`; the placeholder grammar is single-brace `{name}`. The `{{ }}` grammar, `if.*` helper and duration/instant formatter are **unbuilt** (the grammar decision is the owner's). |
-| 6.4 | Regex matching | `IRegexMatcher` **unbuilt**; `MatchMode=Regex` uses a plain `Regex` with a 100 ms timeout. |
-| 7 | DI | As-built listing in §7. |
-| 10 | Deferred execution | Built. |
-| 11 | Built-in reply catalogue | Built. |
+As-built sections name their code path. Text marked **unbuilt** is design intent with no code (build-or-cut is the owner's call): `ICommandDispatcher`, `IPipelineCompiler`, registries, `ValidateCommand` + tainted-payload guard, `var_compare`/`cooldown` conditions, `IRegexMatcher`, `random_response`/`http_request`/`send_whisper` actions, the `{{ }}` grammar. Tree model: `pipeline-control-flow` and `pipeline-tree-and-editor` below. Action catalogue: `GET channels/{channelId}/pipelines/actions`.
 
 ### 1. Entities (locked schema — owned by this subsystem)
 
@@ -73,8 +43,8 @@ app-interpreted-JSON config table is the per-row upcast anchor.
 
 | # | Entity (`Domain/Commands/Entities/*.cs`) | Base | PK | Key fields / types |
 |---|---|---|---|---|
-| **G.2** | `Command` | `SoftDeletableEntity` | `Id : Guid` | `BroadcasterId:Guid`; `Name:string(100)`; `NameNormalized:string(100)` (unique `(BroadcasterId,NameNormalized)`); `PrefixMode:string(20)`[VC:enum] `Default`\|`Custom`\|`None`; `CustomPrefix:string(8)?` (when `Custom`); `MatchMode:string(20)`[VC:enum] `StartsWith`\|`Exact`\|`Contains`\|`Regex` (default `StartsWith`); `MatchPattern:string(200)?` (required when `MatchMode=Regex`, else null); `Tier:string(20)`[VC:enum] `template`\|`pipeline`\|`code`; `Description:string(500)?`; `Aliases:List<string>`[VC:JSON]; `TemplateResponse:string(2000)?`; `TemplateResponses:List<string>?`[VC:JSON]; `ConfigSchemaVersion:int`; `PipelineId:Guid?` (FK→Pipelines); `MinPermissionLevel:int` (persisted ladder value; the DTOs expose the rung name, §4.1); `CooldownSeconds:int`; `UserCooldownSeconds:int` (0=off); `CooldownPerUser:bool`; `IsEnabled:bool`; `IsPlatform:bool`; `UseCount:long`; `LastUsedAt:DateTime?` |
-| **G.2a** | `ChannelBuiltinCommand` | `SoftDeletableEntity` | `Id : Guid` | `BroadcasterId:Guid`; `BuiltinKey:string(100)` (unique `(BroadcasterId,BuiltinKey)`); `IsEnabled:bool`; `ConfigSchemaVersion:int`; `OverridesJson:BuiltinCommandOverrides?`[VC:JSON] (POCO shape in §4.5: `Enabled:bool` toggle + `CustomResponseTemplate`/`CooldownSeconds`/`MinRole`, each nullable=inherit) |
+| **G.2** | `Command` | `SoftDeletableEntity` | `Id : Guid` | `BroadcasterId:Guid`; `Name:string(100)`; `NameNormalized:string(100)` (unique `(BroadcasterId,NameNormalized)`); `PrefixMode:string(20)`[VC:enum] `Default`\|`Custom`\|`None`; `CustomPrefix:string(8)?` (when `Custom`); `MatchMode:string(20)`[VC:enum] `StartsWith`\|`Exact`\|`Contains`\|`Regex` (default `StartsWith`); `MatchPattern:string(200)?` (required when `MatchMode=Regex`, else null); `Tier:string(20)`[VC:enum] `template`\|`pipeline`\|`code`; `Description:string(500)?`; `Aliases:List<string>`[VC:JSON]; `TemplateResponse:string(2000)?`; `TemplateResponses:List<string>?`[VC:JSON]; `ConfigSchemaVersion:int`; `PipelineId:Guid?` (FK→Pipelines); `MinPermissionLevel:int` (persisted ladder value; the DTOs expose the rung name, §4); `CooldownSeconds:int`; `UserCooldownSeconds:int` (0=off); `CooldownPerUser:bool`; `IsEnabled:bool`; `IsPlatform:bool`; `UseCount:long`; `LastUsedAt:DateTime?` |
+| **G.2a** | `ChannelBuiltinCommand` | `SoftDeletableEntity` | `Id : Guid` | `BroadcasterId:Guid`; `BuiltinKey:string(100)` (unique `(BroadcasterId,BuiltinKey)`); `IsEnabled:bool`; `ConfigSchemaVersion:int`; `OverridesJson:BuiltinCommandOverrides?`[VC:JSON] (as-built a plain `string?` blob, shape in §11) |
 | **G.3** | `CommandCooldownState` | *(append-ish, no soft-delete)* | `Id : long` | `CommandId:Guid` (FK→Commands); `BroadcasterId:Guid`; `UserId:Guid?` (null=global per-command); `LastInvokedAt:DateTime`; `ExpiresAt:DateTime` (TTL sweep); unique `(CommandId,UserId)` |
 | **G.4** | `NamedCounter` | `SoftDeletableEntity` | `Id : Guid` | `BroadcasterId:Guid`; `Key:string(50)` (unique `(BroadcasterId,Key)`); `Value:long` — persistent cross-command counter backing `{{count.<name>}}` + `set_counter`/`adjust_counter`. Owned by this subsystem. |
 | **H.1** | `Pipeline` | `SoftDeletableEntity` | `Id : Guid` | `BroadcasterId:Guid`; `Name:string(200)`; `Description:string(500)?`; `TriggerKind:string(30)`[VC:enum] `command`\|`event`\|`timer`\|`manual`\|`webhook`; `IsEnabled:bool`; `MaxStepCount:int`; `TriggerCount:long`; `LastTriggeredAt:DateTime?`; `GraphJsonCache:string?`[VC:JSON, **cache only** — rows below are truth] |
@@ -132,20 +102,13 @@ All in `NomNomzBot.Application` (interfaces in `Services/` or `Common/Interfaces
 
 Management CRUD for authored commands, keyed by command **name**. Runtime resolution is not on this interface: the chat handler resolves triggers from the in-memory `ChannelRegistry` cache (§3.2).
 
-```csharp
-Task<Result<CommandDto>> CreateAsync(string broadcasterId, CreateCommandDto request, CancellationToken ct = default);
-Task<Result<CommandDto>> UpdateAsync(string broadcasterId, string commandName, UpdateCommandDto request, CancellationToken ct = default);
-Task<Result>             DeleteAsync(string broadcasterId, string commandName, string? actorId = null, CancellationToken ct = default);
-Task<Result<CommandDto>> GetAsync(string broadcasterId, string commandName, CancellationToken ct = default);
-Task<Result<PagedList<CommandListItem>>> ListAsync(string broadcasterId, PaginationParams pagination, CancellationToken ct = default);
-Task<Result<string>>     ExecuteAsync(string broadcasterId, string commandName, string userId, string? input = null, CancellationToken ct = default);
-```
+Signatures: the interface file (Create/Update/Delete/Get/List/Execute; `string broadcasterId`).
 - `CreateAsync` — normalizes and validates the name and prefix, validates template responses and template helpers, enforces name uniqueness on `NameNormalized`, checks the `custom_commands` quota and the response-variation quota through the limit registry, and validates the pipeline binding, then persists the `Command` and invalidates the channel's registry cache.
 - `UpdateAsync` — partial update; re-validates a rename, the templates and the quotas; invalidates the registry cache.
 - `DeleteAsync` — writes an audit `Record` (`command_deleted`, actor = `actorId`, else the broadcaster) **before** the soft delete, then invalidates the registry cache and publishes a config-changed event. It does **not** touch cooldown state (cooldowns are in-memory, §3.11). No entity holds a foreign key to `Command.Id`, so nothing else needs clearing.
 - `ExecuteAsync` — runs an enabled command by name as `userId` outside chat (a `pipeline` or `code` command dispatches through its bound pipeline). Fails `NOT_FOUND` for an unknown or disabled command.
 
-**Design intent, unbuilt:** `ListAsync`/`GetAsync` etc. over `Guid broadcasterId`, and `ResolveAsync(Guid broadcasterId, string trigger)` returning a `CommandResolution` (§4.2).
+**Design intent, unbuilt:** `ListAsync`/`GetAsync` etc. over `Guid broadcasterId`, and `ResolveAsync(Guid broadcasterId, string trigger)` returning a `CommandResolution` (unbuilt, §4).
 
 #### 3.2 Command dispatch — as-built `ChatMessageHandler` (`Infrastructure/Chat/EventHandlers/ChatMessageHandler.cs`)
 
@@ -187,26 +150,12 @@ per message as follows — the channel's `Channels.DefaultCommandPrefix` (defaul
 
 Executes a normalized pipeline. Implemented by `PipelineEngine` (`Infrastructure/Platform/Pipeline/PipelineEngine.cs`), registered scoped.
 
-```csharp
-Task<PipelineExecutionResult> ExecuteAsync(PipelineRequest request, CancellationToken ct = default);
-Task                          CancelAllForChannelAsync(Guid broadcasterId);
-int                           GetActiveCountForChannel(Guid broadcasterId);
-Task<Result<string?>>         RunInlineSubPipelineAsync(PipelineExecutionContext callerCtx, Guid targetPipelineId,
-                                  IReadOnlyList<string>? args, IReadOnlyDictionary<string, string>? namedArgs = null, CancellationToken ct = default);
-Task<PipelineExecutionResult> ResumeAsync(Guid runStateId, CancellationToken ct = default);
-Task<int>                     ResumeSuspendedRunsForEventAsync(Guid broadcasterId, string eventName,
-                                  IReadOnlyDictionary<string, string> eventData, CancellationToken ct = default);
-Task<int>                     ResumeTimedOutWaitsAsync(CancellationToken ct = default);
-```
+Signatures: `IPipelineEngine.cs` (`ExecuteAsync`, `CancelAllForChannelAsync`, `GetActiveCountForChannel`, `RunInlineSubPipelineAsync`, `ResumeAsync`, `ResumeSuspendedRunsForEventAsync`, `ResumeTimedOutWaitsAsync`).
 - `ExecuteAsync` — loads the pipeline, seeds variables and runs the step tree **fail-closed**: an unknown `ActionType` or `ConditionType` aborts the run; an action exception or a failed result stops it (`Failed`); a step that opted in with `ContinueOnError` survives a failed result, and a `try` block catches a failure inside its body. Enforces the global and per-channel concurrency gates, the total-action, iteration, recursion-depth and runtime caps, and persists one `PipelineExecution` row with bounded step logs. The tree walk (block kinds, `if`/`switch`/`loop`/`random_branch`/`try`/`detached_step`, suspend and resume) is owned by `pipeline-control-flow.md` and `pipeline-tree-and-editor.md`.
 - The three resume methods back `wait_for_event` (`pipeline-tree-and-editor.md` §2.3): `ResumeAsync` continues one persisted run, `ResumeSuspendedRunsForEventAsync` wakes every run parked on an equal event name (`EventResponseExecutor` calls it), `ResumeTimedOutWaitsAsync` is driven by `WaitForEventTimeoutSweepWorker`.
 - `CancelAllForChannelAsync` — cancels every active run for the tenant (stream-offline path), best-effort, and cancels suspended waits.
 
-`PipelineRequest` (same file) — `BroadcasterId:Guid`; `PipelineId:Guid?`; `PipelineJson:string` (inline JSON, default `"{}"`; used when no `PipelineId`); `TriggeredByUserId:string`; `TriggeredByDisplayName:string`; `MessageId:string?`; `RedemptionId:string?`; `RewardId:string?`; `ChannelEventId:string?`; `RawMessage:string`; `InitialVariables:Dictionary<string,string>`. There is no `TriggerKind`, `Args`, `TaintedVariables`, `EventType` or `JournalEventId` field.
-
-`PipelineExecutionResult` — `ExecutionId:string`; `Outcome:PipelineOutcome`; `Duration:TimeSpan`; `StepsExecuted:int`; `StepsSkipped:int`; `Total:int`; `ErrorMessage:string?`; `StepLogs:IReadOnlyList<StepExecutionLog>`; plus the suspend fields `SuspendedAtStepId`, `SuspendCursorJson`, `SuspendedRunStateId`, `SuspendWaitEventName`, `SuspendWaitTimeoutSeconds`. There is no `HostCallCount`.
-
-`PipelineOutcome` — `Completed`, `Stopped`, `Failed`, `PartiallyFailed`, `TimedOut`, `Cancelled`, `AbortedBudget`, `Suspended`. (There is no `Denied`.)
+`PipelineRequest`, `PipelineExecutionResult` and `PipelineOutcome` (`Completed`, `Stopped`, `Failed`, `PartiallyFailed`, `TimedOut`, `Cancelled`, `AbortedBudget`, `Suspended`; no `Denied`) are in the same folder. There is no `TriggerKind`, `Args`, `TaintedVariables`, `EventType` or `JournalEventId` on the request and no `HostCallCount` on the result.
 
 **Design intent, unbuilt.** The non-user trigger contract below (a `WebhookSystemActor.UserId = Guid.Empty` sentinel) has no constant or engine branch in the tree.
 
@@ -222,14 +171,7 @@ Task<int>                     ResumeTimedOutWaitsAsync(CancellationToken ct = de
 
 Management CRUD for the normalized pipeline model. `string broadcasterId`; `Guid id`.
 
-```csharp
-Task<Result<PagedList<PipelineListItemDto>>> ListAsync(string broadcasterId, PaginationParams pagination, CancellationToken ct = default);
-Task<Result<PipelineDto>>                    GetAsync(string broadcasterId, Guid id, CancellationToken ct = default);
-Task<Result<PipelineDto>>                    CreateAsync(string broadcasterId, CreatePipelineDto request, CancellationToken ct = default);
-Task<Result<PipelineDto>>                    UpdateAsync(string broadcasterId, Guid id, UpdatePipelineDto request, CancellationToken ct = default);
-Task<Result>                                 DeleteAsync(string broadcasterId, Guid id, CancellationToken ct = default);
-Task<Result<PipelineBlastRadiusDto>>         GetBlastRadiusAsync(string broadcasterId, Guid id, CancellationToken ct = default);
-```
+Signatures: `IPipelineService.cs`.
 - `Create/UpdateAsync` — accept the editor graph (`graph` JSON), validate through `ICommandConfigValidator`, normalize into `Pipeline` + `PipelineStep` + `PipelineStepCondition` rows, refresh `GraphJsonCache`, publish a config-changed event and invalidate the bound caches.
 - `GetBlastRadiusAsync` — the **counted** dependents of a pipeline right now: the commands, chat triggers, timers and event responses whose `PipelineId` points at it (`PipelineBlastRadiusDto`: a count and the names for each, plus `TotalReferences`). The dashboard calls it and shows the result before a delete (`GET pipelines/{id}/blast-radius`).
 - `DeleteAsync` — a **soft** delete that does **not** fail when the pipeline is in use. Because a soft delete never fires the database's `ON DELETE SET NULL`, it first clears `PipelineId` on every referencing `Command`, `ChatTrigger`, `Timer` and `EventResponse` explicitly, so the blast radius the preview promised is the blast radius that happens; then it removes the pipeline, publishes a config-changed event and invalidates the caches. (The design's `pipeline_in_use` rejection was not built.)
@@ -243,12 +185,7 @@ No `IPipelineCompiler`, `CompiledPipeline`, `CompiledStep` or `CompiledCondition
 
 Save-time, fail-closed validator; the capability-broker invariant lives here. Implemented by `CommandConfigValidator` (`Infrastructure/Platform/Pipeline/`), registered scoped.
 
-```csharp
-Task<Result<PipelineValidationResult>> ValidatePipelineAsync(PipelineGraphInput graph, CancellationToken ct = default);
-Result<PipelineValidationResult>       ValidateAction(ActionDefinition action);
-ActionDefinition                       NormalizeResourceIdFields(ActionDefinition action);
-```
-`PipelineValidationResult` carries `IsValid`, `ErrorCode`, `ErrorMessage`. `PipelineGraphInput(IReadOnlyList<PipelineStepInput> Steps)`, `PipelineStepInput(ActionType, Config, ConditionType?, ConditionParams?, IsEnabled)`.
+Signatures and input/result records: `ICommandConfigValidator.cs`.
 
 - Rejects with `MISSING_ACTION_TYPE`, `UNKNOWN_ACTION_TYPE` (checked against the DI-scanned actions), `STEP_COUNT_EXCEEDED` (more than 100 steps), `BANNED_CONFIG_KEY` (a config key named `url`, `secret`, `webhook_url`, `api_key`, `token`, `password`, `credential`, `authorization` or `bearer`), `URL_IN_CONFIG` (a value that looks like a URL or credential), `UNKNOWN_TEMPLATE_HELPER` (a field the action marks templated names a helper the pipeline registry does not know) and `INVALID_RESOURCE_ID` (a resource-picker field that is neither a ULID nor a Guid).
 - `NormalizeResourceIdFields` rewrites a picker's ULID wire form to the owned `Guid` before persist.
@@ -264,14 +201,7 @@ ActionDefinition                       NormalizeResourceIdFields(ActionDefinitio
 
 Timers are split in two. **CRUD** is `ITimerManagementService` (`Application/Commands/Services/ITimerManagementService.cs`, scoped, convention-registered); **scheduling** is `TimerService` (`Infrastructure/Commands/Jobs/TimerService.cs`), a `BackgroundService` — there is no `ITimerService` and no `FireDueAsync`.
 
-```csharp
-Task<Result<PagedList<TimerListItem>>> ListAsync(string broadcasterId, PaginationParams pagination, CancellationToken ct = default);
-Task<Result<TimerDto>>                 GetAsync(string broadcasterId, Guid id, CancellationToken ct = default);
-Task<Result<TimerDto>>                 CreateAsync(string broadcasterId, CreateTimerDto request, CancellationToken ct = default);
-Task<Result<TimerDto>>                 UpdateAsync(string broadcasterId, Guid id, UpdateTimerDto request, CancellationToken ct = default);
-Task<Result>                           DeleteAsync(string broadcasterId, Guid id, CancellationToken ct = default);
-Task<Result<TimerDto>>                 ToggleAsync(string broadcasterId, Guid id, CancellationToken ct = default);
-```
+CRUD plus `ToggleAsync`: signatures in the interface file.
 - `TimerService` ticks every 30 seconds under an `IRunOnceGuard` lease (so two instances do not double-fire). For each enabled due timer — `IntervalMinutes` elapsed **and** enough new chat messages since its last fire (`MinChatActivity`, tracked in memory per timer) — it sends `Messages[NextMessageIndex]` (rendered through `ITemplateResolver`) or, when `PipelineId` is set, dispatches that pipeline with the message as `{timer.message}`. It advances `NextMessageIndex` (rotating), sets `LastFiredAt`, and persists both. `FireOnce` timers disable after their first fire.
 - `TimerFiredEvent` does not exist (§2).
 
@@ -279,12 +209,7 @@ Task<Result<TimerDto>>                 ToggleAsync(string broadcasterId, Guid id
 
 CRUD for per-event reactions (I.2). `string broadcasterId`.
 
-```csharp
-Task<Result<PagedList<EventResponseListItem>>> ListAsync(string broadcasterId, PaginationParams pagination, CancellationToken ct = default);
-Task<Result<EventResponseDto>>                 GetByEventTypeAsync(string broadcasterId, string eventType, CancellationToken ct = default);
-Task<Result<EventResponseDto>>                 UpsertAsync(string broadcasterId, string eventType, UpdateEventResponseDto request, CancellationToken ct = default);
-Task<Result>                                   ResetToDefaultAsync(string broadcasterId, string eventType, CancellationToken ct = default);
-```
+Signatures: `IEventResponseService.cs` (List, GetByEventType, Upsert, ResetToDefault).
 - `UpsertAsync` — when `ResponseType="pipeline"` requires a valid `PipelineId` (else `Result.Failure`); validates `MetadataJson` shape. Creates-or-updates one row per `(BroadcasterId, EventType)`.
 - `ResetToDefaultAsync` — resets one row's fields back to its seeded default (disabled, `chat_message`, no message/pipeline/metadata) **in place**. Never removes the row — see the settled model below. Backend route: `POST .../event-responses/{eventType}/reset` (204).
 - **Runtime trigger is `IEventResponseExecutor`** (`Application/Commands/Services/IEventResponseExecutor.cs`), not a `TriggerAsync` on this service: `ExecuteAsync(broadcasterId, eventTypeKey, userId, userDisplayName, variables)` looks up the enabled response for the inbound event and runs it (chat message, overlay and/or bound pipeline, plus TTS when `SpeakWithTts`), and also wakes pipelines parked on `wait_for_event` (§3.3). `ReplayAsync(...)` re-runs the **full** response — chat, TTS and overlay, including gift-bomb chains — and returns an `EventResponseOutcome`. `EventResponseTriggeredEvent` does not exist.
@@ -331,19 +256,7 @@ changes when the tone changes.
 
 Owns per-channel enable/disable and overrides of the code-defined built-ins (G.2a). Built-ins are catalogue-defined, never per-channel-seeded rows, so a fresh channel always lists them (this closed the "commands show 0 / seeding skipped" issue).
 
-```csharp
-Task<Result<IReadOnlyList<BuiltinCommandDto>>> ListAsync(string broadcasterId, CancellationToken ct = default);
-Task<Result<BuiltinCommandDto>>                GetAsync(string broadcasterId, string builtinKey, CancellationToken ct = default);
-Task<Result>                                   SetEnabledAsync(string broadcasterId, string builtinKey, bool enabled, CancellationToken ct = default);
-Task<Result>                                   SetSpeakWithTtsAsync(string broadcasterId, string builtinKey, bool enabled, CancellationToken ct = default);
-Task<Result<BuiltinCommandDto>>                UpdateSettingsAsync(string broadcasterId, string builtinKey, BuiltinSettingsUpdate update, CancellationToken ct = default);
-Task<Result<BuiltinCommandDto>>                ResetAsync(string broadcasterId, string builtinKey, CancellationToken ct = default);
-
-sealed record BuiltinSettingsUpdate(int? CooldownSeconds, string? MinPermissionLevel);   // MinPermissionLevel is a rung name
-sealed record BuiltinCommandDto(string BuiltinKey, string Name, bool IsEnabled, int DefaultCooldownSeconds,
-    string DefaultMinPermissionLevel, string ReplyGroup, bool SpeakWithTts, bool IsReserved,
-    int? CooldownSecondsOverride, string? MinPermissionLevelOverride, int ReplyOverrideCount);
-```
+Signatures and `BuiltinCommandDto` / `BuiltinSettingsUpdate` (`MinPermissionLevel` is a rung name): `IBuiltinCommandService.cs`.
 - `SetEnabledAsync` upserts the `ChannelBuiltinCommand` toggle row (an absent row means enabled with the catalogue defaults). `SetSpeakWithTtsAsync` and `UpdateSettingsAsync` write into the row's `OverridesJson` blob, merged so setting one field never drops another (§11). `ResetAsync` clears the cooldown and permission overrides back to the catalogue defaults.
 - There is no `ResolveAsync`, no `BuiltinResolution` and no `BuiltinCommandToggledEvent`; the chat handler reads the merged state from the channel registry cache. Reply texts are edited through `IBuiltinReplyService` (§11).
 
@@ -358,39 +271,14 @@ caller's (or `@target`'s) headline stats (messages, watch-time, points + rank, s
 parity with the legacy `Stats` command). Its output text is customizable per slot through the reply catalogue (§11), like
 every other built-in.
 
-```csharp
-// Application/Commands/Builtin/IBuiltinCommand.cs
-public interface IBuiltinCommand
-{
-    string BuiltinKey { get; }                       // e.g. "followage"
-    int DefaultCooldownSeconds { get; }
-    int DefaultMinPermissionLevel { get; }           // the catalogue default; DTOs expose the rung name
-    bool IsReserved => false;                        // reserved data-rights built-ins cannot be overridden (§11)
-    Task<Result<string>> ExecuteAsync(BuiltinCommandContext context, CancellationToken ct = default);
-}
+Contract (`BuiltinKey`, cooldown and permission defaults, `IsReserved` = data-rights built-ins cannot be overridden, `ExecuteAsync(BuiltinCommandContext)`): `IBuiltinCommand.cs`.
 
-public interface IBuiltinCommandCatalog
-{
-    IReadOnlyCollection<IBuiltinCommand> GetAll();
-    IBuiltinCommand? Get(string builtinKey);
-}
-
-// BuiltinCommandContext (class): BroadcasterId (Guid), TriggeringUserId (string), TriggeringUserDisplayName, TriggeringUserLogin,
-// MessageId, RoleLevel (int), Args (string), ReplyParentMessageBody?, ReplyParentUserName?, Personality (tone), SpeakWithTts, CancellationToken.
-```
 Each built-in is a class registered scoped in `DependencyInjection` (one `AddScoped<IBuiltinCommand, …>` line each). The design's `ChannelSnapshot` / `StreamSnapshot` / `ITemplateEngine` context members were not built; a built-in reads what it needs from injected services and composes its reply through `IBuiltinResponseComposer` (§11).
 
 #### 3.11 `ICooldownManager` (as-built — `Application/Abstractions/RateLimiting/ICooldownManager.cs`)
 
 Synchronous and **in-memory**: the singleton `CooldownManager(TimeProvider)` keeps cooldown timestamps in process memory, keyed by channel id string and command name. Cooldowns therefore do not survive a restart and are not shared across instances.
 
-```csharp
-bool      IsOnCooldown(string channelId, string commandName, bool isExemptFromCooldown, string? userId = null);
-TimeSpan? GetRemainingCooldown(string channelId, string commandName, string? userId = null);
-void      SetCooldown(string channelId, string commandName, TimeSpan duration, string? userId = null);
-void      ClearCooldown(string channelId, string commandName, string? userId = null);
-void      ClearAllCooldowns(string channelId);
-```
 The `CommandCooldownState` table (G.3) is **unused** — nothing reads or writes it. **Design intent, unbuilt:** an async `Guid commandId` interface written through to that table, and a Redis-backed variant for multi-node.
 
 #### 3.12 Registries — unbuilt
@@ -401,24 +289,8 @@ The `CommandCooldownState` table (G.3) is **unused** — nothing reads or writes
 
 The single consolidated contract. `ICommandAction` is self-describing for the editor.
 
-```csharp
-public interface ICommandAction
-{
-    string ActionType { get; }                       // snake_case registry key, matches PipelineStep.ActionType
-    LocalizedText Category { get; }                  // editor grouping
-    LocalizedText Description { get; }               // editor copy
-    IReadOnlyList<PipelineActionFieldDescriptor> Fields => [];   // typed fields the editor renders
-    bool ResolvesOwnTemplates => false;
-    Task<ActionResult> ExecuteAsync(PipelineExecutionContext ctx, ActionDefinition action);
-}
-
-public interface ICommandCondition
-{
-    string ConditionType { get; }                    // matches PipelineStepCondition.ConditionType
-    Task<bool> EvaluateAsync(PipelineExecutionContext ctx, ConditionDefinition condition);
-}
-```
-`IConditionEvaluator`, `CompiledCondition` and `ActionContext` (the design's names) do not exist; §4.4 has the as-built runtime types.
+`ICommandAction.cs` (snake_case `ActionType` key, `Category`, `Description`, typed `Fields` for the editor, `ExecuteAsync`) and `ICommandCondition.cs` (`ConditionType`, `EvaluateAsync`).
+`IConditionEvaluator`, `CompiledCondition` and `ActionContext` (the design's names) do not exist; §4 points at the as-built runtime types.
 
 #### 3.13a Tier authoring-count enforcement (shared rule for §3.1 / §3.7; design intent — the tier wiring is not re-verified against the as-built services)
 
@@ -454,112 +326,12 @@ All `sealed record`, in `NomNomzBot.Application` (`DTOs/...` for transport, `Pip
 #### 4.1 Commands (as-built — `Application/Commands/Dtos/CommandDtos.cs`)
 
 `MinPermissionLevel` is a rung **name** (`Everyone`, `Subscriber`, `Vip`, `Artist`, `Moderator`, `LeadModerator`, `Editor`, `Broadcaster`), never a number; the numeric `AllowedValues` ladder list of the original design is gone. `Tier`, `PrefixMode` and `MatchMode` are plain strings on the wire.
-```csharp
-sealed record CommandDto(Guid Id, string Name, string Tier, string MinPermissionLevel, bool IsEnabled,
-    string PrefixMode, string? CustomPrefix, string MatchMode, string? MatchPattern,
-    string? TemplateResponse, List<string>? TemplateResponses, Guid? PipelineId,
-    int CooldownSeconds, int UserCooldownSeconds, bool CooldownPerUser, string? Description,
-    List<string> Aliases, long UseCount, DateTime CreatedAt, DateTime UpdatedAt) { string? PresetKey { get; init; } }
+Shapes live in code: `Application/Commands/Dtos/CommandDtos.cs`, `PipelineDtos.cs`, `TimerDtos.cs`, `EventResponseDtos.cs`; engine runtime types (`PipelineExecutionContext`, `ActionDefinition`, `ConditionDefinition`, `ActionResult`) in `Application/Abstractions/Pipeline/`. Built-in DTOs: `BuiltinCommandDto` / `BuiltinSettingsUpdate` (§3.9), reply DTOs (§11).
 
-sealed record CommandListItem(Guid Id, string Name, string Tier, string MinPermissionLevel, bool IsEnabled,
-    string PrefixMode, string? CustomPrefix, string MatchMode, string? MatchPattern,
-    int CooldownSeconds, int UserCooldownSeconds, bool CooldownPerUser, string? Description,
-    List<string> Aliases, long UseCount, DateTime CreatedAt,
-    string? TemplateResponse, List<string>? TemplateResponses, Guid? PipelineId) { string? PresetKey { get; init; } }
-
-sealed record CreateCommandDto {
-    [Required, MaxLength(100)] required string Name;
-    string Tier = "template";                                   // template|pipeline|code
-    [MaxLength(20)] string MinPermissionLevel = "Everyone";     // a rung name
-    [MaxLength(20)] string PrefixMode = "Default";              // Default|Custom|None
-    [MaxLength(8)] string? CustomPrefix;                        // meaningful when PrefixMode=Custom
-    [MaxLength(20)] string MatchMode = "StartsWith";            // StartsWith|Exact|Contains|Regex
-    [MaxLength(200)] string? MatchPattern;                      // meaningful when MatchMode=Regex; stored unvalidated (§3.6)
-    [MaxLength(2000)] string? TemplateResponse;
-    List<string>? TemplateResponses;
-    Guid? PipelineId;
-    [Range(0,86400)] int CooldownSeconds;
-    [Range(0,86400)] int UserCooldownSeconds;
-    bool CooldownPerUser;
-    [MaxLength(500)] string? Description;
-    List<string>? Aliases;
-    bool IsEnabled = true; }
-sealed record UpdateCommandDto { /* every CreateCommandDto field, nullable; adds Name and IsEnabled */ }
-```
-
-#### 4.2 Dispatch / resolution (design intent, unbuilt — no `ICommandDispatcher`, so none of these records exist; `UserPermissionLevel` here would be a rung, not a number)
-```csharp
-sealed record CommandDispatchRequest(Guid BroadcasterId, string Trigger, IReadOnlyList<string> Args,
-    Guid UserId, string DisplayName, int UserPermissionLevel, string? MessageId, string RawMessage);
-sealed record CommandDispatchResult(bool Matched, bool Executed, CommandTier? Tier, string? ResponseText,
-    string? ExecutionId, string DenyReason);   // DenyReason = "" when not denied
-enum CommandTier { Template, Pipeline, Code }
-sealed record CommandResolution(Guid CommandId, string Name, CommandTier Tier, Guid? PipelineId,
-    string? TemplateResponse, IReadOnlyList<string>? TemplateResponses, int MinPermissionLevel,
-    int CooldownSeconds, int UserCooldownSeconds, bool CooldownPerUser, bool IsEnabled);
-```
-
-#### 4.3 Pipelines (as-built — `Application/Commands/Dtos/PipelineDtos.cs`)
-```csharp
-sealed record PipelineDto(Guid Id, string ChannelId, string Name, string? Description, bool IsEnabled, string TriggerKind,
-    [property: JsonPropertyName("graph")] JsonElement? GraphJsonCache, long TriggerCount, DateTime? LastTriggeredAt,
-    DateTime CreatedAt, DateTime UpdatedAt, IReadOnlyList<string>? ParameterNames);
-sealed record PipelineListItemDto(Guid Id, string Name, string? Description, bool IsEnabled, long TriggerCount,
-    DateTime? LastTriggeredAt, DateTime UpdatedAt, IReadOnlyList<string>? ParameterNames) { bool HasPlatformDefault { get; init; } }
-sealed record CreatePipelineDto { [Required,MaxLength(200)] string Name; [MaxLength(500)] string? Description;
-    bool IsEnabled = true; [MaxLength(30)] string TriggerKind = "manual"; [JsonPropertyName("graph")] object? GraphJsonCache; }
-sealed record UpdatePipelineDto { [MaxLength(200)] string? Name; [MaxLength(500)] string? Description;
-    bool? IsEnabled; [MaxLength(30)] string? TriggerKind; [JsonPropertyName("graph")] object? GraphJsonCache; }
-sealed record PipelineBlastRadiusDto(int CommandCount, IReadOnlyList<string> CommandNames,
-    int ChatTriggerCount, IReadOnlyList<string> ChatTriggerPatterns, int TimerCount, IReadOnlyList<string> TimerNames,
-    int EventResponseCount, IReadOnlyList<string> EventResponseEventTypes) { int TotalReferences { get; } }
-
-// GET pipelines/actions — the editor's palette source
-sealed record PipelineCatalogueDto(IReadOnlyList<PipelineActionDescriptorDto> Actions, IReadOnlyList<PipelineConditionDescriptorDto> Conditions);
-sealed record PipelineActionDescriptorDto(string Type, LocalizedText Category, LocalizedText Description, IReadOnlyList<PipelineActionFieldDto> Fields);
-sealed record PipelineActionFieldDto(string Name, string Kind, bool Required, bool Repeatable, IReadOnlyList<string>? Options, LocalizedText? Description);
-sealed record PipelineConditionDescriptorDto(string Type);
-```
-The graph is one JSON document (`graph`), not a typed `PipelineGraphDto`: its steps are `PipelineStepDefinition` (`condition`, `action`, `stop_on_match`, `continue_on_error`, plus the tree fields `id`, `parent_step_id`, `branch`, `block_kind`, `block_config`, `order`). The design's `PipelineGraphDto` / `PipelineStepDto` / `PipelineStepConditionDto` and `PipelineValidationResult(IsValid, Errors[])` were not built; the validation result is `PipelineValidationResult(IsValid, ErrorCode, ErrorMessage)` (§3.6).
-
-#### 4.4 Engine runtime contracts (as-built — `Application/Abstractions/Pipeline/`)
-```csharp
-sealed class PipelineExecutionContext {                // replaces the design's ActionContext
-    string ExecutionId; Guid BroadcasterId; string TriggeredByUserId; string TriggeredByDisplayName;
-    string MessageId; string? RedemptionId; string? RewardId; string? ChannelEventId; string RawMessage;
-    CancellationToken CancellationToken;
-    Dictionary<string,string> Variables;               // the run's variable bag, case-insensitive
-    int CurrentStepIndex; bool ShouldStop; bool ShouldBreakLoop; bool ShouldContinueLoop;
-    int LoopDepth; int CallDepth; string? ReturnValue; List<StepExecutionLog> StepLogs; }
-sealed class ActionDefinition { string Type; Dictionary<string,JsonElement>? Parameters; /* GetString / GetInt / GetBool */ }
-sealed class ConditionDefinition { string Type; Dictionary<string,JsonElement>? Parameters; /* GetString */ }
-sealed class ActionResult { bool Succeeded; string? Output; string? ErrorMessage; bool Suspended; string? WaitEventName; int? WaitTimeoutSeconds;
-    static ActionResult Success(string? output = null); static ActionResult Failure(string error);
-    static ActionResult Suspend(string? output = null); static ActionResult SuspendWaitingForEvent(string eventName, int timeoutSeconds); }
-```
-A deliberate stop is `ShouldStop` (set by the `stop` action), not a result flag; there is no `StopPipeline`, `VariablesSet`, `HostCallCount`, `TaintedVariables`, `EventType` or `JournalEventId`. `CompiledPipeline` / `CompiledStep` / `CompiledCondition` were not built (§3.5). Action `ConfigJson` keys are snake_case (`event_name`, `playlist_id`, `min_role`).
-
-#### 4.5 Timers / Event responses (as-built)
-
-```csharp
-// Application/Commands/Dtos/TimerDtos.cs
-sealed record TimerDto(Guid Id, string Name, List<string> Messages, int IntervalMinutes, int MinChatActivity,
-    bool IsEnabled, bool FireOnce, Guid? PipelineId, DateTime? LastFiredAt, int NextMessageIndex, DateTime CreatedAt, DateTime UpdatedAt);
-sealed record TimerListItem(Guid Id, string Name, int IntervalMinutes, bool IsEnabled, bool FireOnce,
-    DateTime? LastFiredAt, int MessageCount, DateTime CreatedAt) { bool HasPlatformDefault { get; init; } }
-sealed record CreateTimerDto { [Required,MaxLength(100)] required string Name; required List<string> Messages;
-    Guid? PipelineId; [Range(1,1440)] int IntervalMinutes = 30; [Range(0,10000)] int MinChatActivity; bool IsEnabled = true; bool FireOnce; }
-sealed record UpdateTimerDto { /* every field nullable */ }
-
-// Application/Commands/Dtos/EventResponseDtos.cs
-sealed record EventResponseDto(Guid Id, string EventType, bool IsEnabled, string ResponseType, string? Message, Guid? PipelineId,
-    Dictionary<string,string> Metadata, DateTime CreatedAt, DateTime UpdatedAt, bool FollowsPlatformDefault, bool SpeakWithTts);
-sealed record EventResponseListItem(Guid Id, string EventType, bool IsEnabled, string ResponseType, DateTime UpdatedAt, bool FollowsPlatformDefault);
-sealed record EventResponsePresetDto(string EventType, LocalizedText DefaultTemplate, IReadOnlyList<string> Variables);   // GET event-responses/catalog
-sealed record UpdateEventResponseDto { bool? IsEnabled; [RegularExpression("^(chat_message|overlay|pipeline|none)$")] string? ResponseType;
-    [MaxLength(2000)] string? Message; Guid? PipelineId; Dictionary<string,string>? Metadata; bool? SpeakWithTts; }
-```
-The built-in command DTOs are `BuiltinCommandDto` / `BuiltinSettingsUpdate` (§3.9) and `BuiltinReplyGroupDto` / `BuiltinReplyDto` / `BuiltinReplyVariableDto` (§11). The design's typed `BuiltinCommandOverrides` POCO, `BuiltinCommandOverridesDto`, `BuiltinResolution`, `ChannelSnapshot`, `StreamSnapshot` and the dispatcher-seeded `BuiltinCommandContext` were never built and are removed from this spec; the persisted blob shape is in §11.
+- Facts the code does not make obvious: `MinPermissionLevel` is a rung **name** (`Everyone`, `Subscriber`, `Vip`, `Artist`, `Moderator`, `LeadModerator`, `Editor`, `Broadcaster`), never a number. `Tier`, `PrefixMode`, `MatchMode` are plain strings on the wire. `MatchPattern` is stored unvalidated (§3.6).
+- The pipeline graph is one JSON document (`graph`); its steps are `PipelineStepDefinition` (`condition`, `action`, `stop_on_match`, `continue_on_error`, plus tree fields `id`, `parent_step_id`, `branch`, `block_kind`, `block_config`, `order`). Validation result is `(IsValid, ErrorCode, ErrorMessage)`.
+- A deliberate stop is `ShouldStop` (set by the `stop` action), not a result flag. Action `ConfigJson` keys are snake_case.
+- Unbuilt, no records exist: `CommandDispatchRequest/Result`, `CommandResolution`, `CompiledPipeline`, `PipelineGraphDto`, `BuiltinResolution`, `ChannelSnapshot`, `StreamSnapshot`.
 
 ### 5. Controller endpoints
 
@@ -580,48 +352,9 @@ and enforces the per-route floor named in the action-key column before the servi
 
 All controllers below are per channel, under `api/v{version:apiVersion}/channels/{channelId}/...`. The `{commandName}` segment is the command's name; `{id}`, `{eventType}` and `{builtinKey}` are as named.
 
-| Controller | Verb + Route | Request DTO | Response DTO | Gate-2 action key |
-|---|---|---|---|---|
-| `CommandsController` | `GET commands` | `PageRequestDto` | `PaginatedResponse<CommandListItem>` | `commands:read` |
-| | `GET commands/{commandName}` | — | `StatusResponseDto<CommandDto>` | `commands:read` |
-| | `POST commands` | `CreateCommandDto` | `StatusResponseDto<CommandDto>` (201) | `commands:write` |
-| | `PUT commands/{commandName}` | `UpdateCommandDto` | `StatusResponseDto<CommandDto>` | `commands:write` |
-| | `DELETE commands/{commandName}` | — | 204 | `commands:write` |
-| | `GET command-presets` | — | `StatusResponseDto<IReadOnlyList<CommandPresetDto>>` | `commands:read` |
-| | `POST commands/{commandName}/reset-to-preset` | — | `StatusResponseDto<CommandDto>` | `commands:write` |
-| `BuiltinsController` (route base `builtins`) | `GET builtins` | — | `StatusResponseDto<IReadOnlyList<BuiltinCommandDto>>` | `commands:read` |
-| | `GET builtins/{builtinKey}` | — | `StatusResponseDto<BuiltinCommandDto>` | `commands:read` |
-| | `PATCH builtins/{builtinKey}` | `{ bool Enabled }` | `StatusResponseDto<object>` | `commands:write` |
-| | `PUT builtins/{builtinKey}/settings` | `UpdateBuiltinSettingsRequest` (`CooldownSeconds`, `MinPermissionLevel` rung name) | `StatusResponseDto<BuiltinCommandDto>` | `commands:write` |
-| | `DELETE builtins/{builtinKey}/settings` | — | `StatusResponseDto<BuiltinCommandDto>` (reset to defaults) | `commands:write` |
-| | `PUT builtins/{builtinKey}/tts` | `{ bool Enabled }` | `StatusResponseDto<object>` | `commands:write` |
-| | `GET builtins/replies` · `PUT builtins/{builtinKey}/replies/{slot}` · `DELETE builtins/{builtinKey}/replies/{slot}` | see §11 | see §11 | `commands:read` / `commands:write` |
-| `PipelinesController` | `GET pipelines` | `PageRequestDto` | `PaginatedResponse<PipelineListItemDto>` | `pipelines:read` |
-| | `GET pipelines/{id:guid}` | — | `StatusResponseDto<PipelineDto>` | `pipelines:read` |
-| | `GET pipelines/actions` | — | `StatusResponseDto<PipelineCatalogueDto>` (the editor palette, §6.1) | `pipelines:read` |
-| | `POST pipelines` | `CreatePipelineDto` | `StatusResponseDto<PipelineDto>` (201) | `pipelines:write` |
-| | `PUT pipelines/{id:guid}` | `UpdatePipelineDto` | `StatusResponseDto<PipelineDto>` | `pipelines:write` |
-| | `GET pipelines/{id:guid}/blast-radius` | — | `StatusResponseDto<PipelineBlastRadiusDto>` | `pipelines:write` |
-| | `DELETE pipelines/{id:guid}` | — | 204 | `pipelines:write` |
-| | `POST pipelines/{id:guid}/test-run` | `PipelineTestRunRequest` (sample variables) | `StatusResponseDto<TestRunResultDto>` | `pipelines:write` |
-| | `POST pipelines/validate` | `PipelineGraphInput` | `StatusResponseDto<PipelineValidationResult>` | `pipelines:validate` |
-| | `GET pipelines/{id:guid}/platform-default` · `POST pipelines/{id:guid}/platform-default/restore` | — | see "Per-channel edit and reset" | `pipelines:read` / `pipelines:write` |
-| `PipelineExecutionsController` | `GET pipeline-executions` · `GET pipeline-executions/{id:long}` | paging | run history (H.4) | `pipelines:read` |
-| `TimersController` | `GET timers` | `PageRequestDto` | `PaginatedResponse<TimerListItem>` | `timers:read` |
-| | `GET timers/{id:guid}` | — | `StatusResponseDto<TimerDto>` | `timers:read` |
-| | `POST timers` | `CreateTimerDto` | `StatusResponseDto<TimerDto>` (201) | `timers:write` |
-| | `PUT timers/{id:guid}` | `UpdateTimerDto` | `StatusResponseDto<TimerDto>` | `timers:write` |
-| | `POST timers/{id:guid}/toggle` | — | `StatusResponseDto<TimerDto>` | `timers:write` |
-| | `DELETE timers/{id:guid}` | — | 204 | `timers:write` |
-| | `GET timers/{id:guid}/platform-default` · `POST timers/{id:guid}/platform-default/restore` | — | see "Per-channel edit and reset" | `timers:read` / `timers:write` |
-| `EventResponsesController` | `GET event-responses` | `PageRequestDto` | `PaginatedResponse<EventResponseListItem>` | `eventresponses:read` |
-| | `GET event-responses/catalog` | — | `StatusResponseDto<IReadOnlyList<EventResponsePresetDto>>` | `eventresponses:read` |
-| | `GET event-responses/{eventType}` | — | `StatusResponseDto<EventResponseDto>` | `eventresponses:read` |
-| | `PUT event-responses/{eventType}` | `UpdateEventResponseDto` | `StatusResponseDto<EventResponseDto>` | `eventresponses:write` |
-| | `POST event-responses/{eventType}/reset` | — | 204 (row reset in place, never deleted) | `eventresponses:write` |
-| | `GET event-responses/overlay` · `GET event-responses/alert-queue` | — | alert-overlay state | `eventresponses:read` |
+Routes, request and response DTOs: `Api/Controllers/V1/` (`CommandsController`, `BuiltinsController`, `PipelinesController`, `PipelineExecutionsController`, `TimersController`, `EventResponsesController`) and `server/openapi/v1.json`. Gate-2 keys: `commands:*` for commands and built-ins; `pipelines:read|write|validate` (blast-radius, test-run and platform-default restore need `pipelines:write`); `timers:*`; `eventresponses:*`.
 
-There is no `DELETE event-responses/{eventType}` (S-EVENTRESPONSE-NO-CREATE) and no `PUT .../commands/builtin/{key}/enabled` or `/overrides` route; the design's `BuiltinCommandsController` and `BuiltinCommandOverridesDto` were never built.
+There is no `DELETE event-responses/{eventType}` (S-EVENTRESPONSE-NO-CREATE) and no per-key built-in `enabled` / `overrides` route.
 
 #### 5.1 Per-channel edit and reset-to-default
 
@@ -1308,67 +1041,19 @@ path by the dispatcher (`MatchMode=Regex`), by the `{{if.*}}` `matches` operator
 As-built, in `NomNomzBot.Infrastructure/DependencyInjection.cs` (`AddInfrastructure`). Most services register by the `I<X>Service`
 convention scan; the rest are explicit lines. There are no registries and no compiler.
 
-```csharp
-// Explicit singletons
-services.AddSingleton<ICooldownManager, CooldownManager>();          // in-memory (§3.11)
-services.AddSingleton<ITemplateResolver, TemplateResolver>();
-services.AddSingleton<ITemplateHelperValidator, TemplateHelperValidator>();
-services.AddSingleton<IChannelBuiltinReplyOverrides, Commands.Builtins.ChannelBuiltinReplyOverridesReader>();
+As-built in `Infrastructure/DependencyInjection.cs` (`AddInfrastructure`): convention scan for `I<X>Service`, explicit lines for the engine, validator, catalog and cooldown manager, assembly scans for `ICommandAction` / `ICommandCondition` (transient). Workers: `TimerService`, `ScheduledPipelineExpiryService`, `WaitForEventTimeoutSweepWorker`. Not registered because they do not exist: registries, `IPipelineCompiler`, `ICommandDispatcher`, `ITemplateEngine`, `IRegexMatcher`, `ITimerService`.
 
-// Explicit scoped
-services.AddScoped<IPipelineEngine, PipelineEngine>();
-services.AddScoped<IEventResponseExecutor, EventResponseExecutor>();
-services.AddScoped<ICommandConfigValidator, CommandConfigValidator>();
-services.AddScoped<IPipelineStepReferenceScanner, PipelineStepReferenceScanner>();
-services.AddScoped<IBuiltinCommandCatalog, BuiltinCommandCatalog>();
-services.AddScoped<IBuiltinCommand, Commands.Builtins.UptimeBuiltin>();   // one line per built-in: lurk, followage, stats, …
+Unbuilt design intent: Redis-backed `ICooldownManager` with `CommandCooldownStates` write-through for multi-node; `HybridCache` for a compiler cache. `IRunOnceGuard` is `NoOpRunOnceGuard` (single node) or `PostgresRunOnceGuard`. `run_code` uses `IScriptExecutor` (Jint self-host), owned by `code-execution.md`.
 
-// By convention (I<X>Service → <X>Service, scoped)
-//   ICommandService, IPipelineService, ITimerManagementService, IEventResponseService, IBuiltinCommandService,
-//   IBuiltinReplyService, IScheduledPipelineService, IPipelineTestRunService, IChatTriggerService, ICommandPresetService, …
+### 8. Dependencies
 
-// Assembly scans — every implementation of the interface, no per-class line
-services.AddImplementationsOf<ICommandAction>(infrastructure, ServiceLifetime.Transient);
-services.AddImplementationsOf<ICommandCondition>(infrastructure, ServiceLifetime.Transient);
-services.AddImplementationsOf<IEventResponsePresenter>(infrastructure, ServiceLifetime.Scoped);
-
-// Background workers (auto-registered by the hosted-worker scan)
-//   TimerService (30 s tick), ScheduledPipelineExpiryService (5 s tick), WaitForEventTimeoutSweepWorker
-```
-
-`ICommandActionRegistry`, `IConditionEvaluatorRegistry`, `IPipelineCompiler`, `ICommandDispatcher`, `ITemplateEngine`,
-`IRegexMatcher`, `ITimerService` and `TimerSchedulerService` are **not registered because they do not exist** (the timer scheduler
-is `TimerService`).
-
-**Deployment-profile adapters** (selected by the deployment profile):
-
-| Abstraction | as-built | design intent, unbuilt |
-|---|---|---|
-| `ICooldownManager` | one in-memory `CooldownManager` in every profile | Redis-backed variant + `CommandCooldownStates` write-through for multi-node |
-| `IPipelineCompiler` cache | does not exist | `HybridCache` L1 / L1 + Redis L2 |
-| `run_code` executor (`IScriptExecutor`, **owned by sandbox subsystem**) | Jint (self-host); the Wasmtime SaaS adapter is a separate profile binding | — |
-| Run-once guard (`IRunOnceGuard`) | `NoOpRunOnceGuard` (single node) / `PostgresRunOnceGuard` (Postgres profile) — `TimerService` and the sweepers use it | — |
-
-### 8. Dependencies (from the stack doc)
-
-- **Newtonsoft.Json** — all `[VC:JSON]` columns (`Aliases`, `TemplateResponses`, `ConfigJson`, `Messages`, `MetadataJson`, `StepLogsJson`, `GraphJsonCache`, `OverridesJson`) and pipeline graph (de)serialization (schema §1.4 + conventions). *(Note: the live code uses `System.Text.Json` for pipeline JSON; this subsystem standardizes on Newtonsoft per the binding convention.)*
-- **Microsoft.EntityFrameworkCore 10** (+ Npgsql / Sqlite providers, DI-selected) — persistence via `IApplicationDbContext`/`IUnitOfWork`; EF10 named query filters for soft-delete + tenant.
-- **Microsoft.Extensions.Caching.Hybrid** — `IPipelineCompiler` + resolution caches (L1 lite, L1+Redis SaaS).
-- **StackExchange.Redis 2.13.17** (transitive, SaaS only) — distributed cooldown + compiler-cache invalidation.
-- **System.Threading (`PeriodicTimer`, `Channels`, `RateLimiter`)** — in-box; timer scheduler tick, fire-and-forget dispatch, per-tenant side-effecting-import rate limits.
-- **Cronos** (MIT) — only if scheduled timers ever need cron expressions (current model is interval-based; not required for I.1).
-- **`IScriptExecutor`** (Wasmtime 44.0.0 SaaS / Jint 4.9.2 lite) — **consumed**, not owned; `run_code` calls it.
-- In-box `ILogger` + `[LoggerMessage]` + OpenTelemetry — no Serilog. `Result<T>`, `IEventBus` — existing app primitives.
-
-No new 3rd-party dependency is introduced by this subsystem beyond what the stack doc already accepts.
+Newtonsoft.Json for `[VC:JSON]` columns (binding convention; the live pipeline JSON code still uses System.Text.Json, so the migration is open), EF Core 10, `IScriptExecutor` (consumed, not owned). No new third-party dependency.
 
 ### 9. Decisions (resolved)
 
-The three cross-cutting decisions this subsystem locks:
-
-1. **`run_code` boundary.** `IScriptExecutor` and the sandbox (`Wasmtime`/`Jint`) are owned by the sandbox-execution subsystem; this spec defines only the `run_code` action surface and the `CodeScript`/`CodeScriptVersion` reads. Capability-broker enforcement (`ICommandConfigValidator` forbidding tenant/credential/url config) is shared and specified here. This is a **dependency on the sandbox-execution subsystem**, not a deferral — the action surface and broker invariant are fully specified above.
-2. **JSON library is Newtonsoft.Json.** The binding convention mandates Newtonsoft.Json, so every `[VC:JSON]` converter uses it, overriding the stack doc's serialization preference for System.Text.Json. The live code's `System.Text.Json` pipeline JSON is migrated to Newtonsoft as part of this rebuild (§8).
-3. **Built-in catalog identity is code-defined.** `BuiltinKey` strings (`followage`, `uptime`, `shoutout`, …) are defined by `IBuiltinCommand` implementations, never seeded DB rows. Catalog membership is the concrete set of `IBuiltinCommand` classes registered in DI (§7, one `AddScoped` line each), authored alongside the implementation — it is not a schema decision and carries no migration.
+1. Decision: `run_code` boundary. The sandbox and `IScriptExecutor` belong to `code-execution.md`; this spec owns only the `run_code` action surface and the broker invariant in `ICommandConfigValidator` (no tenant, credential or URL in config).
+2. Decision: JSON library is Newtonsoft.Json (binding convention, overrides the stack doc).
+3. Decision: `BuiltinKey` identity is code-defined by `IBuiltinCommand` classes; no seeded DB rows, no migration.
 
 ### 10. As-built — deferred one-shot pipeline execution
 
