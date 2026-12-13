@@ -27,6 +27,14 @@ Row shape (round 4): one line per row, `ID - what - status/blocker/spec pointer`
 
 A TTS line already playing is not stopped; a media share rejection sends no live event; no dashboard toggle for `moderation.purge_content_on_timeout` (the key exists in `ViewerContentPurgeSettings.cs:23`, no dashboard reader); the system moderator id is Guid.Empty.
 
+## OWNER REQUEST 2026-12-13 — slash commands in the dashboard chat
+
+Owner words (2026-12-13, verbatim): "Please note a shorcomming: slash commands don't work in our chat."
+
+### S-CHAT-SLASH-COMMANDS: the chat box runs Twitch-style slash commands
+
+Now: the composer suggests only emotes, emoji and chatters (`dashboard/src/views/dashboard/chat/composerSuggest.ts:17`) and sends the text unchanged through `chat:send`, so "/ban name" goes out as a plain chat line; Helix Send Chat Message does not run slash commands. Must change: a typed `/` opens a command list with argument hints; each command maps to its official Helix endpoint (ban, unban, timeout, untimeout, delete, clear, slow, followers, subscribers, emoteonly, uniquechat, shield, raid, unraid, shoutout, announce, color, commercial, marker, vip, unvip, mod, unmod, warn, whisper, pin), on the caller's own token and scopes, the same way moderator mode works; the result shows in the feed as a system line; an unknown or unauthorized command shows why and is never sent as chat. Every platform: commands without a counterpart on Kick or YouTube say so instead of failing silently. Done-when: tests prove each command calls its endpoint with the parsed arguments, a missing scope shows the reason, and no `/` line is sent as plain chat.
+
 ## OWNER WORDS 2026-12-12 (evening) — whisper privacy, rename, mass bans, raid defence, subathon, Discord
 
 Owner words: `owner-words.md` (2026-12-12 entries).
