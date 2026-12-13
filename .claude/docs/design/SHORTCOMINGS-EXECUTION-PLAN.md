@@ -25,17 +25,6 @@ Slice IDs are stable; the order is the queue.
 
 A TTS line already playing is not stopped; a media share rejection sends no live event; no dashboard toggle for `moderation.purge_content_on_timeout` (the key exists in `ViewerContentPurgeSettings.cs:23`, no dashboard reader); the system moderator id is Guid.Empty.
 
-### S-UNBAN-APPEAL-SPAM-VERDICT: an unban appeal is stored and gets a spam verdict (decision by Arc, 2026-12-13)
-
-- **Now:** the bot does not store unban appeals. `UnbanRequestCreatedEvent.Text` reaches the dashboard only as a
-  config push, so the spam check cannot mark an appeal (SPAM-SUSPICIOUS item 3, blocked).
-- **Must change:** new table for appeals (channel, requester, text, created, verdict, verdict reason), one migration
-  in BOTH sets (Postgres and SQLite). Additive only: old clients and the existing API keep working. The spam runner
-  gives a verdict and marks the appeal; it never bans from an appeal. OpenAPI refreshed with `gen:api`.
-- **Order:** after the master gate is green; one Sonnet builder; its Opus security check joins the O8 list.
-- **Done-when:** a test creates an appeal with spam text, and the row is stored with a spam verdict; a normal appeal
-  is stored unmarked; both migrations apply on an old database; the old API response shape is unchanged.
-
 ## OWNER WORDS 2026-12-12 (evening) — whisper privacy, rename, mass bans, raid defence, subathon, Discord
 
 Stoney, verbatim: "Make sure that the whisper error just makes a notice without calling the person, because
@@ -323,18 +312,6 @@ no further setup": "that was what i was thinking about, but lets put that on the
 
 ---
 
-## OWNER REQUEST 2026-11-26 — an admin's change to a system widget wins over the shipped file
-
-Owner, verbatim: "and then there is the issue of you puttin all the system widgets as physical files in the
-source code, this means a change made my me is either impossible in the admin pannel or it gets reverted next
-update... i REALLY need you to take this more serious"
-
-Cause found 2026-11-26: `FirstPartyWidgetCatalogueSeeder` runs on every start and writes the embedded
-`Assets/{key}.vue` over the gallery row (source, name, description, defaults) and bumps `SourceRevision`. An
-admin publish (`PlatformContentService.ApplyWidgetFanOutAsync`) rebuilds the installed widgets but never writes
-the gallery row, so new installs get the repo file, and the next deploy's seeder plus
-`InstalledWidgetSourceUpgradeWorker` put the repo file back on every widget the admin changed.
-
 ## OWNER REQUEST 2026-11-10 — the default overlay widgets become one NomNomzBot look
 
 Owner, verbatim: "most of the default overlay widgets are half-assed and super ugly. they need to be humanized
@@ -371,10 +348,6 @@ shape, texture, voice) with the picked direction, and PRODUCT-ALIGNMENT.md links
 The 25 drawing widgets use the theme (2026-11-10). Done when: every widget has a placement setting that keeps
 the center clear, event texts are not Twitch-only where the event exists on other platforms, and the chat box's
 own dark and light setting is merged into the theme choice.
-
-### S-OVL-RECOLOR: one setting changes the theme and accent of the whole set
-Each widget has its own theme and accent setting (2026-11-10). Done when: one channel-level setting changes the
-theme and the accent of every default widget, and a widget's own setting still wins when the streamer set it.
 
 ### S-OVL-ALERT-SHAPES: the alert comes in several shapes
 Done when: the alert offers at least a card, a compact pill and a no-container shape as a setting, each proven
@@ -486,7 +459,7 @@ editor, Economy balances, the music player buttons, Request rules, TTS Keys).
 - **S-NOTIFY-COMMAND** — Stoney, 2026-10-23, verbatim: "users can opt in to getting a dm from the discord bot via the user facing dashboard or via a !notify command with multiple sub arguments to configure it". Replaces and widens S-PINGDISCORD. Done when: a viewer picks streamers to get a DM for from the user dashboard, and `!notify` (with sub-arguments, for example on, off, list, add, remove) changes the same settings; both read and write one store.
 - **S-CRUD-COMPLETE** — Stoney, 2026-10-23: "editing, removing, adding something should be possible on anything. there are many pages that miss abilites to change names, be deleted or be added and all nessesary edit options MUST be available". Rule for every page: each thing a person sees as a row, card or setting can be added, renamed or edited, and removed (with the counted confirmation for one-way actions), unless the data comes from a platform that owns it (then the page says so and links there). Found: the Discord page has no add-server, rename or remove for its linked server (a disconnected server also could not be added again). Done when: (1) an audit script lists every page's entities with the create, edit, rename and delete actions each has, from the OpenAPI snapshot (which entities have POST, PUT or PATCH, DELETE endpoints) against the dashboard calls (which of those the UI uses), counted N of M; (2) every gap is a row in this plan with its page, entity and missing action; (3) each gap closes as one slice with a test that performs the action and checks the stored result; (4) a guard test fails when an entity has an endpoint but no UI action, unless the entity is on a named exception list with its reason.
   - Steps 1 and 4 built 2026-10-25: `node dashboard/scripts/crud-audit.mjs [--gaps]` and `dashboard/src/__tests__/crudCoverage.spec.ts` (exceptions in `crudExceptions.ts`, grandfathered gaps in `crudBaseline.ts`, which only shrinks: close a gap, delete its row there and here). Count: the dashboard calls 177 of 265 create/edit/delete endpoints (170 entities). 3 uncalled endpoints are exceptions (a sign-in code exchange, and two twin verbs of an edit the dashboard already makes), 85 are the rows below. The "page" is the sidebar area the entity belongs to, inferred from its API area, not from a route.
-  - Gap rows: the list is `dashboard/src/__tests__/crudBaseline.ts` (checked 2026-12-13: 76 lines, about 48 endpoints, down from 85 rows). Run `node dashboard/scripts/crud-audit.mjs --gaps` for the live picture. This plan keeps no copy.
+  - Gap rows: the list is `dashboard/src/__tests__/crudBaseline.ts` (checked 2026-12-13: 76 lines, 43 endpoints in 47 entity rows, down from 85 rows). Run `node dashboard/scripts/crud-audit.mjs --gaps` for the live picture. This plan keeps no copy.
 - **S-PROD-ENV** — Stoney, 2026-10-23, after kitte's stream lost its TTS overlay when the dev server on his PC went down: "we need to have a dev environment and a prod environment". Found: `API_BASE_URL=https://dev.nomnomz.bot` on the box, so every overlay link a streamer copies points at the dev address, which rides a tunnel to the Vite dev server on his PC (a single point of failure); `docker-compose.yml` has fixed `container_name: nomnomzbot-*` and fixed host ports (caddy `API_HTTP_PORT`, postgres, redis, adminer), so a second stack cannot run beside it yet. His decisions (AskUserQuestion, 2026-10-23): production runs on the same box as a separate stack; a change reaches production only when he approves a release (master deploys to dev only); kitte and aaoa are testers (Stoney, 2026-10-23: "kitte and aaoa ARE testers"), so they stay on dev with him; production starts empty and nobody moves to it until he says (my first question wrongly offered them as the first production users). Domain table in PRODUCT-ALIGNMENT.md: dev = `dev.nomnomz.bot`, production = `api.nomnomz.bot` (the legal pages already use `nomnomz.bot`). Done when: (1) the compose file takes a stack name (container names, volumes, network and host ports come from it), so `nomnomzbot-prod` runs beside `nomnomzbot` with its own Postgres, Redis, data volume and encryption key, and publishes no host port (the tunnel container joins its network), keeping the 5080/5090 rule; (2) `API_BASE_URL` of each stack is its own address, so prod overlay links never name dev; (3) CI deploys master to dev only, and a release (tag or manual run behind a GitHub environment approval) deploys the same image to prod with the blue/green switchover; (4) the dev address no longer depends on the dev server on his PC: the tunnel points at the box, and the Vite server gets its own name (`vue.nomnomz.bot`, already in its allowed hosts); (5) each environment has its own Twitch app, Discord app and Spotify/YouTube redirect, set in that stack's Admin > Providers; (6) production is proven with a fresh test channel (sign-in, overlay link, TTS plays), and a read-only copy of a channel from dev (counted N of M rows) is ready for the day he moves someone; (7) a health check page per environment shows the commit it runs, and an alert fires when prod is unreachable. Only Stoney can do: the tunnel change, creating the prod Twitch/Discord apps, and saying when anyone switches to production.
 - **S-SHOUTOUT-AS-BOT** — Stoney, 2026-10-23, with a screenshot of kitte's chat where the shoutout announcement was posted by QTkittE: "we only do shoutouts from the bot account right?" Found: `TwitchChatApi.SendShoutoutAsync` and `SendAnnouncementAsync` send `moderator_id` = the broadcaster, with the broadcaster's token, so the announcement shows the streamer's name (the class comment says acting as the bot identity "is a future enhancement"). The rule (bot-speaks-in-one-voice, moderation-runs-as-operator: autonomous bot actions stay the bot) says the bot account. Done when: an automatic or command shoutout and its announcement are sent as the channel's bot account (the bot token, `moderator_id` = the bot), the bot is made moderator (or the card says so) with the scopes `moderator:manage:shoutouts` and `moderator:manage:announcements`, a streamer without a bot account falls back to their own account with the card saying so, and a test shows the sender id on both calls.
 - **S-SCRIPT-TTS-WAIT** — Stoney, 2026-10-29, verbatim: "anda_six just had commands fail for execution imits so i like you to see if this is a code bug or if that hte limits are set too low for the regular tier, i want a fair assesment keeping in mind the cost of hosting". Read 2026-10-29 on the box: 9 of 14 anda_six runs today failed with "Execution exceeded its time budget." (the 8 s per-run wall clock, the same for every tier, `ScriptContracts.cs:48`); his month use is 91 543 of 300 000 ms. Each failed run waits in `nnz.api.tts.speak` on the default voice `en-US-AvaMultilingualNeural`, which took 7-15 s per short clip from the box (curl timing 19:29). The meter also counts that wait as script time (`ScriptExecutionMeter` records wall time). Done when: a TTS host call cannot spend a script's budget on a slow voice, waiting on a host call is not billed as script time, the default-voice synthesis on the box is back near 1 s, and a test shows a slow voice no longer fails the run.
@@ -702,16 +675,6 @@ Stoney, verbatim (later the same evening):
 
 > i want to be able to drag songs up and down in the list and the server reordering the queue, i requested my end song but i also get bumped, so i need to be able to drag mine to the end haha, not prority but important
 
-## OWNER REQUEST 2026-10-13 — the broadcaster and mods are never blocked; `!permit` queues a held song request
-
-Owner, verbatim: "another case for permission settings, i need to be able to reply a sr command that is held for lenght and be able to use !permit so it is queued with my permission, and mods should never be blocked using any commands just like they don't have cooldowns they should also be able to use any command that follows their permission role"
-
-Seen live 2026-10-13 18:43: Stoney_Eagle (the broadcaster) sent `!sr arkona - na moey zemle` and the bot refused it: "Na Moey Zemle" is over 10 minutes. The length limit stopped the broadcaster.
-
-### S-SR-PERMIT — mods and up skip command limits; a reply `!permit` queues a held request
-- **Input:** the song-request builtin and its length/limit checks, the cooldown bypass for mods, the reply-parent handling (`QuoteBuiltin.AddFromBareReplyOrReadAsync` pattern), the permission ladder.
-- **Done-when:** a test proves the broadcaster and a mod pass every song-request limit (length and the others) while a viewer is still refused; a reply `!permit` from a mod or the broadcaster to a refused `!sr` queues that song for its original requester; live, the broadcaster's own over-length `!sr` is queued.
-
 ## OWNER REQUEST 2026-10-14 — scripts and widgets subscribe to their events; test values come from a declared schema
 
 Owner words, verbatim: "these really need their test value declaration schema defined and implemented, having all of them there is too much and not realistic. remember i said that widgets should subscribe to events they want??? this is why... you can use their description needs to do this. you can use my stream donation timer as idea, its in my own github profile folder" / "it is streamer.bot schema" / "yea, lets talk about it"
@@ -727,7 +690,6 @@ Settled: our event names stay as they are (one uniform scheme). Test values rese
 Owner, verbatim: "if i switch to a channel that i mod but is not onboarded, the view should switch to mod only view and remove what is not possible and also don't throw any issues. there are a lot of items that are half finished and barely matching so please do better" / "and if i don't have permission to change something then don't let me change it in the ui when saving that change can't work" / "probably everything needs a readonly flag that turns the underlying items off from interactoion"
 
 - **Decided by Arc:** the dashboard reads what the person may do from the server, never from a hard-coded role: `GET channels/{id}/roles/effective/me` returns `heldActionKeys` (the broadcaster's overrides folded in). One composable `useChannelAccess()` answers `can(key)`.
-- **S-ACCESS-READONLY** — one read-only flag. A `ReadOnlyScope` (provide/inject) switches every shared control under it off: switch, input, textarea, select, checkbox, segmented control, multi choice, template field, code editor, setting row, and form dialog submit. A switched-off control says why on hover ("You can't change this in {channel}"). Done when a test puts each control under a read-only scope and proves it cannot change and saves nothing.
 - **S-ACCESS-NAV** — every route names the action key it needs to read (`meta.reads`); the sidebar shows only pages the person can read, and a page opened by link without access shows one explanation, never a 403 error. A channel that is not onboarded shows the mod view: only pages whose features run without the bot set up (chat, people, stream, the Home moderation rows). Needs `isOnboarded` on the channel summary (additive). Done when a test with a moderator's keys and an un-onboarded channel shows only those pages and no failed call.
 - **S-ACCESS-PAGES** — page by page (Home, Chat, Stream, Commands, Overlays, Scripts, People, Music, TTS, Settings: 10 pages), each write section sits in a `ReadOnlyScope` keyed to its write key, and each read panel the person cannot read is left out. Done per page when a test with a moderator's keys proves every write it lacks is switched off and no call is refused.
 
@@ -739,48 +701,7 @@ Owner, verbatim (with a screenshot of the channel dropdown, where moderated chan
   - **Decided by Arc (from the code map 2026-10-14):** today `enter` only creates the channel row and the Moderator membership (`ChannelsController.cs:231-311`, `ChannelService.EnsureModeratedTenantAsync`), `BotLifecycleService.SyncChannelsAsync` skips channels with `IsOnboarded = false`, and every non-chat topic needs the broadcaster's token. Proposal, not settled: (1) at moderator sign-in, and on each moderated-list refresh, every moderated channel is entered (no new row kind; the un-onboarded tenant plus membership is the moderator mode). (2) One listener per moderated channel: a moderator whose token holds the needed scopes; topics are created on that moderator's own WebSocket session with `user_id` / `moderator_user_id` = the moderator. When that token fails, the next moderator of the channel takes over; when the broadcaster onboards, the broadcaster's own subscriptions replace these and the moderator ones are deleted. (3) A separate, small topic list for moderated channels: `channel.chat.message`, `channel.chat.notification`, `channel.chat.message_delete`, `channel.chat.clear`, `channel.chat.clear_user_messages`, `channel.moderate` v2, `automod.message.hold` v2, `channel.suspicious_user.message`, `channel.shield_mode.begin`/`end`, `channel.follow` v2, `stream.online`/`offline`, `channel.raid` (to). Each one's scope and condition are re-checked against the live Twitch EventSub docs before code; a topic the moderator's token cannot hold is skipped with a reason, never faked. (4) The 5-minute sweep reconciles moderated channels too, with that list.
   - Done when a test signs in a moderator of N channels and proves N channels entered, their subscriptions requested, and a chat line and a ban on one of them stored and shown.
 
-## OWNER REQUEST 2026-10-12 — suggest a shoutout for a chatter who streams seriously
-
-Owner, verbatim: "i like the idea of having every user who chats be looked up to see if they are a streamer who takes it seriously and streams at least once a week for the last month, the more the higher the priority, what do you think, can we add a prompt somwhere about "hey, maybe you should give this person a shoutout, they streamed x in the last month doing x y and z"?"
-
-Today the auto shoutout only knows chatters who are NomNomzBot channels themselves (`AutoShoutoutScheduler.cs:105-107`). Every other streamer in chat is invisible to it.
-
-Proposal, not settled:
-- **Data.** Twitch has no stream-history API. Past broadcasts (Get Videos, type archive) last 7 days for most accounts, 14 for Affiliates and 60 for Partners (third-party sources, not checked against Twitch's own help page), so a month is often not there. Proposal: look up past broadcasts once for a quick start, then poll Get Streams for every chatter we have seen (100 ids per call) and keep our own record of when they were live and in which category. After 30 days the record is complete for every chatter. The record holds public Twitch data and is shared by all channels on the install.
-- **Rule.** Suggest a chatter who went live in at least 4 of the last 4 weeks. More streams in the last 30 days = higher in the list. Never suggest the broadcaster, the bot, someone who got a shoutout this stream by any route, or someone the streamer said never for.
-- **Where.** A quiet card in the chat page beside that chatter's first message of the stream, plus a short list on Home for the broadcaster and mods. Text: who, how many streams in the last 30 days, the top categories and the usual stream length. Actions: Shoutout, Not now, Never for this person.
-- **Open for the owner.** The threshold (once a week for 4 weeks); whether a suggestion may become an automatic shoutout; whether mods see it or only the broadcaster.
-
-### S-SO-SUGGEST — shoutout suggestions for chatters who stream regularly (design first)
-- **Input:** `AutoShoutoutScheduler.cs`, `ShoutoutSender.cs`, the 2026-10-09 shoutout rate-limit rules, Twitch Get Videos / Get Streams docs (re-verify live), the chat and Home layout mockups.
-- **Done-when:** the chat and Home mockups show the suggestion with real chatter names; the owner settles the open points; then a tracked-streams table (both migration sets), the poller, the ranking service, the endpoint and the UI ship with tests that assert the ranking, the exclusions and the stored history.
-
-## OWNER REQUEST 2026-10-12 — a few page layouts for the whole bot; the frame stays still and panels scroll
-
-Owner, verbatim: "you did a great job reorganizing! but i like the screen to be more 100vh and pannels scroll instead of the whole page, this happens on many many pages and it's kind of annoying. there are pages with multiple tab-switches, one is up top, the other folded in the middle, it feels disorganized and unstructured. i like all pages to have a structured layout where the whole bot has only 4 or 5 to pick from. something that makes the ui more stable and less shifty. can you design a few layouts that work for all the 50+ pages? please make some image mockups or html+css mockups with data from my channel so i can see how it would be before you go in and change everything."
-
-### S-LAYOUT-MOCKUPS — 4 or 5 page layouts as HTML mockups with real channel data (design, no app code)
-- **Input:** `benchmarks/page-layouts.md`, `ui-placement-ledger-2026-10-11.md`, `ui-page-drawings-2026-10-11.md`, `spec/frontend-design-system.md`, every routed screen in `dashboard/src/views`, read-only rows of the stoney_eagle channel.
-- **Done-when:** each layout is one HTML+CSS page in the design-system tokens, full height, where only its panels scroll and at most one tab row exists; every routed page is mapped to one layout; screenshots go to the owner; no app code changes until the owner picks.
-
-Owner review of round 1 (7 layouts, admin, viewer, components), verbatim, 2026-10-12: "i also find it important that things like chat view is highly configurable with options to show and hide timestamps, badges, avatars, fonts, and all the a11y features we can think of like we have for the docs page on nomercy. this must be thought about. 
-and my designer wants everything to be big but i hate it really. how this looks is a nice base dude, nice work. lets go over every page. 
-home should be a reflection of now and contain the most important items for a broadcaster or mod, it is the very first thing they get to see when they open the dashboard, showing a schedule and recent streams have no meaning nor business to be on the home screen. 
-the command editor is super nice, but there are way more string template helpers that need a place to be looked up from with an explaination, so i like to se more options for this.
-chat is super nice, but as i said i need way more easily visible and configurable by the user seeing this page.
-i love settings, api and devices probably belongs in here too, just like the supporters webhook setup and so on.
-the idea of the workbench is nice but we MUST heavily invest effort into making this UX super duper ultra easy to use and configure, chains and things that get 2 or more sub actions must be shown in such a way that it is super obvious, i feel this is a bit lacking in ease of use still, the ui is ok.
-tables are super nice! 
-the onboarding is ok but i don't think we should have the actions to be a fixed top and bottom navbar items, this should be more dialog style-ish. 
-I LOVE THE ADMIN SIDEBAR!! THIS IS PROMMISING AND MAKES ME THINK WE GET SOMEWHERE NOW, ME LOVE YOU! 
-the viewer section is a bit weird to me, i don't know what you are planning on it yet, but we must be careful with what we show a regular viewer, we can show command usage scoring and such but we easily get into the territoty of showing too much that can be used to bully others, so be super careful with this.
-the components are super nice! we must do a full inventory of all components that are still hand-rolled in every screen and make sure that the whole ui is made of building blocks like lego bricks.
-you did a great job with these mocks Arc, good job! 
-i like you to make the changes i like to see but keep the same html files and index so we don't create more bloat, lets itterate on what i like so we can apply it in one sweep on the real kotlin app, does that sound like a plan?"
-
-### S-LAYOUT-MOCKUPS-R2 — round 2 of the same mockup files (design, no app code)
-- **Input:** the owner review above, the same files in `.scratch/layout-mockups/` (no new files), the template helpers in the templating code, the a11y options of the NoMercy docs page.
-- **Done-when:** Home shows only what matters now to a broadcaster or mod (no schedule, no recent streams); chat has a visible display-options panel (timestamps, badges, avatars, font, size, a11y); the command editor has a searchable helper reference with an explanation per helper; Settings holds API, devices and the supporter webhooks; the workbench shows a chain with 2 or more sub-actions as an obvious nested group; onboarding actions sit in a dialog-style card, not fixed top and bottom bars; the viewer pages show nothing that can be used to single out or bully another viewer; density stays compact; screenshots go to the owner.
+## OWNER REQUEST 2026-10-12 — the chat page options, the shared components and the pressable look (layout mockups dropped: the Vue dashboard shipped the layouts)
 
 ### S-CHAT-DISPLAY-OPTIONS — the chat page has a display-options panel the user sees at once, kept per user
 - **Input:** `benchmarks/chat-display.md` (every partial and missing row), `3-live-split.html` round 2, the NoMercy docs reading menu.
@@ -802,18 +723,7 @@ Owner, verbatim: "i think this should be properly folded into the users ability 
 
 ---
 
-## OWNER CORRECTION 2026-10-12 — the spam review queue was all wrong
-
-Owner words and settled rules: `spec/spam-defense.md`, the three "Owner correction 2026-10-12" sections. The live detection log (411 rows) holds these false marks: `asp.net` read as a link, a `gist.github.com` link needing Known, a copy of the streamer's own message, `@name` replies read as promo (7), `ß` read as script mixing (3), emoji with U+FE0F read as cosmetic abuse (387), the chat-client repeat marker read as cosmetic abuse (11).
-
-### S-SPAM-FALSE-CONTENT — content signals stop marking ordinary chat (Domain)
-- **Input:** `CapabilityGate`, `LinkDetector`, `ContentSignals`, `MessageNormalizer` and their tests in `NomNomzBot.Domain.Tests/Moderation/SpamDefense`.
-- **Done-when:** one link detector (the gate's own regex is gone); `asp.net`, `node.js` and the other tech names are no link; a link whose every host is mainstream or channel-allowed needs no PostLink; a leading `@name` reply is no promo handle; `ß` is no script mixing; every emoji part (U+FE0F after a symbol, skin tones, joiners, tag flags) and the trailing repeat marker are no cosmetic abuse; an emoji count adds weight only next to another signal; each case is a test with the real message text from the log, shown failing first.
-
-### S-SPAM-STAFF-TRUST — the streamer's people are trusted and never flagged (Infrastructure)
-- **Input:** `SpamDefenseService.EvaluateAsync` / `ResolveTierAsync`, `IOperatorModeratedChannelResolver`, `SpamDefenseServiceTests`.
-- **Done-when:** a broadcaster or moderator message is not evaluated and writes no row; a message with the skeleton of a streamer or moderator message from the last 10 minutes writes no flag; a sender whose own channel the streamer moderates resolves to Trusted (cached lookup; a failed lookup falls back to the history ladder); a viewer with 761 messages on 14 days, 59 watch hours and no badge resolves to SemiTrusted or higher; each is a test shown failing first.
-
+## OPEN — history tables must be projections
 ### S-STREAMS-PROJECTION — the stream history table is refolded from the journal
 Owner words, verbatim: "make sure you always remember this when we create a new storage table next time"
 
@@ -860,18 +770,6 @@ Open, other platforms: the Kick, Google/YouTube and Twitter PKCE providers in `I
 - **Input:** the existing additive re-grant `POST /twitch/diagnostics/regrant` (`dashboard/src/api/chatIdentity.ts` `useStartScopeRegrant`, per channel only), the coverage ledger below.
 - **Done-when:** a per-user re-grant asks Twitch for exactly the missing scopes and returns to the same route and state; every feature in the ledger shows its lock and the one-click upgrade; a test per ledger row.
 - **Coverage ledger (feature → scope), to fill from the code:** chat send → `user:write:chat`; emote picker → `user:read:emotes`; channel switcher → `user:read:moderated_channels`; ban/timeout → `moderator:manage:banned_users`; message delete → `moderator:manage:chat_messages`; blocked terms → `moderator:read/manage:blocked_terms`; shield mode → `moderator:read/manage:shield_mode`; warnings → `moderator:manage:warnings`; suspicious users → `moderator:manage:suspicious_users`; unban requests → `moderator:read/manage:unban_requests`; name color → `user:manage:chat_color` (not checked); rest not checked.
-
----
-
-## OWNER REQUEST 2026-10-11 — a tagged user shows in that user's own colour
-
-Owner, verbatim: "usernames that are tagged should bare the color of the user, not my channel color"
-
-Cause (read in the code): the mention colour comes only from a 2-hour cache of the tagged user's own recent chat lines. A tagged user who has not chatted in that window gets no colour, and the chat overlay falls back to the channel accent.
-
-### S-MENTION-USER-COLOR — a mention takes the tagged user's Twitch colour
-- **Input:** `MentionColorAdapter`, `ChatColorMemory`, `chat_box.vue`, the dashboard chat view.
-- **Done-when:** on a cache miss the bot asks Twitch Get User Chat Color for every missed id of the message in one call and caches the answer; a failed call leaves the line rendered; live, a mention of a user who has not chatted shows that user's colour on the overlay and the dashboard.
 
 ---
 
@@ -925,10 +823,9 @@ new place: `ui-placement-ledger-2026-10-11.md`.
 Order: S-IA-SPEC first (Stoney's yes 2026-10-11: "if you are sure that this matches human psychology for dashboards then you have my clearance to execute"), then S-IA-ROUTES with S-IA-GUARD, then S-IA-NAV, then the lanes
 in parallel (at most 2 building), then the finishing slices. The scale slice runs at any time.
 
-- **S-GATE-DRY** No clone check exists today: slice-check.ps1 gates ReSharper CodeRedundancy and LanguageUsage
-  only (lines 277-282). Add a clone check on the slice's touched C# and TypeScript files
-  against the whole tree, wired into slice-check.ps1 and the dashboard gate. The tool is picked by a benchmark first
-  (jscpd, ReSharper, detekt). Done-when: a test slice that copies an existing 15-line block fails the gate and
+- **S-GATE-DRY** The dashboard has a clone gate (`lint:duplicates`, jscpd, f51dd88b4). No C# clone check exists:
+  slice-check.ps1 has none (git grep 'jscpd|clone' finds nothing there). Add one on the slice's touched C# files
+  against the whole tree, wired into slice-check.ps1 (tool picked by a benchmark: ReSharper, jscpd). Done-when: a test slice that copies an existing 15-line block fails the gate and
   names both places, and a clean slice passes.
 - **S-GATE-YAGNI** slice-check.ps1 deliberately skips unused symbols mid-slice (lines 279-281). At commit the
   slice is complete, so a NEW symbol with no caller is speculative code. Add a commit-time check: a type, member
@@ -988,8 +885,7 @@ in parallel (at most 2 building), then the finishing slices. The scale slice run
   70 of 70 controllers subscribe (22 of 70 today).
 - **S-IA-STARTER** A new channel gets starter commands, event responses and a starter Deck. Done-when: a
   fresh channel shows them on first sign-in, and each one works.
-- **S-SCALE-BACKPLANE** SignalR with a Redis backplane and MessagePack, so many server nodes share one
-  realtime hub; EventSub conduits on by default for multi-node. Done-when: two API nodes behind the proxy
+- **S-SCALE-BACKPLANE** The Redis backplane is built (938df6c91, `ApiSignalRExtensions.cs:71`). Open: the MessagePack hub protocol (no `MessagePack` in `NomNomzBot.Api`) and EventSub conduits on by default for multi-node. Done-when: two API nodes behind the proxy
   deliver one event to a client on either node, in a test.
 
 ---
@@ -3163,16 +3059,11 @@ contribute system widgets every consumer benefits from.
   Done-when: a UI test deletes and times out from a chat line with no dialog shown. The held-message Ban
   shows an Undo toast, and Undo issues the unban. Block term reports the real number of other held
   messages that contain the term.
-- **S-UF-X6a** [fix] The chat poll card updates from a hub push, and a guard stops new pollers.
-  Today the chat polls card reloads every 4 s while mounted. Build: the server pushes a
-  `ChatPollChanged` hub event on open, vote tally change and close; the card applies it and loads once on mount; a
-  guard test enumerates `while (true)` loops that call `delay` then a load/refresh under `feature/` and fails on any
-  not allowlisted (the no-hub fallback in the chat view, countdown clocks), with the Games and Rewards views
-  listed as known pollers to remove.
-  Files: chat poll service + hub publisher (server), the hub event types, the chat polls card, guard
-  test. Depends: none.
-  Done-when: a hub test casts a vote and asserts one `ChatPollChanged` push with the new tally; a dashboard vitest spec feeds that
-  event and asserts the bar moves with no API call; the guard fails if the 4 s loop is restored.
+- **S-UF-X6a** [fix] A guard stops new pollers. The server push shipped (83b1d9d47 `ChatPollChanged`;
+  `liveSync.ts:112` applies it in the Vue dashboard). Left: a guard test that enumerates `while (true)` loops
+  calling `delay` then a load/refresh in the dashboard and fails on any not allowlisted (the no-hub fallback in
+  the chat view, countdown clocks); the Games and Rewards views are known pollers to remove.
+  Done-when: the guard fails if a 4 s poll loop is restored.
 - **S-UF-M1a** [fix] One shared mod-notes store replaces the two that exist today.
   Today the moderation history keeps its notes in one store (`ModerationController.cs:560`, written by
   the Viewer profile's "add note") and the moderation desk keeps `UserNote` rows in another (`:1165-1230`),
@@ -3489,9 +3380,10 @@ contribute system widgets every consumer benefits from.
 - **S024** Viewer linking — `LinkAsync` absorption (§3.1a), `IViewerMergeParticipant` + the eight
   participants, `ViewerRowAbsorbedEvent` published (U·C0). Done-when: a viewer who chatted on Kick then
   links Twitch ends with ONE User row and ONE balance (test).
-- **S025** Login any platform (D2) — `auth/providers`, `auth/{provider}/device`, `/poll`; first
-  login creates the channel, others attach (spec `identity-auth.md`). Done-when: a Kick-only
-  streamer signs in, onboards, and has a channel with one Kick connection.
+- **S025** Login any platform (D2) — the providers and routes are built (2a1e1bc14 Kick and X login,
+  `auth/providers`, `AuthController.cs:1000` `{provider}/device`). Left: first login creates the channel,
+  others attach (spec `identity-auth.md`); `AuthService.cs` has no non-Twitch channel create. Done-when: a
+  Kick-only streamer signs in, onboards, and has a channel with one Kick connection.
 - **S026** Onboarding "connect more platforms" stage (non-blocking) + channel-bot connect via device
   code with poll/refresh (U·B6, spec `onboarding-setup.md`). Done-when: wizard attaches a second
   platform; bot-account card updates without reload.
@@ -3523,29 +3415,20 @@ contribute system widgets every consumer benefits from.
 
 ## Phase 6 — new features and personas (D3 X, D4 viewer, moderator-of-many, new capabilities)
 
-- **S-VOD-TRANSCRIPT (idea, D8: not started)** — the bot makes a transcript of each VOD. Stoney,
-  2026-10-20 (translated from Dutch): "Yes, not only that, but also for the bot to be able to make a
-  transcript of the VOD. You know, professional bot stuff." Trigger: a Better Stack Short (2026-10-19)
-  about a 164 MB local speech-to-text model (word error rate 5.21 vs Whisper Turbo 6.58, an hour of audio
-  in 21 s on a MacBook Air; English only; model name not yet confirmed, probably an Nvidia Parakeet
-  derivative). Shape to settle: ffmpeg extracts the VOD audio, the local model transcribes, the transcript
-  is stored per VOD. Open: which model (license, languages beyond English), where it runs (self-host box
-  CPU or GPU), and what the streamer sees (searchable transcript, highlights).
+- **S-VOD-TRANSCRIPT (idea, D8: not started)** — the bot makes a transcript of each VOD (owner
+  words 2026-10-20 in `owner-words.md`). Shape to settle: ffmpeg extracts the VOD audio, a local
+  speech-to-text model transcribes, the transcript is stored per VOD. Open: which model (license, languages
+  beyond English), where it runs (a model in the streamer's browser via Wasm/WebGPU costs the self-host box
+  nothing, so check it first; the box CPU or GPU is the fallback), and what the streamer sees (searchable
+  transcript, highlights).
 - **S-MUSIC-LOUDNESS-LEVEL (idea, D8: not started; Stoney: "not now, future work")** — YouTube and Spotify
-  requests play at one loudness, so no manual volume nudging in OBS. Stoney, 2026-10-20: "this is an idea i
-  want to apply to keeping youtube and spotify on the same loudness level in obs so manual volume nudging is
-  not needed in obs https://gist.github.com/Bamo16/76c46c2e45b24efdbe50d3a098dc9e9f not sure how and if we can
-  apply it in the bot". Bamo's method: measure integrated loudness (EBU R128) once per track, cache it by
-  track id, apply `gain = target - measured` at playback (target a channel setting, about -14 LUFS), leave
-  unreadable or silent tracks at 0 dB, cap boosts so peaks stay under about -1 dBTP. Shape to check (not
-  verified): YouTube's player data may already carry a per-video loudness value (the keyless resolver reads
-  player data), which would set the YouTube player's volume with no audio download; Spotify audio cannot be
-  measured (DRM), so its side is Spotify's own normalization or a fixed per-source offset. Open: which
-  values the two sources really expose, and whether the gain goes on the player volume or the OBS source.
-  Stoney, 2026-10-20 (translated from Dutch): "If there is a local model the user can run in the browser
-  via Wasm, that is of course simply a top solution." So check first: a model that runs in the
-  streamer's browser (Wasm, WebGPU where present) costs the self-host box nothing; the box path is the
-  fallback.
+  requests play at one loudness, so no manual volume nudging in OBS (owner words 2026-10-20 in
+  `owner-words.md`, with Bamo's gist). Method: measure integrated loudness (EBU R128) once per track, cache it
+  by track id, apply `gain = target - measured` at playback (target a channel setting, about -14 LUFS), leave
+  unreadable or silent tracks at 0 dB, cap boosts so peaks stay under about -1 dBTP. To check: YouTube's
+  player data may carry a per-video loudness value; Spotify audio cannot be measured (DRM), so its side is
+  Spotify's own normalization or a fixed per-source offset. Open: which values the two sources expose, and
+  whether the gain goes on the player volume or the OBS source.
 
 - **S044** Helper expansion + presets — math/string/date namespaces, general `{{ns.key:arg}}` grammar,
   any-step output, `{{stream.viewers}}`; raid preset (shoutout → raid → countdown → optional OBS/
@@ -3556,10 +3439,11 @@ contribute system widgets every consumer benefits from.
   plays as one utterance with two voices.
 - **S056** Discord triggers + action — `go_offline` + `hype_train` with handlers; action carries own
   channel/template/embed/ping; Event Responses Discord preset (U·A6 i2/3/6).
-- **S059** Alert system surface — moderation retraction (`widgets-overlays.md` §2a) still has to be
-  honoured on every surface; the domain event and hub plumbing are built. One slice each:
-  - **S-RETRACT-b** Chat + Alert surfaces honour it (remove the message node / cancel an on-screen or
-    queued `AlertQueueEntry` — this is where the original "queued-but-undelivered" note lives).
+- **S059** Alert system surface — moderation retraction (`widgets-overlays.md` §2a): the domain event, hub
+  plumbing, the chat overlay line (b06a32fbd, `RetractedChatFeedHandler.cs`) and the TTS audio page
+  (3af025ba6, `OverlaySdkController.cs:442`) are built. Left, one slice each:
+  - **S-RETRACT-b** the Alert surface: cancel an on-screen or queued `AlertQueueEntry` (git grep finds no
+    retraction in the alert queue path).
   - **S-RETRACT-d** Sound clip + custom-widget SDK surfaces (`widget-sdk.md` — the SDK's chat/alert
     helpers retract automatically; a bespoke widget reading raw events must retain `SourceMessageId`
     to correlate).
@@ -3959,7 +3843,7 @@ contribute system widgets every consumer benefits from.
   template saves, compiles and passes its own test run.
 - **S110** Automation + federation — Stream Deck run-pipeline/run-command action with picker; federation
   opt-in validated server-side, peer/capability pickers, Direction collected (U·E3).
-- **S112** Self-host ops — version stamping (`/health/version` real); ready = migrations + EventSub,
+- **S112** Self-host ops — ready = migrations + EventSub,
   Degraded ≠ ready; update check + notice; pre-migration DB snapshot + documented rollback;
   backup/restore verb in deploy scripts; versioned image tags; firewall + log path documented, log
   size cap; tray parity on Linux/macOS or printed URL/PID; `.env` dev-password warning at boot;
@@ -3971,9 +3855,6 @@ contribute system widgets every consumer benefits from.
 
 ## Phase 6A — platform admin: reliable system-level management (U·Part D) — safety items first, then reach
 
-- **S087** IAM mutation audit + guards — every assign/revoke/create/deactivate/reactivate writes an
-  `IamAuditLog` row with target/role/scope; create transactional + validate-before-mutate; no duplicate
-  or inactive-target assignment; last `iam:manage` holder protected; flag changes audited (U·D2).
 - **S090** Support access that works — session grants scoped read-only Plane-B visibility (RoleResolver
   reads the session); list active grants; any `iam:manage` holder can end any grant; expiry reaper;
   "view as tenant" reuses preview-as-viewer (client downgrade) (U·D4). Done-when: support staff can read
@@ -3986,10 +3867,7 @@ contribute system widgets every consumer benefits from.
   on admin lists; search by id/owner/GUID; Sort/Order honoured; real stats (no hardcoded "healthy"/0);
   rate limits + explicit target confirmation on destructive admin ops (U·D3).
 - **S093** Ops visibility — EventSub session inventory per broadcaster; token health across tenants;
-  worker status + queue depths; error-log surface; AdminHub connect snapshot + scoped pushes;
-  break-glass/denial alerts from `IamAccessEvaluatedEvent` (U·D2/D3).
-- **S094** Billing roles — `billing:write`/`billing:grant` keys on the four billing writes; `billing:refund`
-  endpoint or key removed; `platform-billing` role usable (U·D2).
+  worker status + queue depths; error-log surface; AdminHub connect snapshot + scoped pushes (U·D2/D3).
 - **S095** Admin UI truth — render `state.error` + every slice's failure; writes route through
   `actionError`; paging on every list; refresh per tab; hub live state truthful + connect errors
   surfaced; Admin entry in profile menu gated on Plane-C roles with chrome swap + per-page
@@ -4019,8 +3897,7 @@ contribute system widgets every consumer benefits from.
 - **S083** Render-manifest + per-page hub event-class subscriptions.
 - **S084** Remaining per-widget nits (W·open item 1), the 15 code scripts test-run on the live channel, S
   LOW/informational list.
-- **S-READINESS-REMAINDER** Configuration gaps left after the 2026-07-19 readiness sweep: music
-  playback-volume slider on the Music screen (`song_volume` action and `SetVolumeAsync` exist); direct
+- **S-READINESS-REMAINDER** Configuration gaps left after the 2026-07-19 readiness sweep: direct
   VTube Studio model-move control (`vts_move_model` action exists, no screen control); Assets
   tags/folders; a click-through of economy, webhooks, sound and OBS-mixer screens on the rendered
   client; Helix `schedule/icalendar` and `clips/downloads` coverage checks (full external-API coverage

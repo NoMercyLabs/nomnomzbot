@@ -238,6 +238,27 @@ Counts: spec/ files 78 -> 72 (excluding the 5 files of the other lane: 73 -> 67)
 | S-UF-* sampled strings ("Did you mean", "ready again in", "Waiting for OBS", "Mod home", "Ban across all", template picker) | kept | git grep finds none in dashboard/src or server/src |
 | other S-UF-*, S0xx, S1xx rows | kept, not checked in code | time budget used |
 
+## Round 3 plan-2b (plan from "Phase 0" down: 2187 -> 2168 lines)
+
+N of M checked in code: about 95 of 238 slice rows (45 by plan-2 plus about 50 here). The other rows were kept, not checked in code (time budget used). Method: one batched `git grep -ohE` per group of symbols; a symbol with no hit in server/src or dashboard/src keeps the row.
+
+| item | verdict | proof |
+|---|---|---|
+| S087 IAM mutation audit | deleted (built) | 6bbf229eb, bbe2fc8ab; IamAuditLog writes in PlatformIamService.cs, AdminService.cs |
+| S094 Billing roles | deleted (built) | IamPermissionKeys.cs:31-32 billing:write and billing:refund; IamCatalogSeeder.cs:175 platform-billing; 69a34db41 |
+| S093 break-glass alerts | trimmed | IamBreakGlassAlertHandler.cs, AdminAuditBroadcastHandler.cs |
+| S112 version stamping | trimmed | Program.cs:705 /health/version; f27a6e9ba |
+| S-READINESS-REMAINDER volume slider | trimmed | NowPlayingCard.vue:52,85 volume emit; MusicController.cs:546 |
+| S059 retraction | trimmed to alert queue + SDK surfaces | b06a32fbd RetractedChatFeedHandler.cs; 3af025ba6 OverlaySdkController.cs:442 |
+| S025 login any platform | trimmed to first-login channel create | 2a1e1bc14 KickLoginProvider.cs, TwitterLoginProvider.cs; AuthController.cs:1000 |
+| S-UF-X6a chat poll push | trimmed to the guard test | 83b1d9d47; liveSync.ts:112 |
+| S-VOD-TRANSCRIPT, S-MUSIC-LOUDNESS-LEVEL | condensed (also moved a Wasm quote to the VOD row) | quotes now in owner-words.md |
+| S-UF-V4a | kept (partly built) | RewardRedeemedHandler.cs:403 cancels only for auto-accept; no "Your points are back" chat line for unrunnable rewards, no attention item |
+| S-UF-X1a, X1b, X2a-X2d, A2a, A3a, X3a, X5a, I6f, V1a-V1c, T6a, F1a, F1b, F5a, F5c, V6a, A7g, A8b | kept | git grep finds none of DelayedSend, ConfigRestore, ViewerPickerField, EmptyFirstUse, ChatPreviewPanel, templates/preview, command.role, me/first-run, "Where voices come from", "Random Responses" |
+| S019-remaining, S024, S-VIEWER-RESTRICTION-D1, S-COMMUNITY-MULTIPLATFORM, S031 | kept | Channel.cs:40 Provider; no IViewerMergeParticipant; ChannelModerationStanding still present |
+| S-BOT-IMPORT, S-CONTRIB-GUIDE, S-RETIRE-LEGACY, S097, S091 | kept | only the StreamElements importer exists; no SystemPreset or PlatformNotice; no Nightbot importer |
+| other rows | kept, not checked in code | time budget used |
+
 ## Round 3 plan-1
 
 Plan lines 4388 -> 4264. Mass-ban quote blocks moved to owner-words.md. N of M checked: about 120 of 272 slice IDs checked against code and git log; the rest kept, not checked in code (time budget used).
