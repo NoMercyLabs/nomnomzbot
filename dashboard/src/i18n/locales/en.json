@@ -67,6 +67,11 @@
     "close": "Close",
     "back": "Back",
     "cancel": "Cancel",
+    "rename": {
+      "action": "Rename",
+      "inputLabel": "New name",
+      "save": "Save name"
+    },
     "resetToDefaults": "Reset to defaults",
     "resetField": "Reset to default",
     "copied": "Copied",

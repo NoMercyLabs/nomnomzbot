@@ -37,6 +37,7 @@ const props = defineProps<{
 
 // Typed slots: a page that fills a slot name this header does not have fails the type check.
 defineSlots<{
+  title?: () => VNode[];
   status?: () => VNode[];
   meta?: () => VNode[];
   actions?: () => VNode[];
@@ -75,7 +76,7 @@ const shownCrumb = computed<string | undefined>(() => {
       >
         {{ shownCrumb }}
       </span>
-      <h1 class="min-w-0 truncate text-xl font-semibold tracking-tight">{{ title }}</h1>
+      <h1 class="min-w-0 truncate text-xl font-semibold tracking-tight"><slot name="title">{{ title }}</slot></h1>
       <slot name="status" />
       <div
         data-slot="page-actions"

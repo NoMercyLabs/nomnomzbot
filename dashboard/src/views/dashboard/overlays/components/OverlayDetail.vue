@@ -27,6 +27,7 @@ import {
   fetchWidgetBlastRadius,
   useDeleteWidget,
   useDuplicateWidget,
+  useRenameWidget,
   useRotateWidgetAddress,
   useSetWidgetEnabled,
   useTestWidgetEvent,
@@ -39,6 +40,7 @@ import { useEditorLink } from '@/components/code-editor/useEditorLink';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import DetailClose from '@/components/layout/DetailClose.vue';
 import DetailPane from '@/components/layout/DetailPane.vue';
+import RenameControl from '@/components/layout/RenameControl.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineFlow from '@/components/layout/InlineFlow.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
@@ -77,6 +79,7 @@ const { t, te } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const setEnabled = useSetWidgetEnabled(channelId);
+const rename = useRenameWidget(channelId);
 const remove = useDeleteWidget(channelId, deleted);
 const duplicate = useDuplicateWidget(channelId);
 const editor = useOverlayEditor(() => props.widget);
@@ -318,7 +321,12 @@ async function sendTest(eventType: string): Promise<void> {
         </span>
         <!-- flex-1 with a basis: a long description wraps inside the block instead of pushing it onto its own line. -->
         <div class="grid min-w-0 flex-1 basis-64 gap-1">
-          <h2 class="truncate text-lg font-semibold">{{ widget.name }}</h2>
+          <RenameControl
+            heading
+            :name="widget.name"
+            :can-write="can('widget:write')"
+            :save="(name: string) => rename.mutateAsync({ widgetId: widget.id, name })"
+          />
           <div v-if="kind.icon || builtIn || widget.isCustomized" class="flex flex-wrap items-center gap-2">
             <!-- The catch-all kind ("Overlay") says nothing on the Overlays page, so only a known kind shows. -->
             <Badge v-if="kind.icon" variant="outline">{{
