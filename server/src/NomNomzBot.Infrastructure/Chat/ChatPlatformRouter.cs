@@ -71,6 +71,7 @@ public sealed class ChatPlatformRouter
     private readonly IChatSendQueue _sendQueue;
     private readonly ILogger<ChatPlatformRouter> _logger;
     private readonly IReadOnlyDictionary<string, IPlatformModeratorAdder> _moderatorAdders;
+    private readonly IRetractedChatRegistry? _retracted;
     private readonly Dictionary<Guid, string> _providerByTenant = [];
     private readonly Dictionary<Guid, string?> _botLinePrefixByTenant = [];
 
@@ -80,9 +81,11 @@ public sealed class ChatPlatformRouter
         IOutboundChatShaper shaper,
         IChatSendQueue sendQueue,
         IEnumerable<IPlatformModeratorAdder> moderatorAdders,
-        ILogger<ChatPlatformRouter> logger
+        ILogger<ChatPlatformRouter> logger,
+        IRetractedChatRegistry? retracted = null
     )
     {
+        _retracted = retracted;
         _platforms = platforms.ToDictionary(p => p.Provider, StringComparer.Ordinal);
         _moderatorAdders = moderatorAdders.ToDictionary(a => a.Provider, StringComparer.Ordinal);
         _db = db;
@@ -389,14 +392,17 @@ public sealed class ChatPlatformRouter
             "timeout",
             cancellationToken
         );
-        return refusal is null
-            && await platform.TimeoutUserAsync(
-                broadcasterId,
-                userId,
-                durationSeconds,
-                reason,
-                cancellationToken
-            );
+        if (refusal is not null)
+            return false;
+
+        _retracted?.RetractUser(broadcasterId, userId);
+        return await platform.TimeoutUserAsync(
+            broadcasterId,
+            userId,
+            durationSeconds,
+            reason,
+            cancellationToken
+        );
     }
 
     public async Task<bool> BanUserAsync(
@@ -421,8 +427,11 @@ public sealed class ChatPlatformRouter
             "ban",
             cancellationToken
         );
-        return refusal is null
-            && await platform.BanUserAsync(broadcasterId, userId, reason, cancellationToken);
+        if (refusal is not null)
+            return false;
+
+        _retracted?.RetractUser(broadcasterId, userId);
+        return await platform.BanUserAsync(broadcasterId, userId, reason, cancellationToken);
     }
 
     public async Task<ChatUnbanOutcome> UnbanUserAsync(
@@ -454,8 +463,11 @@ public sealed class ChatPlatformRouter
             "delete-message",
             cancellationToken
         );
-        return platform is not null
-            && await platform.DeleteMessageAsync(broadcasterId, messageId, cancellationToken);
+        if (platform is null)
+            return false;
+
+        _retracted?.RetractMessage(broadcasterId, messageId);
+        return await platform.DeleteMessageAsync(broadcasterId, messageId, cancellationToken);
     }
 
     public bool Supports(string provider) => _platforms.ContainsKey(provider);
@@ -470,7 +482,8 @@ public sealed class ChatPlatformRouter
             broadcasterId,
             provider,
             "delete-message",
-            platform => platform.DeleteMessageAsync(broadcasterId, messageId, cancellationToken)
+            platform => platform.DeleteMessageAsync(broadcasterId, messageId, cancellationToken),
+            messageId: messageId
         );
 
     public async Task<InboundModerationOutcome> TimeoutUserAsync(
@@ -594,7 +607,8 @@ public sealed class ChatPlatformRouter
         string operation,
         Func<IChatPlatform, Task<bool>> action,
         string? targetUserId = null,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        string? messageId = null
     )
     {
         if (!_platforms.TryGetValue(provider, out IChatPlatform? platform))
@@ -612,6 +626,11 @@ public sealed class ChatPlatformRouter
             if (refusal is not null)
                 return InboundModerationOutcome.Failed(refusal);
         }
+
+        if (messageId is not null)
+            _retracted?.RetractMessage(broadcasterId, messageId);
+        else if (targetUserId is not null)
+            _retracted?.RetractUser(broadcasterId, targetUserId);
 
         bool accepted = await action(platform);
         return accepted switch

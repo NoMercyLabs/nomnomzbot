@@ -43,6 +43,7 @@ public sealed class ChatMessageBroadcastHandler
     private readonly IChannelRegistry _registry;
     private readonly IChatHintService _hints;
     private readonly IHeldTextService? _heldText;
+    private readonly IRetractedChatRegistry? _retracted;
 
     public ChatMessageBroadcastHandler(
         IDashboardNotifier notifier,
@@ -54,9 +55,11 @@ public sealed class ChatMessageBroadcastHandler
         TimeProvider timeProvider,
         IChannelRegistry registry,
         IChatHintService hints,
-        IHeldTextService? heldText = null
+        IHeldTextService? heldText = null,
+        IRetractedChatRegistry? retracted = null
     )
     {
+        _retracted = retracted;
         _hints = hints;
         _notifier = notifier;
         _decorator = decorator;
@@ -186,6 +189,15 @@ public sealed class ChatMessageBroadcastHandler
 
         await _notifier.SendChatMessageAsync(evt.BroadcasterId.ToString(), dto, ct);
         if (relayed)
+            return;
+
+        // The line was removed (deleted, its chatter banned or purged, chat cleared) while it was still being
+        // decorated or while a moderation handler ran ahead of this one: its removal notice already reached the
+        // overlay, so pushing the line now would leave it on screen for good. Moderators still got it above.
+        if (
+            _retracted?.IsRetracted(evt.BroadcasterId, evt.MessageId, evt.UserId, evt.OccurredAt)
+            == true
+        )
             return;
 
         // Hints are for the streamer's and moderators' dashboard only: an OBS browser source is a public link, and

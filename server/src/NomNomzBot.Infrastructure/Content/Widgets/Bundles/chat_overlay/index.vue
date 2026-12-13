@@ -171,8 +171,33 @@ function highlightOf(m: NnzDashboardChatMessageDto): string {
   return m.messageType === 'channel_points_highlighted' ? 'primary' : ''
 }
 
+// A removal notice can reach this page BEFORE the line it removes (the line waits behind the bot's own delete or
+// ban on the server). Each removal is remembered, and a line that matches is dropped when it finally arrives.
+// A message id is exact, so it is kept 2 minutes. A purged chatter is kept only a few seconds: it covers the
+// race, and still shows the chatter's next line after a short timeout ends.
+const TOMBSTONE_MESSAGE_MS = 2 * 60 * 1000
+const TOMBSTONE_USER_MS = 15 * 1000
+const goneMessages = new Map<string, number>()
+const goneUsers = new Map<string, number>()
+
+function bury(graves: Map<string, number>, key: string, keepMs: number): void {
+  const now: number = Date.now()
+  graves.forEach((until: number, other: string) => {
+    if (until <= now) graves.delete(other)
+  })
+  graves.set(key, now + keepMs)
+}
+
+function isBuried(m: NnzDashboardChatMessageDto): boolean {
+  const now: number = Date.now()
+  const messageUntil: number = goneMessages.get(String(m.id || '')) ?? 0
+  const userUntil: number = goneUsers.get(typeof m.userId === 'string' ? m.userId : '') ?? 0
+  return messageUntil > now || userUntil > now
+}
+
 function onChat(m: NnzDashboardChatMessageDto): void {
   if (!m || typeof m !== 'object') return
+  if (isBuried(m)) return
   rememberIdentity(m)
   if (cfg.hideCommands && isCommandMessage(m)) return
 
@@ -307,6 +332,7 @@ function mergeSettings(s: NnzWidgetSettings): void {
 function onMessageDeleted(d: NnzMessageDeletedDto): void {
   const id: string = d && d.messageId ? String(d.messageId) : ''
   if (!id) return
+  bury(goneMessages, id, TOMBSTONE_MESSAGE_MS)
   lines.value = lines.value.filter((l: ChatLine) => l.sourceId !== id)
 }
 
@@ -319,6 +345,7 @@ function onChatCleared(): void {
 function onUserMessagesCleared(d: NnzUserMessagesClearedDto): void {
   const uid: string = d && d.targetUserId ? String(d.targetUserId) : ''
   if (!uid) return
+  bury(goneUsers, uid, TOMBSTONE_USER_MS)
   lines.value = lines.value.filter((l: ChatLine) => l.userId !== uid)
 }
 
