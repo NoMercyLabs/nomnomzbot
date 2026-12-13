@@ -556,7 +556,7 @@ editor, Economy balances, the music player buttons, Request rules, TTS Keys).
 - **S-OBS-BENTO** — "i still need you to properly make this a bento grid so te pannel is placed in view and not at the bottom... use the proper new grid css like i asked for." Done when: the OBS Live tab uses a CSS grid (grid-template-areas / auto-fit) with no panel pushed below the fold at desktop width.
 - **S-MOBILE-PASS** — Stoney, 2026-10-21, with phone screenshots: "Mobile view needs a lot of work on many pages". Seen in his shots: Stream › Schedule segment rows crush the title into one word per line ("Shenaniga / ns") because Recurring, Edit and Cancel sit inline (on a phone the actions go under the text or into a row menu); a viewer's chat line with a long Spotify link runs past the screen edge (no wrap); the inbox popover covers the page, repeats the same failure twice and shows a raw route ("/app/u/stoney_eagle/commands?view=builtin"); the viewer channel switcher finds no channel for "Zynkah". Stoney, 2026-10-21, second message: "Mobile needs more scrolling pages that are longer with proper sticky headers and footers, some content is cut off or super small, what works on desktop does not work for mobile". So on a phone a page is one long page scroll (no fixed-height boxes that clip or shrink content), the page header and any action footer stay sticky, and text and controls keep their readable size; a desktop layout is never just squeezed. Done when: every page, dialog and popover passes a 390 px check (no clipped text, no per-letter wrap, no sideways overflow, one primary per group), measured from a screenshot ledger of every route.
 - **S-DISCORD-BOT-TOKEN** — Stoney, 2026-10-23, with the Discord picker error ("The Discord bot is not set up on this bot server yet"): "i've kicked the 3rd party discord bot and we need to get this fully working now". Found on the box: `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` are set, `DISCORD_BOT_TOKEN` and `DISCORD_PUBLIC_KEY` are not. Done when: the platform admin enters the bot token in Admin › Providers (sealed, write-only, as `discord.bot_token`), the Discord channel picker lists the server's channels, and Stoney's own Discord server gets a live post.
-- **S-DISCORD-NETWORK** — Stoney, 2026-10-23, verbatim: "i want to be able to post in every channel that is setup, so if other streamers have setup their discord server then we allow eachother to post live noti's in eachothers discord servers." Design first (extends the both-opt-in rule in `2026-06-16-discord-notifications.md`: a server's admin must opt the network in, and a streamer must opt in to be posted). Done when: a streamer who joins the network has their go-live posted in every server whose admin opted in, with a per-server off switch, a rate limit, and a dispatch log. Stoney, 2026-12-12, verbatim: "discord rules take precedent over ours, a channel owner can post freely because it's theirs, if they are mod on servers". So: (1) Discord's own permissions decide first; if the bot or the user lacks the Discord permission to post in a channel, we do not post, whatever our settings say. (2) A channel owner posts freely in a Discord server they own, and in any server where they hold a mod role (Manage Server, Manage Channels or Manage Messages, read from Discord), with no extra network opt-in from that server. (3) Other servers still need their admin's opt-in.
+- **S-DISCORD-NETWORK** — Stoney, 2026-10-23, verbatim: "i want to be able to post in every channel that is setup, so if other streamers have setup their discord server then we allow eachother to post live noti's in eachothers discord servers." Design first (extends the both-opt-in rule in `spec/discord.md`: a server's admin must opt the network in, and a streamer must opt in to be posted). Done when: a streamer who joins the network has their go-live posted in every server whose admin opted in, with a per-server off switch, a rate limit, and a dispatch log. Stoney, 2026-12-12, verbatim: "discord rules take precedent over ours, a channel owner can post freely because it's theirs, if they are mod on servers". So: (1) Discord's own permissions decide first; if the bot or the user lacks the Discord permission to post in a channel, we do not post, whatever our settings say. (2) A channel owner posts freely in a Discord server they own, and in any server where they hold a mod role (Manage Server, Manage Channels or Manage Messages, read from Discord), with no extra network opt-in from that server. (3) Other servers still need their admin's opt-in.
 - **S-DISCORD-EVENTS** — found 2026-10-23 when saving a Discord rule failed with "Unknown trigger type 'stream.online'". The server posts to Discord for `go_live` only (DiscordGoLiveNotificationHandler). `new_clip`, `schedule` and `milestone` are accepted triggers with no event source, and follow, sub, gift, cheer, raid, poll, prediction and stream end have no Discord trigger at all. Done when: each of those events can be set up on the Discord page, posts to Discord when it happens, and the page lists exactly the triggers the server can fire (from the server, not a copy in the dashboard).
   - Built 2026-10-25: go_live, follow, subscription, gift_subscription, cheer, raid, stream_end, resubscription (Twitch subscription message, Kick renewal, YouTube membership), poll_end (completed polls only) and prediction_resolved (resolved with a winner only). Each has a handler test against the real dispatcher. What is left is `new_clip`, `schedule` and `milestone`, listed in `DiscordConfigDefaults.UnfiredTriggers` (a saved rule still validates, a new rule cannot pick them). Findings, checked 2026-10-25 against the Twitch EventSub subscription-types page (no type with "clip" or "schedule" in its name) and the code:
   - `new_clip`: no push source. Twitch has no clip EventSub type, and the bot has no domain event for a clip (`ITwitchClipsApi` only creates and reads clips). Smallest slice: a `ClipCreatedEvent` (clip id, title, creator, url, created-at) raised by a poller that reads the first page of `ITwitchClipsApi.GetClipsByBroadcasterAsync` (newest first) and keeps every clip newer than the last seen clip time, for channels that have a `new_clip` rule only (a cursor per channel, first run seeds the cursor without posting; the request has no started_at filter today, so adding one is part of the slice if the first page is not enough). Then `DiscordNewClipNotificationHandler` (dedupe key = clip id; placeholders clip.title, clip.url, clip.creator). Kick and YouTube have no equivalent in the code, so the trigger is Twitch only and its label must say so.
@@ -1122,20 +1122,20 @@ Term set: **reply command** (PRODUCT-ALIGNMENT glossary). Hand-over window: **10
 
 ---
 
-## OWNER REQUEST 2026-10-11 — UI restructure from the ground up, one-shot plan, and the KMP verdict
+## OWNER REQUEST 2026-10-11 — UI restructure from the ground up, one-shot plan
 
-Owner, verbatim: "cool, now that this research is done. i like you to do the same full deep research on restucturing and reorganizing the user interface from the ground up. all the features in the bot need to have a proper place and it must be prepared for so it can be executed in one shot without errors or contstant shuffling. i want all features to have a documented place in proper hirarchy, importance and organization by who uses it and so its ensured that everything is right in front of you when you need it the most or when you want to create some shenanigans on stream with all of its features. every viewer, mod and streamer differences all layed out. and then finally i want a verdict if kotlin multi platform still the right language and framework is for the goal of serving hundred thousands of users at once. do not leave a stone unturned and store everything you find along the way and give me a full report and plan at the end"
+Owner, verbatim: "cool, now that this research is done. i like you to do the same full deep research on restucturing and reorganizing the user interface from the ground up. all the features in the bot need to have a proper place and it must be prepared for so it can be executed in one shot without errors or contstant shuffling. i want all features to have a documented place in proper hirarchy, importance and organization by who uses it and so its ensured that everything is right in front of you when you need it the most or when you want to create some shenanigans on stream with all of its features. every viewer, mod and streamer differences all layed out. and then finally i want a verdict if kotlin multi platform still the right language and framework is for the goal of serving hundred thousands of users at once. do not leave a stone unturned and store everything you find along the way and give me a full report and plan at the end" (The KMP verdict is settled: the app was removed 2026-10-21 and the Vue dashboard replaces it.)
 
 Benchmark (rule research-is-a-benchmark): `benchmarks/dashboard-ia.md`. Research paper and the one plan:
 `ui-restructure-research-2026-10-11.md`. Every page, tab, server operation, event and viewer feature with its
 new place: `ui-placement-ledger-2026-10-11.md`.
 
 Order: S-IA-SPEC first (Stoney's yes 2026-10-11: "if you are sure that this matches human psychology for dashboards then you have my clearance to execute"), then S-IA-ROUTES with S-IA-GUARD, then S-IA-NAV, then the lanes
-in parallel (at most 2 building), then the finishing slices. The KMP and scale slices run at any time.
+in parallel (at most 2 building), then the finishing slices. The scale slice runs at any time.
 
 - **S-GATE-DRY** No clone check exists today: slice-check.ps1 gates ReSharper CodeRedundancy and LanguageUsage
-  only (lines 277-282), and the app has no lint. Add a clone check on the slice's touched C# and Kotlin files
-  against the whole tree, wired into slice-check.ps1 and the app gate. The tool is picked by a benchmark first
+  only (lines 277-282). Add a clone check on the slice's touched C# and TypeScript files
+  against the whole tree, wired into slice-check.ps1 and the dashboard gate. The tool is picked by a benchmark first
   (jscpd, ReSharper, detekt). Done-when: a test slice that copies an existing 15-line block fails the gate and
   names both places, and a clean slice passes.
 - **S-GATE-YAGNI** slice-check.ps1 deliberately skips unused symbols mid-slice (lines 279-281). At commit the
@@ -1322,35 +1322,19 @@ autoban" / "i have a trust scoring system that looks at your ban status on all c
 based on that it either lets things slide or acts" / "an established viewer mentioning "i am tired of those best
 viewers spam" should not trigger the ban because they say best viewers"
 
-- **S-MASSBAN-ABUSE-GUARDS** Spec first. Hard goal: no user is ever banned for the wrong reason. Draft for the
-  owner to settle: (a) a cross-channel ban from a moderator flags the account in the other channels and asks
-  each channel's mods to accept (whisper or dashboard inbox, plus Twitch shared-ban monitor where available);
-  only the moderator's own channels and channels whose broadcaster chose auto-accept ban at once; (b) every
-  request carries evidence (the message, the channel, the time) that the accepting mod sees; (c) the
-  mass-ban power is a named grant per person, never a whole role, with a consequence notice on grant;
-  (d) a ban that a target disputes and that is reversed counts against the requester, and repeated reversals
-  revoke the grant; (e) every batch is reversible in one action. Auto-ban stays only for hate raids, follow
-  bots and "best viewers" spam. (The done-when is in the correction below.)
+- **S-MASSBAN-ABUSE-GUARDS** Spec first. Hard goal: no user is ever banned for the wrong reason. Settled
+  outcome is under "Correction" below. Context quotes follow.
   Owner, 2026-10-10, verbatim: "that is because i VETO'd the decition as system owner and i vouch to not abuse
   my powers, and stand by my community. mass bans are for accounts that only spread hate and insults or cause
-  harm to the community". Arc's reading (withdrawn below): (f) the system owner may skip the accept step for one batch with an explicit
-  override; the override is recorded on the batch, named, and visible to every affected channel; (g) a mass
-  ban is only for accounts that spread hate and insults or cause harm to the community; the request form
-  makes the requester pick that ground and attach the evidence, and offers no other ground.
+  harm to the community". Kept: (g) a mass ban is only for accounts that spread hate and insults or cause harm
+  to the community; the request form makes the requester pick that ground and attach the evidence, and offers
+  no other ground.
   thecodedrift, 2026-10-10, quoted from the owner's screenshot: "Even a ban propagating out as /restrict does a
-  lot" / "a troll that gets no airtime is really effective". Arc's reading (withdrawn below): (h) while a channel has not yet accepted, the
-  account is set to restricted there at once (Twitch suspicious-user status: messages hidden from viewers,
-  shown to mods), so the troll gets no airtime and nobody is banned without a decision. Accept turns it into a
-  ban; reject lifts the restriction. Verify the live Helix endpoint for setting suspicious status before the
-  spec settles (not checked).
+  lot" / "a troll that gets no airtime is really effective". (Restrict-first was dropped, see Correction.)
   Chat, 2026-10-10, quoted from the owner's screenshot: thecodedrift: "Yeah, to avoid filling ban lists
   unnecessarily" / Stoney_Eagle: "right, i think we SHOULD fill the list. just so twitch starts paying attention
   about the fact that we joined forces to do THEIR job". Owner, verbatim: "streamers can "entrust" a mod with
-  this power." Arc's reading (partly withdrawn below): (i) restriction is the waiting state only; an accepted request always ends as a real Twitch
-  ban, so the ban lists fill; (j) the mass-ban power is granted per channel by that channel's streamer, who
-  "entrusts" a named mod; a mod's request reaches only channels whose streamer entrusted that mod, and the
-  streamer can withdraw the trust at any time. Auto-accept is dropped: restrict-first silences at once, so
-  every ban outside the requester's own channel waits for a mod decision there (owner override excepted).
+  this power." Kept: (i) an accepted request always ends as a real Twitch ban, so the ban lists fill.
   Chat, 2026-10-10 19:04-19:07, quoted from the owner's screenshot. Stoney_Eagle: "the powers in my hand are
   to make it auto cleanup permanently banned accounts" / thecodedrift: "I think you're on the right track. I'm
   just saying if you centralize ban authority, you'll both be targeted and hated because you cannot trust
@@ -1374,14 +1358,14 @@ viewers spam" should not trigger the ban because they say best viewers"
   a mod of 32 channels. can we at least allow this feature with channel toggles for what channels get this?
   or at minimum mark them. i feel that the don't ban legit users rule prevents the power we sometimes need.
   and i need confirmation on what we do with hate raids, follow bot infuxes and cheap viewer spam."
-  Correction, 2026-10-10: the readings above narrowed the owner's ask. Owner answer 2 already settled the
-  reach (the moderator's per-channel switch, the broadcaster's refusal wins). Withdrawn: (a) the accept step
-  for switched-on channels, (d) the automatic loss of the power, (f) the owner override (no step left to skip),
-  (h) restrict-first as the gate, and in (j) the dropped auto-accept and the entrust-gated reach.
+  Correction, 2026-10-10: earlier readings (accept step for switched-on channels, automatic loss of the
+  power, owner override, restrict-first, entrust-gated reach) narrowed the owner's ask and were dropped.
+  Owner answer 2 settled the reach (the moderator's per-channel switch, the broadcaster's refusal wins).
   Settled: one click bans in every switched-on channel; the refusal wins; own, attacked and offline channels
   ban at once and a live channel waits for `!allow massban` (memory of 2026-10-05); a switched-off channel
   that runs NomNomzBot gets the decision card (k); (g) the hate, insults or harm ground; (i) every ban is a
-  real Twitch ban; (e) one-action undo; (b) the evidence on every batch.
+  real Twitch ban; every batch is undone in one action; the evidence (message, channel, time) rides on every
+  batch.
   Owner, 2026-10-10, verbatim: "to answer in simple terms, dukasoft and i are moderators on many channels
   and we are entrusted with the power of being mod on all those channels, we should have the proper
   standing in the community to act faithfully and only mass ban when the user is objectively a
@@ -2267,182 +2251,6 @@ scripts; billing; flags and kill switches; ops tools; support lookup; abuse revi
 Still blocked: cross-INSTANCE signature sharing (needs a NoMercy service that does not exist).
 Bar for any new admin control: it does the real thing against the real backend; no fabricated numbers; every
 destructive or cross-tenant action shows its blast radius first and lands in the audit log.
-<!-- ADMIN-TAIL-START -->
-
-**S-ADMIN-2c-c CLOSED (`b2111281`).** The Content tab now authors the widget kind — editable Vue
-source, settings schema and event subscriptions — and a publish job with failed tenant rebuilds
-renders a visible failure line naming the count instead of leaving `RebuildFailedWidgetIds` unread.
-No backend change was needed: `payloadJson` already carries source/settings/subscriptions end to end
-and `WidgetContentPayload.TryParse` validates it server-side at publish. Verified independently, and
-the failure-surface test asserts the rendered count string, so it fails if the field is dropped.
-
-2a shipped the entities, BOTH migration sets (proven on a POPULATED database via `migration-check.ps1`,
-not an empty one), the publish engine and `PlatformContentController`'s 9 routes. Two guards it added
-beyond the brief and worth keeping: a force publish without a justification is REJECTED, and a publish
-carrying a stale preview count fails closed rather than fanning out against numbers the owner never saw.
-
-**S-ADMIN-2 CLOSED — the owner's explicit ask is delivered.** All four content kinds are authored at
-platform level on one spine, each reusing the REAL tenant editor rather than a second worse one:
-system commands (`78f816eb`/`6b342371`), first-party widgets (`debe2e42`/`b2111281`), system pipelines
-through the shared tree editor (`84e6c9be`/`8010cda2`), and sandboxed code scripts through the shared
-project editor (`ddbf75bf`). Every kind: a counted blast-radius preview, a stale count failing closed,
-a force publish rejected without a justification, and propagation proven as per-tenant STATE —
-untouched receives, customised is never overwritten, deleted is never resurrected.
-`Publish_PlatformPublishedScript_RunsUnderTheSameSandboxLimit_AsATenantAuthoredScript` hits the real
-Jint statement-limit wall identically for a platform-published and a tenant-authored script, so
-publishing from the platform grants no wider powers. The Content tab's kind header now names each
-row's actual kind instead of always saying "Command".
-
-**CLOSED (`f04bf82c`).** The widget kind now opens its Vue source through the same `ProjectEditorIO`
-overlay (entry `index.vue`, language `vue`), so all four content kinds author through the real tenant
-editor. Settings schema and event subscriptions were asserted to still round-trip beside it — a silent
-regression there would have broken widget publishing.
-
-**S-ADMIN-4a CLOSED (`d191bc3e`, label + contract follow-up `365392eb`).** Tiers and prices are
-authored from the admin plane: the edit persists and writes an audit entry, the blast-radius preview
-returns the real counted number of tenants on the tier, and an apply carrying a stale confirmed count
-fails closed rather than fanning out against numbers the owner never saw — three Api.Tests, plus
-`AdminBillingTierEditorRenderTest` green on the module.
-
-**S-ADMIN-4b CLOSED (`b36f42b3`), verified.** Comps and per-tenant entitlement grants, with both
-migration sets and the snapshot regenerated through the script. The grant is proven to be read by the
-REAL gate, not a parallel path: `RequireTierAction` calls `IBillingTierService.IsTierAtLeastAsync`,
-which is the exact method the test drives on a real `BillingTierService` — false before the grant,
-true after — and the expiry test asserts the capability is DENIED once expired, not merely that a
-field was read. The admin surface renders reason and expiry and shows the counted blast radius before
-the issue button enables.
-**S-ADMIN-4c CLOSED (`e0e766be`).** Invoices list with their real shape and ordering, refunds record
-the refunded amount and audit the actor with a second refund of the same invoice REJECTED rather than
-double-paying, and dunning is derived through one shared `Invoice.ResolveDunningStatus` — the same
-path the rest of the system reads, not a decorative badge. Both migration sets; snapshot regenerated
-through the script; the tab shows the counted amount before the destructive button commits.
-
-**Format-string trap found and fixed (`18c514de`).** `admin_tier_price` spelled the minor units
-`%2$02d`, which reads correct and is not: compose-resources ignores width and flag specifiers on a
-POSITIONAL argument, so a price of 10.05 rendered as 10.5 and had shipped that way since the tier
-editor landed. Nothing rendered that string in a test. Padding now happens in Kotlin, and a test
-asserts the rendered text — reverting the fix makes it fail. Both string tables swept: the only other
-positional flag is `%4$+d` in `games_history_row`, which no call site uses.
-**S-ADMIN-5 CLOSED (`2bfad340`).** Per-tenant and per-cohort flags, a staged percentage rollout and
-per-integration kill switches — all proven by enforcement, not persistence: a kill switch disables
-only the killed tenant, a tenant lands on the same side of a partial rollout every time, a 30%
-rollout admits 25–35% of 5000 tenants, and an evaluation failure degrades to disabled instead of
-throwing. The tab renders cohort percentage and per-tenant override state, shows the counted blast
-radius before a kill switch commits, and a cancelled confirm leaves the flag untouched.
-**S-ADMIN-6a CLOSED (`e8edf91a`, follow-ups `5691cb4c`).** Per-tenant EventSub subscription health read
-from the REAL registry — a test with two tenants, one revoked, distinguishes them and the output moves
-when the underlying subscription state moves — and an outbound webhook delivery log whose replay
-performs a genuine new send, appends a NEW attempt row leaving the original intact, audits the actor,
-and is REJECTED when the endpoint has since been deleted or disabled.
-
-Two defects it exposed, both fixed rather than filed: the tenant-facing `RetryDeliveryAsync` still did
-`delivery.Attempt++` and re-sent the same row, overwriting the failed status and response code the
-operator was looking at when they pressed retry — it now delegates to the same append-only replay, so
-there is one rule and not two; and `EntitlementGrant` (added in `b36f42b3`) was never classified into a
-blast-radius category, which left `ChannelBlastRadiusSourcesCompletenessTests` red on master and would
-have silently dropped that table from the count shown before a channel delete.
-
-**S-ADMIN-6b CLOSED (`ceb9b7c4`), verified.** Background job queue with retry, and per-tenant usage.
-Built on `ScheduledPipelineTask` — the real persisted dispatch primitive already swept by
-`ScheduledPipelineExpiryService` — rather than inventing a parallel queue, because the codebase has no
-generic background-job entity. Retry appends a new attempt and leaves the original failed one readable
-(the bug shape fixed for webhooks in `5691cb4c`, proven catchable here), and is REJECTED when the job
-already succeeded or its target pipeline is gone.
-
-**It deliberately shows no cost figure, and that is the correct answer, not a gap in the slice.**
-Per-tenant usage reports real measured quantities from `UsageRecord` + `TtsUsageRecord` with the period
-stated. There is no per-unit price table anywhere in the codebase, so any currency number would have
-been fabricated — which the never-show-unmeasured-state law forbids.
-
-**S-ADMIN-4d CLOSED (`97a25e60`) — S-ADMIN is now complete, 2 through 9.** The owner authors a
-priced-unit catalogue (integer minor units + explicit currency + a batch size, so a real
-sub-minor-unit rate prices exactly in integers). It ships EMPTY on purpose: a unit with no row is
-UNPRICED, and unpriced is not zero — usage still reports the measured quantity, reports cost only for
-priced units, and NAMES the unpriced ones. The render test asserts BOTH unpriced lines say so, so
-neither can quietly fall back to a zero. Repricing is deliberately not retroactive: cost is computed
-live against the current rate, because this is an operator cost view, not an invoice ledger — chosen
-and asserted rather than left implicit. Both migration sets; snapshot regenerated from a running API
-(604 paths); Infrastructure 5170, Api 935, jvmTest and wasm green.
-
-**S-ADMIN-6c CLOSED (`a785f8ce`) — S-ADMIN-6 is complete.** Error budget computed from real delivery
-outcomes (it MOVES when the underlying records move) and scoped per-tenant, matching the
-`GetTenantUsageAsync` precedent: a 2am tool exists to find WHICH tenant's integration is broken, so one
-blended platform number would defeat its purpose. Event-store replay re-applies matched `EventJournal`
-rows through each projection's own real `ApplyAsync` — the live driver's per-projection fold, not a
-second engine — with a counted preview scoped to the projection's subscribed types, a stale count
-failing closed and applying nothing, and an audit row naming operator, scope and count. Replay is
-**idempotent** rather than append-only: `IProjection.ApplyAsync` is contractually an upsert keyed on
-`EventId`, so a second identical run re-applies the same upserts instead of doubling state.
-**S-ADMIN-7 CLOSED — 7a `0c6d017f`, 7b `922073d7`, both verified.** Cross-tenant person search and a
-person view of real state (roles, standings, trust, entitlements, connections, each labelled with the
-tenant it belongs to), plus history replayed from the real event journal. Gated on the new
-`user:support:view` key threaded through all five places a key lives; every lookup requires a
-justification and is audited naming operator and subject — denials audited too, and proven to read no
-subject data.
-
-The tests were checked for teeth, not just for green: the two-tenant history test asserts
-EventType/BroadcasterId/ChannelName per index in a fixed newest-first order (it fails on a swap or a
-reversed order) and seeds a THIRD person's event to prove no cross-person leak; the refusal test
-asserts `FORBIDDEN` plus a real Denied audit row, so it would not pass against an endpoint that merely
-returned an empty list; a fact the system does not hold renders absent, never as a zero row. The
-shared `AuthTestContext` change was inspected separately because a loosened harness can manufacture
-green: it only maps the previously-ignored `EventJournal` DbSet to its real production configuration —
-strictly additive — and the full 5119-test suite across ~150 files sharing that context stayed green.
-**S-ADMIN-8a CLOSED (`d1a9b897`).** Cross-tenant abuse signals computed from real recorded detections
-(the aggregate names the right actor, tenants and detections, and an unrelated actor is excluded), and
-a review queue for the platform's automatic calls where an overturn calls the real unban FIRST and
-only then marks and audits — with a failed reversal leaving the detection untouched, so "marked
-overturned but still banned" is impossible.
-
-**It exposed a defect class with three members, all now fixed.** A reversal that stamps a row without
-performing the undo is the never-show-unenforced-state law broken on a user-facing path:
-1. platform review queue — correct by construction (`d1a9b897`);
-2. per-channel `SpamDefenseService.OverturnDetectionAsync` — stamped `OverturnedAt` and never unbanned,
-   so a moderator's overturn left the viewer banned. Fixed `5e2d68e0`, proven red-first;
-3. `SpamCorrelationService` campaign de-qualification — stamped `ReversedAt` while its only consumer
-   merely LOGGED `AccountsToRestore`, so a whole false-positive cohort stayed actioned. Fixed
-   `20694769`: every account is attempted, but `ReversedAt` is written only when all were restored; a
-   partial restore keeps `ReversedAt` null and persists `RestoredAccountCount` +
-   `RestorationFailedAccountIds` so the shortfall is data, never silence.
-The rest of the class was traced, not assumed: `AgeConsentService`, `LiveGameEngine`, `LiveGameRunner`,
-`ModerationQueueService`, `ViewerReportService` and `TrustSafetyReviewService` all stamp only after
-their real action. Search: `ReversedAt =|OverturnedAt =|ConfirmedAt =|ResolvedAt =` then trace consumers.
-
-**S-ADMIN-8b CLOSED (`5e227dea`), verified against its safety properties, not just its tests.**
-Network-wide blocks ship with: a counted preview naming the real tenants; an apply carrying a STALE
-count failing closed with zero bans issued and zero rows written (verified — a refusal that had
-already fanned out half the bans is the dangerous case); enforcement in `RoleResolver.HasCapabilityAsync`
-itself, so the block is consulted on the real production path in a tenant the actor was never
-individually blocked in, not merely visible to the admin surface; a lift that unbans every tenant the
-apply touched and, on a failing leg, leaves `Status` non-Lifted with `LiftedAt` null and the failed
-tenant named, still enforced; a required justification; and ownership proven in BOTH directions —
-platform-super-admin is explicitly excluded, only the narrow named role grants it.
-The two blast-radius edits were checked separately: the `RoleResolver` diff is a strict early
-deny-return that cannot widen any permission, and all 52 fake-DbContext edits are additive
-`NetworkBlocks` stubs, not assertions bent to pass.
-
-Cross-INSTANCE signature sharing stays blocked (needs a NoMercy service that does not exist).
-
-**S-MOD-REVERSAL-VISIBLE CLOSED (`b165fe50`).** A campaign's reversal outcome is now legible: three
-states render distinguishably — "Reversal incomplete - N accounts still actioned", "Undone: <reason>",
-and nothing when never reversed — so a partially-restored cohort can no longer look clean.
-**S-ADMIN-9 CLOSED (`cdca15cf`).** The plane had grown to 18 surfaces; it is now five job groups —
-**Live** (Overview, EventSub health, Webhook deliveries, Job queue, Usage, Audit) · **Who** (Channels,
-Users, Tenants, Support) · **Money** (Billing) · **Risk** (Spam defence defaults, Trust & safety) ·
-**Setup** (System, Feature flags, Providers, Content, IAM). Rejected: keeping the flat strip on
-`TabsList`'s horizontal-scroll fallback (that hides overflow rather than organising it), and grouping
-by backend module (mirrors implementation boundaries, not the operator's question).
-
-Proven structurally rather than by inspection: `every_admin_tab_is_reachable_through_its_own_group`
-walks `AdminTab.entries` by reflection and fails BY NAME if a surface has no reachability marker, so a
-regrouping cannot quietly drop a tab; `the_job_group_strip_fits_a_390dp_phone_width_without_scrolling`
-measures real rendered node positions; `support_and_trust_safety_stay_hidden_when_their_clients_are_not
-_wired` proves the availability gate survived the move.
-
-It also removed a latent bug: the old flat strip appended Support and Trust & Safety at fixed indices
-16/17, which would have MISDISPATCHED had only one of the two clients ever been wired. The per-tab
-enum identity makes that unrepresentable.
-
 **Bar for the whole slice, non-negotiable:** every control does the real thing against the real backend and
 is verified on the rendered client; no read-only panels pretending to be tools; no fabricated numbers; every
 destructive or cross-tenant action shows its blast radius before it runs and lands in the audit log.
@@ -2909,7 +2717,7 @@ than each consumer needing their own clone-and-customize pass.
   is picked from a zone list that defaults to it (S107's picker rides on this), the edit dialog
   seeds it, and an invalid zone cannot be submitted.
 - **S-PINGDISCORD** `!pingdiscord` builtin, identity-link-gated (decided in
-  `2026-06-16-discord-notifications.md`): it resolves the chatter's linked Discord identity
+  `spec/discord.md`): it resolves the chatter's linked Discord identity
   (`UserIdentity`, provider `discord`) and toggles their opt-in for the channel's notify role; a
   chatter with no linked Discord identity gets a reply pointing at the link flow. Done-when: with a
   linked identity the command opts the member in and out (opt-in row and role call asserted),
