@@ -69,6 +69,7 @@ public sealed partial class PlaybackDirector
         foreach (PlaybackItem row in _queue.Snapshot.Where(r => r.Engine == EngineKind.YouTube))
         {
             _queue.Remove(row.Id);
+            await PublishDroppedAsync(row);
             _failedStarts.Remove(row.Id);
             _queuedAhead.Remove(row.Id);
             _passedOver.Remove(row.Id);

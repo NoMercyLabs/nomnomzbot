@@ -20,19 +20,28 @@ namespace NomNomzBot.Infrastructure.Music;
 /// with <see cref="SongRequestPlayedEvent"/> only. The overlay "Up Next" list is fed by queue pushes alone,
 /// so without this push it keeps showing a song that already played (live 2026-12-12). The event is
 /// published after the row left the queue, so the snapshot read here is already the new queue.
+/// A request dropped without playing (start failed twice, YouTube turned off) needs the same push.
 /// </summary>
 public sealed class SongRequestPlayedQueuePush(IMusicService music, IEventBus eventBus)
-    : IEventHandler<SongRequestPlayedEvent>
+    : IEventHandler<SongRequestPlayedEvent>,
+        IEventHandler<SongRequestDroppedEvent>
 {
     public Task HandleAsync(
         SongRequestPlayedEvent @event,
         CancellationToken cancellationToken = default
-    ) =>
+    ) => PushQueueAsync(@event.BroadcasterId, cancellationToken);
+
+    public Task HandleAsync(
+        SongRequestDroppedEvent @event,
+        CancellationToken cancellationToken = default
+    ) => PushQueueAsync(@event.BroadcasterId, cancellationToken);
+
+    private Task PushQueueAsync(Guid broadcasterId, CancellationToken cancellationToken) =>
         eventBus.PublishAsync(
             new SongRequestQueueChangedEvent
             {
-                BroadcasterId = @event.BroadcasterId,
-                Items = music.SnapshotQueue(@event.BroadcasterId.ToString()),
+                BroadcasterId = broadcasterId,
+                Items = music.SnapshotQueue(broadcasterId.ToString()),
             },
             cancellationToken
         );

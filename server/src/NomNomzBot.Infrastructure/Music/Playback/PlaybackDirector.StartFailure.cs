@@ -151,6 +151,7 @@ public sealed partial class PlaybackDirector
             ct
         );
         _queue.Remove(item.Id);
+        await PublishDroppedAsync(item);
         if (ownerMusic is not null)
         {
             await FollowOwnerMusicAsync(ownerMusic, inputName, "start_dropped", item.Id);
@@ -236,6 +237,18 @@ public sealed partial class PlaybackDirector
     }
 
     /// <summary>Owner music plays on: the director holds it, so the next hand-over waits for its end.</summary>
+    /// <summary>Tells the queue views that a row left the queue without playing.</summary>
+    private Task PublishDroppedAsync(PlaybackItem row) =>
+        _bus.PublishAsync(
+            new SongRequestDroppedEvent
+            {
+                BroadcasterId = _broadcasterId,
+                OccurredAt = _time.GetUtcNow(),
+                ItemId = row.Id,
+                TrackUri = row.Uri,
+            }
+        );
+
     private Task FollowOwnerMusicAsync(
         EngineReport ownerMusic,
         string inputName,

@@ -57,6 +57,35 @@ public sealed class SongRequestPlayedQueuePushTests
     }
 
     [Fact]
+    public async Task A_dropped_request_pushes_the_queue_without_that_song()
+    {
+        IMusicService music = Substitute.For<IMusicService>();
+        music
+            .SnapshotQueue(Channel.ToString())
+            .Returns([new SongRequestQueueSnapshotItem("Second Song", "viewer2", 180, 1, "BB22")]);
+        RecordingEventBus bus = new();
+        SongRequestPlayedQueuePush sut = new(music, bus);
+
+        await sut.HandleAsync(
+            new SongRequestDroppedEvent
+            {
+                BroadcasterId = Channel,
+                ItemId = "AA11",
+                TrackUri = "spotify:track:first",
+            }
+        );
+
+        SongRequestQueueChangedEvent pushed = bus
+            .Published.Should()
+            .ContainSingle()
+            .Subject.Should()
+            .BeOfType<SongRequestQueueChangedEvent>()
+            .Subject;
+        pushed.BroadcasterId.Should().Be(Channel);
+        pushed.Items.Select(i => i.Code).Should().Equal("BB22");
+    }
+
+    [Fact]
     public async Task A_played_request_with_nothing_left_pushes_an_empty_queue()
     {
         IMusicService music = Substitute.For<IMusicService>();
