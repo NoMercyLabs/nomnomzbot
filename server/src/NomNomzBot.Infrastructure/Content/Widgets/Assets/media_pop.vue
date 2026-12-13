@@ -65,7 +65,6 @@ interface Pop {
   id: number;
   url: string;
   kind: string;
-  fit: string;
   animation: string;
   volume: number;
   leaving: boolean;
@@ -97,7 +96,7 @@ function choose(asked: string | null | undefined, allowed: string[], fallback: s
 }
 
 /** Pixels of the browser source from its top left corner; with no x or y the pop is centered on that axis. */
-function boxOf(event: NnzWidgetEventMap['media_pop_show']): Record<string, string> {
+function boxOf(event: NnzWidgetEventMap['media_pop_show'], fit: string): Record<string, string> {
   const width = event.width ?? settings.defaultWidth;
   const height = event.height ?? settings.defaultHeight;
   const left = event.x ?? Math.round((window.innerWidth - width) / 2);
@@ -108,6 +107,7 @@ function boxOf(event: NnzWidgetEventMap['media_pop_show']): Record<string, strin
     top: `${top}px`,
     width: `${width}px`,
     height: `${height}px`,
+    '--pop-fit': fit,
   };
 }
 
@@ -138,11 +138,10 @@ function onShow(event: NnzWidgetEventMap['media_pop_show']): void {
     id: ++lastId,
     url: event.url,
     kind: event.kind,
-    fit: choose(event.fit, FITS, settings.defaultFit),
     animation: choose(event.animation, ANIMATIONS, settings.defaultAnimation),
     volume: event.volume,
     leaving: false,
-    style: boxOf(event),
+    style: boxOf(event, choose(event.fit, FITS, settings.defaultFit)),
   };
 
   pops.value.push(pop);
@@ -171,7 +170,6 @@ onUnmounted(() => {
       <video
         v-if="pop.kind === 'video'"
         :src="pop.url"
-        :style="{ objectFit: pop.fit }"
         :volume.prop="pop.volume / 100"
         :muted="pop.volume === 0"
         autoplay
@@ -182,7 +180,6 @@ onUnmounted(() => {
       <img
         v-else
         :src="pop.url"
-        :style="{ objectFit: pop.fit }"
         alt=""
         @error="fail(pop.id)"
       />
@@ -205,6 +202,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   display: block;
+  object-fit: var(--pop-fit);
 }
 
 /* Enter: each animation plays once, then the pop holds still. Leave: the same motion backwards, as a fade. */
