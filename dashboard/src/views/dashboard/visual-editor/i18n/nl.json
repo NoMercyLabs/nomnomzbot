@@ -66,8 +66,8 @@
         "events": {
           "title": "Testevents",
           "none": "Deze widget luistert naar geen events.",
-          "sent": "{event} verstuurd.",
-          "notListening": "Geen open overlay nam het event aan."
+          "played": "{event} afgespeeld op het canvas. Er is niets naar de bot of OBS gestuurd.",
+          "noFrame": "Zet deze widget op het canvas om hem te testen."
         },
         "obs": {
           "kind": "Type",

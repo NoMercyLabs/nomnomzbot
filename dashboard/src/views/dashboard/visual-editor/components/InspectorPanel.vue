@@ -15,7 +15,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useObsSourceFilters } from '@/api/obsSources';
-import { useTestWidgetEvent, type Widget, type WidgetTestResult } from '@/api/widgets';
+import type { Widget } from '@/api/widgets';
 import EmptyState from '@/components/layout/EmptyState.vue';
 import KeyValueList from '@/components/layout/KeyValueList.vue';
 import type { KeyValueItem } from '@/components/layout/keyValueItem';
@@ -26,10 +26,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { merge } from '@/lib/array';
-import { errorText } from '@/lib/errors';
 import type { JsonObject } from '@/lib/json';
 import { plainEvent } from '@/views/dashboard/overlays/components/overlayKind';
 
+import { usePreviewFires } from './previewFires';
 import { settingRows } from './settingRows';
 import { MASKS, type Mask, type ObsLayer, type Placement } from './useSceneLayers';
 
@@ -218,27 +218,18 @@ function stateRows(layer: ObsLayer): KeyValueItem[] {
   ];
 }
 
-// The test sends the bot's own sample to this overlay: on the canvas here and in OBS.
-const testEvent = useTestWidgetEvent(channelId);
+// A test plays the event's sample once in the widget's frame on this canvas. It never reaches the bot, the live
+// overlay or OBS.
+const fires = usePreviewFires();
+const onCanvas = computed<boolean>(() => props.widget !== null && fires.has(props.widget.id));
 const testNote = ref<string | null>(null);
 
-async function sendTest(eventType: string): Promise<void> {
+function playTest(eventType: string): void {
   if (props.widget === null) return;
 
-  testNote.value = null;
-
-  try {
-    const answer: WidgetTestResult = await testEvent.mutateAsync({
-      widgetId: props.widget.id,
-      eventType,
-    });
-
-    testNote.value = answer.delivered
-      ? t(`${base}.events.sent`, { event: plainEvent(eventType) })
-      : t(`${base}.events.notListening`);
-  } catch (error) {
-    testNote.value = errorText(error, t);
-  }
+  testNote.value = fires.fire(props.widget.id, eventType)
+    ? t(`${base}.events.played`, { event: plainEvent(eventType) })
+    : t(`${base}.events.noFrame`);
 }
 </script>
 
@@ -382,9 +373,9 @@ async function sendTest(eventType: string): Promise<void> {
               :key="event"
               variant="outline"
               size="sm"
-              :disabled="testEvent.isPending.value"
+              :disabled="!onCanvas"
               data-ve-test
-              @click="sendTest(event)"
+              @click="playTest(event)"
             >
               <Play aria-hidden="true" />
               {{ plainEvent(event) }}

@@ -1,0 +1,138 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+// The visual editor's Test buttons fire a sample into the widget's frame on the canvas and never call the bot:
+// the bot's test-event endpoint reaches the live overlay in OBS.
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia } from 'pinia';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { computed, defineComponent, h } from 'vue';
+
+import type { Widget } from '@/api/widgets';
+import { i18n } from '@/i18n';
+
+import InspectorPanel from '../components/InspectorPanel.vue';
+import { providePreviewFires } from '../components/previewFires';
+
+type Call = {
+  method: string;
+  path: string;
+};
+
+const calls = vi.hoisted(() => [] as Call[]);
+
+function record(method: string) {
+  return async (path: string) => {
+    calls.push({ method, path });
+
+    return {
+      data: { delivered: true },
+      error: undefined,
+      response: { ok: true, status: 200 },
+    };
+  };
+}
+
+vi.mock('@/api/client', () => ({
+  client: {
+    use: (): undefined => undefined,
+    GET: record('GET'),
+    PUT: record('PUT'),
+    POST: record('POST'),
+    PATCH: record('PATCH'),
+    DELETE: record('DELETE'),
+  },
+}));
+
+vi.mock('@/composables/useCurrentChannel', () => ({
+  useCurrentChannel: () => ({ channelId: computed(() => 'c1') }),
+}));
+
+const widget = {
+  id: 'w1',
+  name: 'Alerts',
+  eventSubscriptions: ['channel.follow', 'channel.raid'],
+  settings: {},
+} as unknown as Widget;
+
+let wrapper: VueWrapper | null = null;
+
+function mountInspector(onFrame: boolean) {
+  const fired: string[] = [];
+
+  function frame(type: string): void {
+    fired.push(type);
+  }
+
+  const Host = defineComponent({
+    setup() {
+      const fires = providePreviewFires();
+
+      if (onFrame) {
+        fires.register(widget.id, frame);
+      }
+
+      return () => h(InspectorPanel, {
+        widget,
+        obsLayer: null,
+        placement: null,
+        changed: false,
+        capture: false,
+        pickedCount: 0,
+        linkedCount: 0,
+      });
+    },
+  });
+
+  wrapper = mount(Host, {
+    attachTo: document.body,
+    global: {
+      plugins: [createPinia(), [VueQueryPlugin, { queryClient: new QueryClient() }], i18n],
+    },
+  });
+
+  return { fired };
+}
+
+afterEach(() => {
+  wrapper?.unmount();
+  wrapper = null;
+  calls.length = 0;
+});
+
+describe('visual editor Test buttons', () => {
+  it('fire the clicked event into the widget frame once and send nothing to the bot', async () => {
+    const { fired } = mountInspector(true);
+    const buttons = wrapper!.findAll('[data-ve-test]');
+
+    expect(buttons).toHaveLength(2);
+
+    await buttons[1]!.trigger('click');
+    await flushPromises();
+
+    expect(fired).toEqual(['channel.raid']);
+    expect(calls.filter((call) => call.method !== 'GET')).toEqual([]);
+    expect(calls.some((call) => call.path.includes('test-event'))).toBe(false);
+  });
+
+  it('are off when the widget has no frame on the canvas, and a click sends nothing', async () => {
+    mountInspector(false);
+    const button = wrapper!.find('[data-ve-test]');
+
+    expect(button.attributes('disabled')).toBeDefined();
+
+    await button.trigger('click');
+    await flushPromises();
+
+    expect(calls.filter((call) => call.method !== 'GET')).toEqual([]);
+  });
+});

@@ -87,8 +87,8 @@
         "events": {
           "title": "Test events",
           "none": "This widget listens to no events.",
-          "sent": "Sent {event}.",
-          "notListening": "No open overlay took the event."
+          "played": "Played {event} on the canvas. Nothing was sent to the bot or OBS.",
+          "noFrame": "Put this widget on the canvas to test it."
         },
         "obs": {
           "kind": "Type",

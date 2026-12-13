@@ -13,7 +13,7 @@
 // sandboxed preview frame, fed the code editor's event samples in a loop. The live overlay address cannot be framed
 // (X-Frame-Options: deny).
 // The preview builds once; it only builds again when asked, so a failed frame never retries by itself.
-import { computed, useTemplateRef, watch } from 'vue';
+import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { WidgetProject } from '@/api/widgetCode';
@@ -24,8 +24,9 @@ import type { EditorLibrary } from '@/components/code-editor/library-files';
 import { liveStockSamples, useLiveMusic } from '@/components/code-editor/preview/live-music';
 import { PREVIEW_FRAME_SRC, useFrameDocument } from '@/components/code-editor/preview/useFrameDocument';
 import { useWidgetPreview } from '@/components/code-editor/preview/useWidgetPreview';
-import type { JsonObject } from '@/lib/json';
+import type { JsonObject, JsonValue } from '@/lib/json';
 
+import { usePreviewFires } from './previewFires';
 import { useSampleLoop } from './useSampleLoop';
 
 const props = defineProps<{
@@ -72,11 +73,22 @@ const preview = useWidgetPreview({
 
 useFrameDocument(frame, preview.srcdoc);
 
-useSampleLoop(preview, (type: string) => {
+function sampleOf(type: string): JsonValue {
   const stock = liveStockSamples(props.samples, liveMusic.state.value);
 
   return widgetSampleOf(type, stock, opened.samples, settings);
-});
+}
+
+useSampleLoop(preview, sampleOf);
+
+// The inspector's Test buttons fire into this frame only.
+function fireOnce(type: string): void {
+  preview.fire(type, sampleOf(type));
+}
+
+const unregister = usePreviewFires().register(props.widget.id, fireOnce);
+
+onBeforeUnmount(unregister);
 
 const failure = computed<string | null>(() => {
   const note = preview.note.value;

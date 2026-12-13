@@ -27,6 +27,7 @@ import { merge } from '@/lib/array';
 import InspectorPanel from './InspectorPanel.vue';
 import LayersPanel from './LayersPanel.vue';
 import { canvasOf, fixtureLayers, mainScenes, type ObsFixture } from './obsFixture';
+import { providePreviewFires } from './previewFires';
 import SceneCanvas from './SceneCanvas.vue';
 import type { Box } from './snap';
 import { loadFixture, SETUP_IDS, type SetupId } from './setups';
@@ -56,6 +57,9 @@ const { t } = useI18n();
 const router = useRouter();
 const { channelId } = useCurrentChannel();
 const base: string = 'dashboard.visualEditor';
+
+// The canvas frames register here; the inspector's Test buttons fire into them.
+providePreviewFires();
 
 // The view is its own page, so the back button leaves it as any page; Close goes to the overlays page.
 function close(): void {
