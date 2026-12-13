@@ -1,6 +1,6 @@
 # Benchmark: moderation tools and user management
 
-Method: product docs fetched 2026-10-10 (one source URL per row). Ours = `ModerationController.cs`, `CommunityController.cs`, the mass-ban services, and `app/.../feature/{community,moderation}/ui`, read this run. Dashboard client gaps counted by script against `server/openapi/v1.json`. Twitch's Shared Ban Info help page returned 404 to a plain fetch; its rows wait for a Chrome DevTools MCP read and say "not checked".
+Method: product docs fetched 2026-10-10 (one source URL per row). Ours = `ModerationController.cs`, `CommunityController.cs`, the mass-ban services, and the Vue dashboard (`dashboard/src/views/dashboard/{people,chat}`). Dashboard client gaps counted by script against `server/openapi/v1.json`. Twitch's Shared Ban Info help page returned 404 to a plain fetch; its rows wait for a Chrome DevTools MCP read and say "not checked".
 
 ## Products
 
@@ -34,7 +34,7 @@ Method: product docs fetched 2026-10-10 (one source URL per row). Ours = `Modera
 | Nuke report on the dashboard | Fossabot | https://fossabot.com/docs/nukes/usage.md | `GET nuke` `ModerationController.cs:1212`, no screen | partial | S-MOD-NUKE-SCREEN |
 | Roll back a nuke | Fossabot | https://fossabot.com/docs/nukes/usage.md | `nuke/{batchId}/revert` `ModerationController.cs:1197`, no screen | partial | S-MOD-NUKE-SCREEN |
 | Roll back a mass ban | Fossabot | https://fossabot.com/docs/nukes/usage.md | none | missing | S-MASSBAN-HISTORY |
-| User card from a click on a name | Twitch | https://blog.twitch.com/en/2019/01/31/new-channel-moderation-tools-are-now-live-in-chat-4188af21dbf9/ | `ViewerProfileScreen.kt` | have | |
+| User card from a click on a name | Twitch | https://blog.twitch.com/en/2019/01/31/new-channel-moderation-tools-are-now-live-in-chat-4188af21dbf9/ | `dashboard/src/views/dashboard/chat/components/ViewerPanel.vue` | have | |
 | Account age on the user card | Twitch | https://blog.twitch.com/en/2019/01/31/new-channel-moderation-tools-are-now-live-in-chat-4188af21dbf9/ | not checked on profile | partial | S-USER-HUB |
 | Channel chat, timeout and ban history per user | Twitch | https://blog.twitch.com/en/2019/01/31/new-channel-moderation-tools-are-now-live-in-chat-4188af21dbf9/ | `history/{userId}` `ModerationController.cs:788` | partial | S-USER-HUB |
 | Mod comments on a user, shared by mods | Twitch | https://blog.twitch.com/en/2019/01/31/new-channel-moderation-tools-are-now-live-in-chat-4188af21dbf9/ | notes API `ModerationController.cs:1407-1472` | partial | S-USER-HUB |
