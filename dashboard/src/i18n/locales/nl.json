@@ -1082,6 +1082,7 @@
         "escalation": "Escalatie",
         "spamDefense": "Spamverdediging",
         "shoutouts": "Shoutouts",
+        "adScheduler": "Advertentieplanner",
         "chatFilters": "Chatfilters",
         "automod": "AutoMod-filters",
         "blockedTerms": "Geblokkeerde termen",

@@ -212,6 +212,8 @@ public class AppDbContext : DbContext, IApplicationDbContext
     public DbSet<DiscordNotificationDispatch> DiscordNotificationDispatches =>
         Set<DiscordNotificationDispatch>();
     public DbSet<DiscordPresencePost> DiscordPresencePosts => Set<DiscordPresencePost>();
+    public DbSet<NomNomzBot.Domain.Stream.Entities.AdSchedulePolicy> AdSchedulePolicies =>
+        Set<NomNomzBot.Domain.Stream.Entities.AdSchedulePolicy>();
     public DbSet<ChannelSubscription> ChannelSubscriptions => Set<ChannelSubscription>();
 
     // Integrations (token vault — identity-auth Domain E)

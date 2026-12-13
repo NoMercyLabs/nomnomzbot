@@ -45,6 +45,7 @@
           "back": "Alle onderdelen"
         },
         "area": {
+          "ads": "Reclames",
           "analytics": "Statistieken",
           "automation": "Automatisering",
           "billing": "Facturering",
@@ -103,6 +104,8 @@
           "widget": "Widgets"
         },
         "action": {
+          "ads_policy_manage": "Aanpassen hoe de bot je reclames plaatst",
+          "ads_policy_read": "Bekijken hoe de bot je reclames plaatst",
           "analytics_read": "De kanaalstatistieken bekijken",
           "analytics_viewer_read": "Statistieken van één kijker bekijken",
           "automation_tokens_read": "Automatiseringssleutels bekijken",

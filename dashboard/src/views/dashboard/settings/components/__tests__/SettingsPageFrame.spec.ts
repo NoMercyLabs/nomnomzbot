@@ -157,8 +157,8 @@ const sources: Record<string, string> = import.meta.glob(
 );
 
 describe('the settings pages on the frame', () => {
-  it('reads the settings page itself and its 24 pages', () => {
-    expect(Object.keys(sources)).toHaveLength(25);
+  it('reads the settings page itself and its 25 pages', () => {
+    expect(Object.keys(sources)).toHaveLength(26);
   });
 
   it.each(Object.keys(sources))('%s uses SettingsPageFrame and not PageHeader', (path) => {
@@ -190,7 +190,7 @@ describe('the settings pages on the frame', () => {
       return route.meta?.titleKey !== `frame.nav.${entry?.label}`;
     });
 
-    expect(framed).toHaveLength(28);
+    expect(framed).toHaveLength(29);
 
     expect(wrong).toEqual([]);
   });

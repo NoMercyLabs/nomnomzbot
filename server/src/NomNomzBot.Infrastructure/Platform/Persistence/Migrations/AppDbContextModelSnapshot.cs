@@ -11062,6 +11062,83 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.ToTable("SoundClips");
                 });
 
+            modelBuilder.Entity("NomNomzBot.Domain.Stream.Entities.AdSchedulePolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BroadcasterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("BusyMessagesPerMinute")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("ErrorBlocked")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("FullModeOptIn")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("HoldOffMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("HoldOffOnGoal")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("HoldOffOnHypeTrain")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("HoldOffOnRaid")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("HoldOffOnSubBurst")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LastDecision")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset?>("LastDecisionAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastDecisionReason")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset?>("LastErrorAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MaxSnoozesPerStream")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("QuietMessagesPerMinute")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("SnoozesStreamStart")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SnoozesUsed")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TargetAdsPerHour")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BroadcasterId")
+                        .IsUnique();
+
+                    b.ToTable("AdSchedulePolicies");
+                });
+
             modelBuilder.Entity("NomNomzBot.Domain.Stream.Entities.ShoutoutOverride", b =>
                 {
                     b.Property<Guid>("Id")
@@ -13683,6 +13760,17 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Navigation("Channel");
 
                     b.Navigation("CreatedByUser");
+                });
+
+            modelBuilder.Entity("NomNomzBot.Domain.Stream.Entities.AdSchedulePolicy", b =>
+                {
+                    b.HasOne("NomNomzBot.Domain.Identity.Entities.Channel", "Channel")
+                        .WithMany()
+                        .HasForeignKey("BroadcasterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Channel");
                 });
 
             modelBuilder.Entity("NomNomzBot.Domain.Stream.Entities.Stream", b =>

@@ -132,6 +132,10 @@ public interface IApplicationDbContext
 
     // Default body keeps the many reduced test contexts compiling; AppDbContext supplies the real set.
     DbSet<DiscordPresencePost> DiscordPresencePosts => throw new NotSupportedException();
+
+    // Same default body: only AppDbContext holds the ad scheduler policies.
+    DbSet<NomNomzBot.Domain.Stream.Entities.AdSchedulePolicy> AdSchedulePolicies =>
+        throw new NotSupportedException();
     DbSet<ChannelSubscription> ChannelSubscriptions { get; }
     DbSet<Domain.Automation.Entities.AutomationApiToken> AutomationApiTokens { get; }
     DbSet<NomNomzBot.Domain.Obs.Entities.ObsConnection> ObsConnections { get; }

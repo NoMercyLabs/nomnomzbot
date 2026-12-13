@@ -45,6 +45,7 @@
           "back": "All areas"
         },
         "area": {
+          "ads": "Ads",
           "analytics": "Analytics",
           "automation": "Automation",
           "billing": "Billing",
@@ -103,6 +104,8 @@
           "widget": "Widgets"
         },
         "action": {
+          "ads_policy_manage": "Change how the bot places your ads",
+          "ads_policy_read": "See how the bot places your ads",
           "analytics_read": "See the channel analytics",
           "analytics_viewer_read": "See analytics for one viewer",
           "automation_tokens_read": "See automation keys",

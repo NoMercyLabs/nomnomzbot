@@ -14,6 +14,7 @@ import type { RouteRecordRaw } from 'vue-router';
 import { loadPage } from '@/i18n';
 import { supporterSourcesComponent } from '@/views/dashboard/supporters/route';
 
+import { settingsAdSchedulerRoute } from './ad-scheduler/route';
 import { settingsApiDevicesRoute } from './api-devices/route';
 import { settingsCustomEventFeedsRoute } from './custom-event-feeds/route';
 import { settingsAutomodRoute } from './automod/route';
@@ -126,6 +127,7 @@ export const dashboardSettingsRoutes: RouteRecordRaw[] = [
   settingsEscalationRoute,
   settingsSpamDefenseRoute,
   settingsShoutoutsRoute,
+  settingsAdSchedulerRoute,
   settingsAutomodRoute,
   settingsChatFiltersRoute,
   settingsBlockedTermsRoute,

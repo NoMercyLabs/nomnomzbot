@@ -665,6 +665,8 @@ export const apiOperations = {
   'trust policy': 'settings',
   'trust policy defaults': 'settings',
   'save trust policy': 'settings',
+  'ad scheduler': 'settings',
+  'save ad scheduler': 'settings',
 } as const satisfies Record<string, ApiOrigin>;
 
 export type ApiOperation = keyof typeof apiOperations;
