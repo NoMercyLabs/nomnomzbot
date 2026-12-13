@@ -90,7 +90,7 @@ public sealed class OverlaySurfaceWordsTests
         dir.Should().NotBeNull("the test reads the dashboard words from the repository");
         return JsonDocument.Parse(
             File.ReadAllText(
-                Path.Combine([dir!.FullName, "dashboard", "src", .. pathUnderDashboardSource])
+                Path.Combine([dir.FullName, "dashboard", "src", .. pathUnderDashboardSource])
             )
         );
     }

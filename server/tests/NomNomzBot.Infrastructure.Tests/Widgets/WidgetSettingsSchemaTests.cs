@@ -167,7 +167,7 @@ public sealed class WidgetSettingsSchemaTests
         dir.Should().NotBeNull("the test reads the theme from the repository");
         return File.ReadAllText(
             Path.Combine(
-                dir!.FullName,
+                dir.FullName,
                 "server",
                 "src",
                 "NomNomzBot.Infrastructure",
