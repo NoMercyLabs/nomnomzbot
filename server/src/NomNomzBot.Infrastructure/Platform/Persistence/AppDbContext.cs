@@ -105,6 +105,8 @@ public class AppDbContext : DbContext, IApplicationDbContext
 
     public DbSet<NomNomzBot.Domain.Moderation.Entities.SpamCampaignRecord> SpamCampaigns =>
         Set<NomNomzBot.Domain.Moderation.Entities.SpamCampaignRecord>();
+    public DbSet<NomNomzBot.Domain.Moderation.Entities.UnbanAppeal> UnbanAppeals =>
+        Set<NomNomzBot.Domain.Moderation.Entities.UnbanAppeal>();
 
     public DbSet<NomNomzBot.Domain.Moderation.Entities.FollowBotBlock> FollowBotBlocks =>
         Set<NomNomzBot.Domain.Moderation.Entities.FollowBotBlock>();
