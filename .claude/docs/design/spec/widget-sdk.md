@@ -131,7 +131,7 @@ type Unsub = () => void
 
 ## 4. Typed event map — generated, drift-guarded
 
-The "never hand-type events" guarantee. A codegen step emits `events.generated.ts` from the backend registry (§2.2), exactly mirroring the openapi-snapshot + `ApiContractTest` pattern already used for the KMP dashboard client.
+The "never hand-type events" guarantee. A codegen step emits `events.generated.ts` from the backend registry (§2.2), exactly mirroring the openapi-snapshot + `ApiContractTest` pattern already used for the dashboard API client.
 
 ```ts
 // events.generated.ts — EMITTED, never hand-edited

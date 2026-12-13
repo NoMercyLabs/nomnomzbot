@@ -1,7 +1,7 @@
 # TTS Subsystem — Interface Specification
 
 **Status:** Implementable. Code from this directly.
-**As-built status:** two capabilities are **open**: per-segment utterances (**open — S054**, §3.4 / §6 / §6.2) and moderation retraction (**open — S-RETRACT-c**, §2 / §3.4a). `TtsConfigUpdatedEvent`, `ITtsService.SynthesizeForChannelAsync`, `ITtsAudioStore` and the `TtsCacheEntry` read/write path are not built. The controller layout in §5, the config fields in §1/§4 and the request/outcome shapes in §3.4 are the as-built ones.
+**As-built status:** one capability is **open**: moderation retraction (**open — S-RETRACT-c**, §2 / §3.4a). Per-segment utterances are built (§3.4b). `TtsConfigUpdatedEvent`, `ITtsService.SynthesizeForChannelAsync`, `ITtsAudioStore` and the `TtsCacheEntry` read/write path are not built. The controller layout in §5, the config fields in §1/§4 and the request/outcome shapes in §3.4 are the as-built ones.
 **Grounding:** LOCKED schema (`2026-06-16-database-schema.md` Domain P / Q.1 / R.1), design doc (`2026-06-16-tts-stream-admin-devmode.md` §TTS), stack doc (`2026-06-16-stack-and-dependencies.md`), decisions doc (`2026-06-16-decisions-resolved.md`).
 **Conventions:** C# namespace `NomNomzBot.*`; .NET 10 / C# 14 / EF Core 10; file-scoped namespaces; `Nullable` enabled; async all the way; `Result<T>` over exceptions/null; Repository + `IUnitOfWork`; typed-interface DI, no MediatR; `Newtonsoft.Json` for app JSON; surrogate guid PKs via `Guid.CreateVersion7()`; tenant key `BroadcasterId` is `Guid`; soft-delete (`IsDeleted`+`DeletedAt`) global filter; deployment-profile adapters chosen by DI.
 
@@ -294,16 +294,9 @@ public sealed record TtsDispatchOutcome(
     string? PlaybackUrl);
 ```
 
-#### 3.4b Segments — **open — S054 (not built)**
+#### 3.4b Segments (built)
 
-The target contract replaces `Text` + `VoiceIdOverride` on `TtsSpeakRequest` with an ordered segment list, so one utterance can switch voices mid-sentence and reach the overlay as ONE `tts_speak` payload with an ordered segment array (`widgets-overlays.md` §7). None of the types below exist in code yet; the as-built request above is one text in one voice. `RequestSpeakAsync` would resolve each segment's voice by the §6.2 precedence and honour a `BypassQueue` flag only for a requester holding `tts:queue:review` (otherwise the flag is ignored and the queue rule applies).
-
-```csharp
-// OPEN — S054. Not built.
-public enum TtsVoiceMode { ChannelDefault, TriggeringUser, Explicit }
-public sealed record TtsSegment(string Text, TtsVoiceMode VoiceMode, string? VoiceId); // VoiceId required when VoiceMode=Explicit
-// TtsSpeakRequest would carry: IReadOnlyList<TtsSegment> Segments, bool BypassQueue = false
-```
+One utterance carries an ordered list of `TtsSegment` (`Domain/Tts/Interfaces/TtsSegment.cs`: `Text`, `VoiceId`, `RatePercent`, `PitchPercent`, `BreakAfterMs`, `VolumePercent`, `Stressed`, `Phonemes`, `Style`, `SayAs`). Each provider has `SynthesizeSegmentsAsync` and joins the parts into one audio file. The pipeline action `play_tts` takes a `segments` parameter and scripts call `speakSequence(...)`. The voice is resolved per segment before synthesis. A voice-mode enum (`ChannelDefault`/`TriggeringUser`/`Explicit`) and a `BypassQueue` flag do not exist (git grep BypassQueue, TtsVoiceMode: no hits).
 
 #### 3.4a Moderation retraction — TTS must un-say what was deleted — **open — S-RETRACT-c (not built)**
 
@@ -547,22 +540,17 @@ One action: **`play_tts`** (the `PlayMusic`/`SendMessage` sibling), `Infrastruct
   - `voice` — voice picker, optional, templated; resolved to `TtsSpeakRequest.VoiceIdOverride`. Honored only when it names a real catalogue voice, else the dispatch rejects `unknown_voice`.
   - `as` — text, optional, templated; **whose voice speaks the line.** Empty or `user` keeps the trigger's voice; `bot` or `channel` names no viewer, so the line reads in the channel default voice; anything else is a literal platform user id (a flow can read a line as a specific person).
 - **Behavior:** resolves the templates, builds ONE `TtsSpeakRequest` (single `Text`) from `PipelineExecutionContext`: `BroadcasterId`, the speaker from `as`, the trigger's REAL bits (`user.bits` variable) and community standing (`user.role`, default `everyone`) so the channel's bits gate and `MinPermission` floor see the true caller, `SourceMessageId = ctx.MessageId`, and `ChannelEventId = ctx.ChannelEventId` (so Replay correlates the utterance). It calls `ITtsDispatchService.RequestSpeakAsync` once and returns `ActionResult.Success` with the spoken/queued text on `Dispatched`/`Queued`, or `ActionResult.Failure(reason)` when the dispatch gate rejects. It emits no events directly (the dispatch service owns them).
-- **Open — S054 (segments, not built).** The target `PlayTtsActionConfig(IReadOnlyList<TtsSegment> Segments, bool BypassQueue)` lets one utterance carry several segments, each with a voice mode (`ChannelDefault` | `TriggeringUser` | `Explicit`, §3.4b) — for example an announcer segment in the channel voice followed by the viewer's message in their own voice — with the editor showing a segment list and a per-segment voice-mode picker; `BypassQueue` would skip the approval queue only for a triggering user holding `tts:queue:review`. Until S054 lands, the `as` param is the single-utterance way to choose whose voice speaks.
+- **Segments (built).** `play_tts` accepts a `segments` list (§3.4b), so one utterance can mix voices, for example an announcer in the channel voice and the viewer's message in their own. The `as` param is the single-voice way to choose whose voice speaks.
 
 ### 6.2 System TTS surface + voice resolution
 
-> **Status.** The system TTS surface and the ordered client-side queue are built. The **ordered segment array per `TtsSpeak` payload and the per-segment three-mode precedence are open — S054**; as built, one `tts_speak` event carries one text in one voice (`{text, voice, user, durationMs, audioUrl}`).
+> **Status.** The system TTS surface and the ordered client-side queue are built. A `tts_speak` event carries one pre-rendered audio clip (segments are joined server-side, §3.4b); the three-mode voice precedence below was not built.
 
 The TTS audio plays on the **system TTS surface** (`widgets-overlays.md` §1.2): a channel-owned page provisioned with the channel (never installed from the gallery; disable-only), owned by the TTS page, added to OBS once. It keeps an **ordered utterance queue** — one `TtsSpeak` payload = one queue item; items play one at a time, each item's `Segments` back-to-back — and renders an optional caption (`showText`). Per segment it plays the segment's `AudioUrl`: on every plane the bot synthesizes the audio (free Edge voices on the standard `self_host` plane, the channel's own key on `byok`), so OBS captures it and the voice and volume are the same on every streaming PC. The surface never uses the browser's `speechSynthesis` (retired 2026-10-05, owner: "edge tts is available everywhere and must be the standard. that lame outdated browser native tts goes away"). A native app may later synthesize Edge audio on the device itself; that is the same audio contract, not a browser voice.
 
 **Voice resolution — as built (per utterance):** `VoiceIdOverride` (the `voice` param) → the speaker's `UserTtsVoice` for this channel → `TtsConfig.DefaultVoiceId` (the platform default voice while the channel follows it) → the first catalogue voice; an override that is not a catalogue voice is rejected (`unknown_voice`), never silently replaced.
 
-**Voice resolution (server-side, per segment, binding) — open — S054:**
-1. `VoiceMode=Explicit` → the segment's `VoiceId` (`VALIDATION_FAILED` if it is not a catalogue voice).
-2. `VoiceMode=TriggeringUser` → the triggering user's `UserTtsVoice` for this channel; when unset → step 3.
-3. `VoiceMode=ChannelDefault` (and every fall-through) → `TtsConfig.DefaultVoiceId`; when unset → the provider's seeded `IsDefault` voice.
-
-Precedence is therefore **explicit segment voice → triggering user's voice → channel default**. Voice lookup (`!voice <query>`, `SearchVoicesAsync`, `VoiceId` validation) matches `TtsVoice.Id` **and** `Locale` **case-insensitively** (`en-us` = `en-US`; `en-US-AriaNeural` = `en-us-arianeural`), then `Name`/`DisplayName` fuzzy.
+Voice lookup (`!voice <query>`, `SearchVoicesAsync`, `VoiceId` validation) matches `TtsVoice.Id` **and** `Locale` **case-insensitively** (`en-us` = `en-US`; `en-US-AriaNeural` = `en-us-arianeural`), then `Name`/`DisplayName` fuzzy.
 
 ## 6.1 Built-in chat command — `!voice` (viewer self-service)
 

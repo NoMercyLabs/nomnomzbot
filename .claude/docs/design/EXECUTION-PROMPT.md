@@ -13,7 +13,7 @@ and committing. Binding context: `PRODUCT-ALIGNMENT.md` (D1–D12), `CLAUDE.md` 
 `tdd-local-no-ci` (local test-first, NO pushes, NO CI, deploy only on my call).
 
 ## Your context budget (hard)
-- You do NOT open source files, run `dotnet`/`gradle`, read transcripts, or grep the tree. Subagents do.
+- You do NOT open source files, run `dotnet`, read transcripts, or grep the tree. Subagents do.
 - Every subagent returns ONLY a report in the fixed shape below (≤ 25 lines). Anything longer is the
   agent's mistake — do not paste it back, tell it to shrink.
 - Keep a running `scratchpad/exec-ledger.md` (in the session scratchpad) with one line per slice:
@@ -46,7 +46,7 @@ and committing. Binding context: `PRODUCT-ALIGNMENT.md` (D1–D12), `CLAUDE.md` 
    ```
 4. **Verify before accepting**: dispatch a second, cheap Sonnet **verifier** agent with only the
    slice's Done-when + commit sha: it re-runs `scripts/slice-check.ps1` (and, for UI slices,
-   `:composeApp:jvmTest` + `:composeApp:compileKotlinWasmJs`) on the committed tree and returns
+   the dashboard `npx vitest run` + `npm run type-check`) on the committed tree and returns
    `VERIFIED | FAILED: …` in ≤ 5 lines.
    Accept only on VERIFIED. On FAILED, re-dispatch the builder with the verifier's line.
 5. **Close**: on VERIFIED, dispatch a one-line **plan-editor** step (or do it yourself with one Edit —
@@ -64,7 +64,7 @@ and committing. Binding context: `PRODUCT-ALIGNMENT.md` (D1–D12), `CLAUDE.md` 
 > Test-first: write the Done-when test, watch it fail, then implement; tests must fail for the right
 > reason (state change / emitted events / side effects), never "returned non-null". Run
 > `scripts/slice-check.ps1` (the one gate). UI slices: load the `sleak` skill first, then run
-> `:composeApp:jvmTest` and `:composeApp:compileKotlinWasmJs`. Commit via PowerShell with a
+> `npx vitest run` and `npm run type-check` in `dashboard/`. Commit via PowerShell with a
 > conventional message; NO push. Touch only the listed files; anything else → OUT-OF-SCOPE FOUND. Do
 > not read the audit docs or the plan — everything you need is in this brief. Return ONLY the report
 > shape. Do not narrate. If blocked, say so in one line and stop.
@@ -72,10 +72,10 @@ and committing. Binding context: `PRODUCT-ALIGNMENT.md` (D1–D12), `CLAUDE.md` 
 > **Run every build and test in the FOREGROUND with a long timeout and WAIT for the exit code.** Never
 > start a background build, a monitor, or a child agent and then end your turn: the completion goes to
 > the PARENT session, never back into your own loop, so you sit there forever and a human has to resume
-> you by hand. `:composeApp:jvmTest` takes ~9 minutes — just wait for it.
+> you by hand.
 >
 > **Before writing ANY test file, check its class name and every fake/stub name against the existing
-> test projects.** Duplicate JVM class names break `compileTestKotlinJvm` for the WHOLE module and
+> test projects.** Duplicate class names break the build of the whole test project and
 > block every other agent on the tree. Reuse the existing fakes; never declare a second one.
 >
 > **Never hand-edit `server/openapi/v1.json`** — regenerate it with `scripts/refresh-openapi.ps1` (it

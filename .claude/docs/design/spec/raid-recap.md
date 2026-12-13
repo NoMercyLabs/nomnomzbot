@@ -1,6 +1,6 @@
 # Raid recap screen
 
-Status: spec only. No code yet. Date: 2026-10-16. Owner: Stoney.
+Status: built (`raid_recap.vue`, `StreamRecapService`, `ShowRaidRecapAction`, raid pipeline seeders). Date: 2026-10-16. Owner: Stoney.
 
 ## 1. Goal
 
@@ -16,31 +16,7 @@ Rules this spec honors:
 
 ## 2. Benchmark
 
-Three products read this run. Sources are the pages named in the search results. Page bodies were not opened in a browser; rows marked "snippet" come from a search result summary only and must be re-read in a real browser before slice S1 starts (not checked).
-
-| Feature | Seen in | Source | Ours | Status | Slice |
-|---|---|---|---|---|---|
-| Rolling credits list of who supported the session | Streamlabs End Credits | streamlabs.com/stream-widgets/end-credits (snippet) | Recap grid, not a scroll | partial | S3 |
-| Choose which groups appear (followers, subscribers, donors, mods, raids, cheers) | Streamlabs | streamlabs.com/content-hub/post/the-credits-widget (snippet) | Per-block toggles in widget settings | missing | S3 |
-| Rename group labels (Bits as Cheers) | Streamlabs | same (snippet) | Labels are translation keys, not renamable yet | not-doing, v1 uses plain fixed labels | none |
-| Delay, roll speed, roll time, loop | Streamlabs | same (snippet) | Hold time and fade settings | partial | S3 |
-| Data is current session only | Streamlabs | same (snippet) | Stream window from `Stream.StartedAt` | have | S1 |
-| Built-in Credits service, enable events | Streamer.bot | docs.streamer.bot/guide/core/credits (snippet) | Widget plus pipeline step | partial | S4 |
-| Events: follows, cheers, subs, resubs, gift subs, gift bombs, raids, redemptions | Streamer.bot | same (snippet) | Ledger in section 3 | partial | S1 |
-| Goal contributions, pyramids, hype trains | Streamer.bot | same (snippet) | Not recorded as stream totals | missing | later |
-| Chatters filtered by role | Streamer.bot | same (snippet) | Chatter counts only; names need privacy review | missing | S2 |
-| Track top (cheers, channel points used) | Streamer.bot | same (snippet) | Top cheerers widget exists | partial | S2 |
-| Auto reset 12 h after close, manual reset, reset on stream online | Streamer.bot | same (snippet) | Window is the Stream row, no reset needed | have | S1 |
-| Session data object in widget load | StreamElements | support.streamelements.com Widget Data Overview (snippet) | Hub event carries the full recap payload | have | S5 |
-| Per-stream summary: duration, avg and peak viewers, followers gained | TwitchTracker, Twitch analytics | twitchtracker.com/boxbox/streams/34869569680 (snippet) | Duration and peak exist; average does not | partial | S1 |
-| Subs and follows gained per stream | Vision Stats | docs.1up.vision/stats/stream-stats (snippet) | Counted from the journal in the stream window | partial | S1 |
-| Trigger | All three | none show a raid trigger | Raid out pipeline | have, new for us | S4 |
-
-Layout in the benchmark: all three show vertical lists by group. Our pick is a fixed grid of cards, because a raid hands off in seconds and a scroll would be cut off by the scene switch.
-
-Timing in the benchmark: Streamlabs scrolls for a set roll time. We show the screen for the raid countdown window plus a short hold (default 20 seconds, setting).
-
-A full benchmark file (25 rows) at `.claude/docs/design/benchmarks/raid-recap.md` is owed before S3 starts (not written here).
+Conclusion from Streamlabs End Credits, Streamer.bot Credits and StreamElements session data: all three show vertical lists by group and none has a raid trigger. We pick a grid of cards (a raid hands off in seconds, a scroll would be cut by the scene switch), per-block toggles, labels as fixed translation keys (no renaming), a stream window taken from the `Stream` row (no reset needed), and the raid commit pipeline as the trigger. Goal contributions, pyramids and hype trains are not recorded as stream totals and are out of scope.
 
 ## 3. Stat ledger
 
@@ -211,7 +187,7 @@ Stoney, verbatim: "if we can fold this into the api and sdk as a single call wit
 
 - SDK: one call, `NomNomz.data.streamStats({ stream?, metrics })` for widgets and the same shape as `NomNomz.api.stats.stream(...)` for scripts, both generated in `SdkRuntimeSurface.cs`. The return type is `Pick<NnzStreamMetricMap, K>` over the requested keys, so a wrong key is a type error. A new metric extends the map; it never adds an SDK method.
 
-Contract rule: land the Kotlin DTO and `server/openapi/v1.json` change in the same commit as the endpoint (CLAUDE.md, KMP contract).
+Contract rule: land the `server/openapi/v1.json` change in the same commit as the endpoint.
 
 ## 6. Widget
 
@@ -229,17 +205,7 @@ Seeder: `RaidCommitFlowSeeder.BuildSteps()` (RaidCommitFlowSeeder.cs:181-194) ge
 
 Existing channels: the seeder skips any channel already wired (RaidCommitFlowSeeder.cs:86-99). A new platform content version and a migration-free upgrade path adds the step to channels that still carry the untouched seeded pipeline only. A streamer's own edited pipeline is never touched. Because the seeder text and the platform payload share `BuildSteps()` (RaidCommitFlowSeeder.cs:156), one edit covers both.
 
-Open point for Stoney (not blocking): a stream ending right after the raid may cut the screen. Hold time and the OBS stop timing are in one pipeline, so the streamer can add a wait step. v1 does not add one.
+## 8. Open
 
-## 8. Slices
-
-Each slice is one vertical piece with a test that can fail for the right reason.
-
-- S1 Recap read model and endpoint. `StreamRecapDto`, a service that counts from the journal and tables in the stream window, controller action, OpenAPI snapshot, Kotlin DTO. Done when: a test seeds a channel with one stream and known events (2 new subs, 1 resub, one gift of 3 by a named gifter, 500 bits, 1 raid of 12, 4 redemptions) and the endpoint returns those exact numbers and shapes; an event outside the window is not counted; a stream with no events returns zeros and empty lists; `ApiContractTest` passes.
-- S2 Missing stats. Add average viewers (fold in `StreamStatusPollingService` beside PeakViewers) and per-stream top chatters from `WatchSession`. Done when: tests prove the average over three samples and the ordered top-chatters list; a migration lands in BOTH sets (Postgres and SQLite) with a migration check.
-- S3 The widget. `raid_recap.vue`, catalogue entry, system-surface key, settings schema, translation keys in English and Dutch, empty-block hiding. Done when: a Vitest mount test renders every block from a fixture DTO, hides empty blocks, shows a dash for a missing stat, contains no subscribe text, and honors `holdSeconds`; `compileKotlinWasmJs` not needed (server widget).
-- S4 Pipeline action and seeder. `show_raid_recap` action, first step in `RaidCommitFlowSeeder`, platform content version bump. Done when: a test runs the action and asserts the exact `raid_recap.show` event and payload reach the notifier; the seeder test asserts the new step is first, and that a customized pipeline is left unchanged.
-- S5 Live proof on the dev box. A throwaway channel row (never a real channel), one fake raid-out event through the real hub, a screenshot of the browser source. Done when: the screenshot shows the real numbers matching the endpoint; the throwaway row is deleted and the delete confirmed by a read.
-- S6 Ending scene (decided 2026-10-16, §4.5): `!raid` shows the recap as the ending scene. Covered by S4; the open point in §7 (hold before the OBS stop) is answered by the streamer's own wait step.
-
-Not checked in this run: whether `MusicHistoryReader.GetRecentAsync` takes a time window; the exact current widget event names in `NnzWidgetEventMap`; the Streamer.bot and StreamElements page bodies in a real browser.
+- Average viewers per stream is not recorded (no code folds samples beside `PeakViewers`; checked with git grep for AverageViewers, AvgViewers). Add it to `StreamStatusPollingService` with a migration in both sets.
+- A stream ending right after the raid may cut the screen. The streamer adds a wait step in the raid pipeline; v1 adds none.
