@@ -119,3 +119,30 @@ Reviewed in detail: original lines 1-1130 (about 20 of 60 sections). Not reviewe
 | S-SUB-DASHBOARD-HUB | kept, corrected | server `Subscribe` DashboardHub.cs:109; client spec still `JoinChannel` dashboardHub.spec.ts:134 |
 | S-TTS-CACHE-EVICT | kept | TtsService.cs:111,171 still `_cache.Keys.First()` |
 | S-MUSIC-OWNER-CONTROL-TRUTH, S-VIEWER-TEMPLATE-REFUSAL-NOTICE, S-DISCORD-EVENTS, S-STREAMS-PROJECTION, S-MASSBAN-*, S-SUBATHON-GLOBAL, S-BRICK-*, S-PAYLOAD-*, S-RENAME-EVERYWHERE, S-CTA-PASS, S-OVL-*, S-MOD-* | kept | git grep finds no implementation (no Subathon in server/src, no lookup_user/ask_ai, UnfiredTriggers still in DiscordConfigDefaults.cs:134) |
+
+## Round 2 plan-2 (SHORTCOMINGS-EXECUTION-PLAN.md, original lines 2300-end; about 260 rows, 259 slice/section headers)
+
+Method: every row id searched with `git log -F --grep=<id>` (most closed slices are already deleted, so a row still present is open by the tracker convention); rows with a checkable claim were also grepped in code.
+
+| item | verdict | proof |
+|---|---|---|
+| S-MASSBAN-RETRY | deleted (built) | b501adc2d; MassBanBatch.cs:91,94 Attempts, NextAttemptAt; MassBanExecutor.cs:102 |
+| S-EGRESS-ALLOWLIST-CRUD | deleted (built) | fd54387b6, 0647930de; EgressAllowlistController.cs:39,60,75,93,107; EgressAllowlistCard.vue |
+| S-SUSPICIOUS-USERS | narrowed to chat-line marker and live push | 2704ca04e, 655d6b4af, be85763a1; SuspiciousUserHandlers.cs:25,48 |
+| S060-remaining (desktop JVM fire-bar) | deleted | KMP app removed; no ProjectEditor in git ls-files |
+| Owner call "Sidebar regroup vs frontend-ia (S072)" | deleted (duplicate of the UF S072 call) | S072 row and UF S072 bullet remain |
+| Owner call "Drop game mechanic" | decided: SeedlingDrop | spec/drop-game.md; widget-quality-audit Decided |
+| UF S-UF-T1b owner call | deleted (built) | TtsConfig.cs:36 default self_host; quote kept in owner-words.md |
+| FUTURE INITIATIVE system widget | condensed; two quotes moved to owner-words.md | no open code, still NOT NOW |
+| 38 jvmTest / compose test / Kotlin `ChannelsApi` / desktop clauses in Done-when lines | rewritten to dashboard vitest specs (wizard, not controller) | app/ removed 2026-10-21 |
+| Cites to W·§1-§8, W·§6, W·§7/§8 i5/i7/i8/i10/i11 (widget-quality audit has open items 1-3 only) | fixed | widget-quality-audit-scope-and-plan.md headings |
+| S-JWT-HANDLER | kept | JwtSecurityTokenHandler still in JwtTokenService.cs:137,147, ImpersonationSessionService.cs:47, ImpersonationTokenMinter.cs:66 |
+| S-NETBLOCK-LEGS, S-NETBLOCK-REACH | kept | NetworkBlockLeg.cs only writes legs; no backoff in NetworkBlockEnforcementService.cs |
+| S-WALLET-UNIQUE | kept | CurrencyAccountConfiguration.cs:27 plain HasIndex |
+| S-AGECONSENT-NULLABLE | kept | ViewerAgeConsent.cs:28 non-null Guid |
+| S-KEK-LINUX-MAC | kept | OsSecureStoreKeyVault.cs:27,217 says Keychain/libsecret missing |
+| S-AUTOMATION-EXPOSE-ALL | kept | AutomationEventRegistry.cs:28 descriptor-only |
+| S-TPL-TIMEZONE | kept | TemplateHelperRegistry.cs:614 only time.utc; no city helper |
+| S-CHAT-MENTION-TODAY, S-RAID-VET, S-VOD-TRANSCRIPT, S-PINGDISCORD | kept | git grep finds no ChatMentionable / RaidVet / pingdiscord in server or dashboard |
+| S-SR-PUBLIC-PAGE | kept | only dashboard/src/api/viewer.ts:52 client; no /sr route view |
+| Phase 4 / 4B / 5 / 6 / 6A / 7 rows, all S-UF-* slices, BLOCKED ON THE OWNER, remaining owner calls | kept | no git log or git grep proof of done (N of M: 3 deleted + 1 narrowed of about 260 checked) |

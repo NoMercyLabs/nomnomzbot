@@ -2254,10 +2254,10 @@ survive independently as the queue is worked top to bottom.
 
 ## FUTURE INITIATIVE — global "system widget" architecture (NOT NOW, needs a dedicated co-working session)
 
-Owner, 2026-08-29, explicit: "this is not now, this is when the time is right and the system is stable
-to start working on this." Do not dispatch any slice against this until the owner opens that session.
-Recorded here so it isn't lost, and so a future session picks the shape up as design context, not a
-cold start.
+Owner, 2026-08-29: not now (words in `owner-words.md`). Do not dispatch any slice against this until the
+owner opens a dedicated co-working session; load `superpowers:brainstorming` first and interview him
+(config taxonomy per widget type, how admin-authored and consumer-authored widgets coexist in the data
+model, migration of existing per-consumer clones) before any spec or code.
 
 **The shape of the ask:** some widgets are not per-consumer clone-and-customize instances (the current
 model — code editor + clone feature per widget) — they are **system widgets**: one global thing the
@@ -2279,21 +2279,10 @@ widgets every consumer uses; the consumer only gets exposed config options" spli
 model where every widget is a per-consumer editable clone. This is a genuine two-tier authoring model
 (admin-authored system widgets vs consumer-authored custom widgets) that doesn't exist yet.
 
-**Design continuity:** there's prior Claude Design work on this — a "Chat Widget" design file at
-`https://claude.ai/design/p/12517363-1a76-423c-8b05-9ed80f3e353c?file=Chat+Widget.dc.html` — pick that
-up as the starting point rather than designing from zero; the owner said it "needs to be improved
-first," i.e. it's a draft, not a finished spec.
-
-**How the owner wants this session to run, verbatim intent:** "I want to do a proper co-working session
-with you at that point where you ask me the ears off my head like a kid so we can make this awesome."
-This means: when this is picked up, load `superpowers:brainstorming` first and interview the owner
-thoroughly (scope, the exact config taxonomy per widget type, how admin-authored vs consumer-authored
-widgets coexist in the data model, migration path for existing per-consumer widget clones) BEFORE
-writing any spec or code — do not jump straight to a design doc or implementation plan.
-
-**Business context**: this would give the owner's designer (aaoa-dev, who makes free stream-overlay
-widgets) a real place to contribute polished system widgets that every consumer benefits from, rather
-than each consumer needing their own clone-and-customize pass.
+**Design continuity:** a draft "Chat Widget" design file exists at
+`https://claude.ai/design/p/12517363-1a76-423c-8b05-9ed80f3e353c?file=Chat+Widget.dc.html`; start there
+(the owner said it needs improving first). It would also give the designer (aaoa-dev) a place to
+contribute system widgets every consumer benefits from.
 
 ---
 
@@ -4467,18 +4456,15 @@ than each consumer needing their own clone-and-customize pass.
 ## 🔒 Owner calls still open
 - SignalR/Redis backplane for multi-replica (S035) — single-instance acceptable for now?
 - Cooldown DB write-through (S040) — scaling investment, defer?
-- Sidebar regroup vs `frontend-ia.md` update (S072).
 - Per-locale tone catalogue and bot-reply language (S069) — does the bot ever reply in a non-English
   language, and what selects it? `Channel.Language` is saved but read nowhere; D9 needs a decision.
-- Drop game mechanic; stacked chat transition reference (S082).
+- Stacked chat transition reference (S082). The drop game mechanic is decided (SeedlingDrop, `spec/drop-game.md`).
 - Pre-existing from BUILD-TODO: authz key names (Plane-C + Gate-2), self-host owner = platform admin,
   user-scripting model (JS-first), YouTube non-BYOC client, Stripe, pipelines 6-surface unification,
   community reposition, data-sources push-bridge, federation transport, Streamer.bot import.
 - UF D8: the spec marks some items **new** (S-UF-* tagged `[new]`, Phase 6/7). Ship each in its phase, or
   move it to the tracker as an idea? Also: is S-UF-F3a/F3b (setup ends on a confirmed `!ping`) a minimal
   honesty fix (kept in Phase 4) or a new feature?
-- UF S-UF-T1b: decided 2026-10-05 (owner: "edge tts is available everywhere and must be the standard. that lame outdated browser native tts goes away"). New channels default to bot-synthesized free Edge voices; the browser voice is
-  removed; existing `client_edge` rows read as `self_host` (no migration).
 - UF S-UF-F1a: sign-in alone never creates a channel; "Run the bot on my channel" does (changes the D2 / S025
   wording). Confirm.
 - UF S-UF-F2a: the shared Twitch app becomes the recommended wizard path over BYOC ("encouraged" today). Confirm.
