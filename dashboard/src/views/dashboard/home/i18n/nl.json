@@ -25,6 +25,17 @@
         "denied": "Geweigerd",
         "review": "Beoordeel het bericht van {name}",
         "unknownSender": "Onbekende afzender",
+        "reason": {
+          "automod": "Vastgehouden door AutoMod",
+          "automodCategory": "AutoMod: {category}",
+          "viewerReport": "Een kijker heeft het gemeld",
+          "botFlag": "De bot heeft het gemarkeerd",
+          "chatFilter": "Een chatfilter hield het vast",
+          "heat": "De chatter ging over de hittegrens",
+          "suspicious": "Twitch markeerde deze chatter als verdacht",
+          "newcomer": "Nieuw account of nieuwe volger",
+          "other": "Vastgehouden ter controle"
+        },
         "shieldOn": "Schildmodus aan",
         "shieldOff": "Schildmodus uit"
       },
