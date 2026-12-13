@@ -339,3 +339,18 @@ Partial: tts, moderation and two economy blocks done. The rest of economy (3.2, 
 | moderation.md section 2 event catalogue, 3.2/3.7/3.9/3.10 interfaces, section 4 DTO blocks, section 5 request design, section 7 DI block | deleted | 0 hits in server/src for ModerationActionAppliedEvent, IAutoModConfigService, IChatControlService, IModerationDirectoryService, AutoModConfigDto |
 | moderation.md S-VIEWER-RESTRICTION-D1, S075/S073 | kept | ViewerRestrictionDto, DiscoverModeratedChannelsAsync: 0 hits |
 | economy.md 3.3 and 3.8 interface listings | one-line built note | ICurrencyEarningService 5 files, IEconomyLeaderboardService 7 files in server/src |
+
+## Round 3 spec-surface
+
+| old file | new file | lines before | lines after |
+|---|---|---|---|
+| frontend-design-system, .catalogue, frontend-ia, frontend-vue-components, -foundation, -page-map, community-dashboard, onboarding-setup, editor-ux-rules | spec/frontend.md | 2092 | 2090 |
+| integrations-oauth, discord, webhooks, obs-control, stream-deck, streamdeck-plugin, vtube-studio, media-share | spec/integrations.md | 2470 | 2469 |
+| platform-admin, admin-console-map, deployment-distribution, rollout-updates, scaling-qos, backend-structure, marketplace, monetization-billing, analytics, stream-admin | spec/platform-ops.md | 3890 | 3889 |
+
+| cut | verdict | proof |
+|---|---|---|
+| vue-foundation Vue-go narrative and quotes | quotes moved to owner-words.md, one line kept | Kotlin app removed, commit 6c03ba6ad |
+| "Status: Implementable" boilerplate, "Closes gap" lines, analytics M2 audit-correction text, duplicate C# conventions lines | deleted | audit history; rules live in CLAUDE.md |
+
+Notes: design/README.md did not exist at run time, so no old-name mapping rows were added (each section name equals the old short name). scripts/check-page-map.py now reads the `## page-map` section of spec/frontend.md. `.claude/rules/scoped-rules.json:196` and `.claude/docs/reference/*` still cite frontend-design-system.md by short name (rule text, and another lane).
