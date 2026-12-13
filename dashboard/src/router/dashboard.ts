@@ -70,6 +70,7 @@ import { dashboardTimersRoute } from '@/views/dashboard/timers/route';
 import { dashboardTtsRoute } from '@/views/dashboard/tts/route';
 import { dashboardVoiceTriggersRoute } from '@/views/dashboard/voice-triggers/route';
 import { dashboardVtsRoute } from '@/views/dashboard/vts/route';
+import { dashboardVisualEditorRoute } from '@/views/dashboard/visual-editor/route';
 
 // The pages that are built.
 const builtRoutes: RouteRecordRaw[] = [
@@ -89,6 +90,7 @@ const builtRoutes: RouteRecordRaw[] = [
   dashboardTtsRoute,
   dashboardPeopleRoute,
   dashboardOverlaysRoute,
+  dashboardVisualEditorRoute,
   dashboardObsRoute,
   dashboardVtsRoute,
   dashboardPollsRoute,

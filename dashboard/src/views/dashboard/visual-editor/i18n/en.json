@@ -1,0 +1,106 @@
+{
+  "dashboard": {
+    "visualEditor": {
+      "title": "Visual editor",
+      "close": "Close",
+      "frameFailed": "The widget did not load.",
+      "poster": {
+        "browser": "OBS browser source",
+        "other": "OBS source"
+      },
+      "scene": "Scene",
+      "noScene": "No OBS scenes",
+      "prototype": "Prototype: changes are not saved",
+      "canvasSize": "{width} × {height}",
+      "zoom": "{zoom}%",
+      "gap": "{gap} px",
+      "hint": "Shift-click to pick more widgets",
+      "mode": {
+        "label": "View",
+        "designer": "Designer",
+        "code": "Code"
+      },
+      "layers": {
+        "title": "Layers",
+        "addToScene": "Add to scene ({count})",
+        "add": "Add {name} to the canvas",
+        "groupNote": "OBS group: the bot cannot read inside it yet.",
+        "noWidgets": "This channel has no widgets yet.",
+        "emptyScene": "This scene has no sources.",
+        "locked": "Locked",
+        "show": "Show {name}",
+        "hide": "Hide {name}",
+        "obsState": {
+          "loading": "Reading OBS…",
+          "off": "OBS is not connected.",
+          "error": "OBS did not answer."
+        }
+      },
+      "inspector": {
+        "title": "Inspector",
+        "nothing": "Click a layer or a widget on the canvas to see its settings.",
+        "reset": "Reset",
+        "layout": "Layout",
+        "visible": "Show on canvas",
+        "settings": "Settings",
+        "noSettings": "This widget has no settings.",
+        "loading": "Loading…",
+        "yes": "Yes",
+        "no": "No",
+        "fields": {
+          "x": "X",
+          "y": "Y",
+          "width": "Width",
+          "height": "Height"
+        },
+        "padding": "Padding",
+        "crop": "Crop",
+        "blur": "Blur",
+        "mask": {
+          "title": "Mask",
+          "none": "None",
+          "rounded": "Rounded",
+          "circle": "Circle"
+        },
+        "sides": {
+          "top": "Top",
+          "right": "Right",
+          "bottom": "Bottom",
+          "left": "Left"
+        },
+        "link": {
+          "title": "Linked unit",
+          "picked": "{count} widgets picked",
+          "action": "Link as one unit",
+          "linked": "Moves with {count} widgets as one unit.",
+          "unlink": "Unlink"
+        },
+        "events": {
+          "title": "Test events",
+          "none": "This widget listens to no events.",
+          "sent": "Sent {event}.",
+          "notListening": "No open overlay took the event."
+        },
+        "obs": {
+          "kind": "Type",
+          "inputKind": "Source kind",
+          "shown": "Shown",
+          "locked": "Locked",
+          "filters": "Filters",
+          "noFilters": "No filters.",
+          "filtersFailed": "OBS did not send the filters.",
+          "groupNote": "This is an OBS group. The bot cannot read the items inside a group yet, so it stays locked.",
+          "kinds": {
+            "source": "Source",
+            "scene": "Nested scene",
+            "group": "Group"
+          }
+        }
+      },
+      "code": {
+        "pick": "Pick a bot widget to see its code.",
+        "failed": "The widget code did not load."
+      }
+    }
+  }
+}

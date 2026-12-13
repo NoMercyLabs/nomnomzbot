@@ -1,0 +1,333 @@
+<!--
+  Copyright (c) NoMercy Labs.
+
+  This file is part of NomNomzBot. You may use, change and share it for free,
+  for any noncommercial purpose, under the PolyForm Noncommercial License
+  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
+<script setup lang="ts">
+import { useElementSize } from '@vueuse/core';
+import { computed, ref, useTemplateRef } from 'vue';
+
+import CanvasLookView from './CanvasLookView.vue';
+import { grabbed, hitsAt, nextHit, type PickBox, type Point } from './pick';
+import { NO_PADDING, snapMove, unionBox, type Box, type Guide, type SnapItem } from './snap';
+import { CANVAS, type CanvasItem, type Placement, type WidgetMove } from './useSceneLayers';
+
+// Items are named by their placement key here; the view turns a key back into a layer selection.
+const props = defineProps<{
+  items: readonly CanvasItem[];
+  selected: string | null;
+  // The items picked together (shift-click), so they can be linked.
+  picked: readonly string[];
+  placementOf: (item: CanvasItem) => Placement;
+  groupOf: (id: string) => string[];
+}>();
+
+const emit = defineEmits<{
+  select: [id: string];
+  pick: [id: string];
+  move: [moves: WidgetMove[]];
+}>();
+
+const frame = useTemplateRef<HTMLElement>('frame');
+const { width, height } = useElementSize(frame);
+
+// The 1920x1080 OBS canvas, scaled to fit the card whole.
+const scale = computed<number>(() =>
+  Math.max(0.05, Math.min(width.value / CANVAS.width, height.value / CANVAS.height)),
+);
+
+defineExpose({ scale });
+
+const shown = computed<CanvasItem[]>(() =>
+  props.items.filter((item) => props.placementOf(item).visible),
+);
+
+function boxOf(placement: Placement) {
+  return {
+    x: placement.x,
+    y: placement.y,
+    width: placement.width,
+    height: placement.height,
+  } as const satisfies Box;
+}
+
+function itemOf(item: CanvasItem) {
+  const placement = props.placementOf(item);
+
+  return { box: boxOf(placement), padding: placement.padding } as const satisfies SnapItem;
+}
+
+const CANVAS_ITEM = { box: {
+  x: 0,
+  y: 0,
+  ...CANVAS,
+}, padding: NO_PADDING } as const satisfies SnapItem;
+// Snapping starts within 8 screen pixels at any zoom.
+const SNAP_PIXELS: number = 8;
+
+type Drag = {
+  startX: number;
+  startY: number;
+  from: WidgetMove[];
+  item: SnapItem;
+  targets: SnapItem[];
+  // The widgets under the press, smallest first, and the one that was selected before it.
+  hits: string[];
+  wasSelected: string | null;
+  moved: boolean;
+};
+
+// A press that travels less than this many screen pixels is a click, not a drag.
+const CLICK_PIXELS: number = 3;
+
+const board = useTemplateRef<HTMLElement>('board');
+
+function canvasPoint(event: PointerEvent) {
+  const rect = board.value?.getBoundingClientRect();
+
+  return {
+    x: (event.clientX - (rect?.left ?? 0)) / scale.value,
+    y: (event.clientY - (rect?.top ?? 0)) / scale.value,
+  } as const satisfies Point;
+}
+
+const pickBoxes = computed<PickBox[]>(() =>
+  shown.value.map((item) => ({ id: item.id, box: boxOf(props.placementOf(item)) })),
+);
+
+const drag = ref<Drag | null>(null);
+const guides = ref<Guide[]>([]);
+
+// A unit of linked widgets moves as one box; one widget keeps its own padding for the snap.
+function dragItem(members: CanvasItem[]) {
+  const [first] = members;
+
+  return members.length === 1 && first
+    ? itemOf(first)
+    : {
+      box: unionBox(members.map((member) => itemOf(member).box)),
+      padding: NO_PADDING,
+    } as const satisfies SnapItem;
+}
+
+function startOf(item: CanvasItem) {
+  const placement = props.placementOf(item);
+
+  return {
+    id: item.id,
+    x: placement.x,
+    y: placement.y,
+  } as const satisfies WidgetMove;
+}
+
+function startDrag(event: PointerEvent): void {
+  const hits = hitsAt(pickBoxes.value, canvasPoint(event));
+  const wasSelected = props.selected !== null && hits.includes(props.selected)
+    ? props.selected
+    : null;
+  const id = grabbed(hits, wasSelected);
+
+  if (id === null) return;
+
+  if (event.shiftKey) {
+    emit('pick', id);
+
+    return;
+  }
+
+  emit('select', id);
+
+  const ids = new Set<string>(props.groupOf(id));
+  const members = shown.value.filter((candidate) => ids.has(candidate.id));
+
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+
+  drag.value = {
+    startX: event.clientX,
+    startY: event.clientY,
+    from: members.map(startOf),
+    item: dragItem(members),
+    targets: [CANVAS_ITEM, ...shown.value.filter((other) => !ids.has(other.id)).map(itemOf)],
+    hits,
+    wasSelected,
+    moved: false,
+  };
+}
+
+function moveDrag(event: PointerEvent): void {
+  const current = drag.value;
+
+  if (current === null) return;
+
+  const travel = Math.hypot(event.clientX - current.startX, event.clientY - current.startY);
+
+  if (!current.moved && travel < CLICK_PIXELS) return;
+
+  current.moved = true;
+
+  const snapped = snapMove(
+    current.item,
+    (event.clientX - current.startX) / scale.value,
+    (event.clientY - current.startY) / scale.value,
+    current.targets,
+    SNAP_PIXELS / scale.value,
+  );
+
+  guides.value = snapped.guides;
+
+  emit('move', current.from.map((start) => ({
+    id: start.id,
+    x: start.x + snapped.dx,
+    y: start.y + snapped.dy,
+  })));
+}
+
+// A click on the selected widget that did not drag steps to the next widget under the pointer.
+function endDrag(): void {
+  const current = drag.value;
+
+  const clicked = current !== null && !current.moved && current.hits.length > 1;
+
+  if (clicked && current.wasSelected !== null) {
+    emit('select', nextHit(current.hits, current.wasSelected));
+  }
+
+  drag.value = null;
+  guides.value = [];
+}
+
+function px(box: Box): Record<string, string> {
+  return {
+    left: `${box.x}px`,
+    top: `${box.y}px`,
+    width: `${box.width}px`,
+    height: `${box.height}px`,
+  };
+}
+
+function contentBox(placement: Placement) {
+  return {
+    x: placement.x + placement.padding.left,
+    y: placement.y + placement.padding.top,
+    width: Math.max(0, placement.width - placement.padding.left - placement.padding.right),
+    height: Math.max(0, placement.height - placement.padding.top - placement.padding.bottom),
+  } as const satisfies Box;
+}
+
+// The marked items: the selected one, the picked ones, and every item linked to them.
+const marked = computed<CanvasItem[]>(() => {
+  const ids = new Set<string>(props.picked.flatMap((id) => props.groupOf(id)));
+
+  if (props.selected !== null) {
+    for (const id of props.groupOf(props.selected)) {
+      ids.add(id);
+    }
+  }
+
+  return shown.value.filter((item) => ids.has(item.id));
+});
+
+function isPrimary(item: CanvasItem): boolean {
+  return props.selected === item.id;
+}
+
+// The marks keep their screen size at any zoom.
+const line = computed<string>(() => `${2 / scale.value}px`);
+const thin = computed<string>(() => `${1 / scale.value}px`);
+const labelFont = computed<string>(() => `${12 / scale.value}px`);
+
+function guideStyle(guide: Guide): Record<string, string> {
+  return guide.axis === 'x'
+    ? {
+        left: `${guide.position}px`,
+        top: `${guide.from}px`,
+        height: `${guide.to - guide.from}px`,
+        width: thin.value,
+      }
+    : {
+        top: `${guide.position}px`,
+        left: `${guide.from}px`,
+        width: `${guide.to - guide.from}px`,
+        height: thin.value,
+      };
+}
+
+function gapStyle(guide: Guide): Record<string, string> {
+  const place: Record<string, string> = guide.axis === 'x'
+    ? { left: `${guide.position}px`, top: `${guide.gapAt}px` }
+    : { top: `${guide.position}px`, left: `${guide.gapAt}px` };
+
+  return { ...place, fontSize: labelFont.value };
+}
+</script>
+
+<template>
+  <div ref="frame" class="relative min-h-0 flex-1 overflow-hidden rounded-md" data-ve-canvas-frame>
+    <div
+      ref="board"
+      class="absolute top-1/2 left-1/2 overflow-hidden bg-muted"
+      :style="{
+        width: `${CANVAS.width}px`,
+        height: `${CANVAS.height}px`,
+        transform: `translate(-50%, -50%) scale(${scale})`,
+      }"
+      data-ve-canvas
+    >
+      <!-- The items keep their stacking order always: selecting never lifts one. -->
+      <div
+        v-for="item in shown"
+        :key="item.id"
+        class="absolute"
+        :style="px(boxOf(placementOf(item)))"
+        :data-ve-canvas-widget="item.id"
+        :data-ve-look="item.look.type"
+      >
+        <CanvasLookView :item="item" :placement="placementOf(item)" />
+      </div>
+
+      <!-- One press layer over every widget: it picks the smallest box under the pointer, so a small widget on
+           top of a big one stays reachable. The layers list is the keyboard route to every widget. -->
+      <div
+        class="absolute inset-0 cursor-move"
+        aria-hidden="true"
+        data-ve-press
+        @pointerdown="startDrag"
+        @pointermove="moveDrag"
+        @pointerup="endDrag"
+        @pointercancel="endDrag"
+      />
+
+      <!-- The marks sit in their own layer above every widget and never take a click. -->
+      <div class="pointer-events-none absolute inset-0" data-ve-marks>
+        <template v-for="widget in marked" :key="widget.id">
+          <div
+            class="absolute border-primary"
+            :class="isPrimary(widget) ? 'border-solid' : 'border-dashed'"
+            :style="{ ...px(boxOf(placementOf(widget))), borderWidth: line }"
+            data-ve-mark
+          />
+          <div
+            v-if="isPrimary(widget)"
+            class="absolute border-dashed border-muted-foreground"
+            :style="{ ...px(contentBox(placementOf(widget))), borderWidth: thin }"
+            data-ve-content-box
+          />
+        </template>
+        <template v-for="(guide, index) in guides" :key="index">
+          <div class="absolute bg-primary" :style="guideStyle(guide)" data-ve-guide />
+          <span
+            v-if="guide.gap !== null"
+            class="absolute -translate-1/2 rounded-sm bg-primary px-1 text-primary-foreground tabular-nums"
+            :style="gapStyle(guide)"
+            data-ve-gap
+          >{{ $t('dashboard.visualEditor.gap', { gap: guide.gap }) }}</span>
+        </template>
+      </div>
+    </div>
+  </div>
+</template>

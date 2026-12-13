@@ -22,6 +22,7 @@ import Gift from '~icons/nnz/gift-card';
 import Grid from '~icons/nnz/grid';
 import Handshake from '~icons/nnz/handshake';
 import Home from '~icons/nnz/home';
+import Layers from '~icons/nnz/layers';
 import LiveStream from '~icons/nnz/live-stream';
 import Mic from '~icons/nnz/mic';
 import MovieClap from '~icons/nnz/movie-clap';
@@ -241,6 +242,12 @@ export const dashboardNav: readonly NavGroup[] = [
         route: 'dashboard-overlays',
         label: 'overlays',
         icon: PictureInPicture,
+        action: 'widget:read',
+      },
+      {
+        route: 'dashboard-visual-editor',
+        label: 'visualEditor',
+        icon: Layers,
         action: 'widget:read',
       },
       {

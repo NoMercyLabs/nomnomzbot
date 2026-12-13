@@ -1,0 +1,94 @@
+{
+  "dashboard": {
+    "visualEditor": {
+      "title": "Visuele editor",
+      "close": "Sluiten",
+      "frameFailed": "De widget laadde niet.",
+      "scene": "Scène",
+      "noScene": "Geen OBS-scènes",
+      "prototype": "Prototype: wijzigingen worden niet bewaard",
+      "canvasSize": "{width} × {height}",
+      "zoom": "{zoom}%",
+      "gap": "{gap} px",
+      "hint": "Shift-klik om meer widgets te kiezen",
+      "mode": {
+        "label": "Weergave",
+        "designer": "Ontwerp",
+        "code": "Code"
+      },
+      "layers": {
+        "title": "Lagen",
+        "addToScene": "Aan scène toevoegen ({count})",
+        "add": "{name} op het canvas zetten",
+        "groupNote": "OBS-groep: de bot kan er nog niet in kijken.",
+        "noWidgets": "Dit kanaal heeft nog geen widgets.",
+        "emptyScene": "Deze scène heeft geen bronnen.",
+        "locked": "Vergrendeld",
+        "show": "{name} tonen",
+        "hide": "{name} verbergen",
+        "obsState": {
+          "loading": "OBS wordt gelezen…",
+          "off": "OBS is niet verbonden.",
+          "error": "OBS gaf geen antwoord."
+        }
+      },
+      "inspector": {
+        "title": "Inspector",
+        "nothing": "Klik op een laag of een widget op het canvas om de instellingen te zien.",
+        "reset": "Herstellen",
+        "layout": "Opmaak",
+        "visible": "Tonen op canvas",
+        "settings": "Instellingen",
+        "noSettings": "Deze widget heeft geen instellingen.",
+        "loading": "Laden…",
+        "yes": "Ja",
+        "no": "Nee",
+        "fields": {
+          "x": "X",
+          "y": "Y",
+          "width": "Breedte",
+          "height": "Hoogte"
+        },
+        "padding": "Opvulling",
+        "sides": {
+          "top": "Boven",
+          "right": "Rechts",
+          "bottom": "Onder",
+          "left": "Links"
+        },
+        "link": {
+          "title": "Gekoppelde eenheid",
+          "picked": "{count} widgets gekozen",
+          "action": "Koppel als één eenheid",
+          "linked": "Beweegt met {count} widgets als één eenheid.",
+          "unlink": "Ontkoppel"
+        },
+        "events": {
+          "title": "Testevents",
+          "none": "Deze widget luistert naar geen events.",
+          "sent": "{event} verstuurd.",
+          "notListening": "Geen open overlay nam het event aan."
+        },
+        "obs": {
+          "kind": "Type",
+          "inputKind": "Soort bron",
+          "shown": "Zichtbaar",
+          "locked": "Vergrendeld",
+          "filters": "Filters",
+          "noFilters": "Geen filters.",
+          "filtersFailed": "OBS stuurde de filters niet.",
+          "groupNote": "Dit is een OBS-groep. De bot kan de onderdelen van een groep nog niet lezen, dus hij blijft vergrendeld.",
+          "kinds": {
+            "source": "Bron",
+            "scene": "Geneste scène",
+            "group": "Groep"
+          }
+        }
+      },
+      "code": {
+        "pick": "Kies een bot-widget om de code te zien.",
+        "failed": "De widgetcode kon niet laden."
+      }
+    }
+  }
+}
