@@ -275,3 +275,24 @@ Plan lines 4388 -> 4264. Mass-ban quote blocks moved to owner-words.md. N of M c
 | S-FILTER-LINKPOLICY, S-RAID-VET | trimmed to the remainder | 17a4e5370 ChatLinkAllowlist.cs; a906a6e12 ModToolsPanel.vue |
 | mass-ban quote blocks | condensed | quotes now in owner-words.md |
 | S-MASSBAN-SKIP-BANNED, S-SHOUTOUT-AS-BOT, S-TTS-CACHE-EVICT, S-OPENAPI-NULLABLE-REF-OPTIONAL, S-PROD-ENV, S-USER-HUB, S-VIEWER-*, S-SR-FALLBACK*, S-OBS-03, S-DISCORD-NETWORK | kept | git grep finds no implementation (TwitchChatApi.cs:73-100 and TtsService.cs:111 still old) |
+
+## Round 3 plan-1b (plan above Phase 0, continued)
+
+Plan lines 4264 -> 4133 (other worker also edits below Phase 0). N of M checked: about 190 of 397 id strings (many are cross-references, not slices); the rest kept, not checked in code (time budget used). Quotes of deleted items are in owner-words.md.
+
+| item | verdict | proof |
+|---|---|---|
+| S-UNBAN-APPEAL-SPAM-VERDICT | deleted (built) | 608132f3f; UnbanAppealSpamVerdictHandler.cs; AddUnbanAppeals migration in both sets |
+| admin change wins over shipped widget (2026-11-26) | deleted (built) | 6381bd75a |
+| S-OVL-RECOLOR | deleted (built) | ba45914cc |
+| S-SR-PERMIT | deleted (built) | PermitBuiltinSongRequestTests.cs, 33ca3d634 |
+| S-ACCESS-READONLY | deleted (built) | ReadOnlyScope in dashboard/src (60 hits, 27 in views) |
+| S-SO-SUGGEST | deleted (built) | f93251fb4, 7bd21fad0; ShoutoutSuggestionService.cs; dashboard/src/api/shoutouts.ts |
+| S-LAYOUT-MOCKUPS, S-LAYOUT-MOCKUPS-R2 | deleted (KMP-era mockup work; Vue dashboard shipped) | bdb16a7cd (IA spec approved) |
+| S-SPAM-FALSE-CONTENT, S-SPAM-STAFF-TRUST | deleted (built) | 43e9f5ea3 (CapabilityGateTests.cs:127 asp.net), fae9c76b8 |
+| S-MENTION-USER-COLOR | deleted (built) | MentionColorAdapter.cs:23,82 |
+| S-WRONGSONG-LAST-STREAM | deleted (built) | 5ea861c9b; MusicPipelineActionsTests.cs:1568 |
+| S-SCALE-BACKPLANE | narrowed | Redis backplane built 938df6c91; no MessagePack in Api |
+| S-GATE-DRY | narrowed | dashboard jscpd gate f51dd88b4; no C# clone check in slice-check.ps1 |
+| S-CRUD-COMPLETE gap table | read in full vs crudBaseline.ts | 76 lines, 43 endpoints, 47 entity rows; plan line corrected from "about 48" |
+| S-BRICK-* (9), S-SUBATHON-GLOBAL, S-IMPORT-FIREBOT, S-RENAME-EVERYWHERE (rename shipped for scripts, overlays, pipelines: 56f7682c0, fd54673ca; timers and others unproven), S-OVL-SCENES/CAM-FRAME/ALERT-SHAPES, S-SR-VOTESKIP/PRIORITY/BUMP*, S-LIST-SORT, S-SUB-DASHBOARD-HUB, S-ACCESS-NAV/PAGES, S-MOD-LISTEN, S-PRESSABLE-AT-REST, S-CHAT-DISPLAY-OPTIONS, S-SELFHOST-ESBUILD, S-EDGE-TTS-BLOCKED, S-WRONGSONG-SPOTIFY, S-SR-SEARCH-MATCH, S-CHAT-MENTION-LOGIN, S-ROLE-* | kept | git grep finds no implementation, or only part |
