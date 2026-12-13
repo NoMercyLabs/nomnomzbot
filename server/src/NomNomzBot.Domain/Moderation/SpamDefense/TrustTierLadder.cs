@@ -244,11 +244,12 @@ public static class TrustTierLadder
     public static bool IsImmune(SpamTrustTier tier) => tier == SpamTrustTier.Established;
 
     /// <summary>
-    /// SD11's ceiling: a viewer at or above Semi-Trusted is never auto-banned or auto-timed-out. The
-    /// engine may delete and flag; a human decides everything past that.
+    /// SD11's ceiling: a viewer at or above Regular is never auto-banned or auto-timed-out. The
+    /// engine may delete and flag; a human decides everything past that. Regular counts because a
+    /// months-long follower pasting the spam as a joke is a person, not a seller (Stoney, 2026-12-13).
     /// </summary>
     public static bool IsShieldedFromAutomatedAccountAction(SpamTrustTier tier) =>
-        tier >= SpamTrustTier.SemiTrusted;
+        tier >= SpamTrustTier.Regular;
 
     /// <summary>Whether <paramref name="tier"/> has earned <paramref name="capability"/>.</summary>
     public static bool Allows(

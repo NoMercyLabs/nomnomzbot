@@ -65,7 +65,7 @@ public sealed class ModerationQueueServiceTests
             ITwitchModerationApi moderation
         ) = await BuildAsync();
         ChatUserMessageHeldQueueHandler chatHold = new(service, NoSpamCheck());
-        AutoModMessageHeldQueueHandler autoModHold = new(service);
+        AutoModMessageHeldQueueHandler autoModHold = new(service, NoSpamCheck(), moderation);
         HeldTextService heldText = new(db, TimeProvider.System);
         ChatUserMessageHeldEvent chatEvent = new()
         {

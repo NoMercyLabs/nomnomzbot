@@ -338,6 +338,36 @@ public class ContentSignalsTests
     }
 
     [Fact]
+    public void LookAlikeViewerBotAdvert_WithNoLink_IsHighConfidence()
+    {
+        // Held by AutoMod on 2026-12-13: syllabics, math letters and small caps spelling
+        // "VIEWERS ON THE Stream_Promotion_bot". No link, no blocked term.
+        ContentEvaluation result = Evaluate(
+            "ᐯ𝕀𝑬ᗯ𝐸ᖇ𝕊 𝙾ᑎ ᴛᕼ𝐄 𝕊ᴛ𝐫𝓮ａ𝑚_𝐏𝑟𝗼𝑚𝑜𝗍𝚒𝗼𝓷_ʙ𝐨𝗍"
+        );
+
+        result.Confidence.Should().Be(SpamConfidence.High);
+    }
+
+    [Fact]
+    public void HeavyZalgoText_ReadsAsPlainWords()
+    {
+        // A friend's real Twitch bio (2026-12-13): every letter carries stacked marks.
+        string zalgo =
+            "The K̷̢̛͓̈́a̸̰͗n̶̙̈́i̵̹͝ is a ų̶̳̿ṅ̵̻i̷̧͗q̴̱̈ủ̸̪e̶̟͛ l̵̨̛i̸̬͝f̷̱̈e̵̜͑f̶̣̈́o̴̝͠r̸̰͘m̷̧̈́ that has developed to a "
+            + "s̵̢̛̙o̷̖͝f̸̪̈t̶̘͒w̵̳̆a̷̰͝r̸̟̈́e̴̺͘ ä̶̧́r̵̖͠c̴̜͗h̸̭̕i̵̡̓t̷̮̂ḛ̶͘c̴̣̈t̸̢͒ over a long t̷̞̍i̵̲͝m̸̡̈e̶̱͗s̴̘̈́p̵̙̆a̷̺͝n̸̳͘. "
+            + "It's highly interested in g̶̨̈́a̸͖͝m̷̰̈ẻ̵̢d̴̤͠e̶̺͗v̷̹̍";
+
+        MessageNormalizer
+            .ReadableForm(zalgo)
+            .Should()
+            .Be(
+                "the kani is a unique lifeform that has developed to a software architect over a long "
+                    + "timespan. it's highly interested in gamedev"
+            );
+    }
+
+    [Fact]
     public void ConfidenceRises_OnlyWhenIndependentSignalsCorroborate()
     {
         // One weak signal flags; two agreeing weak signals delete. This is the whole graduated-response

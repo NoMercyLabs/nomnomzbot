@@ -358,6 +358,82 @@ public sealed class SuspiciousUserSpamDefenseTests : IDisposable
     }
 
     [Fact]
+    public async Task AnAutoModHeldSpamLine_IsBannedDeniedAndNotQueued()
+    {
+        ITwitchModerationApi twitch = Substitute.For<ITwitchModerationApi>();
+        twitch
+            .ManageHeldAutoModMessageAsync(default, default!, default)
+            .ReturnsForAnyArgs(Result.Success());
+
+        await new AutoModMessageHeldQueueHandler(_queue, Runner(), twitch).HandleAsync(
+            AutoModHeld(BotUserId, SpamText)
+        );
+
+        await AssertBannedAsync(BotUserId);
+        await twitch
+            .Received(1)
+            .ManageHeldAutoModMessageAsync(
+                Channel,
+                $"automod-{BotUserId}",
+                false,
+                Arg.Any<CancellationToken>()
+            );
+        await _queue
+            .DidNotReceiveWithAnyArgs()
+            .EnqueueHeldMessageAsync(
+                default,
+                default!,
+                default!,
+                default!,
+                default!,
+                default!,
+                default,
+                default
+            );
+    }
+
+    [Fact]
+    public async Task AnAutoModHeldHarmlessLine_IsNotBannedNotDeniedAndIsQueued()
+    {
+        ITwitchModerationApi twitch = Substitute.For<ITwitchModerationApi>();
+
+        await new AutoModMessageHeldQueueHandler(_queue, Runner(), twitch).HandleAsync(
+            AutoModHeld(HarmlessUserId, "good evening everyone")
+        );
+
+        await AssertNoBanAsync();
+        await twitch
+            .DidNotReceiveWithAnyArgs()
+            .ManageHeldAutoModMessageAsync(default, default!, default);
+        await _queue
+            .Received(1)
+            .EnqueueHeldMessageAsync(
+                Channel,
+                $"automod-{HarmlessUserId}",
+                HarmlessUserId,
+                $"viewer{HarmlessUserId}",
+                "good evening everyone",
+                "swearing",
+                Arg.Any<CancellationToken>(),
+                ModerationQueueSource.AutoMod
+            );
+    }
+
+    private static AutoModMessageHeldEvent AutoModHeld(string userId, string text) =>
+        new()
+        {
+            BroadcasterId = Channel,
+            UserId = userId,
+            UserDisplayName = $"viewer{userId}",
+            UserLogin = $"viewer{userId}",
+            MessageId = $"automod-{userId}",
+            Text = text,
+            Category = "swearing",
+            Level = 2,
+            HeldAt = DateTimeOffset.UtcNow,
+        };
+
+    [Fact]
     public async Task ARestrictedChattersHarmlessLine_IsNotBannedAndStillGoesToTheModQueue()
     {
         await _handler.HandleAsync(Restricted(HarmlessUserId, "good evening everyone"));

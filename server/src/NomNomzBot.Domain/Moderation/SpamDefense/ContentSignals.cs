@@ -142,6 +142,15 @@ public static class ContentSignals
         RegexOptions.Compiled | RegexOptions.IgnoreCase
     );
 
+    /// <summary>
+    /// The seller's own bot account named as the shop: <c>stream_promotion_bot</c>, <c>viewboostbot</c>.
+    /// One joined handle carrying a promo word and ending in "bot" — a storefront with no link.
+    /// </summary>
+    private static readonly Regex PromoBotHandle = new(
+        @"\b[a-z0-9_]*(?:promo|boost|viewbot|followbot|viewer|follower)[a-z0-9_]*bot\b",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase
+    );
+
     /// <summary>"best viewers", "cheap real viewers", "buy followers": the selling word comes first.</summary>
     private static readonly Regex PitchedAudience = new(
         @"\b(?:best|cheap|buy)\b(?:\W+\w+){0,2}?\W+(?:viewers|followers|primes|view\s*bots?|follow\s*bots?)\b",
@@ -338,9 +347,14 @@ public static class ContentSignals
         return false;
     }
 
-    private static bool SellsAudience(string rawText, ContentPolicy policy) =>
-        AudienceProduct.IsMatch(rawText)
-        && StorefrontDomains(rawText).Any(domain => !IsAllowedStorefront(domain, policy));
+    private static bool SellsAudience(string rawText, ContentPolicy policy)
+    {
+        string readable = MessageNormalizer.ReadableForm(rawText);
+        if (!AudienceProduct.IsMatch(readable))
+            return false;
+        return PromoBotHandle.IsMatch(readable)
+            || StorefrontDomains(rawText).Any(domain => !IsAllowedStorefront(domain, policy));
+    }
 
     /// <summary>
     /// Every domain in the text, written normally or spaced out, lower-cased. A written domain counts only

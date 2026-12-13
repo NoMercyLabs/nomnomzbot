@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity.Enums;
@@ -24,10 +25,43 @@ namespace NomNomzBot.Infrastructure.Moderation.EventHandlers;
 /// auto-expiry) — a dashboard-initiated resolve already closes its own row directly in
 /// <see cref="IModerationQueueService.ResolveAsync"/> and does not re-enter here.
 /// </summary>
-public sealed class AutoModMessageHeldQueueHandler(IModerationQueueService queue)
-    : IEventHandler<AutoModMessageHeldEvent>
+public sealed class AutoModMessageHeldQueueHandler(
+    IModerationQueueService queue,
+    SpamDefenseRunner spamDefense,
+    ITwitchModerationApi twitch
+) : IEventHandler<AutoModMessageHeldEvent>
 {
-    public async Task HandleAsync(AutoModMessageHeldEvent @event, CancellationToken ct = default) =>
+    public async Task HandleAsync(AutoModMessageHeldEvent @event, CancellationToken ct = default)
+    {
+        // An AutoMod hold is still viewer text. When the spam defence acts on the sender, the held line is
+        // denied on Twitch too, and a moderator has nothing left to review.
+        SpamEnforcementOutcome? enforcement = await spamDefense.RunAsync(
+            new SpamSubject(
+                @event.BroadcasterId,
+                AuthEnums.Platform.Twitch,
+                @event.MessageId,
+                @event.UserId,
+                @event.UserLogin,
+                @event.UserDisplayName,
+                @event.Text,
+                IsBroadcaster: false,
+                IsModerator: false,
+                IsVip: false,
+                IsSubscriber: false
+            ),
+            ct
+        );
+        if (enforcement is { TimedOutAccount: true })
+        {
+            await twitch.ManageHeldAutoModMessageAsync(
+                @event.BroadcasterId,
+                @event.MessageId,
+                approve: false,
+                ct
+            );
+            return;
+        }
+
         await queue.EnqueueHeldMessageAsync(
             @event.BroadcasterId,
             @event.MessageId,
@@ -37,6 +71,7 @@ public sealed class AutoModMessageHeldQueueHandler(IModerationQueueService queue
             @event.Category,
             ct
         );
+    }
 }
 
 public sealed class AutoModMessageUpdatedQueueHandler(IModerationQueueService queue)

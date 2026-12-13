@@ -17,15 +17,32 @@ namespace NomNomzBot.Domain.Tests.Moderation.SpamDefense;
 public class SpamEnforcementCampaignTests
 {
     public static TheoryData<SpamTrustTier> UnshieldedTiers() =>
+        [SpamTrustTier.Untrusted, SpamTrustTier.Newcomer, SpamTrustTier.Known];
+
+    // A long-time follower pasting the spam as a joke is a person, not a seller (Stoney, 2026-12-13).
+    public static TheoryData<SpamTrustTier> ShieldedTiers() =>
         [
-            SpamTrustTier.Untrusted,
-            SpamTrustTier.Newcomer,
-            SpamTrustTier.Known,
             SpamTrustTier.Regular,
+            SpamTrustTier.SemiTrusted,
+            SpamTrustTier.Trusted,
+            SpamTrustTier.Established,
         ];
 
-    public static TheoryData<SpamTrustTier> ShieldedTiers() =>
-        [SpamTrustTier.SemiTrusted, SpamTrustTier.Trusted, SpamTrustTier.Established];
+    [Theory]
+    [MemberData(nameof(ShieldedTiers))]
+    public void ACertainSellerAdvert_FromAViewerWithStanding_NeverTouchesTheAccount(
+        SpamTrustTier tier
+    )
+    {
+        SpamDecision decision = SpamEnforcement.Decide(
+            SpamConfidence.High,
+            tier,
+            dryRun: false,
+            certain: true
+        );
+
+        decision.TouchesAccount.Should().BeFalse();
+    }
 
     [Theory]
     [MemberData(nameof(UnshieldedTiers))]
