@@ -3603,8 +3603,8 @@ than each consumer needing their own clone-and-customize pass.
   an expiry countdown when one exists ("expires in 6:12"), the content, inline actions. TTS rows show
   the original text with the censored parts highlighted. An empty queue reads "All clear" with the time
   of the last change. The Home held-message dialog renders the same row.
-  Files: a queue aggregation service + endpoint, `ModerationScreen.kt` Queue section, `AttentionInbox.kt`,
-  new shared row composable, `TtsApi.kt`. Depends: S-UF-T7a (TTS approval-queue rules), S-UF-M1c.
+  Files: a queue aggregation service + endpoint, the moderation view Queue section, the attention inbox,
+  a new shared row component, the TTS API client. Depends: S-UF-T7a (TTS approval-queue rules), S-UF-M1c.
   Done-when: an API test with one item of each kind returns them oldest first with kind, age and expiry. A
   UI test renders the TTS row with the censored span highlighted. A filtered-empty list reads "All clear"
   with a timestamp, never an empty card.
@@ -3612,7 +3612,7 @@ than each consumer needing their own clone-and-customize pass.
   AutoMod list (`ModerationController.cs:1661`, `ModerationQueueService.cs:208-240`), it filters on one status
   and sorts newest first (`:230`), the opposite of this slice. Unban requests (`ModerationController.cs:998`)
   and viewer reports (`:1488`, `:1510`) have their own routes, TTS and media-share items are in no queue
-  read, and the app stacks separate cards with separate row types (`ModerationScreen.kt:1114`, `:1149`,
+  read, and the app stacks separate cards with separate row types (in the moderation view,
   `:1184-1188`). A grep for a unified queue type finds nothing. The oldest-first order is the point: the
   longest-waiting item is read first. Done-when (added): the same API test fails today on order (newest
   first) and passes once the one list is oldest first across all five kinds.
@@ -3635,17 +3635,17 @@ than each consumer needing their own clone-and-customize pass.
   `send_message` with the text already written, binds it to the command and opens it in the pipeline
   editor; nothing typed is lost. Editing an existing pipeline or code command opens with More options
   expanded on its binding.
-  Files: `feature/commands/ui/CommandsScreen.kt`, `feature/commands/state/CommandsController.kt`, strings.
+  Files: `dashboard/src/views/dashboard/commands/`, locale files.
   Depends: S-UF-A1a, S-UF-A2a.
   Done-when: a jvmTest asserts a new command opens with userCooldown 5, channel cooldown 0 and More options
   collapsed; a test clicks "Turn this into a pipeline" on a typed reply and asserts one pipeline created with
   a single `send_message` step carrying that text, the command bound to it, and the editor opened on it.
 - **S-UF-A4b** [fix] Aliases get the name's collision check, and an empty search offers to create the command.
-  Run the shadow warning (`CommandsScreen.kt:788-791`) over every alias as well as the name, and add a
+  Run the shadow warning (Commands editor) over every alias as well as the name, and add a
   collision warning when a name or alias matches another custom command. When the search finds nothing the
   card says "No command matches 'xyz'" with **Create !xyz** (opens the form with the name filled), not
   "No commands yet".
-  Files: `CommandsScreen.kt`, strings.
+  Files: the Commands view, locale files.
   Depends: none.
   Done-when: jvmTests: an alias `quote` shows the built-in shadow warning and blocks save until acknowledged;
   an alias equal to another command's name shows the collision warning; searching `xyz` with commands present
@@ -3655,7 +3655,7 @@ than each consumer needing their own clone-and-customize pass.
   catalogue; no raw key is ever shown (an unmapped type gets a generated sentence from the catalogue display
   name, never the key; the key moves behind "Technical details"). The row's right side shows Chat, Overlay,
   Sound, TTS, Pipeline chips, filled when on and outline when off.
-  Files: `feature/eventresponses/ui/EventResponsesScreen.kt`, `EventTypeLabels.kt`, strings (en + nl).
+  Files: `dashboard/src/views/dashboard/event-responses/`, locale files (en + nl).
   Depends: none.
   Done-when: a resource test fails when any catalogue event type has no sentence key in en or nl; a jvmTest
   asserts a row with chat on and TTS off renders a filled Chat chip and an outline TTS chip, and no row text
@@ -3666,7 +3666,7 @@ than each consumer needing their own clone-and-customize pass.
   overlay part goes only to the response's alert widget (via the targeted test of S-UF-O4b), never every
   subscribed widget; TTS and sound follow the same "targeted, opt-in" rule. Nothing touches currency,
   loyalty or reward state.
-  Files: `EventResponsesController.cs` + service, `openapi/v1.json`, `EventResponsesScreen.kt`.
+  Files: `EventResponsesController.cs` + service, `openapi/v1.json`, the event responses view.
   Depends: S-UF-A2a, S-UF-O4b.
   Done-when: an Api test asserts a follow test returns the rendered line and sends zero chat messages by
   default and exactly one with **Also send to chat**; a hub-capture test asserts the overlay event reached
@@ -3676,7 +3676,7 @@ than each consumer needing their own clone-and-customize pass.
   typed input). An out-of-range interval shows "Pick between 1 and 1,440 minutes" under the field. The
   pipeline option is always visible in both Chat Triggers and Timers; with zero pipelines it offers **Create a
   pipeline** inline through `PipelineBindPicker`, as Commands does.
-  Files: `feature/timers/ui/TimersScreen.kt`, `feature/chattriggers/ui/ChatTriggersScreen.kt`, strings.
+  Files: the Timers and Chat triggers views under `dashboard/src/views/dashboard/`, locale files.
   Depends: none.
   Done-when: jvmTests: with a delayed detail fetch the fields are not editable until it lands and a value
   typed after it lands survives; interval 2000 shows the range line; on a channel with zero pipelines both
@@ -3686,7 +3686,7 @@ than each consumer needing their own clone-and-customize pass.
   list DTO carries `messagesSinceLastFire` (the count `TimerService.cs:167-179` already computes) and the hub
   pushes timer fires so the row re-anchors without a reload.
   Files: `Infrastructure/Commands/TimerManagementService.cs` (list projection), timer DTO, hub push,
-  `openapi/v1.json`, `TimersScreen.kt`, `TimerSchedule.kt`.
+  `openapi/v1.json`, the Timers view.
   Depends: none.
   Done-when: an Infrastructure test asserts the list DTO's count equals the chat messages after
   `LastFiredAt`; a jvmTest renders "Waiting for 3 more chat messages" for floor 5 and count 2, and the row
@@ -3695,7 +3695,7 @@ than each consumer needing their own clone-and-customize pass.
   Step dialogs **Apply** to the draft; the header shows an "Unsaved changes" chip and one filled **Save
   pipeline**; the draft is written to local storage after every change and a reload offers "Restore your
   unsaved draft from 21:14?"; **Back** or a sidebar click with unsaved changes uses the S-UF-A1b prompt.
-  Files: `PipelinesController.kt`, `PipelinesScreen.kt`, a draft store (expect/actual), strings.
+  Files: `dashboard/src/views/dashboard/pipelines/`, a draft store, locale files.
   Depends: S-UF-A1b.
   Done-when: jvmTests: an applied step marks the draft dirty and Back prompts; a new controller over the same
   draft store offers the restore with the saved time and restores the steps; Save clears the chip and the
@@ -3705,7 +3705,7 @@ than each consumer needing their own clone-and-customize pass.
   saved a newer version of this pipeline 1 min ago" with **Load theirs** and **Keep mine**; changes to other
   pipelines refresh only the list behind. The pipeline gains `UpdatedBy` + `UpdatedAt` on the read DTO (BOTH
   migration sets) so the banner can name who.
-  Files: `PipelinesController.kt`, `PipelinesScreen.kt`, `Pipeline.cs` + both migration sets, pipeline DTO,
+  Files: the Pipelines view, `Pipeline.cs` + both migration sets, pipeline DTO,
   `openapi/v1.json`.
   Depends: S-UF-A7a.
   Done-when: a jvmTest emits a hub change while editing and asserts the state is still `Editing` with the
@@ -3717,7 +3717,7 @@ than each consumer needing their own clone-and-customize pass.
   pre-filled with realistic values the user can change (no `key=value` lines). The result shows chat lines
   in the A2a style, then each captured effect in order with its timing.
   Files: `IPipelineTestRunService.cs` + implementation, `PipelinesController.cs` (Api), `openapi/v1.json`,
-  `PipelinesController.kt`, the test-run dialog.
+  the Pipelines view test-run dialog.
   Depends: S-SDK-TEST-FIRE (its per-trigger typed samples), S-UF-A2a.
   Done-when: an Api test runs a draft graph that differs from the saved one and asserts the captured chat
   line comes from the draft; a jvmTest for a follow-triggered pipeline renders input fields for the follow
@@ -3725,14 +3725,14 @@ than each consumer needing their own clone-and-customize pass.
 - **S-UF-A7d** [fix] Removing a block happens at once with Undo, and Ctrl+Z / Ctrl+Shift+Z walk the draft history.
   "Removed If block and 3 steps inside it · Undo" for 10 s; the draft keeps an undo/redo stack of every chain
   edit.
-  Files: `PipelinesController.kt` (history stack), `PipelinesScreen.kt` (key handling), strings.
+  Files: the Pipelines view (history stack, key handling), locale files.
   Depends: S-UF-X1, S-UF-A7a.
   Done-when: jvmTests: removing an If block with 3 children emits the Undo feedback with the count; Undo
   restores all four steps in their lanes and order; Ctrl+Z / Ctrl+Shift+Z step back and forward.
 - **S-UF-A7e** [fix] **New pipeline** opens the editor on the new pipeline directly.
-  Today create returns to the list (`PipelinesController.kt:179-188`); after a successful create, open the
+  Today create returns to the list; after a successful create, open the
   editor on the returned id (same no-extra-hop rule S-OBS-10 gave code scripts).
-  Files: `PipelinesController.kt`.
+  Files: the Pipelines view composables.
   Depends: none.
   Done-when: a jvmTest asserts create ends in `Editing` for the new pipeline id.
 - **S-UF-A8a** [fix] Code Scripts copy says JavaScript.
@@ -3743,7 +3743,7 @@ than each consumer needing their own clone-and-customize pass.
 - **S-UF-A8c** [fix] The quote form picks the game from categories, defaulting to the current game, and previews the `!quote` line.
   Game becomes a category search picker (the same category search the stream-info editor uses) that
   defaults to the live game; the form shows the `!quote` line it will produce through the A2a panel.
-  Files: `feature/quotes/ui/QuotesScreen.kt`, `QuotesController.kt`, strings.
+  Files: `dashboard/src/views/dashboard/quotes/`, locale files.
   Depends: S-UF-A2a.
   Done-when: a jvmTest with a live game opens a new quote with that game selected, and the preview renders
   the same line the quote builtin produces for that quote.
