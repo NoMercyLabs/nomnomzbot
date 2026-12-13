@@ -1,11 +1,11 @@
 # Onboarding & Setup — Interface Specification
 
 **Status:** Implementable. Build the first-run flow from this directly.
-**Subsystem:** First-run/setup state machine + the system-status surface the clients gate on. Owns `SystemController`'s setup endpoints, the `ISetupService` state machine, and the basics-configuration step (deployment finalization, guidance level, bot prefix/language/timezone). Closes gap **P1**. **One onboarding logic, three presentations** (KMP desktop app · web wizard · headless CLI) — all drive the *same* setup API; this spec owns that API, not the UI.
+**Subsystem:** First-run/setup state machine + the system-status surface the clients gate on. Owns `SystemController`'s setup endpoints, the `ISetupService` state machine, and the basics-configuration step (deployment finalization, guidance level, bot prefix/language/timezone). Closes gap **P1**. **One onboarding logic, three presentations** (web wizard · headless CLI) — all drive the *same* setup API; this spec owns that API, not the UI.
 
 ## Grounding & locked decisions (binding)
 
-- **Setup status is the client entry-gate.** `frontend.md §5` routes to Connect → Setup wizard → Main based on a probe of `SystemController` setup-status. This spec defines that endpoint and its `SetupStatusDto`. It is reachable **before** a streamer is configured (the only pre-auth system surface besides `/health`).
+- **Setup status is the client entry-gate.** `frontend.md` (entry gate) routes to Setup wizard → Main based on a probe of `SystemController` setup-status. This spec defines that endpoint and its `SetupStatusDto`. It is reachable **before** a streamer is configured (the only pre-auth system surface besides `/health`).
 - **Two surfaces, one logic** (`2026-06-16-onboarding.md`): web wizard (self-host local page / SaaS signup), headless CLI. The backend exposes one setup API; each surface renders it. No surface-specific business logic.
 - **Adaptive guidance level** (`2026-06-16-deployment-profile.md`): the wizard asks **Simple vs Advanced** with no silent default; **Docker present = sophistication signal** → pre-select Advanced (`expert`), else Simple (`novice`). Persisted as `DeploymentProfile.DefaultGuidanceLevel` (seed) → live per-user `UserPreferences.GuidanceLevel` (adjustable anytime, whole-app). Bypassed/non-interactive setup falls back to Simple.
 - **Deployment profile drives the DB recommendation** (self-host): Docker reachable → recommend **Postgres + Docker** (pre-selected); else **SQLite, no Docker**. The host-capability probe (CPU/memory → worker-pool/concurrency sizing) is owned by `platform-conventions.md §3.3` + `scaling-qos.md §9` — referenced here, not redefined.

@@ -81,4 +81,4 @@ Phases are ordered; **slices within a phase** may run in parallel where they don
 - The crypto + IDOR + tenant-filter fixes (Phase 2) precede anything that stores tokens or reads tenant data.
 - Federation (Phase 7) does not start before RS256 signing (Phase 3) lands.
 
-Scope of the pass: **backend + public web pages**, headless-functional on Twitch. The KMP dashboard is out (frontend spec phase). "Working bot" = Phase 8 exit.
+Scope of the pass: **backend + public web pages**, headless-functional on Twitch. The dashboard (`dashboard/`) is out of this pass. "Working bot" = Phase 8 exit.

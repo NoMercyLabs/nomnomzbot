@@ -43,7 +43,7 @@ area. Siblings: `frontend-vue-foundation.md` (stack, folders, routing), `fronten
 | **B — Management** | `ManagementRole`: `Moderator`(10) `LeadModerator`(20) `Editor`(30) `Broadcaster`(40) | **Main shell** (§2–§5) | the streamer + anyone they delegate a `ManagementRole` (or an active `PermitGrant`, or a Plane-C `tenant:access`) |
 | **C — Platform IAM** | `IamRole`: `platform-super-admin` `platform-iam-admin` `platform-analyst` | **Admin area** (§6) | NoMercy Labs staff / service principals (SaaS only; self-host = `OwnerIsFullIamService` no-op) |
 
-**Entry resolution (in the shell, after the `frontend.md` §5 connection/auth gate):**
+**Entry resolution (in the shell, after the first-run and sign-in gate in `frontend.md`):**
 1. The signed-in principal's **Plane-B `ManagementRole`** for the active channel decides which shell pages
    and actions are visible (§7). A SaaS admin with `tenant:access` enters a channel shell at an effective
    `Broadcaster` floor via break-glass (audited, §6).
@@ -54,7 +54,7 @@ area. Siblings: `frontend-vue-foundation.md` (stack, folders, routing), `fronten
 
 ## 2. Shell layout
 
-The main shell is one persistent frame around the content `NavHost` (`frontend.md` §5):
+The main shell is one persistent frame around the content `RouterView` (`dashboard/src/router/`):
 
 ```
 ┌──────────────┬───────────────────────────────────────────────┐
@@ -73,14 +73,13 @@ The main shell is one persistent frame around the content `NavHost` (`frontend.m
 - **Sidebar** — grouped sections (§3), each a label + its items; collapsible to an icon rail (state persisted
   in app prefs). Built from the design-system primitives; icons from the `IconKey` pack (`frontend-design-system.md`).
 - **Top bar** — current page title, the **active-channel chip**, the SignalR `HubState` indicator dot
-  (`frontend.md` §3.2), and the Ctrl+K search (section 3.6). The chip is the **channel switcher**: it lists every
+  (`dashboard/src/realtime/hubStatus.ts`), and the Ctrl+K search (section 3.6). The chip is the **channel switcher**: it lists every
   channel the user can reach on this server (their own channels and the channels they moderate) and enters a
   moderated channel. Ctrl+K offers the same list.
 - **Profile block** — pinned bottom-of-sidebar (`NavUser` pattern): avatar + name + role badge; opens the
   profile menu (§4).
-- **Web vs native:** identical layout. The channel switcher works on both. The **connection switcher** (which
-  server) and the Admin switch obey the `frontend.md` §6 rules: the connection switcher is native only, because
-  web is single-origin.
+- **Web only:** the dashboard is single-origin (it talks to the bot that served it), so there is no
+  server picker. The channel switcher and the Admin switch work as described above.
 
 ---
 
@@ -313,14 +312,12 @@ them** and its read works — the lowering has a visible effect. The rung fork i
 Opened from the profile block. Contents, top to bottom:
 
 - **Identity** — avatar, display name, the active channel and the caller's role badge.
-- **Connection switcher** — *native only*; the saved-connections list (mDNS-discovered + manual), switching
-  via `ConnectionStore.switchTo` (`frontend.md` §6). **Hidden on web** (single-origin).
 - **My data** — the GDPR export and erasure page. Floor: Everyone.
 - **Linked accounts** — link and unlink Twitch, Kick, YouTube and X.
 - **Switch to Admin** — *only if the principal holds any Plane-C `IamRole`*; routes to the Admin graph (§6).
 - **Theme** — Light / Dark / System (the dynamic chat-color accent still derives per `frontend-design-system.md`
   §8; this toggles only the light/dark base).
-- **Language** — runtime switch (`frontend.md` §7). The same control also appears in onboarding.
+- **Language** — runtime switch (`frontend.md`, i18n). The same control also appears in onboarding.
 - **Exit impersonation** — *only while an admin impersonates a user*; the only control that shows the admin
   identity during impersonation.
 - **Log out** — clears the active-connection token (`TokenVault.clear`) and returns to the Connect/Setup gate.

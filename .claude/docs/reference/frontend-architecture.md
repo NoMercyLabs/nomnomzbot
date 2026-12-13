@@ -5,11 +5,9 @@
 > API, and the bot serves the build from its own origin. The Kotlin Multiplatform + Compose app that
 > came before it was removed on 2026-10-21 (Stoney: "get Vue ported over to dev and take down kmp
 > fully"); do not recreate `app/`.
-> Authoritative specs in `.claude/docs/design/spec/`: `frontend.md` (stack), `frontend-ia.md`
-> (navigation/IA, three-plane shell, role gating), `frontend-structure.md` (module layout),
-> `frontend-data-layer.md` (query/cache layer), `frontend-design-system.md` + `.catalogue.md` (shadcn port).
-> Some of those specs still describe the Compose port; the design tokens and component rules in them
-> still apply to the Vue components.
+> Authoritative specs in `.claude/docs/design/spec/`: `frontend.md` (decisions, entry gate),
+> `frontend-vue-foundation.md` (stack), `frontend-vue-components.md`, `frontend-ia.md`
+> (navigation/IA, three-plane shell, role gating), `frontend-design-system.md` + `.catalogue.md` (shadcn port).
 
 ### What's established
 

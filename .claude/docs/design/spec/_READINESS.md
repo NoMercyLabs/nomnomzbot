@@ -29,11 +29,9 @@ in `_INDEX.md` (regenerated 2026-08-22 against `../PRODUCT-ALIGNMENT.md` D1–D9
 | `federation-oidc.md` | Ready |
 | `figma-design-system-rules.md` (reference note) | Ready — non-canonical reference |
 | `frontend.md` (client) | Ready |
-| `frontend-data-layer.md` (client) | Ready |
 | `frontend-design-system.md` (client) | Ready |
 | `frontend-design-system.catalogue.md` (client) | Ready (catalogue closed; all rows built) |
 | `frontend-ia.md` (client) | Ready (42 shipped routes reconciled in §3b; participant rung per D4) |
-| `frontend-structure.md` (client) | Ready |
 | `gdpr-crypto.md` | Ready |
 | `giveaways.md` | Ready |
 | `identity-auth.md` | Ready (D2: any platform can be the first login) |

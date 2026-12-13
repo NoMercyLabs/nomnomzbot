@@ -66,7 +66,7 @@ Per-subsystem endpoint counts are not kept here: the subsystems have shipped, so
 | Code-execution sandbox | `code-execution-sandbox.md` | (security deep-dive over H.5–H.7; no new tables) | 0 (references custom-code) | 0 (`run_code` owned by custom-code) |
 | Backend structure (rulebook) | `backend-structure.md` | — (structural: file placement, artifact taxonomy, auto-discovery; no schema) | 0 | 0 |
 | Rollout & Updates (rulebook) | `rollout-updates.md` | — (process: rolling deploys, expand-contract migrations, feature-flag staged rollout, drop-a-class extensibility; no schema) | 0 | 0 |
-| Frontend (KMP dashboard) | `frontend.md` | — (client layer: KMP+Compose desktop+wasmJs; **consumes** v1 REST + SignalR; owns no schema) | ~9 (client/connection interfaces + hub clients) | 0 |
+| Frontend (Vue dashboard) | `frontend.md` | — (client layer: `dashboard/`; **consumes** v1 REST + SignalR; owns no schema) | 0 | 0 |
 | Onboarding & Setup | `onboarding-setup.md` | — (setup state machine; `DeploymentProfile.SetupCompletedAt` delta) | 1 | 0 |
 | Integration OAuth (Spotify/YouTube) | `integrations-oauth.md` | — (connect flow; no schema — tokens via identity-auth) | 2 | 0 |
 | Community & Dashboard | `community-dashboard.md` | — (read-only aggregation; owns no schema) | 2 | 0 |
@@ -80,8 +80,6 @@ Per-subsystem endpoint counts are not kept here: the subsystems have shipped, so
 | Stream Deck Plugin | `streamdeck-plugin.md` | (none — reuses P.17 via `stream-deck.md`) | 0 | 0 |
 | Music Automation Controls | `music-automation-controls.md` | — (automation-API music ops; reuses L.4–L.9) | 1 | 0 |
 | Frontend IA (navigation, shell, role gating) | `frontend-ia.md` | — (client IA; consumes §5 tables) | 0 | 0 |
-| Frontend Structure (module layout) | `frontend-structure.md` | — (client layout rulebook) | 0 | 0 |
-| Frontend Data Layer (query/cache) | `frontend-data-layer.md` | — (client data layer) | ~4 (client) | 0 |
 | Frontend Design System (shadcn port) | `frontend-design-system.md` | — (tokens/components/patterns) | 0 | 0 |
 | Design-system Component Catalogue | `frontend-design-system.catalogue.md` | — (closed manifest; linter input) | 0 | 0 |
 | Figma Design-System Rules (reference note) | `figma-design-system-rules.md` | — (non-canonical reference; Figma is not a source of truth) | 0 | 0 |
@@ -91,7 +89,7 @@ Per-subsystem endpoint counts are not kept here: the subsystems have shipped, so
 Counts are nominal (some specs list extended-vs-new interfaces and inline supporting records); they are an
 orientation aid, not a contract.
 
-> `frontend.md` is the **client layer**, not a backend subsystem — it consumes the v1 REST API + SignalR hubs and owns no schema domain, so it is **out of scope** for the schema-consistency report below (which gates the backend/rulebook specs against the locked schema). Its own internal consistency is self-contained (stack table §2, the typed-client contract §3, the connection model §6).
+> `frontend.md` is the **client layer**, not a backend subsystem — it consumes the v1 REST API + SignalR hubs and owns no schema domain, so it is **out of scope** for the schema-consistency report below (which gates the backend/rulebook specs against the locked schema). Its contract is the committed `server/openapi/v1.json`.
 
 ---
 
