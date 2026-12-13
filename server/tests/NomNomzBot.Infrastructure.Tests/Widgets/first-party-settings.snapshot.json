@@ -4891,6 +4891,429 @@
       ]
     },
     {
+      "WidgetKey": "shoutout_clip",
+      "Name": "Shoutout Clip",
+      "EventSubscriptions": [
+        "shoutout_clip_play"
+      ],
+      "Fields": [
+        {
+          "Field": {
+            "Key": "overlayTheme",
+            "Label": {
+              "Key": "widget.shared.theme.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.theme.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "sticker",
+                "Label": {
+                  "Key": "widget.option.theme.sticker",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "ink",
+                "Label": {
+                  "Key": "widget.option.theme.ink",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "print",
+                "Label": {
+                  "Key": "widget.option.theme.print",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "classic",
+                "Label": {
+                  "Key": "widget.option.theme.classic",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String sticker"
+        },
+        {
+          "Field": {
+            "Key": "anchor",
+            "Label": {
+              "Key": "widget.shared.anchor.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.anchor.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "top-left",
+                "Label": {
+                  "Key": "widget.option.anchor.top_left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "top",
+                "Label": {
+                  "Key": "widget.option.anchor.top",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "top-right",
+                "Label": {
+                  "Key": "widget.option.anchor.top_right",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "left",
+                "Label": {
+                  "Key": "widget.option.anchor.left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "center",
+                "Label": {
+                  "Key": "widget.option.anchor.center",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "right",
+                "Label": {
+                  "Key": "widget.option.anchor.right",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom-left",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom_left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom-right",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom_right",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String center"
+        },
+        {
+          "Field": {
+            "Key": "edgeOffset",
+            "Label": {
+              "Key": "widget.shared.edgeOffset.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.edgeOffset.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 2000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 4"
+        },
+        {
+          "Field": {
+            "Key": "scale",
+            "Label": {
+              "Key": "widget.shared.scale.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.scale.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 50,
+            "Max": 200,
+            "Step": 5,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 100"
+        },
+        {
+          "Field": {
+            "Key": "marginTop",
+            "Label": {
+              "Key": "widget.shared.marginTop.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.marginTop.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 2000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String "
+        },
+        {
+          "Field": {
+            "Key": "marginRight",
+            "Label": {
+              "Key": "widget.shared.marginRight.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.marginRight.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 2000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String "
+        },
+        {
+          "Field": {
+            "Key": "marginBottom",
+            "Label": {
+              "Key": "widget.shared.marginBottom.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.marginBottom.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 2000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String "
+        },
+        {
+          "Field": {
+            "Key": "marginLeft",
+            "Label": {
+              "Key": "widget.shared.marginLeft.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.marginLeft.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 2000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String "
+        },
+        {
+          "Field": {
+            "Key": "volume",
+            "Label": {
+              "Key": "widget.shoutout_clip.volume.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shoutout_clip.volume.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 100,
+            "Step": 5,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 100"
+        },
+        {
+          "Field": {
+            "Key": "showTitle",
+            "Label": {
+              "Key": "widget.shoutout_clip.showTitle.label",
+              "Text": null
+            },
+            "Type": "bool",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": null,
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Boolean True"
+        },
+        {
+          "Field": {
+            "Key": "showCreator",
+            "Label": {
+              "Key": "widget.shoutout_clip.showCreator.label",
+              "Text": null
+            },
+            "Type": "bool",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shoutout_clip.showCreator.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Boolean True"
+        },
+        {
+          "Field": {
+            "Key": "creditPrefix",
+            "Label": {
+              "Key": "widget.shoutout_clip.creditPrefix.label",
+              "Text": null
+            },
+            "Type": "text",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shoutout_clip.creditPrefix.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String Clipped by"
+        }
+      ]
+    },
+    {
       "WidgetKey": "audio",
       "Name": "Bot Audio",
       "EventSubscriptions": [
@@ -10379,6 +10802,20 @@
       "overlayTheme": "String sticker",
       "scale": "Int32 100",
       "showTitle": "Boolean True"
+    },
+    "shoutout_clip": {
+      "anchor": "String center",
+      "creditPrefix": "String Clipped by",
+      "edgeOffset": "Int32 4",
+      "marginBottom": "String ",
+      "marginLeft": "String ",
+      "marginRight": "String ",
+      "marginTop": "String ",
+      "overlayTheme": "String sticker",
+      "scale": "Int32 100",
+      "showCreator": "Boolean True",
+      "showTitle": "Boolean True",
+      "volume": "Int32 100"
     },
     "audio": {
       "accentColor": "String ",

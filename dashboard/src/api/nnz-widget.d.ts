@@ -196,6 +196,16 @@ interface NnzStreamStatsDto {
   commandsRun?: NnzStreamStatsRankedDto | null;
 }
 
+/** What the shoutout_clip widget plays: the raw clip data, formatted by the widget at display. */
+interface NnzShoutoutClipPayload {
+  clipId: string;
+  title: string;
+  creatorName: string;
+  broadcasterName: string;
+  embedUrl: string;
+  durationSeconds: number;
+}
+
 /** TargetDisplayName/TargetAvatarUrl/TargetPronouns/ TargetCommunityStanding are additive hub-broadcast-layer enrichment (IHubUserEnricher) for the moderated viewer — null when unavailable. ModeratorDisplayName comes straight off the originating domain event's own ModeratorDisplayName field (moderator_user_name on Twitch ingests) — no extra lookup. Timestamp is the originating event's OccurredAt. BroadcasterId is the channel the action happened in, so a client that watches several channels marks only that channel's lines; blank on payloads built without a channel (widget test samples). */
 interface NnzModActionDto {
   action: string;
@@ -1910,6 +1920,7 @@ interface NnzActionParams {
     global_cooldown_minutes?: number;
     tts?: boolean;
     priority?: boolean;
+    clip?: boolean;
     template?: string;
   };
   'show_raid_recap': {
@@ -2062,6 +2073,7 @@ interface NnzWidgetEventMap {
   'cheer': NnzCheerAlertDto;
   'raid': NnzRaidAlertDto;
   'raid_recap.show': NnzStreamStatsDto;
+  'shoutout_clip_play': NnzShoutoutClipPayload;
   'ban': NnzModActionDto;
   'timeout': NnzModActionDto;
   'unban': NnzModActionDto;
@@ -2126,6 +2138,7 @@ type NnzWidgetAnyEvent =
   | [eventType: 'cheer', data: NnzCheerAlertDto]
   | [eventType: 'raid', data: NnzRaidAlertDto]
   | [eventType: 'raid_recap.show', data: NnzStreamStatsDto]
+  | [eventType: 'shoutout_clip_play', data: NnzShoutoutClipPayload]
   | [eventType: 'ban', data: NnzModActionDto]
   | [eventType: 'timeout', data: NnzModActionDto]
   | [eventType: 'unban', data: NnzModActionDto]

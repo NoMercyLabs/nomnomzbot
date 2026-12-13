@@ -29,6 +29,7 @@ public sealed class FirstPartyWidgetObsSetupTests
         WidgetKeyAliases.MusicPlayer,
         "tts_caption",
         "media_share",
+        "shoutout_clip",
     ];
 
     private static readonly string[] MustKeepRunningKeys =
@@ -100,7 +101,7 @@ public sealed class FirstPartyWidgetObsSetupTests
             .. FirstPartyWidgetCatalogue.All.Where(w => !soundOnlyKeys.Contains(w.Key)),
         ];
 
-        drawing.Should().HaveCount(23);
+        drawing.Should().HaveCount(24);
         foreach (FirstPartyWidgetDefinition widget in drawing)
         {
             ObsBrowserSource setup = widget.ObsSetup;

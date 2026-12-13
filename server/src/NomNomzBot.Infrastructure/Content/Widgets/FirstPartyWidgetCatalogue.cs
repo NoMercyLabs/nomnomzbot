@@ -12,6 +12,7 @@
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Infrastructure.Stage;
+using NomNomzBot.Infrastructure.Stream.Clips;
 
 namespace NomNomzBot.Infrastructure.Content.Widgets;
 
@@ -311,6 +312,15 @@ public static class FirstPartyWidgetCatalogue
             Description: "Plays the clips and videos viewers shared, after you approve them.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("media_share"),
             DefaultEventSubscriptions: ["media_share_command"]
+        ),
+        new(
+            Key: ShoutoutClipPlayer.WidgetKey,
+            // Its card fills the source: a 480p video frame (854 x 480) plus the title and credit lines below it.
+            ObsSetup: OverlayWithSound(854, 560),
+            Name: "Shoutout Clip",
+            Description: "Plays a random clip of the channel you shout out with !soclip, with credit to its maker.",
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf(ShoutoutClipPlayer.WidgetKey),
+            DefaultEventSubscriptions: [ShoutoutClipPlayer.EventType]
         ),
         new(
             Key: WidgetKeyAliases.Audio,

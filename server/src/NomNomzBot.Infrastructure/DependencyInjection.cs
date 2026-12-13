@@ -1412,6 +1412,10 @@ public static class DependencyInjection
         services.AddScoped<IBuiltinCommand, Commands.Builtins.BanSongBuiltin>();
         // !wrongsong on every channel: runs the song_wrong action as the viewer who typed it.
         services.AddScoped<IBuiltinCommand, Commands.Builtins.WrongSongBuiltin>();
+        // !soclip: the !so shoutout step plus a random clip of the target on the clip overlay.
+        services.AddSingleton(Random.Shared);
+        services.AddScoped<Stream.Clips.IShoutoutClipPlayer, Stream.Clips.ShoutoutClipPlayer>();
+        services.AddScoped<IBuiltinCommand, Commands.Builtins.SoClipBuiltin>();
         services.AddScoped<IBuiltinCommand, Commands.Builtins.CloseQueueBuiltin>();
         services.AddScoped<IBuiltinCommand, Commands.Builtins.OpenQueueBuiltin>();
         services.AddScoped<IBuiltinCommand, Commands.Builtins.ClearSongsBuiltin>();

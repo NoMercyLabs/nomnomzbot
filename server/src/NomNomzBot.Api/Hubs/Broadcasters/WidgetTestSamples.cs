@@ -18,6 +18,7 @@ using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Infrastructure.Games.Frames;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Stage;
+using NomNomzBot.Infrastructure.Stream.Clips;
 using NomNomzBot.Infrastructure.Widgets;
 using NomNomzBot.Infrastructure.Widgets.EventHandlers;
 
@@ -181,6 +182,14 @@ internal static class WidgetTestSamples
         ),
         ["raid"] = _ => new RaidAlertDto("100000006", "TestRaider", "testraider", 42),
         ["raid_recap.show"] = now => RaidRecap(now),
+        [ShoutoutClipPlayer.EventType] = _ => new ShoutoutClipPayload(
+            "TestClipSlug",
+            "A test clip title",
+            "testclipper",
+            "TestRaider",
+            "https://clips.twitch.tv/TestClipSlug",
+            30
+        ),
         ["ban"] = now => ModAction("ban", "Spamming links", null, now),
         ["timeout"] = now => ModAction("timeout", "Calm down for a bit", 600, now),
         ["unban"] = now => ModAction("unban", null, null, now),

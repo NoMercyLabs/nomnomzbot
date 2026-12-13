@@ -49,6 +49,7 @@ public sealed class WidgetJoinStateCoverageTests
         "stage",
         "countdown_timer",
         "socials",
+        "shoutout_clip",
     ];
 
     [Fact]

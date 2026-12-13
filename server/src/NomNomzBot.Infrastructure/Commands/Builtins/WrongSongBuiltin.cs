@@ -12,7 +12,6 @@
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Infrastructure.Chat.EventHandlers;
 
 namespace NomNomzBot.Infrastructure.Commands.Builtins;
 
@@ -34,57 +33,14 @@ public sealed class WrongSongBuiltin(IEnumerable<ICommandAction> actions) : IBui
     // Everyone: the action itself only ever removes the caller's own request.
     public int DefaultMinPermissionLevel => 0;
 
-    public async Task<Result<string>> ExecuteAsync(
+    public Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,
         CancellationToken ct = default
-    )
-    {
-        ICommandAction? action = actions.FirstOrDefault(a => a.ActionType == ActionType);
-        if (action is null)
-            return Result.Failure<string>(
-                $"The {ActionType} action is not registered.",
-                "NOT_FOUND"
-            );
-
-        ActionResult result = await action.ExecuteAsync(
-            CallerContext(context, ct),
-            new ActionDefinition { Type = ActionType }
+    ) =>
+        BuiltinActionRunner.RunAsync(
+            actions,
+            new ActionDefinition { Type = ActionType },
+            context,
+            ct
         );
-        return result.Succeeded switch
-        {
-            true => Result.Success(string.Empty),
-            false => Result.Failure<string>(
-                result.ErrorMessage ?? $"{ActionType} failed.",
-                "ACTION_FAILED"
-            ),
-        };
-    }
-
-    // The pipeline context song_wrong reads: who typed it (its ownership check) and what came after the command.
-    private static PipelineExecutionContext CallerContext(
-        BuiltinCommandContext context,
-        CancellationToken ct
-    )
-    {
-        PipelineExecutionContext pipeline = new()
-        {
-            BroadcasterId = context.BroadcasterId,
-            TriggeredByUserId = context.TriggeringUserId,
-            TriggeredByPlatform = context.TriggeringPlatform,
-            TriggeredByDisplayName = context.TriggeringUserDisplayName,
-            MessageId = context.MessageId,
-            RawMessage = context.Args,
-            CancellationToken = ct,
-        };
-        pipeline.Variables["user"] = context.TriggeringUserDisplayName;
-        pipeline.Variables["user.name"] = context.TriggeringUserLogin;
-        foreach (
-            KeyValuePair<string, string> pair in ChatMessageHandler.BuildArgumentVariables(
-                context.Args
-            )
-        )
-            pipeline.Variables[pair.Key] = pair.Value;
-
-        return pipeline;
-    }
 }

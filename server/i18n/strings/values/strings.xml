@@ -5317,6 +5317,13 @@
     <string name="widget_sr_queue_accentColor_label">Accent color</string>
     <string name="widget_media_share_showTitle_label">Show title</string>
     <string name="widget_media_share_accentColor_label">Accent color</string>
+    <string name="widget_shoutout_clip_volume_label">Clip volume (%)</string>
+    <string name="widget_shoutout_clip_volume_help">How loud the clip plays. 0 is silent.</string>
+    <string name="widget_shoutout_clip_showTitle_label">Show the clip title</string>
+    <string name="widget_shoutout_clip_showCreator_label">Show who made the clip</string>
+    <string name="widget_shoutout_clip_showCreator_help">Credits the viewer who clipped it.</string>
+    <string name="widget_shoutout_clip_creditPrefix_label">Text before the clipper name</string>
+    <string name="widget_shoutout_clip_creditPrefix_help">Shown in front of the name of the viewer who clipped it.</string>
     <string name="widget_audio_showIndicator_label">Show a speaking dot (setup only)</string>
     <string name="widget_audio_accentColor_label">Accent color</string>
     <string name="widget_music_player_volume_label">Volume (0-100)</string>
@@ -5795,6 +5802,7 @@
     <string name="pipeline_set_viewer_data_key_help">The name of the per-viewer data field to set.</string>
     <string name="pipeline_set_viewer_data_target_help">Which viewer's data is set. Blank targets the user who triggered this pipeline.</string>
     <string name="pipeline_set_viewer_data_value_help">The value stored for this viewer. Supports template variables (e.g. {user.name}).</string>
+    <string name="pipeline_shoutout_clip_help">Also plays a random clip of the shouted-out channel on the clip overlay, with credit to the viewer who made it. It does nothing while the clip overlay is not open in OBS.</string>
     <string name="pipeline_shoutout_cooldown_minutes_help">Minutes before this same viewer can be shouted out again. Leave blank for no per-viewer cooldown.</string>
     <string name="pipeline_shoutout_global_cooldown_minutes_help">Minutes before any shoutout can run again, regardless of viewer. Leave blank for no channel-wide cooldown.</string>
     <string name="pipeline_shoutout_priority_help">Waits in the queue with raid priority, ahead of manual shoutouts, instead of being skipped while the global cooldown runs. Use it for a milestone such as a modiversary.</string>
@@ -6520,6 +6528,8 @@
     <string name="widget_gallery_lucky_feather_description">Shows who holds the Lucky Feather and announces every steal.</string>
     <string name="widget_gallery_media_share_name">Media Share</string>
     <string name="widget_gallery_media_share_description">Plays the clips and videos viewers shared, after you approve them.</string>
+    <string name="widget_gallery_shoutout_clip_name">Shoutout Clip</string>
+    <string name="widget_gallery_shoutout_clip_description">Plays a random clip of the channel you shout out with !soclip, with credit to its maker.</string>
     <string name="widget_gallery_raid_recap_name">Raid Recap</string>
     <string name="widget_gallery_raid_recap_description">End credits of your stream, shown when you raid out.</string>
 
