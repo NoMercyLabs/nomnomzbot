@@ -111,6 +111,8 @@ public sealed class ActionDefinitionClassificationTests
         "spam:policy:read",
         "spam:detections:read",
         "spam:detections:manage",
+        // Seeing the ad policy and what it did helps a moderator answer chat about ads.
+        "ads:policy:read",
         "spam:lockdown:read",
         "community:read",
         "community:trust:write",
@@ -189,6 +191,8 @@ public sealed class ActionDefinitionClassificationTests
         // Money / billing
         "billing:read",
         "billing:manage",
+        // Changing the ad policy decides when ads run, which is the streamer's money.
+        "ads:policy:manage",
         // Identity / credentials
         "discord:connection:write",
         "channelbot:connect",
