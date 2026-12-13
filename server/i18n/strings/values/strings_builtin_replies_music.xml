@@ -29,6 +29,8 @@
     <string name="builtin_reply_sr_notfound_description">No song matches the request.</string>
     <string name="builtin_reply_sr_duplicate_label">Already in queue</string>
     <string name="builtin_reply_sr_duplicate_description">The requested song is already in the queue.</string>
+    <string name="builtin_reply_sr_inplayer_label">Already in the player</string>
+    <string name="builtin_reply_sr_inplayer_description">The requested song is already queued up in the music player, and nobody asked for it here.</string>
     <string name="builtin_reply_sr_tracktoolong_label">Song too long</string>
     <string name="builtin_reply_sr_tracktoolong_description">The requested song is longer than the channel's longest-song limit, so it was not added.</string>
     <string name="builtin_reply_sr_tracktoolongrefunded_label">Song too long, points refunded</string>

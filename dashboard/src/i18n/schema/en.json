@@ -984,6 +984,10 @@
           "description": "The music connection is not allowed to queue this song.",
           "label": "Music access denied"
         },
+        "inplayer": {
+          "description": "The requested song is already queued up in the music player, and nobody asked for it here.",
+          "label": "Already in the player"
+        },
         "lengthunknown": {
           "description": "The video reports no readable length, so the song length limit cannot be checked.",
           "label": "Video length unknown"

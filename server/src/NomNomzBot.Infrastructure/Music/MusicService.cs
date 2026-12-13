@@ -3110,6 +3110,11 @@ public sealed class MusicService : IMusicService
         // restart), that the checks above never see. Best-effort by contract (GetQueueAsync never throws;
         // an unanswerable read returns null), so a provider outage falls through to the gates below
         // instead of blocking every request.
+        // A provider whose queue also lists context tracks (Spotify playlist/album) cannot tell a queued
+        // track from one that merely comes later, so it never blocks a request.
+        if (provider.QueueHoldsContextTracks)
+            return null;
+
         IReadOnlyList<TrackInfo>? providerQueue = await provider.GetQueueAsync(
             tenantId,
             cancellationToken

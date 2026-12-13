@@ -11,6 +11,7 @@
 
 using FluentAssertions;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Infrastructure.Music.Playback;
 using static NomNomzBot.Infrastructure.Tests.Music.PlaybackDirectorTestKit;
@@ -34,20 +35,12 @@ public sealed class PlaybackDirectorYouTubeOffSwitchTests : IDisposable
     private readonly FairPlaybackQueue _queue = new();
     private readonly FakeTimeProvider _clock = NewClock();
     private readonly FakeSwitch _switch = new();
+    private readonly RecordingBus _bus = new();
     private readonly PlaybackDirector _director;
 
     public PlaybackDirectorYouTubeOffSwitchTests()
     {
-        _director = new(
-            Channel,
-            [_spotify, _youTube],
-            _queue,
-            _clock,
-            new RecordingBus(),
-            null,
-            null,
-            _switch
-        );
+        _director = new(Channel, [_spotify, _youTube], _queue, _clock, _bus, null, null, _switch);
     }
 
     public void Dispose() => _director.Dispose();
@@ -113,6 +106,10 @@ public sealed class PlaybackDirectorYouTubeOffSwitchTests : IDisposable
         }
 
         _queue.Snapshot.Should().BeEmpty();
+        _bus.Published.OfType<SongRequestDroppedEvent>()
+            .Select(e => e.ItemId)
+            .Should()
+            .BeEquivalentTo("yt1", "yt2");
         _spotify.Calls.Count.Should().Be(commandsBefore);
         _youTube.Calls.Should().BeEmpty();
         _director.State.Should().Be(PlaybackState.Playing(EngineKind.Spotify, null));

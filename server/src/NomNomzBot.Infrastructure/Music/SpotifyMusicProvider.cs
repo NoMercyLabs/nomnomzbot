@@ -140,6 +140,9 @@ public sealed class SpotifyMusicProvider
 
     public string Provider => ProviderName;
 
+    // Spotify "Get the User's Queue" lists the upcoming playlist or album tracks too, not only queued ones.
+    public bool QueueHoldsContextTracks => true;
+
     /// <inheritdoc />
     public bool TryGetCoolingUntil(Guid broadcasterId, out DateTimeOffset until) =>
         _cooldowns.TryGetCoolingUntil(broadcasterId, _timeProvider.GetUtcNow(), out until);

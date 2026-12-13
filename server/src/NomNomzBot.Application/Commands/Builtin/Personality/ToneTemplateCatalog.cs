@@ -578,6 +578,39 @@ public static partial class ToneTemplateCatalog
             ]
         );
 
+        // ── !sr / inplayer ({track.name} {track.artist} {user}) ───────────────
+        Add(
+            catalog,
+            BuiltinResponseSlots.SongRequest.Key,
+            BuiltinResponseSlots.SongRequest.InPlayer,
+            variables: ["track.artist", "track.name", "user"],
+            informative:
+            [
+                "\"{track.name}\" is already queued up in the player.",
+                "\"{track.name}\" is already lined up in the music player. Pick a different one and I will add it.",
+            ],
+            friendly:
+            [
+                "\"{track.name}\" is already lined up in the player — pick another and it is yours!",
+                "Good taste! \"{track.name}\" is already queued up. Got another in mind?",
+            ],
+            sassy:
+            [
+                "\"{track.name}\" is ALREADY lined up in the player. Try something else, @{user}.",
+                "Denied. \"{track.name}\" is already queued up. One copy is plenty, I promise.",
+            ],
+            hype:
+            [
+                "\"{track.name}\" IS ALREADY LOCKED IN THE PLAYER. GIVE ME ANOTHER BANGER.",
+                "\"{track.name}\" IS QUEUED UP ALREADY. GREAT MINDS. NEXT.",
+            ],
+            chill:
+            [
+                "\"{track.name}\" is already queued up in the player.",
+                "\"{track.name}\" is lined up already. pick another.",
+            ]
+        );
+
         // ── !sr / alreadyplaying ({user}) ──────────────────────────────────────
         Add(
             catalog,

@@ -94,11 +94,12 @@ public sealed class MusicServiceDuplicateRequestTests
     }
 
     [Fact]
-    public async Task A_track_already_sitting_in_the_providers_own_queue_is_refused()
+    public async Task A_track_that_only_comes_later_in_the_spotify_playlist_does_not_block_a_request()
     {
-        // Nothing in OUR fair queue and nothing "playing right now" — this is the case our own admission
-        // gates cannot see: the streamer queued the track by hand from the Spotify app itself.
+        // Spotify's queue endpoint lists the upcoming playlist or album tracks too, so a hit there does
+        // not prove anybody queued the track (live 2026-12-12: "already in the queue", queue empty).
         (MusicService sut, RecordingHttpHandler handler, _) = Build();
+        RespondQueuePush(handler, HttpStatusCode.NoContent);
         RespondNothingPlaying(handler);
         handler.RespondWhen(
             r =>
@@ -115,15 +116,12 @@ public sealed class MusicServiceDuplicateRequestTests
 
         Result result = await sut.AddToQueueAsync(ChannelId.ToString(), TrackUri, "viewer1");
 
-        result.ErrorCode.Should().Be("DUPLICATE_TRACK");
-        // Refused before the provider push — the caller's own fair queue never held this entry.
-        handler
-            .RequestUrls.Count(u =>
-                u.Contains("/me/player/queue", StringComparison.Ordinal)
-                && u.StartsWith("POST", StringComparison.Ordinal)
-            )
-            .Should()
-            .Be(0);
+        result.IsSuccess.Should().BeTrue();
+        MusicQueueItem queued = (await sut.GetQueueAsync(ChannelId.ToString()))
+            .Queue.Should()
+            .ContainSingle()
+            .Subject;
+        queued.RequestedBy.Should().Be("viewer1");
     }
 
     [Fact]

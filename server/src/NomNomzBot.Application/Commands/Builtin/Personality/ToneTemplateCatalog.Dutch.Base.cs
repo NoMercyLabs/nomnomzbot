@@ -338,6 +338,38 @@ public static partial class ToneTemplateCatalog
             catalog,
             Dutch,
             BuiltinResponseSlots.SongRequest.Key,
+            BuiltinResponseSlots.SongRequest.InPlayer,
+            informative:
+            [
+                "\"{track.name}\" staat al klaar in de speler.",
+                "\"{track.name}\" staat al in de muziekspeler. Kies een ander nummer, dan voeg ik het toe.",
+            ],
+            friendly:
+            [
+                "\"{track.name}\" staat al klaar in de speler, kies een ander en het is van jou!",
+                "Goede smaak! \"{track.name}\" staat al klaar. Heb je nog een ander in gedachten?",
+            ],
+            sassy:
+            [
+                "\"{track.name}\" staat AL klaar in de speler. Probeer iets anders, @{user}.",
+                "Geweigerd. \"{track.name}\" staat al klaar. Eén exemplaar is genoeg, beloofd.",
+            ],
+            hype:
+            [
+                "\"{track.name}\" STAAT AL VAST IN DE SPELER. GEEF ME EEN NIEUWE BANGER.",
+                "\"{track.name}\" STAAT AL KLAAR. GROTE GEESTEN. VOLGENDE.",
+            ],
+            chill:
+            [
+                "\"{track.name}\" staat al klaar in de speler.",
+                "\"{track.name}\" staat al klaar. kies een ander.",
+            ]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.SongRequest.Key,
             BuiltinResponseSlots.SongRequest.AlreadyPlaying,
             informative:
             [

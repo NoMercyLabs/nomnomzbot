@@ -55,6 +55,8 @@
     <string name="builtin_reply_sr_perstreamlimit_description">De kijker heeft al zoveel nummers aangevraagd als één stream toestaat.</string>
     <string name="builtin_reply_sr_addedwithcode_label">Nummer toegevoegd met code</string>
     <string name="builtin_reply_sr_addedwithcode_description">Een beloning of pipeline voegde een nummer toe, en het antwoord geeft de verzoekcode die !wrongsong gebruikt.</string>
+    <string name="builtin_reply_sr_inplayer_label">Al in de speler</string>
+    <string name="builtin_reply_sr_inplayer_description">Het gevraagde nummer staat al klaar in de muziekspeler, en niemand vroeg het hier aan.</string>
     <string name="builtin_reply_sr_alreadyplaying_label">Speelt al</string>
     <string name="builtin_reply_sr_alreadyplaying_description">Het gevraagde nummer speelt nu al.</string>
     <string name="builtin_reply_sr_disabled_label">Verzoeken staan uit</string>

@@ -581,6 +581,13 @@ public sealed partial class PlaybackDirectorTests
         notice.BroadcasterId.Should().Be(Channel);
         notice.TrackUri.Should().Be(a.Uri);
         notice.TrackName.Should().Be(a.Title);
+        SongRequestDroppedEvent dropped = rig
+            .Bus.Published.OfType<SongRequestDroppedEvent>()
+            .Should()
+            .ContainSingle()
+            .Subject;
+        dropped.ItemId.Should().Be("a");
+        dropped.TrackUri.Should().Be(a.Uri);
         rig.QueueIds.Should().Equal("b");
         rig.Spotify.Calls.Should()
             .Equal(new EngineCall("Start", "a"), new EngineCall("Start", "a"));
