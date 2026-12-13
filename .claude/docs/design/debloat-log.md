@@ -456,6 +456,12 @@ Plan 4107 to 3698 lines (target 1500 not reached). Cause: no remaining row has a
 | platform-ops stream tools (IStreamToolsService, presets, schedules, set_stream_metadata) | kept as open design | git grep found no match in server/src |
 | platform-ops open and unchecked | scaling log-first design, G2-G16 admin gaps, S-KEK-LINUX-MAC, KMS adapter kept open; PlatformSource backfill and legacy ChannelSubscription retirement marked "not checked" | no code match or not verified |
 
+### Round 4 spec-b (twitch-platform, finished)
+
+- twitch-platform 1892 to about 455 lines: entity, DTO, signature, route and DI listings cut to code pointers (Supporters, LiveOpsController, StartRaidAction, IRunOnceGuard verified to exist).
+- Open items kept: webhook path, IAppSettingsService, RLS, RedisEventBus, S024, S019-remaining, S031, S032, login-flag delta.
+- Dependency table cut to pins, accepted and avoided lists; no Stoney quotes found in removed text.
+
 ### Round 4 spec-c (economy-engagement)
 
 | Cut | What | Proof |
