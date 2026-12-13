@@ -2,6 +2,7 @@
 
 Format: date | quote | context. Dutch is translated and marked. Git history holds the sections they came from.
 Derived text in other files starts "Arc's reading:" or "Proposal, not settled:".
+2026-08-22 | Choose from a large library -> take the code -> change it for your channel | dev-platform forkable library (owner direction; one fork verb for widget, game, script)
 
 ## Dashboard (Vue): Stoney's words, verbatim
 
