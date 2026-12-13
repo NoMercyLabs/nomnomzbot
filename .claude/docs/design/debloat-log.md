@@ -455,3 +455,14 @@ Plan 4107 to 3698 lines (target 1500 not reached). Cause: no remaining row has a
 | platform-ops 3889 to 357: entity, DTO, signature, route and DI listings of marketplace, billing, analytics, stream-admin, platform-admin cut to code pointers; decisions and open items kept | built parts pointed at code | git grep 2026-12-13: IBundleImportService, ISubscriptionService, IPlatformAnalyticsService, IIpcDevModeService exist |
 | platform-ops stream tools (IStreamToolsService, presets, schedules, set_stream_metadata) | kept as open design | git grep found no match in server/src |
 | platform-ops open and unchecked | scaling log-first design, G2-G16 admin gaps, S-KEK-LINUX-MAC, KMS adapter kept open; PlatformSource backfill and legacy ChannelSubscription retirement marked "not checked" | no code match or not verified |
+
+### Round 4 spec-c (economy-engagement)
+
+| Cut | What | Proof |
+|---|---|---|
+| economy-engagement 2533 to 182 | entity, DTO, signature, route and DI listings cut to code pointers | paths exist: Application/Economy/Services, Application/Rewards/Services, Application/Giveaways, Application/Engagement, Games/ILiveGame.cs, QuoteService.cs, PronounSeeder.cs, Api/Controllers/V1 |
+| drop-game tables | cost and PixelPlush tables cut to the measured result | Infrastructure/Games/Catalog/DropBumpSimulation.cs |
+| shared-game-platform | narrative cut to conclusions, marked "not re-read line by line" | not verified |
+| open items kept | S-WALLET-UNIQUE, S023-remaining, adjust-floor owner question, S065-remaining, S-DROP-PACK-EAGLE, live-games tier candidates | no proof of done |
+
+Quotes moved to owner-words.md: drop game, continuous cycle, Heist/Crash, landing feel, open ecosystem, ambitious default.
