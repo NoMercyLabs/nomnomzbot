@@ -11576,6 +11576,82 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.ToTable("SoundClips");
                 });
 
+            modelBuilder.Entity("NomNomzBot.Domain.Stream.Entities.AdSchedulePolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<Guid>("BroadcasterId")
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<int>("BusyMessagesPerMinute")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ErrorBlocked")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("FullModeOptIn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("HoldOffMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("HoldOffOnGoal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("HoldOffOnHypeTrain")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("HoldOffOnRaid")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("HoldOffOnSubBurst")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LastDecision")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("LastDecisionAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LastDecisionReason")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("LastErrorAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MaxSnoozesPerStream")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("QuietMessagesPerMinute")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("SnoozesStreamStart")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SnoozesUsed")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BroadcasterId")
+                        .IsUnique();
+
+                    b.ToTable("AdSchedulePolicies");
+                });
+
             modelBuilder.Entity("NomNomzBot.Domain.Stream.Entities.ShoutoutOverride", b =>
                 {
                     b.Property<Guid>("Id")
@@ -14262,6 +14338,17 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Navigation("Channel");
 
                     b.Navigation("CreatedByUser");
+                });
+
+            modelBuilder.Entity("NomNomzBot.Domain.Stream.Entities.AdSchedulePolicy", b =>
+                {
+                    b.HasOne("NomNomzBot.Domain.Identity.Entities.Channel", "Channel")
+                        .WithMany()
+                        .HasForeignKey("BroadcasterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Channel");
                 });
 
             modelBuilder.Entity("NomNomzBot.Domain.Stream.Entities.Stream", b =>
