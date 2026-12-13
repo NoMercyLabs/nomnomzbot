@@ -48,6 +48,7 @@ public sealed class FirstPartyWidgetCatalogueSeederTests
         "music_player",
         "tts_caption",
         "stage",
+        "media_pop",
         "poll_prediction",
         "redemption_alert",
         "countdown_timer",

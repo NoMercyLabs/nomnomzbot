@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Infrastructure.MediaPop;
 using NomNomzBot.Infrastructure.Stage;
 
 namespace NomNomzBot.Infrastructure.Platform.Pipeline;
@@ -39,6 +40,7 @@ internal static class OverlayOutputActions
         ["tts_synthesize"] = TtsSurface,
         ["media_playback"] = WidgetKeyAliases.MediaShare,
         ["stage_effect"] = StageSurface.WidgetKey,
+        [MediaPopSurface.ActionType] = MediaPopSurface.WidgetKey,
     };
 
     /// <summary>True when the action type only shows or plays on a browser source.</summary>

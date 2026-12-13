@@ -1701,6 +1701,17 @@ public static class DependencyInjection
         // (music-sr.md §3.5.2). App-level YouTube:ApiKey — no per-user OAuth (music-sr.md decision #8).
         services.AddHttpClient("youtube").AddHttpMessageHandler<BannableSpeechHandler>();
 
+        // Media pop reads the file a Klipy share page shows. A short wait and no redirects: the page is on one
+        // known host, and a redirect elsewhere is never followed.
+        services
+            .AddHttpClient(
+                MediaPop.MediaPopSourceService.HttpClientName,
+                client => client.Timeout = TimeSpan.FromSeconds(8)
+            )
+            .ConfigurePrimaryHttpMessageHandler(() =>
+                new SocketsHttpHandler { AllowAutoRedirect = false }
+            );
+
         // SponsorBlock marks the off-topic intro and outro of a video; a slow answer plays the whole video.
         services.AddHttpClient(
             Music.SponsorBlock.SponsorBlockClient.ClientName,

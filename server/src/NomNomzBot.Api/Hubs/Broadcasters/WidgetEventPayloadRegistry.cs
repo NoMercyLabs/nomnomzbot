@@ -14,6 +14,7 @@ using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.DevPlatform.Services;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Infrastructure.Games.Frames;
+using NomNomzBot.Infrastructure.MediaPop;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Stage;
 using NomNomzBot.Infrastructure.Stream.Clips;
@@ -95,6 +96,7 @@ internal sealed class WidgetEventPayloadRegistry : IWidgetEventPayloadRegistry
         new("track_saved_changed", typeof(TrackSavedWidgetPayload)),
         new("tts_speak", typeof(TtsSpeakWidgetPayload)),
         new(StageSurface.EventType, typeof(StageEffectPayload)),
+        new(MediaPopSurface.EventType, typeof(MediaPopPayload)),
         new("goal", typeof(GoalWidgetEventPayload)),
         new("count", typeof(CountWidgetEventPayload)),
         new("supporter.tip", typeof(SupporterAlertPayload)),

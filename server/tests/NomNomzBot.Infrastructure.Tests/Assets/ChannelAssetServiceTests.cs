@@ -176,6 +176,68 @@ public sealed class ChannelAssetServiceTests
         (await db.ChannelAssets.SingleAsync()).MimeType.Should().Be("audio/mpeg");
     }
 
+    /// <summary>An MP4 starts with a box size, then the <c>ftyp</c> tag at offset 4.</summary>
+    internal static byte[] Mp4Bytes(int totalLength = 64)
+    {
+        byte[] bytes = new byte[totalLength];
+        new byte[] { 0x00, 0x00, 0x00, 0x18 }.CopyTo(bytes, 0);
+        "ftypisom"u8.ToArray().CopyTo(bytes, 4);
+        return bytes;
+    }
+
+    /// <summary>A WebM is a Matroska file: the EBML magic, then a header that names the <c>webm</c> doctype.</summary>
+    internal static byte[] WebmBytes(int totalLength = 64)
+    {
+        byte[] bytes = new byte[totalLength];
+        new byte[] { 0x1A, 0x45, 0xDF, 0xA3 }.CopyTo(bytes, 0);
+        "webm"u8.ToArray().CopyTo(bytes, 16);
+        return bytes;
+    }
+
+    [Theory]
+    [InlineData("mp4", "video/mp4")]
+    [InlineData("webm", "video/webm")]
+    public async Task Upload_derives_kind_video_from_sniffed_video_content(
+        string extension,
+        string expectedMime
+    )
+    {
+        (ChannelAssetService service, MarketplaceTestDbContext db, FakeAssetStore _) = Build();
+        byte[] payload = extension == "mp4" ? Mp4Bytes() : WebmBytes();
+
+        Result<ChannelAssetDto> uploaded = await service.UploadAsync(
+            Channel,
+            Actor,
+            Request("jim-carrey", payload, $"jim-carrey.{extension}")
+        );
+
+        uploaded.IsSuccess.Should().BeTrue(uploaded.ErrorMessage);
+        uploaded.Value.Kind.Should().Be("video");
+        uploaded.Value.MimeType.Should().Be(expectedMime);
+        (await db.ChannelAssets.SingleAsync()).MimeType.Should().Be(expectedMime);
+    }
+
+    [Fact]
+    public async Task A_video_may_be_up_to_25mb_while_other_assets_stay_capped_at_8mb()
+    {
+        (ChannelAssetService service, MarketplaceTestDbContext db, FakeAssetStore _) = Build();
+
+        Result<ChannelAssetDto> video = await service.UploadAsync(
+            Channel,
+            Actor,
+            Request("big-clip", Mp4Bytes(20 * 1024 * 1024), "big-clip.mp4")
+        );
+        Result<ChannelAssetDto> tooBigVideo = await service.UploadAsync(
+            Channel,
+            Actor,
+            Request("huge-clip", Mp4Bytes(25 * 1024 * 1024 + 1), "huge-clip.mp4")
+        );
+
+        video.IsSuccess.Should().BeTrue(video.ErrorMessage);
+        tooBigVideo.ErrorCode.Should().Be("SIZE_EXCEEDED");
+        (await db.ChannelAssets.CountAsync()).Should().Be(1);
+    }
+
     [Fact]
     public async Task Upload_sniffs_svg_content_as_svg()
     {

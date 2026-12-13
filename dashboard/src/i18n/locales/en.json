@@ -1448,6 +1448,7 @@
         "track_saved_changed": "Song added to or removed from favorites",
         "tts_speak": "Text-to-speech message",
         "stage_effect": "Stage effect",
+        "media_pop_show": "Media pop",
         "goal": "Goal changes",
         "count": "Counter changes",
         "supporter_tip": "Tip",

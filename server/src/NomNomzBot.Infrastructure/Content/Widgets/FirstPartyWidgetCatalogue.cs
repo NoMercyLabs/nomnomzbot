@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Infrastructure.MediaPop;
 using NomNomzBot.Infrastructure.Stage;
 using NomNomzBot.Infrastructure.Stream.Clips;
 
@@ -63,6 +64,8 @@ public static class FirstPartyWidgetCatalogue
         "tts_caption",
         // The stage: full-screen one-off effects (run across, confetti, shake, flash) a command or pipeline triggers.
         StageSurface.WidgetKey,
+        // The media pop: any picture, GIF or clip a reward or command pipeline shows, placed per step.
+        MediaPopSurface.WidgetKey,
         WidgetKeyAliases.Audio,
         WidgetKeyAliases.MusicPlayer,
         "alerts",
@@ -355,6 +358,15 @@ public static class FirstPartyWidgetCatalogue
             Description: "A full-screen layer for effects like confetti, a shake or a flash.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf(StageSurface.WidgetKey),
             DefaultEventSubscriptions: [StageSurface.EventType]
+        ),
+        new(
+            Key: MediaPopSurface.WidgetKey,
+            // Full screen: a pop is placed anywhere on the source by pixels. A clip may carry sound, so OBS audio control is ticked.
+            ObsSetup: OverlayWithSound(1920, 1080),
+            Name: "Media Pop",
+            Description: "Shows your pictures, GIFs and clips, placed and sized the way you want.",
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf(MediaPopSurface.WidgetKey),
+            DefaultEventSubscriptions: [MediaPopSurface.EventType]
         ),
         new(
             Key: "poll_prediction",

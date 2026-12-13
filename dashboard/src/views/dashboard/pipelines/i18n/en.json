@@ -286,6 +286,8 @@
           "noMatch": "Nothing matches this search.",
           "unavailable": "The bot cannot read this list right now.",
           "useTyped": "Use \"{text}\"",
+          "upload": "Upload a picture or video",
+          "uploading": "Uploading…",
           "clear": "Clear this setting",
           "editScript": "Edit script",
           "missing": "Not in the list",

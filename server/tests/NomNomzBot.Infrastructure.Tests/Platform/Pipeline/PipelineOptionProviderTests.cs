@@ -17,6 +17,7 @@ using NomNomzBot.Domain.Assets.Entities;
 using NomNomzBot.Domain.Discord.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.PickLists.Entities;
+using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Rewards.Entities;
 using NomNomzBot.Domain.Sound.Entities;
 using NomNomzBot.Domain.Tts.Entities;
@@ -297,9 +298,9 @@ public sealed class PipelineOptionProviderTests
                 BroadcasterId = Broadcaster,
                 Name = "boot-chime",
                 DisplayName = "Boot Chime",
-                Kind = "audio",
-                MimeType = "audio/wav",
-                StorageKey = "assets/boot-chime.wav",
+                Kind = "video",
+                MimeType = "video/mp4",
+                StorageKey = "assets/boot-chime.mp4",
                 SizeBytes = 2048,
                 CreatedByUserId = Guid.NewGuid(),
             }
@@ -314,7 +315,27 @@ public sealed class PipelineOptionProviderTests
 
         PipelineOption option = Assert.Single(result.Value.Items);
         Assert.Equal("Boot Chime", option.Label);
-        Assert.Equal("audio · 2.0 KB", option.SecondaryText);
+        Assert.Equal("video · 2.0 KB", option.SecondaryText);
+    }
+
+    [Fact]
+    public async Task Asset_options_leave_out_audio_which_a_show_media_step_cannot_show()
+    {
+        using PipelineOptionsTestDbContext db = PipelineOptionsTestDbContext.New();
+        ChannelAsset sound = NewAsset("Beep");
+        sound.Kind = "audio";
+        ChannelAsset picture = NewAsset("Cat");
+        db.ChannelAssets.AddRange(sound, picture);
+        await db.SaveChangesAsync();
+        AssetOptionProvider provider = new(db);
+
+        Result<PipelineOptionListResult> result = await provider.GetOptionsAsync(
+            Broadcaster,
+            new PipelineOptionQuery(Search: null, Value: null, DefaultPage)
+        );
+
+        PipelineOption option = Assert.Single(result.Value.Items);
+        Assert.Equal("Cat", option.Label);
     }
 
     // ── twitch_user ───────────────────────────────────────────────────────────
@@ -762,20 +783,21 @@ public sealed class PipelineOptionProviderTests
         db.ChannelAssets.AddRange(first, wanted);
         await db.SaveChangesAsync();
         AssetOptionProvider provider = new(db);
+        string uploadedId = OwnedIdCodec.Encode(wanted.Id);
 
         Result<PipelineOptionListResult> found = await provider.GetOptionsAsync(
             Broadcaster,
-            Lookup(wanted.Id.ToString())
+            Lookup(uploadedId)
         );
         Result<PipelineOptionListResult> unknown = await provider.GetOptionsAsync(
             Broadcaster,
-            Lookup(Guid.NewGuid().ToString())
+            Lookup(OwnedIdCodec.Encode(Guid.NewGuid()))
         );
 
         PipelineOption option = Assert.Single(found.Value.Items);
         Assert.Equal(wanted.Id.ToString(), option.Value);
         Assert.Equal("Zulu Asset", option.Label);
-        Assert.Equal("audio · 2.0 KB", option.SecondaryText);
+        Assert.Equal("image · 2.0 KB", option.SecondaryText);
         Assert.Empty(unknown.Value.Items);
     }
 
@@ -786,9 +808,9 @@ public sealed class PipelineOptionProviderTests
             BroadcasterId = Broadcaster,
             Name = displayName.ToLowerInvariant().Replace(' ', '-'),
             DisplayName = displayName,
-            Kind = "audio",
-            MimeType = "audio/wav",
-            StorageKey = "assets/x.wav",
+            Kind = "image",
+            MimeType = "image/png",
+            StorageKey = "assets/x.png",
             SizeBytes = 2048,
             CreatedByUserId = Guid.NewGuid(),
         };

@@ -86,6 +86,13 @@ export function useUploadAsset(
 
       return data.data;
     },
-    onSuccess: () => queries.invalidateQueries({ queryKey: assetsKey(toValue(channelId)) }),
+    onSuccess: async () => {
+      await queries.invalidateQueries({ queryKey: assetsKey(toValue(channelId)) });
+
+      // A step's file picker lists the same files through the pipeline options.
+      await queries.invalidateQueries({
+        queryKey: ['channels', toValue(channelId), 'pipeline-options', 'asset'],
+      });
+    },
   });
 }

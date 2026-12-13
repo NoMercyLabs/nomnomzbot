@@ -545,6 +545,20 @@ interface NnzStageEffectPayload {
   color?: string | null;
 }
 
+/** media_pop_show: one picture or clip for the media pop widget to show. Kind is image or video. X, Y, Width and Height are pixels of the browser source, counted from its top left corner; a null value means the widget's own setting decides. Fit is contain, cover or fill. Animation is pop, fade, slide_up or none. Volume is 0 to 100 and only a video uses it. */
+interface NnzMediaPopPayload {
+  url: string;
+  kind: string;
+  durationMs: number;
+  x?: number | null;
+  y?: number | null;
+  width?: number | null;
+  height?: number | null;
+  fit?: string | null;
+  animation?: string | null;
+  volume: number;
+}
+
 /** The wire shape `goal_bar.vue`/`labels.vue`'s nnz.on('goal', ...) handlers expect: the authoritative absolute value for one metric, not a delta. */
 interface NnzGoalWidgetEventPayload {
   metric: string;
@@ -1923,6 +1937,18 @@ interface NnzActionParams {
     clip?: boolean;
     template?: string;
   };
+  'show_media': {
+    asset?: string;
+    urls?: string[];
+    x?: number;
+    y?: number;
+    width?: number;
+    height?: number;
+    fit?: 'contain' | 'cover' | 'fill';
+    animation?: 'pop' | 'fade' | 'slide_up' | 'none';
+    duration_ms?: number;
+    volume?: number;
+  };
   'show_raid_recap': {
   };
   'song_ban': {
@@ -2114,6 +2140,7 @@ interface NnzWidgetEventMap {
   'track_saved_changed': NnzTrackSavedWidgetPayload;
   'tts_speak': NnzTtsSpeakWidgetPayload;
   'stage_effect': NnzStageEffectPayload;
+  'media_pop_show': NnzMediaPopPayload;
   'goal': NnzGoalWidgetEventPayload;
   'count': NnzCountWidgetEventPayload;
   'supporter.tip': NnzSupporterAlertPayload;
@@ -2179,6 +2206,7 @@ type NnzWidgetAnyEvent =
   | [eventType: 'track_saved_changed', data: NnzTrackSavedWidgetPayload]
   | [eventType: 'tts_speak', data: NnzTtsSpeakWidgetPayload]
   | [eventType: 'stage_effect', data: NnzStageEffectPayload]
+  | [eventType: 'media_pop_show', data: NnzMediaPopPayload]
   | [eventType: 'goal', data: NnzGoalWidgetEventPayload]
   | [eventType: 'count', data: NnzCountWidgetEventPayload]
   | [eventType: 'supporter.tip', data: NnzSupporterAlertPayload]

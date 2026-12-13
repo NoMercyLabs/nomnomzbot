@@ -3099,6 +3099,7 @@
     <string name="pipelines_block_scene_reserve">Reserve scene</string>
     <string name="pipelines_block_scene_release">Release scene</string>
     <string name="pipelines_block_stage_effect">Stage effect</string>
+    <string name="pipelines_block_show_media">Show media</string>
     <string name="pipelines_block_start_raid">Start raid</string>
     <string name="pipelines_block_wait_until_raid_fires">Wait until raid fires</string>
     <string name="pipelines_block_widget_event">Send widget event</string>
@@ -5336,6 +5337,21 @@
     <string name="widget_tts_caption_accentColor_label">Accent color</string>
     <string name="widget_stage_intensity_label">Default intensity</string>
     <string name="widget_stage_accentColor_label">Accent color</string>
+    <string name="widget_media_pop_defaultWidth_label">Width (px)</string>
+    <string name="widget_media_pop_defaultHeight_label">Height (px)</string>
+    <string name="widget_media_pop_defaultFit_label">Fit</string>
+    <string name="widget_media_pop_defaultAnimation_label">Animation</string>
+    <string name="widget_media_pop_defaultWidth_help">How wide a pop is when the step does not set a width. Counted in pixels of the browser source.</string>
+    <string name="widget_media_pop_defaultHeight_help">How tall a pop is when the step does not set a height.</string>
+    <string name="widget_media_pop_defaultFit_help">How the picture fills its box when the step does not choose.</string>
+    <string name="widget_media_pop_defaultAnimation_help">How a pop enters and leaves when the step does not choose.</string>
+    <string name="widget_media_pop_defaultFit_option_contain">Contain (whole picture, no cropping)</string>
+    <string name="widget_media_pop_defaultFit_option_cover">Cover (fill the box, crop the edges)</string>
+    <string name="widget_media_pop_defaultFit_option_fill">Stretch (fill the box, change the shape)</string>
+    <string name="widget_media_pop_defaultAnimation_option_pop">Pop (grows in)</string>
+    <string name="widget_media_pop_defaultAnimation_option_fade">Fade</string>
+    <string name="widget_media_pop_defaultAnimation_option_slide_up">Slide up</string>
+    <string name="widget_media_pop_defaultAnimation_option_none">None</string>
     <string name="stage_preset_run_across_name">Run across the screen</string>
     <string name="stage_preset_confetti_name">Confetti</string>
     <string name="stage_preset_shake_name">Shake</string>
@@ -6024,6 +6040,17 @@
     <string name="pipeline_stage_effect_duration_ms_help">How long the effect runs, in milliseconds. Leave blank to use the effect's own length. The most is 30000.</string>
     <string name="pipeline_stage_effect_intensity_help">How big and fast the effect is, from 1 to 10. Leave blank to use the Stage widget's default intensity.</string>
     <string name="pipeline_stage_effect_color_help">The main color as a hex value such as #ff8800. Leave blank to use the Stage widget's accent color.</string>
+    <string name="pipeline_show_media_description">Show a picture, GIF or video clip on the Media Pop overlay, at the place and size you choose</string>
+    <string name="pipeline_show_media_asset_help">An image or video you uploaded. Add links as well and one source is picked at random each run.</string>
+    <string name="pipeline_show_media_urls_help">Links to show, one per line. Use a Klipy page link or a direct file link from Klipy, Tenor or Giphy. One is picked at random each run. Template variables work here.</string>
+    <string name="pipeline_show_media_x_help">Distance from the left edge, in pixels of the browser source. Leave blank to center it.</string>
+    <string name="pipeline_show_media_y_help">Distance from the top edge, in pixels of the browser source. Leave blank to center it.</string>
+    <string name="pipeline_show_media_width_help">Width in pixels. Leave blank to use the Media Pop widget's default width.</string>
+    <string name="pipeline_show_media_height_help">Height in pixels. Leave blank to use the Media Pop widget's default height.</string>
+    <string name="pipeline_show_media_fit_help">How the picture fills its box: contain keeps the whole picture, cover fills the box and crops, fill stretches it. Leave blank to use the widget's default.</string>
+    <string name="pipeline_show_media_animation_help">How the pop enters and leaves. Leave blank to use the widget's default.</string>
+    <string name="pipeline_show_media_duration_ms_help">How long it stays on screen, in milliseconds. The default is 5000. It can be 500 to 60000.</string>
+    <string name="pipeline_show_media_volume_help">Sound volume of a video, from 0 to 100. The default is 0, which is silent.</string>
 
     <!-- Event-response preset default templates (backend EventResponsePresetCatalog serves the KEY only). -->
     <string name="eventresponse_preset_channel_follow_template">Thanks for the follow, {user}!</string>
@@ -6504,6 +6531,8 @@
     <string name="widget_gallery_music_player_description">Plays Spotify and YouTube music. Keep “Control audio via OBS” on.</string>
     <string name="widget_gallery_stage_name">Stage</string>
     <string name="widget_gallery_stage_description">A full-screen layer for effects like confetti, a shake or a flash.</string>
+    <string name="widget_gallery_media_pop_name">Media Pop</string>
+    <string name="widget_gallery_media_pop_description">Shows your pictures, GIFs and clips, placed and sized the way you want.</string>
     <string name="widget_gallery_tts_caption_name">TTS Caption</string>
     <string name="widget_gallery_tts_caption_description">Plays spoken messages and shows their text. Keep “Control audio via OBS” on.</string>
     <string name="widget_gallery_poll_prediction_name">Poll / Prediction</string>

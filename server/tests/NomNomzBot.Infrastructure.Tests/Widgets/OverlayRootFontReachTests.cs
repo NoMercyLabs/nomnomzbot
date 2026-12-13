@@ -48,7 +48,7 @@ public sealed partial class OverlayRootFontReachTests
                 .Select(p => p.Name),
         ];
 
-        pages.Should().HaveCount(26);
+        pages.Should().HaveCount(27);
         unreached.Should().BeEmpty("every first-party page must grow its text with the canvas");
     }
 

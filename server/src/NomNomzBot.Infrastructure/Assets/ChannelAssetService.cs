@@ -26,6 +26,7 @@ namespace NomNomzBot.Infrastructure.Assets;
 internal sealed partial class ChannelAssetService : IChannelAssetService
 {
     internal const long MaxAssetBytes = 8 * 1024 * 1024; // 8 MB per asset — safety baseline, never tier-scaled
+    internal const long MaxVideoBytes = 25 * 1024 * 1024; // a short clip is bigger than a picture; still a fixed ceiling
 
     private readonly IApplicationDbContext _db;
     private readonly IChannelAssetStore _store;
@@ -104,9 +105,10 @@ internal sealed partial class ChannelAssetService : IChannelAssetService
         using MemoryStream ms = new();
         await request.Content.CopyToAsync(ms, ct);
 
-        if (ms.Length > MaxAssetBytes)
+        // The hard ceiling comes first; the kind's own cap follows once the content is sniffed.
+        if (ms.Length > MaxVideoBytes)
             return Result<ChannelAssetDto>.Failure(
-                $"Asset exceeds the {MaxAssetBytes / 1024 / 1024} MB size limit.",
+                $"Asset exceeds the {MaxVideoBytes / 1024 / 1024} MB size limit.",
                 "SIZE_EXCEEDED"
             );
 
@@ -119,8 +121,19 @@ internal sealed partial class ChannelAssetService : IChannelAssetService
         string? sniffedMime = MediaSniffer.Sniff(sample, sampleLength);
         if (sniffedMime is null)
             return Result<ChannelAssetDto>.Failure(
-                "File content is not a supported asset format (png, jpeg, gif, webp, svg, mp3, ogg, wav, woff2, woff, ttf, otf).",
+                "File content is not a supported asset format (png, jpeg, gif, webp, svg, mp4, webm, mp3, ogg, wav, woff2, woff, ttf, otf).",
                 "INVALID_FORMAT"
+            );
+
+        long kindCap = sniffedMime.StartsWith("video/", StringComparison.Ordinal) switch
+        {
+            true => MaxVideoBytes,
+            false => MaxAssetBytes,
+        };
+        if (ms.Length > kindCap)
+            return Result<ChannelAssetDto>.Failure(
+                $"Asset exceeds the {kindCap / 1024 / 1024} MB size limit.",
+                "SIZE_EXCEEDED"
             );
 
         ChannelAsset? existing = await _db.ChannelAssets.FirstOrDefaultAsync(

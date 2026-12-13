@@ -6003,6 +6003,230 @@
       ]
     },
     {
+      "WidgetKey": "media_pop",
+      "Name": "Media Pop",
+      "EventSubscriptions": [
+        "media_pop_show"
+      ],
+      "Fields": [
+        {
+          "Field": {
+            "Key": "overlayTheme",
+            "Label": {
+              "Key": "widget.shared.theme.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.theme.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "sticker",
+                "Label": {
+                  "Key": "widget.option.theme.sticker",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "ink",
+                "Label": {
+                  "Key": "widget.option.theme.ink",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "print",
+                "Label": {
+                  "Key": "widget.option.theme.print",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "classic",
+                "Label": {
+                  "Key": "widget.option.theme.classic",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String sticker"
+        },
+        {
+          "Field": {
+            "Key": "defaultWidth",
+            "Label": {
+              "Key": "widget.media_pop.defaultWidth.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.media_pop.defaultWidth.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 16,
+            "Max": 7680,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 480"
+        },
+        {
+          "Field": {
+            "Key": "defaultHeight",
+            "Label": {
+              "Key": "widget.media_pop.defaultHeight.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.media_pop.defaultHeight.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 16,
+            "Max": 7680,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 270"
+        },
+        {
+          "Field": {
+            "Key": "defaultFit",
+            "Label": {
+              "Key": "widget.media_pop.defaultFit.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.media_pop.defaultFit.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "contain",
+                "Label": {
+                  "Key": "widget.media_pop.defaultFit.option.contain",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "cover",
+                "Label": {
+                  "Key": "widget.media_pop.defaultFit.option.cover",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "fill",
+                "Label": {
+                  "Key": "widget.media_pop.defaultFit.option.fill",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String contain"
+        },
+        {
+          "Field": {
+            "Key": "defaultAnimation",
+            "Label": {
+              "Key": "widget.media_pop.defaultAnimation.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.behaviour",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.media_pop.defaultAnimation.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "pop",
+                "Label": {
+                  "Key": "widget.media_pop.defaultAnimation.option.pop",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "fade",
+                "Label": {
+                  "Key": "widget.media_pop.defaultAnimation.option.fade",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "slide_up",
+                "Label": {
+                  "Key": "widget.media_pop.defaultAnimation.option.slide_up",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "none",
+                "Label": {
+                  "Key": "widget.media_pop.defaultAnimation.option.none",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String pop"
+        }
+      ]
+    },
+    {
       "WidgetKey": "poll_prediction",
       "Name": "Poll / Prediction",
       "EventSubscriptions": [
@@ -10844,6 +11068,13 @@
     "stage": {
       "accentColor": "String #ff2d6f",
       "intensity": "Int32 5",
+      "overlayTheme": "String sticker"
+    },
+    "media_pop": {
+      "defaultAnimation": "String pop",
+      "defaultFit": "String contain",
+      "defaultHeight": "Int32 270",
+      "defaultWidth": "Int32 480",
       "overlayTheme": "String sticker"
     },
     "poll_prediction": {

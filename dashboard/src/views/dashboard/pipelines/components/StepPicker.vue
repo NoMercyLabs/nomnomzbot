@@ -39,6 +39,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
+import AssetUpload from './AssetUpload.vue';
+
 const props = defineProps<{
   id: string;
   kind: PickerKind;
@@ -206,4 +208,5 @@ function choose(value: string | undefined): void {
       {{ $t('dashboard.pipelines.workbench.picker.editScript') }}
     </Button>
   </div>
+  <AssetUpload v-if="kind === 'asset' && can('sounds:write')" @uploaded="choose($event)" />
 </template>

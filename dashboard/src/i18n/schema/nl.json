@@ -2483,6 +2483,39 @@
         "help": "De kijker die wordt uitgelicht."
       }
     },
+    "show_media": {
+      "animation": {
+        "help": "Hoe de pop binnenkomt en verdwijnt. Laat leeg voor de standaard van de widget."
+      },
+      "asset": {
+        "help": "Een afbeelding of video die je hebt geüpload. Voeg ook links toe, dan wordt elke keer er willekeurig één gekozen."
+      },
+      "description": "Toon een plaatje, GIF of videoclip op de Media Pop-overlay, op de plek en in het formaat dat je kiest",
+      "duration_ms": {
+        "help": "Hoelang het in beeld blijft, in milliseconden. Standaard 5000. Mogelijk is 500 tot 60000."
+      },
+      "fit": {
+        "help": "Hoe het plaatje het vak vult: contain houdt het hele plaatje, cover vult en snijdt bij, fill rekt het uit. Laat leeg voor de standaard van de widget."
+      },
+      "height": {
+        "help": "Hoogte in pixels. Laat leeg voor de standaardhoogte van de Media Pop-widget."
+      },
+      "urls": {
+        "help": "Links om te tonen, één per regel. Gebruik een Klipy-paginalink of een directe bestandslink van Klipy, Tenor of Giphy. Elke keer wordt er willekeurig één gekozen. Sjabloonvariabelen werken hier."
+      },
+      "volume": {
+        "help": "Geluidsvolume van een video, van 0 tot 100. Standaard 0, dus stil."
+      },
+      "width": {
+        "help": "Breedte in pixels. Laat leeg voor de standaardbreedte van de Media Pop-widget."
+      },
+      "x": {
+        "help": "Afstand tot de linkerrand, in pixels van de browserbron. Laat leeg om te centreren."
+      },
+      "y": {
+        "help": "Afstand tot de bovenrand, in pixels van de browserbron. Laat leeg om te centreren."
+      }
+    },
     "show_raid_recap": {
       "description": "Toon het streamoverzicht op de raid-recap-widget"
     },
@@ -3245,6 +3278,10 @@
         "description": "Toont wie de Lucky Feather vasthoudt en kondigt elke diefstal aan.",
         "name": "Lucky Feather"
       },
+      "media_pop": {
+        "description": "Toont jouw plaatjes en clips, op de plek en in het formaat dat je kiest.",
+        "name": "Media Pop"
+      },
       "media_share": {
         "description": "Speelt de clips en filmpjes af die kijkers deelden, nadat jij ze goedkeurt.",
         "name": "Media delen"
@@ -3379,6 +3416,35 @@
       "stolenTemplate": {
         "help": "Gebruik {'{'}thief{'}'} en {'{'}victim{'}'}. Leeg gebruikt de ingebouwde tekst.",
         "label": "Tekst van de steelbanner"
+      }
+    },
+    "media_pop": {
+      "defaultAnimation": {
+        "help": "Hoe een pop binnenkomt en verdwijnt als de stap niets kiest.",
+        "label": "Animatie",
+        "option": {
+          "fade": "Vervagen",
+          "none": "Geen",
+          "pop": "Pop (groeit in beeld)",
+          "slide_up": "Omhoog schuiven"
+        }
+      },
+      "defaultFit": {
+        "help": "Hoe het plaatje het vak vult als de stap niets kiest.",
+        "label": "Passing",
+        "option": {
+          "contain": "Passend (heel plaatje, niets afgesneden)",
+          "cover": "Vullend (vak vullen, randen afsnijden)",
+          "fill": "Uitrekken (vak vullen, vorm verandert)"
+        }
+      },
+      "defaultHeight": {
+        "help": "Hoe hoog een pop is als de stap geen hoogte instelt.",
+        "label": "Hoogte (px)"
+      },
+      "defaultWidth": {
+        "help": "Hoe breed een pop is als de stap geen breedte instelt. In pixels van de browserbron.",
+        "label": "Breedte (px)"
       }
     },
     "media_share": {
@@ -3856,6 +3922,7 @@
     "set_variable": "Variabele instellen",
     "set_viewer_data": "Kijkergegevens instellen",
     "shoutout": "Shoutout",
+    "show_media": "Media tonen",
     "song_ban": "Nummer verbannen",
     "song_clear_requester": "Verzoeken van een kijker wissen",
     "song_current": "Nu bezig",

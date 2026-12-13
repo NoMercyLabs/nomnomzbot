@@ -3094,6 +3094,7 @@
     <string name="pipelines_block_scene_reserve">Scène reserveren</string>
     <string name="pipelines_block_scene_release">Scène vrijgeven</string>
     <string name="pipelines_block_stage_effect">Podiumeffect</string>
+    <string name="pipelines_block_show_media">Media tonen</string>
     <string name="pipelines_block_start_raid">Raid starten</string>
     <string name="pipelines_block_wait_until_raid_fires">Wachten tot de raid vertrekt</string>
     <string name="pipelines_block_widget_event">Widgetgebeurtenis sturen</string>
@@ -5320,6 +5321,21 @@
     <string name="widget_tts_caption_accentColor_label">Accentkleur</string>
     <string name="widget_stage_intensity_label">Standaardintensiteit</string>
     <string name="widget_stage_accentColor_label">Accentkleur</string>
+    <string name="widget_media_pop_defaultWidth_label">Breedte (px)</string>
+    <string name="widget_media_pop_defaultHeight_label">Hoogte (px)</string>
+    <string name="widget_media_pop_defaultFit_label">Passing</string>
+    <string name="widget_media_pop_defaultAnimation_label">Animatie</string>
+    <string name="widget_media_pop_defaultWidth_help">Hoe breed een pop is als de stap geen breedte instelt. In pixels van de browserbron.</string>
+    <string name="widget_media_pop_defaultHeight_help">Hoe hoog een pop is als de stap geen hoogte instelt.</string>
+    <string name="widget_media_pop_defaultFit_help">Hoe het plaatje het vak vult als de stap niets kiest.</string>
+    <string name="widget_media_pop_defaultAnimation_help">Hoe een pop binnenkomt en verdwijnt als de stap niets kiest.</string>
+    <string name="widget_media_pop_defaultFit_option_contain">Passend (heel plaatje, niets afgesneden)</string>
+    <string name="widget_media_pop_defaultFit_option_cover">Vullend (vak vullen, randen afsnijden)</string>
+    <string name="widget_media_pop_defaultFit_option_fill">Uitrekken (vak vullen, vorm verandert)</string>
+    <string name="widget_media_pop_defaultAnimation_option_pop">Pop (groeit in beeld)</string>
+    <string name="widget_media_pop_defaultAnimation_option_fade">Vervagen</string>
+    <string name="widget_media_pop_defaultAnimation_option_slide_up">Omhoog schuiven</string>
+    <string name="widget_media_pop_defaultAnimation_option_none">Geen</string>
     <string name="stage_preset_run_across_name">Over het scherm rennen</string>
     <string name="stage_preset_confetti_name">Confetti</string>
     <string name="stage_preset_shake_name">Schudden</string>
@@ -6008,6 +6024,17 @@
     <string name="pipeline_stage_effect_duration_ms_help">Hoe lang het effect duurt, in milliseconden. Laat leeg voor de eigen lengte van het effect. Maximaal 30000.</string>
     <string name="pipeline_stage_effect_intensity_help">Hoe groot en snel het effect is, van 1 tot 10. Laat leeg voor de standaardintensiteit van de Stage-widget.</string>
     <string name="pipeline_stage_effect_color_help">De hoofdkleur als hexwaarde, bijvoorbeeld #ff8800. Laat leeg voor de accentkleur van de Stage-widget.</string>
+    <string name="pipeline_show_media_description">Toon een plaatje, GIF of videoclip op de Media Pop-overlay, op de plek en in het formaat dat je kiest</string>
+    <string name="pipeline_show_media_asset_help">Een afbeelding of video die je hebt geüpload. Voeg ook links toe, dan wordt elke keer er willekeurig één gekozen.</string>
+    <string name="pipeline_show_media_urls_help">Links om te tonen, één per regel. Gebruik een Klipy-paginalink of een directe bestandslink van Klipy, Tenor of Giphy. Elke keer wordt er willekeurig één gekozen. Sjabloonvariabelen werken hier.</string>
+    <string name="pipeline_show_media_x_help">Afstand tot de linkerrand, in pixels van de browserbron. Laat leeg om te centreren.</string>
+    <string name="pipeline_show_media_y_help">Afstand tot de bovenrand, in pixels van de browserbron. Laat leeg om te centreren.</string>
+    <string name="pipeline_show_media_width_help">Breedte in pixels. Laat leeg voor de standaardbreedte van de Media Pop-widget.</string>
+    <string name="pipeline_show_media_height_help">Hoogte in pixels. Laat leeg voor de standaardhoogte van de Media Pop-widget.</string>
+    <string name="pipeline_show_media_fit_help">Hoe het plaatje het vak vult: contain houdt het hele plaatje, cover vult en snijdt bij, fill rekt het uit. Laat leeg voor de standaard van de widget.</string>
+    <string name="pipeline_show_media_animation_help">Hoe de pop binnenkomt en verdwijnt. Laat leeg voor de standaard van de widget.</string>
+    <string name="pipeline_show_media_duration_ms_help">Hoelang het in beeld blijft, in milliseconden. Standaard 5000. Mogelijk is 500 tot 60000.</string>
+    <string name="pipeline_show_media_volume_help">Geluidsvolume van een video, van 0 tot 100. Standaard 0, dus stil.</string>
 
     <!-- Event-response preset default templates (backend EventResponsePresetCatalog serves the KEY only). -->
     <string name="eventresponse_preset_channel_follow_template">Bedankt voor het volgen, {user}!</string>
@@ -6478,6 +6505,8 @@
 
     <string name="widget_gallery_stage_name">Stage</string>
     <string name="widget_gallery_stage_description">Een laag over het hele scherm voor effecten zoals confetti, schudden of een flits.</string>
+    <string name="widget_gallery_media_pop_name">Media Pop</string>
+    <string name="widget_gallery_media_pop_description">Toont jouw plaatjes en clips, op de plek en in het formaat dat je kiest.</string>
     <string name="widget_gallery_tts_caption_name">TTS-ondertitel</string>
     <string name="widget_gallery_tts_caption_description">Speelt uitgesproken berichten af en toont de tekst. Houd “Audio via OBS regelen” aan.</string>
     <string name="widget_gallery_poll_prediction_name">Poll / Voorspelling</string>

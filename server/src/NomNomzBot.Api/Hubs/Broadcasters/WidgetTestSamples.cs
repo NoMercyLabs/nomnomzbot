@@ -16,6 +16,7 @@ using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Infrastructure.Games.Frames;
+using NomNomzBot.Infrastructure.MediaPop;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Stage;
 using NomNomzBot.Infrastructure.Stream.Clips;
@@ -399,6 +400,18 @@ internal static class WidgetTestSamples
             6000,
             5,
             "#9146ff"
+        ),
+        [MediaPopSurface.EventType] = _ => new MediaPopPayload(
+            "https://static2.klipy.com/ii/d7aec6f6f171607374b2065c836f92f4/52/0b/Z3C2L1DeotfSzDyKgme3.mp4",
+            "video",
+            5000,
+            null,
+            null,
+            null,
+            null,
+            "contain",
+            "pop",
+            0
         ),
         // The overlay SDK raises these from the raw PlaySound / StopSound hub targets; a clip and its handle pair
         // up, so firing play_sound then stop_sound exercises the same start/stop path a pipeline does.

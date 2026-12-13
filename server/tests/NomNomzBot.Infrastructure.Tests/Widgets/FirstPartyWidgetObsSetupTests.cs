@@ -29,6 +29,7 @@ public sealed class FirstPartyWidgetObsSetupTests
         WidgetKeyAliases.MusicPlayer,
         "tts_caption",
         "media_share",
+        "media_pop",
         "shoutout_clip",
     ];
 
@@ -93,7 +94,7 @@ public sealed class FirstPartyWidgetObsSetupTests
     [Fact]
     public void No_widget_that_draws_is_a_full_canvas_source_unless_it_is_on_the_named_full_screen_list()
     {
-        string[] fullScreenKeys = ["drop_game", "emote_wall", "raid_recap", "stage"];
+        string[] fullScreenKeys = ["drop_game", "emote_wall", "media_pop", "raid_recap", "stage"];
         string[] soundOnlyKeys = [WidgetKeyAliases.Audio, WidgetKeyAliases.MusicPlayer];
 
         List<FirstPartyWidgetDefinition> drawing =
@@ -101,7 +102,7 @@ public sealed class FirstPartyWidgetObsSetupTests
             .. FirstPartyWidgetCatalogue.All.Where(w => !soundOnlyKeys.Contains(w.Key)),
         ];
 
-        drawing.Should().HaveCount(24);
+        drawing.Should().HaveCount(25);
         foreach (FirstPartyWidgetDefinition widget in drawing)
         {
             ObsBrowserSource setup = widget.ObsSetup;

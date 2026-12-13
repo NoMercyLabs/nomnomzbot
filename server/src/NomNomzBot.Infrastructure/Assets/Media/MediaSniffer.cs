@@ -16,8 +16,8 @@ namespace NomNomzBot.Infrastructure.Assets.Media;
 
 /// <summary>
 /// Content-sniffs asset uploads from their leading bytes — the request's declared content type is never
-/// trusted. Covers the asset-library allowlist: png / jpeg / gif / webp / svg+xml for images, woff2 / woff / otf / ttf
-/// for fonts, and the mp3 / ogg / wav formats via the existing <see cref="AudioSniffer"/>. Zero external dependencies.
+/// trusted. Covers the asset-library allowlist: png / jpeg / gif / webp / svg+xml for images, mp4 / webm for video,
+/// woff2 / woff / otf / ttf for fonts, and the mp3 / ogg / wav formats via the existing <see cref="AudioSniffer"/>. Zero external dependencies.
 /// </summary>
 internal static class MediaSniffer
 {
@@ -30,6 +30,9 @@ internal static class MediaSniffer
     private static readonly byte[] Gif89Magic = [.. "GIF89a"u8];
     private static readonly byte[] RiffMagic = [.. "RIFF"u8];
     private static readonly byte[] WebpTag = [.. "WEBP"u8];
+    private static readonly byte[] FtypTag = [.. "ftyp"u8];
+    private static readonly byte[] EbmlMagic = [0x1A, 0x45, 0xDF, 0xA3];
+    private static readonly byte[] WebmTag = [.. "webm"u8];
 
     private static readonly (byte[] Magic, string MimeType)[] FontMagics =
     [
@@ -61,6 +64,14 @@ internal static class MediaSniffer
             // WAVE falls through to the audio sniffer below.
         }
 
+        // MP4 / MOV family: a box size, then the "ftyp" tag at offset 4.
+        if (length >= 12 && TagAt(sample, 4, FtypTag))
+            return "video/mp4";
+
+        // WebM: the EBML magic, then a header that names the "webm" doctype (a Matroska file names "matroska").
+        if (StartsWith(sample, length, EbmlMagic) && ContainsTag(sample, length, WebmTag))
+            return "video/webm";
+
         if (LooksLikeSvg(sample, length))
             return "image/svg+xml";
 
@@ -74,7 +85,7 @@ internal static class MediaSniffer
         return AudioSniffer.Sniff(audioHeader);
     }
 
-    /// <summary><c>image</c>, <c>audio</c> or <c>font</c> for an allowlisted MIME type.</summary>
+    /// <summary><c>image</c>, <c>audio</c>, <c>video</c> or <c>font</c> for an allowlisted MIME type.</summary>
     public static string KindOf(string mimeType) => mimeType[..mimeType.IndexOf('/')];
 
     private static bool LooksLikeSvg(byte[] sample, int length)
@@ -106,6 +117,14 @@ internal static class MediaSniffer
             if (sample[i] != magic[i])
                 return false;
         return true;
+    }
+
+    private static bool ContainsTag(byte[] sample, int length, byte[] tag)
+    {
+        for (int offset = 0; offset + tag.Length <= length; offset++)
+            if (TagAt(sample, offset, tag))
+                return true;
+        return false;
     }
 
     private static bool TagAt(byte[] sample, int offset, byte[] tag)

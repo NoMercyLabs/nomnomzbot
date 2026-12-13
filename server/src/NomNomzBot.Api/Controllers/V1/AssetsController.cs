@@ -119,7 +119,7 @@ public sealed class AssetsController : BaseController
     [HttpPost]
     [RequireAction("sounds:write")]
     [EnableRateLimiting(RateLimitPolicyNames.WriteExpensive)]
-    [RequestSizeLimit(9 * 1024 * 1024)] // 9 MB envelope (8 MB content + headers)
+    [RequestSizeLimit(26 * 1024 * 1024)] // 26 MB envelope (25 MB video ceiling + headers); the service applies the per-kind cap
     [Consumes("multipart/form-data")]
     [ProducesResponseType<StatusResponseDto<ChannelAssetDto>>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

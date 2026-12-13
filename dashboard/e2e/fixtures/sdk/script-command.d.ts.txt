@@ -6135,6 +6135,18 @@ interface NnzActionParams {
     clip?: boolean;
     template?: string;
   };
+  'show_media': {
+    asset?: string;
+    urls?: string[];
+    x?: number;
+    y?: number;
+    width?: number;
+    height?: number;
+    fit?: 'contain' | 'cover' | 'fill';
+    animation?: 'pop' | 'fade' | 'slide_up' | 'none';
+    duration_ms?: number;
+    volume?: number;
+  };
   'show_raid_recap': {
   };
   'song_ban': {

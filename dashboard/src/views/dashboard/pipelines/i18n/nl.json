@@ -286,6 +286,8 @@
           "noMatch": "Niets past bij deze zoekopdracht.",
           "unavailable": "De bot kan deze lijst nu niet lezen.",
           "useTyped": "\"{text}\" gebruiken",
+          "upload": "Plaatje of video uploaden",
+          "uploading": "Uploaden…",
           "clear": "Deze instelling leegmaken",
           "editScript": "Script bewerken",
           "missing": "Niet in de lijst",

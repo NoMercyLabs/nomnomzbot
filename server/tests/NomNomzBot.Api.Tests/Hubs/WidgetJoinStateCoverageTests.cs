@@ -47,6 +47,7 @@ public sealed class WidgetJoinStateCoverageTests
         "redemption_alert",
         "tts_caption",
         "stage",
+        "media_pop",
         "countdown_timer",
         "socials",
         "shoutout_clip",

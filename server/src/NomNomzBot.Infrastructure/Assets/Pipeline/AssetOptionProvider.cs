@@ -15,13 +15,14 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Pipeline;
 using NomNomzBot.Domain.Assets.Entities;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Assets.Pipeline;
 
 /// <summary>
 /// Supplies the channel's media asset library for the <c>asset</c> resource-picker kind (S-RICH-PICKERS).
-/// <see cref="PipelineOption.SecondaryText"/> is the asset's kind (image/audio) and size — this source can grow
-/// large (uploads), so results are paginated and searchable by name.
+/// <see cref="PipelineOption.SecondaryText"/> is the asset's kind (image/video) and size — this source can grow
+/// large (uploads), so results are paginated and searchable by name. Sounds have their own picker.
 /// </summary>
 internal sealed class AssetOptionProvider : IPipelineOptionProvider
 {
@@ -40,9 +41,12 @@ internal sealed class AssetOptionProvider : IPipelineOptionProvider
         CancellationToken ct = default
     )
     {
+        // A Show media step is what picks from this list, and it cannot show a sound.
         IQueryable<ChannelAsset> query = _db.ChannelAssets.Where(a =>
-            a.BroadcasterId == broadcasterId
+            a.BroadcasterId == broadcasterId && a.Kind != "audio"
         );
+        // A file just uploaded is named by its 26-character wire id until the step is saved.
+        request = PipelineOptionPage.WithOwnedIdValue(request);
         if (request.IsValueLookup)
         {
             Guid valueId = request.ValueAsGuid ?? Guid.Empty;
