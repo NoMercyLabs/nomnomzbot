@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Net;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Domain.Moderation.Events;
@@ -33,6 +34,19 @@ public sealed class SongRequestPurgeTests
             await PlayingAsync("s1", "s9");
         (await RequestAsync(sut, handler, "t2", "viewer-s1")).IsSuccess.Should().BeTrue();
         (await RequestAsync(sut, handler, "t3", "viewer-s1")).IsSuccess.Should().BeTrue();
+        // The reader cache holds a reading for one second only; after that the service asks Spotify, so
+        // Spotify must keep answering that s1 plays, however slow this run is.
+        handler.ClearRoutes();
+        handler.RespondWhen(
+            r =>
+                r.Method == HttpMethod.Get
+                && r.RequestUri!.AbsolutePath.EndsWith("/me/player", StringComparison.Ordinal),
+            HttpStatusCode.OK,
+            """
+            {"item":{"name":"Song s1","uri":"spotify:track:s1","duration_ms":200000,"artists":[{"name":"Artist"}],"album":{"name":"Album","images":[]}},"is_playing":true,"progress_ms":1000}
+            """
+        );
+        handler.RespondWhen(_ => true, HttpStatusCode.NoContent);
         NomNomzBot.Application.Music.Services.NowPlaying? before = await sut.GetNowPlayingAsync(
             SpotifyChannel.ToString()
         );
