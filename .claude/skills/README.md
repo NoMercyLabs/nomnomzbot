@@ -19,7 +19,7 @@ tool; they are written to be handed to a subagent verbatim.
 | `devbox` | the containerised work environment, three ways in | `devbox/` |
 | `dispatch-a-builder` | brief a subagent, and judge its report | `land-worktree.ps1` |
 | `browser-sign-in` | sign the agent's browser in to the Proxmox dev box as the owner, token never in a tool call | `browser-sign-in.py` |
-| `sleak` | UI craft bar for anything visual | — |
+| `sleak` | UI craft bar for anything visual (lives in the user's global `~/.claude/skills/sleak`, not in this repo) | — |
 
 Order for a normal piece of work:
 
