@@ -511,6 +511,17 @@ public static class DependencyInjection
         services.AddSingleton<IAdBreakEndScheduler, Stream.AdBreak.AdBreakEndScheduler>();
         // A live channel's ad schedule is read once a minute; chat and the overlays hear the warnings before an ad.
         services.AddSingleton<IAdScheduleWarner, Stream.AdBreak.AdScheduleWarner>();
+        // The ad scheduler follows the channel's policy for live channels. The chat rate and the big moments it reads
+        // live in the singleton signal, fed by an auto-discovered event handler; it acts only for a channel that chose a mode.
+        services.AddSingleton<
+            Application.AdScheduler.IChannelActivitySignal,
+            Stream.AdBreak.ChannelActivitySignal
+        >();
+        services.AddSingleton<IAdSchedulerService, Stream.AdBreak.AdSchedulerService>();
+        services.AddScoped<
+            Application.AdScheduler.IAdSchedulerPolicyService,
+            Stream.AdBreak.AdSchedulerPolicyService
+        >();
         // A live channel's new clips are found by reading its clips once a minute (Twitch has no clip-created event).
         services.AddSingleton<Stream.Clips.IClipDetector, Stream.Clips.ClipDetector>();
         // Scoped: it resolves the channel's feature toggles through the scoped IFeatureService (cache-backed, so the

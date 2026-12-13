@@ -430,6 +430,11 @@ public sealed class ActionDefinitionSeeder : ISeeder
         // cannot fix.
         M("spam:policy:read", Mod);
         M("spam:policy:manage", Broadcaster);
+
+        // Ad scheduler: moderators may look at the policy and what it did; changing it decides when the
+        // bot snoozes or starts ads on the channel, which costs the streamer money, so the floor is the broadcaster.
+        M("ads:policy:read", Mod);
+        M("ads:policy:manage", Broadcaster);
         M("spam:detections:read", Mod);
         M("spam:detections:manage", Mod);
         M("spam:lockdown:read", Mod);
