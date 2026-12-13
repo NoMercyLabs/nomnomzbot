@@ -50,7 +50,7 @@ public sealed record SupporterAlertPayload(
 /// <summary>
 /// Routes <see cref="SupporterEventReceived"/> (supporter-events.md P.16 — a normalized tip/membership/merch/
 /// charity event from any provider) to every enabled widget subscribed to its <c>supporter.&lt;kind&gt;</c>
-/// event type (widget-quality-audit §1: <c>alerts.vue</c>/<c>event_ticker.vue</c> already declare these four
+/// event type (<c>alerts.vue</c>/<c>event_ticker.vue</c> already declare these four
 /// event types in their settings schema, but nothing ever routed a real event to them — they rendered the
 /// event's true fields under a guessed shape, or never rendered anything at all). Mirrors
 /// <see cref="GoalWidgetEventHandler"/>'s routing predicate (enabled + <see cref="Widget.EventSubscriptions"/>

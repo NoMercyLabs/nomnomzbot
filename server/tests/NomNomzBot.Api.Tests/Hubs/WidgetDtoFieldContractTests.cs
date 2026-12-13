@@ -20,7 +20,7 @@ using NomNomzBot.Infrastructure.Widgets.EventHandlers;
 namespace NomNomzBot.Api.Tests.Hubs;
 
 /// <summary>
-/// The systemic bug the widget-quality audit (§1) found: a widget `.vue` script reads an event-payload field
+/// The systemic bug this guards: a widget `.vue` script reads an event-payload field
 /// name that doesn't match the real, camelCase-serialized DTO the backend actually broadcasts (<c>AlertDtos.cs</c>)
 /// — e.g. <c>d.user</c> against a DTO that only ever sends <c>displayName</c>. The mismatch is silent (a plain
 /// string-keyed object access, `undefined` swallowed by a `||` fallback), so nothing catches it until someone

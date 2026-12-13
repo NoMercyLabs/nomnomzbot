@@ -16,7 +16,7 @@ using NomNomzBot.Infrastructure.CustomCode.Jint;
 
 namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 
-// The expectations ledger (code-editor-ide-audit-scope-and-plan.md, Part D): each standard global a script author
+// The editor expectations ledger: each standard global a script author
 // reaches for must do its job in the real sandbox, not only exist. Stoney, 2026-12-04: "I am expecting you to be
 // proactieve and to not miss stupid things like types for settimeout or any other expectations for a proper editor."
 public sealed class ScriptStandardGlobalsTests

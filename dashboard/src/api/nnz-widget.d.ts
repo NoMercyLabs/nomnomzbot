@@ -535,7 +535,7 @@ interface NnzStageEffectPayload {
   color?: string | null;
 }
 
-/** The wire shape `goal_bar.vue`/`labels.vue`'s nnz.on('goal', ...) handlers expect (widget-quality-audit §1): the authoritative absolute value for one metric, not a delta. */
+/** The wire shape `goal_bar.vue`/`labels.vue`'s nnz.on('goal', ...) handlers expect: the authoritative absolute value for one metric, not a delta. */
 interface NnzGoalWidgetEventPayload {
   metric: string;
   value: number;

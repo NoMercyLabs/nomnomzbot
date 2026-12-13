@@ -20,8 +20,7 @@ using NomNomzBot.Infrastructure.CustomCode.Jint;
 
 namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 
-// The standard fetch in a code script goes out through the script's own http.fetch grant (expectations ledger,
-// code-editor-ide-audit-scope-and-plan.md Part D).
+// The standard fetch in a code script goes out through the script's own http.fetch grant (editor expectations ledger).
 public sealed class ScriptFetchTests
 {
     private sealed record HostCall(string Key, IReadOnlyList<string> Args);

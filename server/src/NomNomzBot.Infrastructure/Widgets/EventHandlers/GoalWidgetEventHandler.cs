@@ -19,15 +19,14 @@ using NomNomzBot.Domain.Widgets.Entities;
 namespace NomNomzBot.Infrastructure.Widgets.EventHandlers;
 
 /// <summary>
-/// The wire shape `goal_bar.vue`/`labels.vue`'s <c>nnz.on('goal', ...)</c> handlers expect (widget-quality-audit
-/// §1): the authoritative absolute value for one metric, not a delta.
+/// The wire shape `goal_bar.vue`/`labels.vue`'s <c>nnz.on('goal', ...)</c> handlers expect: the authoritative absolute value for one metric, not a delta.
 /// </summary>
 public sealed record GoalWidgetEventPayload(string Metric, int Value, int Target);
 
 /// <summary>
 /// Routes creator-goal domain events (<c>GoalBeganEvent</c>/<c>GoalProgressEvent</c>/<c>GoalEndedEvent</c>) to
-/// every enabled widget subscribed to the <c>goal</c> event type — closing the gap the widget-quality audit (§1)
-/// found: nothing routed these to <see cref="IWidgetEventNotifier"/>/<c>OverlayHub</c>, so `goal_bar.vue`'s
+/// every enabled widget subscribed to the <c>goal</c> event type — before this handler
+/// existed, nothing routed these to <see cref="IWidgetEventNotifier"/>/<c>OverlayHub</c>, so `goal_bar.vue`'s
 /// "authoritative goal value" code path, and `labels.vue`'s `follower_count`/`sub_count` modes, were dead against
 /// live traffic. Mirrors the routing predicate <c>WidgetAlertRouting.Subscribers</c> uses for decorated alerts
 /// (enabled + <see cref="Widget.EventSubscriptions"/> contains the event type) — that helper lives in the API

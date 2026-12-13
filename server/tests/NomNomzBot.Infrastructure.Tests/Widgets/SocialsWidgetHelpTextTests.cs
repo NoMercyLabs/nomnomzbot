@@ -20,7 +20,7 @@ namespace NomNomzBot.Infrastructure.Tests.Widgets;
 /// <summary>
 /// `socials.vue`'s `normalize()` parses each handle entry as <c>{ label, handle }</c> (it reads <c>h.handle</c>,
 /// drops any entry with a blank handle) — but the settings-schema help text used to document the shape as
-/// <c>{ label, url }</c> (widget-quality-audit §1), so a broadcaster who typed exactly what the field told them
+/// <c>{ label, url }</c>, so a broadcaster who typed exactly what the field told them
 /// to got a permanently empty rotation.
 ///
 /// `normalize()` is pure TypeScript inside a `.vue` `&lt;script setup&gt;` block, compiled by esbuild/Vue SFC at
