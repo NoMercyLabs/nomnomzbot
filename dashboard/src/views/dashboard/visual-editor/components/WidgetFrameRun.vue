@@ -10,22 +10,30 @@
 -->
 <script setup lang="ts">
 // One widget on the canvas, run by the code editor's own preview: the widget's saved source and settings in the
-// sandboxed preview frame. The live overlay address cannot be framed (X-Frame-Options: deny).
+// sandboxed preview frame, fed the code editor's event samples in a loop. The live overlay address cannot be framed
+// (X-Frame-Options: deny).
 // The preview builds once; it only builds again when asked, so a failed frame never retries by itself.
 import { computed, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { WidgetProject } from '@/api/widgetCode';
 import type { Widget } from '@/api/widgets';
+import { splitSampleFiles } from '@/components/code-editor/fire/event-sample-files';
+import { widgetSampleOf } from '@/components/code-editor/fire/fire-sample';
 import type { EditorLibrary } from '@/components/code-editor/library-files';
+import { liveStockSamples, useLiveMusic } from '@/components/code-editor/preview/live-music';
 import { PREVIEW_FRAME_SRC, useFrameDocument } from '@/components/code-editor/preview/useFrameDocument';
 import { useWidgetPreview } from '@/components/code-editor/preview/useWidgetPreview';
 import type { JsonObject } from '@/lib/json';
+
+import { useSampleLoop } from './useSampleLoop';
 
 const props = defineProps<{
   widget: Widget;
   project: WidgetProject;
   libraries: readonly EditorLibrary[];
+  // The bot's stock event samples, as the code editor's fire bar has them.
+  samples: JsonObject;
 }>();
 
 const emit = defineEmits<{
@@ -39,22 +47,36 @@ function ignore(): void {
   // The canvas has no console; the code editor shows what a widget logs.
 }
 
+// The widget's own saved samples (`events/<type>.json`) are no code: they win over the stock sample of their event.
+const opened = splitSampleFiles(props.project.files);
+const settings = (props.widget.settings ?? {}) as JsonObject;
+// The channel's real song: Now Playing shows it, and the music samples carry it.
+const liveMusic = useLiveMusic();
+
 const preview = useWidgetPreview({
   frame,
   entry: props.project.manifest.entry,
   language: props.widget.framework,
-  snapshot: () => props.project.files,
+  snapshot: () => opened.code,
   libraries: props.libraries,
   widget: () => ({
     id: props.widget.id,
     name: props.widget.name,
-    settings: (props.widget.settings ?? {}) as JsonObject,
+    settings,
   }),
+  fireSamples: props.samples,
+  live: () => liveMusic.music.value,
   eventSubscriptions: props.widget.eventSubscriptions,
   console: { add: ignore, clear: ignore },
 });
 
 useFrameDocument(frame, preview.srcdoc);
+
+useSampleLoop(preview, (type: string) => {
+  const stock = liveStockSamples(props.samples, liveMusic.state.value);
+
+  return widgetSampleOf(type, stock, opened.samples, settings);
+});
 
 const failure = computed<string | null>(() => {
   const note = preview.note.value;
@@ -62,7 +84,13 @@ const failure = computed<string | null>(() => {
   if (note?.error)
     return [t(`codeEditor.labels.${note.key}`, note.values), note.detail].filter(Boolean).join(' ');
 
-  return preview.error.value?.message ?? null;
+  // A run error (a sample that asks the bot for speech, which the preview has not) leaves the widget on screen;
+  // the code editor shows it. Only a widget that does not build fails its box.
+  const error = preview.error.value;
+
+  return error?.kind === 'build'
+    ? error.message
+    : null;
 });
 
 watch(failure, (reason: string | null) => {

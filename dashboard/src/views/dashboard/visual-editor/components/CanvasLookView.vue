@@ -9,11 +9,14 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// What one canvas item draws. A capture never reaches the dashboard, so it plays a looping test video with the
-// item's crop, mask and blur on it. A browser source is a named box, never a live page.
+// What one canvas item draws. A capture never reaches the dashboard, so a game, screen or camera plays a looping test
+// video with the item's crop, mask and blur on it, and a window draws as its app. A browser source is a named box,
+// never a live page.
 import { computed } from 'vue';
 
-import type { CanvasItem, CaptureSample, Placement } from './useSceneLayers';
+import AppPoster from './AppPoster.vue';
+import type { CaptureSample } from './captureLook';
+import type { CanvasItem, Placement } from './useSceneLayers';
 import WidgetFrame from './WidgetFrame.vue';
 
 const props = defineProps<{
@@ -73,6 +76,14 @@ const videoStyle = computed(() => {
       playsinline
       :data-ve-sample="item.look.sample"
     />
+  </div>
+  <div
+    v-else-if="item.look.type === 'app'"
+    class="size-full overflow-hidden"
+    :style="maskStyle"
+    data-ve-capture
+  >
+    <AppPoster :name="item.name" :app="item.look.app" />
   </div>
   <div
     v-else

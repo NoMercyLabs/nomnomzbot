@@ -87,14 +87,16 @@ function linesOf(span: Span): number[] {
   ];
 }
 
-type Match = {
+/** The nearest target line within the threshold: `delta` moves the own line onto it. */
+export type Match = {
   delta: number;
   position: number;
   target: SnapItem;
 };
 
-function bestMatch(
-  moving: Span,
+/** The target line nearest to any of the own lines on this axis, within the threshold. */
+export function closestLine(
+  owns: readonly number[],
   targets: readonly SnapItem[],
   axis: Axis,
   threshold: number,
@@ -103,7 +105,7 @@ function bestMatch(
 
   for (const target of targets) {
     for (const line of linesOf(spanOf(target, axis))) {
-      for (const own of linesOf(moving)) {
+      for (const own of owns) {
         const delta = line - own;
 
         const closer: boolean = best === null || Math.abs(delta) < Math.abs(best.delta);
@@ -133,7 +135,8 @@ function contentGap(moving: Span, target: Span): number | null {
   return null;
 }
 
-function guideFor(axis: Axis, match: Match, moving: SnapItem) {
+/** The guide line of a snap, with the gap label when the two items sit side by side. */
+export function guideFor(axis: Axis, match: Match, moving: SnapItem) {
   const other: Axis = axis === 'x'
     ? 'y'
     : 'x';
@@ -171,8 +174,10 @@ export function snapMove(
   threshold: number,
 ) {
   const moved = shifted(item, dx, dy);
-  const onX: Match | null = bestMatch(spanOf(moved, 'x'), targets, 'x', threshold);
-  const onY: Match | null = bestMatch(spanOf(moved, 'y'), targets, 'y', threshold);
+  const ownX: number[] = linesOf(spanOf(moved, 'x'));
+  const ownY: number[] = linesOf(spanOf(moved, 'y'));
+  const onX: Match | null = closestLine(ownX, targets, 'x', threshold);
+  const onY: Match | null = closestLine(ownY, targets, 'y', threshold);
   const finalDx: number = Math.round(dx + (onX?.delta ?? 0));
   const finalDy: number = Math.round(dy + (onY?.delta ?? 0));
   const placed = shifted(item, finalDx, finalDy);

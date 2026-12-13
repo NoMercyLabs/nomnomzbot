@@ -9,12 +9,14 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { useManualRefHistory } from '@vueuse/core';
 import { computed, ref, type ComputedRef, type Ref } from 'vue';
 
 import type { ObsInput, ObsScene } from '@/api/obs';
 import type { ObsSceneItem } from '@/api/obsSources';
 import type { Widget } from '@/api/widgets';
 
+import { captureLook, type CanvasLook } from './captureLook';
 import { NO_PADDING, type Insets } from './snap';
 
 /** The OBS canvas the editor draws on. */
@@ -70,15 +72,6 @@ export type Placement = {
   mask: Mask;
   blur: number;
 };
-
-/** The looping test video a capture source shows on the canvas; the real capture never reaches the dashboard. */
-export type CaptureSample = 'game' | 'camera';
-
-/** What a canvas item draws: a bot widget, a stand-in video for a capture, or a named box for other sources. */
-export type CanvasLook =
-  | { type: 'widget'; widget: Widget } |
-  { type: 'video'; sample: CaptureSample } |
-  { type: 'poster'; kind: 'browser' | 'other' };
 
 export type CanvasItem = {
   // The placement key: a widget id, or `obs:` and the scene item id.
@@ -268,29 +261,6 @@ export function widgetItem(widget: Widget, layer: ObsLayer | null = null) {
 /** OBS input kinds that only make sound, so they draw nothing on the canvas. */
 export const AUDIO_KINDS = /wasapi|coreaudio|audio_capture|pulse_|alsa_|jack_/;
 
-// OBS input kinds per platform: Windows, macOS and Linux each name their captures differently.
-const CAMERA_KINDS = /dshow_input|av_capture|avcapture|v4l2|ffmpeg_source|vlc_source/;
-const SCREEN_KINDS =
-  /game_capture|window_capture|monitor_capture|display_capture|screen_capture|xshm|xcomposite|pipewire/;
-
-function lookOf(layer: ObsLayer) {
-  const kind = layer.inputKind ?? '';
-
-  if (CAMERA_KINDS.test(kind))
-    return { type: 'video', sample: 'camera' } as const satisfies CanvasLook;
-
-  if (SCREEN_KINDS.test(kind))
-    return { type: 'video', sample: 'game' } as const satisfies CanvasLook;
-
-  // A browser source never loads here: its page may be this bot's own overlay, which would draw itself again.
-  return {
-    type: 'poster',
-    kind: kind === 'browser_source'
-      ? 'browser'
-      : 'other',
-  } as const satisfies CanvasLook;
-}
-
 // OBS sends no transforms yet, so each kind starts where it usually sits: a screen fills the canvas, a camera
 // sits in the bottom-right corner, and any other source starts as a box stepped down the canvas.
 function guessBox(look: CanvasLook, index: number, canvas: CanvasSize): Pick<Placement, 'x' | 'y' | 'width' | 'height'> {
@@ -332,7 +302,7 @@ export function obsItem(
   if (layer.kind === 'group' || layer.widgetId !== null || AUDIO_KINDS.test(layer.inputKind ?? ''))
     return null;
 
-  const look = lookOf(layer);
+  const look = captureLook(layer.inputKind ?? '', layer.name);
 
   return {
     id: `obs:${layer.id}`,
@@ -356,11 +326,27 @@ export type WidgetPlacements = {
   link: (ids: readonly string[]) => void;
   unlink: (id: string) => void;
   groupOf: (id: string) => string[];
+  commit: () => void;
+  undo: () => void;
+  redo: () => void;
 };
+
+// Undo steps kept per page.
+const HISTORY_STEPS: number = 200;
 
 // The prototype keeps every move in this page only: nothing goes to the bot or to OBS.
 export function useWidgetPlacements() {
   const edits = ref<Record<string, Partial<Placement>>>({});
+  // Every edit replaces the record, so a step keeps the record as it was without a copy.
+  const history = useManualRefHistory(edits, { capacity: HISTORY_STEPS });
+
+  /** Ends one undo step (a drag, a resize, an inspector change); an unchanged record adds none. */
+  function commit(): void {
+    if (history.last.value.snapshot !== edits.value) {
+      history.commit();
+    }
+  }
+
   // Linked widgets move as one unit: each id points at the id of its unit.
   const links = ref<Record<string, string>>({});
 
@@ -436,5 +422,8 @@ export function useWidgetPlacements() {
     link,
     unlink,
     groupOf,
+    commit,
+    undo: history.undo,
+    redo: history.redo,
   } as const satisfies WidgetPlacements;
 }

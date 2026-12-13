@@ -10,6 +10,7 @@
 -->
 <script setup lang="ts">
 // One OBS setup in the editor. The page keys this component on the setup, so a switch starts it fresh.
+import { useEventListener } from '@vueuse/core';
 import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -27,6 +28,7 @@ import InspectorPanel from './InspectorPanel.vue';
 import LayersPanel from './LayersPanel.vue';
 import { canvasOf, fixtureLayers, mainScenes, type ObsFixture } from './obsFixture';
 import SceneCanvas from './SceneCanvas.vue';
+import type { Box } from './snap';
 import { loadFixture, SETUP_IDS, type SetupId } from './setups';
 import {
   CANVAS,
@@ -338,6 +340,35 @@ function applyMoves(moves: WidgetMove[]): void {
   }
 }
 
+function applyResize(id: string, box: Box): void {
+  placements.change(id, box);
+}
+
+// Ctrl+Z undoes a drag, a resize or an inspector change, Ctrl+Shift+Z (or Ctrl+Y) redoes it. A text field keeps
+// its own undo.
+const TEXT_FIELD = 'input, textarea, [contenteditable="true"]';
+
+function undoKey(event: KeyboardEvent): void {
+  const inField = event.target instanceof Element && event.target.closest(TEXT_FIELD) !== null;
+
+  if (!(event.ctrlKey || event.metaKey) || inField) return;
+
+  const key = event.key.toLowerCase();
+  const redo = key === 'y' || (key === 'z' && event.shiftKey);
+
+  if (key !== 'z' && !redo) return;
+
+  event.preventDefault();
+
+  if (redo) {
+    placements.redo();
+  } else {
+    placements.undo();
+  }
+}
+
+useEventListener(document, 'keydown', undoKey);
+
 function toggle(widget: Widget): void {
   placements.change(widget.id, { visible: !widgetPlacement(widget).visible });
 }
@@ -345,12 +376,14 @@ function toggle(widget: Widget): void {
 function changeSelected(patch: Partial<Placement>): void {
   if (selectedItem.value) {
     placements.change(selectedItem.value.id, patch);
+    placements.commit();
   }
 }
 
 function resetSelected(): void {
   if (selectedItem.value) {
     placements.reset(selectedItem.value);
+    placements.commit();
   }
 }
 
@@ -442,6 +475,8 @@ const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100)
           @select="selectKey"
           @pick="pick"
           @move="applyMoves"
+          @resize="applyResize"
+          @commit="placements.commit"
         />
         <WidgetSourceView v-if="mode === 'code'" :widget="selectedWidget" />
       </section>

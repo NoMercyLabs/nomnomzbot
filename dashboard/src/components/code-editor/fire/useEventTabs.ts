@@ -18,7 +18,7 @@ import type { JsonObject, JsonValue } from '@/lib/json';
 import { setJsonSchemas } from '../monaco/json-language';
 import { eventPathOf, eventTypeOf, formatSample, parseSampleObject, type EventSamples } from './event-sample-files';
 import { sampleSchemaOf } from './event-sample-schema';
-import { stockSampleOf, withSettingIds } from './fire-sample';
+import { stockSampleOf, widgetSampleOf, withSettingIds } from './fire-sample';
 
 export type EventTabsOptions = {
   // Read at every use, so a sample built from live data follows the data.
@@ -63,7 +63,7 @@ export function useEventTabs(options: EventTabsOptions) {
   }
 
   function shownOf(type: string): JsonValue {
-    return edited[type] ?? defaultOf(type);
+    return widgetSampleOf(type, options.stock(), edited, options.settings);
   }
 
   function registerSchemas(): void {

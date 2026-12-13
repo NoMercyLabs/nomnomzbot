@@ -14,6 +14,7 @@ import { computed, ref, useTemplateRef } from 'vue';
 
 import CanvasLookView from './CanvasLookView.vue';
 import { grabbed, hitsAt, nextHit, type PickBox, type Point } from './pick';
+import { HANDLES, handlePoint, snapResize, type Handle } from './resize';
 import { NO_PADDING, snapMove, unionBox, type Box, type Guide, type SnapItem } from './snap';
 import type { CanvasItem, CanvasSize, Placement, WidgetMove } from './useSceneLayers';
 
@@ -33,6 +34,9 @@ const emit = defineEmits<{
   select: [id: string];
   pick: [id: string];
   move: [moves: WidgetMove[]];
+  resize: [id: string, box: Box];
+  // A drag or a resize ended: one undo step.
+  commit: [];
 }>();
 
 const frame = useTemplateRef<HTMLElement>('frame');
@@ -199,8 +203,95 @@ function endDrag(): void {
     emit('select', nextHit(current.hits, current.wasSelected));
   }
 
+  if (current?.moved) {
+    emit('commit');
+  }
+
   drag.value = null;
   guides.value = [];
+}
+
+type Resize = {
+  id: string;
+  handle: Handle;
+  startX: number;
+  startY: number;
+  start: Box;
+  targets: SnapItem[];
+};
+
+const resizing = ref<Resize | null>(null);
+
+// A handle drag resizes the selected item only; the other items and the canvas are its snap targets.
+function startResize(event: PointerEvent, item: CanvasItem, handle: Handle): void {
+  event.stopPropagation();
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+
+  resizing.value = {
+    id: item.id,
+    handle,
+    startX: event.clientX,
+    startY: event.clientY,
+    start: boxOf(props.placementOf(item)),
+    targets: [canvasItem.value, ...shown.value.filter((other) => other.id !== item.id).map(itemOf)],
+  };
+}
+
+// Shift frees a corner's aspect ratio.
+function moveResize(event: PointerEvent): void {
+  const current = resizing.value;
+
+  if (current === null) return;
+
+  const result = snapResize({
+    start: current.start,
+    handle: current.handle,
+    dx: (event.clientX - current.startX) / scale.value,
+    dy: (event.clientY - current.startY) / scale.value,
+    keepAspect: !event.shiftKey,
+    targets: current.targets,
+    threshold: SNAP_PIXELS / scale.value,
+  });
+
+  guides.value = result.guides;
+  emit('resize', current.id, result.box);
+}
+
+function endResize(): void {
+  if (resizing.value !== null) {
+    emit('commit');
+  }
+
+  resizing.value = null;
+  guides.value = [];
+}
+
+const CURSORS = {
+  n: 'ns-resize',
+  s: 'ns-resize',
+  e: 'ew-resize',
+  w: 'ew-resize',
+  ne: 'nesw-resize',
+  sw: 'nesw-resize',
+  nw: 'nwse-resize',
+  se: 'nwse-resize',
+} as const satisfies Record<Handle, string>;
+
+// The handles keep 10 screen pixels at any zoom.
+const handleSize = computed<number>(() => 10 / scale.value);
+
+function handleStyle(placement: Placement, handle: Handle): Record<string, string> {
+  const point = handlePoint(boxOf(placement), handle);
+  const size = handleSize.value;
+
+  return {
+    left: `${point.x - size / 2}px`,
+    top: `${point.y - size / 2}px`,
+    width: `${size}px`,
+    height: `${size}px`,
+    borderWidth: thin.value,
+    cursor: CURSORS[handle],
+  };
 }
 
 function px(box: Box): Record<string, string> {
@@ -295,6 +386,7 @@ function gapStyle(guide: Guide): Record<string, string> {
         :style="itemStyle(placementOf(item))"
         :data-ve-canvas-widget="item.id"
         :data-ve-look="item.look.type"
+        :data-ve-selected="isPrimary(item) || undefined"
       >
         <CanvasLookView :item="item" :placement="placementOf(item)" />
       </div>
@@ -320,12 +412,25 @@ function gapStyle(guide: Guide): Record<string, string> {
             :style="{ ...px(boxOf(placementOf(widget))), borderWidth: line }"
             data-ve-mark
           />
-          <div
-            v-if="isPrimary(widget)"
-            class="absolute border-dashed border-muted-foreground"
-            :style="{ ...px(contentBox(placementOf(widget))), borderWidth: thin }"
-            data-ve-content-box
-          />
+          <template v-if="isPrimary(widget)">
+            <div
+              class="absolute border-dashed border-muted-foreground"
+              :style="{ ...px(contentBox(placementOf(widget))), borderWidth: thin }"
+              data-ve-content-box
+            />
+            <!-- The resize handles take the press; the rest of this layer lets it through to the press layer. -->
+            <div
+              v-for="handle in HANDLES"
+              :key="handle"
+              class="pointer-events-auto absolute rounded-xs border-primary bg-background"
+              :style="handleStyle(placementOf(widget), handle)"
+              :data-ve-handle="handle"
+              @pointerdown="startResize($event, widget, handle)"
+              @pointermove="moveResize"
+              @pointerup="endResize"
+              @pointercancel="endResize"
+            />
+          </template>
         </template>
         <template v-for="(guide, index) in guides" :key="index">
           <div class="absolute bg-primary" :style="guideStyle(guide)" data-ve-guide />

@@ -16,9 +16,10 @@ import { computed, ref } from 'vue';
 import ErrorIcon from '~icons/nnz/alert-circle';
 
 import { fetchScriptLibraries, type ScriptLibrary } from '@/api/codeScripts';
-import { fetchWidgetProject, type WidgetProject } from '@/api/widgetCode';
+import { fetchWidgetProject, fetchWidgetSamples, type WidgetProject } from '@/api/widgetCode';
 import type { Widget } from '@/api/widgets';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import type { JsonObject } from '@/lib/json';
 
 import WidgetFrameRun from './WidgetFrameRun.vue';
 
@@ -50,7 +51,23 @@ const libraries = useQuery({
 const librariesSettled = computed<boolean>(() =>
   !isVue.value || libraries.data.value !== undefined || libraries.isError.value,
 );
-const ready = computed<boolean>(() => project.data.value !== undefined && librariesSettled.value);
+
+// The bot's stock event samples, read once for every widget on the canvas (a read: nothing is sent anywhere).
+// A failed read still runs the widget; it then shows its settings-driven look without events.
+const samples = useQuery({
+  queryKey: computed(() => ['channels', channelId.value, 'widgets', 'samples']),
+  queryFn: (): Promise<JsonObject> => fetchWidgetSamples(channelId.value as string),
+  enabled: computed<boolean>(() => channelId.value !== null),
+  staleTime: Infinity,
+  retry: false,
+});
+const samplesSettled = computed<boolean>(() =>
+  samples.data.value !== undefined || samples.isError.value,
+);
+
+const ready = computed<boolean>(() =>
+  project.data.value !== undefined && librariesSettled.value && samplesSettled.value,
+);
 
 const runFailure = ref<string | null>(null);
 
@@ -68,6 +85,7 @@ const failure = computed<string | null>(() =>
       :widget="widget"
       :project="project.data.value"
       :libraries="libraries.data.value ?? []"
+      :samples="samples.data.value ?? {}"
       @failed="(reason) => (runFailure = reason)"
     />
     <div

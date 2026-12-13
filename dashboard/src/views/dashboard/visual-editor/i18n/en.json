@@ -22,7 +22,7 @@
       "canvasSize": "{width} × {height}",
       "zoom": "{zoom}%",
       "gap": "{gap} px",
-      "hint": "Shift-click to pick more widgets",
+      "hint": "Shift-click picks more · Shift frees a corner · Ctrl+Z undoes",
       "mode": {
         "label": "View",
         "designer": "Designer",
