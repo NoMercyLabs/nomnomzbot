@@ -221,3 +221,19 @@ Counts: spec/ files 78 -> 72 (excluding the 5 files of the other lane: 73 -> 67)
 | stream-deck.md + streamdeck-plugin.md, music-automation-controls.md | kept separate | 15 to 20 code comments cite them by name and section (git grep); a fold needs a code-comment pass |
 | capability-parity-research-plan.md, frontend-design-system.catalogue.md, chat-box-redesign.md, editor-ux-rules.md, role-login-scopes.md | kept | live research or unbuilt/unrolled work; no proof of done |
 | check scripts | run | check-page-map.py OK. check-research-coverage (3 problems), check-benchmark-ledger (2), check-parity-ledger (legacy repo not found) fail on files this lane did not touch (moderation-safety-research, ui-restructure-research, pipeline-editor benchmark) |
+
+## Round 3 plan-2 (SHORTCOMINGS-EXECUTION-PLAN.md from "Phase 0" down; 240 slice rows, all 240 checked at id level, about 45 checked in code)
+
+| item | verdict | proof |
+|---|---|---|
+| S057 Discord live-role sync | deleted (built) | DiscordController.cs:345-370 live-role POST/PUT/DELETE; LiveRolePanel.vue + LiveRolePanel.spec.ts; c8d6b5de5, f72612bc2 |
+| S100-remaining | deleted (duplicate pointer) | its own text says tracked as S-CUSTOMDATA-PUSH |
+| S054 | trimmed | ITtsService.cs:33-37 SynthesizeSegmentsAsync; `BypassQueue` and sub-streak preset: git grep finds none, kept |
+| S068 | corrected | IMusicHistoryReader.cs:18 and MusicController.cs:388 exist; no `!songhistory` builtin (git grep songhistory), kept |
+| S-COVERAGE-REMAINDER | trimmed | IYouTubeLiveChatClient.cs:130,141 liveChatModerators.list/insert; Discord webhook management still no hit |
+| S-JWT-HANDLER | kept | git grep JwtSecurityTokenHandler: 3 files in server/src |
+| S-UF-F4a | kept | AuthService.cs:169 forceVerify: false; no BOT_IS_STREAMER |
+| S-UF-A1a/A1b | kept | EditorFooter.vue has no spinner/Try again contract; no "stays open" test |
+| S067, S043, S069, S-SR-PUBLIC-PAGE, S-MOD-PIPELINE-ACTIONS, S-WALLET-UNIQUE, S-AGECONSENT-NULLABLE (ViewerAgeConsent.cs:28 non-null Guid), S-KEK-LINUX-MAC, S-AUTOMATION-EXPOSE-ALL (registry uses descriptors only), S024, S044, S056, S097, S101, S-RETIRE-LEGACY (PermissionsController, IPermissionService, ChannelSubscription still present) | kept | git grep finds the open symbol or no built one |
+| S-UF-* sampled strings ("Did you mean", "ready again in", "Waiting for OBS", "Mod home", "Ban across all", template picker) | kept | git grep finds none in dashboard/src or server/src |
+| other S-UF-*, S0xx, S1xx rows | kept, not checked in code | time budget used |

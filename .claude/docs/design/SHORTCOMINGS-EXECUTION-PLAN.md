@@ -2430,9 +2430,8 @@ contribute system widgets every consumer benefits from.
   `MusicConfigDto`/`UpdateMusicConfigDto`, BOTH migration sets, the Song Requests editor), enforce
   them in `MusicService` admission, and charge the requester when `Cost` > 0 (the refund-on-remove
   mechanism already exists). Done-when: every SR toggle changes what `!sr` does (test per setting).
-- **S068** Legacy builtins (U·C7) — open: `!songhistory`. No recently-played/song-history read path
-  exists in the Music module (`IMusicService.GetQueueAsync` returns only the current track and the
-  forward queue), so there is nothing truthful to answer with yet. Done-when: a fresh channel has
+- **S068** Legacy builtins (U·C7) — open: `!songhistory`. The read path exists
+  (`IMusicHistoryReader`, `MusicController` history route); no builtin command answers from it yet. Done-when: a fresh channel has
   every legacy command or a seed for it.
 - **S069** Bot voice everywhere (U·C7, K copy) — open: the per-locale tone catalogue, which waits on
   the 🔒 owner call below (whether the bot ever replies in a non-English language, and what selects
@@ -3669,14 +3668,11 @@ contribute system widgets every consumer benefits from.
   any-step output, `{{stream.viewers}}`; raid preset (shoutout → raid → countdown → optional OBS/
   Spotify) + `channel.raid.out` seeded on onboarding (U·A1 i4). Done-when: `!raid <user>` from a
   fresh channel runs every step or names the failing one.
-- **S054** TTS segments — `TtsSegment` list request, per-segment voice mode, ONE `tts_speak` payload
-  with ordered segments; `BypassQueue`; sub-streak preset (U·A5, spec `tts.md` §6). Done-when: the
-  owner's example plays as one utterance with two voices.
+- **S054** TTS segments — left: `BypassQueue` and the sub-streak preset (U·A5, spec `tts.md` §6). The
+  segment list request is built (`ITtsService.SynthesizeSegmentsAsync`). Done-when: the owner's example
+  plays as one utterance with two voices.
 - **S056** Discord triggers + action — `go_offline` + `hype_train` with handlers; action carries own
   channel/template/embed/ping; Event Responses Discord preset (U·A6 i2/3/6).
-- **S057** Discord live-role sync — REST endpoints to create/update/delete `DiscordLiveRoleConfig`
-  plus the dashboard role picker and per-guild config UI (U·A6 i4). Done-when: go live → roles on;
-  offline → roles off.
 - **S059** Alert system surface — moderation retraction (`widgets-overlays.md` §2a) still has to be
   honoured on every surface; the domain event and hub plumbing are built. One slice each:
   - **S-RETRACT-b** Chat + Alert surfaces honour it (remove the message node / cancel an on-screen or
@@ -4040,8 +4036,6 @@ contribute system widgets every consumer benefits from.
 
 ## Phase 4B — the surfaces round four found (U·Part E) — existing features, same stability-first rule
 
-- **S100-remaining** Custom data sources truth — drop or wire `InboundWebhookEndpointId` (U·E3);
-  tracked as S-CUSTOMDATA-PUSH in Phase 4.
 - **S101** Supporters — provider list + capabilities from the backend (`GET /supporters/sources`),
   mode-correct connect forms (secret / socket token / OAuth connection), error state + reason, staleness-
   derived status, per-connection test; resolve `SupporterUserId` where payloads allow + amount-scaled
@@ -4153,8 +4147,7 @@ contribute system widgets every consumer benefits from.
   only for the right reason.
 - **S-COVERAGE-REMAINDER** External-API coverage gaps found by the retired requirement-test pass
   (the `Requirements/` suites are not in the tree). Verify each against the live API docs and current
-  code, then implement (full-coverage rule: a gap is added, never dropped): YouTube
-  `liveChatModerators` (no code hit today); Discord webhook management (no code hit today) and the
+  code, then implement (full-coverage rule: a gap is added, never dropped): Discord webhook management (no code hit today) and the
   remaining Discord guild surface (edit/delete message, list members, create channel) beyond
   `IDiscordBotGateway`; Discord OAuth moved into the descriptor-driven `IOAuthProviderRegistry`
   instead of the bespoke `DiscordOAuthController`; Twitch Helix analytics/conduit/extensions/drops
