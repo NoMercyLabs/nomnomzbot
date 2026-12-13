@@ -162,7 +162,7 @@ public sealed record RetractPayload(
     string Reason);            // message_deleted | user_timeout | user_ban | mod_retract
 ```
 
-**Status.** Server push is built (S-RETRACT-a: `OverlayContentRetractedEvent`, `OverlayModerationRetractionHandler`, `IOverlayClient.Retract`, `RetractPayload`). Client honouring is **not built**: the overlay SDK and the system surfaces do not yet act on `Retract` — S-RETRACT-b (Chat + Alert), S-RETRACT-c (TTS, `tts.md` §3.4a) and S-RETRACT-d (Sound + custom-widget SDK). The table below is the obligation each surface must meet, not shipped behavior.
+**Status.** Server push is built (S-RETRACT-a: `OverlayContentRetractedEvent`, `OverlayModerationRetractionHandler`, `IOverlayClient.Retract`, `RetractPayload`). Client honouring is built for the **TTS** surface only (`OverlaySdkController.cs:508` routes `Retract` to `retractTts`; commit 3af025ba6). Still **not built**: S-RETRACT-b (Chat + Alert) and S-RETRACT-d (Sound + custom-widget SDK). The table below is the obligation each surface must meet; only the TTS row ships today.
 
 Every surface must honour it, and each surface's obligation is explicit:
 
@@ -207,7 +207,7 @@ public interface IWidgetService
     Task<Result<WidgetVersionDetail>> GetVersionAsync(Guid broadcasterId, Guid widgetId, Guid versionId, CancellationToken ct = default);
     Task<Result<WidgetDetail>> RollbackAsync(Guid broadcasterId, Guid widgetId, Guid versionId, CancellationToken ct = default);
 
-    // ── Runtime health (NEW — audit B5) ───────────────────────────────────────
+    // ── Runtime health ───────────────────────────────────────
     Task<Result> RecordRuntimeErrorAsync(Guid broadcasterId, Guid widgetId, string error, CancellationToken ct = default);
 
     // ── Install from gallery (NEW) ────────────────────────────────────────────

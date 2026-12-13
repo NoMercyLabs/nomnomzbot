@@ -146,3 +146,22 @@ Method: every row id searched with `git log -F --grep=<id>` (most closed slices 
 | S-CHAT-MENTION-TODAY, S-RAID-VET, S-VOD-TRANSCRIPT, S-PINGDISCORD | kept | git grep finds no ChatMentionable / RaidVet / pingdiscord in server or dashboard |
 | S-SR-PUBLIC-PAGE | kept | only dashboard/src/api/viewer.ts:52 client; no /sr route view |
 | Phase 4 / 4B / 5 / 6 / 6A / 7 rows, all S-UF-* slices, BLOCKED ON THE OWNER, remaining owner calls | kept | no git log or git grep proof of done (N of M: 3 deleted + 1 narrowed of about 260 checked) |
+
+## Round 2 spec-features
+
+Lines before to after: moderation 1088 to 1076, economy 791 to 789, music-sr 1300 (same), twitch-eventsub 613 (same), widgets-overlays 633 (reworded), pipeline-editor 89 to 64, clone-check 60 to 58.
+
+| item | verdict | proof |
+|---|---|---|
+| 6 server comments citing widget-quality-audit and editor-expectations sections | reworded | comment text only; the audit sections no longer exist |
+| moderation: duplicate "Built today: ChannelModerationStanding" paragraph | deleted | same note under J.12 (line 54) |
+| moderation: ChatSettingsUpdatedEvent "not built" and design record | deleted | Domain/Chat/Events/ChatSettingsUpdatedEvent.cs:20, ChatTranslators.cs:541-558, ChatTranslatorsTests.cs:999 |
+| economy decision 1 (Guid widening) | narrowed to done | Domain/Platform/ITenantScoped.cs:16 `Guid BroadcasterId` |
+| economy decision 3 (cooldown floor, "pending Stoney") | marked built | GameService.cs:83, EconomyDtos.cs:216 |
+| widgets-overlays retraction status | narrowed | OverlaySdkController.cs:508 routes Retract to retractTts (3af025ba6); S-RETRACT-b/d stay |
+| widgets-overlays "NEW - audit B5" tag | deleted | audit citation only |
+| pipeline-editor "have" rows, rows closed in fd13bda27, Kotlin paths | deleted | open rows keep their S-PIPE-* slice |
+| clone-check Kotlin and detekt rows | deleted | TypeScript row added for S-GATE-DRY |
+| chat-display, dashboard-ia Kotlin rows | deleted or reworded | "have" rows removed; .kt paths removed |
+| S-VIEWER-RESTRICTION-D1, S075/S073, S054, S-RETRACT-b/d, S-MOD-PIPELINE-ACTIONS, music-sr target types, webhook and conduit transports | kept | git grep finds no matching type in server/src |
+| plan row S-RETRACT-c | observation | TTS retract is built (see above); the plan file belongs to another lane |

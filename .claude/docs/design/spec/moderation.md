@@ -84,8 +84,9 @@ Namespace `NomNomzBot.Domain.Moderation.Events`. **Events are `sealed class`es d
 | `UnbanRequestCreatedEvent` / `UnbanRequestResolvedEvent` | request id, user, text; resolved adds moderator + `Status` + `ResolutionText` |
 | `SuspiciousUserMessageEvent` / `SuspiciousUserUpdatedEvent` | user, `LowTrustStatus`, message or moderator |
 | `ModeratorAddedEvent` / `ModeratorRemovedEvent` / `VipAddedEvent` / `VipRemovedEvent` | `UserId`, `UserDisplayName`, `UserLogin` |
+| `ChatSettingsUpdatedEvent` (in `Chat/Events/`, built; the design record below is superseded) | slow, follower, subscriber, emote, unique-chat and non-moderator delay settings |
 
-**Not built** from the catalogue below: `ModerationActionAppliedEvent`, `ModerationActionRevertedEvent`, `ModerationQueueItemEnqueuedEvent`, `ModerationQueueItemResolvedEvent`, `NetworkNukeRevertedEvent`, `ViewerReportFiledEvent`, `ChatSettingsUpdatedEvent`, `ShieldModeUpdatedEvent` (built as the Began/Ended pair), `ChatAnnouncementSentEvent`, `ChannelVipChangedEvent` (built as Added/Removed), `ChannelModeratorRemovedEvent` (built as `ModeratorRemovedEvent`), `UserBlockListChangedEvent`, `SuspiciousUserTreatmentUpdatedEvent` (built as `SuspiciousUserUpdatedEvent`). The action facts the projection and dashboard consume are the Twitch-relayed events above; the `moderation_action` provenance is a `Record` row, not a J.2 table.
+**Not built** from the catalogue below: `ModerationActionAppliedEvent`, `ModerationActionRevertedEvent`, `ModerationQueueItemEnqueuedEvent`, `ModerationQueueItemResolvedEvent`, `NetworkNukeRevertedEvent`, `ViewerReportFiledEvent`, `ShieldModeUpdatedEvent` (built as the Began/Ended pair), `ChatAnnouncementSentEvent`, `ChannelVipChangedEvent` (built as Added/Removed), `ChannelModeratorRemovedEvent` (built as `ModeratorRemovedEvent`), `UserBlockListChangedEvent`, `SuspiciousUserTreatmentUpdatedEvent` (built as `SuspiciousUserUpdatedEvent`). The action facts the projection and dashboard consume are the Twitch-relayed events above; the `moderation_action` provenance is a `Record` row, not a J.2 table.
 
 The catalogue that follows is the **design target**.
 
@@ -182,19 +183,6 @@ public sealed record UserHeatThresholdCrossedEvent(
     Guid SubjectUserId,
     decimal HeatScore,
     decimal Threshold
-) : DomainEventBase;
-
-/// <summary>Chat conversation controls changed (slow / follower-only / subs-only / emote-only / unique-chat / non-mod delay).</summary>
-public sealed record ChatSettingsUpdatedEvent(
-    bool? SlowModeEnabled,
-    int? SlowModeWaitSeconds,
-    bool? FollowerModeEnabled,
-    int? FollowerModeDurationMinutes,
-    bool? SubscriberModeEnabled,
-    bool? EmoteModeEnabled,
-    bool? UniqueChatModeEnabled,
-    int? NonModeratorChatDelaySeconds,
-    Guid ActorUserId
 ) : DomainEventBase;
 
 /// <summary>Shield Mode was toggled for the channel (emergency lockdown on/off).</summary>
@@ -333,7 +321,7 @@ public interface IModerationService
 }
 ```
 
-> **Built today:** `ChannelModerationStanding` (`NomNomzBot.Domain/Moderation/Entities/ChannelModerationStanding.cs`) — one row per **platform identity**, unique on `(BroadcasterId, Provider, UserId)` where `UserId` is that platform's **raw user-id string** (max 64), with `Standing` (`muted`|`shadowbanned`|`blacklisted`), `Reason`, `CreatedByUserId`, `CreatedAt`/`UpdatedAt`; written by `IModerationService.SetModerationStandingAsync` / `ClearModerationStandingAsync` (string channel id, `operatorUserId`, `targetUserId`, `provider`), surfaced as `ModerationStandingDto` / `SetModerationStandingRequest`, routes `POST|DELETE /channels/{channelId}/moderation/users/{userId}/standing`, action key `moderation:suspicioususer:write` (LeadModerator). The one-row-per-human `ChannelViewerRestriction` keyed on `Users.Id` described in this spec (the **D1 target**) is **not built**; migrating the code to it is tracked as **S-VIEWER-RESTRICTION-D1**.
+The built standing methods are described under J.12 above (same note, not repeated).
 
 ### 3.2 `IAutoModConfigService` — automod settings (J.7) + filters (J.6)
 

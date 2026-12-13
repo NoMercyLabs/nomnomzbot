@@ -27,7 +27,7 @@ Ours = `dashboard/src/views/dashboard/chat/` (the Vue dashboard; the type `ChatD
 | Minimum contrast for name colours | FFZ `chat.adjustment-mode`, `chat.adjustment-contrast` | https://raw.githubusercontent.com/FrankerFaceZ/FrankerFaceZ/master/src/modules/chat/index.js | none | missing | S-CHAT-DISPLAY-OPTIONS |
 | Bold names | Chatterino `boldUsernames` | https://raw.githubusercontent.com/Chatterino/chatterino2/master/src/singletons/Settings.hpp | none | not-doing | Bold name is a fixed design-system weight; the owner asked for fonts and size, and weight adds no access gain |
 | Font family | Chatterino `chatFontFamily`; FFZ `chat.font-family`; NoMercy docs font menu | https://docs.nomercy.tv | app theme font only, no choice | missing | S-CHAT-DISPLAY-OPTIONS |
-| Dyslexia-friendly font (Hyperlegible, Lexend) | NoMercy docs `FONTS` list | https://docs.nomercy.tv | none (`FallbackFonts.kt` is glyph fallback only) | missing | S-CHAT-DISPLAY-OPTIONS |
+| Dyslexia-friendly font (Hyperlegible, Lexend) | NoMercy docs `FONTS` list | https://docs.nomercy.tv | none (only glyph fallback fonts) | missing | S-CHAT-DISPLAY-OPTIONS |
 | Monospace font | NoMercy docs `FONTS` list | https://docs.nomercy.tv | none | missing | S-CHAT-DISPLAY-OPTIONS |
 | Font size, several steps | Twitch "Font Size" (four sizes); Chatterino `chatFontSize`; FFZ `chat.font-size`; NoMercy docs 100/112/125/150 percent | https://help.twitch.tv/s/article/chat-basics | fixed sizes, no control | missing | S-CHAT-DISPLAY-OPTIONS |
 | Whole row scales with font size (name, emote, badge) | Twitch "all other elements scale proportionally" | https://help.twitch.tv/s/article/chat-basics | badge 18 dp and emote 24 dp are fixed | missing | S-CHAT-DISPLAY-OPTIONS |

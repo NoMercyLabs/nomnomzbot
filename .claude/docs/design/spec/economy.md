@@ -775,16 +775,14 @@ Two cross-subsystem alignment decisions, both binding:
 
 1. **`BroadcasterId` is `Guid` across the entire economy subsystem.** The locked schema (§1.1) mandates the
    `string`→`Guid` widening of `ITenantScoped.BroadcasterId` as part of this rebuild, so the economy
-   interfaces are coded to the `Guid` target and stay that way. This depends on the tenant-key widening:
-   while live `ITenantScoped.BroadcasterId` is still `string` and existing services (e.g. `IRewardService`)
-   take `string broadcasterId`, a thin `Guid.Parse` adapter at the controller boundary bridges the gap. The
-   economy interfaces are never weakened back to `string`.
+   interfaces are coded to `Guid` and never weakened back to `string`. The widening is done
+   (`ITenantScoped.BroadcasterId` is `Guid`, `ITenantScoped.cs:16`).
 2. **Economy ledger PII protection is row-level `[PII-hash]`/`[PII-scrub]`, not per-event crypto-shred.** No
    economy event is multi-subject (gift-sub/raid live in the engagement domain), so per-event crypto-shred
    does not apply here; ledger subject PII is protected as `[PII-hash]`/`[PII-scrub]` row data. Subject-level
    erasure of that data is delivered through the shared GDPR subsystem (decisions doc #10), which the economy
    ledger consumes rather than reimplements.
-3. **A game's category never lifts its gambling cooldown floor** (Arc, 2026-10-19, pending Stoney). A gambling
+3. **A game's category never lifts its gambling cooldown floor** (Arc, 2026-10-19; built in `GameService.cs:83`). A gambling
    game always enforces at least the floor (5 minutes today), and changing the category does not remove it
    for a game the owner set up as gambling. `GameConfigDto.CooldownFloorSeconds` carries the floor, so the
    dashboard shows it from the API and never hard-codes it. Server refusal messages are English only; the
