@@ -196,6 +196,50 @@ public sealed class SongRequestBuiltinTests
     }
 
     [Fact]
+    public async Task A_refusal_without_a_requester_never_says_requested_by_someone()
+    {
+        SongRequestBuiltin sut = Build(
+            requestResult: Result.Failure<MusicTrack>(
+                "\"Song Q\" is already queued up.",
+                "DUPLICATE_TRACK",
+                errorData: new MusicRequestRefusal("Song Q", "Artist")
+            )
+        );
+
+        Result<string> result = await sut.ExecuteAsync(Context("song q", roleLevel: 0));
+
+        result.Value.Should().NotContain("someone").And.Contain("Song Q");
+        ToneTemplateCatalog
+            .Get(
+                PersonalityTone.Informative,
+                BuiltinResponseSlots.SongRequest.Key,
+                BuiltinResponseSlots.SongRequest.InPlayer
+            )
+            .Select(t => t.Replace("{track.name}", "Song Q"))
+            .Should()
+            .Contain(result.Value);
+    }
+
+    [Theory]
+    [InlineData(PersonalityTone.Informative)]
+    [InlineData(PersonalityTone.Friendly)]
+    [InlineData(PersonalityTone.Sassy)]
+    [InlineData(PersonalityTone.Hype)]
+    [InlineData(PersonalityTone.Chill)]
+    public void Every_tone_has_an_in_player_reply_that_needs_no_requester(string tone)
+    {
+        IReadOnlyList<string> lines = ToneTemplateCatalog.Get(
+            tone,
+            BuiltinResponseSlots.SongRequest.Key,
+            BuiltinResponseSlots.SongRequest.InPlayer
+        );
+
+        lines.Should().NotBeEmpty();
+        lines.Should().OnlyContain(l => !l.Contains("{requested.by}") && !l.Contains("someone"));
+        lines.Should().OnlyContain(l => l.Contains("{track.name}"));
+    }
+
+    [Fact]
     public async Task A_provider_outage_answers_from_its_slot_never_the_services_own_sentence()
     {
         SongRequestBuiltin sut = Build(

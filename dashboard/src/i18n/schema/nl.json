@@ -984,6 +984,10 @@
           "description": "De muziekverbinding mag dit nummer niet in de wachtrij zetten.",
           "label": "Muziek geen toegang"
         },
+        "inplayer": {
+          "description": "Het gevraagde nummer staat al klaar in de muziekspeler, en niemand vroeg het hier aan.",
+          "label": "Al in de speler"
+        },
         "lengthunknown": {
           "description": "De video geeft geen leesbare lengte, dus de maximale nummerlengte kan niet gecontroleerd worden.",
           "label": "Videolengte onbekend"

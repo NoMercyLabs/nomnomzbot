@@ -359,11 +359,18 @@ internal sealed class SongRequestRefusalReplies(IBuiltinResponseComposer compose
                 ct
             );
 
-        variables["requested.by"] = string.IsNullOrWhiteSpace(data?.RequestedBy) switch
-        {
-            true => "someone",
-            false => data.RequestedBy,
-        };
+        // No requester on record (the track sits in the player, nobody asked for it here): the reply must
+        // not claim "requested by someone".
+        if (string.IsNullOrWhiteSpace(data?.RequestedBy))
+            return ComposeAsync(
+                context,
+                BuiltinResponseSlots.SongRequest.InPlayer,
+                "\"{track.name}\" is already queued up in the player.",
+                variables,
+                ct
+            );
+
+        variables["requested.by"] = data.RequestedBy;
         return ComposeAsync(
             context,
             BuiltinResponseSlots.SongRequest.Duplicate,

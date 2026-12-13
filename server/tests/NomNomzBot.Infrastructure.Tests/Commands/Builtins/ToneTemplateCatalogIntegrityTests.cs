@@ -140,6 +140,7 @@ public sealed class ToneTemplateCatalogIntegrityTests
             (BuiltinResponseSlots.SongRequest.Key, BuiltinResponseSlots.SongRequest.Added),
             (BuiltinResponseSlots.SongRequest.Key, BuiltinResponseSlots.SongRequest.Duplicate),
             (BuiltinResponseSlots.SongRequest.Key, BuiltinResponseSlots.SongRequest.AlreadyPlaying),
+            (BuiltinResponseSlots.SongRequest.Key, BuiltinResponseSlots.SongRequest.InPlayer),
             (BuiltinResponseSlots.SongRequest.Key, BuiltinResponseSlots.SongRequest.NotFound),
             (BuiltinResponseSlots.SongRequest.Key, BuiltinResponseSlots.SongRequest.NoCloseMatch),
             (BuiltinResponseSlots.SongRequest.Key, BuiltinResponseSlots.SongRequestErrors.Disabled),
@@ -189,7 +190,7 @@ public sealed class ToneTemplateCatalogIntegrityTests
         IReadOnlyList<(string BuiltinKey, string Slot)> translated =
             ToneTemplateCatalog.TranslatedSlots("nl");
 
-        baseSlots.Should().HaveCount(44);
+        baseSlots.Should().HaveCount(45);
         baseSlots.Should().OnlyContain(s => ToneTemplateCatalog.Contains(s.Item1, s.Item2));
         List<string> missing =
         [

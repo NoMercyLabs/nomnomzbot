@@ -307,6 +307,13 @@ public interface IMusicProvider
     );
 
     /// <summary>
+    /// True when <see cref="GetQueueAsync(Guid, CancellationToken)"/> also lists the upcoming tracks of the
+    /// playing playlist or album, not only tracks a person queued. Such a queue cannot prove a request is a
+    /// duplicate. Default false: the provider queue holds only queued tracks.
+    /// </summary>
+    bool QueueHoldsContextTracks => false;
+
+    /// <summary>
     /// <see cref="GetQueueAsync(Guid, CancellationToken)"/> for the background poller, which reads the next
     /// track just before the playing one ends. <paramref name="isBackgroundPoll"/> picks the rate-limit
     /// partition, as on <see cref="GetCurrentTrackAsync"/>. A provider that does not partition its budget

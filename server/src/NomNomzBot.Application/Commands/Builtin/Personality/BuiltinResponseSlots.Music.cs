@@ -75,6 +75,12 @@ public static partial class BuiltinResponseSlots
         /// <summary>The track is playing RIGHT NOW; <c>{track.name}</c>/<c>{track.artist}</c>/<c>{user}</c> are set.</summary>
         public const string AlreadyPlaying = "alreadyplaying";
 
+        /// <summary>
+        /// The track is already queued up in the music player, and nobody asked for it here;
+        /// <c>{track.name}</c>/<c>{track.artist}</c>/<c>{user}</c> are set, <c>{requested.by}</c> is not.
+        /// </summary>
+        public const string InPlayer = "inplayer";
+
         /// <summary>No song or link was given — no variables.</summary>
         public const string Usage = "usage";
 
