@@ -3932,7 +3932,7 @@ than each consumer needing their own clone-and-customize pass.
   Analytics, OBS and VTube Studio. Automate holds Pipelines, Code Scripts, Custom Events, Webhooks,
   Automation and Federation. Moderation, Loyalty, Audio, Community and Setup keep their pages. "Alerts &
   Events" has no nav entry of its own: it is the **On-stream alerts** filter chip inside Event Responses
-  (after S-UF-A5). `frontend-ia.md` and `ShellNavTest` match this grouping.
+  (after S-UF-A5). `frontend-ia.md` and `dashboard/src/layouts/dashboard/__tests__/useNavigation.spec.ts` match this grouping.
   UF·I3: Settings has six tabs (General · Bot voice · Bot account · Permissions · Billing · Data and
   danger) as the I3 table in `user-flow-behavioral-spec-2026-10-03.md` lists them; the Bot account tab
   absorbs the 'White-label bot' card and Integrations' 'Bot account' row so the bot account has one home;
@@ -3947,7 +3947,7 @@ than each consumer needing their own clone-and-customize pass.
   "roles last synced"; live dot bound to `isLive`; roster refresh on `StreamStatusChanged`; roster
   cached (U·C6).
   UF·N4: The channel header's dot is red while the channel is live and grey when offline, never hardcoded
-  (`ShellScreen.kt:951-959`). It updates from `StreamStatusChanged` with no reload.
+  (the channel header in `dashboard/src/layouts/dashboard/`; `useCurrentChannel.ts:33` already carries `isLive`). It updates from `StreamStatusChanged` with no reload.
 - **S074** Never act on the wrong channel — stale active-channel pin detected + cleared + explained;
   `primaryChannel()` hard-fails instead of substituting; switch splash with timeout/error; active role
   in the sidebar header (U·C6). Done-when: revoked access yields an explained state, never a 403 loop.
@@ -3974,7 +3974,7 @@ than each consumer needing their own clone-and-customize pass.
   request if any. The cross-channel settings (S078) follow below the cards. A viewer with no history sees
   "Chat in any channel that uses NomNomzBot and it will show up here" above a list of channels that are
   live now. The participant surface never calls a Moderator-floored endpoint such as `dashboard/stats`
-  (`ParticipantController.kt:129`), so no 403 text renders.
+  (the viewer views under `dashboard/src/views/viewer/` must not call it), so no 403 text renders.
   UF·V5: `!mydata` replies with a link to the viewer's own data page, which a role-less viewer can open
   (spec V5).
 - **S078** Me page — GDPR export/erase, linked platforms (identity API client), own TTS voice, standing,
@@ -3983,7 +3983,7 @@ than each consumer needing their own clone-and-customize pass.
   UF·T10: The Me page's **My TTS voice** card uses the S-UF-T3b searchable picker with play buttons,
   shows "Channel default" when nothing is set, offers **Reset to default**, and offers "Use everywhere"
   or "Only in this channel". "Use everywhere" is a cross-channel viewer voice that every channel's
-  resolver reads after the per-channel pick, in both migration sets. A jvmTest proves the card calls
+  resolver reads after the per-channel pick, in both migration sets. A vitest proves the card calls
   `me/voice`, and a server test proves an everywhere-voice speaks in a second channel where the viewer
   set nothing.
 - **S079** Viewer giveaway entry/my-entries endpoint + card (or drop from IA) (U·C5).
@@ -4019,7 +4019,7 @@ than each consumer needing their own clone-and-customize pass.
   success path (Spotify queue/play, Discord post with channel name, YouTube chat read, TTS synthesis), rendered as
   "Last played a song 3 min ago" / "Last posted to #live 2 days ago"; absent (not "never") when nothing was recorded.
   Files: `Domain/Integrations/Entities/IntegrationConnection.cs`, both migration sets, provider success paths,
-  `ChannelIntegrationDto`, `IntegrationsScreen.kt`, `strings.xml`. Depends: S-UF-I1a.
+  `ChannelIntegrationDto`, `dashboard/src/views/dashboard/settings/integrations/`. Depends: S-UF-I1a.
   Done-when: a test queues a Spotify track and asserts the stamped action and time; the card renders the relative
   sentence from that row; `migration-check.ps1` passes on a populated database.
 - **S-UF-I1d** [new] A Test button on each card does one real, harmless round trip and reports on the card.
@@ -4027,23 +4027,13 @@ than each consumer needing their own clone-and-customize pass.
   (write-cheap rate tier, D11) running per provider: Spotify reads player state ("Connected · Playing on Desktop");
   Discord posts "Test from NomNomzBot" to the chosen announcement channel and returns the message link; TTS
   synthesizes "This is a test" in the default voice and plays it on the Audio widget page (reuse the TTS page's
-  existing overlay test, `strings.xml:807-810`); YouTube reads the channel name. A 401/403 from the test feeds the
+  existing overlay test in `dashboard/src/views/dashboard/tts/`); YouTube reads the channel name. A 401/403 from the test feeds the
   S-UF-I1b path. The result renders inline on the card, never as a page-level toast only.
-  Files: `Api/Controllers/V1/IntegrationsController.cs`, a per-provider `IIntegrationProbe`, `IntegrationsApi.kt`,
-  `IntegrationsScreen.kt`, `strings.xml`. Depends: S-UF-I1a, S-UF-I1b.
+  Files: `Api/Controllers/V1/IntegrationsController.cs`, a per-provider `IIntegrationProbe`,
+  `dashboard/src/api/` integrations client, `settings/integrations/IntegrationsView.vue`. Depends: S-UF-I1a, S-UF-I1b.
   Done-when: per provider, a test against a fake handler asserts the outbound request shape and the card text;
   the Discord probe asserts one real `create message` call and the returned link; a 401 probe flips the card to
   "Needs reconnecting".
-- **S-UF-O1b** [new] With an OBS connection, **Add to my current scene** creates the browser source for the widget.
-  The panel's primary becomes **Add to my current scene**: the bot sends obs-websocket `CreateInput`
-  (`browser_source`, the widget URL, its declared width and height) into the current program scene, named
-  "NomNomzBot · <widget name>"; a name clash or a failed request says why and falls back to the manual steps.
-  Files: `Infrastructure/Obs/ObsControlService.cs` + its interface, `ObsController.cs` (Api), `openapi/v1.json`,
-  the S062 panel.
-  Depends: S062 (the panel), S-UF-O4b.
-  Done-when: an Infrastructure test with a fake OBS transport asserts one `CreateInput` with kind
-  `browser_source`, the widget URL, width/height and the scene name; a jvmTest asserts the button shows only
-  when the OBS connection is up.
 - **S-UF-T2b** [new] One server call sets TTS up from four answers: triggers, channel voice, safety preset, on.
   Today a reward that reads the viewer's message takes about 12 steps across Rewards and Pipelines. The
   presets' "approval only for viewers first seen in the last 7 days" has no backing field
@@ -4081,13 +4071,13 @@ than each consumer needing their own clone-and-customize pass.
 
   **Turn on TTS** calls S-UF-T2b. Every value stays editable afterwards on the Rules tab. If S-UF-T1b is
   refused, step 4 states "TTS is off-air until a provider is set".
-  Files: `feature/tts/ui/` (a new setup composable), `TtsController.kt`, strings (en + nl).
+  Files: `dashboard/src/views/dashboard/tts/` (a new setup component), locale files (en + nl).
   Depends: S-UF-T2a, S-UF-T2b, S-UF-T3a, S-UF-O1.
-  Done-when: a jvmTest drives the four steps with defaults and asserts the setup call's body (reward checked,
+  Done-when: a vitest drives the four steps with defaults and asserts the setup call's body (reward checked,
   pre-selected voice, Balanced), then that the page switches to the Live tab once TTS is on.
 - **S-UF-H1d** [new] Up to 5 saved stream presets (title, category, tags) apply with one click.
   Files: server a `StreamPreset` entity (BOTH migration sets), CRUD and an apply call through the existing
-  stream update; app the Prep layout's Next stream card.
+  stream update; dashboard the Prep layout's Next stream card (`dashboard/src/views/dashboard/stream/StreamInfoPanel.vue`).
   Depends: S-UF-H1c.
   Done-when: an Api test shows a 6th preset is refused, and applying one sends exactly its title, category
   and tags to the stream update.
@@ -4103,32 +4093,23 @@ than each consumer needing their own clone-and-customize pass.
   Push a song-queue summary (count and oldest-request age) on the dashboard hub whenever
   `SongRequestQueueChangedEvent` fires. The Song Requests nav item shows the count: neutral grey while the
   oldest item is under 60 s, accent after. A collapsed group header shows the sum of its children's badges.
-  Files: server Music hub broadcaster, `DashboardNotifier`, `openapi/v1.json`; app `HubEvent.kt`,
-  `feature/shell/ui/ShellScreen.kt`.
+  Files: server Music hub broadcaster, `DashboardNotifier`, `openapi/v1.json`; dashboard the nav badge in `dashboard/src/layouts/dashboard/NavRail.vue`.
   Depends: none.
-  Done-when: an Api test shows a queued request pushes count 1 with its enqueue time. A compose test with a
+  Done-when: an Api test shows a queued request pushes count 1 with its enqueue time. A vitest with a
   fake clock shows the badge grey at 59 s and accent at 61 s, and the collapsed Music header shows the sum.
 - **S-UF-N4a** [new] The channel switcher sorts live channels first, searches past 5 channels, and jumps
   with Ctrl+1 to Ctrl+9.
   Order: live channels by viewer count, then the rest alphabetically. A search field appears when the user
   has more than 5 channels. Ctrl+1 to Ctrl+9 select the first nine in that order.
-  Files: app `feature/shell/state/ChannelSwitcherController.kt`, `feature/shell/ui/ShellScreen.kt`.
+  Files: `dashboard/src/composables/useCurrentChannel.ts`, the channel switcher in `dashboard/src/layouts/dashboard/`.
   Depends: S073 (a live-accurate roster).
-  Done-when: a unit test sorts a mixed roster into the stated order. A compose test presses Ctrl+2 and
+  Done-when: a unit test sorts a mixed roster into the stated order. A vitest presses Ctrl+2 and
   `activeChannelId` becomes the second channel.
-- **S-UF-N4b** [new] The channel is in the URL, so a shared link opens the same channel and page.
-  The route becomes `#/c/<channel-login>/<page>`. On load it selects that channel when the caller has
-  access; when they do not, the N5 explanation shows. A switch rewrites the URL. Old `#/<page>` links still
-  resolve.
-  Files: app `core/navigation/RouteStore*`, `ShellRouteSlug.kt`, `ShellRouteMemory.kt`.
-  Depends: S-UF-N5a.
-  Done-when: a test parses `#/c/stoney_eagle/commands` to that channel and Commands, and an old `#/timers`
-  still opens Timers.
 - **S-UF-M2b** [new] Keyboard mode for chat moderation.
   Build: J and K select the next and previous line, and a selection pauses auto-scroll (M3). D deletes,
   T opens the timeout presets (1 to 4 pick one), B bans, W warns, U opens the user card. Escape returns to
   live scroll. ? lists every shortcut.
-  Files: `ChatScreen.kt`, `MultiChatScreen.kt`. Depends: S-UF-M2a, S-UF-M3, S-UF-M1b.
+  Files: `dashboard/src/views/dashboard/chat/ChatView.vue`. Depends: S-UF-M2a, S-UF-M3, S-UF-M1b.
   Done-when: a UI test presses K, K, T, 2 and the selected line's author gets a 10 m timeout call. Escape
   clears the selection and the feed follows the newest line again.
 - **S-UF-M6c** [new] Keyboard actions in the Queue.
@@ -4137,34 +4118,33 @@ than each consumer needing their own clone-and-customize pass.
   Done-when: a UI test presses J then A, and the second row's approve call fires.
 - **S-UF-N3b** [new] The moderator Queue nav item shows the unified queue count with the same aging rule.
   The badge reads the M6 queue's count and oldest age from the same push that updates the Queue page.
-  Files: app `feature/shell/ui/ShellScreen.kt`.
+  Files: `dashboard/src/layouts/dashboard/NavRail.vue`.
   Depends: S-UF-M6, S-UF-N3a.
-  Done-when: a compose test shows that a held AutoMod message plus a TTS approval read "2", and resolving one
+  Done-when: a vitest shows that a held AutoMod message plus a TTS approval read "2", and resolving one
   drops it to "1" without a reload.
 - **S-UF-M7a** [new] A "Chat is spiking" banner offers Shield, Followers-only 10 m, Slow 30 s and Dismiss.
   Build: when the message rate passes 3 times the stream's 10-minute average, or more than 20 first-time
   chatters arrive within 1 minute, the server pushes a spike signal. Chat shows a banner with **Shield
   mode**, **Followers-only 10 m**, **Slow 30 s**, **Dismiss**, and each button shows its on state once
   active ("Slow · 30 s"). The rate and first-chatter counts reuse `ChannelBaseline`.
-  Files: a spike detector over chat events, hub push, `ChatScreen.kt`. Depends: none (shares
+  Files: a spike detector over chat events, hub push, `dashboard/src/views/dashboard/chat/ChatView.vue`. Depends: none (shares
   `ChannelBaseline` with S-SPAM-LOCKDOWN-WIRE).
   Done-when: a detector test with a 10-minute baseline of 10/min fires at 31/min and not at 29/min, and
   fires on 21 first-time chatters in 60 s. A UI test presses Slow 30 s and the pill reads "Slow · 30 s".
 - **S-UF-M7b** [new] A chat line's menu can delete all like it and time out everyone who sent it.
   Build: **Delete all like this** (same normalized text, last 2 minutes) and **Time out everyone who sent
   this**. Each shows the count first ("Time out 18 users for 10 m?"), then reports the result with Undo.
-  Files: chat moderation service (normalized-text match over the last 2 min), `ChatScreen.kt`,
-  `MultiChatScreen.kt`. Depends: S-UF-M4b.
+  Files: chat moderation service (normalized-text match over the last 2 min), `dashboard/src/views/dashboard/chat/`. Depends: S-UF-M4b.
   Done-when: a service test with 18 senders of one normalized text (case and whitespace differences
   included) times out exactly those 18. Undo lifts all 18 timeouts.
 - **S-UF-M7c** [new] Ctrl+Shift+S toggles Shield mode from any page.
-  Files: shell key handler, `ModerationApi.setShieldMode`. Depends: none.
+  Files: a global key handler in `dashboard/src/layouts/dashboard/`, the shield-mode call in `dashboard/src/api/`. Depends: none.
   Done-when: a UI test on the Commands page presses Ctrl+Shift+S and the shield PATCH is sent with the
   toggled value. The toast names the new state.
 - **S-UF-M8b** [new] A moderator can block one viewer from song requests, for this stream or permanently.
   Build: each row's menu adds **Block Ana from song requests** with "this stream" or "permanently".
   `!sr` from a blocked viewer gets a re-wordable refusal slot. New entity, BOTH migration sets.
-  Files: Music entities + migrations, `MusicService` admission, `SongRequestBuiltin.cs`, Song Requests screen.
+  Files: Music entities + migrations, `MusicService` admission, `SongRequestBuiltin.cs`, `dashboard/src/views/dashboard/music/MusicView.vue`.
   Depends: S-UF-M8a.
   Done-when: after a stream-scoped block, that viewer's `!sr` is refused with the slot text, and after
   `stream.online` it is admitted again. A permanent block survives the next stream.
@@ -4186,24 +4166,24 @@ than each consumer needing their own clone-and-customize pass.
   `!socials`, `!discord`, `!schedule`, `!lurk`, `!so`, `!rules`; each opens the A4a form pre-filled with its
   preview already rendered. Starter content comes from the platform template catalogue (the S-ADMIN-2 spine)
   so the owner can edit it, not from app literals.
-  Files: `CommandsScreen.kt`, platform content templates for commands, strings.
+  Files: `dashboard/src/views/dashboard/commands/`, platform content templates for commands, locale files.
   Depends: S-UF-A4a.
-  Done-when: a jvmTest on a channel with zero custom commands renders six cards; clicking `!lurk` opens the
+  Done-when: a vitest on a channel with zero custom commands renders six cards; clicking `!lurk` opens the
   form with name `lurk` and its reply filled, and saving creates exactly that command.
 - **S-UF-A5d** [new] Each event-response row shows when it last fired ("2 h ago").
   Add `LastFiredAt` to the event-response entity (BOTH migration sets), stamped by the live dispatcher (not by
   tests), on the list DTO and pushed on the hub so the row updates live.
   Files: event-response entity + both migration sets, the event-response dispatcher, DTO, `openapi/v1.json`,
-  `EventResponsesScreen.kt`.
+  `dashboard/src/views/dashboard/event-responses/`.
   Depends: S-UF-A5a.
   Done-when: an Infrastructure test dispatches a follow and asserts `LastFiredAt` moved, a test fire leaves it
-  unchanged, and a jvmTest renders the relative time from the DTO.
+  unchanged, and a vitest renders the relative time from the DTO.
 - **S-UF-A7f** [new] **New pipeline** offers six templates plus Blank.
   "Shoutout when a raid arrives", "Sound and chat line on a reward", "Welcome first-time chatters", "Song
   request with a cost", "Timed giveaway reminder", "Clip on a command", plus **Blank**; templates come from
   the platform pipeline content (S-ADMIN-2d spine) so the owner edits them; each creates the pipeline with
   its trigger and steps and opens the editor.
-  Files: `PipelinesScreen.kt`, platform pipeline content seed, strings.
+  Files: `dashboard/src/views/dashboard/pipelines/` (`components/newSteps.ts` is the existing step starter), platform pipeline content seed, locale files.
   Depends: S-UF-A7e.
   Done-when: a test per template creates it and asserts the resulting graph validates and its test run
   (S-UF-A7c) captures the template's chat line.
@@ -4239,20 +4219,20 @@ than each consumer needing their own clone-and-customize pass.
   menu and in a "…" overflow menu that keyboard focus also reveals. The pinned set is saved per user per
   channel on the server. A page the role cannot open is never pinned.
   Files: server a user-channel nav-prefs read/write (entity in BOTH migration sets), `openapi/v1.json`;
-  app `feature/shell/**`.
-  Depends: S-UF-N1a; S072 (the regroup), so pins point at final groups.
+  dashboard `dashboard/src/layouts/dashboard/NavRail.vue` + `navigation.ts` (no pinned group found there).
+  Depends: S072 (the regroup), so pins point at final groups.
   Done-when: an Api test shows a pin persists per (user, channel) and a 9th pin is refused. On a 1080 px high
   window, a fresh broadcaster sees 8 pinned items plus collapsed group headers above the fold (a measured
-  compose test).
+  browser test).
 - **S-UF-N2a** [new] Ctrl+K (Cmd+K on macOS) opens a palette that finds pages, commands, viewers and
   channels.
   The palette opens from any page and from a search field at the top of the sidebar. It searches the pages
-  the caller can open, the channel's commands, viewers by name (`communityApi.searchViewers`) and the
-  caller's channels. With an empty query it lists the last 5 used items first. Each result row shows its
+  the caller can open, the channel's commands, viewers by name (the people search in `dashboard/src/api/`) and the
+  caller's channels. Register the key with `useShortcut` (`dashboard/src/composables/useShortcut.ts`) so the `?` list names it. With an empty query it lists the last 5 used items first. Each result row shows its
   shortcut.
-  Files: app new `feature/palette/`, `feature/shell/ui/ShellScreen.kt`, a recents store.
+  Files: a new palette component in `dashboard/src/layouts/dashboard/` (no Ctrl+K palette found in dashboard/src), a recents store.
   Depends: none.
-  Done-when: a compose test presses Ctrl+K, types "tim" and Enter, and the Timers page is selected. After 6
+  Done-when: a vitest presses Ctrl+K, types "tim" and Enter, and the Timers page is selected. After 6
   picks, an empty query lists the 5 most recent first.
 - **S-UF-N2b** [new] Palette actions take inline arguments, and actions the role lacks are shown greyed with
   the role they need.
@@ -4260,22 +4240,22 @@ than each consumer needing their own clone-and-customize pass.
   `raid <channel>`. Each runs through the same controller call and safety step as its button (H3, X2). An
   action whose action key the caller lacks is listed greyed with "Needs Editor" (the role from the
   server's 403 shape, X4), not hidden.
-  Files: app `feature/palette/**`, the LiveOps, Moderation and Music controllers.
+  Files: the palette component of S-UF-N2a, the LiveOps, Moderation and Music controllers.
   Depends: S-UF-N2a, S-UF-H3b.
-  Done-when: a keyboard-only compose test runs every H3 live action from the palette. `ad 60` starts the
+  Done-when: a keyboard-only vitest runs every H3 live action from the palette. `ad 60` starts the
   5-second delayed send. A Moderator sees `title` greyed with "Needs Editor".
 - **S-UF-T4c** [new] **Silence TTS** also sits on Home's Live strip and in the command palette.
   Build: the same control and state as S-UF-T4a, on the H1 Live strip and as a palette action (N2), for
   Moderator and up.
-  Files: `feature/home/ui`, the palette registry.
+  Files: `dashboard/src/views/dashboard/home/`, the palette registry.
   Depends: S-UF-T4a, S-UF-H1, S-UF-N2.
   Done-when: pressing it on Home flips the TTS page header to "TTS paused" through the hub push, without a
   reload.
 - **S-UF-I3e** [new] Changing the tone shows three sample lines in the old and new tone side by side.
-  Today the tone confirm shows only follow/own counts (`ToneChangeDialog.kt:36-47`). Build: the dialog renders
+  Today the tone confirm shows only follow/own counts (the tone dialog in `dashboard/src/views/dashboard/settings/`). Build: the dialog renders
   three representative builtin lines (e.g. song queued, cooldown, game won) through the real tone catalogue for both
   tones, with sample data; the existing confirm and counts stay.
-  Files: `ToneChangeDialog.kt`, a tone-sample read (server renders through `ToneTemplateCatalog`), `strings.xml`.
+  Files: the tone dialog (`settings/PersonalityView.vue`), a tone-sample read (server renders through `ToneTemplateCatalog`), locale files.
   Depends: none.
   Done-when: a test asserts the three old/new pairs equal what the catalogue composes for those slots and tones.
 - **S-UF-I4b** [new] "Send test post" posts the go-live message for real and links to it.
@@ -4283,20 +4263,9 @@ than each consumer needing their own clone-and-customize pass.
   config with sample stream data and posts to the chosen channel through the bot gateway, prefixed "Test from
   NomNomzBot"; returns the message URL; the dashboard shows "Posted · Open in Discord" at the button; failures say
   why (missing permission in that channel, deleted channel).
-  Files: `Api/Controllers/V1/DiscordController.cs`, Discord notification service, `DiscordApi.kt`,
-  `DiscordScreen.kt`, `strings.xml`. Depends: none.
+  Files: `Api/Controllers/V1/DiscordController.cs`, Discord notification service, `dashboard/src/views/dashboard/discord/`. Depends: none.
   Done-when: a test asserts one outbound create-message call with the rendered body and the returned link; a 403
   from Discord renders the permission sentence, not raw text.
-- **S-UF-X8a** [new] A shortcut registry and a `?` sheet that lists every shortcut on the page.
-  Today shortcuts cannot be discovered. Build: `ShortcutRegistry` in the shell; a screen registers (keys, action
-  label resource, handler) while it is shown and is removed on leave; `?` (outside text fields) opens a sheet listing
-  global then page shortcuts; the palette (S-UF-N2) and moderator keyboard mode (S-UF-M2) read the same registry.
-  First adopters: Home live actions and the Chat composer send.
-  Files: `app/core/navigation/ShortcutRegistry.kt` (new), shell, `HomeScreen.kt`, `ChatScreen.kt`, `strings.xml`.
-  Depends: none.
-  Done-when: a jvmTest presses `?` on Home and asserts the registered actions are listed; after navigating away
-  Home's entries are gone; pressing a registered key runs its handler once; `?` typed in a text field does not open
-  the sheet.
 
 ## Phase 4B — the surfaces round four found (U·Part E) — existing features, same stability-first rule
 
