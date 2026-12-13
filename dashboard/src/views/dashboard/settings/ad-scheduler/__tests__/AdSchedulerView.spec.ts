@@ -1,0 +1,174 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { computed } from 'vue';
+
+import { i18n } from '@/i18n';
+
+import AdSchedulerView from '../AdSchedulerView.vue';
+import en from '../i18n/en.json';
+
+type Answer = {
+  data?: unknown;
+  error?: unknown;
+  response: { ok: boolean; status: number };
+};
+
+const http = vi.hoisted(() => ({
+  GET: vi.fn<(path: string, init: unknown) => Promise<Answer>>(),
+  PUT: vi.fn<(path: string, init: { body: Record<string, unknown> }) => Promise<Answer>>(),
+  use: (): undefined => undefined,
+}));
+
+const access = vi.hoisted(() => ({ manage: true }));
+
+vi.mock('@/api/client', () => ({ client: http }));
+
+vi.mock('@/composables/useCurrentChannel', () => ({
+  useCurrentChannel: () => ({ channelId: computed(() => 'c1') }),
+}));
+
+vi.mock('@/composables/useCan', () => ({
+  useCan: () => ({ can: (): boolean => access.manage }),
+}));
+
+vi.mock('vue-sonner', () => ({
+  toast: { success: vi.fn<() => void>(), error: vi.fn<() => void>() },
+}));
+
+const settings = {
+  mode: 'DelayOnly',
+  fullModeOptIn: false,
+  busyMessagesPerMinute: 30,
+  quietMessagesPerMinute: 4,
+  holdOffMinutes: 10,
+  maxSnoozesPerStream: 3,
+  holdOffOnRaid: true,
+  holdOffOnHypeTrain: true,
+  holdOffOnSubBurst: true,
+  holdOffOnGoal: false,
+} as const satisfies Record<string, unknown>;
+
+const status = {
+  settings,
+  signal: {
+    messagesPerMinute: 42.25,
+    uniqueChatters: 17,
+    baselineMessagesPerMinute: 12,
+  },
+  nextAdAt: null,
+  lastDecision: 'Snooze',
+  lastDecisionReason: 'Chat is busy',
+  lastError: null,
+  errorBlocked: false,
+  platforms: [
+    { platform: 'Twitch', supported: true },
+    { platform: 'Kick', supported: false },
+  ],
+} as const satisfies Record<string, unknown>;
+
+let wrapper: VueWrapper | undefined;
+
+async function open(): Promise<VueWrapper> {
+  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+  wrapper = mount(AdSchedulerView, {
+    global: { plugins: [i18n, createPinia(), [VueQueryPlugin, { queryClient: queries }]] },
+  });
+
+  await flushPromises();
+
+  return wrapper;
+}
+
+beforeEach(() => {
+  i18n.global.mergeLocaleMessage('en', en);
+  access.manage = true;
+
+  http.GET.mockImplementation(async () => ({
+    data: { data: status },
+    response: { ok: true, status: 200 },
+  }));
+
+  http.PUT.mockImplementation(async () => ({ data: {}, response: { ok: true, status: 200 } }));
+});
+
+afterEach(() => {
+  wrapper?.unmount();
+  vi.clearAllMocks();
+});
+
+describe('AdSchedulerView', () => {
+  it('shows the live chat rate, the last decision and the unsupported platform', async () => {
+    const page = await open();
+
+    expect(page.get('[data-signal-rate]').text()).toContain('42.3');
+    expect(page.get('[data-signal-rate]').text()).toContain('12.0');
+    expect(page.get('[data-last-decision]').text()).toBe('Chat is busy');
+    expect(page.get('[data-platforms]').text()).toContain('Not supported on Kick');
+    expect(page.get('[data-platforms]').text()).toContain('Twitch: ad control available');
+  });
+
+  it('keeps Save off until the policy changes, then sends the whole policy', async () => {
+    const page = await open();
+
+    expect(page.get('[data-save]').attributes('disabled')).toBeDefined();
+
+    await page.get('#ad-busyMessagesPerMinute').setValue('45');
+    await page.get('[data-save]').trigger('click');
+    await flushPromises();
+
+    expect(http.PUT).toHaveBeenCalledWith(
+      '/api/v{version}/channels/{channelId}/ad-scheduler',
+      expect.objectContaining({ body: { ...settings, busyMessagesPerMinute: 45 } }),
+    );
+  });
+
+  it('blocks Save in Full mode until the streamer ticks the opt-in', async () => {
+    const page = await open();
+
+    await page.get('#ad-mode-Full').trigger('click');
+    await flushPromises();
+
+    expect(page.text()).toContain(en.dashboard.settings.adScheduler.mode.optInRequired);
+    expect(page.get('[data-save]').attributes('disabled')).toBeDefined();
+    expect(http.PUT).not.toHaveBeenCalled();
+  });
+
+  it('hides Save from someone who may not manage the policy', async () => {
+    access.manage = false;
+
+    const page = await open();
+
+    expect(page.find('[data-save]').exists()).toBe(false);
+    expect(page.get('#ad-busyMessagesPerMinute').attributes('disabled')).toBeDefined();
+  });
+
+  it('shows the Twitch refusal and that the bot stopped trying', async () => {
+    http.GET.mockImplementation(async () => ({
+      data: { data: {
+        ...status,
+        lastError: 'twitch.missing_scope',
+        errorBlocked: true,
+      } },
+      response: { ok: true, status: 200 },
+    }));
+
+    const page = await open();
+
+    expect(page.get('[data-last-error]').text()).toContain('twitch.missing_scope');
+    expect(page.get('[data-last-error]').text()).toContain('stopped trying');
+  });
+});

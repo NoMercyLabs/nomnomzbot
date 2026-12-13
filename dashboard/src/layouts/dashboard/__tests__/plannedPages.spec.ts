@@ -64,6 +64,7 @@ const pagesBeyondMockup: ReadonlySet<string> = new Set([
   'dashboard-settings-automod',
   'dashboard-settings-chat-filters',
   'dashboard-settings-shoutouts',
+  'dashboard-settings-ad-scheduler',
   'dashboard-settings-blocked-terms',
   'dashboard-settings-banned',
   'dashboard-settings-unban-requests',

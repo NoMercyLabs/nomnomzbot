@@ -6200,6 +6200,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/channels/{channelId}/ad-scheduler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The policy (off with default values until chosen), the live chat signal, the last decision, and which platforms can control ads. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfAdSchedulerStatus"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        /** Saves the whole policy. Full mode is refused without the opt-in, and out-of-range values are refused with the reason code. A save clears a blocking Twitch error. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdSchedulerSettings"];
+                    "text/json": components["schemas"]["AdSchedulerSettings"];
+                    "application/*+json": components["schemas"]["AdSchedulerSettings"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfAdSchedulerStatus"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/analytics/channel/daily": {
         parameters: {
             query?: never;
@@ -30668,6 +30844,199 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/channels/{channelId}/discord/connections/{connectionId}/post-live-members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Turn "Post live members" on or off: when on, members of the linked server who go live on Twitch are posted with this server's go-live rule. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    connectionId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PostLiveMembersRequest"];
+                    "text/json": components["schemas"]["PostLiveMembersRequest"];
+                    "application/*+json": components["schemas"]["PostLiveMembersRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/channels/{channelId}/discord/presence-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** State of the Discord presence feed, with a plain notice when the privileged intents are off in the developer portal. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    version: string;
+                    channelId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfDiscordPresenceStatus"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -94216,6 +94585,58 @@ export interface components {
             responseCode?: null | number | string;
         };
         /**
+         * @description How far the bot may go with the channel's ads. A channel that never chose is AdSchedulerMode.Off.
+         * @enum {unknown}
+         */
+        AdSchedulerMode: "Off" | "WarnOnly" | "DelayOnly" | "Full";
+        /** @description Whether a platform lets the bot control ads. A platform without it shows "not supported" on the page. */
+        AdSchedulerPlatform: {
+            platform: string;
+            supported: boolean;
+        };
+        /** @description The policy the streamer edits. The whole record goes up on save. */
+        AdSchedulerSettings: {
+            mode: components["schemas"]["AdSchedulerMode"];
+            fullModeOptIn: boolean;
+            /** Format: int32 */
+            busyMessagesPerMinute: number | string;
+            /** Format: int32 */
+            quietMessagesPerMinute: number | string;
+            /** Format: int32 */
+            holdOffMinutes: number | string;
+            /** Format: int32 */
+            maxSnoozesPerStream: number | string;
+            holdOffOnRaid: boolean;
+            holdOffOnHypeTrain: boolean;
+            holdOffOnSubBurst: boolean;
+            holdOffOnGoal: boolean;
+        };
+        /** @description The chat signal the scheduler reads: the rate over 3 minutes, the chatters, and the recent hour's average. */
+        AdSchedulerSignal: {
+            /** Format: double */
+            messagesPerMinute: number | string;
+            /** Format: int32 */
+            uniqueChatters: number | string;
+            /** Format: double */
+            baselineMessagesPerMinute: number | string;
+        };
+        /** @description The policy plus what the scheduler sees and did: the live signal, the next ad, the last decision and the last Twitch refusal. */
+        AdSchedulerStatus: {
+            settings: components["schemas"]["AdSchedulerSettings"];
+            signal: components["schemas"]["AdSchedulerSignal"];
+            /** Format: date-time */
+            nextAdAt?: null | string;
+            lastDecision?: null | string;
+            lastDecisionReason?: null | string;
+            /** Format: date-time */
+            lastDecisionAt?: null | string;
+            lastError?: null | string;
+            /** Format: date-time */
+            lastErrorAt?: null | string;
+            errorBlocked: boolean;
+            platforms: components["schemas"]["AdSchedulerPlatform"][];
+        };
+        /**
          * @description The channel's auto-provisioned alert overlay (widgets-overlays.md §1.2): its OBS browser-source URL and
          *     when it last reported running.
          */
@@ -97281,6 +97702,8 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            /** @default false */
+            postLiveMembers: boolean;
         };
         /** @description The linked guild's live profile, proxied from Discord for the dashboard. */
         DiscordGuildInfo: {
@@ -97412,6 +97835,15 @@ export interface components {
             canPost: boolean;
             unavailableReasonCode?: null | string;
             unavailableReason?: null | string;
+        };
+        /**
+         * @description State of the Discord presence feed. `State` is `off` (no bot token), `connecting`,
+         *     `connected` or `intents_disabled` (the privileged intents are off in the Discord developer portal);
+         *     `Notice` is the plain sentence the dashboard shows for the last case.
+         */
+        DiscordPresenceStatus: {
+            state: string;
+            notice?: null | string;
         };
         /**
          * @description Dismisses one or more action-required inbox items by their stable string ActionRequiredItemDto.Id
@@ -99670,6 +100102,16 @@ export interface components {
             inFlight: boolean;
             /** @default false */
             waitsForMusicPlayer: boolean;
+            /** @default  */
+            trackUri: string;
+            album?: null | string;
+            /** @default  */
+            provider: string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            number: number | string;
         };
         /** @description The outcome of a ban, unban or blocked-term sweep: one ChannelBanOutcomeDto per channel touched. */
         NetworkBanResult: {
@@ -101934,6 +102376,10 @@ export interface components {
             /** @description True for the winning choice or outcome. */
             isWinner: boolean;
         };
+        /** @description The guild owner's "Post live members" switch for one linked server. */
+        PostLiveMembersRequest: {
+            enabled: boolean;
+        };
         PostOptInButtonRequest: {
             buttonChannelId: string;
         };
@@ -103629,6 +104075,19 @@ export interface components {
             code?: null | string;
             args?: null | unknown[];
         };
+        StatusResponseOfAdSchedulerStatus: {
+            status?: string;
+            data?: null | components["schemas"]["AdSchedulerStatus"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
         StatusResponseOfAlertOverlay: {
             status?: string;
             data?: null | components["schemas"]["AlertOverlay"];
@@ -104557,6 +105016,19 @@ export interface components {
         StatusResponseOfDiscordNotificationRole: {
             status?: string;
             data?: null | components["schemas"]["DiscordNotificationRole"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfDiscordPresenceStatus: {
+            status?: string;
+            data?: null | components["schemas"]["DiscordPresenceStatus"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on

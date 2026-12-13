@@ -15,6 +15,7 @@ import CellTower from '~icons/nnz/cell-tower';
 import ChatBot from '~icons/nnz/chat-bot';
 import ChatBubble from '~icons/nnz/chat-bubble';
 import ChatLove from '~icons/nnz/chat-love';
+import ClockForward from '~icons/nnz/clock-forward';
 import CreditCard from '~icons/nnz/credit-card-front';
 import Handshake from '~icons/nnz/handshake';
 import KeyOld from '~icons/nnz/key-old';
@@ -52,6 +53,7 @@ export const settingsNav: readonly NavGroup[] = [
       navEntry('dashboard-settings-bot-personality', 'settingsPages.botPersonality', ChatLove),
       navEntry('dashboard-settings-engagement-triggers', 'settingsPages.engagementTriggers', Sparkles),
       navEntry('dashboard-settings-shoutouts', 'settingsPages.shoutouts', Megaphone),
+      navEntry('dashboard-settings-ad-scheduler', 'settingsPages.adScheduler', ClockForward),
       navEntry('dashboard-settings-white-label-bot', 'settingsPages.whiteLabelBot', ChatBot),
       navEntry('dashboard-settings-features', 'settingsPages.features', ToggleOn),
     ],

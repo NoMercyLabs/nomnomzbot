@@ -1082,6 +1082,7 @@
         "escalation": "Escalation",
         "spamDefense": "Spam defense",
         "shoutouts": "Shoutouts",
+        "adScheduler": "Ad scheduler",
         "chatFilters": "Chat filters",
         "automod": "AutoMod filters",
         "blockedTerms": "Blocked terms",

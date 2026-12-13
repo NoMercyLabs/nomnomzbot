@@ -1,0 +1,55 @@
+{
+  "dashboard": {
+    "settings": {
+      "adScheduler": {
+        "crumb": "Stream",
+        "explain": "Plaats je advertenties beter dan het vaste schema. De bot stelt de volgende advertentie uit zolang de chat druk is en kan er een starten als de chat rustig is. Hij doet dit alleen terwijl je live bent.",
+        "save": "Opslaan",
+        "saving": "Opslaan",
+        "saved": "Advertentieplanner opgeslagen",
+        "saveError": "De advertentieplanner is niet opgeslagen: {reason}",
+        "loadError": "De advertentieplanner kon niet laden.",
+        "platformSupported": "{platform}: advertentiebesturing beschikbaar",
+        "platformUnsupported": "Niet ondersteund op {platform}: geen advertentiebesturing, hier zie je alleen het chatsignaal",
+        "status": {
+          "title": "Op dit moment",
+          "rate": "Chatberichten per minuut",
+          "average": "({count} recent gemiddelde)",
+          "chatters": "Verschillende chatters",
+          "nextAd": "Volgende advertentie",
+          "lastDecision": "Laatste beslissing",
+          "none": "Nog geen",
+          "error": "Twitch weigerde: {code}.",
+          "blocked": "De bot probeert het niet meer. Sla het beleid opnieuw op om het nog eens te proberen."
+        },
+        "mode": {
+          "title": "Modus",
+          "Off": "Uit",
+          "OffHint": "De bot laat je advertenties met rust.",
+          "WarnOnly": "Alleen waarschuwen",
+          "WarnOnlyHint": "Chat en overlays horen van de volgende advertentie. Verder verandert er niets.",
+          "DelayOnly": "Alleen uitstellen",
+          "DelayOnlyHint": "De bot stelt de volgende advertentie uit zolang de chat druk is of na een groot moment.",
+          "Full": "Volledig",
+          "FullHint": "Start ook een advertentie als de chat rustig is en er een aan de beurt is.",
+          "optIn": "Ja, de bot mag advertenties starten op mijn kanaal",
+          "optInRequired": "Zet de schakelaar aan om de volledige modus te gebruiken."
+        },
+        "thresholds": {
+          "title": "Wanneer",
+          "busyMessagesPerMinute": "Druk boven (berichten per minuut)",
+          "quietMessagesPerMinute": "Rustig onder (berichten per minuut)",
+          "holdOffMinutes": "Wachttijd na een gebeurtenis (minuten)",
+          "maxSnoozesPerStream": "Maximaal aantal keer uitstellen per stream"
+        },
+        "holdOff": {
+          "title": "Nooit een advertentie na",
+          "holdOffOnRaid": "Een raid",
+          "holdOffOnHypeTrain": "Een hype train",
+          "holdOffOnSubBurst": "Een golf gifted subs",
+          "holdOffOnGoal": "Een bereikt doel"
+        }
+      }
+    }
+  }
+}

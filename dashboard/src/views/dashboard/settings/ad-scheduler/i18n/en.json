@@ -1,0 +1,55 @@
+{
+  "dashboard": {
+    "settings": {
+      "adScheduler": {
+        "crumb": "Stream",
+        "explain": "Place your ads better than the fixed schedule. The bot delays the next ad while chat is busy and can run it when chat is quiet. It acts only while you are live.",
+        "save": "Save",
+        "saving": "Saving",
+        "saved": "Ad scheduler saved",
+        "saveError": "The ad scheduler was not saved: {reason}",
+        "loadError": "The ad scheduler could not load.",
+        "platformSupported": "{platform}: ad control available",
+        "platformUnsupported": "Not supported on {platform}: no ad control, so only the chat signal shows here",
+        "status": {
+          "title": "Right now",
+          "rate": "Chat messages per minute",
+          "average": "({count} recent average)",
+          "chatters": "Different chatters",
+          "nextAd": "Next ad",
+          "lastDecision": "Last decision",
+          "none": "None yet",
+          "error": "Twitch refused: {code}.",
+          "blocked": "The bot stopped trying. Save the policy again to retry."
+        },
+        "mode": {
+          "title": "Mode",
+          "Off": "Off",
+          "OffHint": "The bot leaves your ads alone.",
+          "WarnOnly": "Warn only",
+          "WarnOnlyHint": "Chat and overlays hear about the next ad. Nothing else changes.",
+          "DelayOnly": "Delay only",
+          "DelayOnlyHint": "The bot snoozes the next ad while chat is busy or after a big moment.",
+          "Full": "Full",
+          "FullHint": "Also runs an ad when chat is quiet and one is due.",
+          "optIn": "Yes, the bot may start ads on my channel",
+          "optInRequired": "Turn on the switch to use full mode."
+        },
+        "thresholds": {
+          "title": "When",
+          "busyMessagesPerMinute": "Busy above (messages per minute)",
+          "quietMessagesPerMinute": "Quiet below (messages per minute)",
+          "holdOffMinutes": "Hold off after an event (minutes)",
+          "maxSnoozesPerStream": "Most snoozes per stream"
+        },
+        "holdOff": {
+          "title": "Never run an ad after",
+          "holdOffOnRaid": "A raid",
+          "holdOffOnHypeTrain": "A hype train",
+          "holdOffOnSubBurst": "A burst of Twitch gift subs",
+          "holdOffOnGoal": "A goal reached"
+        }
+      }
+    }
+  }
+}

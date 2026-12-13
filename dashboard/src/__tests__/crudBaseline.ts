@@ -23,6 +23,10 @@ export const crudBaseline: Record<string, readonly string[]> = {
   'chat-polls': ['POST /channels/{channelId}/chat-polls'],
   'code-scripts/versions': ['POST /code-scripts/{id}/versions'],
   'compliance/erasure': ['POST /compliance/erasure'],
+  'discord/connections/post-live-members': [
+    'PUT /channels/{channelId}/discord/connections/{connectionId}/post-live-members',
+  ],
+  'discord/presence-status': ['GET /channels/{channelId}/discord/presence-status'],
   'economy/games/consent': [
     'POST /channels/{channelId}/economy/games/consent',
     'DELETE /channels/{channelId}/economy/games/consent/{viewerUserId}',
