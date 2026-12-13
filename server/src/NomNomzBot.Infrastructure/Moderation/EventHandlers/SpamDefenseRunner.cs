@@ -52,7 +52,6 @@ public sealed class SpamDefenseRunner(
     {
         if (subject.BroadcasterId == Guid.Empty || string.IsNullOrWhiteSpace(subject.Message))
             return null;
-
         // Deliberately NOT gated on provider. Evaluation is platform-agnostic — the layers read text and
         // history, not Helix — and the record is worth having everywhere even where enforcement cannot reach
         // yet. Whether a verdict can be ACTED on is the enforcement path's problem, and it is honest about it.

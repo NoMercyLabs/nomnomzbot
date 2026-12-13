@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,7 @@ using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
@@ -238,6 +240,120 @@ public sealed class SuspiciousUserSpamDefenseTests : IDisposable
                 default!,
                 default,
                 default
+            );
+    }
+
+    private SpamDefenseRunner Runner() =>
+        new(
+            _services.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<SpamDefenseRunner>.Instance
+        );
+
+    private static ChatNotificationEvent Notice(string userId, string text, string type) =>
+        new()
+        {
+            BroadcasterId = Channel,
+            ChatterUserId = userId,
+            ChatterDisplayName = $"viewer{userId}",
+            ChatterLogin = $"viewer{userId}",
+            IsAnonymous = false,
+            NoticeType = type,
+            SystemMessage = "viewer subscribed",
+            MessageText = text,
+            MessageId = $"notice-{userId}",
+        };
+
+    private static ChatUserMessageHeldEvent Held(string userId, string text) =>
+        new()
+        {
+            BroadcasterId = Channel,
+            UserId = userId,
+            UserDisplayName = $"viewer{userId}",
+            UserLogin = $"viewer{userId}",
+            MessageId = $"held-{userId}",
+            Text = text,
+        };
+
+    private async Task AssertBannedAsync(string userId, string reason = "viewer seller") =>
+        await _moderation
+            .Received(1)
+            .BanAsync(
+                Channel.ToString(),
+                Owner,
+                userId,
+                reason,
+                (string?)null,
+                Arg.Any<CancellationToken>()
+            );
+
+    private async Task AssertNoBanAsync() =>
+        await _moderation
+            .DidNotReceiveWithAnyArgs()
+            .BanAsync(default!, default, default!, default, default, default);
+
+    [Fact]
+    public async Task AResubNoticeCarryingSpamText_IsBanned()
+    {
+        await new SpamDefenseNoticeHandler(Runner()).HandleAsync(
+            Notice(BotUserId, SpamText, "resub")
+        );
+
+        await AssertBannedAsync(BotUserId);
+    }
+
+    [Fact]
+    public async Task AHarmlessResubNotice_AndAnAnnouncement_AreNeverBanned()
+    {
+        SpamDefenseNoticeHandler handler = new(Runner());
+
+        await handler.HandleAsync(Notice(HarmlessUserId, "thanks for the stream", "resub"));
+        await handler.HandleAsync(Notice(BotUserId, SpamText, "announcement"));
+
+        await AssertNoBanAsync();
+        handler.Order.Should().BeLessThan(0, "it must run before the feed handlers");
+    }
+
+    [Fact]
+    public async Task AHeldSpamLine_IsBannedAndNotQueued()
+    {
+        await new ChatUserMessageHeldQueueHandler(_queue, Runner()).HandleAsync(
+            Held(BotUserId, SpamText)
+        );
+
+        await AssertBannedAsync(BotUserId);
+        await _queue
+            .DidNotReceiveWithAnyArgs()
+            .EnqueueHeldMessageAsync(
+                default,
+                default!,
+                default!,
+                default!,
+                default!,
+                default!,
+                default,
+                default
+            );
+    }
+
+    [Fact]
+    public async Task AHeldHarmlessLine_IsNotBannedAndIsQueued()
+    {
+        await new ChatUserMessageHeldQueueHandler(_queue, Runner()).HandleAsync(
+            Held(HarmlessUserId, "good evening everyone")
+        );
+
+        await AssertNoBanAsync();
+        await _queue
+            .Received(1)
+            .EnqueueHeldMessageAsync(
+                Channel,
+                $"held-{HarmlessUserId}",
+                HarmlessUserId,
+                $"viewer{HarmlessUserId}",
+                "good evening everyone",
+                "channel_chat",
+                Arg.Any<CancellationToken>(),
+                ModerationQueueSource.AutoMod
             );
     }
 
