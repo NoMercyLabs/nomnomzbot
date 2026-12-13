@@ -27,6 +27,7 @@ import { merge } from '@/lib/array';
 import InspectorPanel from './InspectorPanel.vue';
 import LayersPanel from './LayersPanel.vue';
 import { canvasOf, fixtureLayers, mainScenes, type ObsFixture } from './obsFixture';
+import { obsReadState, type ObsReadState } from './obsReadState';
 import { providePreviewFires } from './previewFires';
 import { provideSampleLoops } from './sampleLoops';
 import SceneCanvas from './SceneCanvas.vue';
@@ -231,25 +232,19 @@ function addWidget(widget: Widget): void {
   select({ type: 'widget', id: widget.id });
 }
 
-const obsState = computed<'loading' | 'error' | 'off' | 'ready'>(() => {
-  if (!live)
-    return fixture.value
-      ? 'ready'
-      : 'loading';
-
-  if (status.isPending.value)
-    return 'loading';
-
-  if (!obsOn.value)
-    return 'off';
-
-  if (scenes.isError.value || items.isError.value)
-    return 'error';
-
-  return items.isPending.value
-    ? 'loading'
-    : 'ready';
-});
+const obsState = computed<ObsReadState>(() =>
+  obsReadState({
+    live,
+    fixtureLoaded: fixture.value !== null,
+    statusPending: status.isPending.value,
+    obsOn: obsOn.value,
+    scenesPending: scenes.isPending.value,
+    scenesError: scenes.isError.value,
+    sceneName: liveSceneName.value,
+    itemsPending: items.isPending.value,
+    itemsError: items.isError.value,
+  }),
+);
 
 const placements = useWidgetPlacements();
 const selected = ref<Selection | null>(null);
