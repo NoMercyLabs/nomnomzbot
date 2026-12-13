@@ -32,10 +32,10 @@ Date 2026-10-07. Sources were fetched or searched this run; Firebot, Mix It Up a
 | Building: action queues, pause and resume | Streamer.bot, Firebot | https://docs.streamer.bot/guide/core/actions | not found | missing | S-PIPE-QUEUES |
 | Building: search for a step or pipeline | Node-RED | https://nodered.org/docs/user-guide/editor/ | not found (only the history filter) | missing | S-PIPE-FOLDERS |
 | Explaining: help panel for each block (what it does) | Node-RED | https://nodered.org/docs/user-guide/editor/ | Screen:3431 (help text per field only) | partial | S-PIPE-BLOCK-HELP |
-| Explaining: plain one-line description of a condition | Firebot | not checked (the Firebot conditional-effects page shows TYPE, COMPARATOR and EXPECTED VALUE pickers; no sentence summary read) | ui/ConditionExplainers.kt:38 | partial | S-PIPE-SENTENCE-SUMMARY |
-| Explaining: whole pipeline read as one sentence (If this, then that) | IFTTT | https://help.ifttt.com/hc/en-us/articles/4411016949403-Glossary | not found (only per-step ParamSummary, Screen:2379) | missing | S-PIPE-SENTENCE-SUMMARY |
-| Explaining: show the order things run in | IFTTT | https://ifttt.com/docs/applets | not found | missing | S-PIPE-SENTENCE-SUMMARY |
-| Explaining: ready-made starting examples (gallery or presets) | Apple Shortcuts | https://support.apple.com/guide/shortcuts/welcome/ios | ui/PipelineRecipePicker.kt:47 (4 recipes in state/PipelineRecipes.kt) | partial | S-PIPE-RECIPES-MORE |
+| Explaining: plain one-line description of a condition | Firebot | not checked (the Firebot conditional-effects page shows TYPE, COMPARATOR and EXPECTED VALUE pickers; no sentence summary read) | closed in fd13bda27 | have | |
+| Explaining: whole pipeline read as one sentence (If this, then that) | IFTTT | https://help.ifttt.com/hc/en-us/articles/4411016949403-Glossary | closed in fd13bda27 | have | |
+| Explaining: show the order things run in | IFTTT | https://ifttt.com/docs/applets | closed in fd13bda27 | have | |
+| Explaining: ready-made starting examples (gallery or presets) | Apple Shortcuts | https://support.apple.com/guide/shortcuts/welcome/ios | closed in fd13bda27 | have | |
 | Explaining: sample value beside each variable | Zapier | https://help.zapier.com/hc/en-us/articles/8496343026701-Send-data-between-steps-by-mapping-fields | state/PipelineVariableCatalogue.kt:29 (VariableOption.sample) | have | - |
 | Explaining: reference list of all variables | Mix It Up | https://mixitup.bot/docs/reference/special-identifiers | Screen:55 (TemplateHelpersLink) | partial | S-PIPE-BLOCK-HELP |
 | Data: pick a variable from earlier steps into a field | Zapier | https://help.zapier.com/hc/en-us/articles/8496343026701-Send-data-between-steps-by-mapping-fields | Screen:2808 (TemplateVariableField), state/PipelineVariableCatalogue.kt:35 | have | - |
@@ -45,7 +45,7 @@ Date 2026-10-07. Sources were fetched or searched this run; Firebot, Mix It Up a
 | Data: user-made variables and counters | Streamer.bot, Firebot | https://docs.streamer.bot/guide/variables | .claude/docs/reference/pipeline-engine.md (set_variable, counters) | have | - |
 | Data: map fields from the real output of a tested step | Zapier, Make.com | https://help.zapier.com/hc/en-us/articles/8496343026701-Send-data-between-steps-by-mapping-fields | not found (sample is the declared default only) | missing | S-PIPE-STEP-IO |
 | Testing: run the whole pipeline with sample values | Streamer.bot | https://docs.streamer.bot/guide/core/triggers | ui/PipelineTestRunDialog.kt:92 | have | - |
-| Testing: test one step alone | n8n, Make.com, Zapier | https://docs.n8n.io/workflows/executions/manual-partial-and-production-executions/ | not found | missing | S-PIPE-TEST-STEP |
+| Testing: test one step alone | n8n, Make.com, Zapier | https://docs.n8n.io/workflows/executions/manual-partial-and-production-executions/ | closed in fd13bda27 | have | |
 | Testing: pin sample data so later runs reuse it | n8n | https://docs.n8n.io/data/data-pinning/ | not found | missing | S-PIPE-TEST-CASES |
 | Testing: edit the sample data and save named test cases | n8n | https://community.n8n.io/t/pin-to-the-node-input-data-with-the-ability-to-manually-edit-the-input-data/128226 | PipelineTestRunDialog.kt:66 (key=value lines, nothing saved) | partial | S-PIPE-TEST-CASES |
 | Testing: send a simulated real event | Streamer.bot | https://docs.streamer.bot/guide/core/triggers | not found | missing | S-PIPE-SIMULATE-EVENT |

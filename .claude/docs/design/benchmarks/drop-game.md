@@ -16,9 +16,9 @@ Method: source files read 2026-10-08. The two CodingGarden repos and Instafluff/
 | Chat command `!drop` starts a drop | SeedlingDrop, ChristmasDrop, PixelPlush, PenguinDrop | https://github.com/CodingGarden/SeedlingDrop/blob/HEAD/client/app.js (startsWith '!drop') | DropGame.cs:32 (InputKeywords) | have | |
 | One active drop per user | SeedlingDrop, ChristmasDrop | https://github.com/CodingGarden/SeedlingDrop/blob/HEAD/client/app.js (currentUsers) | DropGame.cs:66-68 | have | |
 | Custom command name per channel | PixelPlush | https://www.pixelplush.dev/twitch.html?type=parachute (field "Command (e.g. !drop)") | DropGame.cs:32 (keyword fixed in code) | partial | S-DROP-SETTINGS |
-| Drop with an emoji argument | SeedlingDrop, ChristmasDrop | https://github.com/CodingGarden/ChristmasDrop/blob/HEAD/index.js (twemoji.parse of arg) | none | missing | S-DROP-CUSTOM-IMAGE |
-| Drop with `me` (viewer avatar) | SeedlingDrop, ChristmasDrop | https://github.com/CodingGarden/SeedlingDrop/blob/HEAD/client/app.js (arg === 'me') | none | missing | S-DROP-CUSTOM-IMAGE |
-| Drop with a channel emote | SeedlingDrop, ChristmasDrop | https://github.com/CodingGarden/SeedlingDrop/blob/HEAD/client/app.js (emote markdown match) | none | missing | S-DROP-CUSTOM-IMAGE |
+| Drop with an emoji argument | SeedlingDrop, ChristmasDrop | https://github.com/CodingGarden/ChristmasDrop/blob/HEAD/index.js (twemoji.parse of arg) | emoji drop (24cc0ea26) | have | |
+| Drop with `me` (viewer avatar) | SeedlingDrop, ChristmasDrop | https://github.com/CodingGarden/SeedlingDrop/blob/HEAD/client/app.js (arg === 'me') | `me` drop (24cc0ea26) | have | |
+| Drop with a channel emote | SeedlingDrop, ChristmasDrop | https://github.com/CodingGarden/SeedlingDrop/blob/HEAD/client/app.js (emote markdown match) | emote drop (24cc0ea26) | have | |
 | Foreign image URL loaded through a third-party proxy | SeedlingDrop | https://github.com/CodingGarden/SeedlingDrop/blob/HEAD/client/app.js (duckduckgo proxy URL) | none | not-doing | Reason: a third-party proxy leaks the viewer IP and can vanish; our own server image fetch is in S-DROP-CUSTOM-IMAGE |
 | Score by distance from target center (graded 0-100) | SeedlingDrop | https://github.com/CodingGarden/SeedlingDrop/blob/HEAD/client/app.js (finalScore) | DropGame.cs:152-157 (Score: 100 on the center, 0 at the radius edge, linear) | have | |
 | Leaderboard of best unique players on screen | SeedlingDrop | https://github.com/CodingGarden/SeedlingDrop/blob/HEAD/client/app.js (renderLeaderBoard) | drop_game.vue:125-130 (round results only) | partial | S-DROP-SCORES |
@@ -35,10 +35,10 @@ Method: source files read 2026-10-08. The two CodingGarden repos and Instafluff/
 | Overlay hides until a drop happens | PixelPlush | https://www.pixelplush.dev/twitch.html?type=parachute (HIDE UNTIL DROP) | drop_game.vue:105 (v-if visible, set by round_open) | have | |
 | Auto-hide / refresh timer in seconds | PixelPlush | https://www.pixelplush.dev/twitch.html?type=parachute (REFRESH TIMER 90) | drop_game.vue:16,78-81 (hideAfterMs) | have | |
 | Target position setting, or a random target | PixelPlush, PenguinDrop | https://github.com/Instafluff/PenguinDrop/blob/HEAD/README.md (randomTarget) | DropGame.cs:43 (random only, no fixed option) | partial | S-DROP-SETTINGS |
-| Theme choice (several visual sets) | PixelPlush | https://www.pixelplush.dev/twitch.html?type=parachute (CHOOSE THEME, 13 options) | none (one fixed track look) | missing | S-DROP-THEMEPACK |
-| Background and clouds toggles | PixelPlush | https://www.pixelplush.dev/twitch.html?type=parachute (BACKGROUND, CLOUDS) | none | missing | S-DROP-THEMEPACK |
-| Landed item changes look by score (seedling grows) | SeedlingDrop | https://github.com/CodingGarden/SeedlingDrop/blob/HEAD/client/app.js (addSeedling) | drop_game.vue:173-182 (dot, green when hit) | partial | S-DROP-THEMEPACK |
-| Chute animation follows direction and speed | PenguinDrop | https://github.com/Instafluff/PenguinDrop/blob/HEAD/README.md (newChute) | none | missing | S-DROP-THEMEPACK |
+| Theme choice (several visual sets) | PixelPlush | https://www.pixelplush.dev/twitch.html?type=parachute (CHOOSE THEME, 13 options) | 4 themes from the pack manifest (121fba79a) | have | |
+| Background and clouds toggles | PixelPlush | https://www.pixelplush.dev/twitch.html?type=parachute (BACKGROUND, CLOUDS) | pack manifest (121fba79a) | have | |
+| Landed item changes look by score (seedling grows) | SeedlingDrop | https://github.com/CodingGarden/SeedlingDrop/blob/HEAD/client/app.js (addSeedling) | pack manifest renders per score (121fba79a) | have | |
+| Chute animation follows direction and speed | PenguinDrop | https://github.com/Instafluff/PenguinDrop/blob/HEAD/README.md (newChute) | pack manifest (121fba79a) | have | |
 | Eagle drops a viewer into a nest (owner theme idea) | owner request 2026-10-07 | plan OWNER REQUEST drop game | none | missing | S-DROP-PACK-EAGLE |
 | Random horizontal and vertical velocity per drop | SeedlingDrop, ChristmasDrop | https://github.com/CodingGarden/SeedlingDrop/blob/HEAD/client/app.js (doDrop velocity) | none (landing is a number, no path) | missing | S-DROP-PHYSICS |
 | Wind: speed changes back and forth in flight | PenguinDrop | https://github.com/Instafluff/PenguinDrop/blob/HEAD/README.md (windyFloat) | none | missing | S-DROP-PHYSICS |
@@ -47,7 +47,7 @@ Method: source files read 2026-10-08. The two CodingGarden repos and Instafluff/
 | Landed items survive an overlay reload | ChristmasDrop | https://github.com/CodingGarden/ChristmasDrop/blob/HEAD/index.js (localStorage.ornaments) | LiveGameEngine.cs (session StateJson, not replayed to a new overlay) | partial | S-DROP-RELOAD |
 | Sound effects volume and notification volume | PixelPlush | https://www.pixelplush.dev/twitch.html?type=parachute (SOUND VOLUME, NOTIFICATION VOLUME) | none | missing | S-DROP-AUDIO |
 | Chat announcement with a format string | PixelPlush | https://www.pixelplush.dev/twitch.html?type=parachute (CHAT ANNOUNCEMENT MESSAGE FORMAT) | none | missing | S-DROP-ANNOUNCE |
-| Result decided away from the browser (seeded, replayable) | none; every product rolls Math.random in the browser | https://github.com/CodingGarden/SeedlingDrop/blob/HEAD/client/app.js (Math.random in doDrop) | DropGame.cs:71 (server roll, no seed or path sent) | partial | S-DROP-SEED |
+| Result decided away from the browser (seeded, replayable) | none; every product rolls Math.random in the browser | https://github.com/CodingGarden/SeedlingDrop/blob/HEAD/client/app.js (Math.random in doDrop) | seeded landing (794aae474, ce1eeecd5) | have | |
 | Overlay scales with the browser source size | SeedlingDrop, ChristmasDrop | https://github.com/CodingGarden/ChristmasDrop/blob/HEAD/index.js (onWorldResize) | drop_game.vue:135-146 (min(720px, 90vw), fixed 46px track) | partial | S-DROP-RESPONSIVE |
 | Luck boost for a held item | owner request 2026-10-07 | plan OWNER REQUEST drop game | none | missing | S-DROP-LUCK |
 | Browser source URL with the channel in it | PenguinDrop | https://github.com/Instafluff/PenguinDrop/blob/HEAD/README.md (Instructions) | widget overlay URL (widgets-overlays.md row 12) | have | |

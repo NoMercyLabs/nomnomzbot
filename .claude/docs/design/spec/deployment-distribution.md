@@ -1,7 +1,7 @@
 # Deployment & Distribution — Operational Specification (rulebook)
 
 How NomNomzBot is **packaged, distributed, and run** in both deployment models — and the two backend seams the
-frontend leans on: **serving the wasmJs dashboard from the bot's own API host (P5)** and **advertising the bot on
+frontend leans on: **serving the Vue dashboard from the bot's own API host (P5)** and **advertising the bot on
 the LAN for mDNS discovery (P6)**. This is a **rulebook + ops spec**: it defines artifacts, run sequences, the
 SaaS scale-up path, KEK bootstrap, and the static-hosting / mDNS hosted services. It composes mechanisms already
 owned elsewhere — it adds **no new domain events, no new schema columns, and (almost) no action keys**; the one
@@ -14,14 +14,14 @@ Closes gaps **P4 / P5 / P6** (`_GAP-AUDIT.md`).
 `spec/scaling-qos.md` (stateless instances, `IRunOnceGuard`, vertical knobs, data tier),
 `spec/rollout-updates.md` (deploy model, expand-contract migrations, auto-migrate-under-guard),
 `spec/gdpr-crypto.md` §3.1/§7 (`IKeyVault` — `OsSecureStoreKeyVault` / `AzureKeyVaultKeyVault` KEK custody),
-`spec/frontend.md` §3/§6 (what is served; the connection model; mDNS as a "backend concern"),
+`spec/frontend.md` (what is served; the direct-connect model; mDNS as a "backend concern"),
 `2026-06-17-saas-architecture-flow.md` (the runtime topology this spec turns into infra).
 
 ## 0. What this spec owns (and does not)
 
 - **Owns:** the **distribution artifacts** per profile (the self-host single-file binary, the published Docker
   image, the bundled root compose / `.env.example` / `deploy.*`); the **run + first-boot sequence** per profile;
-  the **SaaS price-vs-income scale-up phasing** with trigger metrics; the **wasmJs dashboard + public-pages
+  the **SaaS price-vs-income scale-up phasing** with trigger metrics; the **Vue dashboard + public-pages
   static-hosting wiring** (`UseStaticFiles` + SPA fallback, P5); the **self-host mDNS advertiser** hosted service
   (P6); the **first-run KEK bootstrap** sequence; and the **migrate-on-boot / health-gate** ordering as it sits in
   the host startup.
@@ -30,8 +30,8 @@ Closes gaps **P4 / P5 / P6** (`_GAP-AUDIT.md`).
   expand-contract migration discipline + `IRunOnceGuard`-guarded auto-migrate (`rollout-updates.md` §1–§2,
   `scaling-qos.md`); the `IKeyVault` adapters + envelope-encryption data plane (`gdpr-crypto.md` §3.1/§7); the
   stateless topology, fair scheduler, rate limiter, chat transport, data-tier scaling, and vertical knobs
-  (`scaling-qos.md`); the frontend's `ConnectionProfile` / `LanDiscovery` / wasmJs single-origin model
-  (`frontend.md` §6). This spec **consumes** those; it does not redefine them.
+  (`scaling-qos.md`); the frontend's single-origin model
+  (`frontend.md`). This spec **consumes** those; it does not redefine them.
 
 ---
 
@@ -247,54 +247,41 @@ code unchanged (same image, same boot pipeline); only the *placement* of Postgre
 
 ---
 
-## 5. Serving the wasmJs dashboard + public web pages (P5)
+## 5. Serving the Vue dashboard + public web pages (P5)
 
-The bot's **own API host serves the frontend** — both the Compose/Wasm dashboard (the full app, `frontend.md` §3)
-and the lightweight public pages (song-request, OBS overlays/widgets, OAuth-callback landing). This is what makes
-`frontend.md` §6's "the web build is served first-party by its own bot → single origin" true on the backend side.
+The bot's **own API host serves the frontend**: the Vue dashboard (`dashboard/`) and the lightweight public pages
+(song-request, OBS overlays/widgets, OAuth-callback landing). The served build talks only to its own origin.
 
 ### 5.1 Static hosting + SPA fallback
 
-- **Build inputs.** The wasmJs dashboard is built (`composeApp` `wasmJsBrowserDistribution`, `frontend.md` §1) to a
-  static bundle (`index.html` + `.wasm` + JS + `composeResources`) and lands in the api's `wwwroot/`: the Docker
-  image copies it there from its `wasm-build` stage; the `lite` publish copies it into `<publish>/wwwroot` beside the
-  exe when run with `-p:BundleWasm=true`. (`wwwroot/` is gitignored build output; the host creates it empty on a
-  clean checkout so an API-only run still boots.) There is **no `web/` folder** — the public pages are served by
-  API endpoints, not by a separate static tree. The bot therefore serves the dashboard with **zero extra hosting**.
-- **Wiring (in the host pipeline, §2 step 7).** `UseStaticFiles()` (with the explicit `.wasm` MIME mapping) serves
-  the dashboard bundle. A **SPA fallback** (`MapFallbackToFile("index.html")`, served `no-store`) maps any **non-API, non-hub, non-health, non-static** GET to the
-  dashboard's `index.html` (so client-side routes like `/commands` deep-link and survive refresh — `frontend.md`
-  §5 maps routes to browser history). The fallback is **scoped**: requests under `/api/`, `/hubs/`, `/health`, and
-  the public-page roots (`/songs`, `/overlay`, `/oauth`) are **excluded** and never rewritten to the SPA shell.
-- **Single-origin invariant.** The served dashboard talks **only to the origin that served it**
-  (`window.location.origin` — `frontend.md` §6): same host, same scheme, so REST (`/api/v1/*`) and SignalR
-  (`/hubs/*?access_token=`) need **no CORS** for the served build. The CORS allow-list (`appsettings` `Cors:Origins`)
-  exists only for **other** origins (a desktop build, a different bot's dashboard) — never for the first-party
-  served one.
-- **Public pages stay lightweight.** The song-request page, overlay/widget browser-source pages, and the OAuth
-  landing are plain assets/endpoints — **not** the Compose/Wasm app (`frontend.md` §4 scopes them out of the
-  dashboard). They are served from the same host so OBS and viewers hit `https://<bot>/overlay/...` /
+- **Build inputs.** The Vue dashboard is built (`vite build`) to a static bundle and lands in the api's `wwwroot/`.
+  The Docker image copies it there from its Node build stage. A self-host publish copies it into
+  `<publish>/wwwroot` beside the exe when run with `-p:BundleDashboard=true` (`NomNomzBot.Api.csproj`, target
+  `BundleDashboard`). `wwwroot/` is gitignored build output. There is **no `web/` folder**: the public pages are
+  served by API endpoints.
+- **Wiring.** `UseDashboardStaticFiles()` serves the bundle. A file with no registered MIME type is a 404. A **SPA
+  fallback** (`MapFallbackToFile("index.html")`) maps any GET that no endpoint answers to the dashboard shell, so
+  client routes deep-link and survive refresh. Addresses under `/api`, `/hubs` and `/health` are the bot's own:
+  an unknown one is a 404, never the shell (`Api/Configuration/DashboardShellExtensions.cs`).
+- **Single-origin invariant.** The served dashboard talks **only to the origin that served it**, so REST
+  (`/api/v1/*`) and SignalR (`/hubs/*`) need **no CORS** for the served build. The CORS allow-list
+  (`Cors:Origins`) exists only for other origins.
+- **Public pages stay lightweight.** The song-request page, overlay/widget browser-source pages and the OAuth
+  landing are plain assets/endpoints on the same host, so OBS and viewers hit `https://<bot>/overlay/...` or
   `https://<bot>/songs` with no app install.
 
 ### 5.2 Edge/CDN on SaaS (Phase 2–3)
 
-On `saas`, the static bundle is identical, but as the fleet grows the dashboard `.wasm`/JS are fronted by the
-reverse proxy and, at Phase 3, a **CDN/edge cache** (§4) — the api replicas stop being the bandwidth path for cold
-static assets. The **SPA fallback + single-origin contract is unchanged**; only *who hands back the cached bytes*
-moves. Self-host always serves them straight from the api host (no CDN).
-
-### 5.3 The wasmJs async-load contract (served side)
-
-Because wasmJs resolves resources asynchronously (`frontend.md` §7), the served `index.html` is the **stable
-fallback target** for every client route — the host must never 404 a deep link, or the app can't boot. The SPA
-fallback (§5.1) is exactly what guarantees that.
+On `saas` the static bundle is identical. As the fleet grows, it is fronted by the reverse proxy and, at Phase 3, a
+**CDN/edge cache** (§4). The SPA fallback and single-origin contract do not change. Self-host serves the bundle
+straight from the api host (no CDN).
 
 ---
 
 ## 6. LAN discovery — smart listen-port handling + `_nomnomz._tcp` mDNS (P6)
 
-Self-host binds a **loopback** listener the desktop / web dashboard talks to, then advertises it on the LAN so the
-native app finds it with zero configuration. Two intertwined backend concerns: **how the port is chosen and kept
+Self-host binds a **loopback** listener the web dashboard talks to, then advertises it on the LAN so other clients
+can find it with zero configuration. Two intertwined backend concerns: **how the port is chosen and kept
 stable (§6.1)** and **how the bot is announced (§6.2)**. **Self-host does both; SaaS does neither** (it binds a
 wildcard behind the operator's proxy and has no LAN to discover on).
 
@@ -322,27 +309,22 @@ resolves its listen port at boot **before Kestrel binds** — `ListenPortBootstr
   **and** sets `App:BaseUrl` to `http://localhost:<port>` so the computed OAuth callback matches the port Kestrel
   actually bound — **unless** an explicit **external** `App:BaseUrl` (a domain / tunnel the operator fronts the bot
   with) is configured, which wins (it owns the public URL; the port lock keeps that tunnel's local target stable).
-- **The UI doesn't care which number.** §6.2's mDNS advertises the **actual** bound port, so the native app
+- **The UI doesn't care which number.** §6.2's mDNS advertises the **actual** bound port, so a client
   discovers the bot wherever it landed — the locked port only has to be **stable**, not a specific value.
 
 ### 6.2 mDNS advertising — `_nomnomz._tcp` on the LAN
 
-The backend counterpart to `frontend.md` §6's `LanDiscovery` (the native app browses `_nomnomz._tcp`; web is a
-no-op). **Self-host advertises; SaaS does not.**
+Clients on the LAN can browse `_nomnomz._tcp` (the web dashboard does not use it). **Self-host advertises; SaaS
+does not.**
 
 - **`MdnsAdvertiserHostedService`** — an `IHostedService` (Infrastructure) that, on self-host only, registers an
   mDNS/DNS-SD service of type **`_nomnomz._tcp`** on the local link, advertising the **bot's display name**
   (instance name), the **host/IP**, and the **resolved (locked) API port** (§6.1), with a TXT record carrying the **base path/scheme** and a
-  short **`instance` id** (the `DeploymentProfile.InstanceId`, P.12) so the native switcher can de-dupe and label
+  short **`instance` id** (the `DeploymentProfile.InstanceId`, P.12) so a client can de-dupe and label
   the discovered bot. It re-announces on network-interface change and de-registers cleanly on shutdown.
 - **Profile gate.** Registered **only** when `DeploymentProfileSnapshot.Mode` is `self_host_lite` /
   `self_host_full`; on `saas` the service is **not added** (a cloud bot has no LAN to be discovered on — there is no
-  no-op shim to run, it simply isn't registered). This mirrors the `LanDiscovery` web-side no-op (`frontend.md` §6).
-- **What the native app does with it.** The discovered service surfaces in the desktop connection switcher as a
-  `Discovered` `ConnectionProfile` (`frontend.md` §6) — `displayName` from the advertised instance name, `baseUrl`
-  from host + port + scheme — giving the **zero-friction LAN onboarding** the frontend promises (find your bot on
-  the network, click, connect). The web build ignores it (single-origin).
-- **Library.** A managed .NET mDNS/DNS-SD library — **Makaretu.Dns** (`Makaretu.Dns.Multicast`) — does the multicast
+  no-op shim to run, it simply isn't registered).- **Library.** A managed .NET mDNS/DNS-SD library — **Makaretu.Dns** (`Makaretu.Dns.Multicast`) — does the multicast
   announce/respond. It is the **one net-new dependency** this spec introduces; it loads **only in the self-host
   advertiser path** (not referenced on SaaS, and present in the `lite` binary because self-host is its whole reason
   to exist).
@@ -460,14 +442,12 @@ by an existing spec and only **composed** here.
    throughput, **MRR vs the phase's bill**) — promote on a real signal, never on vanity. Every phase inherits the
    prior code unchanged.
 3. **The bot serves its own frontend (P5).** `UseStaticFiles` + a **scoped SPA fallback** (excluding `/api`,
-   `/hubs`, `/health`, public-page roots) serve the wasmJs dashboard (from `wwwroot/`) from the api host; the
-   lightweight public pages are API endpoints. The served dashboard is **single-origin** (talks only to `window.location.origin`, no
-   CORS for the first-party build). SaaS fronts the static bundle with the proxy/CDN at scale; the contract is
+   `/hubs`, `/health`, public-page roots) serve the Vue dashboard (from `wwwroot/`) from the api host; the
+   lightweight public pages are API endpoints. The served dashboard is **single-origin** (no CORS for the
+   first-party build). SaaS fronts the static bundle with the proxy/CDN at scale; the contract is
    unchanged.
 4. **Self-host advertises on the LAN (P6).** `MdnsAdvertiserHostedService` announces **`_nomnomz._tcp`** (name +
-   host + port + `instance`-id TXT) via **Makaretu.Dns** — registered **only** on self-host, **not added** on SaaS.
-   It feeds the native app's `Discovered` connection profiles (`frontend.md` §6); web ignores it.
-5. **KEK custody: one adapter today, KMS later.** Every mode uses `local_aes` via `OsSecureStoreKeyVault`: the KEK
+   host + port + `instance`-id TXT) via **Makaretu.Dns** — registered **only** on self-host, **not added** on SaaS.5. **KEK custody: one adapter today, KMS later.** Every mode uses `local_aes` via `OsSecureStoreKeyVault`: the KEK
    is HKDF-derived from `Encryption:Key` when set, else Windows DPAPI (current user, `keys/root-kek.dpapi`), else
    boot fails (macOS/Linux OS-store backends = `S-KEK-LINUX-MAC`). SaaS **may later add `kms_envelope`** (cloud KMS,
    not built) at Phase 3 — a KEK re-wrap, not a data re-encryption, because envelope encryption composes.

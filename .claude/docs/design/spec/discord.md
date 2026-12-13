@@ -2,7 +2,7 @@
 
 **Status:** Implementable. Code from this directly.
 **Scope:** Per-channel Discord guild link (both-opt-in handshake), encrypted bot token storage, notification rules (event → Discord channel → template), member opt-in roles, and the dispatch + dedupe log.
-**Grounds:** locked schema `.claude/docs/design/2026-06-16-database-schema.md` §P.10; design `.claude/docs/design/2026-06-16-discord-notifications.md`; stack `.claude/docs/design/2026-06-16-stack-and-dependencies.md`; decisions `.claude/docs/design/2026-06-16-decisions-resolved.md`.
+**Grounds:** locked schema `.claude/docs/design/2026-06-16-database-schema.md` §P.10; stack `.claude/docs/design/2026-06-16-stack-and-dependencies.md`; decisions `.claude/docs/design/2026-06-16-decisions-resolved.md`.
 
 ## Conventions inherited (binding)
 
@@ -491,6 +491,9 @@ No new third-party dependency is introduced by this subsystem.
 ---
 
 ## 9. Decisions (resolved)
+
+- **Triggers and consent.** All triggers are opt-in (`go_live`, `new_clip`, `schedule`, `milestone`). Nothing fires unless the server admin allows the streamer AND the streamer enables the channel (both-opt-in). One notification per go-live (dedupe, no double post on stream flaps). Members opt in to the per-streamer role three ways: manual Discord role, the `!pingdiscord` chat command, or the bot's button message.
+- **`!pingdiscord` is identity-link-gated.** It resolves the chatter's linked Discord identity (`UserIdentity`, provider `discord`) and calls the existing opt-in. A viewer without a linked Discord identity gets a reply that points at the link flow. Tracked as S-PINGDISCORD in `SHORTCOMINGS-EXECUTION-PLAN.md`.
 
 - **Ping-role cardinality (schema C4).** `DiscordNotificationConfig.PingRoleId` is a single nullable FK — one ping role per rule — and this subsystem is built against exactly that. Tiered notifications (a different ping role per milestone tier) are a separate schema and a separate spec: they require a `DiscordNotificationConfigRoles` join table, which the locked schema does not define and this spec does not introduce. The implementation targets the single `PingRoleId` FK.
 

@@ -17,7 +17,7 @@ Owner, verbatim (2026-10-11): "We need a login as user, login as moderator and l
 | YouTube | Connect | `OAuthProviderRegistry.cs:231-236` | `youtube` + `youtube.force-ssl`, or `youtube.readonly` | Capability choice, not a role |
 | X | Login (PKCE) | `Identity/Login/TwitterLoginProvider.cs:36` | `users.read`, `tweet.read`, `offline.access` | No |
 
-The app knows only `OAuthFlow { Streamer, Bot }` (`app/.../core/connection/ConnectionProfile.kt:47-59`). There is no role picker.
+The dashboard knows only the streamer and bot sign-in flows. There is no role picker.
 
 Moderation already runs on the moderator's own token: the `*AsOperator` calls in `ITwitchModerationApi.cs:39-349` send `moderator_id` = the signed-in user. Today a moderator gets those scopes only later, through the progressive re-grant.
 

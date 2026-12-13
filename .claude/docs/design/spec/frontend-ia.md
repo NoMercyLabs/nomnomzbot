@@ -4,16 +4,15 @@
 approved restructure paper `ui-restructure-research-2026-10-11.md` (owner clearance 2026-10-11). The
 placement ledger `ui-placement-ledger-2026-10-11.md` and the wireframes `ui-page-drawings-2026-10-11.md`
 back it.
-**Subsystem:** The navigation *semantics* of the KMP + Compose dashboard: the groups, pages and tabs, the
+**Subsystem:** The navigation *semantics* of the Vue dashboard: the groups, pages and tabs, the
 floors, the pins, the Deck, the profile menu, the Settings surface and the unlockable platform **Admin**
-area. This is the fourth frontend sibling: `frontend.md` (the typed client + nav mechanics),
-`frontend-structure.md` (file placement), `frontend-design-system.md` (style). **Single-home rule:** the
-`Route` sealed interface itself lives in `frontend.md` section 5. This spec names pages and tabs. The slice
-S-IA-ROUTES defines the routes.
+area. Siblings: `frontend-vue-foundation.md` (stack, folders, routing), `frontend-vue-components.md`
+(components), `frontend-design-system.md` (style). **Single-home rule:** routes live in
+`dashboard/src/router/`. This spec names pages and tabs.
 
 ## Grounding & locked decisions (binding)
 
-- **One app, two planes of navigation.** The same KMP client serves both the per-channel **management
+- **One app, two planes of navigation.** The same dashboard client serves both the per-channel **management
   dashboard** (Plane B) and — only when the connected principal holds a platform-IAM role — the
   cross-tenant **Admin** area (Plane C). One codebase, one design system, one query engine; the Admin
   area is a gated graph, not a second app. (Owner decision.)
@@ -44,7 +43,7 @@ S-IA-ROUTES defines the routes.
 | **B — Management** | `ManagementRole`: `Moderator`(10) `LeadModerator`(20) `Editor`(30) `Broadcaster`(40) | **Main shell** (§2–§5) | the streamer + anyone they delegate a `ManagementRole` (or an active `PermitGrant`, or a Plane-C `tenant:access`) |
 | **C — Platform IAM** | `IamRole`: `platform-super-admin` `platform-iam-admin` `platform-analyst` | **Admin area** (§6) | NoMercy Labs staff / service principals (SaaS only; self-host = `OwnerIsFullIamService` no-op) |
 
-**Entry resolution (in the shell, after the `frontend.md` §5 connection/auth gate):**
+**Entry resolution (in the shell, after the first-run and sign-in gate in `frontend.md`):**
 1. The signed-in principal's **Plane-B `ManagementRole`** for the active channel decides which shell pages
    and actions are visible (§7). A SaaS admin with `tenant:access` enters a channel shell at an effective
    `Broadcaster` floor via break-glass (audited, §6).
@@ -55,7 +54,7 @@ S-IA-ROUTES defines the routes.
 
 ## 2. Shell layout
 
-The main shell is one persistent frame around the content `NavHost` (`frontend.md` §5):
+The main shell is one persistent frame around the content `RouterView` (`dashboard/src/router/`):
 
 ```
 ┌──────────────┬───────────────────────────────────────────────┐
@@ -74,14 +73,13 @@ The main shell is one persistent frame around the content `NavHost` (`frontend.m
 - **Sidebar** — grouped sections (§3), each a label + its items; collapsible to an icon rail (state persisted
   in app prefs). Built from the design-system primitives; icons from the `IconKey` pack (`frontend-design-system.md`).
 - **Top bar** — current page title, the **active-channel chip**, the SignalR `HubState` indicator dot
-  (`frontend.md` §3.2), and the Ctrl+K search (section 3.6). The chip is the **channel switcher**: it lists every
+  (`dashboard/src/realtime/hubStatus.ts`), and the Ctrl+K search (section 3.6). The chip is the **channel switcher**: it lists every
   channel the user can reach on this server (their own channels and the channels they moderate) and enters a
   moderated channel. Ctrl+K offers the same list.
 - **Profile block** — pinned bottom-of-sidebar (`NavUser` pattern): avatar + name + role badge; opens the
   profile menu (§4).
-- **Web vs native:** identical layout. The channel switcher works on both. The **connection switcher** (which
-  server) and the Admin switch obey the `frontend.md` §6 rules: the connection switcher is native only, because
-  web is single-origin.
+- **Web only:** the dashboard is single-origin (it talks to the bot that served it), so there is no
+  server picker. The channel switcher and the Admin switch work as described above.
 
 ---
 
@@ -92,8 +90,7 @@ Connect, Setup). The source is `ui-restructure-research-2026-10-11.md` sections 
 ledger `ui-placement-ledger-2026-10-11.md` gives the place of every feature. The wireframes are in
 `ui-page-drawings-2026-10-11.md`.
 
-This spec names pages and tabs. It does not name routes. The slice S-IA-ROUTES defines the route and the
-address `#/c/<login>/<page>[/<tab>]` (section 13). The `Route` interface stays in `frontend.md` section 5.
+This spec names pages and tabs. It does not name routes. Routes live in `dashboard/src/router/` (section 13).
 
 ### 3.1 The rule that places every feature
 
@@ -315,14 +312,12 @@ them** and its read works — the lowering has a visible effect. The rung fork i
 Opened from the profile block. Contents, top to bottom:
 
 - **Identity** — avatar, display name, the active channel and the caller's role badge.
-- **Connection switcher** — *native only*; the saved-connections list (mDNS-discovered + manual), switching
-  via `ConnectionStore.switchTo` (`frontend.md` §6). **Hidden on web** (single-origin).
 - **My data** — the GDPR export and erasure page. Floor: Everyone.
 - **Linked accounts** — link and unlink Twitch, Kick, YouTube and X.
 - **Switch to Admin** — *only if the principal holds any Plane-C `IamRole`*; routes to the Admin graph (§6).
 - **Theme** — Light / Dark / System (the dynamic chat-color accent still derives per `frontend-design-system.md`
   §8; this toggles only the light/dark base).
-- **Language** — runtime switch (`frontend.md` §7). The same control also appears in onboarding.
+- **Language** — runtime switch (`frontend.md`, i18n). The same control also appears in onboarding.
 - **Exit impersonation** — *only while an admin impersonates a user*; the only control that shows the admin
   identity during impersonation.
 - **Log out** — clears the active-connection token (`TokenVault.clear`) and returns to the Connect/Setup gate.
@@ -543,7 +538,7 @@ Home is one page. The role and the stream state shape it.
 - The viewer shell stays separate from the operator shell: My channels (cards), and per channel Now
   playing, Leaderboards, Points and store, Games, Me.
 - My data is in the viewer profile menu too.
-- Public pages that need no sign-in stay plain HTML served by the server, not the Compose app: the channel
+- Public pages that need no sign-in stay plain HTML served by the server, not the dashboard app: the channel
   commands page (`/c/<login>`), the song request page, the leaderboard.
 - A viewer never sees a moderator tool. A viewer who is also a moderator in another channel sees the
   operator shell for that channel only.
@@ -621,11 +616,6 @@ The left side loses.
 | Commands manage floor Moderator today | Moderator for every command | Owner 2026-10-11: "moderators get granted the permission to manage stream and channel behaviors". The server already has `commands:write` at Moderator (`ActionDefinitionSeeder.cs:139`). |
 | 35 server actions sit at Editor (stream presets and schedule, title, category, tags, language, extensions, content labels, branded content, predictions, raids, ads, music settings, economy and bundles) | Moderator for the stream and channel behavior actions (slice S-IA-MOD-FLOORS) | Owner 2026-10-11: "moderators get granted the permission to manage stream and channel behaviors". Connect wiring (webhooks, egress, integrations, API tokens, EventSub) stays at Editor. Content labels, branded content, ads and raids stay at Editor: "we will leave the risky items to the channel manager and up". |
 
-## 15. Open points in the paper
-
-The five contradictions between the paper and this spec are resolved by the floor rule in section 16. The
-resolutions are listed there. Arc's reading: the owner can still overrule any line.
-
 ## 16. Decisions (resolved)
 
 - The sidebar has eight groups: Home, Live, Build, People, Loyalty, Music & Voice, Connect, Setup. Setup
@@ -634,8 +624,7 @@ resolutions are listed there. Arc's reading: the owner can still overrule any li
 - Feature pages carry no wire-up controls. Setup, Integrations owns every credential.
 - One shell, three rungs: participant (3a), management, Admin. Role-gated, never role-forked.
 - Stream live operations are Deck buttons and Live, Stream. Home Live shows the first 8 Deck buttons.
-- The `Route` sealed interface is owned by `frontend.md` §5. This spec maps pages and tabs to groups,
-  floors and purpose.
+- This spec maps pages and tabs to groups, floors and purpose. Routes live in `dashboard/src/router/`.
 - Arc's reading: a page's view floor is the lowest read floor of its actions. Its manage floor is the lowest write floor. Each control is disabled below its own action floor, with the reason. A higher rung holds everything a lower rung holds. No server floor changes.
 - Arc's reading: People, Rules. The page manage floor is Lead Moderator (`moderation:automod:write`, `moderation:shieldmode:write`, `spam:lockdown:manage`). Spam policy and Twitch AutoMod levels stay Broadcaster. The Editor edits, because the ladder puts Editor above Lead Moderator. The app gates Rules at Editor today: slice S-IA-MOD-FLOORS / S-IA-GUARD fixes it.
 - Arc's reading: People, Roles. The manage floor is Broadcaster. Assigning Moderator and VIP is Broadcaster (`moderation:vip`, `moderation:moderator:write`). Lead Moderator and Editor read.

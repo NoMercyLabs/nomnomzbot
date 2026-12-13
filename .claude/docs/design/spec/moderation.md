@@ -8,7 +8,6 @@
 
 **Grounding:**
 - Locked schema — Domain J (Moderation), tables J.1–J.11; cross-cut O.8 `ModerationAuditLog`. `.claude/docs/design/2026-06-16-database-schema.md`.
-- Design — `.claude/docs/design/2026-06-16-moderation.md` (unified queue, network-nuke split-by-safety, shared-chat ban propagation, evidence-packet-not-mass-report).
 - Stack — `.claude/docs/design/2026-06-16-stack-and-dependencies.md` (EF Core 10, hand-rolled Helix, `Microsoft.Extensions.Http.Resilience`, profile adapters).
 - Decisions — `.claude/docs/design/2026-06-16-decisions-resolved.md` (binding here: federation is feature-gated; the profile-adapter posture is the design).
 
@@ -274,7 +273,7 @@ public enum SuspiciousUserTreatment { NoTreatment, ActiveMonitoring, Restricted 
 
 > **Migration note for `ModerationActionType`:** the old members `{Timeout, Ban, Delete, Warn}` map to `{Timeout, Ban, DeleteMessage, Warn}`. The `[VC:enum]` converter serializes to the schema's snake/text tokens (`delete_message`, etc.), not the C# member name — supply an explicit name map in the converter.
 
-> **Not yet enforced — S-CHATFILTER-HOLD.** `ChatFilterExecutionHandler` treats `Hold` (and `Flag`) as a logged no-op today: it only writes a debug line and neither degrades to `Delete` + a review-queue entry nor holds anything. Everything below is the intended behaviour.
+> **Enforced.** `ChatFilterExecutionHandler.EnforceAsync` runs `Hold` (deletes, then queues for review) and `Flag` (queues only; Twitch-keyed). Everything below is the behaviour.
 >
 > **`ChatFilterAction.Hold` — reachable only where a hold actually exists.** We are not the chat
 > host: Twitch, YouTube, Kick and X publish a message the instant it is sent, so a filter we

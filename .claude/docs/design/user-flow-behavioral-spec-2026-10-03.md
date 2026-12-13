@@ -65,7 +65,7 @@ Only **Run the bot on my channel** creates a channel, subscribes EventSub topics
 
 ### F2. A two-step self-host wizard that remembers where you were (P3, P2)
 
-Today: 6 steps, in this order: Twitch app, bot account (required, blocks Next at `SetupController.kt:470-474`), Spotify, Discord, YouTube, Review. The review step asks for a BCP-47 language code and an IANA timezone as free text. Progress lives only in memory, and a reload after step 1 skips the rest of the wizard for good (`App.kt:132`).
+Today: 6 steps, in this order: Twitch app, bot account (required, blocks Next), Spotify, Discord, YouTube, Review. The review step asks for a BCP-47 language code and an IANA timezone as free text. Progress lives only in memory, and a reload after step 1 skips the rest of the wizard for good.
 
 Change: the wizard keeps only what cannot be defaulted.
 
@@ -118,11 +118,11 @@ Change:
 - On the same screen, offer two recognition responses, pre-checked: **Welcome first-time chatters** and **Celebrate watch streaks**. Returning-chatter greetings stay unchecked, because in a busy chat they are the ones most likely to read as spam.
 - Overlay output and sounds for these events stay off until the user adds the alert overlay (Get started step 3).
 - Seed music commands **disabled**. When the first music provider connects, show one prompt: "Turn on song requests? Viewers can use !sr in chat." with **Turn on** and **Not now**.
-- Seeded fun presets (`!8ball`, `!hug`, ...) stay enabled, but are tagged "Starter" in the Commands list. They do not count as the user's own commands for the Get started checklist. Today they hide that card entirely (`HomeController.kt:178`).
+- Seeded fun presets (`!8ball`, `!hug`, ...) stay enabled, but are tagged "Starter" in the Commands list. They do not count as the user's own commands for the Get started checklist. Today they hide that card entirely.
 
 ### F6. Ask for Twitch permissions at the moment they are needed (P4)
 
-Today: the Features page shows raw scope strings ("Required scopes: channel:read:redemptions ...") and a **Grant scopes** button on every row (`FeaturesScreen.kt:206-245`). Scopes appear in four places (the Integrations banner, Settings Permissions, Settings White-label and Features). Toggling a feature never checks scopes, so it fails later, at use.
+Today: the Features page shows raw scope strings ("Required scopes: channel:read:redemptions ...") and a **Grant scopes** button on every row. Scopes appear in four places (the Integrations banner, Settings Permissions, Settings White-label and Features). Toggling a feature never checks scopes, so it fails later, at use.
 
 Change:
 
@@ -132,7 +132,7 @@ Change:
 
 ### F7. Honest errors and a fast return (P7)
 
-Today: an unreachable server reads "Sign-in failed. Please try again." (`ConnectController.kt:386`). An encryption-key change shows "Your Twitch connection has expired" (`ConnectController.kt:878`). Expired, denied and failed device codes share one message. Every load, returning ones included, holds the splash for at least 1.2 s (`App.kt:59`).
+Today: an unreachable server reads "Sign-in failed. Please try again." An encryption-key change shows "Your Twitch connection has expired". Expired, denied and failed device codes share one message. Every load, returning ones included, holds the splash for at least 1.2 s.
 
 Change:
 
@@ -144,7 +144,7 @@ Change:
 | Device code denied on Twitch | "Twitch says access was declined." | Try again |
 
 - A returning user with a valid session sees the shell at once with skeleton content, no minimum splash time.
-- The "Backend URL" field shows only in the desktop app, never on the web (`ConnectScreen.kt:210-217`).
+- The "Backend URL" field shows only in the desktop app, never on the web.
 
 ### F8. A viewer's first visit is about them (P11)
 
@@ -154,11 +154,11 @@ Change: the viewer home lists every channel on this instance where the viewer ha
 
 ## Dashboard home and navigation
 
-The home page looks the same live and offline, and the sidebar shows a broadcaster 45 pages in 9 groups, all expanded. The changes below give the home page two modes and cut what each persona sees to the pages they use. Paths are relative to `app/composeApp/src/commonMain/kotlin/bot/nomnomz/dashboard/`.
+The home page looks the same live and offline, and the sidebar shows a broadcaster 45 pages in 9 groups, all expanded. The changes below give the home page two modes and cut what each persona sees to the pages they use. "Today" lines describe the removed KMP app (the Vue dashboard in `dashboard/src` replaces it); re-check each against the Vue page before building.
 
 ### N1. Persona-shaped sidebar (P8)
 
-Today: every page the role can read is listed, 45 for a broadcaster, 37 for a moderator (`feature/shell/nav/ShellNav.kt:113-202`). Groups with more than two pages start expanded (`feature/shell/ui/ShellScreen.kt:859-873`). Chat holds 12 unrelated pages, including Overlays, Pipelines and Code Scripts.
+Today: every page the role can read is listed, 45 for a broadcaster, 37 for a moderator. Groups with more than two pages start expanded. Chat holds 12 unrelated pages, including Overlays, Pipelines and Code Scripts.
 
 Change:
 
@@ -173,8 +173,8 @@ Change:
   - Automate: Pipelines, Code Scripts, Custom Events, Webhooks, Automation, Federation.
   - Moderation, Loyalty, Audio, Community and Setup stay as they are.
 - Merge "Alerts & Events" into Event Responses as a filter chip **On-stream alerts**. The glossary already defines an alert as the output of an event response. Two entries for one concept force the user to guess which one holds the thing they want.
-- Every group starts collapsed except Pinned and the group holding the active page. The expanded state is saved per user. Setup opens in one click (fixes the two-click toggle at `ShellScreen.kt:882-885`).
-- No two pages share an icon (today ChatTriggers/EventResponses, Timers/Schedule and MultiChat/Community do, `ShellScreen.kt:1521-1548`).
+- Every group starts collapsed except Pinned and the group holding the active page. The expanded state is saved per user. Setup opens in one click (fixes a two-click toggle).
+- No two pages share an icon (today ChatTriggers/EventResponses, Timers/Schedule and MultiChat/Community do).
 
 Done when a fresh broadcaster sees at most 8 pinned items plus collapsed group headers above the fold at 1080 px height, and a moderator never sees Followers, Subscribers or Donations tiles.
 
@@ -194,7 +194,7 @@ Done when every live action in the H3 table can be run from the palette without 
 
 ### N3. Queue badges on nav items (P7, P10)
 
-Today: nav items carry no counts (`ShellScreen.kt:1130-1185`), so a growing queue is invisible until someone opens the page.
+Today: nav items carry no counts, so a growing queue is invisible until someone opens the page.
 
 Change: show a numeric badge on Queue (M6, which absorbs held AutoMod messages, TTS approvals, media share, unban requests and reports) and on Song Requests. The count comes from the same live push that updates the page.
 
@@ -204,7 +204,7 @@ Change: show a numeric badge on Queue (M6, which absorbs held AutoMod messages, 
 
 ### N4. Channel switching for moderators of many channels (P8, P9)
 
-Today: the switcher is an unsorted dropdown. Switching replaces the whole shell with a splash (`ShellScreen.kt:296`). The header's live dot is hardcoded green (`ShellScreen.kt:951-959`). The channel is not in the URL.
+Today: the switcher is an unsorted dropdown. Switching replaces the whole shell with a splash. The header's live dot is hardcoded green. The channel is not in the URL.
 
 Change:
 
@@ -218,13 +218,13 @@ Change:
 
 ### N5. No silent route fallback (P7)
 
-Today: an unknown or forbidden route quietly lands on Dashboard (`ShellScreen.kt:344-357`).
+Today: an unknown or forbidden route quietly lands on Dashboard.
 
 Change: render the requested page's title with one line, "You need Editor or higher to open Pipelines. Ask the broadcaster for access.", and a **Back to Dashboard** button. Browser Back on the first shell page must not sign the user out. Instead it shows "Press Back again to sign out" for 3 seconds.
 
 ### H1. Two home layouts: Prep and Live (P1)
 
-Today: the layout never changes. `StreamStatusChanged` only flips `isLive` (`feature/home/state/HomeController.kt:311-314`). After going live, uptime shows "—" and the viewer count stays frozen until a reload. Eight equal stat tiles sit above the live state (`HomeScreen.kt:405-407`).
+Today: the layout never changes. `StreamStatusChanged` only flips `isLive`. After going live, uptime shows "—" and the viewer count stays frozen until a reload. Eight equal stat tiles sit above the live state.
 
 Change: Home renders one of two layouts and swaps within 2 seconds of the stream state changing. Swapping needs no reload and has no animation beyond a 150 ms crossfade.
 
@@ -238,7 +238,7 @@ Change: Home renders one of two layouts and swaps within 2 seconds of the stream
    - the next ad as a countdown ("Ad in 4:12") with an inline **Snooze** button. `nextAdAt` is loaded today but never rendered.
 2. **Needs you now**: the attention inbox (H4), shown only when it holds items.
 3. **Live actions**: one row of large buttons, in this order: Mark moment, Clip, Poll, Prediction, Run ad, Raid, Edit title. Each shows its keyboard letter (M, C, P, R, A, D, T).
-4. **Active poll or prediction**, while one runs: live bars per option, time left, and an **End** button. This replaces the xs text line at `HomeScreen.kt:1188-1205` and the separate Chat poll card.
+4. **Active poll or prediction**, while one runs: live bars per option, time left, and an **End** button. This replaces the xs text line and the separate Chat poll card.
 5. Two columns:
    - Left: the live activity feed. It updates on push, collapses identical consecutive events into one row ("Stoney\_Eagle redeemed TTS ×12, last 21:14"), and shows time of day, not date.
    - Right: Now playing, with title, requester and a **Skip** button, then Top commands this stream.
@@ -260,7 +260,7 @@ Done when a test stream going live switches the layout within 2 seconds without 
 
 ### H2. Get started checklist that shows progress (P2, P3)
 
-Today: three rows ("Connect an integration", "Create your first command", "Build a pipeline") appear only while all three are empty, and the card vanishes as soon as one exists (`HomeController.kt:178-194`).
+Today: three rows ("Connect an integration", "Create your first command", "Build a pipeline") appear only while all three are empty, and the card vanishes as soon as one exists.
 
 Change: the card shows 5 steps with a progress bar that starts at 1 of 5 because signing in counts as done. Starting a list already in progress makes people more likely to finish it.
 
@@ -274,7 +274,7 @@ Each step deep-links to the exact control, and each completes from real state, n
 
 ### H3. Live actions: fewer clicks, honest availability, the right safety (P6, P9)
 
-Today: a moderator sees 4 of 7 tiles greyed out. Raid, Ad and Clip are offered offline and then fail with a toast. Cancel Prediction refunds every bet with no confirm (`HomeScreen.kt:453,456`).
+Today: a moderator sees 4 of 7 tiles greyed out. Raid, Ad and Clip are offered offline and then fail with a toast. Cancel Prediction refunds every bet with no confirm.
 
 Change:
 
@@ -291,12 +291,12 @@ Change:
 | Run ad | Delayed send | Length picker defaults to the channel's last used length, not 30 s; then "Ad starts in 5 s · Undo". |
 | Raid | None | The countdown then shows in the Live strip with Cancel raid until it fires. |
 
-- Raid search accepts any channel by name. Before typing, it lists live channels the streamer follows, sorted by viewers. Today it only searches the channel's own past chatters (`HomeController.kt:255-266`).
+- Raid search accepts any channel by name. Before typing, it lists live channels the streamer follows, sorted by viewers. Today it only searches the channel's own past chatters.
 - Tags in Edit title become chips with autocomplete. Free comma-separated text goes.
 
 ### H4. One attention system, two placements (P10)
 
-Today: the sidebar trigger and the Home inbox each fetch attention separately (`ShellScreen.kt:404-411`, `HomeController.kt:167`), so dismissing in one leaves the other stale.
+Today: the sidebar trigger and the Home inbox each fetch attention separately, so dismissing in one leaves the other stale.
 
 Change: one shared store feeds both placements, and a dismiss in either updates both at once. Each item carries one of three severities, and the severity alone decides how loud it is:
 
@@ -304,7 +304,7 @@ Change: one shared store feeds both placements, and a dismiss in either updates 
 - **Action** (held AutoMod messages, queues past 60 s): badge and inbox row only.
 - **Info** (an integration needs reconnecting while offline, an update is available): inbox row only, never a badge.
 
-The Reauth dialog must not open as a blocking modal while the stream is live (`ReauthDialog.kt:44-53`). Live, it becomes a Critical inbox item with **Reconnect Twitch**. Offline, the modal stays.
+The Reauth dialog must not open as a blocking modal while the stream is live. Live, it becomes a Critical inbox item with **Reconnect Twitch**. Offline, the modal stays.
 
 ### H5. A home for moderators (P1, P8)
 
@@ -328,8 +328,8 @@ Today:
 
 - Primary buttons are a text button in Commands, Alerts, Triggers and Timers, but a filled button in Event Responses.
 - Create is labelled "Create" in three editors and "Add" in three others.
-- Alerts shows no toast on success (`AlertsController.kt:191`).
-- `Dialog` closes on a scrim click (`core/designsystem/.../Dialog.kt:74`), and no editor tracks unsaved changes.
+- Alerts shows no toast on success.
+- `Dialog` closes on a scrim click, and no editor tracks unsaved changes.
 
 Change: every authoring editor follows these rules.
 
@@ -337,7 +337,7 @@ Change: every authoring editor follows these rules.
 2. **The editor stays open until the server answers.** While waiting, the button shows a spinner and the form is read-only. On success it closes and the toast reads "Command !socials created · Undo". On failure it stays open, the input is kept, and the error appears above the button with **Try again**.
 3. **Leaving a changed form asks first.** A scrim click, Escape, browser Back or a sidebar click on a form with changes opens "Discard your changes to !socials?" with **Keep editing** (primary) and **Discard**. An unchanged form closes without asking.
 4. **A disabled primary always says why.** Under the button, one muted line names what is missing: "Add a name and a response to create this command."
-5. **Errors appear after the user leaves a field, never on open.** Today the Commands name field is red the moment the dialog opens (`CommandsScreen.kt:859`).
+5. **Errors appear after the user leaves a field, never on open.** Today the Commands name field is red the moment the dialog opens.
 6. **Undo instead of "can't be undone".** Deleting a command, timer, trigger, quote or random list deletes it at once and shows a toast for 10 seconds: "Deleted !socials · Undo". If anything depends on the item (a pipeline, a timer, a reward), a dialog lists those dependents first, using the existing blast-radius dialog. Merge the two duplicate `BlastRadiusLoadState` types into one.
 7. **Same words for the same thing:** "Who can use it" everywhere (not "Who can trigger it"), and "Pipeline" everywhere (not "Bound pipeline" or "Run pipeline (optional)").
 
@@ -345,7 +345,7 @@ Done when a test that fails the save request leaves every editor open with its i
 
 ### A2. "What chat will see" beside every response (P5)
 
-Today: only `BuiltinRepliesDialog.kt:243-268` renders a live preview. Commands, Event Responses, Alerts, Chat Triggers and Timers show raw template text only.
+Today: only the built-in replies dialog renders a live preview. Commands, Event Responses, Alerts, Chat Triggers and Timers show raw template text only.
 
 Change: every field that produces a chat line gets a preview panel directly under it, titled **Chat will see**.
 
@@ -365,8 +365,8 @@ Done when no editor can save a template that contains an unknown variable withou
 
 Today:
 
-- The helper link is deliberately muted (`TemplateHelpersDialog.kt:74-77`).
-- It appends the token at the end of the text instead of at the cursor. Commands adds no space, Event Responses adds a smart space, and Timers always lands in the last message row (`TimersScreen.kt:694-718`).
+- The helper link is deliberately muted.
+- It appends the token at the end of the text instead of at the cursor. Commands adds no space, Event Responses adds a smart space, and Timers always lands in the last message row.
 - Chat Triggers hard-codes "Reply (uses {user}, {args})" in its label.
 - Pipeline help text teaches `{{user.name}}` (strings at S:2970, 3064, 5005, 5007, 5017, 5195), but the resolver only reads single braces (`TemplateResolver.cs:1377`). A user who follows the help sends the raw text to chat.
 
@@ -379,7 +379,7 @@ Change:
 
 ### A4. Commands: write the reply first, decide the machinery later (P3, P8)
 
-Today: the dialog asks **Command type** (Text response / Pipeline / Code script) as its third field, before anything is written (`CommandsScreen.kt:888-905`). It always shows 12 or more controls, with no advanced section. Cooldown defaults to 0.
+Today: the dialog asks **Command type** (Text response / Pipeline / Code script) as its third field, before anything is written. It always shows 12 or more controls, with no advanced section. Cooldown defaults to 0.
 
 Change: the form order becomes:
 
@@ -392,28 +392,28 @@ Type choice leaves the top of the form.
 
 - Under Response, a link reads "Needs logic, sounds or overlays? Turn this into a pipeline." Clicking it creates a pipeline whose first step sends the text already written, binds it to the command, and opens it in the pipeline editor. Nothing typed is lost.
 - "Run a code script instead" sits inside More options.
-- Aliases get the same collision check as names. An alias that matches a built-in or another command shows the existing shadow warning (`CommandsScreen.kt:784-794`).
+- Aliases get the same collision check as names. An alias that matches a built-in or another command shows the existing shadow warning.
 
 The empty Commands page shows 6 starter cards instead of "No commands yet": `!socials`, `!discord`, `!schedule`, `!lurk`, `!so`, `!rules`. Each opens the form pre-filled, with the preview already rendered. When a search finds nothing, the page says "No command matches 'xyz'" with **Create !xyz**, not the empty-state text.
 
 ### A5. Event Responses absorbs Alerts and speaks in plain events (P4, P8)
 
-Today: Alerts and Event Responses edit the same event-keyed rows with different powers. Creating an alert takes the event type as free text, so the user must know raw keys like `channel.subscription.gift` (`AlertsScreen.kt:517-523`).
+Today: Alerts and Event Responses edit the same event-keyed rows with different powers. Creating an alert takes the event type as free text, so the user must know raw keys like `channel.subscription.gift`.
 
 Change:
 
 - Remove the Alerts page; its route redirects to Event Responses with the **On-stream alerts** filter on (N1).
 - Each Event Responses row is one sentence in plain words: "When someone follows", "When someone gifts subs", "When a raid arrives". No raw keys anywhere in the UI.
 - Each row's right side shows its outputs as chips: Chat, Overlay, Sound, TTS, Pipeline. Off outputs appear as outline chips. The row also shows when it last fired ("2 h ago").
-- **Test** on a row fires a sample event through the real path. The chat line goes to the A2 preview only, unless the user picks **Also send to chat**. The overlay test goes only to the alert widget, not every subscribed widget. Today it fans out to the whole channel (`WidgetsController.kt:284-287`).
+- **Test** on a row fires a sample event through the real path. The chat line goes to the A2 preview only, unless the user picks **Also send to chat**. The overlay test goes only to the alert widget, not every subscribed widget. Today it fans out to the whole channel.
 
 ### A6. Triggers and timers that read as sentences (P5, P7)
 
 Today:
 
-- The pipeline switch in Chat Triggers is disabled when the channel has no pipelines (`ChatTriggersScreen.kt:532-537`), and Timers hides its picker in the same case (`TimersScreen.kt:722`).
+- The pipeline switch in Chat Triggers is disabled when the channel has no pipelines, and Timers hides its picker in the same case.
 - An out-of-range timer interval silently disables Save.
-- A timer opened for editing re-seeds its fields when the detail finishes loading (`TimersScreen.kt:617-632`), overwriting anything typed in the meantime.
+- A timer opened for editing re-seeds its fields when the detail finishes loading, overwriting anything typed in the meantime.
 
 Change:
 
@@ -429,11 +429,11 @@ Change:
 
 Today:
 
-- Create makes an empty graph and returns to the list, so the user must find it and open it (`PipelinesController.kt:179-188`).
-- A step's "Save" only edits memory, while "Save chain" persists. **Back** discards silently (`PipelinesController.kt:351-355`).
+- Create makes an empty graph and returns to the list, so the user must find it and open it.
+- A step's "Save" only edits memory, while "Save chain" persists. **Back** discards silently.
 - Removing a block deletes its whole subtree immediately.
-- **Test** runs the last saved version, not the draft on screen (`PipelinesController.kt:796-800`). Its sample variables are typed as `key=value` lines.
-- A hub `pipelines` change reloads the list and can throw the user out of the editor (`PipelinesController.kt:138-145`).
+- **Test** runs the last saved version, not the draft on screen. Its sample variables are typed as `key=value` lines.
+- A hub `pipelines` change reloads the list and can throw the user out of the editor.
 - Six equal buttons (Step, If, Switch, Loop, Random, Try) compete in the header.
 
 Change:
@@ -457,7 +457,7 @@ Getting an alert onto the stream means working in two apps at once with no guida
 
 ### O1. Install ends inside OBS, not on a list (P2, P7)
 
-Today: installing from the gallery closes the dialog and reloads the list, with no message and no next step (`WidgetsController.kt:366-372`). The row then offers a URL with a Copy chip, and nothing explains what to do with it in OBS.
+Today: installing from the gallery closes the dialog and reloads the list, with no message and no next step. The row then offers a URL with a Copy chip, and nothing explains what to do with it in OBS.
 
 Change: after **Install**, a panel opens on the new widget, **Add to OBS**.
 
@@ -486,7 +486,7 @@ Change:
 
 ### O4. Widget rows show status and the two things people do (P8)
 
-Today: each row carries up to 10 controls (Settings, Edit code, Test, Update or Reset, Versions, Rename, Clone, Rotate URL, Delete, toggle) (`WidgetsScreen.kt:1040-1180`). **Settings** only exists for system widgets, so gallery widgets can only be configured by editing code.
+Today: each row carries up to 10 controls (Settings, Edit code, Test, Update or Reset, Versions, Rename, Clone, Rotate URL, Delete, toggle). **Settings** only exists for system widgets, so gallery widgets can only be configured by editing code.
 
 Change:
 
@@ -512,7 +512,7 @@ A moderator cannot see who someone is from the chat. Names are not clickable, an
 
 ### M1. A user card one click from any name (P4, P9)
 
-Today: no user card exists in Chat or Multi-Chat (`ChatScreen.kt:427-476`). Looking someone up means leaving the chat for Viewers. The profile there offers Ban and Unban only (`ViewerProfileScreen.kt:489-501`). Warn, notes and standing are reachable only from a banned-user row (`ModerationScreen.kt:2120,2425-2470`).
+Today: no user card exists in Chat or Multi-Chat. Looking someone up means leaving the chat for Viewers. The profile there offers Ban and Unban only. Warn, notes and standing are reachable only from a banned-user row.
 
 Change: clicking any username, in Chat, Multi-Chat, a queue row, the mod log or the activity feed, opens a **user card** as a side panel. The chat keeps running beside it. The card shows, top to bottom:
 
@@ -533,7 +533,7 @@ Warnings and notes work for anyone, not only banned users. Done when every numbe
 
 ### M2. Act at the speed of chat (P9)
 
-Today: there are no moderation shortcuts anywhere. Timeout from chat is always 600 s, with no reason (`ChatController.kt:315`).
+Today: there are no moderation shortcuts anywhere. Timeout from chat is always 600 s, with no reason.
 
 Change:
 
@@ -548,7 +548,7 @@ Change:
 
 ### M3. The feed holds still while you aim (P9)
 
-Today: both feeds jump to the newest line on every message, unconditionally (`ChatScreen.kt:323-325`, `MultiChatScreen.kt:384-386`).
+Today: both feeds jump to the newest line on every message, unconditionally.
 
 Change: auto-scroll pauses while any of these is true:
 
@@ -561,7 +561,7 @@ While paused, a pill at the bottom counts new lines, "27 new messages", and clic
 
 ### M4. The line shows what happened to it (P7, P6)
 
-Today: after a delete or timeout the whole feed reloads (`ChatController.kt:309-312`). After a ban nothing visible happens, and the network-ban result is ignored (`ChatController.kt:325-331`). The toast API has no action slot (`core/feedback/FeedbackMessage.kt`).
+Today: after a delete or timeout the whole feed reloads. After a ban nothing visible happens, and the network-ban result is ignored. The toast API has no action slot.
 
 Change:
 
@@ -572,7 +572,7 @@ Change:
 
 ### M5. Confirmation matches the blast radius (P6)
 
-Today: three different weights for the same action. The Chat ban confirms. The held-message Ban and Block term fire in 1 click (`AttentionInbox.kt:438-444`). A ban across every moderated channel costs the same 3 clicks as a local one.
+Today: three different weights for the same action. The Chat ban confirms. The held-message Ban and Block term fire in 1 click. A ban across every moderated channel costs the same 3 clicks as a local one.
 
 Change: apply the X2 safety ladder.
 
@@ -586,11 +586,11 @@ Change: apply the X2 safety ladder.
 | Clear chat | Confirm: "Clear all messages for everyone in chat?" Then a success toast (silent today) |
 | Nuke | Confirm with typed match term, and a Revert button in the result toast and on the History row for 24 hours |
 
-Moderation calls carry the platform of the line they came from. Today they carry only a Twitch user id (`ChatApi.kt:52,59-62`), so an action on a Kick or YouTube line can target the wrong account.
+Moderation calls carry the platform of the line they came from. Today they carry only a Twitch user id, so an action on a Kick or YouTube line can target the wrong account.
 
 ### M6. One queue for everything waiting on a moderator (P10, P11)
 
-Today: held AutoMod messages are spread over three surfaces (the Home dialog, the Queue page and the attention badge), each showing different context. The TTS queue sits in the fifth tab of the TTS page, loads once and never refreshes (`TtsQueueController.kt:20-24`). Its entries expire after about 10 minutes, with no countdown. Media Share ignores new submissions until a mod acts. The attention badge counts AutoMod holds only.
+Today: held AutoMod messages are spread over three surfaces (the Home dialog, the Queue page and the attention badge), each showing different context. The TTS queue sits in the fifth tab of the TTS page, loads once and never refreshes. Its entries expire after about 10 minutes, with no countdown. Media Share ignores new submissions until a mod acts. The attention badge counts AutoMod holds only.
 
 Change: Review Queue becomes **Queue**, the single place for everything waiting on a human.
 
@@ -604,7 +604,7 @@ Change: Review Queue becomes **Queue**, the single place for everything waiting 
   - the content;
   - inline actions.
 - The Home dialog renders these same rows.
-- TTS rows show the original text to moderators, with the censored parts highlighted, not only the censored version (`TtsScreen.kt:895`).
+- TTS rows show the original text to moderators, with the censored parts highlighted, not only the censored version.
 - Keyboard: J and K move, A approves, D denies, and U opens the user card.
 - Everything updates from hub pushes; nothing loads once.
 - An empty queue says "All clear" with the time of the last change, so an empty list cannot be mistaken for a failed load.
@@ -623,7 +623,7 @@ Change:
 
 ### M8. Song request moderation acts on the request, not its position (P6)
 
-Today: Remove, Ban track and Skip act on a queue position (`SongRequestsController.kt:198,207`). A queue that shifts while a confirm dialog is open can remove the wrong song. There is no way to stop one viewer from requesting.
+Today: Remove, Ban track and Skip act on a queue position. A queue that shifts while a confirm dialog is open can remove the wrong song. There is no way to stop one viewer from requesting.
 
 Change:
 
@@ -640,7 +640,7 @@ Broken connections fail where nobody looks. A Spotify 401 reads as "nothing play
 
 Today:
 
-- `IntegrationCard` uses one string for every provider: "Reconnect needed — Kick chat is paused" (`IntegrationsScreen.kt:676-683`, S:1359).
+- `IntegrationCard` uses one string for every provider: "Reconnect needed — Kick chat is paused".
 - There is no Test button on any integration.
 - The "expired" status is never written, so the shell badge and the Music page error rarely fire (ledger L10, shortcomings A2).
 
@@ -666,7 +666,7 @@ Change: every chat line answers the viewer's situation, not the owner's. Owner t
 
 ### I3. Settings in tabs, with danger kept apart (P8, P6)
 
-Today: 10 cards in one column that does not scroll, so the lower cards are cut off (`SettingsScreen.kt:314-379`, ledger VERIFIED). Delete channel and Reset configuration sit in "Channel management" next to Join channel. Language and timezone are free text ("BCP-47 code", "IANA name").
+Today: 10 cards in one column that does not scroll, so the lower cards are cut off. Delete channel and Reset configuration sit in "Channel management" next to Join channel. Language and timezone are free text ("BCP-47 code", "IANA name").
 
 Change:
 
@@ -715,7 +715,7 @@ Change:
 
 - The page header "Rewards" becomes **Channel Points**, matching the nav.
 - The public song request link lives only on Song Requests, called **Public request page**. Music links there. Rotating it keeps the old link working for 15 minutes, as widget URLs do. (The page itself must first be served: today `/sr/{token}` falls through to the dashboard, ledger L3.)
-- Roles and permits: rename "Permits" to **Individual permissions**, with the subtitle "Give one person one extra ability without changing their role." Show action keys as grouped plain labels ("Moderation · Ban users"), not `moderation:ban` (`RolesScreen.kt:898`). Keep one way to grant a single ability; remove the duplicate member-level "Grant".
+- Roles and permits: rename "Permits" to **Individual permissions**, with the subtitle "Give one person one extra ability without changing their role." Show action keys as grouped plain labels ("Moderation · Ban users"), not `moderation:ban`. Keep one way to grant a single ability; remove the duplicate member-level "Grant".
 - Features rows show a plain name and one line on what the feature does. The raw `featureKey` and scope strings go behind "Technical details" (F6).
 - TTS: entering a BYOK key asks "Use this key for TTS now?" and sets the dispatch mode and provider in one step. Today that takes two settings on two tabs. Per-viewer voice picks the viewer by name search, not by "Viewer Twitch user ID". Moderators land on the TTS page's Queue tab when items are waiting.
 
@@ -830,7 +830,7 @@ Change:
 
 With default settings, a new channel's TTS is on, open to everyone, unmoderated and allows 500 characters, yet it makes no sound on stream. The default plane WAS `client_edge` (`Domain/Tts/Entities/TtsConfig.cs:40`), which spoke through the browser's `speechSynthesis`; the overlay SDK itself said OBS does not capture that audio (`OverlaySdkController.cs:329-331`) while the dashboard reported "Test sent to the overlay". Decided 2026-10-05 (owner: "edge tts is available everywhere and must be the standard. that lame outdated browser native tts goes away"): the standard is bot-synthesized Edge audio (`self_host`), the browser voice is gone from the app and the specs, and a stored `client_edge` reads as `self_host`. Around that sit four more gaps:
 
-- No test in the dashboard plays audio. The synthesized `audioBase64` is never read (`core/network/TtsApi.kt:428`).
+- No test in the dashboard plays audio. The synthesized `audioBase64` is never read.
 - Nothing triggers TTS until the streamer hand-builds a pipeline with a `play_tts` step and the undocumented `{input}` variable.
 - There is no fast way to silence it, and moderators cannot use its playback controls at all.
 - A viewer whose message is rejected, expires or fails is never told, and never gets points back.
@@ -880,7 +880,7 @@ Today:
 
 - **Preview** only plays a voice that has a `previewUrl`, and only ElevenLabs provides one (`ElevenLabsTtsProvider.cs:163`).
 - **Play** in Test voice prints `Synthesised via %1$s (%2$d ms)` and plays nothing.
-- Test voice is hidden while Default voice is blank (`TtsScreen.kt:2423`), which is the default.
+- Test voice is hidden while Default voice is blank, which is the default.
 - **Use** on the Voices tab only fills a field on the General tab, and nothing saves until the user goes there and presses Save.
 
 Change:
@@ -892,7 +892,7 @@ Change:
 
 ### T4. One press silences TTS, for moderators too (P9, P6)
 
-Today: there is no stop control on Home. Skip, Pause and Clear sit on the fifth tab and need Editor (`TtsScreen.kt:528,799`). They are sent only to the caption widget, not the audio widget the setup recommends (`TtsConfigController.cs:173-189`). Turning TTS off does not clear what is already queued.
+Today: there is no stop control on Home. Skip, Pause and Clear sit on the fifth tab and need Editor. They are sent only to the caption widget, not the audio widget the setup recommends. Turning TTS off does not clear what is already queued.
 
 Change:
 
@@ -989,7 +989,7 @@ Change:
 
 ### T10. Viewers choose their voice in the dashboard (P11)
 
-Today: the only way is `!voice` in chat. The `me/voice` API exists but nothing calls it (`core/network/TtsApi.kt:125-131`), against D4.
+Today: the only way is `!voice` in chat. The `me/voice` API exists but nothing calls it, against D4.
 
 Change: the viewer home (F8) gets a **My TTS voice** card. It has the T3 searchable picker with play buttons, plus a choice between "Use everywhere" and "Only in this channel". It shows "Channel default" when nothing is set, and offers **Reset to default**.
 
@@ -1019,10 +1019,10 @@ These rules apply to every page, including the ones this spec does not name. Eac
 
 - A control shows its pressed state within 100 ms. The result, or a progress indicator, appears within 1 second.
 - Only the control that was used shows progress: a spinner in the button or row, never a full-page spinner for a single action.
-- The toast gets an action slot. Today `FeedbackMessage` holds only kind, label and args (`core/feedback/FeedbackMessage.kt`).
+- The toast gets an action slot. Today `FeedbackMessage` holds only kind, label and args.
   - Success toasts last 4 s, or 10 s when they carry Undo.
   - Error toasts stay until dismissed and carry Retry when a retry makes sense.
-- **Dialogs never close before the result.** This covers Home's title, prediction, raid, commercial and resolve dialogs (`HomeScreen.kt:523-581`), the Roles dialogs (`RolesScreen.kt:343-389`) and every editor (A1).
+- **Dialogs never close before the result.** This covers Home's title, prediction, raid, commercial and resolve dialogs, the Roles dialogs and every editor (A1).
 
 ### X2. The safety ladder
 

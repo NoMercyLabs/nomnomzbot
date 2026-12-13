@@ -25,7 +25,7 @@ Method: product docs fetched 2026-10-07 (one source URL per row). Ours = server/
 | Completions, parameter info, hover docs | VS Code | https://code.visualstudio.com/docs/editor/intellisense | editor.js:630-633, SDK types editor.js:603 | have | |
 | Snippets (user and built-in) | VS Code | https://code.visualstudio.com/docs/editor/userdefinedsnippets | no snippet provider in editor.js | missing | S-EDITOR-SNIPPETS |
 | Emmet abbreviation expand in HTML/CSS | VS Code | https://code.visualstudio.com/docs/editor/emmet | no emmet in editor files | missing | S-EDITOR-SNIPPETS |
-| JSON schema completion and validation for JSON input | VS Code | https://code.visualstudio.com/docs/languages/json | event JSON is a plain textarea, index.html:106; Monaco tab in progress | partial | S-EDITOR-JSON-SCHEMA |
+| JSON schema completion and validation for JSON input | VS Code | https://code.visualstudio.com/docs/languages/json | code-editor/monaco/json-language.ts:33-38 (d4b40d4ac) | have | |
 | Rename symbol across files | VS Code | https://code.visualstudio.com/docs/editor/refactoring | Monaco TS service, editor.js:601; .vue models via vue-script-model.js (not checked live) | partial | S-EDITOR-CODE-NAV |
 | Quick fix lightbulb and code actions | VS Code | https://code.visualstudio.com/docs/editor/refactoring | Monaco default for TS, editor.js:601 (not checked live) | partial | S-EDITOR-CODE-NAV |
 | Command palette | VS Code | https://code.visualstudio.com/docs/editor/codebasics | editor.js:1046 commands, 1665 F1 and Ctrl+Shift+P | have | |
@@ -49,7 +49,7 @@ Method: product docs fetched 2026-10-07 (one source URL per row). Ours = server/
 | Preview background (transparent, stream frame, chroma) | StreamElements | https://docs.streamelements.com/overlays/custom-widget | none in index.html:178-196 | missing | S-EDITOR-PREVIEW-SIZES |
 | Hide or show preview, resizable panels | CodePen | https://blog.codepen.io/documentation/full-screen-editing/ | editor.js:720 setPreviewCollapsed, splitters 729, 1690 | have | |
 | Fire an event sample at the widget | StreamElements | https://docs.streamelements.com/overlays/custom-widget-events | fire bar, preview.js:291-406, index.html:93-110 | have | |
-| Edit event data before firing | Streamer.bot | https://docs.streamer.bot/guide/actions | plain textarea, index.html:106; Monaco tab in progress | partial | S-EDITOR-EVENT-TAB |
+| Edit event data before firing | Streamer.bot | https://docs.streamer.bot/guide/actions | dashboard/src/components/code-editor/fire/ (b0d078dc1) | have | |
 | Saved named test cases per widget | VS Code | https://code.visualstudio.com/docs/debugtest/debugging-configuration | none; sample edited in memory only, preview.js:360 | missing | S-EDITOR-TEST-CASES |
 | Run a command/trigger with chosen user role and args | Streamer.bot | https://docs.streamer.bot/guide/actions | index.html:126-138, editor.js:1348-1440 | have | |
 | Request file with Send Request CodeLens | REST Client | https://marketplace.visualstudio.com/items?itemName=humao.rest-client | none; no CodeLens provider in editor.js | missing | S-EDITOR-RUN-CODELENS |

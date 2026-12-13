@@ -364,8 +364,3 @@ Registered in `NomNomzBot.Infrastructure/DependencyInjection.cs` (there is no `A
 - **Secret custody** — `UpsertAsync` stores `PasswordCipher` as AEAD ciphertext (never plaintext); `GetAsync` returns `HasPassword=true` with no password field; the bridge URL carries only the `BridgeToken`, never the password.
 - **Impact gating** — a Moderator passes `POST /scene` and `POST /replay-buffer/save` but is rejected on `POST /streaming`, `POST /recording` and `POST /request` (Broadcaster floor, `obs:control:broadcast`).
 
----
-
-## 10. Decisions (resolved)
-
-Two transports selected per channel by `ObsConnection.Mode` through `ObsTransportRouter` — direct OBS-WS v5 or the browser-source bridge — failing closed with `OBS_DISABLED` (D1); a derived single leader makes a multi-scene bridge safe for commands (D2) with `CommandId`-correlated acks and a 15 s timeout (D3); full surface via 19 actions: 16 typed plus generic `obs_request`/batch/vendor (D4); OBS events as `obs.<EventType>` event-response triggers with `{obs.event.<field>}` vars, high-volume opt-in (D5); AEAD-encrypted password + REST impact gating (D6); protocol nuances baked in — `sceneItemId` resolution, volume xor, filter-by-source-name, paths-via-events, default `All` subscription (D7); schema delta P.14 `ObsConnection` with bridge token + event mask (D8).

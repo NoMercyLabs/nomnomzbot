@@ -24,8 +24,8 @@ over Overlays / Economy / TTS / Integrations would add instances, not categories
   screens disagree today); the single primary CTA per screen gets the accent.
 - **High** Chat usernames render the raw Twitch chat colour at full saturation on the near-black
   ground (`Stoney_Eagle` in pure red, `NoMercyBot_` in pure red). Readable but glaring, and the same
-  red as the accent, so usernames compete with selection/active states. (Also in the widget audit
-  §2: no contrast adjustment anywhere.) → Clamp chat colours to a minimum contrast + cap chroma in
+  red as the accent, so usernames compete with selection/active states. (Also in the widget audit:
+  no contrast adjustment anywhere.) → Clamp chat colours to a minimum contrast + cap chroma in
   dark/light themes (the same helper the chat widget needs).
 - **Medium** The runtime accent derived from a pure-red chat colour lands on a maroon that reads as
   "destructive" in a dark UI: the active sidebar item and the active tab look like error states.

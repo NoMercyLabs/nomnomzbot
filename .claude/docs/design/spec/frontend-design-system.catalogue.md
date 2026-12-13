@@ -1,17 +1,16 @@
 # Design-system component catalogue (authoritative manifest)
 
-The **closed, authoritative list** of shadcn components ported to Compose, referenced by
+The **closed, authoritative list** of shadcn components in the dashboard, referenced by
 `frontend-design-system.md` §4. This file is the manifest: a component may exist in
-`core/designsystem/component/` only if it has a complete row here, and every row must be fully filled
+`dashboard/src/components/ui/` only if it has a complete row here, and every row must be fully filled
 (no blank variant/size/state/base cell) before the component is built (a review rule). The §4 table in the design-
 system spec is a readable summary; **this file is the source of truth**.
 
 **Conventions (per `frontend-design-system.md`):** one component = one file, named exactly as shadcn;
 variants/sizes are shadcn's exact published set (new-york, version-pinned); the **base** is the
-most-correct primitive (DS7); every component is a pure, token-driven, stateless composable whose style
-comes from a `resolve(variant, size, state, tokens)` lookup. `InteractionState` is the closed flag set
-in §4.2. Foundation = `androidx.compose.foundation`; M3 = a themed `androidx.compose.material3` wrapper;
-`Popup`/`Dialog` = Compose's overlay primitives.
+most-correct primitive (DS7); every component is token-driven, with its style resolved from variant, size
+and state. `InteractionState` is the closed flag set in §4.2. In the Vue port the "Base" column names the
+shadcn-vue / Reka UI primitive the component wraps.
 
 ---
 
@@ -23,7 +22,7 @@ in §4.2. Foundation = `androidx.compose.foundation`; M3 = a themed `androidx.co
 | `Input` | Foundation (`BasicTextField`) | (single) | sm · default · lg | default · focused · disabled · invalid | `invalid` driven by the field, not internal validation |
 | `Textarea` | Foundation (`BasicTextField`, multiline) | (single) | (single) | default · focused · disabled · invalid | min/max rows are params |
 | `Label` | Foundation | (single) | (single) | default · disabled | pairs with a field id for a11y |
-| `Checkbox` | M3-wrapped | (single) | (single) | unchecked · checked · focused · disabled | two-state (`checked: Boolean`); lives in `SelectionControls.kt` beside `RadioButton` |
+| `Checkbox` | M3-wrapped | (single) | (single) | unchecked · checked · focused · disabled | two-state (`checked: Boolean`) |
 | `Switch` | Foundation | (single) | (single) | off · on · focused · disabled | pill track + sliding circular thumb via `toggleable`/`Role.Switch` — Foundation so it reads as shadcn, not Material |
 | `RadioGroup` / `RadioItem` | M3-wrapped | (single) | (single) | unselected · selected · focused · disabled | group owns selection |
 | `Select` | M3-wrapped (menu semantics) | (single) | (single) | closed · open · focused · disabled | single-select; trigger + content |
@@ -48,7 +47,7 @@ in §4.2. Foundation = `androidx.compose.foundation`; M3 = a themed `androidx.co
 | `Toast` | Foundation (`Popup`) | default · destructive | (single) | enter · visible · exit | modeled on shadcn's Sonner; queue + auto-dismiss |
 | `Stepper` | Foundation | orientation: horizontal · vertical | (single) | step: completed · current · upcoming | numbered/labeled steps + connector line; drives multi-step flows (e.g. setup wizard) |
 
-**Build status:** all catalogue rows built in `core/designsystem/component/` (`Checkbox` in `SelectionControls.kt`, `RadioGroup`/`RadioItem` in `RadioGroup.kt`). The catalogue is closed.
+**Build status:** all catalogue rows built in `dashboard/src/components/ui/`. The catalogue is closed.
 
 ---
 
@@ -89,5 +88,5 @@ catalogued component that exists. The 23 shipped:
 ## Adding a component (the closed-growth rule)
 
 A new component is added when a screen needs it (Rule of Three over speculative ports), by appending a
-**fully-filled row** here and creating `core/designsystem/component/<Name>.kt` with its variant/size
-enums + `resolve()`. Row parity between this file and the folder is a review rule; no tool checks it.
+**fully-filled row** here and creating `dashboard/src/components/ui/<name>/` with its variant/size
+definitions. Row parity between this file and the folder is a review rule; no tool checks it.

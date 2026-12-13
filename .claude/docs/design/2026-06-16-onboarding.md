@@ -5,10 +5,9 @@
 Source: design dialogue 2026-06-16 (decisions via Q&A). Replaces the deleted `setup.mjs`/deploy flow.
 
 ## Surface (graceful degradation)
-- **Desktop user → the desktop app** (KMP) — the nicest path.
-- **Browser / no desktop app → web wizard** (local page for self-host setup; signup for SaaS).
+- **Web wizard** in the Vue dashboard (local page for self-host setup; signup for SaaS).
 - **Headless Linux server → CLI** wizard.
-- One onboarding logic, three presentations; pick the best available.
+- One onboarding logic, two presentations; pick the best available.
 
 ## Adaptive guidance level
 - Auto-detect the environment, **pre-select the recommended option**, always let the user override.

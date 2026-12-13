@@ -556,7 +556,7 @@ editor, Economy balances, the music player buttons, Request rules, TTS Keys).
 - **S-OBS-BENTO** — "i still need you to properly make this a bento grid so te pannel is placed in view and not at the bottom... use the proper new grid css like i asked for." Done when: the OBS Live tab uses a CSS grid (grid-template-areas / auto-fit) with no panel pushed below the fold at desktop width.
 - **S-MOBILE-PASS** — Stoney, 2026-10-21, with phone screenshots: "Mobile view needs a lot of work on many pages". Seen in his shots: Stream › Schedule segment rows crush the title into one word per line ("Shenaniga / ns") because Recurring, Edit and Cancel sit inline (on a phone the actions go under the text or into a row menu); a viewer's chat line with a long Spotify link runs past the screen edge (no wrap); the inbox popover covers the page, repeats the same failure twice and shows a raw route ("/app/u/stoney_eagle/commands?view=builtin"); the viewer channel switcher finds no channel for "Zynkah". Stoney, 2026-10-21, second message: "Mobile needs more scrolling pages that are longer with proper sticky headers and footers, some content is cut off or super small, what works on desktop does not work for mobile". So on a phone a page is one long page scroll (no fixed-height boxes that clip or shrink content), the page header and any action footer stay sticky, and text and controls keep their readable size; a desktop layout is never just squeezed. Done when: every page, dialog and popover passes a 390 px check (no clipped text, no per-letter wrap, no sideways overflow, one primary per group), measured from a screenshot ledger of every route.
 - **S-DISCORD-BOT-TOKEN** — Stoney, 2026-10-23, with the Discord picker error ("The Discord bot is not set up on this bot server yet"): "i've kicked the 3rd party discord bot and we need to get this fully working now". Found on the box: `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` are set, `DISCORD_BOT_TOKEN` and `DISCORD_PUBLIC_KEY` are not. Done when: the platform admin enters the bot token in Admin › Providers (sealed, write-only, as `discord.bot_token`), the Discord channel picker lists the server's channels, and Stoney's own Discord server gets a live post.
-- **S-DISCORD-NETWORK** — Stoney, 2026-10-23, verbatim: "i want to be able to post in every channel that is setup, so if other streamers have setup their discord server then we allow eachother to post live noti's in eachothers discord servers." Design first (extends the both-opt-in rule in `2026-06-16-discord-notifications.md`: a server's admin must opt the network in, and a streamer must opt in to be posted). Done when: a streamer who joins the network has their go-live posted in every server whose admin opted in, with a per-server off switch, a rate limit, and a dispatch log. Stoney, 2026-12-12, verbatim: "discord rules take precedent over ours, a channel owner can post freely because it's theirs, if they are mod on servers". So: (1) Discord's own permissions decide first; if the bot or the user lacks the Discord permission to post in a channel, we do not post, whatever our settings say. (2) A channel owner posts freely in a Discord server they own, and in any server where they hold a mod role (Manage Server, Manage Channels or Manage Messages, read from Discord), with no extra network opt-in from that server. (3) Other servers still need their admin's opt-in.
+- **S-DISCORD-NETWORK** — Stoney, 2026-10-23, verbatim: "i want to be able to post in every channel that is setup, so if other streamers have setup their discord server then we allow eachother to post live noti's in eachothers discord servers." Design first (extends the both-opt-in rule in `spec/discord.md`: a server's admin must opt the network in, and a streamer must opt in to be posted). Done when: a streamer who joins the network has their go-live posted in every server whose admin opted in, with a per-server off switch, a rate limit, and a dispatch log. Stoney, 2026-12-12, verbatim: "discord rules take precedent over ours, a channel owner can post freely because it's theirs, if they are mod on servers". So: (1) Discord's own permissions decide first; if the bot or the user lacks the Discord permission to post in a channel, we do not post, whatever our settings say. (2) A channel owner posts freely in a Discord server they own, and in any server where they hold a mod role (Manage Server, Manage Channels or Manage Messages, read from Discord), with no extra network opt-in from that server. (3) Other servers still need their admin's opt-in.
 - **S-DISCORD-EVENTS** — found 2026-10-23 when saving a Discord rule failed with "Unknown trigger type 'stream.online'". The server posts to Discord for `go_live` only (DiscordGoLiveNotificationHandler). `new_clip`, `schedule` and `milestone` are accepted triggers with no event source, and follow, sub, gift, cheer, raid, poll, prediction and stream end have no Discord trigger at all. Done when: each of those events can be set up on the Discord page, posts to Discord when it happens, and the page lists exactly the triggers the server can fire (from the server, not a copy in the dashboard).
   - Built 2026-10-25: go_live, follow, subscription, gift_subscription, cheer, raid, stream_end, resubscription (Twitch subscription message, Kick renewal, YouTube membership), poll_end (completed polls only) and prediction_resolved (resolved with a winner only). Each has a handler test against the real dispatcher. What is left is `new_clip`, `schedule` and `milestone`, listed in `DiscordConfigDefaults.UnfiredTriggers` (a saved rule still validates, a new rule cannot pick them). Findings, checked 2026-10-25 against the Twitch EventSub subscription-types page (no type with "clip" or "schedule" in its name) and the code:
   - `new_clip`: no push source. Twitch has no clip EventSub type, and the bot has no domain event for a clip (`ITwitchClipsApi` only creates and reads clips). Smallest slice: a `ClipCreatedEvent` (clip id, title, creator, url, created-at) raised by a poller that reads the first page of `ITwitchClipsApi.GetClipsByBroadcasterAsync` (newest first) and keeps every clip newer than the last seen clip time, for channels that have a `new_clip` rule only (a cursor per channel, first run seeds the cursor without posting; the request has no started_at filter today, so adding one is part of the slice if the first page is not enough). Then `DiscordNewClipNotificationHandler` (dedupe key = clip id; placeholders clip.title, clip.url, clip.creator). Kick and YouTube have no equivalent in the code, so the trigger is Twitch only and its label must say so.
@@ -1122,20 +1122,20 @@ Term set: **reply command** (PRODUCT-ALIGNMENT glossary). Hand-over window: **10
 
 ---
 
-## OWNER REQUEST 2026-10-11 — UI restructure from the ground up, one-shot plan, and the KMP verdict
+## OWNER REQUEST 2026-10-11 — UI restructure from the ground up, one-shot plan
 
-Owner, verbatim: "cool, now that this research is done. i like you to do the same full deep research on restucturing and reorganizing the user interface from the ground up. all the features in the bot need to have a proper place and it must be prepared for so it can be executed in one shot without errors or contstant shuffling. i want all features to have a documented place in proper hirarchy, importance and organization by who uses it and so its ensured that everything is right in front of you when you need it the most or when you want to create some shenanigans on stream with all of its features. every viewer, mod and streamer differences all layed out. and then finally i want a verdict if kotlin multi platform still the right language and framework is for the goal of serving hundred thousands of users at once. do not leave a stone unturned and store everything you find along the way and give me a full report and plan at the end"
+Owner, verbatim: "cool, now that this research is done. i like you to do the same full deep research on restucturing and reorganizing the user interface from the ground up. all the features in the bot need to have a proper place and it must be prepared for so it can be executed in one shot without errors or contstant shuffling. i want all features to have a documented place in proper hirarchy, importance and organization by who uses it and so its ensured that everything is right in front of you when you need it the most or when you want to create some shenanigans on stream with all of its features. every viewer, mod and streamer differences all layed out. and then finally i want a verdict if kotlin multi platform still the right language and framework is for the goal of serving hundred thousands of users at once. do not leave a stone unturned and store everything you find along the way and give me a full report and plan at the end" (The KMP verdict is settled: the app was removed 2026-10-21 and the Vue dashboard replaces it.)
 
 Benchmark (rule research-is-a-benchmark): `benchmarks/dashboard-ia.md`. Research paper and the one plan:
 `ui-restructure-research-2026-10-11.md`. Every page, tab, server operation, event and viewer feature with its
 new place: `ui-placement-ledger-2026-10-11.md`.
 
 Order: S-IA-SPEC first (Stoney's yes 2026-10-11: "if you are sure that this matches human psychology for dashboards then you have my clearance to execute"), then S-IA-ROUTES with S-IA-GUARD, then S-IA-NAV, then the lanes
-in parallel (at most 2 building), then the finishing slices. The KMP and scale slices run at any time.
+in parallel (at most 2 building), then the finishing slices. The scale slice runs at any time.
 
 - **S-GATE-DRY** No clone check exists today: slice-check.ps1 gates ReSharper CodeRedundancy and LanguageUsage
-  only (lines 277-282), and the app has no lint. Add a clone check on the slice's touched C# and Kotlin files
-  against the whole tree, wired into slice-check.ps1 and the app gate. The tool is picked by a benchmark first
+  only (lines 277-282). Add a clone check on the slice's touched C# and TypeScript files
+  against the whole tree, wired into slice-check.ps1 and the dashboard gate. The tool is picked by a benchmark first
   (jscpd, ReSharper, detekt). Done-when: a test slice that copies an existing 15-line block fails the gate and
   names both places, and a clean slice passes.
 - **S-GATE-YAGNI** slice-check.ps1 deliberately skips unused symbols mid-slice (lines 279-281). At commit the
@@ -1238,10 +1238,11 @@ for moderation and safety: `moderation-safety-research-2026-10-10.md`.
 Found live 2026-10-10 (the turk_bert / not_turk_bert ban, run by hand through the API because no screen
 exists): 32 of 34 channels banned; geennoob and kipp_it_100 stayed `held_until_offline`. Both do not use
 the bot, so `!allow massban` typed there is never heard (`MassBanChannelPlanner.cs:254`), and the hold
-also fired where the owner had already banned both accounts. The dashboard has no client for 15 channel
-moderation endpoints (counted from `server/openapi/v1.json` against `core/network/*.kt`): mass ban (6:
-preview, request, batches, opt-ins list/put/delete), the streamer's own mass-ban opt-in (2), the ban
-list and unban (2), protection status (1), spam lockdown (3), chat-filter test (1).
+also fired where the owner had already banned both accounts. The dashboard still has no client for the 6
+cross-channel mass-ban endpoints (preview, request, batches, opt-ins list/put/delete; checked against
+`dashboard/src/api/*.ts`, 2026-12-13). The other 9 now have clients: the streamer's own opt-in
+(`massBanOptIn.ts`), ban list and unban (`bans.ts`), protection status (`protectionStatus.ts`), spam lockdown
+(`lockdown.ts`) and chat-filter test (`chatFilters.ts`).
 
 Order: spec first (rule settle-specs-before-implementing), then one vertical slice each.
 
@@ -1322,35 +1323,19 @@ autoban" / "i have a trust scoring system that looks at your ban status on all c
 based on that it either lets things slide or acts" / "an established viewer mentioning "i am tired of those best
 viewers spam" should not trigger the ban because they say best viewers"
 
-- **S-MASSBAN-ABUSE-GUARDS** Spec first. Hard goal: no user is ever banned for the wrong reason. Draft for the
-  owner to settle: (a) a cross-channel ban from a moderator flags the account in the other channels and asks
-  each channel's mods to accept (whisper or dashboard inbox, plus Twitch shared-ban monitor where available);
-  only the moderator's own channels and channels whose broadcaster chose auto-accept ban at once; (b) every
-  request carries evidence (the message, the channel, the time) that the accepting mod sees; (c) the
-  mass-ban power is a named grant per person, never a whole role, with a consequence notice on grant;
-  (d) a ban that a target disputes and that is reversed counts against the requester, and repeated reversals
-  revoke the grant; (e) every batch is reversible in one action. Auto-ban stays only for hate raids, follow
-  bots and "best viewers" spam. (The done-when is in the correction below.)
+- **S-MASSBAN-ABUSE-GUARDS** Spec first. Hard goal: no user is ever banned for the wrong reason. Settled
+  outcome is under "Correction" below. Context quotes follow.
   Owner, 2026-10-10, verbatim: "that is because i VETO'd the decition as system owner and i vouch to not abuse
   my powers, and stand by my community. mass bans are for accounts that only spread hate and insults or cause
-  harm to the community". Arc's reading (withdrawn below): (f) the system owner may skip the accept step for one batch with an explicit
-  override; the override is recorded on the batch, named, and visible to every affected channel; (g) a mass
-  ban is only for accounts that spread hate and insults or cause harm to the community; the request form
-  makes the requester pick that ground and attach the evidence, and offers no other ground.
+  harm to the community". Kept: (g) a mass ban is only for accounts that spread hate and insults or cause harm
+  to the community; the request form makes the requester pick that ground and attach the evidence, and offers
+  no other ground.
   thecodedrift, 2026-10-10, quoted from the owner's screenshot: "Even a ban propagating out as /restrict does a
-  lot" / "a troll that gets no airtime is really effective". Arc's reading (withdrawn below): (h) while a channel has not yet accepted, the
-  account is set to restricted there at once (Twitch suspicious-user status: messages hidden from viewers,
-  shown to mods), so the troll gets no airtime and nobody is banned without a decision. Accept turns it into a
-  ban; reject lifts the restriction. Verify the live Helix endpoint for setting suspicious status before the
-  spec settles (not checked).
+  lot" / "a troll that gets no airtime is really effective". (Restrict-first was dropped, see Correction.)
   Chat, 2026-10-10, quoted from the owner's screenshot: thecodedrift: "Yeah, to avoid filling ban lists
   unnecessarily" / Stoney_Eagle: "right, i think we SHOULD fill the list. just so twitch starts paying attention
   about the fact that we joined forces to do THEIR job". Owner, verbatim: "streamers can "entrust" a mod with
-  this power." Arc's reading (partly withdrawn below): (i) restriction is the waiting state only; an accepted request always ends as a real Twitch
-  ban, so the ban lists fill; (j) the mass-ban power is granted per channel by that channel's streamer, who
-  "entrusts" a named mod; a mod's request reaches only channels whose streamer entrusted that mod, and the
-  streamer can withdraw the trust at any time. Auto-accept is dropped: restrict-first silences at once, so
-  every ban outside the requester's own channel waits for a mod decision there (owner override excepted).
+  this power." Kept: (i) an accepted request always ends as a real Twitch ban, so the ban lists fill.
   Chat, 2026-10-10 19:04-19:07, quoted from the owner's screenshot. Stoney_Eagle: "the powers in my hand are
   to make it auto cleanup permanently banned accounts" / thecodedrift: "I think you're on the right track. I'm
   just saying if you centralize ban authority, you'll both be targeted and hated because you cannot trust
@@ -1374,14 +1359,14 @@ viewers spam" should not trigger the ban because they say best viewers"
   a mod of 32 channels. can we at least allow this feature with channel toggles for what channels get this?
   or at minimum mark them. i feel that the don't ban legit users rule prevents the power we sometimes need.
   and i need confirmation on what we do with hate raids, follow bot infuxes and cheap viewer spam."
-  Correction, 2026-10-10: the readings above narrowed the owner's ask. Owner answer 2 already settled the
-  reach (the moderator's per-channel switch, the broadcaster's refusal wins). Withdrawn: (a) the accept step
-  for switched-on channels, (d) the automatic loss of the power, (f) the owner override (no step left to skip),
-  (h) restrict-first as the gate, and in (j) the dropped auto-accept and the entrust-gated reach.
+  Correction, 2026-10-10: earlier readings (accept step for switched-on channels, automatic loss of the
+  power, owner override, restrict-first, entrust-gated reach) narrowed the owner's ask and were dropped.
+  Owner answer 2 settled the reach (the moderator's per-channel switch, the broadcaster's refusal wins).
   Settled: one click bans in every switched-on channel; the refusal wins; own, attacked and offline channels
   ban at once and a live channel waits for `!allow massban` (memory of 2026-10-05); a switched-off channel
   that runs NomNomzBot gets the decision card (k); (g) the hate, insults or harm ground; (i) every ban is a
-  real Twitch ban; (e) one-action undo; (b) the evidence on every batch.
+  real Twitch ban; every batch is undone in one action; the evidence (message, channel, time) rides on every
+  batch.
   Owner, 2026-10-10, verbatim: "to answer in simple terms, dukasoft and i are moderators on many channels
   and we are entrusted with the power of being mod on all those channels, we should have the proper
   standing in the community to act faithfully and only mass ban when the user is objectively a
@@ -1708,7 +1693,7 @@ checked" in a slice stays open until the slice reads it.
   2026-10-10). (a) S-SPAM-CONTEXT-TRUST: the rule is built (`SpamEnforcement.cs:98-129`) and unit-tested at
   the decision layer, but no test sends the exact quoting message ("i am tired of those best viewers spam")
   through the chat path as an established viewer; add it. (b) The AutoMod screen sends all 8 fields from
-  the app (`TrustAutomationSection.kt:863-880`), but the server accepts a partial body
+  the dashboard, but the server accepts a partial body
   (`ModerationController.cs:1588-1640`, `TwitchModerationApi.cs:1177-1213`) and the 5-category map of
   Twitch's help page is not in the UI; the server must reject or fill a partial body, and the UI shows the
   5 categories. (c) S-LIVE-EVERYWHERE: 116 controllers, 101 with writes (486 write actions); 50 push to a live
@@ -1959,8 +1944,8 @@ Every partial or missing row there is a slice below.
 
 Binding UX spec: `spec/editor-ux-rules.md` (25 rules, each with a check; **R#** below). Every slice
 names its rules and proves their checks. Two lanes run in parallel: **Editor** (server
-`Assets/editor/*.js` + `tests/NomNomzBot.E2E.Tests/Editor`) and **Pipeline** (Compose
-`PipelinesScreen.kt` / `PipelineCatalogue.kt` + server catalogue). Order inside each lane is the queue.
+`Assets/editor/*.js` + `tests/NomNomzBot.E2E.Tests/Editor`) and **Pipeline** (Vue
+`dashboard/src/views/dashboard/pipelines/` + server catalogue). Order inside each lane is the queue.
 
 ### Editor lane
 
@@ -2120,7 +2105,7 @@ Ranked first (order of `benchmarks/pipeline-editor.md` ## Ranking), then the res
 - **S-PIPE-TYPED-FIELDS** Every action type has typed hints: 110 of 110 (34 still use the raw key/value
   editor, 22 of them `music_*`). R10, R11. Done-when: a test fails for any action without hints.
 - **S-PIPE-EXAMPLES** The field schema gets an `example` property; every field shows a one-line
-  description and an example value; picker fields show help (`PipelinesScreen.kt:2580-2650`). R9.
+  description and an example value; picker fields show help. R9.
   Done-when: a test fails for any field without description and example.
 - **S-PIPE-INLINE-CREATE** A picker that needs a missing thing (pick list, counter, reward) can create
   it inline without leaving the editor. R13, R17. Done-when: UI test creates a pick list from inside
@@ -2261,216 +2246,12 @@ and i mean everything i could ever need to configure as a saas owner/admin".
 > your friends and your community is always free. Everything below is the operator surface for that
 > restricted mode and must keep carrying this marker.
 
-**Measured today (2026-09-04), not assumed.** The admin plane is **11 tabs** — Overview, Channels, Users,
-System, Billing, IAM, Tenants, Audit, Spam Defaults, Providers — across 2,732 lines. Backing it: 10 admin
-controllers (`AdminController`, `PlatformAdminController` with 9 routes, `PlatformIamController`,
-`AdminBillingController`, `FeatureFlagAdminController`, `PlatformAnalyticsController`,
-`AdminSpamDefenseController`, …).
-
-**The structural gap, and it is the owner's exact ask.** Every piece of content the platform ships to every
-tenant is seeded from **C# code**: `DefaultCommandsSeeder`, `FirstPartyWidgetCatalogueSeeder`,
-`RaidFlowSeeder` / `RaidStartFlowSeeder` / `RaidCommitFlowSeeder`, `EventResponseDefaultsSeeder`,
-`TtsVoiceSeeder`, `BillingTierSeeder`, `IamCatalogSeeder`, `ActionDefinitionSeeder`, `PronounSeeder`,
-`ConfigSeeder` — 17 seeders in all. Per-tenant editors exist for all of it (`CommandsController`,
-`WidgetsController`, `PipelinesController`, `CodeScriptsController`, `BuiltinsController`,
-`TemplatesController`, `BundlesController`, `MarketplaceController`, `CatalogController`), but **nothing
-edits the platform-level originals**. Changing one default command today means editing C#, building, and
-deploying — the SaaS owner cannot author the product they are selling.
-
-**Settle the spec before writing code** (house rule). Two questions decide the whole shape and neither has an
-obvious answer, so they get decided FIRST, in the spec, with the reasoning written down:
-
-1. **Propagation.** The owner edits a system command that 400 tenants already have. What happens to a tenant
-   who renamed it? Who edited its response? Who deleted it? The existing seeder principle — *adopt an empty
-   stub, never overwrite built content, never match on name alone* — is the starting point, but "the owner
-   fixed a broken default and wants it to actually reach people" is a real need that principle refuses. The
-   answer is probably per-edit (`publish as new` / `update in place where untouched` / `force`), and it must
-   be visible in the UI before the owner commits, per the standing rule that consequences are shown.
-2. **Seed vs template vs live.** Is platform content a row the seeder writes, a template tenants instantiate,
-   or a live reference tenants point at? This decides whether an owner edit is a migration, a fan-out job, or
-   nothing at all. Pick one and say why the other two lose.
-
-Spec settled in `spec/platform-admin.md` (`93289b10`): propagation = per-publish mode with a counted
-blast-radius preview; platform content is a TEMPLATE tenants instantiate. S-ADMIN-2 splits by content
-kind on that spine: **2a** spine + system commands CLOSED (`78f816eb`), **2b** the admin surface for
-them CLOSED (`6b342371`), **2c** widget kind on the spine CLOSED (`debe2e42`). Remaining: **2c-b** make
-the widget publish actually reach a viewer, **2d** system pipelines, **2e** code scripts — each reusing
-the real tenant-side editor, never a second worse one.
-
-**S-ADMIN-2c-c CLOSED (`b2111281`).** The Content tab now authors the widget kind — editable Vue
-source, settings schema and event subscriptions — and a publish job with failed tenant rebuilds
-renders a visible failure line naming the count instead of leaving `RebuildFailedWidgetIds` unread.
-No backend change was needed: `payloadJson` already carries source/settings/subscriptions end to end
-and `WidgetContentPayload.TryParse` validates it server-side at publish. Verified independently, and
-the failure-surface test asserts the rendered count string, so it fails if the field is dropped.
-
-2a shipped the entities, BOTH migration sets (proven on a POPULATED database via `migration-check.ps1`,
-not an empty one), the publish engine and `PlatformContentController`'s 9 routes. Two guards it added
-beyond the brief and worth keeping: a force publish without a justification is REJECTED, and a publish
-carrying a stale preview count fails closed rather than fanning out against numbers the owner never saw.
-
-**S-ADMIN-2 CLOSED — the owner's explicit ask is delivered.** All four content kinds are authored at
-platform level on one spine, each reusing the REAL tenant editor rather than a second worse one:
-system commands (`78f816eb`/`6b342371`), first-party widgets (`debe2e42`/`b2111281`), system pipelines
-through the shared tree editor (`84e6c9be`/`8010cda2`), and sandboxed code scripts through the shared
-project editor (`ddbf75bf`). Every kind: a counted blast-radius preview, a stale count failing closed,
-a force publish rejected without a justification, and propagation proven as per-tenant STATE —
-untouched receives, customised is never overwritten, deleted is never resurrected.
-`Publish_PlatformPublishedScript_RunsUnderTheSameSandboxLimit_AsATenantAuthoredScript` hits the real
-Jint statement-limit wall identically for a platform-published and a tenant-authored script, so
-publishing from the platform grants no wider powers. The Content tab's kind header now names each
-row's actual kind instead of always saying "Command".
-
-**CLOSED (`f04bf82c`).** The widget kind now opens its Vue source through the same `ProjectEditorIO`
-overlay (entry `index.vue`, language `vue`), so all four content kinds author through the real tenant
-editor. Settings schema and event subscriptions were asserted to still round-trip beside it — a silent
-regression there would have broken widget publishing.
-
-**S-ADMIN-4a CLOSED (`d191bc3e`, label + contract follow-up `365392eb`).** Tiers and prices are
-authored from the admin plane: the edit persists and writes an audit entry, the blast-radius preview
-returns the real counted number of tenants on the tier, and an apply carrying a stale confirmed count
-fails closed rather than fanning out against numbers the owner never saw — three Api.Tests, plus
-`AdminBillingTierEditorRenderTest` green on the module.
-
-**S-ADMIN-4b CLOSED (`b36f42b3`), verified.** Comps and per-tenant entitlement grants, with both
-migration sets and the snapshot regenerated through the script. The grant is proven to be read by the
-REAL gate, not a parallel path: `RequireTierAction` calls `IBillingTierService.IsTierAtLeastAsync`,
-which is the exact method the test drives on a real `BillingTierService` — false before the grant,
-true after — and the expiry test asserts the capability is DENIED once expired, not merely that a
-field was read. The admin surface renders reason and expiry and shows the counted blast radius before
-the issue button enables.
-**S-ADMIN-4c CLOSED (`e0e766be`).** Invoices list with their real shape and ordering, refunds record
-the refunded amount and audit the actor with a second refund of the same invoice REJECTED rather than
-double-paying, and dunning is derived through one shared `Invoice.ResolveDunningStatus` — the same
-path the rest of the system reads, not a decorative badge. Both migration sets; snapshot regenerated
-through the script; the tab shows the counted amount before the destructive button commits.
-
-**Format-string trap found and fixed (`18c514de`).** `admin_tier_price` spelled the minor units
-`%2$02d`, which reads correct and is not: compose-resources ignores width and flag specifiers on a
-POSITIONAL argument, so a price of 10.05 rendered as 10.5 and had shipped that way since the tier
-editor landed. Nothing rendered that string in a test. Padding now happens in Kotlin, and a test
-asserts the rendered text — reverting the fix makes it fail. Both string tables swept: the only other
-positional flag is `%4$+d` in `games_history_row`, which no call site uses.
-**S-ADMIN-5 CLOSED (`2bfad340`).** Per-tenant and per-cohort flags, a staged percentage rollout and
-per-integration kill switches — all proven by enforcement, not persistence: a kill switch disables
-only the killed tenant, a tenant lands on the same side of a partial rollout every time, a 30%
-rollout admits 25–35% of 5000 tenants, and an evaluation failure degrades to disabled instead of
-throwing. The tab renders cohort percentage and per-tenant override state, shows the counted blast
-radius before a kill switch commits, and a cancelled confirm leaves the flag untouched.
-**S-ADMIN-6a CLOSED (`e8edf91a`, follow-ups `5691cb4c`).** Per-tenant EventSub subscription health read
-from the REAL registry — a test with two tenants, one revoked, distinguishes them and the output moves
-when the underlying subscription state moves — and an outbound webhook delivery log whose replay
-performs a genuine new send, appends a NEW attempt row leaving the original intact, audits the actor,
-and is REJECTED when the endpoint has since been deleted or disabled.
-
-Two defects it exposed, both fixed rather than filed: the tenant-facing `RetryDeliveryAsync` still did
-`delivery.Attempt++` and re-sent the same row, overwriting the failed status and response code the
-operator was looking at when they pressed retry — it now delegates to the same append-only replay, so
-there is one rule and not two; and `EntitlementGrant` (added in `b36f42b3`) was never classified into a
-blast-radius category, which left `ChannelBlastRadiusSourcesCompletenessTests` red on master and would
-have silently dropped that table from the count shown before a channel delete.
-
-**S-ADMIN-6b CLOSED (`ceb9b7c4`), verified.** Background job queue with retry, and per-tenant usage.
-Built on `ScheduledPipelineTask` — the real persisted dispatch primitive already swept by
-`ScheduledPipelineExpiryService` — rather than inventing a parallel queue, because the codebase has no
-generic background-job entity. Retry appends a new attempt and leaves the original failed one readable
-(the bug shape fixed for webhooks in `5691cb4c`, proven catchable here), and is REJECTED when the job
-already succeeded or its target pipeline is gone.
-
-**It deliberately shows no cost figure, and that is the correct answer, not a gap in the slice.**
-Per-tenant usage reports real measured quantities from `UsageRecord` + `TtsUsageRecord` with the period
-stated. There is no per-unit price table anywhere in the codebase, so any currency number would have
-been fabricated — which the never-show-unmeasured-state law forbids.
-
-**S-ADMIN-4d CLOSED (`97a25e60`) — S-ADMIN is now complete, 2 through 9.** The owner authors a
-priced-unit catalogue (integer minor units + explicit currency + a batch size, so a real
-sub-minor-unit rate prices exactly in integers). It ships EMPTY on purpose: a unit with no row is
-UNPRICED, and unpriced is not zero — usage still reports the measured quantity, reports cost only for
-priced units, and NAMES the unpriced ones. The render test asserts BOTH unpriced lines say so, so
-neither can quietly fall back to a zero. Repricing is deliberately not retroactive: cost is computed
-live against the current rate, because this is an operator cost view, not an invoice ledger — chosen
-and asserted rather than left implicit. Both migration sets; snapshot regenerated from a running API
-(604 paths); Infrastructure 5170, Api 935, jvmTest and wasm green.
-
-**S-ADMIN-6c CLOSED (`a785f8ce`) — S-ADMIN-6 is complete.** Error budget computed from real delivery
-outcomes (it MOVES when the underlying records move) and scoped per-tenant, matching the
-`GetTenantUsageAsync` precedent: a 2am tool exists to find WHICH tenant's integration is broken, so one
-blended platform number would defeat its purpose. Event-store replay re-applies matched `EventJournal`
-rows through each projection's own real `ApplyAsync` — the live driver's per-projection fold, not a
-second engine — with a counted preview scoped to the projection's subscribed types, a stale count
-failing closed and applying nothing, and an audit row naming operator, scope and count. Replay is
-**idempotent** rather than append-only: `IProjection.ApplyAsync` is contractually an upsert keyed on
-`EventId`, so a second identical run re-applies the same upserts instead of doubling state.
-**S-ADMIN-7 CLOSED — 7a `0c6d017f`, 7b `922073d7`, both verified.** Cross-tenant person search and a
-person view of real state (roles, standings, trust, entitlements, connections, each labelled with the
-tenant it belongs to), plus history replayed from the real event journal. Gated on the new
-`user:support:view` key threaded through all five places a key lives; every lookup requires a
-justification and is audited naming operator and subject — denials audited too, and proven to read no
-subject data.
-
-The tests were checked for teeth, not just for green: the two-tenant history test asserts
-EventType/BroadcasterId/ChannelName per index in a fixed newest-first order (it fails on a swap or a
-reversed order) and seeds a THIRD person's event to prove no cross-person leak; the refusal test
-asserts `FORBIDDEN` plus a real Denied audit row, so it would not pass against an endpoint that merely
-returned an empty list; a fact the system does not hold renders absent, never as a zero row. The
-shared `AuthTestContext` change was inspected separately because a loosened harness can manufacture
-green: it only maps the previously-ignored `EventJournal` DbSet to its real production configuration —
-strictly additive — and the full 5119-test suite across ~150 files sharing that context stayed green.
-**S-ADMIN-8a CLOSED (`d1a9b897`).** Cross-tenant abuse signals computed from real recorded detections
-(the aggregate names the right actor, tenants and detections, and an unrelated actor is excluded), and
-a review queue for the platform's automatic calls where an overturn calls the real unban FIRST and
-only then marks and audits — with a failed reversal leaving the detection untouched, so "marked
-overturned but still banned" is impossible.
-
-**It exposed a defect class with three members, all now fixed.** A reversal that stamps a row without
-performing the undo is the never-show-unenforced-state law broken on a user-facing path:
-1. platform review queue — correct by construction (`d1a9b897`);
-2. per-channel `SpamDefenseService.OverturnDetectionAsync` — stamped `OverturnedAt` and never unbanned,
-   so a moderator's overturn left the viewer banned. Fixed `5e2d68e0`, proven red-first;
-3. `SpamCorrelationService` campaign de-qualification — stamped `ReversedAt` while its only consumer
-   merely LOGGED `AccountsToRestore`, so a whole false-positive cohort stayed actioned. Fixed
-   `20694769`: every account is attempted, but `ReversedAt` is written only when all were restored; a
-   partial restore keeps `ReversedAt` null and persists `RestoredAccountCount` +
-   `RestorationFailedAccountIds` so the shortfall is data, never silence.
-The rest of the class was traced, not assumed: `AgeConsentService`, `LiveGameEngine`, `LiveGameRunner`,
-`ModerationQueueService`, `ViewerReportService` and `TrustSafetyReviewService` all stamp only after
-their real action. Search: `ReversedAt =|OverturnedAt =|ConfirmedAt =|ResolvedAt =` then trace consumers.
-
-**S-ADMIN-8b CLOSED (`5e227dea`), verified against its safety properties, not just its tests.**
-Network-wide blocks ship with: a counted preview naming the real tenants; an apply carrying a STALE
-count failing closed with zero bans issued and zero rows written (verified — a refusal that had
-already fanned out half the bans is the dangerous case); enforcement in `RoleResolver.HasCapabilityAsync`
-itself, so the block is consulted on the real production path in a tenant the actor was never
-individually blocked in, not merely visible to the admin surface; a lift that unbans every tenant the
-apply touched and, on a failing leg, leaves `Status` non-Lifted with `LiftedAt` null and the failed
-tenant named, still enforced; a required justification; and ownership proven in BOTH directions —
-platform-super-admin is explicitly excluded, only the narrow named role grants it.
-The two blast-radius edits were checked separately: the `RoleResolver` diff is a strict early
-deny-return that cannot widen any permission, and all 52 fake-DbContext edits are additive
-`NetworkBlocks` stubs, not assertions bent to pass.
-
-Cross-INSTANCE signature sharing stays blocked (needs a NoMercy service that does not exist).
-
-**S-MOD-REVERSAL-VISIBLE CLOSED (`b165fe50`).** A campaign's reversal outcome is now legible: three
-states render distinguishably — "Reversal incomplete - N accounts still actioned", "Undone: <reason>",
-and nothing when never reversed — so a partially-restored cohort can no longer look clean.
-**S-ADMIN-9 CLOSED (`cdca15cf`).** The plane had grown to 18 surfaces; it is now five job groups —
-**Live** (Overview, EventSub health, Webhook deliveries, Job queue, Usage, Audit) · **Who** (Channels,
-Users, Tenants, Support) · **Money** (Billing) · **Risk** (Spam defence defaults, Trust & safety) ·
-**Setup** (System, Feature flags, Providers, Content, IAM). Rejected: keeping the flat strip on
-`TabsList`'s horizontal-scroll fallback (that hides overflow rather than organising it), and grouping
-by backend module (mirrors implementation boundaries, not the operator's question).
-
-Proven structurally rather than by inspection: `every_admin_tab_is_reachable_through_its_own_group`
-walks `AdminTab.entries` by reflection and fails BY NAME if a surface has no reachability marker, so a
-regrouping cannot quietly drop a tab; `the_job_group_strip_fits_a_390dp_phone_width_without_scrolling`
-measures real rendered node positions; `support_and_trust_safety_stay_hidden_when_their_clients_are_not
-_wired` proves the availability gate survived the move.
-
-It also removed a latent bug: the old flat strip appended Support and Trust & Safety at fixed indices
-16/17, which would have MISDISPATCHED had only one of the two clients ever been wired. The per-tab
-enum identity makes that unrepresentable.
-
+Spec: `spec/platform-admin.md`. Platform content is a TEMPLATE tenants instantiate; a publish carries a mode and a
+counted blast-radius preview. Shipped: S-ADMIN-2 to S-ADMIN-9 (content spine for commands, widgets, pipelines and
+scripts; billing; flags and kill switches; ops tools; support lookup; abuse review; network blocks; five job groups).
+Still blocked: cross-INSTANCE signature sharing (needs a NoMercy service that does not exist).
+Bar for any new admin control: it does the real thing against the real backend; no fabricated numbers; every
+destructive or cross-tenant action shows its blast radius first and lands in the audit log.
 **Bar for the whole slice, non-negotiable:** every control does the real thing against the real backend and
 is verified on the rendered client; no read-only panels pretending to be tools; no fabricated numbers; every
 destructive or cross-tenant action shows its blast radius before it runs and lands in the audit log.
@@ -2657,12 +2438,13 @@ than each consumer needing their own clone-and-customize pass.
 ## Phase 2 — existing platforms made to work (Kick / YouTube are shipped features that are broken) — only the spine pieces these fixes REQUIRE
 
 - **S-UF-M5d** [fix] Moderation calls carry the platform of the line they came from.
-  Today chat moderation sends only a Twitch user id (`ChatApi.kt:52-67`, `BanUserRequest`), so acting on a
-  Kick or YouTube line targets a Twitch account with that id. Build: ban, timeout, delete, warn and report
+  The server routes ban, timeout, unban and delete by the channel's own platform (`6fa2489fa`,
+  `ChannelPlatformModerator.cs`), but the request carries no per-line provider, so a multi-platform chat line
+  cannot name its own platform. Build: ban, timeout, delete, warn and report
   send `provider` from the line (`ChatMessage.provider`). The server routes each action to that
   platform's moderation API, or refuses with a clear error when the platform does not support it, never
   falling back to Twitch.
-  Files: `ChatApi.kt`, `MultiChatController.kt`, `ChatController.kt`, `BanUserRequest`,
+  Files: the dashboard chat API client and chat views, `BanUserRequest`,
   `PerformModerationActionRequest`, `ModerationService`. Depends: none.
   Done-when: an API test bans from a `provider=kick` line and asserts the Kick moderation client was called
   and the Twitch client was not. A platform with no ban API returns a named refusal.
@@ -2677,100 +2459,90 @@ than each consumer needing their own clone-and-customize pass.
   giveaway announcement field exists and opens the All-helpers dialog.
 - **S-UF-A1a** [fix] Every authoring editor stays open until the server answers and keeps its input on failure.
   Today the seven editors (Commands, Event Responses, Alerts, Chat Triggers, Timers, Random Responses, Quotes)
-  null their open state before the write runs (`CommandsScreen.kt:340-345` and the six siblings listed in
+  null their open state before the write runs (Commands and the six siblings listed in
   the spec block), so a 4xx/5xx throws the typed form away. Build one shared editor-submit contract in
-  `core/designsystem`: one filled primary bottom right reading "Create <noun>" / "Save changes"; while the
+  `dashboard/src/components/layout` (`EditorFooter.vue`, `FormDialog.vue`): one filled primary bottom right reading "Create <noun>" / "Save changes"; while the
   write runs the button shows a spinner and the form is read-only; on success the dialog closes and a toast
   names the item ("Command !socials created"); on failure the dialog stays open, input intact, the error sits
   above the button with **Try again**; a disabled primary shows one muted line naming what is missing ("Add a
   name and a response to create this command."); field errors appear only after the field loses focus
-  (`CommandsScreen.kt:859` today). Controllers return the write result instead of fire-and-forget. Alerts
-  gains its missing success toast (`AlertsController.kt:182-188`).
-  Files: `core/designsystem/component/` (editor footer), the seven `feature/*/ui/*Screen.kt` dialogs and their
-  controllers, strings (en + nl).
+  (Commands today). Composables return the write result instead of fire-and-forget. Alerts
+  gains its missing success toast.
+  Files: `dashboard/src/components/layout/` (editor footer), the seven editor dialogs under
+  `dashboard/src/views/dashboard/`, locale files (en + nl).
   Depends: none.
-  Done-when: a jvmTest per editor with a fake API that fails the save asserts the dialog is still composed,
+  Done-when: a vitest per editor with a fake API that fails the save asserts the dialog is still composed,
   every field still holds the typed value and the error line is shown; the same test with a succeeding API
   asserts the dialog closed and one success feedback was emitted (Alerts included).
 - **S-UF-A1b** [fix] Leaving a changed editor asks first; an unchanged one closes silently.
-  Today a scrim click, Escape or Back dismisses every editor (`Dialog.kt:74,87` default true) and nothing
+  Today a scrim click, Escape or Back dismisses every editor (dialog default) and nothing
   tracks changes. Each editor compares its fields to the values it opened with; on a changed form, a scrim
   click, Escape, browser Back or a sidebar navigation opens "Discard your changes to !socials?" with **Keep
   editing** (primary) and **Discard**. The nav guard is a shell-level hook the router consults, so the
   pipeline editor (S-UF-A7a) reuses it.
-  Files: `core/designsystem/component/Dialog.kt` (dirty-aware dismiss), shell navigation guard, the seven
-  editors, strings.
+  Files: `dashboard/src/components/layout/FormDialog.vue` (dirty-aware dismiss), a router guard, the seven
+  editors, locale files.
   Depends: S-UF-A1a.
-  Done-when: a jvmTest per editor: scrim click on a changed form shows the discard prompt and the form stays;
+  Done-when: a vitest per editor: scrim click on a changed form shows the discard prompt and the form stays;
   **Discard** closes it; a scrim click on an unchanged form closes with no prompt; a sidebar click on a
   changed form keeps the route until **Discard**.
 - **S-UF-X1a** [fix] The toast gets an action slot: Undo on success (10 s) and Retry on errors that can be retried.
-  Today `FeedbackMessage(kind, label, formatArgs)` (`FeedbackMessage.kt:38-42`) cannot carry an action and every
-  success dwells 4 s (`FeedbackHost.kt:49`). Build: `FeedbackMessage.action: FeedbackAction?` (label resource +
-  suspend handler); a success with an action dwells 10 s, without 4 s; an error stays until dismissed and shows
+  Today a toast cannot carry an action and every success dwells 4 s. Build: a toast action (label + async
+  handler); a success with an action dwells 10 s, without 4 s; an error stays until dismissed and shows
   Retry when the emitter passes one; the action button runs once and the toast shows the action's own
-  outcome. First adopters: Integrations connect/disconnect failures get Retry (`IntegrationsController.kt:658-661`);
-  S-UF-X2a's Undo rides on it.
-  Files: `app/core/feedback/FeedbackMessage.kt`, `FeedbackController.kt`, `FeedbackHost.kt`,
-  `core/designsystem/component/Toast.kt`. Depends: none.
-  Done-when: jvmTests with a fake clock assert a 10 s dwell with an action and 4 s without, that Retry re-invokes
+  outcome. First adopters: Integrations connect/disconnect failures get Retry; S-UF-X2a's Undo rides on it.
+  (`InlineFlow.vue` has an `undoMs` prop for inline undo; the toast layer has no action slot.)
+  Files: the dashboard toast composable/host. Depends: none.
+  Done-when: vitests with a fake clock assert a 10 s dwell with an action and 4 s without, that Retry re-invokes
   the failed call exactly once, and that a second click is ignored while it runs.
 - **S-UF-X1b** [fix] A shared submit pattern keeps a dialog open until the server answers.
-  Today Home's dialogs set `show…Dialog = false` before launching the call (`HomeScreen.kt:522-583`) and Roles
-  clears its target first (`RolesScreen.kt:343-392`), so a failure loses the input. Build: one
-  `rememberSubmission` helper: the confirm button shows its own spinner and disables, the dialog stays open, success
+  Today Home's dialogs and Roles close or clear their target before the call returns, so a failure loses the
+  input. Build: one submission composable: the confirm button shows its own spinner and disables, the dialog stays open, success
   closes it, failure keeps typed input and shows the error inline in the dialog (copy from S-UF-X4b). First adopters:
   Home title, prediction, raid, commercial, resolve dialogs and the Roles permit/revoke/override dialogs.
-  Files: `core/designsystem/component/Dialog.kt` (helper), `HomeScreen.kt`, `RolesScreen.kt`. Depends: none.
-  Done-when: a jvmTest per adopter fails the fake call and asserts the dialog is still open with the typed values
+  Files: the shared dialog composable, the Home and Roles views. Depends: none.
+  Done-when: a vitest per adopter fails the fake call and asserts the dialog is still open with the typed values
   and an inline error; a success closes it.
-- **S-UF-X4a** [fix] A forbidden action returns which action, which role it needs and which role the caller holds.
-  Today the 403 body is empty (`ActionAuthorizationHandler.cs:22`). Build: an `IAuthorizationMiddlewareResultHandler`
-  writes ProblemDetails `code: FORBIDDEN_ACTION` with `action`, `requiredRole` and `heldRole` (role names, never level
-  numbers) for a failed `RequireAction`; other 403s unchanged. Files: `Api/Authorization/*`, OpenAPI snapshot,
-  `ApiResult.kt` (`ApiError` gains the three fields). Depends: none.
-  Done-when: an Api test calls a timer write as a Moderator and asserts the three fields; `ApiContractTest` passes.
 - **S-UF-X4b** [fix] One error-copy map turns every API failure into what happened, why, and what to do next.
-  Today failures render the server text or English literals (`ApiClient.kt:104-113`) inside "Action failed: %1$s"
-  (`strings.xml:20,307,407`). Build: `core/network/ErrorCopy.kt` maps `ApiError` (code, status, S-UF-X4a fields) to a
-  resource sentence ("You need Editor to change timers.", "Twitch didn't answer. Try again in a minute.", "Your
-  session expired. Sign in again."); the `ApiClient` literals move to resources (en+nl); a ratchet test counts
-  `: %1$s` error templates and fails if it rises. First adopters: Home live-ops, Home attention and Participant
-  action errors (`strings.xml:20,307,407`).
-  Files: `ErrorCopy.kt` (new), `ApiClient.kt`, `strings.xml` (en, nl), the three controllers. Depends: S-UF-X4a.
-  Done-when: table tests map 401, 403-with-fields, 404, 429, 5xx and NO_CONNECTION to their sentences in en and nl;
-  a jvmTest asserts the Home live-ops failure shows "You need Editor …" for a FORBIDDEN_ACTION response.
+  (The server half shipped: a 403 carries `FORBIDDEN_ACTION` with the action and roles,
+  `ForbiddenActionResultHandler.cs:31`. No dashboard code reads `requiredRole`/`heldRole` yet.)
+  Build: one `dashboard/src/api` error-copy map turns the API error (code, status, FORBIDDEN_ACTION fields) into a
+  locale sentence ("You need Editor to change timers.", "Twitch didn't answer. Try again in a minute.", "Your
+  session expired. Sign in again."); English literals in the API client move to locale files (en+nl); a ratchet
+  test counts generic "Action failed: {detail}" templates and fails if it rises. First adopters: Home live-ops,
+  Home attention and Participant action errors.
+  Files: the error-copy module (new), `dashboard/src/api` client, locale files (en, nl). Depends: none.
+  Done-when: table tests map 401, 403-with-fields, 404, 429, 5xx and no-connection to their sentences in en and nl;
+  a vitest asserts the Home live-ops failure shows "You need Editor …" for a FORBIDDEN_ACTION response.
 - **S-UF-X2a** [fix] Undo for deleting a config item: the row disappears at once and an Undo toast restores it for
   10 s.
   Today a delete is a confirm dialog or immediate with no way back. Build: server `POST /channels/{id}/restore/
   {kind}/{itemId}` for soft-deleted channel config (commands, timers, chat triggers, quotes, pick lists, event
   responses) accepted within 60 s of `DeletedAt` and only by a caller holding that kind's write key; it clears
   `DeletedAt`/`DeletedBy` and re-publishes the kind's changed event. Client: delete runs without a confirm, emits an
-  S-UF-X1a success with Undo. First adopters: Commands and Timers delete.
-  Files: a `ConfigRestoreController` + service, `CommandsScreen.kt`, `TimersScreen.kt`, their controllers,
-  `strings.xml`, OpenAPI snapshot. Depends: S-UF-X1a.
+  S-UF-X1a success with Undo. First adopters: Commands and Timers delete. (No generic restore endpoint exists;
+  searched `server/src` for `ConfigRestore` and a `restore/{kind}` route, none.)
+  Files: a `ConfigRestoreController` + service, the Commands and Timers views, locale files, OpenAPI snapshot.
+  Depends: S-UF-X1a.
   Done-when: an Api test deletes then restores a command and asserts it answers in chat again (dispatch test) and
-  that a restore after 60 s or by a caller without the write key is refused; a jvmTest asserts Undo re-lists the row.
+  that a restore after 60 s or by a caller without the write key is refused; a vitest asserts Undo re-lists the row.
 - **S-UF-X2b** [fix] Delayed send: an external, irreversible, low-stakes action waits 5 s with a visible countdown
   and Undo, then sends.
-  Today such actions fire at once (run ad: `HomeScreen.kt:566-573`). Build: a `DelayedSend` component (button turns
+  Today such actions fire at once (run ad on Home). Build: a `DelayedSend` component (button turns
   into "Sending in 5… Undo"), the API call made only when the countdown ends, cancelled cleanly by Undo or by
   leaving the page (then not sent, and the toast says so). First adopters: Home "Run ad" and "End poll".
-  Files: `core/designsystem/component/DelayedSend.kt` (new), `HomeScreen.kt`, `strings.xml`. Depends: S-UF-X1a.
-  Done-when: a jvmTest with a fake clock asserts no call at 4.9 s, one call at 5 s, and zero calls after Undo.
-- **S-UF-X2c** [fix] A type-to-confirm dialog for actions that destroy data.
-  Today `ConfirmDialog` only offers a button (`ConfirmDialog.kt:23-35`). Build: `TypeToConfirmDialog(expected,
-  blastRadius, actLabel)`: the counted blast radius, a field, the act button enabled only on an exact
-  (case-sensitive, trimmed) match. First adopters: Delete channel (S-UF-I3b) and the nuke confirmation
-  (`ModerationScreen.kt` `moderation_nuke_confirm*`), which shows the matched viewers by display name.
-  Files: `core/designsystem/component/TypeToConfirmDialog.kt` (new), `ModerationScreen.kt`, `strings.xml`.
-  Depends: none.
-  Done-when: a jvmTest asserts the button is disabled for a near-match and fires once on the exact text.
+  Files: a `DelayedSend.vue` (new), the Home view, locale files. Depends: S-UF-X1a.
+  Done-when: a vitest with a fake clock asserts no call at 4.9 s, one call at 5 s, and zero calls after Undo.
+- **S-UF-X2c** [fix] The type-to-confirm dialog reaches the nuke confirmation. (Shipped: `ConfirmDialog.vue:44`
+  `typeToConfirm`, used by Delete channel and channel reset, `ChannelManagementView.vue:297,308`.)
+  Build: the nuke confirmation (no Vue moderation screen has it yet; see S-MOD-* slices) uses it and shows the
+  matched viewers by display name.
+  Files: the moderation nuke confirm, locale files. Depends: none.
+  Done-when: a vitest asserts the button is disabled for a near-match and fires once on the exact text.
 - **S-UF-X2d** [fix] No confirm button reads "OK", "Yes", "Confirm" or "Continue".
-  Today `admin_trust_safety_confirm` and `admin_confirm` read "Confirm" (`strings.xml:3891,4179`). Build: a jvmTest
-  enumerates every resource key passed as a `confirmLabel` (scanned from source, not a hand list) and fails on
-  those words in en or nl; the two offenders name their act.
-  Files: `strings.xml` (en, nl), a guard test. Depends: none.
+  Build: a vitest enumerates every `confirmLabel` passed to `ConfirmDialog` (scanned from source, not a hand
+  list) and fails on those words in en or nl; any offender names its act.
+  Files: locale files (en, nl), a guard test. Depends: none.
   Done-when: the guard passes, and fails when a confirm label is set to "OK".
 - **S-UF-A2a** [fix] A "Chat will see" panel under every chat-producing field, rendered by the bot's own resolver.
   Today an unknown variable (`{usr}`) saves silently and reaches chat as raw text in every editor except
@@ -2785,14 +2557,14 @@ than each consumer needing their own clone-and-customize pass.
   every variant labelled "1 of 3"; an unknown variable is underlined red in field and preview with "Unknown
   variable {usr}. Did you mean {user}?" and a one-click fix. Debounced, never blocks typing.
   Files: `Api/Controllers/V1/TemplatesController.cs`, a preview service in `Infrastructure/Platform/Templating/`,
-  `openapi/v1.json`, a shared `ChatPreviewPanel` in `core/designsystem`, the six editors.
+  `openapi/v1.json`, a shared `ChatPreviewPanel.vue` in `dashboard/src/components/layout`, the six editors.
   Depends: S-UF-A1a.
   Done-when: Api tests assert the preview of `Hi {user}` returns the recent chatter's name with the prefix
   applied when no bot account is connected and absent when one is, a 600-char template returns 2 chunks, and
-  `{usr}` returns an unknown-variable entry suggesting `user`; a jvmTest per editor asserts saving a template
+  `{usr}` returns an unknown-variable entry suggesting `user`; a vitest per editor asserts saving a template
   with an unknown variable shows the warning before the write.
 - **S-UF-A3a** [fix] Typing `{` opens a context-correct variable autocomplete, and **Insert variable** inserts at the cursor.
-  Replace `TemplateHelpersLink` with a visible **Insert variable** button beside every template field
+  Replace the "All helpers" link (`HelperPanel.vue` today) with a visible **Insert variable** button beside every template field
   (including each random-response row and each timer message row) that inserts at the focused field's
   cursor, adding a space only when the neighbour is not already a space or punctuation. Typing `{` in any
   template field opens an autocomplete at the cursor listing only the helpers valid for that context (event
@@ -2800,47 +2572,47 @@ than each consumer needing their own clone-and-customize pass.
   registry gains a sample value per helper and a `ChatTrigger` context, and Chat Triggers stops borrowing
   the EventResponse context and drops the hard-coded label. One component serves Commands, Event Responses,
   Alerts, Chat Triggers, Timers, Random Responses, pipeline step fields, Discord, Webhooks and Rewards.
-  Files: `core/designsystem/component/TemplateHelpersDialog.kt` (becomes the picker), every
-  `TemplateHelpersLink(` call site (11), `Application/Abstractions/Templating/TemplateHelperRegistry.cs`,
-  `TemplatesController.cs`, strings, `openapi/v1.json`.
+  Files: `dashboard/src/components/layout/HelperPanel.vue` (becomes the picker) and its call sites,
+  `Application/Abstractions/Templating/TemplateHelperRegistry.cs`,
+  `TemplatesController.cs`, locale files, `openapi/v1.json`.
   Depends: none.
-  Done-when: a jvmTest places the cursor mid-text in a Commands response, picks `{user}` and asserts it lands
+  Done-when: a vitest places the cursor mid-text in a Commands response, picks `{user}` and asserts it lands
   at the cursor with one space; a timer test asserts the token lands in the focused (not last) row; an Api
   test asserts the ChatTrigger context returns `args` and not event-only helpers, each with a sample.
 - **S-UF-I3d** [fix] Language is a dropdown of shipped locales and timezone a searchable list with the detected
   zone first.
-  Today both are free text (`strings.xml:4320,4322`, `SettingsScreen.kt:1014`). Build: language picks from the
-  shipped locales (en, nl); timezone uses the zone picker S-SCHEDULE-TZ builds, detected device zone first, invalid
-  values impossible to submit.
-  Files: `SettingsScreen.kt` (BasicsSection), `BasicsController.kt`, shared zone picker. Depends: S-SCHEDULE-TZ.
-  Done-when: a jvmTest picks "Europe/Amsterdam" by typing "amst", saves, and asserts the PUT body; an unknown
+  Build: language picks from the shipped locales (en, nl; `LanguagePicker.vue` exists in
+  `dashboard/src/components/layout`); timezone uses the zone picker S-SCHEDULE-TZ builds, detected device zone
+  first, invalid values impossible to submit.
+  Files: the Settings basics view, shared zone picker. Depends: S-SCHEDULE-TZ.
+  Done-when: a vitest picks "Europe/Amsterdam" by typing "amst", saves, and asserts the PUT body; an unknown
   locale or zone cannot be sent.
 - **S-UF-X3a** [fix] Shared empty, loading and failed-load states replace the per-screen copies.
-  Today 39 private copies each decide their own look, and failed fetches render as empty
-  (`DiscordScreen.kt:615,693`). Build: `core/designsystem/component/LoadStates.kt` with `EmptyFirstUse(purpose,
-  primaryAction, templates?)`, `EmptyFiltered(query, onClearFilter)` ("No results for 'xyz'"), `QueueClear(lastChangeAt)`
-  ("All clear"), `ContentSkeleton(shape)` and `LoadFailed(what, onRetry)` ("Couldn't load {what}" + Retry). A guard
-  test counts private `ErrorContent`/`CenteredMessage` definitions and fails if the count rises (ratchet down). First
-  adopters: Discord roles and dispatch log (failure becomes `LoadFailed`, not empty), Settings (skeleton instead of
-  text), Roles list empty state.
-  Files: `LoadStates.kt` (new), `DiscordScreen.kt`, `SettingsScreen.kt`, `RolesScreen.kt`, `strings.xml`, guard test.
+  Failed fetches can render as empty. Build: shared load-state components beside `EmptyState.vue` in
+  `dashboard/src/components/layout`: `EmptyFirstUse(purpose, primaryAction, templates?)`, `EmptyFiltered(query,
+  onClearFilter)` ("No results for 'xyz'"), `QueueClear(lastChangeAt)` ("All clear"), `ContentSkeleton(shape)` and
+  `LoadFailed(what, onRetry)` ("Couldn't load {what}" + Retry). A guard test counts private error/empty
+  definitions and fails if the count rises (ratchet down). First adopters: Discord roles and dispatch log (failure
+  becomes `LoadFailed`, not empty), Settings (skeleton instead of text), Roles list empty state.
+  Files: the load-state components (new), the Discord, Settings and Roles views, locale files, guard test.
   Depends: none.
-  Done-when: a jvmTest fails the Discord roles fetch and asserts "Couldn't load roles" with Retry (and that Retry
+  Done-when: a vitest fails the Discord roles fetch and asserts "Couldn't load roles" with Retry (and that Retry
   refetches); the ratchet test passes at today's count minus the three adopters.
 - **S-UF-X5a** [fix] A shared viewer picker and viewer name chip replace typed ids.
-  Today moderator add takes a typed Twitch user id (`strings.xml:570`, `ModerationScreen.kt:3279`). Build: a
-  `ViewerPickerField` on `SearchPickerField` over the existing viewer search (display name + platform icon rows,
-  returns the person's id) and a `ViewerName` chip for read-only display; a guard test fails when a string resource
+  Moderator add takes a typed Twitch user id. Build: a
+  `ViewerPickerField.vue` over the existing viewer search (display name + platform icon rows,
+  returns the person's id) and a `ViewerName` chip for read-only display; a guard test fails when a locale string
   shown as a field label contains "user ID"/"user id" outside an allowlist of developer surfaces (pipeline fields,
   template helpers). First adopters: Moderation "Add moderator" and mod log rows (display names, not ids).
-  Files: `core/designsystem/component/ViewerPickerField.kt`, `ViewerName.kt` (new), `ModerationScreen.kt`,
-  `strings.xml`, guard test. Depends: none.
-  Done-when: a jvmTest adds a moderator by typing a name and asserts the request carries the picked viewer's id;
+  Files: `dashboard/src/components/layout/ViewerPickerField.vue`, `ViewerName.vue` (new), the moderation view,
+  locale files, guard test. Depends: none.
+  Done-when: a vitest adds a moderator by typing a name and asserts the request carries the picked viewer's id;
   the guard passes with today's other id fields listed as known offenders that their own slices remove.
 - **S-UF-I6f** [fix] The per-viewer TTS voice picks the viewer by name search.
-  Today it asks "Viewer Twitch user ID" (`strings.xml:826`). Build: the S-UF-X5a viewer picker replaces the id
-  field; rows show display name + platform icon. Files: `TtsScreen.kt`, `strings.xml`. Depends: S-UF-X5a.
-  Done-when: a jvmTest types a name, picks a viewer, and asserts the assignment PUT carries that viewer's id.
+  Today it asks "Viewer Twitch user ID". Build: the S-UF-X5a viewer picker replaces the id
+  field; rows show display name + platform icon. Files: `dashboard/src/views/dashboard/tts/`, locale files.
+  Depends: S-UF-X5a.
+  Done-when: a vitest types a name, picks a viewer, and asserts the assignment PUT carries that viewer's id.
 
 ## Phase 4 — existing features: truth, reach, completeness
 
@@ -2862,7 +2634,7 @@ than each consumer needing their own clone-and-customize pass.
   primary button. The Get started overlay step (S-UF-H2) completes on the first presence signal, not on
   Install. Tests: install leaves the panel open; a presence push flips the line and the primary.
   UF·O4: **Configure** opens a form generated from the widget's declared settings schema for every
-  widget, gallery and custom widgets included, not only `isSystem` ones (`WidgetsScreen.kt:703`); a
+  widget, gallery and custom widgets included, not only `isSystem` ones; a
   widget with no schema says so instead of hiding the action.
 - **S065-remaining** announce-mode draw posts nothing and there is no giveaway overlay: add a
   `GiveawayDrawnEvent` consumer and a first-party giveaway widget — Done-when: an announce giveaway
@@ -2937,7 +2709,7 @@ than each consumer needing their own clone-and-customize pass.
   is picked from a zone list that defaults to it (S107's picker rides on this), the edit dialog
   seeds it, and an invalid zone cannot be submitted.
 - **S-PINGDISCORD** `!pingdiscord` builtin, identity-link-gated (decided in
-  `2026-06-16-discord-notifications.md`): it resolves the chatter's linked Discord identity
+  `spec/discord.md`): it resolves the chatter's linked Discord identity
   (`UserIdentity`, provider `discord`) and toggles their opt-in for the channel's notify role; a
   chatter with no linked Discord identity gets a reply pointing at the link flow. Done-when: with a
   linked identity the command opts the member in and out (opt-in row and role call asserted),
@@ -3006,13 +2778,13 @@ than each consumer needing their own clone-and-customize pass.
   gets an attention item naming the item (spec V4).
 - **S-UF-I1a** [fix] Each integration card names its own provider in one of three states.
   Today every card that needs a reconnect says "Reconnect needed — Kick chat is paused"
-  (`strings.xml:1359`, picked at `IntegrationsScreen.kt:678` for Spotify, YouTube, Discord and Kick alike),
-  and the Bot account row passes `needsReauth = false` (`IntegrationsScreen.kt:552`), so a dead bot token
+  (one shared locale string for Spotify, YouTube, Discord and Kick alike),
+  and the Bot account row passes `needsReauth = false`, so a dead bot token
   never shows. Build: `IntegrationCard` shows exactly **Connected** / **Needs reconnecting** / **Not
   connected**, with a per-provider consequence line under "Needs reconnecting" (Spotify: "Song requests and
   now playing are paused"; Discord: "Go-live posts are paused"; YouTube; Kick; Kick bot; Bot account), all as
   en+nl resource keys; the Bot account row reads the bot connection's real reauth/decrypt state.
-  Files: `app/feature/integrations/ui/IntegrationsScreen.kt`, `IntegrationsController.kt`, `strings.xml` (en,
+  Files: the Integrations view and composables under `dashboard/src/views/dashboard/`, locale files (en,
   nl). Depends: none.
   Done-when: a jvmTest mounts the card per provider with `needsReauth = true` and asserts that provider's own
   consequence line (and that no card but Kick mentions Kick); a Bot-account connection in `needs_reauth` renders
@@ -3062,44 +2834,14 @@ than each consumer needing their own clone-and-customize pass.
   `Provider = "edge"` and non-empty audio; (2) an Edge fake returning empty audio on the shared plane falls to
   the catalogue's first Edge voice; (3) all providers empty produces exactly one rejected event with reason
   `synthesis_failed` and no usage row.
-- **S-UF-T1b** 🔒 [fix] New channels speak through server-synthesized free Edge voices, so the first TTS line
-  is heard in OBS.
-  Decided by the owner 2026-10-05: "edge tts is available everywhere and must be the standard. that lame outdated browser native tts goes away". So `spec/tts.md` §9 decision 3 now reads `Mode=self_host`, `DefaultProvider=edge`
-  (free Edge voices synthesized by the bot), and the browser voice is removed from the app and the specs.
-  The playback half was settled 2026-10-02 in S-SDK-WIDGET-DELIVERY: one Audio widget page, volume set on the
-  bot's side so balance stays the same across streaming PCs. `speechSynthesis` met neither part: OBS does not
-  capture it, and voice and volume depend on each PC's OS voices (`OverlaySdkController.cs:331-334`). A
-  browser page also cannot synthesize Edge audio itself: the Edge endpoint checks the `Sec-MS-GEC` token and an
-  `Edg/` User-Agent (`EdgeTtsProvider.cs:95-105`, inf.), and a browser WebSocket cannot set a User-Agent, so
-  the bot (or later a native app) must do the synthesis. Tenants could already opt into the server plane free
-  of charge (`TtsConfigDtos.cs:66`).
-  Today: `TtsConfig.cs:40` defaults to `client_edge`. `GetConfigAsync` and reset materialize from
-  `new TtsConfig()`, so every fresh channel is silent on stream while the dashboard says "Test sent to the
-  overlay" (`strings.xml:809`).
-  Build: the entity default and the defaults endpoint (`TtsConfigController.cs:218-232`) become `self_host`.
-  The server keeps accepting `client_edge` on input as an alias and stores it as `self_host`; existing rows
-  that hold `client_edge` read back as `self_host`, so no data migration is needed. The app no longer offers
-  the browser voice (shipped with S-UF-T1c). The tts.md decision text is rewritten to match.
-  Files: `Domain/Tts/Entities/TtsConfig.cs`, `Infrastructure/Tts/TtsConfigService.cs`, `spec/tts.md` §9.3;
-  migrations only if existing rows move.
-  Depends: S-UF-T1a, S-SDK-WIDGET-DELIVERY.
-  Done-when: a dispatch on a channel with no `TtsConfig` row emits one raw `TtsSpeak` with a non-null
-  `audioUrl` to the audio page (an `OverlayAudioRoutingTests`-style assertion), and on the deployed site a
-  fresh channel that adds the TTS source and presses **Send a test line** is heard in an OBS recording.
 - **S-UF-T1c** [fix] The voice-source control says where voices come from and that the browser voice never
-  reaches the stream.
-  Today the control is "Dispatch mode" with "Client (Edge)", "Bring your own key" and "Self-host"
-  (`strings.xml:838-841`, `TtsScreen.kt:315-317`). Nothing says `client_edge` is inaudible on stream, and
-  "Self-host" is the free shared server plane, not a self-hosted server.
-  Build: the label becomes **Where voices come from**. Two options: "Free voices (recommended)" (`self_host`,
-  the standard Edge plane) and "My own provider key" (`byok`). The browser voice is not offered (owner,
-  2026-10-05; see S-UF-T1b); a loaded `client_edge` config shows as free voices and saves as `self_host`. Same
-  strings in en and nl. The BYOK description (`strings.xml:867`) drops "Set the dispatch mode to BYOK". The
-  control moves to the Provider tab in S-UF-T11b.
-  Files: `feature/tts/ui/TtsScreen.kt`, `strings.xml` (en + nl).
-  Depends: none.
-  Done-when: a jvmTest renders the General tab and asserts the two option labels and no browser-voice option,
-  and that a loaded `client_edge` config saves with `mode == "self_host"`.
+  reaches the stream. (The server side shipped: default `self_host`, `client_edge` reads as `self_host`,
+  `TtsConfig.cs:41`, `TtsConfigOptions.cs:36`.)
+  Build: on the TTS Provider tab the label is **Where voices come from**, with two options: "Free voices
+  (recommended)" (`self_host`) and "My own provider key" (`byok`). The browser voice is not offered. The BYOK
+  description drops "Set the dispatch mode to BYOK". Same strings in en and nl.
+  Files: `dashboard/src/views/dashboard/tts/`, locale files. Depends: none.
+  Done-when: a vitest renders the tab and asserts the two option labels and no browser-voice option.
 - **S-UF-T6a** [fix] Every TTS request carries its source to the end, and a paid request that is not played is
   refunded.
   Build:
@@ -3138,8 +2880,8 @@ than each consumer needing their own clone-and-customize pass.
   channels that have the bot installed. **Manage my viewer profile** opens the viewer home (F8). The card
   from `GET /me/first-run` is pre-selected. The profile menu gains "Add the bot to my channel" for a user
   without a channel.
-  Files: app `App.kt` (destination gate), new `feature/firstrun/`, `feature/shell/ui/ShellScreen.kt`
-  `ProfileBlock`, strings (en+nl).
+  Files: the dashboard router gate (`dashboard/src/router`), a new first-run view, the shell layout's profile
+  block, locale files (en+nl).
   Depends: S-UF-F1a.
   Done-when: a jvmTest drives the controller. With a moderated bot channel, Moderate is pre-selected.
   Choosing Viewer issues no `POST /me/channel` and lands on the participant shell. Choosing Run issues it
@@ -3160,7 +2902,7 @@ than each consumer needing their own clone-and-customize pass.
   Rows with a non-null `presetKey` show a "Starter" chip in the Commands list. The Get started "first custom
   command" step (H2) and every "has commands" test count only rows with `presetKey == null` and
   `isPlatform == false`.
-  Files: app `feature/commands/ui/CommandsScreen.kt`, `feature/home/state/HomeController.kt`, strings.
+  Files: the Commands and Home views under `dashboard/src/views/dashboard/`, locale files.
   Depends: none.
   Done-when: a jvmTest shows a channel holding only seeded presets reports the custom-command step not done,
   and the list renders the Starter chip on exactly those rows.
@@ -3205,7 +2947,7 @@ than each consumer needing their own clone-and-customize pass.
   moderators can use it.
   Today pause lives only in the overlay page's memory (`OverlaySdkController.cs:222-275`), new requests keep
   dispatching, the app hides the buttons from moderators
-  (`TtsScreen.kt:248,1954`), and turning TTS off leaves the queue playing.
+  (the TTS view), and turning TTS off leaves the queue playing.
   Build: a server-owned per-channel silence state. One press stops the line playing now, holds what is queued,
   and parks new requests in arrival order instead of dispatching them. The state lasts 10 minutes by default,
   or "Until I resume". The header control reads "TTS paused · 9:41 · Resume". Resume plays the held lines in
@@ -3214,7 +2956,7 @@ than each consumer needing their own clone-and-customize pass.
   header carries the control and the Skip/Pause/Clear buttons at the Moderator floor (`queueManage`). Held
   lines must survive a restart to be refunded, so they persist in BOTH migration sets.
   Files: `Infrastructure/Tts/TtsDispatchService.cs`, `TtsConfigController.cs` (playback routes),
-  `OverlaySdkController.cs` (`ttsQueueControl`), `TtsScreen.kt`, `TtsController.kt`.
+  `OverlaySdkController.cs` (`ttsQueueControl`), the TTS view in `dashboard/src/views/dashboard/tts/`.
   Depends: S-UF-T6a (refund of lines held past 10 min).
   Done-when:
   - a dispatch during silence produces no `TtsSpeak` and a held row; resume emits the held lines in order;
@@ -3224,7 +2966,7 @@ than each consumer needing their own clone-and-customize pass.
   Today Clear drops the overlay's queue and refunds nothing (`OverlaySdkController.cs:254-258`).
   Build: the confirm reads "Clear 6 messages and refund 3,000 points?" (X2 step 3; the button names the act).
   The server counts the paid held and queued lines, refunds each through S-UF-T6a and tells each viewer.
-  Files: `TtsConfigController.cs` (clear), `TtsScreen.kt`.
+  Files: `TtsConfigController.cs` (clear), the TTS view.
   Depends: S-UF-T4a, S-UF-T6a.
   Done-when: with three paid lines and one free line held, the preview count says 3 refunds; confirming cancels
   three redemptions (fake Helix asserted) and leaves an empty queue.
@@ -3336,7 +3078,7 @@ than each consumer needing their own clone-and-customize pass.
   button **Rotate token**; the response returns each source's old URL, new URL and the expiry.
   Files: `ChannelService.cs`, `WidgetService.cs`, `Channel` entity + both migration sets, overlay token
   resolution (`WidgetService.cs:1612-1655`, `LiveOpsController.cs:449`), `ChannelsController.cs`,
-  `openapi/v1.json`, `WidgetsController.kt`, `WidgetsScreen.kt`, strings.
+  `openapi/v1.json`, the Widgets view, locale files.
   Depends: none.
   Done-when: Infrastructure tests assert that after a rotate the old channel token and every old widget token
   still resolve until expiry and stop resolving after it (fake clock), and the new ones resolve; a jvmTest
@@ -3345,8 +3087,7 @@ than each consumer needing their own clone-and-customize pass.
   `WidgetTestEventRequest` gains an optional `WidgetId`; when set, the sample goes to that widget only and
   the reach line describes that widget; the row and the editor preview always send it. The untargeted form
   stays for the channel-level test.
-  Files: `WidgetTestEventController.cs`, `WidgetAlertDispatch`, `openapi/v1.json`, `WidgetsApi.kt`,
-  `WidgetsController.kt`.
+  Files: `WidgetTestEventController.cs`, `WidgetAlertDispatch`, `openapi/v1.json`, the Widgets view API composables.
   Depends: none.
   Done-when: a hub-capture Api test with two follow-subscribed widgets fires a targeted test and asserts one
   delivery to the target and none to the other; the untargeted call still reaches both.
@@ -3361,7 +3102,7 @@ than each consumer needing their own clone-and-customize pass.
   **Stop streaming** opens "End the stream for 1,234 viewers?" (live viewer count) with the button **End
   stream** (X2 step 3). **Stop recording** uses the 5-second delayed send with a visible countdown and Undo
   (X2 step 2); nothing is sent to OBS until the countdown ends.
-  Files: `ObsScreen.kt`, `feature/obs/state/ObsController.kt`, strings.
+  Files: `dashboard/src/views/dashboard/obs/`, locale files.
   Depends: S-UF-X1, S-UF-X2 (delayed-send component).
   Done-when: jvmTests: Stop streaming calls nothing until **End stream** is pressed and the dialog shows the
   viewer count; Stop recording followed by Undo within 5 s sends no request, and without Undo sends exactly one
@@ -3370,7 +3111,7 @@ than each consumer needing their own clone-and-customize pass.
   `ObsConnection` gains `PreviousBridgeToken` + expiry (BOTH migration sets); the bridge accepts either until
   expiry; the button confirms (X2 step 3, "Rotate the bridge token? The bridge reconnects within 15
   minutes.") and the page shows the countdown until the bridge reconnects with the new token.
-  Files: `ObsConnectionService.cs`, `ObsConnection` + both migration sets, bridge auth, `ObsScreen.kt`.
+  Files: `ObsConnectionService.cs`, `ObsConnection` + both migration sets, bridge auth, `dashboard/src/views/dashboard/obs/`.
   Depends: none.
   Done-when: Infrastructure tests (fake clock) assert the old token authenticates the bridge before expiry and
   is refused after, and the new one works throughout.
@@ -3380,28 +3121,15 @@ than each consumer needing their own clone-and-customize pass.
   sign-ins were reset because its encryption key changed." with Reconnect Twitch, then Reconnect bot account.
   A device-code expiry says "That code expired after 10 minutes." with **Get a new code**; a denial says
   "Twitch says access was declined." with **Try again**.
-  Files: app `feature/connect/**`, `feature/shell/ui/ReauthDialog.kt`, strings (en+nl).
+  (The Vue login already has a "Get a new code" action, `views/site/login/i18n/en.json:48`; the other cases are
+  unchecked.)
+  Files: `dashboard/src/views/site/login/`, the reauth dialog, locale files (en+nl).
   Depends: none.
-  Done-when: a jvmTest drives `ConnectController` with an unreachable status, a `decrypt_failed` health read,
-  an expired poll and a denied poll, and asserts each `ConnectError` variant and its rendered copy and action.
-  No path still renders `connect_error_auth` for an unreachable host.
-- **S-UF-F7b** [fix] A returning user with a valid session sees the shell at once, with skeleton content.
-  Remove the `SPLASH_HOLD_MS` minimum (`App.kt:59,111`). While the session restores and `/effective/me`
-  resolves, render the shell frame with skeleton content in place of `SplashScreen`. The fail-closed rule
-  stays: no role-gated page renders before access resolves.
-  Files: app `App.kt`, `feature/shell/ui/ShellScreen.kt`.
-  Depends: none.
-  Done-when: a test with a fake clock shows a restored session reaches the shell destination without waiting
-  1.2 s, and no management page content composes before `ShellAccess.Resolved`.
-- **S-UF-F7c** [fix] The Backend URL field shows only in the desktop app.
-  Gate the `AppTextField` at `ConnectScreen.kt:209-216` on the same `discoverySupported` flag as the saved
-  connections.
-  Files: app `feature/connect/ui/ConnectScreen.kt`.
-  Depends: none.
-  Done-when: a compose test renders ConnectScreen with `discoverySupported=false` and finds no Backend URL
-  node; with true it is present.
+  Done-when: a vitest drives the sign-in flow with an unreachable status, a `decrypt_failed` health read,
+  an expired poll and a denied poll, and asserts each error's rendered copy and action.
+  No path still renders a generic auth error for an unreachable host.
 - **S-UF-A1c** [fix] Deleting a command, timer, trigger, quote or random list runs at once with a 10 s Undo.
-  Today each delete is a "can't be undone" `ConfirmDialog` (`CommandsScreen.kt:365-375`; strings 2194),
+  Today each delete is a "can't be undone" `ConfirmDialog` (Commands),
   although every one of these rows is soft-deleted server-side. Add an undelete route per entity
   (`POST .../{id}/restore`, clears `DeletedAt`, refuses a name now taken by another row), delete immediately,
   and show "Deleted !socials · Undo" for 10 s. When the item has dependents (pipeline, timer, reward), the
@@ -3417,7 +3145,7 @@ than each consumer needing their own clone-and-customize pass.
   reason and a button that names the act. The result toast reads "Banned in 13 of 14 channels · 1
   failed", with details. This supersedes the `ChatController.ban` partial-failure item in
   S-AUDIT-REMAINDER (6).
-  Files: `ChatScreen.kt` (`BanDialog`), `ChatController.kt`, the moderated-channel count read.
+  Files: the ban dialog in `dashboard/src/views/dashboard/chat/`, the moderated-channel count read.
   Depends: S-UF-X1.
   Done-when: a test with a fake result of 13 ok and 1 failed renders "Banned in 13 of 14 channels · 1
   failed" and lists the failed channel. The confirm button stays disabled until a reason is entered.
@@ -3425,8 +3153,8 @@ than each consumer needing their own clone-and-customize pass.
   Build: clear chat keeps its confirm ("Clear all messages for everyone in chat?"), and a success toast
   follows (silent today). The nuke result toast carries Revert. The History row keeps Revert, and the
   target in the confirm shows the display name, not the raw user id
-  (`ModerationScreen.kt:2567` passes `userId` to `moderation_nuke_confirm_message`).
-  Files: `ModerationController.kt`, `ModerationScreen.kt`. Depends: S-UF-X1.
+  (the nuke confirm message is given the user id).
+  Files: the moderation view and composables. Depends: S-UF-X1.
   Done-when: a controller test asserts a success feedback after clear chat. A nuke result toast's Revert
   calls `revertNuke(batchId)`, and the confirm text contains the display name.
 - **S-UF-T5a** [fix] Viewer text is cleaned before it is spoken, and a paid message over the limit is
@@ -3474,7 +3202,7 @@ than each consumer needing their own clone-and-customize pass.
   (`!quote` today). The dialog hides the switch elsewhere, and `SetSpeakWithTtsAsync` refuses an unsupported
   builtin. A new builtin that adds support flips the flag in the same commit.
   Files: `Infrastructure/Commands/BuiltinCommandService.cs`, the builtin DTO + snapshot,
-  `BuiltinDetailDialog.kt`.
+  the built-in command detail dialog.
   Depends: none.
   Done-when: a jvmTest shows the switch on `!quote` and not on `!uptime`, and a server test proves enabling TTS
   on `!uptime` returns VALIDATION_FAILED.
@@ -3500,7 +3228,7 @@ than each consumer needing their own clone-and-customize pass.
   streamer sign-in. The review step is removed. The prefix is `!`, the language comes from the browser
   locale and the timezone from the browser's zone, all sent at finish. In Settings, language becomes a
   dropdown and timezone a searchable zone picker.
-  Files: app `feature/setup/**`, `App.kt:116-136`, `feature/settings/ui/SettingsScreen.kt:1081-1096`, strings.
+  Files: the setup views and router gate in `dashboard/src`, the Settings view, locale files.
   Depends: S-UF-F2a; S-SCHEDULE-TZ (the zone picker it introduces).
   Done-when: a jvmTest shows a fresh controller over a server reporting `currentStep=streamer_sign_in` opens
   on step 2 with the typed client id filled. finish() sends the browser's locale and zone. The Settings
@@ -3514,7 +3242,7 @@ than each consumer needing their own clone-and-customize pass.
   answered, push `OnboardingPingObserved` with the latency from the inbound message timestamp to the send
   acknowledgement. Persist `FirstReplyConfirmedAt` on the channel. The H2 step 2 reads that field.
   Files: server Identity (bot status), Chat (the ping observation), `DashboardNotifier`, a `Channel` column
-  in BOTH migration sets, `openapi/v1.json`, `HubEvent.kt`.
+  in BOTH migration sets, `openapi/v1.json`, the dashboard hub event types.
   Depends: S-UF-F1a.
   Done-when: Infrastructure tests prove three things. A `channel.moderator.add` event for the bot pushes
   `moderator`. say-hi sends exactly one chat line with the given text. A broadcaster `!ping` whose reply is
@@ -3529,7 +3257,7 @@ than each consumer needing their own clone-and-customize pass.
   "Now type !ping in your chat.", then "It works. The bot answered in 0.4 s." with the real latency. Last,
   **Set up alerts** (primary, to S-UF-F5b) and **Go to dashboard**. "I'll do this later" skips the screen
   and leaves Get started step 2 open.
-  Files: app new `feature/onboarding/`, `App.kt`, `ChatController` reuse for the embedded chat, strings.
+  Files: a new onboarding view in `dashboard/src/views`, the router gate, the chat view reused for the embedded chat, locale files.
   Depends: S-UF-F3a, S-UF-F1b, S-UF-F2b.
   Done-when: a jvmTest feeds hub events. A `moderator` push turns the row green. `OnboardingPingObserved(412ms)`
   renders "0.4 s" and enables both buttons. Skip leaves `FirstReplyConfirmedAt` null. On the deployed SaaS
@@ -3576,7 +3304,7 @@ than each consumer needing their own clone-and-customize pass.
   removed. "Hide for now" hides the card for 7 days. At 5 of 5 the card shows "You're set up" once, then
   disappears for good.
   Files: server a `GET /channels/{id}/get-started` read computing the five, plus hide-until and completed-at
-  fields (BOTH migration sets); app `HomeController.kt`, `HomeScreen.kt` `FirstRunChecklistCard`, strings.
+  fields (BOTH migration sets); the Home view's first-run checklist card, locale files.
   Depends: S-UF-F3a, S-UF-F5c, S062 (the overlay presence signal).
   Done-when: an Api test shows a fresh channel reads 1 of 5 and a channel holding only starter presets keeps
   step 5 open. A jvmTest shows "Hide for now" suppresses the card until a fake clock passes 7 days, and 5 of
@@ -3597,29 +3325,28 @@ than each consumer needing their own clone-and-customize pass.
   sign-in, and `BOT_IS_STREAMER` renders the refusal copy.
 - **S-UF-T2a** [fix] **Send a test line** reports what the OBS source did, not that a request was sent.
   Today the test reports "Test sent to the overlay" whether or not a page played it (`strings.xml:809`,
-  `TtsController.kt:237-252`). After `e95e7417d`, audio goes to at most one page, and nothing comes back.
+  the TTS view). After `e95e7417d`, audio goes to at most one page, and nothing comes back.
   Build: the test line carries a cue id. The result reads "Played on 1 OBS source" only when the audio page
   reports that cue started (the signal from S-UF-T9a). If no page can play audio, it reads "No OBS source
   played it. Add the TTS source in OBS." The button shows progress while waiting (X1); the wait times out after
   10 s (a number the spec does not set).
-  Files: `Api/Controllers/V1/TtsConfigController.cs` (overlay/test), `feature/tts/state/TtsController.kt`,
-  `TtsScreen.kt` OverlayCard, strings.
+  Files: `Api/Controllers/V1/TtsConfigController.cs` (overlay/test), the overlay card of the TTS view, locale files.
   Depends: S-UF-T9a.
   Done-when: a controller test with a fake audio page acks the cue and the response says played on 1 source; a
   test with no page open says no source played it; and a jvmTest asserts each rendered sentence.
 - **S-UF-T3a** [fix] Every TTS play button makes a sound in the dashboard, and **Use** sets the channel voice
   at once.
   Today Preview without a `previewUrl` and **Play** in Test voice both synthesize, then show text only
-  (`TtsScreen.kt:2475-2480`, `:1064-1067`). Test voice hides on a blank voice (`:2421`). **Use** only fills a
+  (TTS view). Test voice hides on a blank voice. **Use** only fills a
   field (`:497`).
   Build:
   - Every play button plays the `previewUrl` if present, otherwise the returned `audioBase64` as a data URI
-    through the existing `playSoundPreview` expect/actual (`core/io/SoundPreviewPlayer.kt:19`).
+    through the dashboard's existing sound preview player.
   - Test voice is always visible and names the effective voice. When `followsPlatformDefaultVoice` is true it
     reads "Platform default: Jenny (en-US)".
   - **Use** saves the channel voice immediately (`UpdateTtsConfigDto.DefaultVoiceId`) and shows "Channel voice
     is now Jenny · Undo". Undo restores the previous voice, or the platform-default follow flag.
-  Files: `TtsScreen.kt`, `TtsController.kt`, `SoundPreviewPlayer` actuals, strings.
+  Files: the TTS view and its composables, locale files.
   Depends: S-UF-X1 (toast action slot for Undo).
   Done-when:
   - a jvmTest with a fake player asserts that Preview on a voice without `previewUrl` plays the returned data
@@ -3628,11 +3355,11 @@ than each consumer needing their own clone-and-customize pass.
   - a platform-default channel renders "Platform default: ...".
 - **S-UF-T3b** [fix] Voices are picked from a searchable list with name, language, gender and a play button,
   never typed as ids.
-  Today the channel voice is a free-text id field (`TtsScreen.kt:2200-2216`), and per-viewer assign also takes
-  a typed voice id (`TtsScreen.kt:1490-1497`).
+  Today the channel voice is a free-text id field, and per-viewer assign also takes
+  a typed voice id.
   Build: one `VoicePickerField` backed by `GET /tts/voices` search (paged). Each row shows name, language,
   gender and a play button (sound as in S-UF-T3a). It replaces both fields; S-UF-T10's viewer card reuses it.
-  Files: `core/designsystem` (picker) or `feature/tts/ui`, `TtsScreen.kt`.
+  Files: a shared picker in `dashboard/src/components/layout`, the TTS view.
   Depends: S-UF-T3a.
   Done-when: a jvmTest types "jen", picks "Jenny (en-US, female)", and the saved config carries that voice's
   id. No `AppTextField` for a voice id remains in `feature/tts`.
@@ -3644,7 +3371,7 @@ than each consumer needing their own clone-and-customize pass.
   `StreamViewerCountSampledEvent` is pushed). The Prep and Live layouts swap within 2 s of the push, with a
   150 ms crossfade and no other animation.
   Files: server `Stream/Jobs/StreamStatusPollingService.cs`, a hub broadcaster, `openapi/v1.json`; app
-  `HomeController.kt`, `HomeScreen.kt`, `HubEvent.kt`.
+  the Home view, the dashboard hub event types.
   Depends: none.
   Done-when: an Infrastructure test shows two live polls 60 s apart push two viewer samples. A jvmTest shows
   an online `StreamStatusChanged` sets `startedAt` and the live layout, uptime advances with a fake clock,
@@ -3669,7 +3396,7 @@ than each consumer needing their own clone-and-customize pass.
 - **S-UF-H3a** [fix] Home hides actions the role cannot run and shows live-only actions only while live.
   An action whose key the caller does not hold is not rendered. Raid, Run ad, Clip and Mark moment render
   only while live.
-  Files: app `feature/home/ui/HomeScreen.kt` (`GatedQuickAction`, `QuickActionsCard`).
+  Files: the Home view quick-actions card (`dashboard/src/views/dashboard/home/`).
   Depends: none.
   Done-when: a compose test as a Moderator without `live-ops:ads:write` finds no Run ad node. Offline, a
   Broadcaster finds no Raid, Ad, Clip or Mark moment node; live, all four render.
@@ -3685,7 +3412,7 @@ than each consumer needing their own clone-and-customize pass.
   - **Run ad**: the length picker defaults to the channel's last used length (persisted server-side), then
     "Ad starts in 5 s · Undo".
   - **Raid**: starts at once. The live strip shows the countdown with **Cancel raid** until it fires.
-  Files: app `feature/home/**`, `feature/liveops/state/LiveOpsController.kt`; server last-ad-length on the
+  Files: the Home view and live-ops composables; server last-ad-length on the
   channel (BOTH migration sets).
   Depends: S-UF-X1, S-UF-X2.
   Done-when: jvmTests prove four things. End poll followed by Undo within 5 s sends no end call. Cancel
@@ -3702,7 +3429,7 @@ than each consumer needing their own clone-and-customize pass.
   Done-when: an Api test with a fake Helix returns a channel that never chatted in this channel, and returns
   the followed-live list sorted by viewer count. Without the scope it returns `SCOPES_REQUIRED`.
 - **S-UF-H3d** [fix] Edit title tags are chips with autocomplete.
-  Files: app `HomeScreen.kt` `ChangeTitleDialog`, a tag-suggest source.
+  Files: the Home view change-title dialog, a tag-suggest source.
   Depends: none.
   Done-when: a compose test adds two tags as chips, removes one, and saves exactly the remaining tag list.
 - **S-UF-H4** [fix] Home and the sidebar read one attention store, and severity alone decides how loud an
@@ -3715,7 +3442,7 @@ than each consumer needing their own clone-and-customize pass.
   - **Action** (held AutoMod, queues past 60 s): badge and inbox row only.
   - **Info**: inbox row only, never a badge.
   While live, the Reauth modal becomes a Critical item with **Reconnect Twitch**. Offline it stays a modal.
-  Files: app `feature/home/**`, `feature/attention/**`, `feature/shell/ui/ReauthDialog.kt`; server the
+  Files: the Home and attention views, the reauth dialog; server the
   source severities (`critical` only while live; an `action` level in place of `warning` where the spec
   says so).
   Depends: none.
@@ -3731,7 +3458,7 @@ than each consumer needing their own clone-and-customize pass.
   3. **Live actions**: Mark moment, Clip, Poll, Prediction, Run ad, Raid, Edit title. Each shows its key
      letter (M, C, P, R, A, D, T), and the letters work as shortcuts.
   4. **Active poll or prediction**: live bars per option, time left and **End**. This replaces
-     `HomeScreen.kt:1188-1205` and the separate Chat poll card.
+     the Home poll card and the separate Chat poll card.
   5. **Two columns**: on the left, the activity feed with identical consecutive events collapsed to one row
      ("<name> redeemed TTS ×12, last 21:14") and time of day, not date; on the right, Now playing (title,
      requester, **Skip**) and the top commands this stream.
@@ -3742,13 +3469,12 @@ than each consumer needing their own clone-and-customize pass.
   `snoozeNextAd`. Twelve identical redemptions render one row with "×12". A poll vote push moves its bar. No
   tile row renders while live.
 - **S-UF-M3** [fix] Chat and Multi-Chat stop jumping to the newest line while a moderator aims.
-  Today both feeds snap to the newest line on every message (`ChatScreen.kt:324-326`,
-  `MultiChatScreen.kt:384-386`), so during a raid the line being acted on moves away. Build: auto-scroll
+  Today both feeds snap to the newest line on every message (single and multi chat), so during a raid the line being acted on moves away. Build: auto-scroll
   pauses while the pointer is over the feed, the user has scrolled up, a line menu or the user card is
   open, or keyboard mode has a selection. While paused, a bottom pill counts new lines ("27 new
   messages") and a click resumes. Auto-scroll resumes 3 s after the pointer leaves, unless the user
   scrolled up. One shared feed-follow state used by both screens.
-  Files: `ChatScreen.kt`, `MultiChatScreen.kt`, a shared follow-state helper in `feature/chat/ui`.
+  Files: the chat views and a shared follow-state composable in `dashboard/src/views/dashboard/chat/`.
   Depends: none.
   Done-when: a UI test with the pointer over the feed appends 27 lines. The first visible item does not
   change and the pill reads "27 new messages". Clicking the pill shows the last line. With the pointer
@@ -3756,12 +3482,12 @@ than each consumer needing their own clone-and-customize pass.
 - **S-UF-M4a** [fix] A moderated chat line changes in place, attributed, on every moderator's screen.
   Build: no feed reload after an action. A deleted message becomes "Message deleted by Ana", shown to
   moderators only, with the original text revealed on click (today it is filtered out:
-  `ChatController.kt:258-264`). A timed-out or banned author's lines turn muted and carry "Timed out 10 m
+  the chat state). A timed-out or banned author's lines turn muted and carry "Timed out 10 m
   by Ana" or "Banned by Ana". Driven by the hub, so every moderator's dashboard shows the same tag.
   Decode `moderatorDisplayName` in `HubModAction`. Have Chat and Multi-Chat consume `ModAction`. Add the
   deleting moderator's display name to the `message_deleted` payload (it carries only `deletedByUserId`:
-  `feature/chat/state/ChatModerationPayloads.kt:22-26`).
-  Files: `HubEvent.kt`, `ChatController.kt`, `MultiChatController.kt`, `ChatScreen.kt`, `MultiChatScreen.kt`,
+  the chat moderation payload types).
+  Files: the dashboard hub event types and the single and multi chat views,
   the message-deleted hub broadcaster. Depends: none.
   Done-when: a controller test feeds a `ModAction{action=timeout,moderatorDisplayName=Ana}` push and
   asserts the author's lines are marked "Timed out 10 m by Ana" with no `messages()` refetch. A
@@ -3769,7 +3495,7 @@ than each consumer needing their own clone-and-customize pass.
 - **S-UF-M4b** [fix] Timeout and ban from chat carry a 10-second Undo that runs the real inverse.
   Build: the action's result toast carries Undo for 10 s. Undo calls remove-timeout or unban, and the
   tag updates to "Undone by Ana" on every dashboard (from the `UserUnbanned` push).
-  Files: `FeedbackMessage.kt` (consumes the X1 action slot), `ChatController.kt`, `MultiChatController.kt`.
+  Files: the toast layer (consumes the X1 action slot), the chat composables.
   Depends: S-UF-M4a, S-UF-X1 (toast action slot).
   Done-when: a test bans from chat, presses Undo within 10 s, asserts the unban call went to the same
   target and the line tag reads "Undone by Ana". Undo pressed after 10 s is not offered.
@@ -3778,18 +3504,18 @@ than each consumer needing their own clone-and-customize pass.
   place (M4a). A ban in this channel, from chat, the card or a held message, runs at once with the
   10 s Undo (M4b). Block term from a held message runs at once with Undo, and the toast says "Also
   blocks 3 held messages with this term" (count from the held set).
-  Files: `ChatScreen.kt`, `MultiChatScreen.kt`, `AttentionInbox.kt`, `HomeController.kt`.
+  Files: the chat views, the attention inbox, the Home view.
   Depends: S-UF-M4b, S-UF-X2.
   Done-when: a UI test deletes and times out from a chat line with no dialog shown. The held-message Ban
   shows an Undo toast, and Undo issues the unban. Block term reports the real number of other held
   messages that contain the term.
 - **S-UF-X6a** [fix] The chat poll card updates from a hub push, and a guard stops new pollers.
-  Today `ChatPollsCard` reloads every 4 s while mounted (`ChatPollsCard.kt:75`). Build: the server pushes a
+  Today the chat polls card reloads every 4 s while mounted. Build: the server pushes a
   `ChatPollChanged` hub event on open, vote tally change and close; the card applies it and loads once on mount; a
   guard test enumerates `while (true)` loops that call `delay` then a load/refresh under `feature/` and fails on any
-  not allowlisted (the no-hub fallback at `ChatScreen.kt:209`, countdown clocks), with GamesScreen and RewardsScreen
+  not allowlisted (the no-hub fallback in the chat view, countdown clocks), with the Games and Rewards views
   listed as known pollers to remove.
-  Files: chat poll service + hub publisher (server), `HubEvent.kt`, `ChatPollsCard.kt`, `ChatPollsController`, guard
+  Files: chat poll service + hub publisher (server), the hub event types, the chat polls card, guard
   test. Depends: none.
   Done-when: a hub test casts a vote and asserts one `ChatPollChanged` push with the new tally; a jvmTest feeds that
   event and asserts the bar moves with no API call; the guard fails if the 4 s loop is restored.
@@ -3799,8 +3525,8 @@ than each consumer needing their own clone-and-customize pass.
   so a note written in one place is invisible in the other (ledger L193). Build: one store, with author,
   date and pin. Migrate the rows from the losing store into the surviving one (BOTH migration sets,
   proven on a populated database), and route both endpoints and both screens to it.
-  Files: `Moderation` notes service + entities + migrations, `ModerationController.cs`, `ViewerProfileScreen.kt`,
-  `ModerationScreen.kt`. Depends: none.
+  Files: `Moderation` notes service + entities + migrations, `ModerationController.cs`, the viewer profile and moderation views.
+  Depends: none.
   Done-when: a note added on the Viewer profile is listed by `GET users/{userId}/notes` and on the
   moderation context panel with its author and date, and the migration test shows pre-existing notes from
   both stores present once each after upgrade.
@@ -3813,8 +3539,8 @@ than each consumer needing their own clone-and-customize pass.
   by `(provider, providerUserId)`, because a chat line carries the platform id, not `Users.Id`. Add a
   `userId` filter to `GET chat/messages`. Add account age (Helix Get Users `created_at`, the same source
   as `AccountAgeBuiltin`) and follow age (Get Channel Followers `followed_at`).
-  Files: `ChatController.cs` (filter), the profile/context read service, `ChatScreen.kt`,
-  `MultiChatScreen.kt`, a new `feature/chat/ui` user-card composable. Depends: S-UF-M1a.
+  Files: `ChatController.cs` (filter), the profile/context read service, the chat views,
+  a new user-card component in `dashboard/src/views/dashboard/chat/`. Depends: S-UF-M1a.
   Done-when: a UI test clicks a name in Chat, the panel renders every field above from a seeded viewer,
   and new hub lines keep appending to the feed while it is open. An API test proves the `userId` filter
   returns only that viewer's last 10 lines, newest last.
@@ -3823,7 +3549,7 @@ than each consumer needing their own clone-and-customize pass.
   Add note, and Unban or Remove timeout when one applies. Warn and notes work for any viewer, not only
   a banned one (`POST warn` already accepts any target: `ModerationController.cs:810`). The same card
   opens from a queue row, a mod-log row and an activity-feed row.
-  Files: user-card composable, `ModerationScreen.kt` (log + queue rows), Home activity feed.
+  Files: user-card component, the moderation view (log + queue rows), Home activity feed.
   Depends: S-UF-M1b.
   Done-when: a test warns a viewer who was never banned from the card, then asserts the mod-log row and the
   card's warn count increment. A 1 h preset sends `durationSeconds=3600`. Clicking a mod-log name opens the
@@ -3835,8 +3561,8 @@ than each consumer needing their own clone-and-customize pass.
   sent with the timeout (today `ModerationActionBody` carries none from chat). Add a channel
   `DefaultTimeoutSeconds` (default 600) to the moderation config, editable in Enforcement Rules (BOTH
   migration sets). Same in Multi-Chat.
-  Files: moderation config entity + DTO + migrations, `ChatScreen.kt`, `MultiChatScreen.kt`, `ChatApi.kt`,
-  Enforcement Rules section of `ModerationScreen.kt`. Depends: none.
+  Files: moderation config entity + DTO + migrations, the chat views and chat API client,
+  the Enforcement Rules section of the moderation view. Depends: none.
   Done-when: with the default set to 300, one click on the Timeout icon posts `durationSeconds=300`. The
   1 h preset posts 3600 with the chosen chip's reason, and the mod-log row carries that reason. A UI test
   proves the icons appear on focus, not only on hover.
@@ -3846,8 +3572,8 @@ than each consumer needing their own clone-and-customize pass.
   Remove runs at once with the 10 s Undo, which restores the request to its old place. The requester's
   name opens the user card. This also discharges usability-inventory Part C #23 "address queue entries
   by code, not position".
-  Files: `MusicQueueDtos.cs`, `MusicController.cs`, `MusicService`, `SongRequestsController.kt`,
-  Song Requests screen. Depends: S-UF-X1, S-UF-M1b.
+  Files: `MusicQueueDtos.cs`, `MusicController.cs`, `MusicService`,
+  `dashboard/src/views/dashboard/music/MusicView.vue` (queue rows). Depends: S-UF-X1, S-UF-M1b.
   Done-when: a test removes request R while another request ahead of it is dequeued in between, and R
   (not its neighbour) is removed. Undo puts R back at its old index.
 - **S-UF-T7a** [fix] The TTS approval queue holds only viewer text, runs oldest first, expires on the server,
@@ -3862,13 +3588,13 @@ than each consumer needing their own clone-and-customize pass.
   - Every row shows its expiry countdown.
   - Approved items play in approval order after the current line.
   Files: `TtsDispatchService.cs`, `TtsQueueController.cs` (server), a hub push, an expiry sweeper,
-  `TtsQueueController.kt`, `TtsScreen.kt` queue section.
+  the queue section of `dashboard/src/views/dashboard/tts/`.
   Depends: S-UF-T6a.
   Done-when:
   - two concurrent approves of one entry produce exactly one `TtsUtteranceDispatchedEvent`;
   - an entry 10 min 1 s old is gone and refunded;
   - an event-response line on an approval channel dispatches directly;
-  - the jvmTest list re-orders from a pushed queue event without reload.
+  - a vitest list re-orders from a pushed queue event without reload.
   M6 later hosts these rows (S-UF-M6).
 - **S-UF-M6a** [fix] Queue is one oldest-first list of everything waiting on a moderator, with one row component.
   Build: Review Queue becomes **Queue**. A server read returns one list, oldest first: held messages,
@@ -3877,8 +3603,8 @@ than each consumer needing their own clone-and-customize pass.
   an expiry countdown when one exists ("expires in 6:12"), the content, inline actions. TTS rows show
   the original text with the censored parts highlighted. An empty queue reads "All clear" with the time
   of the last change. The Home held-message dialog renders the same row.
-  Files: a queue aggregation service + endpoint, `ModerationScreen.kt` Queue section, `AttentionInbox.kt`,
-  new shared row composable, `TtsApi.kt`. Depends: S-UF-T7a (TTS approval-queue rules), S-UF-M1c.
+  Files: a queue aggregation service + endpoint, the moderation view Queue section, the attention inbox,
+  a new shared row component, the TTS API client. Depends: S-UF-T7a (TTS approval-queue rules), S-UF-M1c.
   Done-when: an API test with one item of each kind returns them oldest first with kind, age and expiry. A
   UI test renders the TTS row with the censored span highlighted. A filtered-empty list reads "All clear"
   with a timestamp, never an empty card.
@@ -3886,7 +3612,7 @@ than each consumer needing their own clone-and-customize pass.
   AutoMod list (`ModerationController.cs:1661`, `ModerationQueueService.cs:208-240`), it filters on one status
   and sorts newest first (`:230`), the opposite of this slice. Unban requests (`ModerationController.cs:998`)
   and viewer reports (`:1488`, `:1510`) have their own routes, TTS and media-share items are in no queue
-  read, and the app stacks separate cards with separate row types (`ModerationScreen.kt:1114`, `:1149`,
+  read, and the app stacks separate cards with separate row types (in the moderation view,
   `:1184-1188`). A grep for a unified queue type finds nothing. The oldest-first order is the point: the
   longest-waiting item is read first. Done-when (added): the same API test fails today on order (newest
   first) and passes once the one list is oldest first across all five kinds.
@@ -3909,17 +3635,17 @@ than each consumer needing their own clone-and-customize pass.
   `send_message` with the text already written, binds it to the command and opens it in the pipeline
   editor; nothing typed is lost. Editing an existing pipeline or code command opens with More options
   expanded on its binding.
-  Files: `feature/commands/ui/CommandsScreen.kt`, `feature/commands/state/CommandsController.kt`, strings.
+  Files: `dashboard/src/views/dashboard/commands/`, locale files.
   Depends: S-UF-A1a, S-UF-A2a.
   Done-when: a jvmTest asserts a new command opens with userCooldown 5, channel cooldown 0 and More options
   collapsed; a test clicks "Turn this into a pipeline" on a typed reply and asserts one pipeline created with
   a single `send_message` step carrying that text, the command bound to it, and the editor opened on it.
 - **S-UF-A4b** [fix] Aliases get the name's collision check, and an empty search offers to create the command.
-  Run the shadow warning (`CommandsScreen.kt:788-791`) over every alias as well as the name, and add a
+  Run the shadow warning (Commands editor) over every alias as well as the name, and add a
   collision warning when a name or alias matches another custom command. When the search finds nothing the
   card says "No command matches 'xyz'" with **Create !xyz** (opens the form with the name filled), not
   "No commands yet".
-  Files: `CommandsScreen.kt`, strings.
+  Files: the Commands view, locale files.
   Depends: none.
   Done-when: jvmTests: an alias `quote` shows the built-in shadow warning and blocks save until acknowledged;
   an alias equal to another command's name shows the collision warning; searching `xyz` with commands present
@@ -3929,28 +3655,27 @@ than each consumer needing their own clone-and-customize pass.
   catalogue; no raw key is ever shown (an unmapped type gets a generated sentence from the catalogue display
   name, never the key; the key moves behind "Technical details"). The row's right side shows Chat, Overlay,
   Sound, TTS, Pipeline chips, filled when on and outline when off.
-  Files: `feature/eventresponses/ui/EventResponsesScreen.kt`, `EventTypeLabels.kt`, strings (en + nl).
+  Files: `dashboard/src/views/dashboard/event-responses/`, locale files (en + nl).
   Depends: none.
   Done-when: a resource test fails when any catalogue event type has no sentence key in en or nl; a jvmTest
   asserts a row with chat on and TTS off renders a filled Chat chip and an outline TTS chip, and no row text
   contains a `.`-separated event key.
-- **S-UF-A5c** [fix] **Test** on an event-response row fires a sample through the real path, previewed, not broadcast.
-  Add `POST .../event-responses/{eventType}/test` that runs the response with the event's typed sample
-  payload; the chat line returns to the A2a preview only unless the user ticks **Also send to chat**; the
-  overlay part goes only to the response's alert widget (via the targeted test of S-UF-O4b), never every
-  subscribed widget; TTS and sound follow the same "targeted, opt-in" rule. Nothing touches currency,
-  loyalty or reward state.
-  Files: `EventResponsesController.cs` + service, `openapi/v1.json`, `EventResponsesScreen.kt`.
+- **S-UF-A5c** [fix] **Test** on an event-response row sends nothing live unless the user opts in.
+  Built: `POST .../event-responses/{eventType}/test` previews the chat line, speech, overlay alerts and
+  pipeline steps and touches no currency, loyalty or counters (`EventResponsesController.cs:203`, sha
+  fe43ae5a8; dialog `event-responses/components/EventResponseTestResult.vue`). Open (no `alsoSendToChat`
+  found in server/src or dashboard/src): an **Also send to chat** tick, and an overlay part that reaches only the
+  response's alert widget (S-UF-O4b), never every subscribed widget.
+  Files: `EventResponsesController.cs` + service, `openapi/v1.json`, `dashboard/src/views/dashboard/event-responses/`.
   Depends: S-UF-A2a, S-UF-O4b.
-  Done-when: an Api test asserts a follow test returns the rendered line and sends zero chat messages by
-  default and exactly one with **Also send to chat**; a hub-capture test asserts the overlay event reached
-  only the bound widget.
+  Done-when: an Api test asserts a follow test sends zero chat messages by default and exactly one with
+  **Also send to chat**; a hub-capture test asserts the overlay event reached only the bound widget.
 - **S-UF-A6a** [fix] Trigger and timer forms load before they are editable, explain a bad interval, and always offer a pipeline.
   The timer edit form shows a skeleton until the detail loads and only then becomes editable (no re-seed over
   typed input). An out-of-range interval shows "Pick between 1 and 1,440 minutes" under the field. The
   pipeline option is always visible in both Chat Triggers and Timers; with zero pipelines it offers **Create a
   pipeline** inline through `PipelineBindPicker`, as Commands does.
-  Files: `feature/timers/ui/TimersScreen.kt`, `feature/chattriggers/ui/ChatTriggersScreen.kt`, strings.
+  Files: the Timers and Chat triggers views under `dashboard/src/views/dashboard/`, locale files.
   Depends: none.
   Done-when: jvmTests: with a delayed detail fetch the fields are not editable until it lands and a value
   typed after it lands survives; interval 2000 shows the range line; on a channel with zero pipelines both
@@ -3960,7 +3685,7 @@ than each consumer needing their own clone-and-customize pass.
   list DTO carries `messagesSinceLastFire` (the count `TimerService.cs:167-179` already computes) and the hub
   pushes timer fires so the row re-anchors without a reload.
   Files: `Infrastructure/Commands/TimerManagementService.cs` (list projection), timer DTO, hub push,
-  `openapi/v1.json`, `TimersScreen.kt`, `TimerSchedule.kt`.
+  `openapi/v1.json`, the Timers view.
   Depends: none.
   Done-when: an Infrastructure test asserts the list DTO's count equals the chat messages after
   `LastFiredAt`; a jvmTest renders "Waiting for 3 more chat messages" for floor 5 and count 2, and the row
@@ -3969,7 +3694,7 @@ than each consumer needing their own clone-and-customize pass.
   Step dialogs **Apply** to the draft; the header shows an "Unsaved changes" chip and one filled **Save
   pipeline**; the draft is written to local storage after every change and a reload offers "Restore your
   unsaved draft from 21:14?"; **Back** or a sidebar click with unsaved changes uses the S-UF-A1b prompt.
-  Files: `PipelinesController.kt`, `PipelinesScreen.kt`, a draft store (expect/actual), strings.
+  Files: `dashboard/src/views/dashboard/pipelines/`, a draft store, locale files.
   Depends: S-UF-A1b.
   Done-when: jvmTests: an applied step marks the draft dirty and Back prompts; a new controller over the same
   draft store offers the restore with the saved time and restores the steps; Save clears the chip and the
@@ -3979,7 +3704,7 @@ than each consumer needing their own clone-and-customize pass.
   saved a newer version of this pipeline 1 min ago" with **Load theirs** and **Keep mine**; changes to other
   pipelines refresh only the list behind. The pipeline gains `UpdatedBy` + `UpdatedAt` on the read DTO (BOTH
   migration sets) so the banner can name who.
-  Files: `PipelinesController.kt`, `PipelinesScreen.kt`, `Pipeline.cs` + both migration sets, pipeline DTO,
+  Files: the Pipelines view, `Pipeline.cs` + both migration sets, pipeline DTO,
   `openapi/v1.json`.
   Depends: S-UF-A7a.
   Done-when: a jvmTest emits a hub change while editing and asserts the state is still `Editing` with the
@@ -3991,7 +3716,7 @@ than each consumer needing their own clone-and-customize pass.
   pre-filled with realistic values the user can change (no `key=value` lines). The result shows chat lines
   in the A2a style, then each captured effect in order with its timing.
   Files: `IPipelineTestRunService.cs` + implementation, `PipelinesController.cs` (Api), `openapi/v1.json`,
-  `PipelinesController.kt`, the test-run dialog.
+  the Pipelines view test-run dialog.
   Depends: S-SDK-TEST-FIRE (its per-trigger typed samples), S-UF-A2a.
   Done-when: an Api test runs a draft graph that differs from the saved one and asserts the captured chat
   line comes from the draft; a jvmTest for a follow-triggered pipeline renders input fields for the follow
@@ -3999,14 +3724,14 @@ than each consumer needing their own clone-and-customize pass.
 - **S-UF-A7d** [fix] Removing a block happens at once with Undo, and Ctrl+Z / Ctrl+Shift+Z walk the draft history.
   "Removed If block and 3 steps inside it · Undo" for 10 s; the draft keeps an undo/redo stack of every chain
   edit.
-  Files: `PipelinesController.kt` (history stack), `PipelinesScreen.kt` (key handling), strings.
+  Files: the Pipelines view (history stack, key handling), locale files.
   Depends: S-UF-X1, S-UF-A7a.
   Done-when: jvmTests: removing an If block with 3 children emits the Undo feedback with the count; Undo
   restores all four steps in their lanes and order; Ctrl+Z / Ctrl+Shift+Z step back and forward.
 - **S-UF-A7e** [fix] **New pipeline** opens the editor on the new pipeline directly.
-  Today create returns to the list (`PipelinesController.kt:179-188`); after a successful create, open the
+  Today create returns to the list; after a successful create, open the
   editor on the returned id (same no-extra-hop rule S-OBS-10 gave code scripts).
-  Files: `PipelinesController.kt`.
+  Files: the Pipelines view composables.
   Depends: none.
   Done-when: a jvmTest asserts create ends in `Editing` for the new pipeline id.
 - **S-UF-A8a** [fix] Code Scripts copy says JavaScript.
@@ -4017,111 +3742,65 @@ than each consumer needing their own clone-and-customize pass.
 - **S-UF-A8c** [fix] The quote form picks the game from categories, defaulting to the current game, and previews the `!quote` line.
   Game becomes a category search picker (the same category search the stream-info editor uses) that
   defaults to the live game; the form shows the `!quote` line it will produce through the A2a panel.
-  Files: `feature/quotes/ui/QuotesScreen.kt`, `QuotesController.kt`, strings.
+  Files: `dashboard/src/views/dashboard/quotes/`, locale files.
   Depends: S-UF-A2a.
   Done-when: a jvmTest with a live game opens a new quote with that game selected, and the preview renders
   the same line the quote builtin produces for that quote.
-- **S-UF-N1a** [fix] Sidebar groups open in one click, start collapsed except the active page's group, and
-  remember their state.
-  Fix the two-click Setup toggle (`ShellScreen.kt:882-885`, the default and the negation disagree). Every
-  group starts collapsed except the group holding the active page. The expanded set is saved per user and
-  restored on reload.
-  Files: app `feature/shell/ui/ShellScreen.kt`, a small prefs store.
-  Depends: none.
-  Done-when: a compose test shows one click expands Setup. On first render only the active page's group is
-  expanded. A toggle survives a recreated shell.
-- **S-UF-A5b** [fix] The Alerts page is removed; its route opens Event Responses with the On-stream alerts filter.
-  Today two pages edit the same rows with different powers and Alerts asks for raw keys
-  (`AlertsScreen.kt:517-523`). Remove the Alerts screen and its controller; the `alerts` route and nav entry
-  redirect to Event Responses with the **On-stream alerts** filter on; anything only Alerts could do (the
-  alert queue view) moves into Event Responses first.
-  Files: `feature/alerts/` (delete), `feature/eventresponses/`, shell routes/nav, strings.
-  Depends: S-UF-A5a; the sidebar entry itself moves with S072 and S-UF-N1a.
-  Done-when: a navigation test opening the alerts route lands on Event Responses with the filter active; the
-  alert-queue panel renders there; no file under `feature/alerts/` remains.
-- **S-UF-N5a** [fix] An unknown or forbidden route explains itself and offers Back to Dashboard, instead of
-  silently opening Dashboard.
+- **S-UF-N5a** [fix] A forbidden route explains itself and offers Back to Dashboard, instead of silently
+  opening Dashboard.
   A forbidden page renders its own title and "You need <readFloor role> or higher to open <Page>. Ask the
-  broadcaster for access." with **Back to Dashboard**. An unknown slug renders "That page doesn't exist" with
-  the same button. A live permission drop on the open page shows the same explanation.
-  Files: app `feature/shell/ui/ShellScreen.kt`, `ShellRouteSlug.kt` (`find` in place of `parse` for the
-  intent), strings.
+  broadcaster for access." with **Back to Dashboard**. A live permission drop on the open page shows the same
+  explanation. An unknown slug already has the not-found route (`dashboard/src/router/index.ts:35`); the
+  forbidden case is open (`router/accessGuard.ts` holds no such page).
+  Files: `dashboard/src/router/accessGuard.ts`, a forbidden-page view, locale files.
   Depends: none.
-  Done-when: a compose test as a Moderator, opening Pipelines with its floor raised, renders the explanation
-  naming Editor, and the button selects Dashboard. A `PermissionChanged` that revokes the open page shows the
+  Done-when: a vitest as a Moderator, opening Pipelines with its floor raised, renders the explanation
+  naming Editor, and the button goes to Dashboard. A permission change that revokes the open page shows the
   explanation, not Dashboard.
-- **S-UF-N5b** [fix] Browser Back on the first shell page warns before signing out.
-  The first `disconnectRequests` emission shows "Press Back again to sign out" for 3 s and re-pushes the
-  current page entry. A second Back within 3 s signs out.
-  Files: app `App.kt`, `RouteStore` (web actual).
+- **S-UF-I3c** [fix] A stale count never lets Reset configuration run.
+  Built (sha 15fab49ce): `GET /channels/{id}/reset-preview` (`ChannelsController.cs:711`) counts per settings
+  area, and the confirm in `ChannelManagementView.vue:293-297` lists them and types the channel name. Open:
+  `POST /channels/{id}/reset` (`ChannelsController.cs:724`) has no `[DestructiveAction(HasCountedBlastRadius = true)]`
+  and does not refuse a stale confirmed count.
+  Files: `Api/Controllers/V1/ChannelsController.cs`, `dashboard/src/views/dashboard/settings/channel-management/`.
   Depends: none.
-  Done-when: a test with a fake clock shows that one Back leaves the session connected and shows the notice,
-  that two Backs within 3 s call logout, and that two Backs 4 s apart do not.
-- **S-UF-I3a** [fix] The Settings page scrolls, so every card is reachable.
-  Today the root `Column` does not scroll and the stream-info `Box` holds `weight(1f)` above nine unweighted cards
-  (`SettingsScreen.kt:316-381`), so Billing and Event journal are cut off on a laptop-height window. Build: one
-  scroll container for the page; the stream-info card sizes to content.
-  Files: `app/feature/settings/ui/SettingsScreen.kt`. Depends: none.
-  Done-when: a jvmTest at an 800 dp tall window scrolls to and clicks the Event journal export button; the
-  stream-info form still saves.
-- **S-UF-I3b** [fix] A red-bordered Danger zone holds Leave, Reset and Delete; Delete channel shows its counted
-  preview and needs the channel name typed.
-  Today Delete sits beside Join (`SettingsScreen.kt:740-805`) and confirms with static copy
-  (`SettingsScreen.kt:408-421`); the delete preview (`ChannelsController.cs:516`) is never shown. Build: Join stays
-  in General; a separate Danger zone card (destructive border token) holds Leave channel, Reset configuration and
-  Delete channel; Delete opens the S-UF-X2c type-to-confirm dialog showing the delete-preview counts and the 30-day
-  restore window, armed only when the typed text equals the channel name; the button reads "Delete channel".
-  Files: `SettingsScreen.kt`, `SettingsController.kt`, `ChannelsApi.kt`, `strings.xml`. Depends: S-UF-X2c.
-  Done-when: a jvmTest asserts the dialog renders the preview counts from a fake API, the button stays disabled
-  for a wrong or partial name, and a correct name issues exactly one `DELETE /channels/{id}`.
-- **S-UF-I3c** [fix] Reset configuration lists what it resets, with counts, before it runs.
-  Today `POST /channels/{id}/reset` deletes every `Configuration` row for the channel with no preview and no
-  destructive marker (`ChannelsController.cs:553-574`); the dialog says nothing countable. Build:
-  `GET /channels/{id}/reset-preview` counts the `Configuration` rows reset deletes, grouped by area (settings, TTS,
-  shield, blocked terms, …) with plain labels; the reset endpoint gains `[DestructiveAction(HasCountedBlastRadius =
-  true)]` and refuses a stale confirmed count; the confirm lists the groups and names the act ("Reset
-  configuration"). It lists only what reset really deletes (see Notes: the spec's example counts commands, which
-  reset does not touch).
-  Files: `Api/Controllers/V1/ChannelsController.cs`, a reset-preview service, `SettingsScreen.kt`, `strings.xml`.
-  Depends: S-UF-I3b.
-  Done-when: an Api test seeds known Configuration rows, asserts the preview counts per group, and asserts a reset
-  carrying a stale count deletes nothing; a jvmTest asserts the dialog lists the groups.
+  Done-when: an Api test asserts a reset carrying a stale count deletes nothing.
 - **S-UF-I4a** [fix] Discord consent comes from the OAuth identity of whoever connected the server; no id is typed.
   Today `InstalledByDiscordUserId` is hard-coded null (`DiscordOAuthController.cs:257`) and re-approving after a
-  revoke needs a typed Discord user ID (`DiscordScreen.kt:434`, `strings.xml:2517`). Build: the install exchange
+  revoke may need a typed Discord user ID (check `dashboard/src/views/dashboard/discord/`). Build: the install exchange
   reads the authorizing user (`identify`, `GET /users/@me`) and stores it as `ApprovedByDiscordUserId`; re-approval
   re-runs the install OAuth (or uses the dashboard user's linked Discord identity) instead of a text field; the
   typed-id dialog and `discord_consent_discord_user_id` are removed.
   Files: `Api/Controllers/V1/DiscordOAuthController.cs`, `Infrastructure/Discord/DiscordGuildService.cs`,
-  `DiscordScreen.kt`, `DiscordController.kt`, `strings.xml`. Depends: none.
+  `dashboard/src/views/dashboard/discord/` (`useDiscordInstall.ts`). Depends: none.
   Done-when: an Api test runs the callback against a fake Discord token + `/users/@me` handler and asserts the
-  stored approver id; a jvmTest asserts no text field asks for an id and Re-approve starts the OAuth URL.
+  stored approver id; a vitest asserts no text field asks for an id and Re-approve starts the OAuth URL.
 - **S-UF-I5a** [fix] Disconnecting the bot account confirms with the visible consequence, on both surfaces.
-  Today Integrations disconnects at once (`IntegrationsScreen.kt:337`) and Settings' confirm copy names a shared
+  Today Integrations disconnects at once (`IntegrationsView.vue:307`) and Settings' confirm copy names a shared
   bot that may not exist (`strings.xml:1433`). Build: a bot-disconnect blast radius from the server that resolves
   the real fallback sender (`HelixChatProvider.ResolveBotSenderAsync` order: shared platform bot, else the
   streamer's account); both surfaces use the counted dialog; with no shared bot the text reads "The bot will type as
   {streamer} with the {marker} marker until you connect another bot account." (marker from the D5 setting); button
   "Disconnect bot account".
-  Files: `Api/Controllers/V1/IntegrationsController.cs` (or ChannelsController bot route), `IntegrationsScreen.kt`,
-  `SettingsScreen.kt` (ChannelBotSection), `strings.xml`. Depends: none.
+  Files: `Api/Controllers/V1/IntegrationsController.cs` (or ChannelsController bot route), `dashboard/src/views/dashboard/settings/integrations/IntegrationsView.vue`,
+  `settings/white-label-bot/`, locale files. Depends: none.
   Done-when: an Api test asserts the preview names the streamer as fallback with no shared bot and the shared bot
-  when one is connected; a jvmTest asserts clicking Disconnect issues no request until the dialog's confirm.
+  when one is connected; a vitest asserts clicking Disconnect issues no request until the dialog's confirm.
 - **S-UF-I5b** [fix] "Take control" states what changes on Twitch before it runs.
-  Today one click recreates the reward (`RewardsScreen.kt:244,270`). Build: a confirm that says a new reward is
+  Today one click recreates the reward (`dashboard/src/views/dashboard/channel-points/`; no confirm found). Build: a confirm that says a new reward is
   created under the bot with the same title, cost and prompt; the old reward's Twitch redemption history stays with
   the old reward; if the title is taken the streamer must delete the original in the Twitch dashboard first
   (`RewardService.cs:890-898`); button "Take control on Twitch".
-  Files: `RewardsScreen.kt`, `strings.xml`. Depends: none.
-  Done-when: a jvmTest asserts no recreate call before confirm, and exactly one after.
+  Files: `dashboard/src/views/dashboard/channel-points/`, locale files. Depends: none.
+  Done-when: a vitest asserts no recreate call before confirm, and exactly one after.
 - **S-UF-I5c** [fix] A Bundles import with Overwrite lists the items it will replace before running.
-  Today Overwrite installs immediately (`BundlesScreen.kt:506,796`) and inspect returns no conflicts
+  Today Overwrite installs immediately (`dashboard/src/views/dashboard/catalog/`) and inspect returns no conflicts
   (`IBundleImportService.cs:79-83`). Build: `BundleInspection` gains `Conflicts` (kind, name, existing id) computed
   against the channel; choosing Overwrite with conflicts shows them in a confirm, button "Replace {n} items"; zero
   conflicts runs without a dialog.
   Files: `Application/Marketplace/Services/IBundleImportService.cs`, its implementation, `BundlesController.cs`,
-  `BundlesApi.kt`, `BundlesScreen.kt`, `strings.xml`, OpenAPI snapshot. Depends: none.
-  Done-when: an Infrastructure test inspects a bundle with two name clashes and asserts both conflicts; a jvmTest
+  `dashboard/src/views/dashboard/catalog/`, OpenAPI snapshot. Depends: none.
+  Done-when: an Infrastructure test inspects a bundle with two name clashes and asserts both conflicts; a vitest
   asserts Overwrite shows the two names and imports only after confirm.
 - **S-UF-I6b** [fix] The public request page link is called "Public request page" and rotating keeps the old link
   working for 15 minutes.
@@ -4130,7 +3809,7 @@ than each consumer needing their own clone-and-customize pass.
   expiry (the widget `PreviousOverlayToken` pattern), the public endpoint accepts both until then; the rotate dialog
   says so.
   Files: `Infrastructure/Music/SongRequestPageTokenService.cs`, its entity (BOTH migration sets),
-  `PublicSongRequestController`, `SongRequestsScreen.kt`, `strings.xml`. Depends: S-SR-PUBLIC-PAGE.
+  `PublicSongRequestController`, `dashboard/src/views/dashboard/music/`, locale files. Depends: S-SR-PUBLIC-PAGE.
   Done-when: a test rotates, asserts the old token still resolves at +14 min and is rejected at +16 min (fake clock).
 - **S-UF-T11d** [fix] The "Read aloud (TTS)" step names `{input}` "Viewer's message" and its help uses single
   braces.
@@ -4253,7 +3932,7 @@ than each consumer needing their own clone-and-customize pass.
   Analytics, OBS and VTube Studio. Automate holds Pipelines, Code Scripts, Custom Events, Webhooks,
   Automation and Federation. Moderation, Loyalty, Audio, Community and Setup keep their pages. "Alerts &
   Events" has no nav entry of its own: it is the **On-stream alerts** filter chip inside Event Responses
-  (after S-UF-A5). `frontend-ia.md` and `ShellNavTest` match this grouping.
+  (after S-UF-A5). `frontend-ia.md` and `dashboard/src/layouts/dashboard/__tests__/useNavigation.spec.ts` match this grouping.
   UF·I3: Settings has six tabs (General · Bot voice · Bot account · Permissions · Billing · Data and
   danger) as the I3 table in `user-flow-behavioral-spec-2026-10-03.md` lists them; the Bot account tab
   absorbs the 'White-label bot' card and Integrations' 'Bot account' row so the bot account has one home;
@@ -4268,7 +3947,7 @@ than each consumer needing their own clone-and-customize pass.
   "roles last synced"; live dot bound to `isLive`; roster refresh on `StreamStatusChanged`; roster
   cached (U·C6).
   UF·N4: The channel header's dot is red while the channel is live and grey when offline, never hardcoded
-  (`ShellScreen.kt:951-959`). It updates from `StreamStatusChanged` with no reload.
+  (the channel header in `dashboard/src/layouts/dashboard/`; `useCurrentChannel.ts:33` already carries `isLive`). It updates from `StreamStatusChanged` with no reload.
 - **S074** Never act on the wrong channel — stale active-channel pin detected + cleared + explained;
   `primaryChannel()` hard-fails instead of substituting; switch splash with timeout/error; active role
   in the sidebar header (U·C6). Done-when: revoked access yields an explained state, never a 403 loop.
@@ -4295,7 +3974,7 @@ than each consumer needing their own clone-and-customize pass.
   request if any. The cross-channel settings (S078) follow below the cards. A viewer with no history sees
   "Chat in any channel that uses NomNomzBot and it will show up here" above a list of channels that are
   live now. The participant surface never calls a Moderator-floored endpoint such as `dashboard/stats`
-  (`ParticipantController.kt:129`), so no 403 text renders.
+  (the viewer views under `dashboard/src/views/viewer/` must not call it), so no 403 text renders.
   UF·V5: `!mydata` replies with a link to the viewer's own data page, which a role-less viewer can open
   (spec V5).
 - **S078** Me page — GDPR export/erase, linked platforms (identity API client), own TTS voice, standing,
@@ -4304,7 +3983,7 @@ than each consumer needing their own clone-and-customize pass.
   UF·T10: The Me page's **My TTS voice** card uses the S-UF-T3b searchable picker with play buttons,
   shows "Channel default" when nothing is set, offers **Reset to default**, and offers "Use everywhere"
   or "Only in this channel". "Use everywhere" is a cross-channel viewer voice that every channel's
-  resolver reads after the per-channel pick, in both migration sets. A jvmTest proves the card calls
+  resolver reads after the per-channel pick, in both migration sets. A vitest proves the card calls
   `me/voice`, and a server test proves an everywhere-voice speaks in a second channel where the viewer
   set nothing.
 - **S079** Viewer giveaway entry/my-entries endpoint + card (or drop from IA) (U·C5).
@@ -4340,7 +4019,7 @@ than each consumer needing their own clone-and-customize pass.
   success path (Spotify queue/play, Discord post with channel name, YouTube chat read, TTS synthesis), rendered as
   "Last played a song 3 min ago" / "Last posted to #live 2 days ago"; absent (not "never") when nothing was recorded.
   Files: `Domain/Integrations/Entities/IntegrationConnection.cs`, both migration sets, provider success paths,
-  `ChannelIntegrationDto`, `IntegrationsScreen.kt`, `strings.xml`. Depends: S-UF-I1a.
+  `ChannelIntegrationDto`, `dashboard/src/views/dashboard/settings/integrations/`. Depends: S-UF-I1a.
   Done-when: a test queues a Spotify track and asserts the stamped action and time; the card renders the relative
   sentence from that row; `migration-check.ps1` passes on a populated database.
 - **S-UF-I1d** [new] A Test button on each card does one real, harmless round trip and reports on the card.
@@ -4348,23 +4027,13 @@ than each consumer needing their own clone-and-customize pass.
   (write-cheap rate tier, D11) running per provider: Spotify reads player state ("Connected · Playing on Desktop");
   Discord posts "Test from NomNomzBot" to the chosen announcement channel and returns the message link; TTS
   synthesizes "This is a test" in the default voice and plays it on the Audio widget page (reuse the TTS page's
-  existing overlay test, `strings.xml:807-810`); YouTube reads the channel name. A 401/403 from the test feeds the
+  existing overlay test in `dashboard/src/views/dashboard/tts/`); YouTube reads the channel name. A 401/403 from the test feeds the
   S-UF-I1b path. The result renders inline on the card, never as a page-level toast only.
-  Files: `Api/Controllers/V1/IntegrationsController.cs`, a per-provider `IIntegrationProbe`, `IntegrationsApi.kt`,
-  `IntegrationsScreen.kt`, `strings.xml`. Depends: S-UF-I1a, S-UF-I1b.
+  Files: `Api/Controllers/V1/IntegrationsController.cs`, a per-provider `IIntegrationProbe`,
+  `dashboard/src/api/` integrations client, `settings/integrations/IntegrationsView.vue`. Depends: S-UF-I1a, S-UF-I1b.
   Done-when: per provider, a test against a fake handler asserts the outbound request shape and the card text;
   the Discord probe asserts one real `create message` call and the returned link; a 401 probe flips the card to
   "Needs reconnecting".
-- **S-UF-O1b** [new] With an OBS connection, **Add to my current scene** creates the browser source for the widget.
-  The panel's primary becomes **Add to my current scene**: the bot sends obs-websocket `CreateInput`
-  (`browser_source`, the widget URL, its declared width and height) into the current program scene, named
-  "NomNomzBot · <widget name>"; a name clash or a failed request says why and falls back to the manual steps.
-  Files: `Infrastructure/Obs/ObsControlService.cs` + its interface, `ObsController.cs` (Api), `openapi/v1.json`,
-  the S062 panel.
-  Depends: S062 (the panel), S-UF-O4b.
-  Done-when: an Infrastructure test with a fake OBS transport asserts one `CreateInput` with kind
-  `browser_source`, the widget URL, width/height and the scene name; a jvmTest asserts the button shows only
-  when the OBS connection is up.
 - **S-UF-T2b** [new] One server call sets TTS up from four answers: triggers, channel voice, safety preset, on.
   Today a reward that reads the viewer's message takes about 12 steps across Rewards and Pipelines. The
   presets' "approval only for viewers first seen in the last 7 days" has no backing field
@@ -4402,13 +4071,13 @@ than each consumer needing their own clone-and-customize pass.
 
   **Turn on TTS** calls S-UF-T2b. Every value stays editable afterwards on the Rules tab. If S-UF-T1b is
   refused, step 4 states "TTS is off-air until a provider is set".
-  Files: `feature/tts/ui/` (a new setup composable), `TtsController.kt`, strings (en + nl).
+  Files: `dashboard/src/views/dashboard/tts/` (a new setup component), locale files (en + nl).
   Depends: S-UF-T2a, S-UF-T2b, S-UF-T3a, S-UF-O1.
-  Done-when: a jvmTest drives the four steps with defaults and asserts the setup call's body (reward checked,
+  Done-when: a vitest drives the four steps with defaults and asserts the setup call's body (reward checked,
   pre-selected voice, Balanced), then that the page switches to the Live tab once TTS is on.
 - **S-UF-H1d** [new] Up to 5 saved stream presets (title, category, tags) apply with one click.
   Files: server a `StreamPreset` entity (BOTH migration sets), CRUD and an apply call through the existing
-  stream update; app the Prep layout's Next stream card.
+  stream update; dashboard the Prep layout's Next stream card (`dashboard/src/views/dashboard/stream/StreamInfoPanel.vue`).
   Depends: S-UF-H1c.
   Done-when: an Api test shows a 6th preset is refused, and applying one sends exactly its title, category
   and tags to the stream update.
@@ -4424,32 +4093,23 @@ than each consumer needing their own clone-and-customize pass.
   Push a song-queue summary (count and oldest-request age) on the dashboard hub whenever
   `SongRequestQueueChangedEvent` fires. The Song Requests nav item shows the count: neutral grey while the
   oldest item is under 60 s, accent after. A collapsed group header shows the sum of its children's badges.
-  Files: server Music hub broadcaster, `DashboardNotifier`, `openapi/v1.json`; app `HubEvent.kt`,
-  `feature/shell/ui/ShellScreen.kt`.
+  Files: server Music hub broadcaster, `DashboardNotifier`, `openapi/v1.json`; dashboard the nav badge in `dashboard/src/layouts/dashboard/NavRail.vue`.
   Depends: none.
-  Done-when: an Api test shows a queued request pushes count 1 with its enqueue time. A compose test with a
+  Done-when: an Api test shows a queued request pushes count 1 with its enqueue time. A vitest with a
   fake clock shows the badge grey at 59 s and accent at 61 s, and the collapsed Music header shows the sum.
 - **S-UF-N4a** [new] The channel switcher sorts live channels first, searches past 5 channels, and jumps
   with Ctrl+1 to Ctrl+9.
   Order: live channels by viewer count, then the rest alphabetically. A search field appears when the user
   has more than 5 channels. Ctrl+1 to Ctrl+9 select the first nine in that order.
-  Files: app `feature/shell/state/ChannelSwitcherController.kt`, `feature/shell/ui/ShellScreen.kt`.
+  Files: `dashboard/src/composables/useCurrentChannel.ts`, the channel switcher in `dashboard/src/layouts/dashboard/`.
   Depends: S073 (a live-accurate roster).
-  Done-when: a unit test sorts a mixed roster into the stated order. A compose test presses Ctrl+2 and
+  Done-when: a unit test sorts a mixed roster into the stated order. A vitest presses Ctrl+2 and
   `activeChannelId` becomes the second channel.
-- **S-UF-N4b** [new] The channel is in the URL, so a shared link opens the same channel and page.
-  The route becomes `#/c/<channel-login>/<page>`. On load it selects that channel when the caller has
-  access; when they do not, the N5 explanation shows. A switch rewrites the URL. Old `#/<page>` links still
-  resolve.
-  Files: app `core/navigation/RouteStore*`, `ShellRouteSlug.kt`, `ShellRouteMemory.kt`.
-  Depends: S-UF-N5a.
-  Done-when: a test parses `#/c/stoney_eagle/commands` to that channel and Commands, and an old `#/timers`
-  still opens Timers.
 - **S-UF-M2b** [new] Keyboard mode for chat moderation.
   Build: J and K select the next and previous line, and a selection pauses auto-scroll (M3). D deletes,
   T opens the timeout presets (1 to 4 pick one), B bans, W warns, U opens the user card. Escape returns to
   live scroll. ? lists every shortcut.
-  Files: `ChatScreen.kt`, `MultiChatScreen.kt`. Depends: S-UF-M2a, S-UF-M3, S-UF-M1b.
+  Files: `dashboard/src/views/dashboard/chat/ChatView.vue`. Depends: S-UF-M2a, S-UF-M3, S-UF-M1b.
   Done-when: a UI test presses K, K, T, 2 and the selected line's author gets a 10 m timeout call. Escape
   clears the selection and the feed follows the newest line again.
 - **S-UF-M6c** [new] Keyboard actions in the Queue.
@@ -4458,34 +4118,33 @@ than each consumer needing their own clone-and-customize pass.
   Done-when: a UI test presses J then A, and the second row's approve call fires.
 - **S-UF-N3b** [new] The moderator Queue nav item shows the unified queue count with the same aging rule.
   The badge reads the M6 queue's count and oldest age from the same push that updates the Queue page.
-  Files: app `feature/shell/ui/ShellScreen.kt`.
+  Files: `dashboard/src/layouts/dashboard/NavRail.vue`.
   Depends: S-UF-M6, S-UF-N3a.
-  Done-when: a compose test shows that a held AutoMod message plus a TTS approval read "2", and resolving one
+  Done-when: a vitest shows that a held AutoMod message plus a TTS approval read "2", and resolving one
   drops it to "1" without a reload.
 - **S-UF-M7a** [new] A "Chat is spiking" banner offers Shield, Followers-only 10 m, Slow 30 s and Dismiss.
   Build: when the message rate passes 3 times the stream's 10-minute average, or more than 20 first-time
   chatters arrive within 1 minute, the server pushes a spike signal. Chat shows a banner with **Shield
   mode**, **Followers-only 10 m**, **Slow 30 s**, **Dismiss**, and each button shows its on state once
   active ("Slow · 30 s"). The rate and first-chatter counts reuse `ChannelBaseline`.
-  Files: a spike detector over chat events, hub push, `ChatScreen.kt`. Depends: none (shares
+  Files: a spike detector over chat events, hub push, `dashboard/src/views/dashboard/chat/ChatView.vue`. Depends: none (shares
   `ChannelBaseline` with S-SPAM-LOCKDOWN-WIRE).
   Done-when: a detector test with a 10-minute baseline of 10/min fires at 31/min and not at 29/min, and
   fires on 21 first-time chatters in 60 s. A UI test presses Slow 30 s and the pill reads "Slow · 30 s".
 - **S-UF-M7b** [new] A chat line's menu can delete all like it and time out everyone who sent it.
   Build: **Delete all like this** (same normalized text, last 2 minutes) and **Time out everyone who sent
   this**. Each shows the count first ("Time out 18 users for 10 m?"), then reports the result with Undo.
-  Files: chat moderation service (normalized-text match over the last 2 min), `ChatScreen.kt`,
-  `MultiChatScreen.kt`. Depends: S-UF-M4b.
+  Files: chat moderation service (normalized-text match over the last 2 min), `dashboard/src/views/dashboard/chat/`. Depends: S-UF-M4b.
   Done-when: a service test with 18 senders of one normalized text (case and whitespace differences
   included) times out exactly those 18. Undo lifts all 18 timeouts.
 - **S-UF-M7c** [new] Ctrl+Shift+S toggles Shield mode from any page.
-  Files: shell key handler, `ModerationApi.setShieldMode`. Depends: none.
+  Files: a global key handler in `dashboard/src/layouts/dashboard/`, the shield-mode call in `dashboard/src/api/`. Depends: none.
   Done-when: a UI test on the Commands page presses Ctrl+Shift+S and the shield PATCH is sent with the
   toggled value. The toast names the new state.
 - **S-UF-M8b** [new] A moderator can block one viewer from song requests, for this stream or permanently.
   Build: each row's menu adds **Block Ana from song requests** with "this stream" or "permanently".
   `!sr` from a blocked viewer gets a re-wordable refusal slot. New entity, BOTH migration sets.
-  Files: Music entities + migrations, `MusicService` admission, `SongRequestBuiltin.cs`, Song Requests screen.
+  Files: Music entities + migrations, `MusicService` admission, `SongRequestBuiltin.cs`, `dashboard/src/views/dashboard/music/MusicView.vue`.
   Depends: S-UF-M8a.
   Done-when: after a stream-scoped block, that viewer's `!sr` is refused with the slot text, and after
   `stream.online` it is admitted again. A permanent block survives the next stream.
@@ -4507,24 +4166,24 @@ than each consumer needing their own clone-and-customize pass.
   `!socials`, `!discord`, `!schedule`, `!lurk`, `!so`, `!rules`; each opens the A4a form pre-filled with its
   preview already rendered. Starter content comes from the platform template catalogue (the S-ADMIN-2 spine)
   so the owner can edit it, not from app literals.
-  Files: `CommandsScreen.kt`, platform content templates for commands, strings.
+  Files: `dashboard/src/views/dashboard/commands/`, platform content templates for commands, locale files.
   Depends: S-UF-A4a.
-  Done-when: a jvmTest on a channel with zero custom commands renders six cards; clicking `!lurk` opens the
+  Done-when: a vitest on a channel with zero custom commands renders six cards; clicking `!lurk` opens the
   form with name `lurk` and its reply filled, and saving creates exactly that command.
 - **S-UF-A5d** [new] Each event-response row shows when it last fired ("2 h ago").
   Add `LastFiredAt` to the event-response entity (BOTH migration sets), stamped by the live dispatcher (not by
   tests), on the list DTO and pushed on the hub so the row updates live.
   Files: event-response entity + both migration sets, the event-response dispatcher, DTO, `openapi/v1.json`,
-  `EventResponsesScreen.kt`.
+  `dashboard/src/views/dashboard/event-responses/`.
   Depends: S-UF-A5a.
   Done-when: an Infrastructure test dispatches a follow and asserts `LastFiredAt` moved, a test fire leaves it
-  unchanged, and a jvmTest renders the relative time from the DTO.
+  unchanged, and a vitest renders the relative time from the DTO.
 - **S-UF-A7f** [new] **New pipeline** offers six templates plus Blank.
   "Shoutout when a raid arrives", "Sound and chat line on a reward", "Welcome first-time chatters", "Song
   request with a cost", "Timed giveaway reminder", "Clip on a command", plus **Blank**; templates come from
   the platform pipeline content (S-ADMIN-2d spine) so the owner edits them; each creates the pipeline with
   its trigger and steps and opens the editor.
-  Files: `PipelinesScreen.kt`, platform pipeline content seed, strings.
+  Files: `dashboard/src/views/dashboard/pipelines/` (`components/newSteps.ts` is the existing step starter), platform pipeline content seed, locale files.
   Depends: S-UF-A7e.
   Done-when: a test per template creates it and asserts the resulting graph validates and its test run
   (S-UF-A7c) captures the template's chat line.
@@ -4560,20 +4219,20 @@ than each consumer needing their own clone-and-customize pass.
   menu and in a "…" overflow menu that keyboard focus also reveals. The pinned set is saved per user per
   channel on the server. A page the role cannot open is never pinned.
   Files: server a user-channel nav-prefs read/write (entity in BOTH migration sets), `openapi/v1.json`;
-  app `feature/shell/**`.
-  Depends: S-UF-N1a; S072 (the regroup), so pins point at final groups.
+  dashboard `dashboard/src/layouts/dashboard/NavRail.vue` + `navigation.ts` (no pinned group found there).
+  Depends: S072 (the regroup), so pins point at final groups.
   Done-when: an Api test shows a pin persists per (user, channel) and a 9th pin is refused. On a 1080 px high
   window, a fresh broadcaster sees 8 pinned items plus collapsed group headers above the fold (a measured
-  compose test).
+  browser test).
 - **S-UF-N2a** [new] Ctrl+K (Cmd+K on macOS) opens a palette that finds pages, commands, viewers and
   channels.
   The palette opens from any page and from a search field at the top of the sidebar. It searches the pages
-  the caller can open, the channel's commands, viewers by name (`communityApi.searchViewers`) and the
-  caller's channels. With an empty query it lists the last 5 used items first. Each result row shows its
+  the caller can open, the channel's commands, viewers by name (the people search in `dashboard/src/api/`) and the
+  caller's channels. Register the key with `useShortcut` (`dashboard/src/composables/useShortcut.ts`) so the `?` list names it. With an empty query it lists the last 5 used items first. Each result row shows its
   shortcut.
-  Files: app new `feature/palette/`, `feature/shell/ui/ShellScreen.kt`, a recents store.
+  Files: a new palette component in `dashboard/src/layouts/dashboard/` (no Ctrl+K palette found in dashboard/src), a recents store.
   Depends: none.
-  Done-when: a compose test presses Ctrl+K, types "tim" and Enter, and the Timers page is selected. After 6
+  Done-when: a vitest presses Ctrl+K, types "tim" and Enter, and the Timers page is selected. After 6
   picks, an empty query lists the 5 most recent first.
 - **S-UF-N2b** [new] Palette actions take inline arguments, and actions the role lacks are shown greyed with
   the role they need.
@@ -4581,22 +4240,22 @@ than each consumer needing their own clone-and-customize pass.
   `raid <channel>`. Each runs through the same controller call and safety step as its button (H3, X2). An
   action whose action key the caller lacks is listed greyed with "Needs Editor" (the role from the
   server's 403 shape, X4), not hidden.
-  Files: app `feature/palette/**`, the LiveOps, Moderation and Music controllers.
+  Files: the palette component of S-UF-N2a, the LiveOps, Moderation and Music controllers.
   Depends: S-UF-N2a, S-UF-H3b.
-  Done-when: a keyboard-only compose test runs every H3 live action from the palette. `ad 60` starts the
+  Done-when: a keyboard-only vitest runs every H3 live action from the palette. `ad 60` starts the
   5-second delayed send. A Moderator sees `title` greyed with "Needs Editor".
 - **S-UF-T4c** [new] **Silence TTS** also sits on Home's Live strip and in the command palette.
   Build: the same control and state as S-UF-T4a, on the H1 Live strip and as a palette action (N2), for
   Moderator and up.
-  Files: `feature/home/ui`, the palette registry.
+  Files: `dashboard/src/views/dashboard/home/`, the palette registry.
   Depends: S-UF-T4a, S-UF-H1, S-UF-N2.
   Done-when: pressing it on Home flips the TTS page header to "TTS paused" through the hub push, without a
   reload.
 - **S-UF-I3e** [new] Changing the tone shows three sample lines in the old and new tone side by side.
-  Today the tone confirm shows only follow/own counts (`ToneChangeDialog.kt:36-47`). Build: the dialog renders
+  Today the tone confirm shows only follow/own counts (the tone dialog in `dashboard/src/views/dashboard/settings/`). Build: the dialog renders
   three representative builtin lines (e.g. song queued, cooldown, game won) through the real tone catalogue for both
   tones, with sample data; the existing confirm and counts stay.
-  Files: `ToneChangeDialog.kt`, a tone-sample read (server renders through `ToneTemplateCatalog`), `strings.xml`.
+  Files: the tone dialog (`settings/PersonalityView.vue`), a tone-sample read (server renders through `ToneTemplateCatalog`), locale files.
   Depends: none.
   Done-when: a test asserts the three old/new pairs equal what the catalogue composes for those slots and tones.
 - **S-UF-I4b** [new] "Send test post" posts the go-live message for real and links to it.
@@ -4604,20 +4263,9 @@ than each consumer needing their own clone-and-customize pass.
   config with sample stream data and posts to the chosen channel through the bot gateway, prefixed "Test from
   NomNomzBot"; returns the message URL; the dashboard shows "Posted · Open in Discord" at the button; failures say
   why (missing permission in that channel, deleted channel).
-  Files: `Api/Controllers/V1/DiscordController.cs`, Discord notification service, `DiscordApi.kt`,
-  `DiscordScreen.kt`, `strings.xml`. Depends: none.
+  Files: `Api/Controllers/V1/DiscordController.cs`, Discord notification service, `dashboard/src/views/dashboard/discord/`. Depends: none.
   Done-when: a test asserts one outbound create-message call with the rendered body and the returned link; a 403
   from Discord renders the permission sentence, not raw text.
-- **S-UF-X8a** [new] A shortcut registry and a `?` sheet that lists every shortcut on the page.
-  Today shortcuts cannot be discovered. Build: `ShortcutRegistry` in the shell; a screen registers (keys, action
-  label resource, handler) while it is shown and is removed on leave; `?` (outside text fields) opens a sheet listing
-  global then page shortcuts; the palette (S-UF-N2) and moderator keyboard mode (S-UF-M2) read the same registry.
-  First adopters: Home live actions and the Chat composer send.
-  Files: `app/core/navigation/ShortcutRegistry.kt` (new), shell, `HomeScreen.kt`, `ChatScreen.kt`, `strings.xml`.
-  Depends: none.
-  Done-when: a jvmTest presses `?` on Home and asserts the registered actions are listed; after navigating away
-  Home's entries are gone; pressing a registered key runs its handler once; `?` typed in a text field does not open
-  the sheet.
 
 ## Phase 4B — the surfaces round four found (U·Part E) — existing features, same stability-first rule
 
@@ -4659,7 +4307,7 @@ than each consumer needing their own clone-and-customize pass.
   starter templates + capability chooser; used-by view; test-run with triggering user; execution history;
   bridge unwired capability throws; desktop editor parity decision stated in-app (U·E3).
   UF·A8: Creating a script opens a template picker ("Reply with a random fact", "Call a web API", "Keep a
-  counter", plus Blank) instead of an empty source textarea (`CodeScriptsScreen.kt:190-196`); each
+  counter", plus Blank) instead of an empty source textarea (`dashboard/src/views/dashboard/scripts/ScriptsView.vue`, no template picker found); each
   template saves, compiles and passes its own test run.
 - **S110** Automation + federation — Stream Deck run-pipeline/run-command action with picker; federation
   opt-in validated server-side, peer/capability pickers, Direction collected (U·E3).
@@ -4670,9 +4318,8 @@ than each consumer needing their own clone-and-customize pass.
   boot-time notice in saas mode (U·E5).
 - **S113** Quality gates — in-process E2E host fixture so the suite runs by default; typed
   `ProducesResponseType<T>` on the 157 schema-less operations + a regenerate-and-diff contract test; Esc
-  in the shared dialog; label the 17 icons; move the 47 literal labels to strings.xml; locale date/number
-  formatter; hub reconnect jitter; `primaryChannel()` cached (S050 dependency); Wasm optimize step with a
-  size budget; chat decoration + pronouns + engagement get a settings surface (U·E6, E4).
+  in the shared dialog; label the 17 icons; move the 47 literal labels to locale files; locale date/number
+  formatter; hub reconnect jitter; `primaryChannel()` cached (S050 dependency); chat decoration + pronouns + engagement get a settings surface (U·E6, E4).
 
 ## Phase 6A — platform admin: reliable system-level management (U·Part D) — safety items first, then reach
 
@@ -4719,8 +4366,6 @@ than each consumer needing their own clone-and-customize pass.
   derivation floor; form width cap; random-responses segmented control; chat-mode on/off state;
   concentric radius tokens; 13 px muted contrast; one identity block; re-render the six screens +
   Overlays/Economy/TTS/Integrations/Pipelines and re-run the checklist.
-  UF·N4: The bottom-of-sidebar identity block is gone. The profile menu (language, reconnect, preview as
-  viewer, sign out) lives in the channel header's dropdown.
 - **S081** Widget component splits (W·§7/§8 i11) after S058; `WidgetGalleryItem` file-set storage first.
 - **S082** Stacked-transition chat style 🔒 reference (W·§8 i5/i8). The drop game redesign moved to the S-DROP-* slices (OWNER REQUEST 2026-10-07).
 - **S083** Render-manifest + per-page hub event-class subscriptions.
@@ -4752,76 +4397,70 @@ than each consumer needing their own clone-and-customize pass.
 - **S-UF-O4a** 🔒 [fix] A widget row shows name, status chip, toggle, **Test** and **Configure**; the rest moves to an overflow menu.
   Owner decision: the spec reaches **Edit code** only through **Clone to edit** so an installed widget always
   stays updatable, but today editing a catalogue widget in place is deliberate (`isCustomized` + "Reset to
-  default", `core/network/WidgetsApi.kt:396-399`, strings 1775-1779). Decide: keep in-place edit (behind the
+  default", `overlays/components/OverlayDetail.vue:330-338`). Decide: keep in-place edit (behind the
   overflow) or require Clone. Otherwise: status chip "Loaded in OBS" / "Not in OBS"; Versions, Rename, Clone,
   Rotate URL, Update/Reset, Delete in the row's "…" menu (keyboard reachable); words follow the glossary:
   page and nav **Overlays**, each item a **widget**, header **Add widget**, dialog "Add a widget"; retire
   "Create Overlay" and "Create Overlay Widget" and the "overlay %1$s" control labels (en + nl).
-  Files: `WidgetsScreen.kt`, strings (en + nl).
+  Files: `dashboard/src/views/dashboard/overlays/`, locale files (en + nl).
   Depends: S062 (Configure form).
-  Done-when: a jvmTest asserts exactly four inline controls per row plus a "…" menu holding the rest; a
+  Done-when: a vitest asserts exactly four inline controls per row plus a "…" menu holding the rest; a
   resource test fails on "Create Overlay" and on "overlay %1$s" labels.
-- **S-UF-O5b** [fix] The OBS page is three tabs: Connection, Live control, Advanced.
-  **Connection** (default until connected; numbered steps with OBS's menu path, a **Paste** button on the
-  password), **Live control** (scenes, stream and record, audio mixer, studio mode; default once connected),
-  **Advanced** (filters, source actions, hotkeys, screenshot, raw and vendor requests).
-  Files: `ObsScreen.kt`, strings.
-  Depends: S-UF-O5a.
-  Done-when: a jvmTest opens the page disconnected on Connection and connected on Live control, and every
-  existing card is reachable under exactly one tab.
 - **S-UF-A1d** [fix] Same words for the same thing across editors, and one blast-radius load type.
   Rename "Who can trigger it" (strings 2246, 4206) to "Who can use it", "Bound pipeline" / "Run pipeline
   (optional)" (1053, 2254, 3476) to "Pipeline", and retire "Add" as a create verb (2175, 2205, 2262) in en
-  and nl. Merge `PipelineDeleteConfirmDialog.kt:46` `BlastRadiusLoadState` into
-  `core/consequences/DeleteBlastRadiusDialog.kt:102`.
-  Files: strings (en + nl), `feature/pipelines/ui/PipelineDeleteConfirmDialog.kt`, `core/consequences/`.
+  and nl. Use one
+  blast-radius load type in the delete confirm (`dashboard/src/components/layout/BlastList.vue`).
+  Files: locale files (en + nl), `dashboard/src/views/dashboard/pipelines/`, `dashboard/src/components/layout/`.
   Depends: S-UF-A1a.
-  Done-when: a resource test fails if any of the retired labels exists in en or nl; one
-  `BlastRadiusLoadState` type remains and the pipeline delete confirm test still renders its dependents.
+  Done-when: a resource test fails if any of the retired labels exists in en or nl; the pipeline delete
+  confirm test still renders its dependents.
 - **S-UF-A6b** [fix] A live one-sentence summary under every trigger and timer form.
   "When anyone says *discord* (any case), the bot replies once every 30 s at most." / "Every 30 minutes, if
   at least 5 chat messages arrived since the last one, the bot types one of 3 messages in order." Built from
   string resources with plural forms (en + nl), recomputed on every field change.
-  Files: `ChatTriggersScreen.kt`, `TimersScreen.kt`, strings.
+  Files: the chat-trigger and `dashboard/src/views/dashboard/timers/` views, locale files.
   Depends: S-UF-A6a.
-  Done-when: table-driven jvmTests assert the sentence for match type x case x cooldown, and for interval x
+  Done-when: table-driven vitests assert the sentence for match type x case x cooldown, and for interval x
   min-activity x message count x fire-once, in en and nl.
 - **S-UF-A7g** [fix] One **Add step** button opens a searchable palette grouped by job.
-  Replace the six header buttons (`PipelinesScreen.kt:808-813`) and the lane menus with one **Add step** that
+  Replace the six header buttons (`pipelines/WorkbenchView.vue`, `components/StepPalette.vue` is the existing palette) and the lane menus with one **Add step** that
   opens a searchable palette grouped Chat, Media, Moderation, Economy, Integrations, Logic; If, Switch,
   Loop, Random and Try live under Logic.
-  Files: `PipelinesScreen.kt`, palette grouping from the backend catalogue, strings.
+  Files: `dashboard/src/views/dashboard/pipelines/`, palette grouping from the backend catalogue, locale files.
   Depends: S-UF-A7a.
-  Done-when: a jvmTest asserts the header has one add button, searching "if" lists If under Logic, and every
+  Done-when: a vitest asserts the header has one add button, searching "if" lists If under Logic, and every
   catalogue action appears in exactly one group.
 - **S-UF-A8b** [fix] "Pick list" is called Random Responses in every label, dialog and doc.
-  Rename strings 2027-2029, 2192, 4007, 5359 (and nl) and the user docs; the token `{list.pick.<name>}` stays.
-  Files: strings (en + nl), `docs/`.
+  Rename the dashboard nav label (`dashboard/src/i18n/locales/en.json:1007` still reads "Pick lists"), the
+  picklists view strings (en and nl) and the user docs; the token `{list.pick.<name>}` stays.
+  Files: locale files (en + nl), `dashboard/src/views/dashboard/picklists/`, `docs/`.
   Depends: none.
   Done-when: a resource test fails on "pick list" (any case) in en or nl user-facing strings.
 - **S-UF-N1b** [fix] No two sidebar pages share an icon.
-  Give MultiChat, ChatTriggers and Schedule glyphs of their own (`ShellScreen.kt:1517-1565`).
-  Files: app `feature/shell/ui/ShellScreen.kt`, `core/designsystem/icon/**`.
+  Give every nav entry its own glyph (`dashboard/src/layouts/dashboard/navigation.ts`).
+  Files: `dashboard/src/layouts/dashboard/navigation.ts`, `dashboard/src/assets/icons/`.
   Depends: none.
-  Done-when: a unit test over `ShellRoute.entries` asserts `icon()` is injective.
+  Done-when: a unit test over the nav entries asserts the icons are unique.
 - **S-UF-O2** [fix] The top of Overlays lists every browser source the channel needs, with status and Copy.
   An **OBS sources** panel: each enabled widget, the TTS overlay, the Audio widget page and the OBS bridge
   when bridge mode is on. Each row: a status ("Loaded in OBS 2 min ago", "Never loaded", "Last seen 3 days
-  ago"), **Copy**, and with an OBS connection **Add to scene** (S-UF-O1b). Widgets gain a persisted
-  `LastSeenAt` stamped on overlay detach and heartbeat (BOTH migration sets) so status survives a restart.
+  ago"), **Copy**, and with an OBS connection **Add to scene** (the OBS overlay install dialog, `obs/components/InstallOverlaysDialog.vue`). Widgets gain a persisted
+  `LastSeenAt` stamped on overlay detach and heartbeat (BOTH migration sets) so status survives a restart
+  (the widget entity has no `LastSeenAt` today).
   The TTS and OBS pages link to this panel instead of showing their own URLs.
-  Files: `WidgetsScreen.kt`, `TtsScreen`, `ObsScreen.kt`, `OverlayPresenceRegistry.cs` / `OverlayHub.cs`,
+  Files: `dashboard/src/views/dashboard/overlays/`, `tts/`, `obs/`, `OverlayPresenceRegistry.cs` / `OverlayHub.cs`,
   widget entity + both migration sets, widget DTO, `openapi/v1.json`.
   Depends: S062 (presence push).
-  Done-when: an Infrastructure test asserts `LastSeenAt` is written when the source disconnects; a jvmTest
+  Done-when: an Infrastructure test asserts `LastSeenAt` is written when the source disconnects; a vitest
   renders one row per enabled widget plus TTS overlay and Audio widget with their status strings; the TTS
   page no longer renders a URL.
 - **S-UF-O3c** [fix] After a rotate the OBS sources panel opens in update mode with a countdown.
   "Old URLs stop working in 14:32"; each row is marked "Updated" when presence reports it loaded with the new
   token.
-  Files: `WidgetsScreen.kt` (O2 panel), presence push.
+  Files: the O2 panel in `dashboard/src/views/dashboard/overlays/`, presence push.
   Depends: S-UF-O2, S-UF-O3a.
-  Done-when: a jvmTest with a fake clock renders the countdown from the returned expiry and flips a row to
+  Done-when: a vitest with a fake clock renders the countdown from the returned expiry and flips a row to
   "Updated" on a presence push carrying the new token.
 - **S-UF-O3b** [new] With an OBS connection, **Update all sources in OBS** rewrites every source's URL.
   After a rotate, the bot lists OBS browser inputs whose URL matches an old token and sends
@@ -4830,50 +4469,32 @@ than each consumer needing their own clone-and-customize pass.
   Depends: S-UF-O3a, S-UF-O3c.
   Done-when: a fake-OBS test with three matching inputs and one unrelated asserts exactly three
   `SetInputSettings` calls carrying the new URLs.
-- **S-UF-I3f** [fix] "Rebuild projections" becomes "Rebuild statistics from history" with one sentence on when
-  to use it.
-  Today `journal_rebuild*` reads "Rebuild projections … read models" (`strings.xml:1839-1841`). Build: label
-  "Rebuild statistics from history", one-line when-to-use, confirm button "Rebuild statistics", en+nl.
-  Files: `strings.xml` (en, nl). Depends: none.
-  Done-when: a resource test asserts the en and nl keys and that no user-facing string contains "projection".
 - **S-UF-I4c** [fix] The Discord page is one guided flow: connect, pick channel, write message, send test post,
   turn on.
-  Today connect is on Integrations, consent and the master switch are separate gates (`DiscordScreen.kt:251,790-
-  820`). Build: on the Discord page, five steps each unlocking the next: 1 Connect a server (OAuth start here);
+  Today connect is on Integrations, consent and the master switch are separate gates (`dashboard/src/views/dashboard/discord/DiscordView.vue`). Build: on the Discord page, five steps each unlocking the next: 1 Connect a server (OAuth start here);
   2 Pick the announcement channel (postable-channel picker, `DiscordController.cs:208`); 3 Write the go-live message
   with the A2 preview rendered as a Discord embed; 4 Send test post (S-UF-I4b); 5 Turn on announcements (the
   existing `streamer-enabled`). Steps already satisfied render as done.
-  Files: `DiscordScreen.kt`, `DiscordController.kt`, `strings.xml`. Depends: S-UF-I4a, S-UF-I4b, S-UF-A2.
-  Done-when: a jvmTest walks a fresh channel through the five steps against fake APIs and asserts each step stays
+  Files: `dashboard/src/views/dashboard/discord/`, `DiscordController.cs`, locale files. Depends: S-UF-I4a, S-UF-I4b, S-UF-A2.
+  Done-when: a vitest walks a fresh channel through the five steps against fake APIs and asserts each step stays
   locked until the previous one is satisfied, and step 5 issues the `streamer-enabled` PUT.
-- **S-UF-I6a** [fix] The Channel Points page header says "Channel Points", matching the nav.
-  Today `rewards_title` = "Rewards" (`strings.xml:1167`) vs `shell_nav_rewards` = "Channel Points" (177). Build:
-  header uses the nav label (en+nl). Files: `strings.xml`, `RewardsScreen.kt`. Depends: none.
-  Done-when: a test asserts header text equals the nav label in both locales.
-- **S-UF-I6d** [fix] Features rows show a plain name and one line on what the feature does; keys and scopes sit
-  behind "Technical details".
-  Today the row's secondary text is `featureKey` and scopes print raw (`FeaturesScreen.kt:156,238`). Build: a shared
-  collapsed `TechnicalDetails` disclosure (reused by S-UF-I6c and X5) holds key and scopes; rows show name and
-  description from resources.
-  Files: `FeaturesScreen.kt`, `core/designsystem/component/TechnicalDetails.kt` (new), `strings.xml`.
-  Depends: none (F6's permission view may restyle it later).
-  Done-when: a jvmTest asserts the key is not in the visible tree until Technical details expands.
 - **S-UF-I6c** [fix] "Permits" becomes "Individual permissions" with grouped plain labels and one grant path.
-  Today the section is "Permits" (`strings.xml:2611`), the picker shows `action.actionKey` (`RolesScreen.kt:898`), and
-  a member-level "Grant" duplicates the permit grant (`strings.xml:2628-2632` vs 2659-2661). Build: rename with the
+  Today (check `dashboard/src/views/dashboard/settings/permissions/PermissionsView.vue` and the people views;
+  "Individual permissions" is not in dashboard/src) the picker may show the raw action key and a member-level
+  "Grant" may duplicate the permit grant. Build: rename with the
   subtitle "Give one person one extra ability without changing their role."; actions render as "Moderation · Ban
-  users" from a label map (raw key behind Technical details); the member-level Grant is removed, the permit dialog is
+  users" from a label map (raw key behind a collapsed "Technical details"); the member-level Grant is removed, the permit dialog is
   the single way.
-  Files: `RolesScreen.kt`, an action-label resource map, `strings.xml`. Depends: S-UF-I6d (Technical details).
-  Done-when: a jvmTest asserts no visible `:`-separated key in the picker, the grouped label for
+  Files: `dashboard/src/views/dashboard/settings/permissions/`, an action-label map, locale files. Depends: none.
+  Done-when: a vitest asserts no visible `:`-separated key in the picker, the grouped label for
   `moderation:ban`, and that a member row no longer offers Grant; a guard fails when an action key has no label.
 - **S-UF-I6e** [fix] Saving a TTS BYOK key asks "Use this key for TTS now?" and sets dispatch mode and provider in
   one step.
-  Today the key and the dispatch mode are two settings on two tabs (`strings.xml:838-840,866-873`). Build: after a
+  Today the key and the dispatch mode are two settings on two tabs (`dashboard/src/views/dashboard/tts/KeysPanel.vue` and the Overview). Build: after a
   key saves, a prompt "Use this key for TTS now?" with "Use for TTS" sets dispatch mode BYOK and the default provider
   to the key's provider in one config write; "Not now" leaves both.
-  Files: `TtsScreen.kt`, its controller, `strings.xml`. Depends: none.
-  Done-when: a jvmTest saves an ElevenLabs key, accepts, and asserts one config PUT with mode BYOK and provider
+  Files: `dashboard/src/views/dashboard/tts/KeysPanel.vue`, locale files. Depends: none.
+  Done-when: a vitest saves an ElevenLabs key, accepts, and asserts one config PUT with mode BYOK and provider
   ElevenLabs.
 - **S-UF-I7a** [fix] While the economy is off the page is a three-step setup, and "Turn on economy" finishes it.
   Today the operational views render while the economy is off and the step that makes it do anything sits fifth;
@@ -4883,16 +4504,16 @@ than each consumer needing their own clone-and-customize pass.
   requests; SR cost needs S067). "Turn on economy" saves config, enables the chosen earning rules and turns the
   economy on in one write; only then do leaderboards, accounts, jars and purchases appear. Economy on → today's page,
   Earning rules first after the config card.
-  Files: `EconomyScreen.kt`, `EconomyController.kt`, `strings.xml`. Depends: S067 for the SR spend option (the step
+  Files: `dashboard/src/views/dashboard/economy/`, `EconomyController.cs`, locale files. Depends: S067 for the SR spend option (the step
   omits it until then). The currency name in chat lines is V5's slice.
-  Done-when: a jvmTest on a disabled economy asserts no leaderboard/accounts render, completes the steps, and asserts
+  Done-when: a vitest on a disabled economy asserts no leaderboard/accounts render, completes the steps, and asserts
   the config write plus the WatchTime rule enabled; a test asserts the operational views appear after.
 - **S-UF-X7a** [fix] A glossary guard keeps retired words out of user-facing strings.
-  Today "chatter" appears in 16 user-facing strings ("Timeout this chatter?", `strings.xml:2080`). Build: a jvmTest
-  reads en and nl `strings.xml` and fails on the PRODUCT-ALIGNMENT retired aliases (chatter, reaction chain, alert
+  Today "chatter" still appears in user-facing strings (`dashboard/src/i18n/locales/en.json:474,827`). Build: a vitest
+  reads the en and nl locale files and fails on the PRODUCT-ALIGNMENT retired aliases (chatter, reaction chain, alert
   config, system widget, "browser source" as a noun, "tenant" outside `admin_*` keys, "speaks" for chat), plus an
   en/nl key-parity check; the current offenders are reworded (viewer, event response, widget, overlay).
-  Files: guard test, `strings.xml` (en, nl). Depends: none.
+  Files: guard test, locale files (en, nl). Depends: none.
   Done-when: the guard passes and fails when "chatter" is put back in any non-admin string.
 - **S-UF-T11a** [fix] The TTS page has four tabs by job, opening on the one that fits the moment.
   Build:
@@ -4904,18 +4525,20 @@ than each consumer needing their own clone-and-customize pass.
 
   The page opens on Live when the channel is live, items are waiting, or the viewer is a moderator, and on
   Voice when offline for Editor and up.
-  Files: `TtsScreen.kt`, strings.
+  Today `dashboard/src/views/dashboard/tts/TtsView.vue` has five tabs (Overview, Voices, Rules, Pronunciation,
+  Keys; `tts/i18n/en.json:27`); keep what fits and add the opens-on-Live rule.
+  Files: `dashboard/src/views/dashboard/tts/`, locale files.
   Depends: S-UF-T3b, S-UF-T4a, S-UF-T7a.
-  Done-when: jvmTests assert the default tab for (live, Editor) → Live, (offline, Editor, empty queue) → Voice,
+  Done-when: vitests assert the default tab for (live, Editor) → Live, (offline, Editor, empty queue) → Voice,
   and (offline, Moderator) → Live.
 - **S-UF-T11b** [fix] One Provider tab: saving a key asks "Use this key for TTS now?", and removing one
   confirms the fallback.
   Build: Where voices come from (S-UF-T1c) and the BYOK keys sit together. A saved key asks "Use this key for
   TTS now?", and yes sets the source and provider in one write. Remove asks "Remove your Azure key? TTS falls
   back to free voices." with a button that names the act (X2 step 3).
-  Files: `TtsScreen.kt`, `TtsController.kt`.
+  Files: `dashboard/src/views/dashboard/tts/KeysPanel.vue`.
   Depends: S-UF-T1c.
-  Done-when: a jvmTest saves an Azure key, answers yes, and the fake API receives one config write with
+  Done-when: a vitest saves an Azure key, answers yes, and the fake API receives one config write with
   `mode=byok`, `defaultProvider=azure`; cancelling Remove leaves the key.
 - **S-UF-T1d** [new] "My own TTS server": a channel points TTS at its own synthesis endpoint.
   Today no such plane exists. `self_host` means the operator's configured providers
@@ -4932,7 +4555,7 @@ than each consumer needing their own clone-and-customize pass.
   Build: a read endpoint that enumerates rewards bound to pipelines with `play_tts`, the bits threshold, sub
   messages, commands whose pipeline speaks, and event responses with TTS on. Each row deep-links to its editor.
   The preset shows its numbers.
-  Files: a TTS sources query (Infrastructure/Tts), `TtsScreen.kt`.
+  Files: a TTS sources query (Infrastructure/Tts), `dashboard/src/views/dashboard/tts/RulesPanel.vue`.
   Depends: S-UF-T2b (preset field), S-UF-T11a.
   Done-when: a server test seeds one of each source and the endpoint returns five rows with the right editor
   routes; deleting the reward removes its row.

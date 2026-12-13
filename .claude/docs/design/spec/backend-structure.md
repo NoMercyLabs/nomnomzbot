@@ -2,7 +2,7 @@
 
 **Area:** where every backend artifact lives, how it is discovered, and the line between the protected engine and editable content. There is exactly **one** home for each thing — never "it could also go here." This is the rulebook the cleanup fleet and every contributor follow.
 
-**Applies to:** `server/src` (the five .NET projects: the four layers plus `NomNomzBot.Migrations.Sqlite`). Frontend layout is owned by `frontend-structure.md`.
+**Applies to:** `server/src` (the five .NET projects: the four layers plus `NomNomzBot.Migrations.Sqlite`). The frontend is `dashboard/` (see `frontend.md`).
 
 **Conventions:** file-scoped namespaces; `Nullable` enabled; async all the way; `Result<T>` over exceptions/null; one public type per file; **namespace == folder path**; PolyForm Noncommercial license header on every file. Namespace root is `NomNomzBot.*` everywhere.
 

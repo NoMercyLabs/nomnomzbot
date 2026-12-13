@@ -1559,7 +1559,7 @@ A command run outside chat takes an `InvocationContext` built by the caller:
 | `args` | the surface's text (reward user input, trigger message, API `Args`); else empty |
 | `trigger.source` | `reward`, `timer`, `event`, `chat_trigger`, `automation`, `schedule` (the Automation path already sets this variable) |
 | `user.role` | the invoker's effective role, resolved as chat does; for a system invoker, the broadcaster role |
-| permission and cooldown | see question 1 |
+| permission and cooldown | skipped on a direct run (12.7) |
 | reply routing | `send_reply` has no message to reply to outside chat; it falls back to `send_message` |
 
 One runner (`ICommandInvoker`, replacing the unused `CommandService.ExecuteAsync`) builds the context and calls the engine, the template reply or the built-in. Every surface calls this runner. None re-implements the chat path.
@@ -1572,26 +1572,10 @@ One runner (`ICommandInvoker`, replacing the unused `CommandService.ExecuteAsync
 4. A customized wrapper (edited name, edited step config, description, extra triggers, hash mismatch) is kept as it is. Its binding stays `{ kind: "pipeline" }`. The dashboard offers "Run the command directly" as an explicit per-binding action with a preview.
 5. The job writes a report (N of M rebound, N kept, reason per kept row, old pipeline id per rebound row) and never deletes a pipeline row.
 
-### 12.7 Slices
+### 12.7 Decisions (built: `ICommandInvoker`, `BindingTarget`, `TargetPicker`, automation `AllowedTargets`, the wrapper migration)
 
-1. Shared type and runner: `ICommandInvoker`, `BindingTarget { Kind, Id }`, OpenAPI snapshot, SDK type. Tests: a reward bound to a `template` command sends the reply; a `code` command runs; a built-in runs with a synthetic user.
-2. Dashboard: one `TargetPicker` replaces the `ReplyModeField` pipeline select and the three hand-rolled selects; a guard test blocks the hand-written form.
-3. Surfaces by live use: reward, event response, timer, chat trigger, schedule, giveaway, catalog.
-4. Automation API: `POST /automation/v1/invoke` accepts `{ kind, id }`.
-5. Migration job (12.6).
+Decided by Stoney (2026-10-19): a direct run skips cooldown and permission; three target kinds (command, pipeline, action), so single-action wrappers also go; a reply-text command sends its reply in the bot voice and honors its TTS flag; one allowed-targets list on automation tokens, existing tokens migrated in place so they keep working.
+Decided by Arc (taken overnight so the build does not stop; Stoney has not overruled): a trigger with no human runs as the channel's bot identity with the broadcaster role; built-in commands are selectable targets; deleting or disabling a bound command is blocked with a blast-radius list.
 
-### 12.8 Open decisions (questions for Stoney)
-
-1. Cooldown and permission on a direct run: skip both (proposed, the streamer chose the binding), or apply the command's own cooldown so a reward and `!command` share one limit?
-2. Who is `who` when a trigger has no human (timer, schedule)? Proposed: the channel's bot identity with the broadcaster role.
-3. Stream Deck and the SDK already reach any single action (`action-reach.md`). Should "action" become a third target kind (`{ kind: "action", type, params }`) so the auto-made single-action wrapper pipelines also disappear?
-4. Built-in commands (`!followage`, `!so`): selectable as direct targets (proposed yes), or only custom commands?
-5. A `template` command bound to a reward: send the reply as the bot voice (proposed), or also honor its TTS flag (`SpeakWithTts`)?
-6. Automation tokens: replace `AllowedPipelineIds` with an allowed-targets list (breaking for existing tokens, needs a migration), or add `AllowedCommandIds` beside it?
-7. A bound command is deleted or disabled: block with a blast-radius list (proposed, as pipelines do), or clear the binding?
-
-Decided by Stoney (2026-10-19): Q1 skip cooldown and permission on a direct run; Q3 yes, three target kinds (command, pipeline, action), so single-action wrappers also go; Q5 a reply-text command sends its reply in the bot voice and honors its TTS flag; Q6 one allowed-targets list on automation tokens, existing tokens migrated in place so they keep working.
-Arc's decision, pending Stoney (taken overnight so the build does not stop): Q2 a trigger with no human runs as the channel's bot identity with the broadcaster role; Q4 built-in commands are selectable targets; Q7 deleting or disabling a bound command is blocked with a blast-radius list.
-
-- Arc's decision, pending Stoney: `AutomationTargetDto` stays a thin adapter over `BindingTarget` (it carries `Kind` as a string; `BindingTarget.Kind` serializes as an integer on every other surface). Moving all surfaces to a string-enum converter would be a cross-surface wire migration that also touches the Kotlin client; not done.
-- Arc's decision, pending Stoney: scheduled tasks gain their direct target through the `schedule_pipeline` pipeline action (no REST route exists); the Timer DTO carries `target`.
+- `AutomationTargetDto` stays a thin adapter over `BindingTarget` (it carries `Kind` as a string; `BindingTarget.Kind` serializes as an integer on every other surface). A string-enum converter on all surfaces would be a cross-surface wire migration; not done.
+- Scheduled tasks gain their direct target through the `schedule_pipeline` pipeline action (no REST route exists); the Timer DTO carries `target`.

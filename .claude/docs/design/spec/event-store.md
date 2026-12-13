@@ -6,7 +6,7 @@
 
 **Grounding (read these, do not re-derive):**
 - Locked schema — `.claude/docs/design/2026-06-16-database-schema.md` §O (Event Store), §Q (CryptoKey/TenantSequences), §1 (conventions), F.4/F.6/K.3 (read-models that FK the journal).
-- Design — `.claude/docs/design/2026-06-16-event-store.md`.
+- Design record (folded in below): the journal is append-only and permanent (nothing ages out; any hot/cold split is a storage optimization only). Replay is occasional (backfill, disaster recovery, retrigger), so snapshots are optional. Erasure destroys the per-subject key (crypto-shred); the journal stays immutable. Events are versioned and upcast on replay. Only EventSub ingest, analytics, the economy ledger, moderation/audit and compliance are event-sourced; plain config stays CRUD.
 - Stack — `.claude/docs/design/2026-06-16-stack-and-dependencies.md` (Persistence, Distributed cache + pub/sub, Crypto/secrets, Background jobs).
 - Resolved baselines — `.claude/docs/design/2026-06-16-decisions-resolved.md` (#8 `IRunOnceGuard`, #10 crypto-shred completeness); both are decided here in §9.
 

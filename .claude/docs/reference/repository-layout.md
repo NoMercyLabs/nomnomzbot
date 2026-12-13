@@ -21,8 +21,7 @@ nomnomzbot/
 │   ├── openapi/             # Committed OpenAPI snapshot v1.json (contract drift guard)
 │   ├── Dockerfile           # NOT the shipped image — the root Dockerfile is; this one builds the API alone by hand
 │   └── docker-compose.yml, docker-compose.dev.yml   # server-local compose files (not the deployed stack)
-├── dashboard/               # Frontend — Vue 3 + Vite + TypeScript (the KMP app/ was removed 2026-10-21)
-│   └── src/                 #   api/ (typed client), views/<area>/ (pages, each with i18n/en.json + nl.json),
+├── dashboard/               # Frontend — Vue 3 + Vite + TypeScript│   └── src/                 #   api/ (typed client), views/<area>/ (pages, each with i18n/en.json + nl.json),
 │                            #   components/, composables/, lib/, router/, stores/, realtime/
 │                            # Public surfaces (OBS overlays, song-request) = compiled widgets served by the
 │                            # bot + CDN-cached for SaaS (widgets-overlays); there is no static web/ folder.
