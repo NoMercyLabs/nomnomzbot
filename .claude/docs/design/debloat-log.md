@@ -354,3 +354,12 @@ Partial: tts, moderation and two economy blocks done. The rest of economy (3.2, 
 | "Status: Implementable" boilerplate, "Closes gap" lines, analytics M2 audit-correction text, duplicate C# conventions lines | deleted | audit history; rules live in CLAUDE.md |
 
 Notes: design/README.md did not exist at run time, so no old-name mapping rows were added (each section name equals the old short name). scripts/check-page-map.py now reads the `## page-map` section of spec/frontend.md. `.claude/rules/scoped-rules.json:196` and `.claude/docs/reference/*` still cite frontend-design-system.md by short name (rule text, and another lane).
+
+## Round 3 spec-read-2
+
+| item | verdict | proof |
+|---|---|---|
+| economy.md interface listings (currency config, account, catalog, game, age consent, savings jar), section 4 DTO records, ICommandAction block (752 to 453 lines) | cut to pointers | 6d25d8e96; files exist in server/src (CurrencyConfigService.cs, CurrencyAccountService.cs, CatalogService.cs, GameService.cs, AgeConsentService.cs, SavingsJarService.cs, DTOs/Economy/*.cs) |
+| music-sr.md IMusicService, IMusicConfigService, IMusicProvider, ISongRequestPageTokenService, IFairQueue, IMusicProviderManageApi listings, trust "code reconciliation" note (1300 to 1052 lines) | cut to pointers or tables | 1cc2610c8; Application/Music/Services/IMusicService.cs, Domain/Music/Interfaces/IMusicProvider.cs, Application/Contracts/Music/IMusicProviderManageApi.cs |
+| music-sr.md unbuilt bump, raffle, sequencer, registry designs | kept | no BumpAsync or BumpSource in server/src; no proof of supersession |
+| music-sr.md section 4 DTO block, section 7 DI target block, twitch-eventsub.md | not done | see spec-read-2 handoff |
