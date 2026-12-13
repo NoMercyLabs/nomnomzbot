@@ -1,0 +1,65 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.MediaShare.Services;
+using NomNomzBot.Domain.MediaShare.Entities;
+
+namespace NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
+
+/// <summary>
+/// Clears the viewer's media share requests that have not finished: waiting and approved ones are rejected,
+/// the one that plays is skipped. The media share service refunds the entry cost in both cases.
+/// </summary>
+public sealed class MediaSharePurge(IApplicationDbContext db, IMediaShareService media)
+    : IViewerContentPurge
+{
+    private static readonly string[] Unfinished =
+    [
+        MediaShareStatus.Pending,
+        MediaShareStatus.Approved,
+        MediaShareStatus.Playing,
+    ];
+
+    public string Place => "media-share-queue";
+
+    public bool AppliesToTimeout => true;
+
+    public async Task<int> PurgeAsync(PurgedViewer viewer, CancellationToken ct = default)
+    {
+        List<MediaShareRequest> rows = await db
+            .MediaShareRequests.Where(r =>
+                r.BroadcasterId == viewer.BroadcasterId
+                && r.RequesterTwitchUserId == viewer.UserId
+                && Unfinished.Contains(r.Status)
+            )
+            .AsNoTracking()
+            .ToListAsync(ct);
+
+        int removed = 0;
+        foreach (MediaShareRequest row in rows)
+        {
+            bool done = row.Status switch
+            {
+                MediaShareStatus.Playing => (
+                    await media.SkipAsync(viewer.BroadcasterId, row.Id, ct)
+                ).IsSuccess,
+                _ => (
+                    await media.RejectAsync(viewer.BroadcasterId, row.Id, Guid.Empty, ct)
+                ).IsSuccess,
+            };
+            if (done)
+                removed++;
+        }
+        return removed;
+    }
+}
