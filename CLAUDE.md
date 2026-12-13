@@ -189,7 +189,7 @@ Moved out of this file so every session starts lean; Grimora indexes them (`doc 
 
 ### Tooling & precedence
 
-- `_GAP-AUDIT.md` is authoritative over `_READINESS.md`; the execution plan lists remaining work only.
+- `_GAP-AUDIT.md` is the gap audit; the execution plan lists remaining work only.
 - `FEATURES.md` and `FEATURES-BY-SIDEBAR.md` are the capability inventory.
 - Playbooks: `.claude/skills/README.md` (build-server, build-app, run-the-stack, commit-a-slice, watch-ci, deploy-and-verify, dispatch-a-builder, devbox, sleak), and the scripts they wrap: `slice-check`, `verify-tree`, `migration-check`, `push-and-watch`, `close-slice`, `land-worktree`, `refresh-openapi`, `mint-jwt.py`, `ship`, `switchover`.
 - Any schema change lands in BOTH migration sets (Postgres: `Infrastructure/Platform/Persistence/Migrations`; SQLite: `NomNomzBot.Migrations.Sqlite`).
