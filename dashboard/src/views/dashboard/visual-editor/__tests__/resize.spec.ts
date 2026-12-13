@@ -145,6 +145,28 @@ describe('snapResize', () => {
     expect(result.box.height).toBe(Math.round(600 * 225 / 400));
   });
 
+  it('keeps the minimum size even when a neighbor line is within the threshold', () => {
+    // Dragged far past the left side the edge sits at 108; a line at 113 must not pull the box up to 13 wide.
+    const near = { box: {
+      x: 113,
+      y: 600,
+      width: 100,
+      height: 100,
+    }, padding: NO_PADDING } as const satisfies SnapItem;
+    const result = snapResize({
+      start,
+      handle: 'e',
+      dx: -2000,
+      dy: 0,
+      keepAspect: false,
+      targets: [near],
+      threshold: 8,
+    });
+
+    expect(result.box.width).toBe(MIN_SIZE);
+    expect(result.guides).toHaveLength(0);
+  });
+
   it('snaps a free bottom edge to the neighbor bottom edge', () => {
     const result = snapResize({
       start,

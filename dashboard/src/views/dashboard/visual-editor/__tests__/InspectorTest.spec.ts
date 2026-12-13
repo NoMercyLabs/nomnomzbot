@@ -15,13 +15,14 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { computed, defineComponent, h } from 'vue';
+import { computed, defineComponent, h, provide } from 'vue';
 
 import type { Widget } from '@/api/widgets';
 import { i18n } from '@/i18n';
 
 import InspectorPanel from '../components/InspectorPanel.vue';
 import { providePreviewFires } from '../components/previewFires';
+import { createSampleLoops, sampleLoopsKey } from '../components/sampleLoops';
 
 type Call = {
   method: string;
@@ -68,6 +69,7 @@ let wrapper: VueWrapper | null = null;
 
 function mountInspector(onFrame: boolean) {
   const fired: string[] = [];
+  const loops = createSampleLoops();
 
   function frame(type: string): void {
     fired.push(type);
@@ -76,6 +78,8 @@ function mountInspector(onFrame: boolean) {
   const Host = defineComponent({
     setup() {
       const fires = providePreviewFires();
+
+      provide(sampleLoopsKey, loops);
 
       if (onFrame) {
         fires.register(widget.id, frame);
@@ -100,7 +104,7 @@ function mountInspector(onFrame: boolean) {
     },
   });
 
-  return { fired };
+  return { fired, loops };
 }
 
 afterEach(() => {
@@ -134,5 +138,26 @@ describe('visual editor Test buttons', () => {
     await flushPromises();
 
     expect(calls.filter((call) => call.method !== 'GET')).toEqual([]);
+  });
+});
+
+describe('visual editor loop switch', () => {
+  it('starts off and turns the selected widget loop on and off again', async () => {
+    const { loops } = mountInspector(true);
+    const loop = wrapper!.find('[data-ve-loop] button[role="switch"]');
+
+    expect(loop.attributes('aria-checked')).toBe('false');
+    expect(loops.isOn(widget.id)).toBe(false);
+
+    await loop.trigger('click');
+    await flushPromises();
+
+    expect(loops.isOn(widget.id)).toBe(true);
+    expect(loop.attributes('aria-checked')).toBe('true');
+
+    await loop.trigger('click');
+    await flushPromises();
+
+    expect(loops.isOn(widget.id)).toBe(false);
   });
 });

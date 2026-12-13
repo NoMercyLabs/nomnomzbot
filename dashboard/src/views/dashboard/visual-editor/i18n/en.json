@@ -88,7 +88,8 @@
           "title": "Test events",
           "none": "This widget listens to no events.",
           "played": "Played {event} on the canvas. Nothing was sent to the bot or OBS.",
-          "noFrame": "Put this widget on the canvas to test it."
+          "noFrame": "Put this widget on the canvas to test it.",
+          "loop": "Loop samples"
         },
         "obs": {
           "kind": "Type",

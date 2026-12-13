@@ -67,7 +67,8 @@
           "title": "Testevents",
           "none": "Deze widget luistert naar geen events.",
           "played": "{event} afgespeeld op het canvas. Er is niets naar de bot of OBS gestuurd.",
-          "noFrame": "Zet deze widget op het canvas om hem te testen."
+          "noFrame": "Zet deze widget op het canvas om hem te testen.",
+          "loop": "Samples herhalen"
         },
         "obs": {
           "kind": "Type",

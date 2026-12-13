@@ -27,6 +27,7 @@ import { useWidgetPreview } from '@/components/code-editor/preview/useWidgetPrev
 import type { JsonObject, JsonValue } from '@/lib/json';
 
 import { usePreviewFires } from './previewFires';
+import { useSampleLoops } from './sampleLoops';
 import { useSampleLoop } from './useSampleLoop';
 
 const props = defineProps<{
@@ -79,7 +80,11 @@ function sampleOf(type: string): JsonValue {
   return widgetSampleOf(type, stock, opened.samples, settings);
 }
 
-useSampleLoop(preview, sampleOf);
+// Loop off by default: the widget shows its idle look until a Test click, or until its loop switch turns on.
+const loops = useSampleLoops();
+const looping = computed<boolean>(() => loops.isOn(props.widget.id));
+
+useSampleLoop(preview, sampleOf, looping);
 
 // The inspector's Test buttons fire into this frame only.
 function fireOnce(type: string): void {
@@ -120,6 +125,7 @@ watch(failure, (reason: string | null) => {
     sandbox="allow-scripts"
     :title="widget.name"
     :src="PREVIEW_FRAME_SRC"
+    :data-ve-looping="looping"
     data-ve-frame
   />
 </template>

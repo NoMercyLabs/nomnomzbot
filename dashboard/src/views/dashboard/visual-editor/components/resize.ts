@@ -150,8 +150,12 @@ function movingEdge(box: Box, direction: Direction, axis: 'x' | 'y'): number | n
 
 function snapEdge(box: Box, direction: Direction, axis: 'x' | 'y', request: ResizeRequest): Match | null {
   const edge = movingEdge(box, direction, axis);
+  const length = axis === 'x'
+    ? box.width
+    : box.height;
 
-  return edge === null
+  // A box held at the floor does not snap: a nearby line must not pull it above the minimum.
+  return edge === null || length <= MIN_SIZE
     ? null
     : closestLine([edge], request.targets, axis, request.threshold);
 }

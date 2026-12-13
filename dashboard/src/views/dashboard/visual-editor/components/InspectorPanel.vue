@@ -30,6 +30,7 @@ import type { JsonObject } from '@/lib/json';
 import { plainEvent } from '@/views/dashboard/overlays/components/overlayKind';
 
 import { usePreviewFires } from './previewFires';
+import { useSampleLoops } from './sampleLoops';
 import { settingRows } from './settingRows';
 import { MASKS, type Mask, type ObsLayer, type Placement } from './useSceneLayers';
 
@@ -224,6 +225,17 @@ const fires = usePreviewFires();
 const onCanvas = computed<boolean>(() => props.widget !== null && fires.has(props.widget.id));
 const testNote = ref<string | null>(null);
 
+// Loop off: the widget waits for a Test click. Loop on: it plays its samples round and round on the canvas.
+const loops = useSampleLoops();
+const looping = computed<boolean>({
+  get: () => props.widget !== null && loops.isOn(props.widget.id),
+  set: (on: boolean) => {
+    if (props.widget !== null) {
+      loops.set(props.widget.id, on);
+    }
+  },
+});
+
 function playTest(eventType: string): void {
   if (props.widget === null) return;
 
@@ -381,6 +393,13 @@ function playTest(eventType: string): void {
               {{ plainEvent(event) }}
             </Button>
           </div>
+          <LabeledSwitch
+            v-if="widget.eventSubscriptions.length > 0"
+            v-model="looping"
+            :label="$t(`${base}.events.loop`)"
+            :disabled="!onCanvas"
+            data-ve-loop
+          />
           <p v-if="testNote" role="status" class="text-sm text-muted-foreground" data-ve-test-note>{{ testNote }}</p>
         </section>
 
