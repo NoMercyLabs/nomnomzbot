@@ -69,22 +69,23 @@ public sealed class ShowRaidRecapAction : ICommandAction
     {
         // The recap is the channel's own widget: when it never added one, there is nothing to show and nothing to
         // report — the raid flow carries on.
-        Result<WidgetDetail> widget = await _widgets.FindInstalledAsync(
-            ctx.BroadcasterId.ToString(),
+        OverlayWidgetCheck check = await _widgets.CheckOverlayAsync(
+            ctx.BroadcasterId,
             WidgetKey,
             ctx.CancellationToken
         );
-        if (!widget.IsSuccess)
+        if (check.Status == OverlayWidgetStatus.NotInstalled)
             return ActionResult.Success("show_raid_recap:not_installed");
-        if (!widget.Value.IsEnabled)
+        if (check.Status == OverlayWidgetStatus.Disabled)
             return ActionResult.Failure($"show_raid_recap: the '{WidgetKey}' widget is disabled.");
-        if (!widget.Value.IsAttached)
+        if (check.Status == OverlayWidgetStatus.NotAttached)
             return await FailNotAttachedAsync(ctx);
 
+        WidgetDetail widget = check.Widget!;
         Result<StreamRecapDto> recap = await _recaps.BuildAsync(
             ctx.BroadcasterId,
             null,
-            MetricsFrom(widget.Value.Settings),
+            MetricsFrom(widget.Settings),
             ctx.CancellationToken
         );
         if (!recap.IsSuccess)
@@ -92,13 +93,13 @@ public sealed class ShowRaidRecapAction : ICommandAction
 
         await _overlay.SendWidgetEventAsync(
             ctx.BroadcasterId,
-            widget.Value.Id,
+            widget.Id,
             EventType,
             recap.Value.Stats,
             ctx.CancellationToken
         );
 
-        return ActionResult.Success($"show_raid_recap:{widget.Value.Id}");
+        return ActionResult.Success($"show_raid_recap:{widget.Id}");
     }
 
     /// <summary>

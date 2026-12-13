@@ -416,6 +416,10 @@
     reportError: report,
     reportYouTubePlayerState: reportYouTubePlayerState,
     reportMediaSharePlayerState: reportMediaSharePlayerState,
+    // The preview has no bot to serve the clip player, so a clip widget has nothing to play there.
+    loadClipPlayer: function () {
+      return Promise.reject(new Error("The clip player is not available in the preview"));
+    },
     actions: {
       invoke: invokeAction,
       claim: claim,

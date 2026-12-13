@@ -6132,6 +6132,7 @@ interface NnzActionParams {
     global_cooldown_minutes?: number;
     tts?: boolean;
     priority?: boolean;
+    clip?: boolean;
     template?: string;
   };
   'show_raid_recap': {

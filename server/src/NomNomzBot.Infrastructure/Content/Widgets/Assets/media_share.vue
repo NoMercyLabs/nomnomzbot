@@ -133,39 +133,10 @@ interface YouTubeApi {
   Player: new (element: HTMLElement, options: YouTubeOptions) => YouTubePlayer;
 }
 
-interface ClipItem {
-  id: string;
-  title: string;
-  url: string;
-}
-
-/** The NoMercy video player. The bot serves it, and it picks the best quality the clip has. */
-interface ClipPlayer {
-  addPlugin(plugin: object, options: object): ClipPlayer;
-  setup(config: { playlist: ClipItem[] }): ClipPlayer;
-  on(event: string, handler: () => void): void;
-  queue(items: ClipItem[]): void;
-  playItem(index: number): void;
-  play(): Promise<void>;
-  pause(): Promise<void>;
-  stop(): Promise<void>;
-  time(): number;
-  time(seconds: number): Promise<void>;
-  duration(): number;
-  volume(): number;
-  volume(level: number): Promise<void>;
-}
-
-interface ClipPlayerModule {
-  nmplayer(containerId: string): ClipPlayer;
-  TwitchPlugin: object;
-}
-
-/** What the two player scripts put on the page. */
+/** What the YouTube player script puts on the page. */
 interface PlayerWindow extends Window {
   YT?: YouTubeApi;
   onYouTubeIframeAPIReady?: () => void;
-  NomNomzPlayer?: ClipPlayerModule;
 }
 
 const YOUTUBE_SCRIPT_URL = 'https://www.youtube.com/iframe_api';
@@ -174,10 +145,7 @@ const YOUTUBE_STATES: Readonly<Record<number, PlayerState | undefined>> = {
   1: 'playing',
   2: 'paused',
 };
-const CLIP_SCRIPT_URL = '/vendor/nomercy-player.js';
-const CLIP_URL_BASE = 'https://clips.twitch.tv/';
 const CLIP_CONTAINER_ID = 'nnz-clip-player';
-const CLIP_START_TIMEOUT_MS = 20_000;
 const REPORT_INTERVAL_MS = 2000;
 const VIDEO_RATIO = 16 / 9;
 
@@ -201,14 +169,9 @@ let youTubeApi: Promise<YouTubeApi> | undefined;
 let youTubeStarting = false;
 let youTubePendingId = '';
 
-let clipPlayer: ClipPlayer | undefined;
-let clipModule: Promise<ClipPlayerModule> | undefined;
-/** Goes up with each load or stop, so a slow older load knows it is too late. */
+let clipController: NnzClipController | undefined;
+/** Goes up with each clip, so each load gets its own id. */
 let clipLoadCount = 0;
-/** False while one clip makes way for the next, so the old clip's events are ignored. */
-let clipArmed = false;
-let clipEverLoaded = false;
-let clipFirstPlayPending = false;
 
 // The fit waits a frame: a resize inside the callback is a "ResizeObserver loop" error.
 // A page without ResizeObserver (a test page) keeps its first width.
@@ -262,9 +225,9 @@ function isClip(): boolean {
 }
 
 /** The player of the item on screen, when that item is a clip. */
-function activeClipPlayer(): ClipPlayer | undefined {
+function activeClipPlayer(): NnzClipPlayer | undefined {
   return isClip()
-    ? clipPlayer
+    ? clipController?.player()
     : undefined;
 }
 
@@ -309,17 +272,17 @@ function showAndReport(): void {
   report('playing');
 }
 
+/** A load that is still on its way finds out it is too late. */
+function stopClip(): void {
+  clipLoadCount += 1;
+  clipController?.stop();
+}
+
 function clearItem(): void {
   visible.value = false;
   youTubePendingId = '';
   youTubePlayer?.stopVideo();
-  clipArmed = false;
-
-  if (clipPlayer) {
-    clipLoadCount += 1;
-    quiet(clipPlayer.stop());
-  }
-
+  stopClip();
   title.value = '';
 }
 
@@ -438,52 +401,11 @@ async function playYouTube(videoId: string): Promise<void> {
   }
 }
 
-function loadClipModule(): Promise<ClipPlayerModule> {
-  clipModule ??= new Promise<ClipPlayerModule>((resolve, reject) => {
-    function fail(reason: Error): void {
-      clipModule = undefined;
-      reject(reason);
-    }
-
-    function useModule(): void {
-      if (page.NomNomzPlayer) {
-        resolve(page.NomNomzPlayer);
-      } else {
-        fail(new Error('The clip player script did not define the player'));
-      }
-    }
-
-    if (page.NomNomzPlayer) {
-      useModule();
-    } else {
-      addScript(CLIP_SCRIPT_URL, useModule, fail);
-    }
-  });
-
-  return clipModule;
-}
-
 /** A clip that reaches its end pauses first. That pause is the end, not a pause. */
 function isAtEnd(): boolean {
   const length = knownDuration();
 
   return length > 0 && positionSeconds() >= length - 0.25;
-}
-
-/** A new player only loads its first clip, so that one is played once it can. */
-function playFirstClip(): void {
-  if (!clipFirstPlayPending) return;
-
-  clipFirstPlayPending = false;
-  quiet(clipPlayer?.play());
-}
-
-function whenArmed(handler: () => void): () => void {
-  return () => {
-    if (clipArmed) {
-      handler();
-    }
-  };
 }
 
 function onClipPause(): void {
@@ -492,63 +414,35 @@ function onClipPause(): void {
   }
 }
 
-async function ensureClipPlayer(): Promise<ClipPlayer> {
-  if (clipPlayer)
-    return clipPlayer;
+async function ensureClipController(): Promise<NnzClipController> {
+  const { createClipController } = await NomNomz.loadClipPlayer();
 
-  const { nmplayer, TwitchPlugin } = await loadClipModule();
+  clipController ??= createClipController(CLIP_CONTAINER_ID, {
+    onPlaying: showAndReport,
+    onPause: onClipPause,
+    onEnded: () => finish('ended'),
+    onError: () => finish('error'),
+  });
 
-  const created = nmplayer(CLIP_CONTAINER_ID)
-    .addPlugin(TwitchPlugin, {})
-    .setup({ playlist: [] });
-
-  created.on('canplay', playFirstClip);
-  created.on('playing', whenArmed(showAndReport));
-  created.on('pause', whenArmed(onClipPause));
-  created.on('ended', whenArmed(() => finish('ended')));
-  created.on('error', whenArmed(() => finish('error')));
-  clipPlayer = created;
-
-  return created;
-}
-
-/** Stops the old clip first. Each load gets a new id, so a clip that already played starts from the top. */
-async function startClip(slug: string, loadNumber: number): Promise<void> {
-  const player = await ensureClipPlayer();
-
-  if (loadNumber !== clipLoadCount) return;
-
-  await player.stop();
-
-  if (loadNumber !== clipLoadCount) return;
-
-  player.queue([{
-    id: `${requestId ?? slug}:${loadNumber}`,
-    title: title.value,
-    url: CLIP_URL_BASE + encodeURIComponent(slug),
-  }]);
-
-  clipArmed = true;
-  await player.volume(volume);
-  clipFirstPlayPending = !clipEverLoaded;
-  clipEverLoaded = true;
-  player.playItem(0);
-
-  window.setTimeout(() => {
-    if (loadNumber === clipLoadCount && !visible.value) {
-      finish('error');
-    }
-  }, CLIP_START_TIMEOUT_MS);
+  return clipController;
 }
 
 async function playClip(slug: string): Promise<void> {
   clipLoadCount += 1;
-  clipArmed = false;
 
   const loadNumber = clipLoadCount;
 
   try {
-    await startClip(slug, loadNumber);
+    const controller = await ensureClipController();
+
+    if (loadNumber !== clipLoadCount) return;
+
+    await controller.play({
+      slug,
+      id: `${requestId ?? slug}:${loadNumber}`,
+      title: title.value,
+      volume,
+    });
   } catch (error) {
     console.error('[media_share]', error);
 
@@ -583,8 +477,7 @@ function onLoad(command: Command): void {
   visible.value = false;
 
   if (sourceType.value === 'youtube') {
-    clipLoadCount += 1;
-    quiet(clipPlayer?.stop());
+    stopClip();
     playYouTube(command.mediaRef);
   } else if (isClip()) {
     youTubePlayer?.stopVideo();

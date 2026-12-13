@@ -72,6 +72,7 @@ internal sealed class OverlaySdkRuntime
           getElementById: function () { return null; },
           createElement: __element,
           body: { appendChild: function () {} },
+          head: { appendChild: function () {} },
           documentElement: { appendChild: function () {} }
         };
         """;

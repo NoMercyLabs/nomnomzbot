@@ -15,17 +15,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { widgetSettingsHost } from '@/lib/widgetSettingsHost';
 
 import MediaShare from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/media_share.vue';
+import { StubPlayer, stubPlayerScript } from './stubClipPlayer';
 
 // The widget is an overlay SFC served by the bot. It talks to the typed global `NomNomz` the overlay host
 // injects, and plays a Twitch clip through the vendored NoMercy video player (`window.NomNomzPlayer`).
 // Both are stubbed here as the outside world: the stub player behaves like the real one (events on transport).
 type Handler = (data: unknown) => void;
-
-interface PlayerItem {
-  id: string;
-  title: string;
-  url: string;
-}
 
 const handlers: Record<string, Handler> = {};
 const reports: unknown[][] = [];
@@ -43,123 +38,8 @@ const sdk = {
 
     return Promise.resolve(true);
   }),
+  loadClipPlayer: () => Promise.resolve(stubPlayerScript(() => player)),
 };
-
-class StubPlayer {
-  listeners: Record<string, Array<() => void>> = {};
-  queued: PlayerItem[][] = [];
-  calls: string[] = [];
-  position = 0;
-  length = 0;
-  level = 100;
-  plugins: unknown[] = [];
-  endOnStop = false;
-  playsAtOnce = true;
-  ready = false;
-  loads = 0;
-
-  addPlugin(plugin: unknown): this {
-    this.plugins.push(plugin);
-
-    return this;
-  }
-
-  setup(): this {
-    return this;
-  }
-
-  on(event: string, cb: () => void): void {
-    this.listeners[event] = [...(this.listeners[event] ?? []), cb];
-  }
-
-  emit(event: string): void {
-    for (const cb of this.listeners[event] ?? []) {
-      cb();
-    }
-  }
-
-  queue(items: PlayerItem[]): void {
-    this.queued.push(items);
-    this.position = 0;
-  }
-
-  item(): PlayerItem | undefined {
-    return this.queued.at(-1)?.[0];
-  }
-
-  // The real player: queue() alone never swaps the video, and on the first item playItem() is a no-op that
-  // only loads it, so nothing plays until play() runs after canplay. A play() before that is interrupted.
-  playItem(_index: number): void {
-    this.calls.push('playItem');
-    this.loads += 1;
-
-    if (this.loads === 1) {
-      this.ready = true;
-      this.emit('canplay');
-
-      return;
-    }
-
-    if (this.playsAtOnce) {
-      this.emit('playing');
-    }
-  }
-
-  play(): Promise<void> {
-    if (!this.ready) {
-      return Promise.reject(new Error('The play() request was interrupted by a call to pause().'));
-    }
-
-    this.calls.push('play');
-
-    if (this.playsAtOnce) {
-      this.emit('playing');
-    }
-
-    return Promise.resolve();
-  }
-
-  pause(): Promise<void> {
-    this.calls.push('pause');
-    this.emit('pause');
-
-    return Promise.resolve();
-  }
-
-  stop(): Promise<void> {
-    this.calls.push('stop');
-
-    if (this.endOnStop) {
-      this.emit('ended');
-    }
-
-    return Promise.resolve();
-  }
-
-  time(seconds?: number): number | Promise<void> {
-    if (seconds === undefined)
-      return this.position;
-
-    this.calls.push(`time:${seconds}`);
-    this.position = seconds;
-
-    return Promise.resolve();
-  }
-
-  duration(): number {
-    return this.length;
-  }
-
-  volume(level?: number): number | Promise<void> {
-    if (level === undefined)
-      return this.level;
-
-    this.calls.push(`volume:${level}`);
-    this.level = level;
-
-    return Promise.resolve();
-  }
-}
 
 let player: StubPlayer;
 let wrapper: VueWrapper;
@@ -193,12 +73,8 @@ beforeEach(() => {
   reports.length = 0;
   player = new StubPlayer();
   player.length = 24;
+  sdk.loadClipPlayer = () => Promise.resolve(stubPlayerScript(() => player));
   vi.stubGlobal('NomNomz', sdk);
-
-  vi.stubGlobal('NomNomzPlayer', {
-    nmplayer: () => player,
-    TwitchPlugin: class TwitchPluginStub {},
-  });
 
   wrapper = mount(MediaShare, { attachTo: document.body });
 });
@@ -465,16 +341,9 @@ describe('media share widget: Twitch clip through the player', () => {
     expect(lastReport()?.[0]).toBe('req-2');
   });
 
-  it('loads the vendored player script when it is not on the page yet', async () => {
-    Reflect.deleteProperty(window, 'NomNomzPlayer');
+  it('reports an error when the SDK cannot load the player script', async () => {
+    sdk.loadClipPlayer = () => Promise.reject(new Error('The clip player script did not load'));
     loadClip('req-1', 'MadeUpClipSlug-abc');
-    await flushPromises();
-
-    const script = document.head.querySelector<HTMLScriptElement>('script[src$="/vendor/nomercy-player.js"]');
-
-    expect(script).not.toBeNull();
-
-    script?.onerror?.(new Event('error'));
     await flushPromises();
 
     expect(lastReport()?.[1]).toBe('error');

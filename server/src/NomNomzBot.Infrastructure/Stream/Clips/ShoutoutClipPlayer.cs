@@ -14,6 +14,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Infrastructure.Widgets;
 
 namespace NomNomzBot.Infrastructure.Stream.Clips;
 
@@ -105,15 +106,7 @@ public sealed class ShoutoutClipPlayer(
 
     private async Task<WidgetDetail?> FindOpenWidgetAsync(Guid broadcasterId, CancellationToken ct)
     {
-        Result<WidgetDetail> widget = await widgets.FindInstalledAsync(
-            broadcasterId.ToString(),
-            WidgetKey,
-            ct
-        );
-        return widget switch
-        {
-            { IsSuccess: true, Value: { IsEnabled: true, IsAttached: true } open } => open,
-            _ => null,
-        };
+        OverlayWidgetCheck check = await widgets.CheckOverlayAsync(broadcasterId, WidgetKey, ct);
+        return check.Status == OverlayWidgetStatus.Open ? check.Widget : null;
     }
 }

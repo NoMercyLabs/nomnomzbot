@@ -12,9 +12,8 @@
 using System.Text.RegularExpressions;
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
-using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Infrastructure.Widgets;
 
 namespace NomNomzBot.Infrastructure.Stage;
 
@@ -98,22 +97,22 @@ public sealed partial class StageEffectAction : ICommandAction
                 "STAGE_INVALID_COLOR"
             );
 
-        Result<WidgetDetail> widget = await _widgets.FindInstalledAsync(
-            ctx.BroadcasterId.ToString(),
+        OverlayWidgetCheck check = await _widgets.CheckOverlayAsync(
+            ctx.BroadcasterId,
             StageSurface.WidgetKey,
             ctx.CancellationToken
         );
-        if (!widget.IsSuccess)
+        if (check.Status == OverlayWidgetStatus.NotInstalled)
             return ActionResult.Failure(
                 "stage_effect: this channel has no Stage widget.",
                 "STAGE_WIDGET_MISSING"
             );
-        if (!widget.Value.IsEnabled)
+        if (check.Status == OverlayWidgetStatus.Disabled)
             return ActionResult.Failure(
                 "stage_effect: the Stage widget is disabled.",
                 "STAGE_WIDGET_DISABLED"
             );
-        if (!widget.Value.IsAttached)
+        if (check.Status == OverlayWidgetStatus.NotAttached)
             return ActionResult.Failure(
                 "stage_effect: no browser source has the Stage widget open, so nobody would see the effect. Add the Stage browser source in OBS.",
                 "STAGE_WIDGET_NOT_ATTACHED"
@@ -122,7 +121,7 @@ public sealed partial class StageEffectAction : ICommandAction
         StageEffectPayload payload = BuildPayload(preset, action, color);
         await _overlay.SendWidgetEventAsync(
             ctx.BroadcasterId,
-            widget.Value.Id,
+            check.Widget!.Id,
             StageSurface.EventType,
             payload,
             ctx.CancellationToken

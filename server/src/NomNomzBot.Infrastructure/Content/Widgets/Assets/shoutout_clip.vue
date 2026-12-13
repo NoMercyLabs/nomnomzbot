@@ -114,174 +114,58 @@ const settings = NomNomz.defineSettings({
 
 type ClipPlay = NnzWidgetEventMap['shoutout_clip_play'];
 
-interface ClipItem {
-  id: string;
-  title: string;
-  url: string;
-}
-
-/** The NoMercy video player. The bot serves it, and it picks the best quality the clip has. */
-interface ClipPlayer {
-  addPlugin(plugin: object, options: object): ClipPlayer;
-  setup(config: { playlist: ClipItem[] }): ClipPlayer;
-  on(event: string, handler: () => void): void;
-  queue(items: ClipItem[]): void;
-  playItem(index: number): void;
-  play(): Promise<void>;
-  stop(): Promise<void>;
-  volume(level: number): Promise<void>;
-}
-
-interface ClipPlayerModule {
-  nmplayer(containerId: string): ClipPlayer;
-  TwitchPlugin: object;
-}
-
-interface PlayerWindow extends Window {
-  NomNomzPlayer?: ClipPlayerModule;
-}
-
-const CLIP_SCRIPT_URL = '/vendor/nomercy-player.js';
-const CLIP_URL_BASE = 'https://clips.twitch.tv/';
 const CLIP_CONTAINER_ID = 'nnz-shoutout-clip-player';
-const CLIP_START_TIMEOUT_MS = 20_000;
 
-const page: PlayerWindow = window;
 const title = ref('');
 const creator = ref('');
 const visible = ref(false);
 
-let clipPlayer: ClipPlayer | undefined;
-let clipModule: Promise<ClipPlayerModule> | undefined;
+let clipController: NnzClipController | undefined;
 /** Goes up with each play, so a slow older load knows it is too late. */
 let playCount = 0;
-/** False while one clip makes way for the next, so the old clip's events are ignored. */
-let armed = false;
-let everLoaded = false;
-let firstPlayPending = false;
-
-/** A stopped player may refuse. The next clip fixes it. */
-function quiet(action: Promise<boolean | void> | undefined): void {
-  action?.catch(() => {});
-}
-
-/** Adds the player script to the page and gives what the script put there. */
-function loadClipModule(): Promise<ClipPlayerModule> {
-  clipModule ??= new Promise<ClipPlayerModule>((resolve, reject) => {
-    function fail(reason: Error): void {
-      clipModule = undefined;
-      reject(reason);
-    }
-
-    function useModule(): void {
-      if (page.NomNomzPlayer) {
-        resolve(page.NomNomzPlayer);
-      } else {
-        fail(new Error('The clip player script did not define the player'));
-      }
-    }
-
-    if (page.NomNomzPlayer) {
-      useModule();
-
-      return;
-    }
-
-    const script = document.createElement('script');
-
-    script.src = CLIP_SCRIPT_URL;
-    script.onload = useModule;
-    script.onerror = () => fail(new Error('The clip player script did not load'));
-    document.head.append(script);
-  });
-
-  return clipModule;
-}
-
-function whenArmed(handler: () => void): () => void {
-  return () => {
-    if (armed) {
-      handler();
-    }
-  };
-}
 
 function show(): void {
   visible.value = true;
 }
 
 function hide(): void {
-  armed = false;
+  clipController?.stop();
   visible.value = false;
   title.value = '';
   creator.value = '';
 }
 
-/** A new player only loads its first clip, so that one is played once it can. */
-function playFirstClip(): void {
-  if (!firstPlayPending) return;
+async function ensureClipController(): Promise<NnzClipController> {
+  const { createClipController } = await NomNomz.loadClipPlayer();
 
-  firstPlayPending = false;
-  quiet(clipPlayer?.play());
-}
+  clipController ??= createClipController(CLIP_CONTAINER_ID, {
+    onPlaying: show,
+    onEnded: hide,
+    onError: hide,
+  });
 
-async function ensureClipPlayer(): Promise<ClipPlayer> {
-  if (clipPlayer)
-    return clipPlayer;
-
-  const { nmplayer, TwitchPlugin } = await loadClipModule();
-  const created = nmplayer(CLIP_CONTAINER_ID)
-    .addPlugin(TwitchPlugin, {})
-    .setup({ playlist: [] });
-
-  created.on('canplay', playFirstClip);
-  created.on('playing', whenArmed(show));
-  created.on('ended', whenArmed(hide));
-  created.on('error', whenArmed(hide));
-  clipPlayer = created;
-
-  return created;
-}
-
-async function startClip(clip: ClipPlay, playNumber: number): Promise<void> {
-  const player = await ensureClipPlayer();
-
-  if (playNumber !== playCount) return;
-
-  await player.stop();
-
-  if (playNumber !== playCount) return;
-
-  title.value = clip.title;
-  creator.value = clip.creatorName;
-
-  player.queue([{
-    id: `${clip.clipId}:${playNumber}`,
-    title: clip.title,
-    url: CLIP_URL_BASE + encodeURIComponent(clip.clipId),
-  }]);
-
-  armed = true;
-  await player.volume(settings.volume);
-  firstPlayPending = !everLoaded;
-  everLoaded = true;
-  player.playItem(0);
-
-  window.setTimeout(() => {
-    if (playNumber === playCount && !visible.value) {
-      hide();
-    }
-  }, CLIP_START_TIMEOUT_MS);
+  return clipController;
 }
 
 async function onPlay(clip: ClipPlay): Promise<void> {
   playCount += 1;
-  armed = false;
 
   const playNumber = playCount;
 
   try {
-    await startClip(clip, playNumber);
+    const controller = await ensureClipController();
+
+    if (playNumber !== playCount) return;
+
+    title.value = clip.title;
+    creator.value = clip.creatorName;
+
+    await controller.play({
+      slug: clip.clipId,
+      id: `${clip.clipId}:${playNumber}`,
+      title: clip.title,
+      volume: settings.volume,
+    });
   } catch (error) {
     console.error('[shoutout_clip]', error);
 

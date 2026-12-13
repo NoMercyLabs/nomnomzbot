@@ -2486,6 +2486,8 @@ interface NnzOverlaySdk {
   /** The media-share page tells the bot what its player does: state is 'idle', 'playing', 'paused', 'ended' or
    *  'error'; an ended or error report moves the queue on. Resolves true when the bot accepted it. */
   reportMediaSharePlayerState(requestId: string | null, state: string, positionSeconds: number, durationSeconds: number, volume: number): Promise<boolean>;
+  /** Adds the bot's clip player script once and gives the player. Rejects when the script does not load; the next call tries again. */
+  loadClipPlayer(): Promise<NnzClipPlayerModule>;
   /** The settings of this widget, as the streamer saved them. */
   readonly settings: Record<string, NnzOpenSettingValue>;
   readonly actions: NnzOverlayActions;
@@ -2496,6 +2498,35 @@ interface NnzOverlaySdk {
   readonly template: NnzOverlayTemplate;
   /** Who this page is. */
   readonly widget: NnzOverlayWidget;
+}
+
+/** What a clip widget tells the clip player to play. */
+interface NnzClipRequest { slug: string; id: string; title: string; volume: number }
+/** What a clip widget hears from the clip player. */
+interface NnzClipHandlers {
+  onPlaying(): void;
+  onPause?(): void;
+  onEnded(): void;
+  onError(): void;
+}
+/** One clip player in the element with this id. */
+interface NnzClipPlayer {
+  play(): Promise<void>;
+  pause(): Promise<void>;
+  time(): number;
+  time(seconds: number): Promise<void>;
+  duration(): number;
+  volume(): number;
+  volume(level: number): Promise<void>;
+}
+interface NnzClipController {
+  /** The video player of the clip, or undefined before the first clip. */
+  player(): NnzClipPlayer | undefined;
+  play(request: NnzClipRequest): Promise<void>;
+  stop(): void;
+}
+interface NnzClipPlayerModule {
+  createClipController(containerId: string, handlers: NnzClipHandlers): NnzClipController;
 }
 
 interface NnzMusicQueueItem {

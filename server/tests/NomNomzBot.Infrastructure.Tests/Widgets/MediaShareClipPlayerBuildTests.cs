@@ -21,13 +21,13 @@ using NomNomzBot.Infrastructure.Widgets.Bundling;
 namespace NomNomzBot.Infrastructure.Tests.Widgets;
 
 /// <summary>
-/// The media-share widget plays a Twitch clip through the vendored NoMercy video player, loaded from the bot's own
-/// origin (<c>/vendor/nomercy-player.js</c>), never an iframe or a third-party CDN. These tests run the real build
+/// The media-share widget plays a Twitch clip through the vendored NoMercy video player, which the SDK loads from the
+/// bot's own origin (<c>NomNomz.loadClipPlayer()</c>), never an iframe or a third-party CDN. These tests run the real build
 /// path on the embedded widget source and check what a saved widget would carry.
 /// </summary>
 public sealed class MediaShareClipPlayerBuildTests : IClassFixture<VueSfcCompilerFixture>
 {
-    private const string VendorPath = "/vendor/nomercy-player.js";
+    private const string VendorPath = "NomNomz.loadClipPlayer()";
 
     private readonly VueSfcCompilerFixture _fixture;
 
