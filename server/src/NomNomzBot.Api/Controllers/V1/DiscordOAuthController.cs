@@ -36,11 +36,13 @@ namespace NomNomzBot.Api.Controllers.V1;
 public class DiscordOAuthController : BaseController
 {
     // identify + connections: who is installing, and which Twitch account Discord has linked to them.
-    private const string DiscordScopes = "bot guilds identify connections";
+    // applications.commands: slash commands, asked for now so a server never needs a second invite.
+    private const string DiscordScopes = "bot applications.commands guilds identify connections";
 
     // What the bot asks for when it joins: View Channel 0x400, Send Messages 0x800, Embed Links 0x4000, Read Message
-    // History 0x10000 and Manage Roles 0x10000000 (live role, and giving itself access to a channel that hides it).
-    private const ulong BotPermissions = 0x400 | 0x800 | 0x4000 | 0x10000 | 0x10000000;
+    // History 0x10000, Mention Everyone 0x20000 (the live ping reaches a role that is not mentionable) and Manage
+    // Roles 0x10000000 (live role, and giving itself access to a channel that hides it).
+    private const ulong BotPermissions = 0x400 | 0x800 | 0x4000 | 0x10000 | 0x20000 | 0x10000000;
 
     private readonly ISystemCredentialsProvider _credentials;
     private readonly IConfiguration _config;
