@@ -1,3 +1,14 @@
+# Frontend reference
+
+> Merged on 2026-12-13 from 2 files. Frontend architecture and the design-system pointer in one place. Each section below is the old file, unchanged, under a marker line with its old path and last change date. The last copy of each old file is in git at commit `d9585a876`.
+
+Sources:
+
+- `reference/frontend-architecture.md` (2026-10-28)
+- `reference/design-system.md` (2026-10-21)
+
+<!-- merged-from: reference/frontend-architecture.md | last change 2026-10-28 -->
+
 # Frontend Architecture
 
 > **Locked stack.** The frontend is the **Vue 3 dashboard** in `dashboard/` (Vite, TypeScript,
@@ -80,3 +91,17 @@ The same commands the CI dashboard job runs, from `dashboard/`:
 - `npx vitest run`
 - `npm run build-only`
 - `scripts/refresh-openapi.ps1` + `npm run gen:api` on any contract change.
+
+---
+
+<!-- merged-from: reference/design-system.md | last change 2026-10-21 -->
+
+# Design System
+
+- **Source of truth:** shadcn/ui (new-york), ported 1:1 to the Vue dashboard (shadcn-vue) — full spec in `.claude/docs/design/spec/frontend-design-system.md`.
+- **Tokens:** shadcn's closed **OKLCH** contract (Tailwind v4), **neutral base**; the accent is **dynamic — derived at runtime from the signed-in user's Twitch chat color** (subtle, light + dark).
+- **Components:** a closed catalogue, variants-as-data, built on the shadcn-vue primitives in `dashboard/src/components`. **Icons:** the designer's pack (Line style), imported as `~icons/nnz/<name>`.
+- **Enforcement (as-built, 2026-10-21):** the CI dashboard job runs `npm run lint` (oxlint, ESLint with the project rules in `dashboard/eslint-rules`, cspell spelling, and jscpd duplicate-code) and `npx vitest run`, which includes the design guard specs (`dashboard/src/__tests__/structure.spec.ts` and the per-area guard lists). They fail on a hard-coded color or size, an off-catalogue component, and a hand-written formatter.
+- The old Figma (`MkKBuW2Ee6T5jC8fCtZsM0`) is discarded; the HTML mockups (`nomnomzbot-design` — external archived repo, not in this tree) are a loose historical reference only.
+
+---

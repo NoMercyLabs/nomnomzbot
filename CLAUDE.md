@@ -175,17 +175,10 @@ Rules:
 
 Moved out of this file so every session starts lean; Grimora indexes them (`doc <terms>`).
 
-- Repository Layout: `.claude/docs/reference/repository-layout.md`
-- Tech Stack: `.claude/docs/reference/tech-stack.md`
-- Backend Architecture: `.claude/docs/reference/backend-architecture.md`
-- Frontend Architecture: `.claude/docs/reference/frontend-architecture.md`
-- Twitch Integration: `.claude/docs/reference/twitch-integration.md`
-- Environment Variables: `.claude/docs/reference/environment-variables.md`
-- Common Tasks: `.claude/docs/reference/common-tasks.md`
-- Pipeline Engine: `.claude/docs/reference/pipeline-engine.md`
-- Design System: `.claude/docs/reference/design-system.md`
-- Useful Local Dev URLs: `.claude/docs/reference/local-dev-urls.md`
-- First-Time Setup Wizard: `.claude/docs/reference/setup-wizard.md`
+- Repository Layout, Tech Stack, Backend Architecture, Pipeline Engine, Twitch Integration: `.claude/docs/reference/architecture.md`
+- Frontend Architecture, Design System pointer: `.claude/docs/reference/frontend.md`
+- Environment Variables, Common Tasks, Useful Local Dev URLs, First-Time Setup Wizard: `.claude/docs/reference/operations.md`
+- Index of every internal doc, and where each old file went: `.claude/docs/README.md` and `.claude/docs/INVENTORY.md`
 
 ### Tooling & precedence
 
