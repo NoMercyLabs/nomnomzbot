@@ -449,3 +449,6 @@ Plan 4107 to 3698 lines (target 1500 not reached). Cause: no remaining row has a
 |---|---|---|
 | twitch-platform twitch-helix 3.1-3.4b (26 sub-client signature blocks, per-method tables) | cut to one pointer plus non-obvious facts (2376 to 1892) | all `ITwitch*Api.cs` exist in server/src/NomNomzBot.Application/Contracts/Twitch/; scopes live in `[RequiresTwitchScope]` |
 | platform-ops, integrations, rest of twitch-platform | not started (0 of 2 files) | reading cost 41k tokens per 800 lines; handoff in scratchpad |
+| integrations 2469 to 181: entity, DTO, signature, route and DI listings cut to code pointers; decisions and open items kept (webhook idempotency, rate tiers, retry cap, taint, policy split, S110, pairing row) | cut | every cited class exists under server/src/NomNomzBot.Infrastructure (Discord, Webhooks, Obs, Vts, MediaShare, Integrations) and tools/streamdeck |
+| media-share overlay "NOT BUILT" claim | corrected, S104 kept | `media_share` at FirstPartyWidgetCatalogue.cs:308; widget events not found in server/src |
+| webhook "Streamlabs ships on this seam" and design-time 5-attempt schedule as settled | dropped as settled, kept as open | no Streamlabs adapter; no MaxAttempts in code |
