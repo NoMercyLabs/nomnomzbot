@@ -212,7 +212,7 @@ public sealed class SuspiciousUserSpamDefenseTests : IDisposable
                 Owner,
                 BotUserId,
                 "viewer seller",
-                (string?)null,
+                null,
                 Arg.Any<CancellationToken>()
             );
         await _spamDefense
@@ -231,16 +231,7 @@ public sealed class SuspiciousUserSpamDefenseTests : IDisposable
             );
         await _queue
             .DidNotReceiveWithAnyArgs()
-            .EnqueueHeldMessageAsync(
-                default,
-                default!,
-                default!,
-                default!,
-                default!,
-                default!,
-                default,
-                default
-            );
+            .EnqueueHeldMessageAsync(default, default!, default!, default!, default!, default!);
     }
 
     private SpamDefenseRunner Runner() =>
@@ -282,14 +273,12 @@ public sealed class SuspiciousUserSpamDefenseTests : IDisposable
                 Owner,
                 userId,
                 reason,
-                (string?)null,
+                null,
                 Arg.Any<CancellationToken>()
             );
 
     private async Task AssertNoBanAsync() =>
-        await _moderation
-            .DidNotReceiveWithAnyArgs()
-            .BanAsync(default!, default, default!, default, default, default);
+        await _moderation.DidNotReceiveWithAnyArgs().BanAsync(default!, default, default!);
 
     [Fact]
     public async Task AResubNoticeCarryingSpamText_IsBanned()
@@ -323,16 +312,7 @@ public sealed class SuspiciousUserSpamDefenseTests : IDisposable
         await AssertBannedAsync(BotUserId);
         await _queue
             .DidNotReceiveWithAnyArgs()
-            .EnqueueHeldMessageAsync(
-                default,
-                default!,
-                default!,
-                default!,
-                default!,
-                default!,
-                default,
-                default
-            );
+            .EnqueueHeldMessageAsync(default, default!, default!, default!, default!, default!);
     }
 
     [Fact]
@@ -352,8 +332,7 @@ public sealed class SuspiciousUserSpamDefenseTests : IDisposable
                 $"viewer{HarmlessUserId}",
                 "good evening everyone",
                 "channel_chat",
-                Arg.Any<CancellationToken>(),
-                ModerationQueueSource.AutoMod
+                Arg.Any<CancellationToken>()
             );
     }
 
@@ -380,16 +359,7 @@ public sealed class SuspiciousUserSpamDefenseTests : IDisposable
             );
         await _queue
             .DidNotReceiveWithAnyArgs()
-            .EnqueueHeldMessageAsync(
-                default,
-                default!,
-                default!,
-                default!,
-                default!,
-                default!,
-                default,
-                default
-            );
+            .EnqueueHeldMessageAsync(default, default!, default!, default!, default!, default!);
     }
 
     [Fact]
@@ -414,8 +384,7 @@ public sealed class SuspiciousUserSpamDefenseTests : IDisposable
                 $"viewer{HarmlessUserId}",
                 "good evening everyone",
                 "swearing",
-                Arg.Any<CancellationToken>(),
-                ModerationQueueSource.AutoMod
+                Arg.Any<CancellationToken>()
             );
     }
 
@@ -438,9 +407,7 @@ public sealed class SuspiciousUserSpamDefenseTests : IDisposable
     {
         await _handler.HandleAsync(Restricted(HarmlessUserId, "good evening everyone"));
 
-        await _moderation
-            .DidNotReceiveWithAnyArgs()
-            .BanAsync(default!, default, default!, default, default, default);
+        await _moderation.DidNotReceiveWithAnyArgs().BanAsync(default!, default, default!);
         await _queue
             .Received(1)
             .EnqueueHeldMessageAsync(
