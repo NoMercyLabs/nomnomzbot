@@ -10,13 +10,16 @@
 // -----------------------------------------------------------------------------
 
 // Which widget a canvas click means. A small widget on top of a big one must stay reachable, so the smallest box
-// under the pointer wins, and a click on the selected widget that does not drag steps to the next bigger one.
+// under the pointer wins, a full-canvas box joins only where no smaller one is, and a click on the selected widget
+// that does not drag steps to the next bigger one.
 import type { Box } from './snap';
 
 export type PickBox = {
   id: string;
   box: Box;
 };
+
+export type Size = Pick<Box, 'width' | 'height'>;
 
 export type Point = {
   x: number;
@@ -30,17 +33,33 @@ function contains(box: Box, point: Point): boolean {
   return inX && inY;
 }
 
-function area(box: Box): number {
+function area(box: Size): number {
   return box.width * box.height;
 }
 
-/** The ids under the point, smallest box first; equal sizes keep the top one (the last painted) first. */
-export function hitsAt(items: readonly PickBox[], point: Point): string[] {
-  return items
+// A box this share of the canvas or more is a full-canvas layer (alerts, a stage, an emote wall).
+const FULL_CANVAS_SHARE: number = 0.9;
+
+function isFullCanvas(box: Box, canvas: Size): boolean {
+  return area(box) >= area(canvas) * FULL_CANVAS_SHARE;
+}
+
+/**
+ * The ids under the point, smallest box first; equal sizes keep the top one (the last painted) first. Where a smaller
+ * box is under the point, the full-canvas boxes stay out, so clicks there cycle only among the small widgets; the
+ * layers list still reaches every widget.
+ */
+export function hitsAt(items: readonly PickBox[], point: Point, canvas: Size): string[] {
+  const hits = items
     .map((item, order) => ({ item, order }))
     .filter(({ item }) => contains(item.box, point))
-    .sort((a, b) => area(a.item.box) - area(b.item.box) || b.order - a.order)
-    .map(({ item }) => item.id);
+    .sort((a, b) => area(a.item.box) - area(b.item.box) || b.order - a.order);
+  const small = hits.filter(({ item }) => !isFullCanvas(item.box, canvas));
+  const candidates = small.length > 0
+    ? small
+    : hits;
+
+  return candidates.map(({ item }) => item.id);
 }
 
 /** The widget a press grabs: the selected one when it is under the pointer, so it can be dragged, else the smallest. */

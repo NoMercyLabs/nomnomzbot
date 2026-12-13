@@ -122,7 +122,7 @@ const hovered = ref<string | null>(null);
 
 function hover(event: PointerEvent): void {
   if (drag.value === null) {
-    hovered.value = hitsAt(pickBoxes.value, canvasPoint(event))[0] ?? null;
+    hovered.value = hitsAt(pickBoxes.value, canvasPoint(event), props.canvas)[0] ?? null;
   }
 }
 
@@ -177,7 +177,7 @@ function startOf(item: CanvasItem) {
 function startDrag(event: PointerEvent): void {
   event.preventDefault();
 
-  const hits = hitsAt(pickBoxes.value, canvasPoint(event));
+  const hits = hitsAt(pickBoxes.value, canvasPoint(event), props.canvas);
   const wasSelected = props.selected !== null && hits.includes(props.selected)
     ? props.selected
     : null;
