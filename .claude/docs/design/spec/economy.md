@@ -211,22 +211,7 @@ public interface ICurrencyAccountService
 
 ### 3.3 `ICurrencyEarningService` — applies earning rules to engagement/Twitch events
 
-```csharp
-public interface ICurrencyEarningService
-{
-    // Resolves the EarningRule for `source`; no-op success if rule missing/disabled or feature gated off.
-    // Computes amount = Rate * units, clamps against PerWindowCap (per UnitWindowSeconds window) and
-    // PerStreamCap (cached per stream), applies BonusConfigJson multipliers (sub tier / raid size), enforces
-    // MinRoleLevel via ChannelCommunityStandings, runs anti-AFK/anti-bot presence checks for watch_time.
-    // On a positive net, calls PostLedgerEntryAsync (EntryType=earn_<source>) and publishes CurrencyEarnedEvent.
-    // Returns the amount actually credited (0 when capped/gated). Idempotent per (source, EventId).
-    Task<Result<long>> ApplyEarningAsync(Guid broadcasterId, EarnRequest request, CancellationToken ct = default);
-
-    // Batch variant for the watch-time tick (presence sweep): one PostLedgerEntry per eligible viewer in a
-    // single tx-batched pass; returns per-viewer credited amounts. Caps applied per viewer.
-    Task<Result<IReadOnlyList<EarnResultDto>>> ApplyWatchTimeBatchAsync(Guid broadcasterId, WatchTimeBatchRequest request, CancellationToken ct = default);
-}
-```
+Built: `ICurrencyEarningService` (`ApplyEarningAsync`, `ApplyWatchTimeBatchAsync`). Rule: amount = Rate * units, clamped by PerWindowCap and PerStreamCap, bonus multipliers from `BonusConfigJson`, idempotent per (source, EventId), posts `earn_<source>` ledger entries. 5 files in `server/src` reference it.
 
 ### 3.4 `ICatalogService` — store catalog + redemptions (the spend surface)
 
@@ -448,29 +433,7 @@ public interface ISavingsJarService
 
 ### 3.8 `IEconomyLeaderboardService` — rankings (channel + jar), opt-out respected
 
-```csharp
-public interface IEconomyLeaderboardService
-{
-    Task<Result<IReadOnlyList<LeaderboardConfigDto>>> ListConfigsAsync(Guid broadcasterId, CancellationToken ct = default);
-    Task<Result<LeaderboardConfigDto>> UpsertConfigAsync(Guid broadcasterId, UpsertLeaderboardConfigRequest request, CancellationToken ct = default);
-    Task<Result> DeleteConfigAsync(Guid broadcasterId, Guid configId, CancellationToken ct = default);
-
-    // Computes a live ranking for the config's Metric/Period/Scope, EXCLUDING viewers with a
-    // LeaderboardOptOut row; returns the top TopN (or `top` override) entries. Read-only.
-    Task<Result<IReadOnlyList<LeaderboardEntryDto>>> GetRankingAsync(Guid broadcasterId, Guid configId, int? top, CancellationToken ct = default);
-
-    // Freezes the current standings for a closed period into append-only LeaderboardSnapshots (one row per
-    // rank). Returns the captured rows. Called by the period-close background job.
-    Task<Result<IReadOnlyList<LeaderboardEntryDto>>> CaptureSnapshotAsync(Guid broadcasterId, Guid configId, string periodKey, CancellationToken ct = default);
-
-    // GDPR opt-out: upserts a LeaderboardOptOut for the viewer (excluded from all live rankings going
-    // forward). Idempotent. Also writes the ConsentRecords leaderboard_opt_in=withdrawn marker via GDPR svc.
-    Task<Result> OptOutAsync(Guid broadcasterId, Guid viewerUserId, CancellationToken ct = default);
-
-    // Removes the opt-out (re-includes the viewer). Idempotent.
-    Task<Result> OptInAsync(Guid broadcasterId, Guid viewerUserId, CancellationToken ct = default);
-}
-```
+Built: `IEconomyLeaderboardService` (config list/upsert/delete, live ranking that skips `LeaderboardOptOut` viewers, period snapshot capture, opt-out and opt-in). The interface in `server/src` is the contract (7 files reference it).
 
 ---
 

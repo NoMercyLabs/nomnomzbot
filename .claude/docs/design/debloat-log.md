@@ -328,3 +328,14 @@ N of M: 216 of 216 rows checked at id level (git log by id: 9 hits, all doc-only
 | S-UF-O*, V2-V7 (O2-O5c, V2a-V7b) | kept | no PreviousBridgeToken, "Update all sources", PointsBuiltin, GreetingGate; TestFollower still in WidgetTestSamples.cs:158 |
 | S062, S065-remaining, S085-remaining, S-REPLAY-LIVE, S-FUNPRESET-BRACES, S-SCHEDULE-TZ, S-TPL-TIMEZONE, S-APPTESTS-FLAKE, S-READINESS-REMAINDER, S-COVERAGE-REMAINDER | kept | GiveawayDrawnEvent has no consumer; no ZonePicker; vts_move_model has no screen control |
 | S023-remaining, S026, S032, S071-S084, S090-S096, S102-S110, S113, S-BOT-IMPORT, S-CONTRIB-GUIDE, S-RETIRE-LEGACY, S-WALLET-UNIQUE, S-VIEWER-RESTRICTION-D1, S-COMMUNITY-MULTIPLATFORM, S-CONDUIT-LIVE | kept | umbrella rows naming open work, no contrary proof; S-CONDUIT-LIVE already narrowed in 68a526262, 8c5f08da8 |
+
+## Round 3 spec-read
+
+Partial: tts, moderation and two economy blocks done. The rest of economy (3.2, 3.4-3.7 listings), music-sr and twitch-eventsub are not read in full yet.
+
+| item | verdict | proof |
+|---|---|---|
+| tts.md S-RETRACT-c open note, unbuilt TtsUtteranceRetractedEvent | rewritten to built state | 3af025ba6; no TtsRetract in server/src |
+| moderation.md section 2 event catalogue, 3.2/3.7/3.9/3.10 interfaces, section 4 DTO blocks, section 5 request design, section 7 DI block | deleted | 0 hits in server/src for ModerationActionAppliedEvent, IAutoModConfigService, IChatControlService, IModerationDirectoryService, AutoModConfigDto |
+| moderation.md S-VIEWER-RESTRICTION-D1, S075/S073 | kept | ViewerRestrictionDto, DiscoverModeratedChannelsAsync: 0 hits |
+| economy.md 3.3 and 3.8 interface listings | one-line built note | ICurrencyEarningService 5 files, IEconomyLeaderboardService 7 files in server/src |
