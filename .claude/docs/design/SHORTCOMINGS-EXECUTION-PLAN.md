@@ -27,196 +27,71 @@ A TTS line already playing is not stopped; a media share rejection sends no live
 
 ## OWNER WORDS 2026-12-12 (evening) — whisper privacy, rename, mass bans, raid defence, subathon, Discord
 
-Stoney, verbatim: "Make sure that the whisper error just makes a notice without calling the person, because
-sometimes someone wants to send a message without other people knowing. Like lurkers want to send a message without
-being called out. So this is a sensitive one, so please make sure they are not called out. I need to be able to
-rename scripts, pipelines, commands, overlays, and all that stuff. There is no rename. I don't know what to do with
-the mass bands. They are a sensitive thing, and I don't know how we can do this right without getting people in
-trouble and without getting ourselves in trouble. So this needs to be completely researched. A rate defense is not
-tied to a number. I think you have this all wrong. Like, this is also a very sensitive thing. Usually, when someone
-hate rates, it's someone we don't know. Like, it's not someone from the community. It's not someone we have ever seen
-in chat. The people in there are not part of the community. So usually it means a hate rate maybe carries 1 or 2
-people that we may have seen, but everyone else is new. The raider is new. So this is also not something you can just
-easily brush off with something as simple as you just told it. Yeah, I want the subathon to be a global feature. It
-needs to be worked out better. Currently it's made with a couple of scripts and overlays. And this is not easy for the
-normal user, because they don't know where they need to be. They don't have access to scripts if they use the free
-stuff, or have not checked that they want to use scripts. So this needs to have a better place in the system. So yeah,
-please come back to me on how we are going to do that and make it user friendly. And what design choice do you need
-for Discord?" (voice input: "mass bands" = mass bans, "rate defense" / "hate rates" = raid defence / hate raids.)
+Owner words: `owner-words.md` (2026-12-12 entries).
 
 ### S-RENAME-EVERYWHERE: everything a streamer names can be renamed
-Inventory every thing a streamer creates and names (scripts, pipelines, commands, overlays, widgets, timers, chat
-triggers, voice triggers, rewards, event responses, ...). Each one gets a rename in its list and its detail page,
-through one shared rename control. A rename keeps the id (widget ids never change), updates every place that shows
-the name, and refuses a name that clashes where names must be unique (a command name). Done-when: the inventory is in
-this section with file:line; a test per kind renames it through the real endpoint and asserts the new name is stored
-and the id is unchanged; a clash is refused with a clear message.
+Open. One shared rename control in every list and detail page (scripts, pipelines, commands, overlays, widgets, timers, triggers, rewards, responses). Keeps the id, updates every display, refuses unique-name clashes. Done-when: inventory with file:line; a test per kind.
 
-### S-MASSBAN-RESEARCH: research mass bans end to end before any more mass-ban building
-Mass bans stay as they are until this research is settled with Stoney. Goal: no streamer, moderator or viewer gets in
-trouble, and NoMercy Labs does not either. Covers: Twitch's rules and developer agreement on cross-channel bans and
-shared ban lists, privacy law (a shared ban list is personal data), the harm of a wrong ban spread to many channels,
-how other tools do it (Twitch Shared Ban Info, Sery_Bot, Wick, CommanderRoot, Bluesky lists), and what our code does
-today. Output: a research paper with a recommendation Stoney can say yes or no to. Builds on
-`moderation-safety-research-2026-10-10.md`. S-MOD-ATTACKED-PROOF and the mass-ban opt-in question wait for it.
-
-Research done: `.claude/docs/design/spec/moderation.md` (section massban-research). Recommendation O2 on O1: bulk ban only in the
-mod's own channel; spread to other channels only as a Twitch restrict, where that channel's streamer opted in; drop
-the owner-token leg (P3); privacy-policy line + DPIA. Waiting on Stoney's 5 questions (paper section 8). The network
-nuke (P6, `NetworkNukeService`) is a cross-channel ban too and follows his answer to question 1.
-Security hole fixed at once, not waiting on him: S-MASSBAN-P1-REMOVE.
-
-Stoney, 2026-12-12, verbatim: "No more questions, figure out what is best for the product in the long run. Do the
-subathon as a paid feature in tier 2 and up. And discord rules take precedent over ours, a channel owner can post
-freely because it's theirs, if they are mod on servers and we still need to trigger live notifications for every
-streamer in my discord server who has twitch linked and go purple status"
-Settled by Arc (long-run best for the product; safety first, undeserved bans second):
-- Q1: yes to O2. Across channels the bot only ever restricts, never bans. This covers the network nuke (P6) too.
-- Q2: the owner-token leg (P3) is removed.
-- Q3: the ban reason never travels. Another channel sees only "restricted after a ban in channel X".
-- Q4: the admin network block (P5) gets the same rule: restrict only, and only where the streamer opted in.
-- Q5: Arc writes the DPIA and the privacy-policy line; they ship in the same release as O2. No lawyer for now.
-Next: S-MASSBAN-O2-BUILD.
+### S-MASSBAN-RESEARCH: mass-ban research
+Research done (`spec/moderation.md`, massban-research); Stoney's 5 questions settled 2026-12-12 (Q1 yes to O2: across channels only restrict; Q2 owner-token leg P3 removed; Q3 reason never travels; Q4 admin network block P5 same rule; Q5 DPIA plus privacy-policy line ship with O2). Next: S-MASSBAN-O2-BUILD. Network nuke (P6) follows Q1.
 
 ### S-MASSBAN-O2-BUILD: cross-channel spread is restrict only, opt-in only
-Every cross-channel path (mass ban spread, network nuke `NetworkNukeService.cs:50`, admin network block P5) bans
-only in the acting mod's own channel. In every other channel it sends a Twitch restrict (suspicious-user "restricted"
-treatment), and only where that channel's streamer opted in to receiving network restricts. The owner-token leg (P3)
-is deleted. The reason text stays in the source channel; the target channel's audit row says "restricted after a
-ban in channel X". Each spread is one batch row with a one-click revert. DPIA in
-`.claude/docs/design/massban-dpia-2026-12-12.md` and one line in the privacy policy land in the same release.
-Done-when: tests per path prove (1) no Helix ban call outside the source channel, (2) no restrict into a channel
-that did not opt in, (3) the reason never leaves the source channel, (4) revert lifts every restrict of the batch.
+Open. Every cross-channel path (spread, `NetworkNukeService.cs:50`, P5) bans only in the mod's own channel; elsewhere a Twitch restrict, only where the streamer opted in; owner-token leg deleted; reason stays in source channel; one batch row with revert; DPIA `massban-dpia-2026-12-12.md` and privacy line ship together. Done-when: tests prove no ban call outside source, no restrict without opt-in, reason stays, revert lifts the batch.
 
-- **S-MASSBAN-TERM-SWEEP** The blocked-term sweep across moderated channels (`ModerationController.cs:993`, `:1016`) still uses `OperatorNetworkBanService`. Fold it into S-MASSBAN-O2-BUILD: own channel only, opt-in elsewhere.
+- **S-MASSBAN-TERM-SWEEP** The blocked-term sweep across moderated channels (`ModerationController.cs:993`, `:1016`) still uses `OperatorNetworkBanService`. Fold into S-MASSBAN-O2-BUILD: own channel only, opt-in elsewhere.
 
-### S-SUBATHON-GLOBAL: unparked (owner 2026-12-12: "I want the subathon to be a global feature")
-A built-in feature with no scripts needed. Stoney, 2026-12-12: "Do the subathon as a paid feature in tier 2 and up."
-Tier 2 and up = the hosted `pro` and `premium` plans (paid order: base, pro, premium; `BillingTierSeeder.cs:110-163`).
-The gate is a `subathon` feature flag with `MinTierKey = "pro"` (`FeatureFlag.cs:34`, enforced by `FeatureService`).
-Self-host is never gated (the licence lets anyone run it free for their community). Lower plans see the page with
-an upgrade note, never a dead button. Build (approved, no more questions):
-1. A sidebar page "Subathon"; no scripts needed.
-2. Time added per event (sub per tier, gift, bits per 100, follow, raid, donation, reward), optional cap, happy hour.
-3. Start, pause, resume, add or remove time, end; mods may use them.
-4. The timer runs on the server; every change is a log row (who, what, how much).
-5. A gallery widget shows the timer; it reads the server state, so a reload never loses time.
-6. Built-in commands (`!subathon`, `!subathon add <time>` for mods), following feature state.
-7. Script events (`subathon.started`, `.time_added`, `.paused`, `.ended`) for power users.
-8. Qtkitte's current scripts and widget settings migrate into the page; her overlay keeps working.
-Done-when: tests prove an event adds the set time on the server, the cap holds, pause stops the clock, a `base`
-channel is refused with the upgrade reason, and the widget shows the server value after a reload.
+### S-SUBATHON-GLOBAL: subathon as a built-in feature (tier 2 and up)
+Open. Sidebar page, no scripts; the gate is feature flag `subathon`, `MinTierKey = "pro"` (`FeatureFlag.cs:34`, `BillingTierSeeder.cs:110-163`); self-host never gated; lower plans see an upgrade note. Build: time per event with cap and happy hour; start/pause/resume/add/end (mods may); server-side timer with a log row per change; gallery widget reads server state; `!subathon` commands; script events `subathon.*`; migrate Qtkitte's scripts. Done-when: tests for event time, cap, pause, `base` refused with reason, widget value after reload.
 
 ---
 
 ## OWNER REQUEST 2026-12-12 — events and widgets carry the full object
 
-Stoney, verbatim: "Feature / enahncement request. Can we get these things carry the full objects everywhere, so in this case the full track data?"
-Trigger: a streamer (Moe) wants the "up next" overlay to show each song's cover with its number on top. The queue
-payload now carries the whole track (8bc2d33fe, `SongRequestQueueSnapshotItem`, `MusicServiceQueueSnapshotTests.cs`).
+Owner words: `owner-words.md` (2026-12-12). The queue payload already carries the whole track (8bc2d33fe).
 
 ### S-PAYLOAD-FULL-OBJECTS: no event or widget payload trims an object the bot already holds
-Inventory every widget event, overlay push and script event payload that copies a few fields out of an entity the
-server has in full (track, viewer, reward, redemption, ...). Each one carries the full public object, keeping old
-fields. Done-when: the inventory is in this section with file:line per payload, each trimmed payload is widened
-or has a recorded reason (secret, privacy, viewer data a regular viewer must not see), and a guard test fails
-when a new trimmed copy is added.
+Open. Inventory every widget, overlay and script event payload that copies a few fields of a full entity; widen each (keep old fields) or record the reason. Done-when: inventory with file:line plus a guard test against new trimmed copies.
 
 ## FINDING 2026-12-12 — server actions the Vue dashboard never calls
 
-Stoney found the overlay key rotate button gone ("how can you be so stupid to remove it?"). KMP had it
-(a8be70676); the Vue port dropped it; KMP was removed in 6c03ba6ad (2026-10-21). Rebuilt in eee87ea63.
-Why no check caught it: `crudCoverage.spec.ts` + `scripts/crud-audit.mjs` only count create, edit and
-delete endpoints, so an action route such as `POST .../rotate` is invisible to them. Measured 2026-12-12
-against `server/openapi/v1.json`: 277 of 993 operations (258 paths) have no caller in `dashboard/src`
-outside the generated schema. Largest areas: economy 25, moderation 24, auth 16, OBS 12, TTS 10,
-rewards 9, overlay 9, music 9, analytics 9. Some are meant for other clients (overlay runtime, Stream
-Deck, bot), so each needs a triage, not a blind button.
+Overlay key rotate rebuilt in eee87ea63; no check saw it because `crudCoverage.spec.ts` counts only create, edit and delete. Measured 2026-12-12: 277 of 993 operations have no caller in `dashboard/src`.
 
 ### S-ACTION-PARITY: triage every uncalled operation, build the streamer-facing ones
-Run the route-versus-caller count (each OpenAPI operation against the literal path in `dashboard/src`,
-skipping `schema.d.ts` and `__tests__`). Per operation: build the dashboard action, or record it in
-`crudExceptions.ts` style with the client that calls it instead (overlay, Stream Deck, bot, viewer page).
-Done-when: the count of uncalled operations with no recorded reason is 0, and a test proves one rebuilt
-action per area changes real state.
+Open. Per operation: build the dashboard action or record the other client (overlay, Stream Deck, bot, viewer page) in `crudExceptions.ts` style. Done-when: uncalled operations without a reason are 0; one rebuilt action per area proven.
 
 ## OWNER REQUEST 2026-12-12 — generic bricks for theCodeDrift's and aaoa_'s setups
 
-Stoney, verbatim: "so knowing that everything must be generic lego bricks, how close can we get to facilitating their needs?" and "this include already planned for features btw".
-Input: Jakob's Firebot backup + OBS collection and aaoa_'s OBS collection, mapped in
-`/home/dev/research/thecodedrift-2026-12-12/setup-inventory.md` (outside the repo). Today about 15 of Jakob's
-39 rewards compose from existing bricks; with the six bricks below about 36 do (estimate). Every slice is a
-generic primitive; nothing is built for one streamer. Already planned and not repeated here:
-S-WIDGET-PLACE-COMPONENT, S-WIDGET-MAX-HEIGHT, S-SUBATHON-GLOBAL (parked), S-VIEWER-SPEND (proposal).
+Input: `/home/dev/research/thecodedrift-2026-12-12/setup-inventory.md` (outside the repo). Every slice is a generic primitive. Also planned elsewhere: S-WIDGET-PLACE-COMPONENT, S-WIDGET-MAX-HEIGHT, S-SUBATHON-GLOBAL, S-VIEWER-SPEND.
 
 ### S-BRICK-SAVED-VAR: a channel variable that survives the run, with an optional expiry
-`set_variable` only writes `ctx.Variables` for one run (`SetVariableAction.cs`). Add a saved channel variable
-(text) with set, clear and an optional expiry in seconds, readable in templates and the `comparison`
-condition, listed and editable on the dashboard. Unlocks scene flags, theme locks, "pinged in the last
-10 minutes". Done-when: a test sets a variable with a 2 s expiry in one run, a second run reads it, a third
-run after expiry reads empty; both migration sets carry the table.
+Open. `set_variable` is per run (`SetVariableAction.cs`). Add saved text variable with set, clear, optional expiry, readable in templates and `comparison`; both migration sets.
 
 ### S-BRICK-THRESHOLD-TRIGGER: "when a counter or viewer value passes N, run this"
-No trigger fires on a value crossing a line. Add a trigger on counter and viewer-data changes with an
-up-crossing threshold (fires once per crossing, per viewer for viewer data). Unlocks rank ladders,
-achievements and spend unlocks (Jakob has 30 ladders). Done-when: a test raises a viewer value 0→3→5 past
-thresholds 3 and 5 and asserts each pipeline ran exactly once, and a drop and rise past 3 runs it again only
-when the trigger says repeat.
+Open. Trigger on counter and viewer-data up-crossing (once per crossing, repeat optional). Test: 0 to 3 to 5 runs each pipeline once.
 
 ### S-BRICK-USER-LOOKUP: look up a user by name; `{{user.avatar}}` in templates
-No avatar template variable and no "does this name exist" action. Add a `lookup_user` action (name → exists,
-id, display name, avatar) on the channel's own platform, and `{{user.avatar}}` for the event's user.
-Unlocks the streamer-suggestion check, podiums, the TTS stage and aaoa_'s raid scene. Done-when: a test looks
-up a real-shaped name and a missing one through the platform fake and asserts the outputs and the failure
-branch; a template renders the avatar link.
+Open. `lookup_user` action (exists, id, display name, avatar) plus `{{user.avatar}}`; test with a platform fake, found and missing.
 
 ### S-BRICK-SAVED-LIST: pipeline actions that write lists
-`pick_from_list` only reads. Add list add (optionally unique), remove, contains and count actions on the
-existing pick lists. Unlocks Jakob's raid/BRB suggestion list with duplicate check and banned-word lists.
-Done-when: a test adds the same name twice with unique on and asserts one entry and a "duplicate" output,
-then removes it and asserts contains is false.
+Open. List add (optionally unique), remove, contains, count on the pick lists (`pick_from_list` only reads).
 
 ### S-BRICK-VOICE-PIPELINE: a voice trigger can start a pipeline
-`VoiceTriggerFiredEvent` reaches widgets only (`VoiceTriggerWidgetEventHandler.cs`). Make it a pipeline
-trigger carrying the word and count. Unlocks "the streamer said X" reactions and the banned-word game.
-Done-when: a test fires a voice trigger and asserts the bound pipeline ran with the word and count.
+Open. `VoiceTriggerFiredEvent` reaches widgets only (`VoiceTriggerWidgetEventHandler.cs`); make it a pipeline trigger with word and count.
 
 ### S-BRICK-ASK-AI: an action that asks an AI model, with the streamer's own key
-No AI action exists; `obs_screenshot` does. Add `ask_ai` (prompt, optional image from a screenshot output,
-returns text) with a bring-your-own key and a per-channel rate limit. Unlocks Drifty's roast. Done-when: a
-test runs the action against a fake provider with and without an image and asserts the output variable, the
-key never appears in logs, and the rate limit refuses the next call.
+Open. `ask_ai` (prompt, optional screenshot image, text out), bring-your-own key, per-channel rate limit, key never logged.
 
 ### S-BRICK-SCENE-GATE-TEMPLATE: a shipped template "only on scenes tagged X, else refund"
-After S-BRICK-SAVED-VAR. A template pipeline on `obs.CurrentProgramSceneChanged` reads `[tag]` markers from
-the scene name into saved variables, and a reward template checks a tag and refunds with a message.
-Built only from bricks. Done-when: a test switches scene names with and without `[t]` and asserts a
-redemption is fulfilled on one and refunded with the message on the other.
+Open, after S-BRICK-SAVED-VAR. Template from bricks only: scene `[tag]` into saved variables, reward refunds with a message when the tag is missing.
 
 ### S-BRICK-WIDGETS: gallery widgets on the bricks
-After the user lookup and threshold bricks. TTS stage with speaking avatars, FIRST! podium, raid welcome
-(name + avatar), achievement pop-up, progress bar with on-full and on-empty actions. Each is a gallery
-item with settings, no engine code. Done-when: each widget has a test that feeds its event and asserts what
-it renders.
+Open, after lookup and threshold. TTS stage, FIRST! podium, raid welcome, achievement pop-up, progress bar; settings only, no engine code.
 
 ### S-BRICK-STREAM-STATS-VARS: the recap numbers as template values
-Stoney, 2026-12-12, verbatim: "That part about the recap is just a lack of exposing what we're already
-tracking, because we have the recap overlay and we have the values. It's just not exposed to anywhere it's
-used." The stream stats already exist (`StreamStatsDto`: raidsIn, newFollowers, gifters, bits, topChatters,
-hype train, and more; `RaidsInMetric.cs` reads `channel.raid` facts for the stream window, so a restart
-loses nothing). Only the raid-recap widget reads them. Expose them as template values for every pipeline
-step (chat, TTS, Discord), for example `{stream.raiders}` as a plain list ("A", "A and B", "A, B, and C";
-each name once) and `{stream.raiders.count}`. Jakob spent about 20 minutes building that sentence by hand
-(switch on list length, slice, join; VOD 3:23–3:41). This covers Jakob's "thank the raiders" on raid out (VOD 2956010853 3:59–4:53)
-with no new feature. Done-when: a test seeds two raids from the same raider and one from another, renders
-`{stream.raiders}` in a send_message step and asserts "A and B"; the editor autocomplete lists the new
-values.
+Open. Expose `StreamStatsDto` values (`RaidsInMetric.cs` reads `channel.raid` facts) to every pipeline step, for example `{stream.raiders}` ("A and B") and `{stream.raiders.count}`. Test: two raids from one raider plus one other renders "A and B"; editor autocomplete lists them.
 
 ### S-IMPORT-FIREBOT: import a Firebot backup
-Only StreamElements imports today. After the bricks: map Firebot channel rewards, timers, ranks and custom
-variables onto rewards, timers, threshold triggers and saved variables, with inspect-before-import and a
-list of what did not map. Done-when: a test imports a trimmed copy of a real backup shape and asserts each
-mapped object and the "not mapped" list.
+Open, after the bricks. Map rewards, timers, ranks, custom variables; inspect before import; list what did not map.
 
 ## OWNER REQUEST 2026-12-10 — viewer feedback from the 2026-12-10 stream (19:21–19:56)
 
@@ -227,18 +102,7 @@ Stoney: "read the last 30 minutes of my chat and filter for feedback and file it
 
 ## OWNER REQUEST 2026-12-10 — marketplace API integrations and a local agent (parked: after YouTube parity)
 
-Stoney, verbatim:
-- "i like to have full support for things like a hue light and home assistant, but i don't want to be the one who has to create every little feature request, so what i am thinking is to extend the marketplace with api integrations that hook frictionless into the user's code execution, api and overlays. all sanitized and validated ofcourse but this should let a developer provide a fully native implementation of tool x, y or z without making us do the work because there are 50 different standards for everything."
-- "one rule we have is that everything works on any place the bot runs. ... so we can provide a minimal proxy application that is low memory consuming, that also connects to obs and can replace the overlay control source and do the talking directly, basically like the stream deck does this currently."
-- "i like the bot control browser source to provide the same features if this is possible so both are an option, the reason i asked for obs control is to detect when it is open and it only forwards when obs is actually opened and responds. this closes a security hole where it can not do any action if the user is not intending to stream"
-- "fold in ... the api integration work (for later)" — start after the YouTube parity work.
-
-Settled in the design talk:
-- **Two local paths, one contract.** The OBS browser-source bridge (`ObsBridgeHostController`, `OBSRelayHub`) and a new low-memory local agent (Native AOT, tray only, outbound, paired by code) both serve local actions. The agent is the leader when present; the bridge is the fallback.
-- **OBS presence gate, on both paths.** A local action is forwarded only while the OBS link is identified and OBS answered a ping recently. The local side refuses with `OBS_NOT_RUNNING` (the real boundary); the server also checks an "OBS answered" heartbeat. Gap today: the bridge only sets a local "obs ready" status (`ObsBridgeHostController.cs:173`); the hub knows only `ConnectedAt`.
-- **What each path can reach.** Browser source: loopback WebSockets (OBS, VTube Studio, other local apps) and CORS-enabled web APIs. Agent: those plus LAN devices (Hue: no CORS, PUT/custom header, self-signed cert; plain http LAN behind mixed-content rules).
-- **New bundle item type `integration`:** hosts, vault auth, settings, actions, events, data sources, and a `reach` of `loopback` / `cors-web` / `lan`. The dashboard shows "works with the browser source" or "needs the agent" before install.
-- 🔒 Open for Stoney: the agent code-signing certificate (about €200–400 a year) and the v1 scope (proposed: OBS + LAN HTTP proxy + pairing + the `integration` item, with Hue as the reference integration).
+Owner words: `owner-words.md` (2026-12-10). Settled: two local paths with one contract (OBS browser-source bridge `ObsBridgeHostController`/`OBSRelayHub`; a Native AOT tray agent, paired by code, leader when present); an OBS presence gate on both paths (`OBS_NOT_RUNNING`; today the bridge only sets a local status, `ObsBridgeHostController.cs:173`); new bundle item type `integration` with `reach` loopback, cors-web or lan. 🔒 Open for Stoney: agent code-signing certificate (about EUR 200-400 a year) and v1 scope (OBS + LAN HTTP proxy + pairing + `integration`, Hue as reference).
 
 Slices are cut when the work starts.
 
@@ -246,14 +110,7 @@ Slices are cut when the work starts.
 
 ## OWNER REQUEST 2026-12-06 — sortable lists, a panelized editor, an editor that works on a phone
 
-Stoney, verbatim, with a screenshot of Home's Quick actions ("Poll or prediction" wrapped one word per line):
-"Every list should be sortable. The card on the home screen had bad wrapping, this is the 4th time I am pointing
-out a similar issue on this. The code editor looks very cramped, can we make this more pannelized like webstorm and
-rider? I am also no longer seeing a proper iconized sidebar that helps to tab tooling. And mobile is not any better,
-it's 100% unusable."
-
-The wrap is fixed at its cause: SummaryRow wrapped its buttons only when a page passed `wrap` (14 of 104 users), so
-every other row could squeeze its text. Every row now wraps; e2e/summary-row-fit.spec.ts shows it.
+Owner words: `owner-words.md` (2026-12-06). The wrap bug is fixed at its cause (`e2e/summary-row-fit.spec.ts`).
 
 ### S-LIST-SORT: every list can be sorted
 
@@ -267,11 +124,7 @@ every other row could squeeze its text. Every row now wraps; e2e/summary-row-fit
 
 ## OWNER REQUEST 2026-12-05 — a full pass on call-to-action buttons
 
-Stoney, verbatim: "I think we should have another full pass on CTA buttons to ensure they are intuïtieve and
-visibly standing out of the page. But finish the current tasks first"
-
-Context the same evening: the Shield mode toggle read as a plain button although it locks down the whole chat
-(fixed in ed50d2e06 with a `danger` toggle variant).
+Owner words: `owner-words.md` (2026-12-05). The Shield toggle got a `danger` variant in ed50d2e06.
 
 ### S-CTA-PASS: every page's main action is clear and stands out
 
@@ -287,10 +140,7 @@ Context the same evening: the Shield mode toggle read as a plain button although
 
 ## OWNER REQUEST 2026-11-19 — making the bot a moderator is the opt-in for spam removal (later)
 
-Owner, verbatim: "serrybot functionality should be included as a moderator opt in, this should technically
-mean that just allowing the bot to be mod woudl be enough to allow it to act on serybot features". On the
-reading "when a streamer makes the bot account a moderator, the bot removes spam there in its own name, with
-no further setup": "that was what i was thinking about, but lets put that on the todo list for later."
+Owner words: `owner-words.md` (2026-11-19). Reading: when a streamer makes the bot a moderator, the bot removes spam there in its own name.
 
 - 🔒 **S-MOD-BOT-AS-MOD-OPTIN** A streamer who has not onboarded makes the bot account a moderator. That is
   the opt-in: the bot removes spam there in its own name. Needs the owner's go before it is built, because
@@ -304,27 +154,7 @@ no further setup": "that was what i was thinking about, but lets put that on the
 
 ## OWNER REQUEST 2026-11-10 — the default overlay widgets become one NomNomzBot look
 
-Owner, verbatim: "most of the default overlay widgets are half-assed and super ugly. they need to be humanized
-and stylized to be a nice nomnomzbot branding and fit on any stream. this is just the tip of the bug and feature
-lack iceberg. there are soo many things that are half-assed so please put in the effort to make something good
-and truly nomzbot.", "that means you are directly driving into symptom treating...", "look at stores that offer
-and sell twitch overlays and see what makes them great, pick out the top 10 of the biggest 5 overlay platforms
-and find something that matches with the nomzbot brand. look at what aaoa wants, look in figma. put in some REAL
-effort in doing this right"
-
-Cause found 2026-11-10 (measured on the 27 files in `Infrastructure/Content/Widgets/Assets/*.vue`): 0 use a
-shared token, 0 share code, 25 set their own system font, 25 hard-code `#9146ff`, 0 use translations, 9 radii,
-10 shadows. No brand is written down. Each widget was styled alone, so restyling one widget treats a symptom.
-Research and the gap table: `benchmarks.md#overlay-widgets`.
-
-Owner, verbatim, 2026-11-10 night, after seeing the three rendered looks: "i have a better idea, let the user
-have a theme choice, this enables us to add more later without too much effort. you may do what must be done. i
-want you to not touch my custom widget so my stream stays my own branding but i do want you to replace ALL the
-default widgets that the user can pick with all 3 themable components. can i trust you to make a uniformly
-looking set of widgets that all match their theme? this should not take you more than 2 hours. when you are done
-making all of the widgets you may deploy them with their proper configuration options and ensure the widget
-config screen works and the widget code editor is reliable to match." And, later the same night: "and the drop
-game should be codinggarden's dropgame FYI" (the gap table for that is `benchmarks.md#drop-game`).
+Owner words: `owner-words.md` (2026-11-10). Cause (measured 2026-11-10 on 27 files in `Infrastructure/Content/Widgets/Assets/*.vue`): no shared token, no shared code, no brand written down. Gap tables: `benchmarks.md#overlay-widgets`, `benchmarks.md#drop-game`.
 
 Proposal, not settled: the slices below are Arc's reading of the request and of the benchmark gaps. The owner
 must confirm them. The request is wider than widgets ("the tip of the ... iceberg"); these slices cover the

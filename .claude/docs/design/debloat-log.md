@@ -441,6 +441,8 @@ Consumers fixed: CLAUDE.md, agents/spec-editor.md, reference.md, research.md, SH
 | SHORTCOMINGS-EXECUTION-PLAN.md, mass-ban section (old lines 901-1383, 63 rows) | all rows kept as open, each cut to 1-3 lines (file refs, fix, key done-when); 483 to 150 lines | no step-up, outbound-filter or revoke-all code in server/src (git grep 2026-12-13); detail stays in spec/moderation.md and owner-words.md; every slice ID kept |
 | line 443 "So:" derivation | reworded to "Arc's reading:" | check-owner-words.py ok |
 
+Part 2: plan 3698 to 3528 lines. Lines 24-330 condensed (S-SUBATHON, S-BRICK-*, S-MASSBAN-*, request headers); every ID kept, all verbatim quotes moved to owner-words.md. Left: from "viewer feedback 2026-12-10" on (about 3300 lines); no row has a completion sha, so only condensing.
+
 Plan 4107 to 3698 lines (target 1500 not reached). Cause: no remaining row has a completion commit (67 of 575 IDs appear in git log, all docs or partial commits), so no row has proof to delete; the rest of the cut needs per-row condensing. Left: Phase 4 (2162-3339), Phase 6, Phase 7, Editor and Pipeline lanes, S-SPAM, S-SR-* rows.
 
 ### Round 4 spec-b (partial)
