@@ -2778,13 +2778,13 @@ than each consumer needing their own clone-and-customize pass.
   gets an attention item naming the item (spec V4).
 - **S-UF-I1a** [fix] Each integration card names its own provider in one of three states.
   Today every card that needs a reconnect says "Reconnect needed — Kick chat is paused"
-  (`strings.xml:1359`, picked at `IntegrationsScreen.kt:678` for Spotify, YouTube, Discord and Kick alike),
-  and the Bot account row passes `needsReauth = false` (`IntegrationsScreen.kt:552`), so a dead bot token
+  (one shared locale string for Spotify, YouTube, Discord and Kick alike),
+  and the Bot account row passes `needsReauth = false`, so a dead bot token
   never shows. Build: `IntegrationCard` shows exactly **Connected** / **Needs reconnecting** / **Not
   connected**, with a per-provider consequence line under "Needs reconnecting" (Spotify: "Song requests and
   now playing are paused"; Discord: "Go-live posts are paused"; YouTube; Kick; Kick bot; Bot account), all as
   en+nl resource keys; the Bot account row reads the bot connection's real reauth/decrypt state.
-  Files: `app/feature/integrations/ui/IntegrationsScreen.kt`, `IntegrationsController.kt`, `strings.xml` (en,
+  Files: the Integrations view and composables under `dashboard/src/views/dashboard/`, locale files (en,
   nl). Depends: none.
   Done-when: a jvmTest mounts the card per provider with `needsReauth = true` and asserts that provider's own
   consequence line (and that no card but Kick mentions Kick); a Bot-account connection in `needs_reauth` renders
@@ -2880,8 +2880,8 @@ than each consumer needing their own clone-and-customize pass.
   channels that have the bot installed. **Manage my viewer profile** opens the viewer home (F8). The card
   from `GET /me/first-run` is pre-selected. The profile menu gains "Add the bot to my channel" for a user
   without a channel.
-  Files: app `App.kt` (destination gate), new `feature/firstrun/`, `feature/shell/ui/ShellScreen.kt`
-  `ProfileBlock`, strings (en+nl).
+  Files: the dashboard router gate (`dashboard/src/router`), a new first-run view, the shell layout's profile
+  block, locale files (en+nl).
   Depends: S-UF-F1a.
   Done-when: a jvmTest drives the controller. With a moderated bot channel, Moderate is pre-selected.
   Choosing Viewer issues no `POST /me/channel` and lands on the participant shell. Choosing Run issues it
@@ -2902,7 +2902,7 @@ than each consumer needing their own clone-and-customize pass.
   Rows with a non-null `presetKey` show a "Starter" chip in the Commands list. The Get started "first custom
   command" step (H2) and every "has commands" test count only rows with `presetKey == null` and
   `isPlatform == false`.
-  Files: app `feature/commands/ui/CommandsScreen.kt`, `feature/home/state/HomeController.kt`, strings.
+  Files: the Commands and Home views under `dashboard/src/views/dashboard/`, locale files.
   Depends: none.
   Done-when: a jvmTest shows a channel holding only seeded presets reports the custom-command step not done,
   and the list renders the Starter chip on exactly those rows.
@@ -2947,7 +2947,7 @@ than each consumer needing their own clone-and-customize pass.
   moderators can use it.
   Today pause lives only in the overlay page's memory (`OverlaySdkController.cs:222-275`), new requests keep
   dispatching, the app hides the buttons from moderators
-  (`TtsScreen.kt:248,1954`), and turning TTS off leaves the queue playing.
+  (the TTS view), and turning TTS off leaves the queue playing.
   Build: a server-owned per-channel silence state. One press stops the line playing now, holds what is queued,
   and parks new requests in arrival order instead of dispatching them. The state lasts 10 minutes by default,
   or "Until I resume". The header control reads "TTS paused · 9:41 · Resume". Resume plays the held lines in
@@ -2956,7 +2956,7 @@ than each consumer needing their own clone-and-customize pass.
   header carries the control and the Skip/Pause/Clear buttons at the Moderator floor (`queueManage`). Held
   lines must survive a restart to be refunded, so they persist in BOTH migration sets.
   Files: `Infrastructure/Tts/TtsDispatchService.cs`, `TtsConfigController.cs` (playback routes),
-  `OverlaySdkController.cs` (`ttsQueueControl`), `TtsScreen.kt`, `TtsController.kt`.
+  `OverlaySdkController.cs` (`ttsQueueControl`), the TTS view in `dashboard/src/views/dashboard/tts/`.
   Depends: S-UF-T6a (refund of lines held past 10 min).
   Done-when:
   - a dispatch during silence produces no `TtsSpeak` and a held row; resume emits the held lines in order;
@@ -2966,7 +2966,7 @@ than each consumer needing their own clone-and-customize pass.
   Today Clear drops the overlay's queue and refunds nothing (`OverlaySdkController.cs:254-258`).
   Build: the confirm reads "Clear 6 messages and refund 3,000 points?" (X2 step 3; the button names the act).
   The server counts the paid held and queued lines, refunds each through S-UF-T6a and tells each viewer.
-  Files: `TtsConfigController.cs` (clear), `TtsScreen.kt`.
+  Files: `TtsConfigController.cs` (clear), the TTS view.
   Depends: S-UF-T4a, S-UF-T6a.
   Done-when: with three paid lines and one free line held, the preview count says 3 refunds; confirming cancels
   three redemptions (fake Helix asserted) and leaves an empty queue.
@@ -3078,7 +3078,7 @@ than each consumer needing their own clone-and-customize pass.
   button **Rotate token**; the response returns each source's old URL, new URL and the expiry.
   Files: `ChannelService.cs`, `WidgetService.cs`, `Channel` entity + both migration sets, overlay token
   resolution (`WidgetService.cs:1612-1655`, `LiveOpsController.cs:449`), `ChannelsController.cs`,
-  `openapi/v1.json`, `WidgetsController.kt`, `WidgetsScreen.kt`, strings.
+  `openapi/v1.json`, the Widgets view, locale files.
   Depends: none.
   Done-when: Infrastructure tests assert that after a rotate the old channel token and every old widget token
   still resolve until expiry and stop resolving after it (fake clock), and the new ones resolve; a jvmTest
@@ -3087,8 +3087,7 @@ than each consumer needing their own clone-and-customize pass.
   `WidgetTestEventRequest` gains an optional `WidgetId`; when set, the sample goes to that widget only and
   the reach line describes that widget; the row and the editor preview always send it. The untargeted form
   stays for the channel-level test.
-  Files: `WidgetTestEventController.cs`, `WidgetAlertDispatch`, `openapi/v1.json`, `WidgetsApi.kt`,
-  `WidgetsController.kt`.
+  Files: `WidgetTestEventController.cs`, `WidgetAlertDispatch`, `openapi/v1.json`, the Widgets view API composables.
   Depends: none.
   Done-when: a hub-capture Api test with two follow-subscribed widgets fires a targeted test and asserts one
   delivery to the target and none to the other; the untargeted call still reaches both.
@@ -3103,7 +3102,7 @@ than each consumer needing their own clone-and-customize pass.
   **Stop streaming** opens "End the stream for 1,234 viewers?" (live viewer count) with the button **End
   stream** (X2 step 3). **Stop recording** uses the 5-second delayed send with a visible countdown and Undo
   (X2 step 2); nothing is sent to OBS until the countdown ends.
-  Files: `ObsScreen.kt`, `feature/obs/state/ObsController.kt`, strings.
+  Files: `dashboard/src/views/dashboard/obs/`, locale files.
   Depends: S-UF-X1, S-UF-X2 (delayed-send component).
   Done-when: jvmTests: Stop streaming calls nothing until **End stream** is pressed and the dialog shows the
   viewer count; Stop recording followed by Undo within 5 s sends no request, and without Undo sends exactly one
@@ -3112,7 +3111,7 @@ than each consumer needing their own clone-and-customize pass.
   `ObsConnection` gains `PreviousBridgeToken` + expiry (BOTH migration sets); the bridge accepts either until
   expiry; the button confirms (X2 step 3, "Rotate the bridge token? The bridge reconnects within 15
   minutes.") and the page shows the countdown until the bridge reconnects with the new token.
-  Files: `ObsConnectionService.cs`, `ObsConnection` + both migration sets, bridge auth, `ObsScreen.kt`.
+  Files: `ObsConnectionService.cs`, `ObsConnection` + both migration sets, bridge auth, `dashboard/src/views/dashboard/obs/`.
   Depends: none.
   Done-when: Infrastructure tests (fake clock) assert the old token authenticates the bridge before expiry and
   is refused after, and the new one works throughout.
@@ -3122,28 +3121,15 @@ than each consumer needing their own clone-and-customize pass.
   sign-ins were reset because its encryption key changed." with Reconnect Twitch, then Reconnect bot account.
   A device-code expiry says "That code expired after 10 minutes." with **Get a new code**; a denial says
   "Twitch says access was declined." with **Try again**.
-  Files: app `feature/connect/**`, `feature/shell/ui/ReauthDialog.kt`, strings (en+nl).
+  (The Vue login already has a "Get a new code" action, `views/site/login/i18n/en.json:48`; the other cases are
+  unchecked.)
+  Files: `dashboard/src/views/site/login/`, the reauth dialog, locale files (en+nl).
   Depends: none.
-  Done-when: a jvmTest drives `ConnectController` with an unreachable status, a `decrypt_failed` health read,
-  an expired poll and a denied poll, and asserts each `ConnectError` variant and its rendered copy and action.
-  No path still renders `connect_error_auth` for an unreachable host.
-- **S-UF-F7b** [fix] A returning user with a valid session sees the shell at once, with skeleton content.
-  Remove the `SPLASH_HOLD_MS` minimum (`App.kt:59,111`). While the session restores and `/effective/me`
-  resolves, render the shell frame with skeleton content in place of `SplashScreen`. The fail-closed rule
-  stays: no role-gated page renders before access resolves.
-  Files: app `App.kt`, `feature/shell/ui/ShellScreen.kt`.
-  Depends: none.
-  Done-when: a test with a fake clock shows a restored session reaches the shell destination without waiting
-  1.2 s, and no management page content composes before `ShellAccess.Resolved`.
-- **S-UF-F7c** [fix] The Backend URL field shows only in the desktop app.
-  Gate the `AppTextField` at `ConnectScreen.kt:209-216` on the same `discoverySupported` flag as the saved
-  connections.
-  Files: app `feature/connect/ui/ConnectScreen.kt`.
-  Depends: none.
-  Done-when: a compose test renders ConnectScreen with `discoverySupported=false` and finds no Backend URL
-  node; with true it is present.
+  Done-when: a vitest drives the sign-in flow with an unreachable status, a `decrypt_failed` health read,
+  an expired poll and a denied poll, and asserts each error's rendered copy and action.
+  No path still renders a generic auth error for an unreachable host.
 - **S-UF-A1c** [fix] Deleting a command, timer, trigger, quote or random list runs at once with a 10 s Undo.
-  Today each delete is a "can't be undone" `ConfirmDialog` (`CommandsScreen.kt:365-375`; strings 2194),
+  Today each delete is a "can't be undone" `ConfirmDialog` (Commands),
   although every one of these rows is soft-deleted server-side. Add an undelete route per entity
   (`POST .../{id}/restore`, clears `DeletedAt`, refuses a name now taken by another row), delete immediately,
   and show "Deleted !socials · Undo" for 10 s. When the item has dependents (pipeline, timer, reward), the
@@ -3159,7 +3145,7 @@ than each consumer needing their own clone-and-customize pass.
   reason and a button that names the act. The result toast reads "Banned in 13 of 14 channels · 1
   failed", with details. This supersedes the `ChatController.ban` partial-failure item in
   S-AUDIT-REMAINDER (6).
-  Files: `ChatScreen.kt` (`BanDialog`), `ChatController.kt`, the moderated-channel count read.
+  Files: the ban dialog in `dashboard/src/views/dashboard/chat/`, the moderated-channel count read.
   Depends: S-UF-X1.
   Done-when: a test with a fake result of 13 ok and 1 failed renders "Banned in 13 of 14 channels · 1
   failed" and lists the failed channel. The confirm button stays disabled until a reason is entered.
@@ -3167,8 +3153,8 @@ than each consumer needing their own clone-and-customize pass.
   Build: clear chat keeps its confirm ("Clear all messages for everyone in chat?"), and a success toast
   follows (silent today). The nuke result toast carries Revert. The History row keeps Revert, and the
   target in the confirm shows the display name, not the raw user id
-  (`ModerationScreen.kt:2567` passes `userId` to `moderation_nuke_confirm_message`).
-  Files: `ModerationController.kt`, `ModerationScreen.kt`. Depends: S-UF-X1.
+  (the nuke confirm message is given the user id).
+  Files: the moderation view and composables. Depends: S-UF-X1.
   Done-when: a controller test asserts a success feedback after clear chat. A nuke result toast's Revert
   calls `revertNuke(batchId)`, and the confirm text contains the display name.
 - **S-UF-T5a** [fix] Viewer text is cleaned before it is spoken, and a paid message over the limit is
@@ -3216,7 +3202,7 @@ than each consumer needing their own clone-and-customize pass.
   (`!quote` today). The dialog hides the switch elsewhere, and `SetSpeakWithTtsAsync` refuses an unsupported
   builtin. A new builtin that adds support flips the flag in the same commit.
   Files: `Infrastructure/Commands/BuiltinCommandService.cs`, the builtin DTO + snapshot,
-  `BuiltinDetailDialog.kt`.
+  the built-in command detail dialog.
   Depends: none.
   Done-when: a jvmTest shows the switch on `!quote` and not on `!uptime`, and a server test proves enabling TTS
   on `!uptime` returns VALIDATION_FAILED.
@@ -3242,7 +3228,7 @@ than each consumer needing their own clone-and-customize pass.
   streamer sign-in. The review step is removed. The prefix is `!`, the language comes from the browser
   locale and the timezone from the browser's zone, all sent at finish. In Settings, language becomes a
   dropdown and timezone a searchable zone picker.
-  Files: app `feature/setup/**`, `App.kt:116-136`, `feature/settings/ui/SettingsScreen.kt:1081-1096`, strings.
+  Files: the setup views and router gate in `dashboard/src`, the Settings view, locale files.
   Depends: S-UF-F2a; S-SCHEDULE-TZ (the zone picker it introduces).
   Done-when: a jvmTest shows a fresh controller over a server reporting `currentStep=streamer_sign_in` opens
   on step 2 with the typed client id filled. finish() sends the browser's locale and zone. The Settings
@@ -3256,7 +3242,7 @@ than each consumer needing their own clone-and-customize pass.
   answered, push `OnboardingPingObserved` with the latency from the inbound message timestamp to the send
   acknowledgement. Persist `FirstReplyConfirmedAt` on the channel. The H2 step 2 reads that field.
   Files: server Identity (bot status), Chat (the ping observation), `DashboardNotifier`, a `Channel` column
-  in BOTH migration sets, `openapi/v1.json`, `HubEvent.kt`.
+  in BOTH migration sets, `openapi/v1.json`, the dashboard hub event types.
   Depends: S-UF-F1a.
   Done-when: Infrastructure tests prove three things. A `channel.moderator.add` event for the bot pushes
   `moderator`. say-hi sends exactly one chat line with the given text. A broadcaster `!ping` whose reply is
@@ -3271,7 +3257,7 @@ than each consumer needing their own clone-and-customize pass.
   "Now type !ping in your chat.", then "It works. The bot answered in 0.4 s." with the real latency. Last,
   **Set up alerts** (primary, to S-UF-F5b) and **Go to dashboard**. "I'll do this later" skips the screen
   and leaves Get started step 2 open.
-  Files: app new `feature/onboarding/`, `App.kt`, `ChatController` reuse for the embedded chat, strings.
+  Files: a new onboarding view in `dashboard/src/views`, the router gate, the chat view reused for the embedded chat, locale files.
   Depends: S-UF-F3a, S-UF-F1b, S-UF-F2b.
   Done-when: a jvmTest feeds hub events. A `moderator` push turns the row green. `OnboardingPingObserved(412ms)`
   renders "0.4 s" and enables both buttons. Skip leaves `FirstReplyConfirmedAt` null. On the deployed SaaS
@@ -3318,7 +3304,7 @@ than each consumer needing their own clone-and-customize pass.
   removed. "Hide for now" hides the card for 7 days. At 5 of 5 the card shows "You're set up" once, then
   disappears for good.
   Files: server a `GET /channels/{id}/get-started` read computing the five, plus hide-until and completed-at
-  fields (BOTH migration sets); app `HomeController.kt`, `HomeScreen.kt` `FirstRunChecklistCard`, strings.
+  fields (BOTH migration sets); the Home view's first-run checklist card, locale files.
   Depends: S-UF-F3a, S-UF-F5c, S062 (the overlay presence signal).
   Done-when: an Api test shows a fresh channel reads 1 of 5 and a channel holding only starter presets keeps
   step 5 open. A jvmTest shows "Hide for now" suppresses the card until a fake clock passes 7 days, and 5 of
@@ -3339,29 +3325,28 @@ than each consumer needing their own clone-and-customize pass.
   sign-in, and `BOT_IS_STREAMER` renders the refusal copy.
 - **S-UF-T2a** [fix] **Send a test line** reports what the OBS source did, not that a request was sent.
   Today the test reports "Test sent to the overlay" whether or not a page played it (`strings.xml:809`,
-  `TtsController.kt:237-252`). After `e95e7417d`, audio goes to at most one page, and nothing comes back.
+  the TTS view). After `e95e7417d`, audio goes to at most one page, and nothing comes back.
   Build: the test line carries a cue id. The result reads "Played on 1 OBS source" only when the audio page
   reports that cue started (the signal from S-UF-T9a). If no page can play audio, it reads "No OBS source
   played it. Add the TTS source in OBS." The button shows progress while waiting (X1); the wait times out after
   10 s (a number the spec does not set).
-  Files: `Api/Controllers/V1/TtsConfigController.cs` (overlay/test), `feature/tts/state/TtsController.kt`,
-  `TtsScreen.kt` OverlayCard, strings.
+  Files: `Api/Controllers/V1/TtsConfigController.cs` (overlay/test), the overlay card of the TTS view, locale files.
   Depends: S-UF-T9a.
   Done-when: a controller test with a fake audio page acks the cue and the response says played on 1 source; a
   test with no page open says no source played it; and a jvmTest asserts each rendered sentence.
 - **S-UF-T3a** [fix] Every TTS play button makes a sound in the dashboard, and **Use** sets the channel voice
   at once.
   Today Preview without a `previewUrl` and **Play** in Test voice both synthesize, then show text only
-  (`TtsScreen.kt:2475-2480`, `:1064-1067`). Test voice hides on a blank voice (`:2421`). **Use** only fills a
+  (TTS view). Test voice hides on a blank voice. **Use** only fills a
   field (`:497`).
   Build:
   - Every play button plays the `previewUrl` if present, otherwise the returned `audioBase64` as a data URI
-    through the existing `playSoundPreview` expect/actual (`core/io/SoundPreviewPlayer.kt:19`).
+    through the dashboard's existing sound preview player.
   - Test voice is always visible and names the effective voice. When `followsPlatformDefaultVoice` is true it
     reads "Platform default: Jenny (en-US)".
   - **Use** saves the channel voice immediately (`UpdateTtsConfigDto.DefaultVoiceId`) and shows "Channel voice
     is now Jenny · Undo". Undo restores the previous voice, or the platform-default follow flag.
-  Files: `TtsScreen.kt`, `TtsController.kt`, `SoundPreviewPlayer` actuals, strings.
+  Files: the TTS view and its composables, locale files.
   Depends: S-UF-X1 (toast action slot for Undo).
   Done-when:
   - a jvmTest with a fake player asserts that Preview on a voice without `previewUrl` plays the returned data
@@ -3370,11 +3355,11 @@ than each consumer needing their own clone-and-customize pass.
   - a platform-default channel renders "Platform default: ...".
 - **S-UF-T3b** [fix] Voices are picked from a searchable list with name, language, gender and a play button,
   never typed as ids.
-  Today the channel voice is a free-text id field (`TtsScreen.kt:2200-2216`), and per-viewer assign also takes
-  a typed voice id (`TtsScreen.kt:1490-1497`).
+  Today the channel voice is a free-text id field, and per-viewer assign also takes
+  a typed voice id.
   Build: one `VoicePickerField` backed by `GET /tts/voices` search (paged). Each row shows name, language,
   gender and a play button (sound as in S-UF-T3a). It replaces both fields; S-UF-T10's viewer card reuses it.
-  Files: `core/designsystem` (picker) or `feature/tts/ui`, `TtsScreen.kt`.
+  Files: a shared picker in `dashboard/src/components/layout`, the TTS view.
   Depends: S-UF-T3a.
   Done-when: a jvmTest types "jen", picks "Jenny (en-US, female)", and the saved config carries that voice's
   id. No `AppTextField` for a voice id remains in `feature/tts`.
@@ -3386,7 +3371,7 @@ than each consumer needing their own clone-and-customize pass.
   `StreamViewerCountSampledEvent` is pushed). The Prep and Live layouts swap within 2 s of the push, with a
   150 ms crossfade and no other animation.
   Files: server `Stream/Jobs/StreamStatusPollingService.cs`, a hub broadcaster, `openapi/v1.json`; app
-  `HomeController.kt`, `HomeScreen.kt`, `HubEvent.kt`.
+  the Home view, the dashboard hub event types.
   Depends: none.
   Done-when: an Infrastructure test shows two live polls 60 s apart push two viewer samples. A jvmTest shows
   an online `StreamStatusChanged` sets `startedAt` and the live layout, uptime advances with a fake clock,
@@ -3411,7 +3396,7 @@ than each consumer needing their own clone-and-customize pass.
 - **S-UF-H3a** [fix] Home hides actions the role cannot run and shows live-only actions only while live.
   An action whose key the caller does not hold is not rendered. Raid, Run ad, Clip and Mark moment render
   only while live.
-  Files: app `feature/home/ui/HomeScreen.kt` (`GatedQuickAction`, `QuickActionsCard`).
+  Files: the Home view quick-actions card (`dashboard/src/views/dashboard/home/`).
   Depends: none.
   Done-when: a compose test as a Moderator without `live-ops:ads:write` finds no Run ad node. Offline, a
   Broadcaster finds no Raid, Ad, Clip or Mark moment node; live, all four render.
@@ -3427,7 +3412,7 @@ than each consumer needing their own clone-and-customize pass.
   - **Run ad**: the length picker defaults to the channel's last used length (persisted server-side), then
     "Ad starts in 5 s · Undo".
   - **Raid**: starts at once. The live strip shows the countdown with **Cancel raid** until it fires.
-  Files: app `feature/home/**`, `feature/liveops/state/LiveOpsController.kt`; server last-ad-length on the
+  Files: the Home view and live-ops composables; server last-ad-length on the
   channel (BOTH migration sets).
   Depends: S-UF-X1, S-UF-X2.
   Done-when: jvmTests prove four things. End poll followed by Undo within 5 s sends no end call. Cancel
@@ -3444,7 +3429,7 @@ than each consumer needing their own clone-and-customize pass.
   Done-when: an Api test with a fake Helix returns a channel that never chatted in this channel, and returns
   the followed-live list sorted by viewer count. Without the scope it returns `SCOPES_REQUIRED`.
 - **S-UF-H3d** [fix] Edit title tags are chips with autocomplete.
-  Files: app `HomeScreen.kt` `ChangeTitleDialog`, a tag-suggest source.
+  Files: the Home view change-title dialog, a tag-suggest source.
   Depends: none.
   Done-when: a compose test adds two tags as chips, removes one, and saves exactly the remaining tag list.
 - **S-UF-H4** [fix] Home and the sidebar read one attention store, and severity alone decides how loud an
@@ -3457,7 +3442,7 @@ than each consumer needing their own clone-and-customize pass.
   - **Action** (held AutoMod, queues past 60 s): badge and inbox row only.
   - **Info**: inbox row only, never a badge.
   While live, the Reauth modal becomes a Critical item with **Reconnect Twitch**. Offline it stays a modal.
-  Files: app `feature/home/**`, `feature/attention/**`, `feature/shell/ui/ReauthDialog.kt`; server the
+  Files: the Home and attention views, the reauth dialog; server the
   source severities (`critical` only while live; an `action` level in place of `warning` where the spec
   says so).
   Depends: none.
@@ -3473,7 +3458,7 @@ than each consumer needing their own clone-and-customize pass.
   3. **Live actions**: Mark moment, Clip, Poll, Prediction, Run ad, Raid, Edit title. Each shows its key
      letter (M, C, P, R, A, D, T), and the letters work as shortcuts.
   4. **Active poll or prediction**: live bars per option, time left and **End**. This replaces
-     `HomeScreen.kt:1188-1205` and the separate Chat poll card.
+     the Home poll card and the separate Chat poll card.
   5. **Two columns**: on the left, the activity feed with identical consecutive events collapsed to one row
      ("<name> redeemed TTS ×12, last 21:14") and time of day, not date; on the right, Now playing (title,
      requester, **Skip**) and the top commands this stream.
@@ -3484,13 +3469,12 @@ than each consumer needing their own clone-and-customize pass.
   `snoozeNextAd`. Twelve identical redemptions render one row with "×12". A poll vote push moves its bar. No
   tile row renders while live.
 - **S-UF-M3** [fix] Chat and Multi-Chat stop jumping to the newest line while a moderator aims.
-  Today both feeds snap to the newest line on every message (`ChatScreen.kt:324-326`,
-  `MultiChatScreen.kt:384-386`), so during a raid the line being acted on moves away. Build: auto-scroll
+  Today both feeds snap to the newest line on every message (single and multi chat), so during a raid the line being acted on moves away. Build: auto-scroll
   pauses while the pointer is over the feed, the user has scrolled up, a line menu or the user card is
   open, or keyboard mode has a selection. While paused, a bottom pill counts new lines ("27 new
   messages") and a click resumes. Auto-scroll resumes 3 s after the pointer leaves, unless the user
   scrolled up. One shared feed-follow state used by both screens.
-  Files: `ChatScreen.kt`, `MultiChatScreen.kt`, a shared follow-state helper in `feature/chat/ui`.
+  Files: the chat views and a shared follow-state composable in `dashboard/src/views/dashboard/chat/`.
   Depends: none.
   Done-when: a UI test with the pointer over the feed appends 27 lines. The first visible item does not
   change and the pill reads "27 new messages". Clicking the pill shows the last line. With the pointer
@@ -3498,12 +3482,12 @@ than each consumer needing their own clone-and-customize pass.
 - **S-UF-M4a** [fix] A moderated chat line changes in place, attributed, on every moderator's screen.
   Build: no feed reload after an action. A deleted message becomes "Message deleted by Ana", shown to
   moderators only, with the original text revealed on click (today it is filtered out:
-  `ChatController.kt:258-264`). A timed-out or banned author's lines turn muted and carry "Timed out 10 m
+  the chat state). A timed-out or banned author's lines turn muted and carry "Timed out 10 m
   by Ana" or "Banned by Ana". Driven by the hub, so every moderator's dashboard shows the same tag.
   Decode `moderatorDisplayName` in `HubModAction`. Have Chat and Multi-Chat consume `ModAction`. Add the
   deleting moderator's display name to the `message_deleted` payload (it carries only `deletedByUserId`:
-  `feature/chat/state/ChatModerationPayloads.kt:22-26`).
-  Files: `HubEvent.kt`, `ChatController.kt`, `MultiChatController.kt`, `ChatScreen.kt`, `MultiChatScreen.kt`,
+  the chat moderation payload types).
+  Files: the dashboard hub event types and the single and multi chat views,
   the message-deleted hub broadcaster. Depends: none.
   Done-when: a controller test feeds a `ModAction{action=timeout,moderatorDisplayName=Ana}` push and
   asserts the author's lines are marked "Timed out 10 m by Ana" with no `messages()` refetch. A
@@ -3511,7 +3495,7 @@ than each consumer needing their own clone-and-customize pass.
 - **S-UF-M4b** [fix] Timeout and ban from chat carry a 10-second Undo that runs the real inverse.
   Build: the action's result toast carries Undo for 10 s. Undo calls remove-timeout or unban, and the
   tag updates to "Undone by Ana" on every dashboard (from the `UserUnbanned` push).
-  Files: `FeedbackMessage.kt` (consumes the X1 action slot), `ChatController.kt`, `MultiChatController.kt`.
+  Files: the toast layer (consumes the X1 action slot), the chat composables.
   Depends: S-UF-M4a, S-UF-X1 (toast action slot).
   Done-when: a test bans from chat, presses Undo within 10 s, asserts the unban call went to the same
   target and the line tag reads "Undone by Ana". Undo pressed after 10 s is not offered.
@@ -3520,18 +3504,18 @@ than each consumer needing their own clone-and-customize pass.
   place (M4a). A ban in this channel, from chat, the card or a held message, runs at once with the
   10 s Undo (M4b). Block term from a held message runs at once with Undo, and the toast says "Also
   blocks 3 held messages with this term" (count from the held set).
-  Files: `ChatScreen.kt`, `MultiChatScreen.kt`, `AttentionInbox.kt`, `HomeController.kt`.
+  Files: the chat views, the attention inbox, the Home view.
   Depends: S-UF-M4b, S-UF-X2.
   Done-when: a UI test deletes and times out from a chat line with no dialog shown. The held-message Ban
   shows an Undo toast, and Undo issues the unban. Block term reports the real number of other held
   messages that contain the term.
 - **S-UF-X6a** [fix] The chat poll card updates from a hub push, and a guard stops new pollers.
-  Today `ChatPollsCard` reloads every 4 s while mounted (`ChatPollsCard.kt:75`). Build: the server pushes a
+  Today the chat polls card reloads every 4 s while mounted. Build: the server pushes a
   `ChatPollChanged` hub event on open, vote tally change and close; the card applies it and loads once on mount; a
   guard test enumerates `while (true)` loops that call `delay` then a load/refresh under `feature/` and fails on any
-  not allowlisted (the no-hub fallback at `ChatScreen.kt:209`, countdown clocks), with GamesScreen and RewardsScreen
+  not allowlisted (the no-hub fallback in the chat view, countdown clocks), with the Games and Rewards views
   listed as known pollers to remove.
-  Files: chat poll service + hub publisher (server), `HubEvent.kt`, `ChatPollsCard.kt`, `ChatPollsController`, guard
+  Files: chat poll service + hub publisher (server), the hub event types, the chat polls card, guard
   test. Depends: none.
   Done-when: a hub test casts a vote and asserts one `ChatPollChanged` push with the new tally; a jvmTest feeds that
   event and asserts the bar moves with no API call; the guard fails if the 4 s loop is restored.
@@ -3541,8 +3525,8 @@ than each consumer needing their own clone-and-customize pass.
   so a note written in one place is invisible in the other (ledger L193). Build: one store, with author,
   date and pin. Migrate the rows from the losing store into the surviving one (BOTH migration sets,
   proven on a populated database), and route both endpoints and both screens to it.
-  Files: `Moderation` notes service + entities + migrations, `ModerationController.cs`, `ViewerProfileScreen.kt`,
-  `ModerationScreen.kt`. Depends: none.
+  Files: `Moderation` notes service + entities + migrations, `ModerationController.cs`, the viewer profile and moderation views.
+  Depends: none.
   Done-when: a note added on the Viewer profile is listed by `GET users/{userId}/notes` and on the
   moderation context panel with its author and date, and the migration test shows pre-existing notes from
   both stores present once each after upgrade.
@@ -3555,8 +3539,8 @@ than each consumer needing their own clone-and-customize pass.
   by `(provider, providerUserId)`, because a chat line carries the platform id, not `Users.Id`. Add a
   `userId` filter to `GET chat/messages`. Add account age (Helix Get Users `created_at`, the same source
   as `AccountAgeBuiltin`) and follow age (Get Channel Followers `followed_at`).
-  Files: `ChatController.cs` (filter), the profile/context read service, `ChatScreen.kt`,
-  `MultiChatScreen.kt`, a new `feature/chat/ui` user-card composable. Depends: S-UF-M1a.
+  Files: `ChatController.cs` (filter), the profile/context read service, the chat views,
+  a new user-card component in `dashboard/src/views/dashboard/chat/`. Depends: S-UF-M1a.
   Done-when: a UI test clicks a name in Chat, the panel renders every field above from a seeded viewer,
   and new hub lines keep appending to the feed while it is open. An API test proves the `userId` filter
   returns only that viewer's last 10 lines, newest last.
@@ -3565,7 +3549,7 @@ than each consumer needing their own clone-and-customize pass.
   Add note, and Unban or Remove timeout when one applies. Warn and notes work for any viewer, not only
   a banned one (`POST warn` already accepts any target: `ModerationController.cs:810`). The same card
   opens from a queue row, a mod-log row and an activity-feed row.
-  Files: user-card composable, `ModerationScreen.kt` (log + queue rows), Home activity feed.
+  Files: user-card component, the moderation view (log + queue rows), Home activity feed.
   Depends: S-UF-M1b.
   Done-when: a test warns a viewer who was never banned from the card, then asserts the mod-log row and the
   card's warn count increment. A 1 h preset sends `durationSeconds=3600`. Clicking a mod-log name opens the
@@ -3577,8 +3561,8 @@ than each consumer needing their own clone-and-customize pass.
   sent with the timeout (today `ModerationActionBody` carries none from chat). Add a channel
   `DefaultTimeoutSeconds` (default 600) to the moderation config, editable in Enforcement Rules (BOTH
   migration sets). Same in Multi-Chat.
-  Files: moderation config entity + DTO + migrations, `ChatScreen.kt`, `MultiChatScreen.kt`, `ChatApi.kt`,
-  Enforcement Rules section of `ModerationScreen.kt`. Depends: none.
+  Files: moderation config entity + DTO + migrations, the chat views and chat API client,
+  the Enforcement Rules section of the moderation view. Depends: none.
   Done-when: with the default set to 300, one click on the Timeout icon posts `durationSeconds=300`. The
   1 h preset posts 3600 with the chosen chip's reason, and the mod-log row carries that reason. A UI test
   proves the icons appear on focus, not only on hover.
