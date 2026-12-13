@@ -53,6 +53,8 @@ export type DataMessage = {
   kind: 'data';
   what: string;
   key: string | null;
+  // True when the channel's real data answered the read; absent or false for a preview sample.
+  live?: boolean;
 };
 
 /** The events the running widget listens to; `*` when it listens to every event. */

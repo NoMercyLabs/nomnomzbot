@@ -46,6 +46,7 @@ import { contextOf } from './editor-languages';
 import { joinSampleFiles, splitSampleFiles } from './fire/event-sample-files';
 import { useEventTabs } from './fire/useEventTabs';
 import type { EditorLibrary } from './library-files';
+import { liveStockSamples, useLiveMusic } from './preview/live-music';
 import type { FileLine } from './preview/stack-location';
 import WidgetPreviewPane from './preview/WidgetPreviewPane.vue';
 import { readInputs, type ScriptInputs } from './script-inputs';
@@ -116,8 +117,9 @@ const root = useTemplateRef<HTMLElement>('root');
 const historyPanel = useTemplateRef<InstanceType<typeof EditorHistory>>('historyPanel');
 // Saved event samples (`events/<type>.json`) are no code files: they open as event tabs, and Save joins them back.
 const opened = splitSampleFiles(props.files);
+const liveMusic = useLiveMusic();
 const eventTabs = useEventTabs({
-  stock: props.fireSamples ?? {},
+  stock: () => liveStockSamples(props.fireSamples ?? {}, liveMusic.state.value),
   saved: opened.samples,
   settings: props.widget?.settings ?? {},
 });

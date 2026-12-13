@@ -263,6 +263,10 @@
     if (!m) return;
     if (m.__nnzFire) emit(m.__nnzFire.type, m.__nnzFire.data == null ? {} : m.__nnzFire.data);
     else if (m.__nnzSettings) applySettings(m.__nnzSettings);
+    else if (m.__nnzLive) {
+      window.WIDGET_PREVIEW_NOW_PLAYING = m.__nnzLive.nowPlaying || null;
+      window.WIDGET_PREVIEW_QUEUE = m.__nnzLive.queue || null;
+    }
     else if (m.__nnzPreviewActionResult) {
       var answer = pendingActions[m.__nnzPreviewActionResult.requestId];
       if (answer) { delete pendingActions[m.__nnzPreviewActionResult.requestId]; answer(m.__nnzPreviewActionResult); }
@@ -291,13 +295,22 @@
     isPlaying: true,
   };
 
-  function readData(what, key, answer) {
-    tell({ kind: "data", what: what, key: key == null ? null : String(key) });
+  function readData(what, key, answer, live) {
+    tell({ kind: "data", what: what, key: key == null ? null : String(key), live: live === true });
     return Promise.resolve(answer);
   }
 
-  function nowPlaying() { return readData("nowPlaying", null, FIXTURE_NOW_PLAYING); }
-  function queue() { return readData("queue", null, []); }
+  // The editor injects the channel's real music state (WIDGET_PREVIEW_NOW_PLAYING, WIDGET_PREVIEW_QUEUE) in the shape
+  // the live reads answer, and posts a fresh one (__nnzLive) when the song changes. Nothing injected, or nothing
+  // playing, answers the fixture.
+  function nowPlaying() {
+    var real = window.WIDGET_PREVIEW_NOW_PLAYING;
+    return real ? readData("nowPlaying", null, real, true) : readData("nowPlaying", null, FIXTURE_NOW_PLAYING);
+  }
+  function queue() {
+    var real = window.WIDGET_PREVIEW_QUEUE;
+    return Array.isArray(real) ? readData("queue", null, real, true) : readData("queue", null, []);
+  }
   function storage(key) { return readData("storage", key, null); }
   // The editor injects the server's sample of a stream's numbers (WIDGET_PREVIEW_STATS, the raid_recap.show sample), so a
   // preview shows the same filled stream the live gallery does. Like the live read, it answers only the metrics asked for.

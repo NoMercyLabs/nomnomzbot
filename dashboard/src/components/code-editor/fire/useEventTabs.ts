@@ -21,7 +21,8 @@ import { sampleSchemaOf } from './event-sample-schema';
 import { stockSampleOf, withSettingIds } from './fire-sample';
 
 export type EventTabsOptions = {
-  stock: JsonObject;
+  // Read at every use, so a sample built from live data follows the data.
+  stock: () => JsonObject;
   saved: EventSamples;
   settings: JsonObject;
 };
@@ -56,7 +57,9 @@ export function useEventTabs(options: EventTabsOptions) {
   let edited: Record<string, JsonObject> = { ...options.saved };
 
   function defaultOf(type: string): JsonValue {
-    return withSettingIds(stockSampleOf(options.stock, type), options.settings);
+    const stock = stockSampleOf(options.stock(), type);
+
+    return withSettingIds(stock, options.settings);
   }
 
   function shownOf(type: string): JsonValue {
@@ -90,7 +93,7 @@ export function useEventTabs(options: EventTabsOptions) {
     tabs.set(path, {
       type,
       model,
-      schema: sampleSchemaOf(shown, type in options.stock),
+      schema: sampleSchemaOf(shown, type in options.stock()),
     });
 
     paths.value = [...paths.value, path];

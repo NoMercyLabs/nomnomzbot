@@ -29,6 +29,7 @@ import PreviewStageBar from './PreviewStageBar.vue';
 import type { FileLine } from './stack-location';
 import { PREVIEW_FRAME_SRC, useFrameDocument } from './useFrameDocument';
 import { usePreviewStage } from './usePreviewStage';
+import { useLiveMusic } from './live-music';
 import { useWidgetPreview } from './useWidgetPreview';
 
 const props = defineProps<{
@@ -70,6 +71,8 @@ const {
   frameStyle,
 } = usePreviewStage(body, props.widget?.size);
 
+const liveMusic = useLiveMusic();
+
 const preview = useWidgetPreview({
   frame,
   entry: props.entry,
@@ -78,6 +81,7 @@ const preview = useWidgetPreview({
   libraries: props.libraries ?? [],
   widget: () => props.widget,
   fireSamples: props.fireSamples,
+  live: () => liveMusic.music.value,
   eventSubscriptions: props.eventSubscriptions ?? [],
   console: { add: props.log, clear: props.clearConsole },
   previewAction: props.previewAction,

@@ -68,7 +68,12 @@ export function logText(entry: LogEntry): LogText {
     case 'claim':
       return { key: 'previewLogClaim', values: { key: entry.key } };
     case 'data':
-      return { key: 'previewLogData', values: { what: dataWhat(entry) } };
+      return {
+        key: entry.live
+          ? 'previewLogDataLive'
+          : 'previewLogData',
+        values: { what: dataWhat(entry) },
+      };
     case 'error':
       return { raw: entry.message };
   }
