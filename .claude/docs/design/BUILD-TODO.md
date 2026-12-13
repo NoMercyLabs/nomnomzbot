@@ -53,7 +53,7 @@ separately here.
      drive a scene switch from the dashboard and confirm OBS reacts.
 
 ## Audit plans (2026-08-20 → 08-22) — the three plans to execute, in this order of reading
-- `stability-audit-scope-and-plan.md` (F1–F19) · `widget-quality-audit-scope-and-plan.md` (§1–§8) ·
+- `stability-audit-scope-and-plan.md` (F1–F19) · `widget-quality-audit-scope-and-plan.md` ·
   `usability-shortcomings-audit-scope-and-plan.md` (Part A = owner-reported 08-22: raid, Spotify SaaS,
   TTS system widget / voice lookup / segment action, Discord go-live UX, template-helper popup; Part B =
   grounded rundown of every other area + runtime stability). Its "Remediation order" section merges all
