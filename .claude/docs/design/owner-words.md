@@ -350,3 +350,16 @@ i want to be able to navigate to any channel and the ui reacting to my role and 
 2026-11-27 | what i want from widgets is to obey their current position and use the anchor + canvas bounding box to get to the new size if it changes | overlay-and-drop-fix plan, Part B position and size
 2026-11-27 | the drop leaderboard needs to be removed, and the codinggarden drop
 2026-10-11 | if you are sure that this matches human psychology for dashboards then you have my clearance to execute | S-IA-SPEC (ui-page-drawings psychology check)game is different from the normal pixelpush dropgame, i need both types to be configurable and themable. share settings and handle split setting options | overlay-and-drop-fix plan, Part C two Drop Game types
+2026-09-08 | there should be a beter organization in navigating, in the sense that all stream features and behaviors are in one place, administative features for the bots behavior from a users perspecitve close together and so on. i currently feel that there is too much juggeling required to find features related to getitng a new command working or adding a custom overlay with special actions and so on. | frontend.md ia (navigation grouping)
+2026-09-08 | chat also needs a shield mode toggle for direct access. | frontend.md ia (Chat page)
+2026-09-08 | the tts page needs to have tabs because there is too much on one page, properly split by type. | frontend.md ia (TTS page)
+2026-09-08 | the ui should have a font for each language... | frontend.md ia (Language and fonts)
+2026-06-23 | Use the same terminology as twitch does please so lead moderator and not super moderator. | frontend.md ia (Lead Moderator label)
+2026-10-11 | we will leave the risky items to the channel manager and up | frontend.md ia (Editor floors)
+2026-10-11 | and we are V0 so no backwards compattible bullshit tangled in the code | frontend.md ia (V0)
+2026-10-11 | moderators get granted the permission to manage stream and channel behaviors | frontend.md ia (S-IA-MOD-FLOORS)
+2026-10-13 | Too much on one page (translated from Dutch) | frontend.md vue-foundation V14
+2026-10-13 | UI rules ... that are standard across the whole internet (translated from Dutch) | frontend.md vue-foundation V21
+2026-10-13 | a neat divider everywhere and the hierarchy (translated from Dutch) | frontend.md vue-foundation V22
+2026-10-13 | While you know up front where everything ends up. (translated from Dutch) | frontend.md vue-foundation V23
+2026-10-13 | think carefully about the folder structure ... so that we do not constantly start swapping and switching and renaming and moving (translated from Dutch) | frontend.md vue-foundation V24

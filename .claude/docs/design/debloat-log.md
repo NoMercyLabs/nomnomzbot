@@ -475,6 +475,16 @@ Plan 4107 to 3698 lines (target 1500 not reached). Cause: no remaining row has a
 
 Quotes moved to owner-words.md: drop game, continuous cycle, Heist/Crash, landing feel, open ecosystem, ambitious default.
 
+### Round 4 spec-c (frontend)
+
+| Cut | What | Proof |
+|---|---|---|
+| frontend.md 2090 to 482 | token, variant and component tables cut to pointers; KMP-era patterns dropped; page-map kept intact for the script; community, onboarding and editor rules condensed | dashboard/src/components/ui, src/layouts, src/styles exist (ls 2026-12-13); check-page-map.py OK |
+| open items kept | S-IA-MOD-FLOORS, S-IA-GUARD, S-IA-SETUP, participant pages, V19, V25 keychain, editor-ux-gates suite, Deck route | git grep 2026-12-13 found no code |
+| not in server/ | ICommunityService, IDashboardService, ISetupService, SetupStage kept as target design, marked not found | git grep 2026-12-13 |
+
+Quotes moved to owner-words.md: navigation juggling, shield mode toggle, TTS tabs, font per language, Lead Moderator, risky items, V0, moderator permissions, V14, V21, V22, V23, V24.
+
 ### Round 4 spec-c (moderation)
 
 | Cut | What | Proof |
