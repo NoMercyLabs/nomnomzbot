@@ -85,30 +85,6 @@ const flags = ['isUserInputRequired', 'autoAccept', 'isPaused'] as const satisfi
       />
     </Field>
 
-    <div class="@md:col-span-3">
-      <ReplyModeField
-        v-model:mode="form.mode"
-        v-model:target="form.target"
-        :new-pipeline-name="form.title"
-        :disabled="locked"
-      >
-        <TemplateField
-          id="reward-response"
-          v-model="form.response"
-          context="eventResponse"
-          event-type="channel.channel_points_custom_reward_redemption.add"
-          data-field="response"
-          :rows="1"
-          :maxlength="RESPONSE_MAX"
-          :label="$t('dashboard.channelPoints.rewards.dialog.fields.response')"
-          :help="$t('dashboard.channelPoints.rewards.dialog.hints.response')"
-          :disabled="locked"
-        />
-        <!-- Where the typed reply goes belongs to the simple reply; a pipeline sends through its own step. -->
-        <ReplyDeliveryField v-model="form.delivery" :disabled="locked" />
-      </ReplyModeField>
-    </div>
-
     <Field v-for="flag in flags" :key="flag">
       <div class="flex items-center gap-1.5">
         <FieldLabel :for="`reward-${flag}`">
@@ -145,6 +121,31 @@ const flags = ['isUserInputRequired', 'autoAccept', 'isPaused'] as const satisfi
         :disabled="locked"
       />
     </Field>
+
+    <!-- The reaction comes after the reward's own settings: its action settings can grow long. -->
+    <div class="@md:col-span-3">
+      <ReplyModeField
+        v-model:mode="form.mode"
+        v-model:target="form.target"
+        :new-pipeline-name="form.title"
+        :disabled="locked"
+      >
+        <TemplateField
+          id="reward-response"
+          v-model="form.response"
+          context="eventResponse"
+          event-type="channel.channel_points_custom_reward_redemption.add"
+          data-field="response"
+          :rows="1"
+          :maxlength="RESPONSE_MAX"
+          :label="$t('dashboard.channelPoints.rewards.dialog.fields.response')"
+          :help="$t('dashboard.channelPoints.rewards.dialog.hints.response')"
+          :disabled="locked"
+        />
+        <!-- Where the typed reply goes belongs to the simple reply; a pipeline sends through its own step. -->
+        <ReplyDeliveryField v-model="form.delivery" :disabled="locked" />
+      </ReplyModeField>
+    </div>
   </div></div>
   <RewardLimits v-model:form="form" :start-open="limitsOpen" />
 </template>

@@ -62,12 +62,18 @@ export function newRewardForm() {
     response: '',
     delivery: { ...plainDelivery },
     target: null,
-    maxPerStream: '',
-    maxPerUserPerStream: '',
-    globalCooldownSeconds: '',
+    ...defaultLimits,
     timerDurationSeconds: '',
   } as const satisfies RewardForm;
 }
+
+// A new reward starts limited, because an unset limit is mostly a forgotten one (Stoney, 2026-12-14). Each field
+// can be emptied for no limit. The timer is a countdown, not a limit, so it starts empty.
+const defaultLimits = {
+  maxPerStream: '100',
+  maxPerUserPerStream: '5',
+  globalCooldownSeconds: '60',
+} as const satisfies Partial<RewardForm>;
 
 // A limit of 0 is no limit, so its field is empty.
 function limitText(value: number | string | null | undefined): string {

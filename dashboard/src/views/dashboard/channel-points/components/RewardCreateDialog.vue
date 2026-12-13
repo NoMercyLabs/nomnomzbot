@@ -108,6 +108,6 @@ async function submit(): Promise<void> {
         :label="$t('dashboard.channelPoints.rewards.dialog.enabledSwitch')"
       />
     </template>
-    <RewardFields v-model:form="form" limits-open />
+    <RewardFields v-model:form="form" />
   </FormDialog>
 </template>

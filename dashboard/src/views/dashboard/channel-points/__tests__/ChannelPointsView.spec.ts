@@ -431,9 +431,30 @@ describe('ChannelPointsView', () => {
         title: 'Stretch',
         cost: 300,
         prompt: 'Stand up and stretch',
+        // Stoney 2026-12-14: people forget limits, so a new reward has them unless they are cleared.
+        maxPerStream: 100,
+        maxPerUserPerStream: 5,
+        globalCooldownSeconds: 60,
       });
 
       expect(document.body.querySelector('[data-reward-dialog]')).toBeNull();
+    });
+
+    it('sends no limit for a default that was cleared', async () => {
+      await openCreate();
+      await typeInto('#reward-title', 'Free for all');
+      document.body.querySelector<HTMLButtonElement>('[data-limits-trigger]')!.click();
+      await flushPromises();
+      await typeInto('#reward-maxPerStream', '');
+      await typeInto('#reward-maxPerUserPerStream', '');
+      await typeInto('#reward-globalCooldownSeconds', '');
+      await submit();
+
+      const body = created()[0]!.body as Record<string, unknown>;
+
+      expect(body.maxPerStream ?? 0).toBe(0);
+      expect(body.maxPerUserPerStream ?? 0).toBe(0);
+      expect(body.globalCooldownSeconds ?? 0).toBe(0);
     });
 
     // Stoney 2026-12-06: a new reward needs the per-viewer and per-stream limits and the viewer input choice.
@@ -441,6 +462,8 @@ describe('ChannelPointsView', () => {
       await openCreate();
       await typeInto('#reward-title', 'Hydrate');
       await typeInto('#reward-cost', '500');
+      document.body.querySelector<HTMLButtonElement>('[data-limits-trigger]')!.click();
+      await flushPromises();
       await typeInto('#reward-maxPerStream', '10');
       await typeInto('#reward-maxPerUserPerStream', '2');
       await typeInto('#reward-globalCooldownSeconds', '60');
@@ -466,10 +489,29 @@ describe('ChannelPointsView', () => {
       expect(calls.filter((call) => call.method === 'PATCH')).toEqual([]);
     });
 
-    it('shows the limits open, and has no Delete or Duplicate for a reward that does not exist yet', async () => {
+    // Stoney 2026-12-14: the limits are a closed group at the end, filled in, so they are never forgotten.
+    it('keeps the default limits closed at the end of the form, and says what they are', async () => {
       await openCreate();
 
-      expect(document.body.querySelector('#reward-maxPerUserPerStream')).not.toBeNull();
+      const trigger = document.body.querySelector('[data-limits-trigger]')!;
+      const after = (selector: string): boolean =>
+        (document.body.querySelector(selector)!.compareDocumentPosition(trigger)
+          & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+      expect(document.body.querySelector('#reward-maxPerUserPerStream')).toBeNull();
+      expect(trigger.textContent).toContain('100');
+      expect(trigger.textContent).toContain('5');
+      expect(trigger.textContent).toContain('60');
+      expect(after('[data-reply-mode]')).toBe(true);
+
+      // The reward's own settings come before the reaction, which can grow long.
+      expect(
+        (document.body.querySelector('[data-field="autoAccept"]')!.compareDocumentPosition(
+          document.body.querySelector('[data-reply-mode]')!,
+        )
+          & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+      ).toBe(true);
+
       expect(document.body.querySelector('[data-editor-delete]')).toBeNull();
       expect(document.body.querySelector('[data-reward-duplicate]')).toBeNull();
     });
