@@ -440,7 +440,7 @@ screenshot picker, a command form row, the voice listener page, Event responses 
 editor, Economy balances, the music player buttons, Request rules, TTS Keys).
 
 - **S-MOBILE-PASS** — Stoney, 2026-10-21, with phone screenshots: "Mobile view needs a lot of work on many pages". Seen in his shots: Stream › Schedule segment rows crush the title into one word per line ("Shenaniga / ns") because Recurring, Edit and Cancel sit inline (on a phone the actions go under the text or into a row menu); a viewer's chat line with a long Spotify link runs past the screen edge (no wrap); the inbox popover covers the page, repeats the same failure twice and shows a raw route ("/app/u/stoney_eagle/commands?view=builtin"); the viewer channel switcher finds no channel for "Zynkah". Stoney, 2026-10-21, second message: "Mobile needs more scrolling pages that are longer with proper sticky headers and footers, some content is cut off or super small, what works on desktop does not work for mobile". So on a phone a page is one long page scroll (no fixed-height boxes that clip or shrink content), the page header and any action footer stay sticky, and text and controls keep their readable size; a desktop layout is never just squeezed. Done when: every page, dialog and popover passes a 390 px check (no clipped text, no per-letter wrap, no sideways overflow, one primary per group), measured from a screenshot ledger of every route.
-- **S-DISCORD-NETWORK** — Stoney, 2026-10-23, verbatim: "i want to be able to post in every channel that is setup, so if other streamers have setup their discord server then we allow eachother to post live noti's in eachothers discord servers." Design first (extends the both-opt-in rule in `spec/discord.md`: a server's admin must opt the network in, and a streamer must opt in to be posted). Done when: a streamer who joins the network has their go-live posted in every server whose admin opted in, with a per-server off switch, a rate limit, and a dispatch log. Stoney, 2026-12-12, verbatim: "discord rules take precedent over ours, a channel owner can post freely because it's theirs, if they are mod on servers". So: (1) Discord's own permissions decide first; if the bot or the user lacks the Discord permission to post in a channel, we do not post, whatever our settings say. (2) A channel owner posts freely in a Discord server they own, and in any server where they hold a mod role (Manage Server, Manage Channels or Manage Messages, read from Discord), with no extra network opt-in from that server. (3) Other servers still need their admin's opt-in. Decisions (Arc, 2026-12-12): one network opt-in row per guild and one per streamer; rate limit 1 post per streamer per guild per 10 minutes; the per-server off switch is that guild row; the dispatch log is the existing Discord dispatch log with a source-guild column.
+- **S-DISCORD-NETWORK** — Stoney, 2026-10-23, verbatim: "i want to be able to post in every channel that is setup, so if other streamers have setup their discord server then we allow eachother to post live noti's in eachothers discord servers." Design first (extends the both-opt-in rule in `spec/discord.md`: a server's admin must opt the network in, and a streamer must opt in to be posted). Done when: a streamer who joins the network has their go-live posted in every server whose admin opted in, with a per-server off switch, a rate limit, and a dispatch log. Stoney, 2026-12-12, verbatim: "discord rules take precedent over ours, a channel owner can post freely because it's theirs, if they are mod on servers". Arc's reading: (1) Discord's own permissions decide first; if the bot or the user lacks the Discord permission to post in a channel, we do not post, whatever our settings say. (2) A channel owner posts freely in a Discord server they own, and in any server where they hold a mod role (Manage Server, Manage Channels or Manage Messages, read from Discord), with no extra network opt-in from that server. (3) Other servers still need their admin's opt-in. Decisions (Arc, 2026-12-12): one network opt-in row per guild and one per streamer; rate limit 1 post per streamer per guild per 10 minutes; the per-server off switch is that guild row; the dispatch log is the existing Discord dispatch log with a source-guild column.
 - **S-DISCORD-EVENTS** — found 2026-10-23 when saving a Discord rule failed with "Unknown trigger type 'stream.online'". The server posts to Discord for `go_live` only (DiscordGoLiveNotificationHandler). `new_clip`, `schedule` and `milestone` are accepted triggers with no event source, and follow, sub, gift, cheer, raid, poll, prediction and stream end have no Discord trigger at all. Done when: each of those events can be set up on the Discord page, posts to Discord when it happens, and the page lists exactly the triggers the server can fire (from the server, not a copy in the dashboard).
   - Built 2026-10-25: go_live, follow, subscription, gift_subscription, cheer, raid, stream_end, resubscription (Twitch subscription message, Kick renewal, YouTube membership), poll_end (completed polls only) and prediction_resolved (resolved with a winner only). Each has a handler test against the real dispatcher. What is left is `new_clip`, `schedule` and `milestone`, listed in `DiscordConfigDefaults.UnfiredTriggers` (a saved rule still validates, a new rule cannot pick them). Findings, checked 2026-10-25 against the Twitch EventSub subscription-types page (no type with "clip" or "schedule" in its name) and the code:
   - `new_clip`: no push source. Twitch has no clip EventSub type, and the bot has no domain event for a clip (`ITwitchClipsApi` only creates and reads clips). Smallest slice: a `ClipCreatedEvent` (clip id, title, creator, url, created-at) raised by a poller that reads the first page of `ITwitchClipsApi.GetClipsByBroadcasterAsync` (newest first) and keeps every clip newer than the last seen clip time, for channels that have a `new_clip` rule only (a cursor per channel, first run seeds the cursor without posting; the request has no started_at filter today, so adding one is part of the slice if the first page is not enough). Then `DiscordNewClipNotificationHandler` (dedupe key = clip id; placeholders clip.title, clip.url, clip.creator). Kick and YouTube have no equivalent in the code, so the trigger is Twitch only and its label must say so.
@@ -900,486 +900,77 @@ no spend section.
 
 ## OWNER REQUEST 2026-10-10 — mass ban and the moderation tools, worked out properly in the dashboard
 
-Owner words (2026-10-10, verbatim in `owner-words.md`): ban a name off every channel they moderate, with
-persistent per-channel opt-in; work it out properly with the dashboard tools; the bot joins a live channel only to
-hear `!allow massban` and leaves when the stream ends; Community and Moderation fold into one tabbed users area.
+Owner words (verbatim in `owner-words.md`, 2026-10-10 and 2026-10-11): ban a name off every channel the owner moderates, with a persistent per-channel opt-in; the bot joins a live channel only to hear `!allow massban` and leaves when the stream ends; Community and Moderation fold into one tabbed users area; hate raids, follow bots and best-viewer spam are auto-banned by trust score, never an established viewer who quotes the phrase; no user is ever banned for the wrong reason. Benchmark: `benchmarks.md#moderation-tools`. Paper (detail and "Paper:" source of every slice below): `spec/moderation.md` section moderation-safety-research (`moderation-safety-research-2026-10-10.md`).
 
-Benchmark (rule research-is-a-benchmark): `benchmarks.md#moderation-tools`. Research paper and the one plan
-for moderation and safety: `moderation-safety-research-2026-10-10.md`.
+Decision: one click bans in every channel the moderator switched on; one switch per moderated channel, off at the start, saved on the click; the broadcaster's refusal wins; own, attacked and offline channels ban at once, a live channel waits for `!allow massban` (lead mod and up); a switched-off NomNomzBot channel gets the decision card; no central list (each ban is a request from one named mod). Source: `owner-words.md` 2026-10-10.
+Open 2026-12-13: the dashboard has no client for the 6 cross-channel mass-ban endpoints (preview, request, batches, opt-ins list/put/delete; checked in `dashboard/src/api/*.ts`). Clients exist for own opt-in (`massBanOptIn.ts`), bans, protection status, lockdown, chat-filter test. Order: spec first, then one vertical slice each.
 
-Found live 2026-10-10 (the turk_bert / not_turk_bert ban, run by hand through the API because no screen
-exists): 32 of 34 channels banned; geennoob and kipp_it_100 stayed `held_until_offline`. Both do not use
-the bot, so `!allow massban` typed there is never heard (`MassBanChannelPlanner.cs:254`), and the hold
-also fired where the owner had already banned both accounts. The dashboard still has no client for the 6
-cross-channel mass-ban endpoints (preview, request, batches, opt-ins list/put/delete; checked against
-`dashboard/src/api/*.ts`, 2026-12-13). The other 9 now have clients: the streamer's own opt-in
-(`massBanOptIn.ts`), ban list and unban (`bans.ts`), protection status (`protectionStatus.ts`), spam lockdown
-(`lockdown.ts`) and chat-filter test (`chatFilters.ts`).
+- **S-MOD-TOOLS-SPEC** Benchmark 3+ products, settle one spec for the moderator-of-many surface (IA place, flows, holds, release, reversal). Done-when: spec committed, every gap maps to a slice.
+- **S-MASSBAN-SCREEN** Username, reason, per-channel preview, one primary "Ban everywhere" with blast radius, per-channel result. Done-when: E2E bans a test account on the dev box.
+- **S-MASSBAN-OPTIN-TOGGLES** Per-channel switch with mark (on, off, refused by streamer, live-waiting, no rights), read back from the server. Done-when: a switched-off channel is never banned; a refusal beats a switch.
+- **S-MASSBAN-HOLD-RELEASE** Bot joins a live held channel only to hear `!allow massban`, leaves at stream end; the screen shows each hold and why.
+- **S-MASSBAN-SKIP-BANNED** No hold or notice where every target is already banned (`MassBanChannelPlanner.cs:254` today holds anyway).
+- **S-MASSBAN-HISTORY** Batches list with per-account outcome, Twitch's reason, and reversal.
+- **S-USER-HUB** One tabbed users area (Community + Moderation): home info tab, people, roles, permissions, bans, mass ban, notes, history, protection; user card with account age, channel history, shared mod notes; spec also covers mod-feed signals, watch phrases, mod tool profiles. Done-when: spec names every tab and endpoint.
+- **S-MOD-NUKE-SCREEN** Nuke from the dashboard (phrase or regex, action, scrollback, report, rollback). Done-when: E2E nuke and rollback on the dev box.
+- **S-MASSBAN-ABUSE-GUARDS** Spec first: requester picks the ground (hate, insults, harm; net-negative account) and attaches evidence; every accepted ban is a real Twitch ban; every batch undoable in one action; decision card (see S-MOD-DECISION-CARD). Dropped: accept step, auto power loss, owner override, restrict-first, entrust-gated reach, lead-only floor. Done-when: spec settled; tests show switched-on offline channel bans at once, switched-off bans nobody and gets a card, refusal beats switch.
+- **S-SPAM-CONTEXT-TRUST** An established viewer quoting a spam phrase is never banned; same phrase from a fresh account in a campaign still bans. The rule is built (`SpamEnforcement.cs:98-129`); the chat-path test is open (see S-MOD-PASSTHROUGH-TESTS a).
+- **S-SPAM-AUTOBAN** Today a high-confidence line is deleted then laddered or timed out (`SpamEnforcementExecutor.cs:118-139`, `:51`, `:292-301`). Fix: hate-raid and confirmed-campaign lines from below-established accounts end in a Twitch ban; immune and shielded tiers and dry run act on nobody.
+- **S-FOLLOWBOT-AUTOBAN** Follow spike ends in reversible blocks (`FollowBotSweepService.cs:36-38`). Fix: ban each proven account, reason "follow bot"; chat history or standing in any system channel spares it; one action undoes batch or single.
+- **S-TOKEN-CUSTODY-THREAT** Threat model for every stored token per hosting model plus federation design (self-hosted bots join mass ban and trust through signed messages). Written: paper section 10 (F1-F10, Q1-Q8). Fix slices: S-TOKEN-REVOKE-ON-DISCONNECT (`RevokeTokenAsync` has no caller; Spotify has no revoke), S-TOKEN-KILL-SWITCH, S-TOKEN-KEY-CUSTODY (AES-256-GCM, key-id column, atomic refresh save), S-TOKEN-AUDIT (hourly validate, `user.authorization.revoke` handler), S-TOKEN-LEAST-SCOPE (`TwitchScopeRegistry` 70 scopes, reason each), S-FEDERATION-SIGNED-REQUESTS (no outbound sender; key to vault; replay window), plus the three below. Each done-when: paper section 10.6.
 
-Order: spec first (rule settle-specs-before-implementing), then one vertical slice each.
+Gap slices (paper `spec/moderation.md`; order: safety of our own tools, output surfaces, rest). "Not checked" stays open until the slice reads it.
 
-- **S-MOD-TOOLS-SPEC** Benchmark 3+ products for cross-channel bans and mod dashboards (rule
-  research-is-a-benchmark), then settle one spec for the moderator-of-many surface: where it lives in the
-  IA, the flows (type a username or pick from chat, reason, preview the blast radius, confirm, watch the
-  result), holds, release and reversal. Settles the open questions below with the owner. Done-when: the
-  spec is committed and every gap below maps to a slice.
-- **S-MASSBAN-SCREEN** Username (resolved through community lookup), reason, the channel preview with
-  each channel's status, one primary destructive "Ban everywhere" with the blast radius shown before
-  confirming, then the per-channel result. Done-when: E2E bans a test account on the dev box and the
-  screen shows the server's batch counts.
-- **S-MASSBAN-OPTIN-TOGGLES** Settled (owner words in `owner-words.md`, 2026-10-10): one click bans in every channel the moderator switched on. One
-  switch per moderated channel, off at the start, set by the moderator's own judgement, saved on the click
-  and kept across sessions. The broadcaster's refusal wins over any moderator switch. Every channel on the
-  screen shows its mark: on, off (gets a ban request if it runs NomNomzBot), refused by the streamer, live
-  (waits for `!allow massban`), or no moderator rights. One ban can still leave out a single channel.
-  Done-when: switch, reload, the state is read back from the server; a switched-off channel is never
-  banned; a refusal wins over a switch that is on; each mark shows on the screen from the server state.
-- **S-MASSBAN-HOLD-RELEASE** A held channel the bot cannot hear has no way out but the stream ending.
-  Owner design: the bot joins a live held channel only to listen for `!allow massban`, and leaves when
-  the stream goes offline.
-  Done-when: the spec's release path works for a bot-less live channel, and the screen shows each held
-  channel and why it waits.
-- **S-MASSBAN-SKIP-BANNED** Do not hold or notify a channel where every target is already banned (check
-  the channel's ban list first). Done-when: test with an already-banned target posts no notice and
-  reports the channel done.
-- **S-MASSBAN-HISTORY** Batches list with per-account outcome and Twitch's reason, plus reversal (un-ban
-  the batch). Done-when: the screen lists the 2026-10-10 batches and their counts match the API.
-- **S-USER-HUB** One tabbed "users" area that merges Community and Moderation. Its home tab is an info
-  page on user standing and actions needed (like the streamer home dashboard). Other tabs: people, roles,
-  permissions, bans, mass ban, notes, history, protection. The user card shows account age, channel
-  history and shared mod notes. No document settles the tab list yet. The spec also covers the benchmark mod-feed signals (suspicious,
-  raider, first-time, returning), watch phrases with colour and sound, per-channel mod tool profiles, and
-  configurable mod buttons and keys. Done-when: the spec names every tab and its endpoints.
-- **S-MOD-NUKE-SCREEN** Nuke from the dashboard: phrase or regex, action, scrollback, radiation, the
-  report, and rollback. Done-when: E2E nukes a test phrase on the dev box and rollback lifts it.
-
-Owner answers 2026-10-10 (verbatim in `owner-words.md`), settled:
-- Release of a hold in a channel the bot joined only to listen: lead moderator and up may type `!allow massban`.
-- Coverage: the moderator picks the channels by judgement with one toggle per channel. Each toggle saves on
-  the click and persists across sessions. The broadcaster can opt the channel out; an opt-out wins over any
-  moderator toggle.
-- IA: Community and Moderation fold into one clear users area (S-USER-HUB). Every tab puts its key facts and
-  actions at the top. The user profile card shows avatar, name, and everything about that user in this
-  channel, including the suspicious flag.
-Owner words and the thecodedrift chat (2026-10-10, verbatim in `owner-words.md`): a mass ban is a dangerous tool
-that can be abused for self-gain, and no user may ever be banned for the wrong reason; the owner wants hate raids,
-follow bots and best-viewer spam auto-banned by trust score, never an established viewer who quotes the phrase.
-
-- **S-MASSBAN-ABUSE-GUARDS** Spec first. Hard goal: no user is ever banned for the wrong reason.
-  Settled (owner, 2026-10-10): one click bans in every switched-on channel; the broadcaster's refusal wins; own,
-  attacked and offline channels ban at once and a live channel waits for `!allow massban` (lead mod and up); a
-  switched-off channel that runs NomNomzBot gets the decision card (k). (g) A mass ban is only for accounts that
-  spread hate and insults or cause harm to the community, an account objectively a net-negative for the
-  community as a whole; the request form makes the requester pick that ground and attach the evidence, and
-  offers no other. (i) Every accepted ban ends as a real Twitch ban so the ban lists fill; every batch is undone
-  in one action; the evidence (message, channel, time) rides on every batch. (k) The decision card shows who
-  asked, the reason, the origin channel, the account's last N messages there, and one primary "Ban here too"
-  (reject secondary). (l) No central list: each ban is a request from one named mod to channels that trust that
-  mod, decided per channel, so no list becomes a vendetta tool. The moderator role is the streamer's trust for
-  that channel, so a moderator needs no second grant. Dropped: accept step for switched-on channels, automatic
-  loss of the power, owner override, restrict-first, entrust-gated reach, lead-only floor.
-  Done-when: the spec is settled, and tests show a switched-on offline channel bans at once, a switched-off
-  channel bans nobody and gets a card, and a refusal wins over a switch.
-- **S-SPAM-CONTEXT-TRUST** Auto-ban must weigh the trust score and context: an established viewer quoting a
-  spam phrase ("i am tired of those best viewers spam") is never banned. Done-when: a test with that exact
-  message from an established viewer takes no action, and the same phrase from a fresh account in a spam
-  campaign still bans.
-- **S-SPAM-AUTOBAN** Owner wants hate raids, follow bots and best-viewer spam auto-banned. Today nothing bans on its own: a high-confidence spam line is deleted, then the channel's
-  violation ladder acts, or else a timeout of the channel's heat length, 600 s when none is set
-  (`SpamEnforcementExecutor.cs:118-139`, `:51`, `:292-301`). Fix: a high-confidence hate-raid line and a
-  line in a confirmed spam campaign end in a Twitch ban for an account below established standing; the
-  immune and shielded tiers keep their shields, and dry run acts on nobody. Done-when: a fresh account's
-  hate-raid line and campaign line each end in a Twitch ban, and the same lines from an established viewer
-  ban nobody (S-SPAM-CONTEXT-TRUST).
-- **S-FOLLOWBOT-AUTOBAN** Same owner ask. Today a follow spike ends in reversible blocks and never a ban
-  (`FollowBotSweepService.cs:36-38`). Fix: ban each account the sweep proves, with the reason "follow bot";
-  an account with chat history or standing in a channel of the system is left out (the owner's trust score reads an account's ban
-  status on all channels of the system); one action undoes the batch or one ban. Risk: a real follower caught
-  in a wave sees a ban, where a block was silent. Done-when: a fresh wave is banned, a chatter in the same
-  wave is spared, and undo lifts one ban.
-- **S-TOKEN-CUSTODY-THREAT** Owner worry (2026-10-10, verbatim in `owner-words.md`): the owner holds every
-  streamer's refresh token, so a leak makes him an attack vector, most in the hosted model.
-  Work: a threat model for every token the bot holds, per hosting model (what an attacker gets from the
-  database alone, from the host, from the key; blast radius per scope; how fast every token is revoked), and a
-  design for self-hosted bots that join the community features (mass ban, trust) through signed messages, so
-  the hosted service never needs to hold a big streamer's tokens. Done-when: the threat model and the
-  federation design are written, checked against the code, and settled with the owner.
-  Written: `moderation-safety-research-2026-10-10.md` section 10 (findings F1-F10, owner questions Q1-Q8).
-  Fix slices, in order: S-TOKEN-REVOKE-ON-DISCONNECT (RevokeTokenAsync has no caller; disconnect and erasure
-  only revoke locally; Twitch, Discord and Google can revoke, Spotify has no revoke call, so we delete the copy
-  and tell the streamer to remove the app in Spotify), S-TOKEN-KILL-SWITCH, S-TOKEN-KEY-CUSTODY (AES-256-GCM, a key-id column so a key rotation re-wraps
-  lazily, and an atomic save of each rotated refresh token), S-TOKEN-AUDIT (adds the hourly Twitch
-  validate and the `user.authorization.revoke` handler, both missing; the revoke event needs the conduit transport), S-TOKEN-LEAST-SCOPE (`TwitchScopeRegistry`
-  already builds the 70-scope catalogue, 57 from the Helix clients and 13 residual; emit it with a reason per
-  scope), S-FEDERATION-SIGNED-REQUESTS (inbound gateway exists; no outbound sender; the signing key moves
-  from config to the vault; sign method, path, body digest, origin and destination; a tight replay window
-  and a nonce), S-TOKEN-BRIDGE-SEAL, S-TOKEN-USE-AUDIT, S-TOKEN-DP-RING-REMOVE (all three below). Each slice's done-when is in
-  section 10.6.
-
-Gap slices from the research of 2026-10-10 (paper: `moderation-safety-research-2026-10-10.md`; the gap
-research behind these slices is being folded into the paper, and the paper must name each slice ID below).
-Order: the safety of our own tools first, then the output surfaces, then the rest. Anything marked "not
-checked" in a slice stays open until the slice reads it.
-
-- **S-MOD-BAN-RATE-STEPUP** A stolen or rogue session can start a very large ban with no second check.
-  Mass ban needs only the plain Mod floor (`ActionDefinitionSeeder.cs:203`) and takes up to 1000 targets per
-  request (`MassBanConsentService.cs:29`). The only HTTP limit is 120 writes a minute per principal
-  (`WriteCheapRateLimitPolicy.cs:23-35`), which is not a ban budget. A grep for step-up, MFA, re-auth and
-  new-device finds nothing for ban, mass ban, nuke or network ban. Fix: (a) a rolling ban budget per
-  operator and per channel in a time window, lower for a Mod than for a Lead, and a plain Mod cannot start a
-  mass ban at all (own action key, higher floor, not delegable); (b) at the limit the batch is held and the
-  streamer is asked, never silently refused or punished; (c) a step-up check (fresh sign-in check, passkey or
-  authenticator code, not SMS) before mass ban, nuke and network ban; (d) a new-device or new-location notice to
-  the user; (e) a per-channel switch "require the step-up", like Discord's `mfa_level`. Benchmarks: Discord
-  anti-nuke bots count bans per actor per window and quarantine, and Discord can require 2FA for moderation
-  actions (sources: the Discord developer docs and the Security Bot anti-nuke docs). Done-when: tests prove that a Mod session cannot
-  start a mass ban; that the (limit+1)th ban in the window is held and the streamer gets a notice; that a
-  mass ban without a fresh step-up is refused and the same call with one passes; and that a first sign-in
-  from a new device raises the notice.
-- **S-MOD-IMPERSONATION-LIMITS** An impersonation token (the `act` claim) can call ban, mass ban and nuke with
-  the target's rights. No authorization code reads that claim to limit what it may do (grep for the actor
-  claim found only `CurrentUserService.cs:50-70`). The audit row names who started the session, but the
-  per-action mod-log rows most likely carry the target as actor (inferred; not checked in code). The
-  streamer notice is an inbox item only (`SecurityNoticeSource.cs:30-45`). Fix: an act-as token may never
-  start mass ban, nuke, network ban or role changes (or needs the streamer's yes in the dashboard); every
-  moderation record written under an act-as token stores the operator behind it; the streamer notice also
-  goes out by a second channel. Done-when: a test with an act-as token gets a refusal on each of those
-  actions, a read-only call still works, and a ban made under an act-as token stores the operator id on its
-  record.
-- **S-MOD-NUKE-CAPS-AUDIT** The nuke confirmation is a flag the client sends (`NetworkNukeService.cs:49-70`),
-  with no count cap and no cooling-off, so a thief passes it. The network ban with all moderated channels
-  loops every moderated channel with no cap and no audit row (`OperatorNetworkBanService.cs:200-240`);
-  only a log line is written on failure. No alert reaches the channel owners when either lands. Fix: the
-  confirmation is a server-issued, single-use token tied to the previewed blast radius; a cap on channels
-  and targets per request and a pause between legs; an audit row and an event per leg for the network ban,
-  naming the requester and any act-as operator; a notice to every affected streamer. Done-when: a test
-  sends a nuke with a client-set flag and no server token and nothing runs; a request above the cap is
-  held; a network ban writes one audit row per channel, including the failed ones; and each affected
-  streamer gets a notice.
-- **S-MOD-ATTACKED-PROOF** "Attacked" channels come from the request body (`MassBanChannelPlanner.cs:73-76`
-  and `:197-199`). The requester can pick the mode that skips the live hold, so the hold is no guard. Also
-  no notice reaches the streamer for attacked, own or offline batches, and the opt-in "streamer's word" is
-  free text (`MassBanConsentService.cs:149-201`). Fix: the server decides "attacked" from its own signals
-  (spike, raid, lockdown, the streamer's own marking) and ignores the body; every path sends the streamer a
-  notice; the "streamer's word" is a recorded, checkable fact (who, when, which channel), not a note. Done-when:
-  a test sends a request that claims "attacked" for a quiet channel and the live hold still applies; a
-  batch on an own, offline or attacked channel produces a streamer notice; an opt-in with a free-text note
-  alone does not count.
-- **S-MOD-REVOKE-SESSIONS** No admin can end all sessions of a user. A grep in the API for revoke-all or force
-  logout finds none; only the user can sign out everywhere (`AuthController.cs:1368-1408`). The network
-  block (`ActionAuthorizationService.cs:60-75`) stops actions but leaves the access token alive for up to
-  an hour and leaves API keys alive. Fix: an admin action that revokes every session and refresh lineage of
-  a user, revokes the user's automation API keys, and optionally does it together with the network block;
-  it is audited and the user is told. Also: when a streamer's token goes dead after a takeover and
-  Twitch's own recovery steps, the bot shows the reconnect state and stops acting on stale authority.
-  Done-when: a test revokes a user, and the next request with the old access token is refused, the refresh
-  token is dead, and the API key fails; the audit row exists.
-- **S-MOD-NOTICE-ALL-PATHS** The streamer notice code covers part of the mass-ban flow only
-  (`MassBanConsentService.cs:342-397`, `MassBanExecutor.cs:231`, `MassBanFailureSource.cs`,
-  `SecurityNoticeSource.cs:30-45`). The paper names the attacked, own, offline, nuke, network-ban and
-  impersonation-start paths as needing one too. Wick tells the owner on every use of power
-  (https://docs.wickbot.com/intro/features/). Fix: one notice call on every moderation-power path, with
-  actor, count and time. Done-when: a test walks each of the six paths and asserts a notice row with actor,
-  count and time; a path with no notice fails the test. S-MOD-ATTACKED-PROOF relies on this notice. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-ACTOR-AUDIT** A leg that runs on the streamer's token shows the streamer as the moderator at the
-  platform, so our own row must name the real requester and the act-as operator
-  (`MassBanChannelPlanner.cs:182`, `MassBanExecutor.cs:203-211`, `OperatorNetworkBanService.cs:200-240`,
-  `CurrentUserService.cs:50-70`; Twitch Ban User rule: https://dev.twitch.tv/docs/api/reference/#ban-user).
-  Fix: store requester and act-as operator on every leg and show both in the mod log. Done-when: a test
-  stores a Mod as requester on a streamer-token batch; an act-as ban stores target and operator; the mod log
-  shows both. Confirmed: under act-as the stored row names the impersonated subject and never the operator
-  (`ModerationController.cs:139`, `:150-156`; `ICurrentUserService.cs:23-28`), and a pipeline ban names the
-  broadcaster, never the key or device that fired it. S-MOD-IMPERSONATION-LIMITS relies on the operator stored here. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-APIKEY-LIMITS** An automation API key can live for ever (`AutomationApiTokenService.cs:120`,
-  ExpiresAt is optional, and no validator caps it; existing no-expiry keys need a migration path), the authenticator has no strange-use check
-  (`AutomationTokenAuthenticator.cs:40-80`), and a key can run ban pipelines
-  (`AutomationCommandService.cs:43-46,110`) whose ban step records no sanction hit (`BanAction.cs`).
-  Security Bot limits bans per time window for the same reason
-  (https://docs.securitybot.gg/anti-nuke/anti-nuke). Fix: a maximum key life, an alert on strange use, and a
-  ban budget on ban steps run by a key. Done-when: a key with no expiry gets the maximum; an expired key is
-  refused; a key-run ban pipeline stops at the budget. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-OUTBOUND-FILTER** Only the speech filter checks output, and it holds 24 mild words and does no
-  leet, spacing or look-alike handling (`TtsProfanityCensor.cs:28-77`). Every other surface that repeats
-  viewer text or names has no filter: follow, raid, sub and reward alerts, event-response chat, command
-  echoes of `{args}`, reward input (`RewardBroadcastHandler.cs:76`), media titles, Discord relay text, the
-  no-match echo of the voice command (`VoiceBuiltin.cs:519-521`), and the whisper command. The explicit gate
-  the music interface documents (`IMusicProvider.cs:313`) is not implemented anywhere. Fix: one outbound
-  filter at the one seam every bot line crosses (`ChatPlatformRouter.cs:212-262`), reused by the speech
-  gate, the alert queue and the overlay broadcasters. It is slur-aware, with a stored list the streamer can
-  extend, and it normalises leet and spaced spelling and look-alike letters before matching. Per channel
-  action on a hit: replace the word, hide the whole line, or drop the alert. Implement the explicit-song
-  gate as part of it. Done-when: tests send leet and spaced forms of a listed word through the speech gate,
-  an alert name, a command echo and a reward input and each is blocked or masked; a clean word that holds a
-  listed one inside it (the "class" case) still passes; an explicit song is refused when the gate is on.
-  Owner, 2026-10-11 (verbatim in `owner-words.md`): asks for one profanity switch that clears profanity
-  everywhere on stream. Proposal, not settled: one channel switch drives every surface at once, with no per-surface opt-in. The
-  surfaces also include the on-stream chat overlay (viewer lines shown on stream), quotes read out or shown,
-  now-playing titles, display names on every overlay, and dashboard views the streamer may share on stream.
-  The switch takes effect on the next line with no restart. Done-when adds: one test flips the switch and
-  sees each surface above masked, then flips it off and sees the raw text again.
-- **S-MOD-TTS-STANDING** Two places give speech the wrong standing. Event-response speech passes
-  "broadcaster" on purpose (`EventResponseExecutor.cs:336`, doc `:307-313`), so the minimum-permission floor
-  never applies to names and text from viewers. The reply pipeline seeds only the reply text
-  (`ReplyTtsPipeline.cs:25-39`, `PipelineEngine.cs:281-282`), so command replies run as bits 0 and
-  "everyone" and a channel with a bits or permission floor may reject every reply, also from a mod
-  (read from code, not run). Fix: pass the real standing of the viewer whose action caused the line, and
-  seed the reply pipeline with the requester's role and bits; where the broadcaster standing stays on
-  purpose, say so in a test name. Done-when: a test with a channel floor above everyone shows an event
-  response from a viewer below the floor is not spoken, a mod's command reply is spoken, and a viewer's
-  reply below the floor is not.
-- **S-MOD-FILTER-WORDLIST** The only word list is 24 mild words in the speech filter
-  (`TtsProfanityCensor.cs:28-77`). StreamElements and Sound Alerts both give the streamer a list, actions
-  and a strength setting
-  (https://support.streamelements.com/hc/en-us/articles/10474807584914-Tip-Moderation,
-  https://support.soundalerts.com/article/text-to-speech-tts). Fix: a default slur and hate list, custom
-  wildcard words per channel, the actions replace, hide and disable, and a strength setting. Done-when:
-  tests assert each action changes the output as named, a custom wildcard word is masked, and the default
-  list holds slurs. S-MOD-OUTBOUND-FILTER reads this list; the list is owned here. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-ALERT-NAME-HOLD** Follow and raid alerts show the viewer name with no check
-  (`FollowBroadcastHandlers.cs:48-90`, `RaidBroadcastHandler.cs:44-79`, `AlertQueueService.cs`), and a bot
-  wave arrives as a spike (`FollowBotSweepService.cs:102`). A study found 99.6 percent of bot names are
-  random strings (https://arxiv.org/html/2301.03946v1). Fix: alerts pass a name check; hateful names and
-  spike arrivals go to a hold-for-approval queue; deny masks the name. Done-when: a held follow alert shows
-  no name on the overlay, a deny shows a masked name, and a spike holds all alerts. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-OVERLAY-CHAT-GATE** The overlay and widget chat feed gets the raw message with no wait for the
-  chat filter (`DashboardBroadcastHandler.cs:29,107,130,137-141,147-159`, raw `evt.Message`). Fix: the
-  overlay chat line waits for the filter result. Done-when: a test deletes a line with the chat filter and
-  asserts no ChatMessage reaches the overlay feed or the widget route. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-LOCKDOWN-OUTPUT** Lockdown only changes chat settings
-  (`Domain/Moderation/SpamDefense/Lockdown.cs:20-42`, `TwitchLockdownAdapter.cs:56-59`,
-  `LockdownBroadcastHandlers.cs:8-40`), so alerts, TTS and overlay chat keep running. The same study found
-  streamers turned alerts off as their panic button (https://arxiv.org/html/2301.03946v1).
-  S-MOD-LOCKDOWN-MULTI covers other platforms; this slice covers outputs. Fix: lockdown also stops alerts,
-  TTS and overlay chat. Done-when: with lockdown on, a follow event shows no alert and a TTS request is
-  refused; with lockdown off, both work. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-TEXT-GATE** Viewer and tool text goes out unchecked in `RewardRedeemedHandler.cs:217` and in
-  `LiveOpsController.cs:109-124` (poll) and `:203-210` (prediction). Twitch limits are poll title 60, choice
-  25, prediction title 45 and outcome 25; a CANCELED redemption refunds; only the app that made a reward may
-  update its redemption. Fix: check redemption, poll and prediction text before use; for bot-owned rewards
-  cancel with a refund and a visible reason. Done-when: blocked-term input gives one CANCELED call, one
-  saved reason, one viewer message and no TTS or overlay text; clean input is unchanged; another app's
-  reward gets no status call; a poll title with a blocked term returns 400 with zero Helix calls; the three
-  length limits are enforced. Takes over part (c) of S-MOD-OTHER-HARMS. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-DECISION-CARD** The decision card (who asked, the reason, the origin channel, the account's last
-  messages there, one primary "Ban here too" with reject as the secondary) exists only as guard (k) inside
-  the spec-first slice S-MASSBAN-ABUSE-GUARDS. It has no build slice. Commit `700a4e7f2` added the text, and
-  a grep of the plan and the paper finds no slice that builds it. Fix: build the card as the channel-side
-  inbox item for a ban request in a channel whose moderator did not switch mass bans on: it reads the
-  request evidence, shows the last N messages from the event journal, and the primary action ends in a real
-  Twitch ban while reject closes the request. It
-  follows the Sleak rules (one primary action, concentric radius, scarce accent). Done-when: a test request
-  from another channel shows the card with the reason and the last N messages, "Ban here too" bans on
-  Twitch and the card leaves the inbox, and reject closes the card and bans nobody.
-- **S-MOD-FILTER-KINDS** The chat filter has 3 kinds. Caps, emote, symbol, repeat, length and zalgo have no
-  filter (a grep of Domain and Infrastructure moderation finds only escalation, risk, lockdown and the
-  message normaliser); `S-CHATFILTER-ENUM-WIRE` covers only the enum text and `S-CHATFILTER-HOLD` only
-  the hold action. Zalgo may be covered by the cosmetic-abuse signal (not read). Fix: add the missing kinds
-  as filter kinds with stored limits per channel, and test them through
-  the existing filter tester (`ChatFilterTry.vue`). Done-when: for each new kind, a test sends a message just under and just over the limit
-  and only the second is acted on, and the dashboard shows the kind with an editable limit.
-- **S-MOD-EVENTSUB-CONSUMERS** Five subscribed and translated topics have no consumer: the automod settings
-  update, the automod terms update, the chat settings update, the held-message hold and the held-message
-  update. They reach only the raw event journal (`NotificationDispatcher.cs:104-117` journals every
-  event). The moderation action topic has consumers only for delete and raid, and warning and shield mode
-  reach only a history row or a dashboard push, not the mod log. A chat-settings change made outside our bot
-  is therefore invisible in the lockdown view. Fix: a typed consumer for each, writing a mod-log row and a
-  dashboard push so the change shows live. Done-when: for each of the five topics and for warning, shield
-  begin and shield end, a test sends the event and finds a mod-log row and a hub push; a chat-settings change
-  from Twitch shows in the lockdown view without a reload.
-- **S-MOD-RATE-HEADERS** Mass-ban pacing is a constant: 25 targets every 5 seconds, no pause between calls
-  (`MassBanExecutionWorker.cs:24-29`, `MassBanExecutor.cs:70-88`), up to 300 bans a minute for one
-  broadcaster, with no per-broadcaster counter. The code reads no rate-limit header and the 429 retry is
-  only a safety net (`MassBanRetryPolicy.cs:25-40`). Twitch publishes no number for Ban User (the 800 in
-  the docs is an example); Kick publishes no limits at all and lists no 429 for moderation. The Helix transport hands no
-  header to callers (`TwitchHelixTransport.cs:175-185`, `:374-404`); the headers are read in
-  `TwitchRateLimitHandler.cs:56-59` and `:79-96`, which feed `ITwitchRateLimiter`, so pacing reads the limiter
-  state. Twitch also sets hard caps per endpoint (shoutout 2 min and 60 min per target, announcement 2 s, VIP
-  10 per 10 s, raid 10 per 10 min, whisper 3 per s and 40 new recipients a day); the queue sizes each one. Fix: pace from the live remaining-and-reset
-  headers and the retry hint, keep a per-broadcaster counter, treat 429 as retryable on every Kick call,
-  and read a live limit header once on a throwaway channel to close the number. Done-when: a test with a
-  response that reports few remaining calls slows the next tick and stops at zero until the reset; a 429
-  with a retry hint waits that long; two batches on one broadcaster share one counter.
-- **S-MOD-CAPABILITY-FLAGS** The dashboard cannot say what a platform allows. Kick has no chat-mode,
-  blocked-term or hold-queue API and X Live has none of the controls (https://docs.kick.com/apis/moderation,
-  https://docs.x.com/x-api/llms.txt; contract in `IInboundOriginModerator.cs`). Fix: a capability table per
-  platform; the dashboard shows not available with the reason and a manual instruction for mods on Kick and
-  YouTube; a release check reads the X docs. Done-when: the Kick capability response marks chat modes,
-  blocked terms and hold queue unavailable with a reason and the dashboard shows no switch for them; X Live
-  shows all unavailable. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-CROSS-PLATFORM-BAN** Owner (2026-10-10, verbatim in `owner-words.md`): the shared doc's section 7.1 makes no sense, because an
-  attacker never ties their platforms together. Links proven by login (`IExternalLoginService.cs:13-22`; `UserIdentityService.cs:78,154,320`, where
-  MergeIdentitiesAsync has no production caller) come from good viewers; an attacker never makes one.
-  Proposal, not settled: a link carries standing to every platform; one ban action holds several accounts
-  that the moderator picks, and each account is banned for its own messages on its own platform; the
-  dashboard suggests look-alike accounts (same name, same message at about the same time) and a suggestion
-  bans nobody; a merge caller must give proof. Done-when: one action bans a picked Twitch and a picked Kick
-  account, each with its own evidence; a suggested account is not banned until it is picked; a linked
-  regular's standing protects them on Kick; a merge without proof is refused. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-PROJECTION-PROVIDER** The projection rebuild hard-codes Twitch
-  (`ModerationProjectionService.cs:253` and `:296`; related lines `:77` and `:102`), so Kick and YouTube
-  history rebuilds against the wrong provider. Fix: rebuild uses the provider stored with each action, and UserUnbannedEvent, WarningSentEvent,
-  WarningAcknowledgedEvent and AutoModMessageUpdatedEvent gain a Provider field that their handlers pass on
-  (only the Twitch translators and ModerationQueueService publish them today); a test shows a Kick unban
-  resolves the Kick user.
-  Done-when: a rebuild from stored Kick and YouTube actions resolves each subject by its own provider and
-  writes one history row per action. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-RISK-WEIGHTS** The six account-risk multipliers are fixed numbers in code
-  (`AccountRisk.cs:128-133`: 1.6, 1.3, 1.1, 1.2, 1.15, 1.4). The settings catalogue has no key for them
-  (`SpamDefenseSettings.cs:226-290`), while the spec says every threshold is a stored, editable setting
-  (`spec/moderation.md` section spam-defense, 6) and the rule says values like these are channel data. Trust
-  thresholds and watch-hour bars are already editable. Fix: move the six into the settings catalogue with
-  these defaults, per channel. Done-when: a test changes one weight for a channel and the risk score of the
-  same account changes by that factor there and not in another channel; a default channel is unchanged.
-- **S-MOD-OTHER-HARMS** Four harms the first paper missed, each with its own answer (research of 2026-10-10). (a) Self-harm in chat: post the Twitch Crisis help page link and alert the mods; the
-  bot gives no advice itself. (b) Swatting and IRL safety: a help page for streamers, since Twitch cannot
-  call the police for a streamer; no location data leaves the bot, and an IRL preset applies the four chat
-  settings Twitch names for IRL streams. (c) Poll and prediction titles and
-  redemption text: AutoMod does not document that it checks them, so we run our own check through the
-  outbound filter of S-MOD-OUTBOUND-FILTER. (d) Minors in chat: link the Twitch parents guide and add a
-  mod-visible flag, no profiling; under-18 streamers get a strict "teen streamer" preset (strictest AutoMod,
-  verified chat, and the S-SAFETY-DOXX check on the streamer's own lines too). Done-when: a test message with a crisis phrase posts the help link once
-  and alerts the mods; a poll title with a listed word is refused; the help pages exist and are linked from
-  the protection status page.
-- **S-MOD-DOX-TERMS** Twitch's Add Blocked Term has no Private flag, so every mod sees a term
-  (https://dev.twitch.tv/docs/api/reference/), and a streamer's address would be shown to all of them.
-  Twitch's page on doxxing and swatting:
-  https://safety.twitch.tv/s/article/Preventing-Doxxing-Swatting-and-other-IRL-Harm. Fix: a private,
-  encrypted store for the streamer's address and names; the bot scans chat with spacing and leet
-  normalisation; it deletes the message and alerts privately without the matched text. Done-when: with the
-  fake term 123 Example Street, three spelling variants each give one Delete Chat Messages call and one
-  private alert; the alert, log and dashboard payload hold no part of the term; the stored column differs
-  from clear text; Hello chat triggers nothing. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-PHRASE-ALERT** Crisis phrases and the openers of an adult talking to a minor need a private alert
-  to humans and never an automatic punishment (Twitch Crisis Prevention:
-  https://safety.twitch.tv/s/article/Crisis-Prevention; Guide for Parents:
-  https://safety.twitch.tv/s/article/Guide-Parents-Educators). Fix: optional crisis and minor-opener phrase
-  lists that raise a private alert with a link to the message. Done-when: a fixture crisis message and a
-  fixture opener each emit one private alert with a link and zero ban, timeout, delete-user or DM calls; a
-  joke fixture gives only an alert; with the setting off there is no alert. Takes over part (a) of
-  S-MOD-OTHER-HARMS. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-CLIP-WATCH** No clip event exists, Get Clips has no creator filter, and Twitch has no clip delete
-  API (Helix reference changelog newest entry 2026-10-01: https://dev.twitch.tv/docs/api/reference/); our
-  clip code only creates clips (`LiveOpsController.cs:389-398`, `ITwitchClipsApi.cs:23-68`). Fix: poll Get
-  Clips with a started_at cursor, flag clips from a user just timed out or from a new account, and say
-  plainly that deletion is done in the Twitch dashboard. Done-when: a fake Get Clips with 3 clips, one by a
-  user timed out 5 minutes ago, gives one flag row with creator, title and URL; a second poll adds no row;
-  zero Ban User calls; the payload carries the delete in Twitch text. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-MOD-LOAD** Volunteer mods burn out from hate content and a long queue (Cai and Wohn 2022; a field
-  experiment with an appeal tool cut queue load by about 70 percent: AppealMod). We have per-viewer notes
-  only; there is no channel-level shift note (a grep for shift, handoff and team note finds only the
-  per-viewer migration `20261006120132_MergeModNotesIntoRecords.cs`). Fix: shifts and on-call for mods, a
-  short shift note for the next mod on the home tab, and queue load signals (items waiting, oldest wait,
-  per-mod share) with a way to hide or blur hateful text until the mod chooses to read it. Done-when: a
-  test leaves a shift note and the next mod's home tab returns it; the load signal rises and falls with
-  queue size; a blurred item shows its text only after the mod's click.
-- **S-MOD-PASSTHROUGH-TESTS** Three built things are missing the test that proves them (status research,
-  2026-10-10). (a) S-SPAM-CONTEXT-TRUST: the rule is built (`SpamEnforcement.cs:98-129`) and unit-tested at
-  the decision layer, but no test sends the exact quoting message ("i am tired of those best viewers spam")
-  through the chat path as an established viewer; add it. (b) The AutoMod screen sends all 8 fields from
-  the dashboard, but the server accepts a partial body
-  (`ModerationController.cs:1588-1640`, `TwitchModerationApi.cs:1177-1213`) and the 5-category map of
-  Twitch's help page is not in the UI; the server must reject or fill a partial body, and the UI shows the
-  5 categories. (c) S-LIVE-EVERYWHERE: 116 controllers, 101 with writes (486 write actions); 50 push to a live
-  hub, 48 push nothing (158 writes) and 3 push only to an overlay. Community, Roles, Permits, ChannelFederation,
-  Discord, Games and Sound are among the pages without a push, and AdminHub carries no admin page write
-  (only channel online, offline and tenant suspension, `AdminBroadcastHandlers.cs`); add
-  the script that lists every page with its hub event. Done-when: (a) the quoting message from an
-  established viewer takes no action and the same phrase from a fresh account in a campaign still bans;
-  (b) a test that changes one category keeps every other field, on the server and in the app; (c) the
-  script exists and fails on a page without a live event.
-
-Build slices the paper names (its section 7) that had no plan entry. The two S-MASSBAN ones build parts
-of S-MASSBAN-ABUSE-GUARDS and wait for that spec to settle.
-
-- **S-MASSBAN-ENTRUST** Owner, verbatim: "streamers can "entrust" a mod with this power." and the trust
-  quote in S-MASSBAN-ABUSE-GUARDS. Arc's reading: making someone a moderator is the entrust; the streamer
-  takes it back with the refusal or by removing the moderator. Build: the entrust screen shows each
-  moderator's requester count and the refusal switch. Done-when: a refusal set there stops the next batch
-  for that channel, and a removed moderator can no longer start a batch. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MASSBAN-REQUESTER-RECORD** Count rejected ban requests and undone batches per requester. The streamer
-  sees the count before entrusting and takes the power back by hand; nothing revokes it on its own (guard
-  (d) is withdrawn). Done-when: a test undoes a batch and the requester's count rises on the entrust screen. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-ANNOUNCE-RATELIMIT** Ban, unban and mod-change chat lines ship on (legacy parity), but repeated
-  attack notices draw more attackers (paper lesson L6, Kick). Rate-limit the bot's ban and attack notices in
-  chat during a raid. Done-when: a test raid of 50 bans posts at most the set number of notices. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-EVIDENCE-PACK** One-click evidence for Twitch's own report flow: the account's messages with their
-  times and the channel. Viewer report triage is built; the evidence pack was not found in code. Done-when: a
-  mod opens the pack from a user card and it holds the last messages with times. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-WRONG-ACTION-REPORT** A "this was wrong" button on every automatic action. It undoes the action and
-  logs a false positive for rule tuning. Only spam detections have an overturn route today
-  (`SpamDefenseController.cs:211-213`). Done-when: pressing it on a test auto-timeout lifts the timeout on
-  Twitch and adds a row to the false-positive log. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-ZERO-MOD-PRESET** A safe default for a channel with no mods: stricter filters, auto-lockdown on, and
-  a nudge to add a mod. Done-when: a channel with no mods shows the preset on first setup and the protection
-  card names it. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-TWITCH-ONLY-SETTINGS** One card that lists every Twitch setting our bot cannot set (paper section
-  3.2), each with a link and a one-line why. Done-when: the card lists all settings in paper section 3.2 and
-  each link opens the right Twitch page. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-SAFETY-DOXX** Queue a chat message that looks like an address or a phone number for a mod. It never
-  auto-bans. Done-when: a test message with a phone number is queued; a stream schedule time is not. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-SAFETY-FAKE-NAME** Flag a new chatter whose name copies the streamer, a mod or "support" words. It flags
-  and never bans; a regular with a similar name is exempt. Done-when: a fresh account named like the streamer
-  is flagged to mods; a regular with a similar name is not. Paper: `moderation-safety-research-2026-10-10.md`.
-
-Slices from the closing reads of the paper (its section 15.1).
-
-- **S-TOKEN-BRIDGE-SEAL** The VTS and OBS bridge tokens are stored in plain text and looked up by equality,
-  and the token rides in the URL query. Store a hash for the lookup, and move the token out of the URL where
-  the bridge client allows it. Done-when: a test stores a bridge token, finds no plain copy in the row, and
-  still pairs the bridge. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-TOKEN-USE-AUDIT** `IamAuditLog` records staff permission checks, not token reads
-  (`PlatformIamService.cs:69`). Add a vault read record that names the principal, the connection and the
-  reason. Done-when: a test reads a streamer token through the vault and finds one audit row naming all three.
-  Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-TOKEN-DP-RING-REMOVE** The Data Protection ring is registered (`DependencyInjection.cs:1034`, `AddSharedDataProtection`) but nothing
-  in `server/src` uses it (no `IDataProtector` caller). Remove the registration, or mark it reserved, so it is not counted as a key store.
-  Done-when: the ring is gone or documented, and the build and auth tests pass. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-FILTER-LOOKALIKE** Regex and Blocklist chat filters skip the MessageNormalizer, so look-alike
-  letters and spacing slip past. Run them on the normalised text in both ChatFilterExecutionHandler and
-  ChatFilterService.TestPattern, so the filter test matches live. Done-when: a blocked word written with
-  look-alike letters is caught live and in the filter test. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-MODERATE-DETAIL** ChannelModerateTranslator reads the detail object named after the action.
-  Blocked-term actions carry `automod_terms`, unban requests carry `unban_request`, and slow and followers
-  carry a number, not a user, so that detail is lost. Map all 33 V2 actions. Done-when: a test per action
-  shows the target or the setting value on the published event. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-SUPPORT-EVENT-SUBJECT** The admin support page lists journal rows by ActorUserId, and the bus capture
-  never sets it (`EventStoreSubscriber.cs:47-56`), so moderation and chat events never show there. Stamp a
-  subject id on capture, or query by the payload subject. Done-when: a ban of a test user shows on that user's
-  support page. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-CHAT-HTML-IMAGE-ALLOW** The opt-in chat HTML fragment allows img and marquee with any https source
-  (`ChatHtmlSanitizer.cs:94-95`, `:118`, `:191-192`). Add an image-host allow-list. Done-when: an image from a
-  host not on the list is stripped; one on the list renders. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-BLOCK-READBACK** Twitch does not document that Block User removes a follow. After a block, read the
-  follow state back and show the real result. Done-when: a live test on a throwaway account pair records the
-  real follow state after a block. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-POWERUP-STATUS** Power-up redemptions are received (`BotLifecycleService.cs:106`) and listed
-  (`TwitchBitsApi.cs:97`), but Twitch has no call to fulfil or cancel one. The dashboard shows their status as
-  read-only. Done-when: the redemption list shows Power-ups with no fulfil or cancel button. Paper:
-  `moderation-safety-research-2026-10-10.md`.
-- **S-MOD-CLIP-TITLE-CHECK** Twitch documents AutoMod review for edited captions only, not clip titles. Run
-  our banned-term and spam check on clip titles the bot reads or writes. Done-when: a clip title with a listed
-  word is refused by the bot. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-SAFETY-SHARED-RAID-DEFENCE** One raid-defence setting per community drives both Twitch (followers-only,
-  verified chat) and the linked Discord (join-age gate, filters). Done-when: turning it on sets both sides and
-  the protection page shows both. Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-RAID-DEFENCE-SPEC** Spec: `spec/moderation.md` section raid-defence (draft; owner words 2026-10-11 and 2026-12-12 in
-  `owner-words.md`). Built: the raider assessment (a906a6e12) and restrict-and-hide with one release-all
-  (ab2795c4b). Open: Stoney settles the spec (threshold, per-raider rules, undo), then the Shield mode step runs
-  past the flagged-message threshold. Hard goal: never punish the wrong person.
+- **S-MOD-BAN-RATE-STEPUP** Mass ban needs only the Mod floor (`ActionDefinitionSeeder.cs:203`), up to 1000 targets (`MassBanConsentService.cs:29`), only limit 120 writes/min (`WriteCheapRateLimitPolicy.cs:23-35`). Fix: rolling ban budget per operator and channel, plain Mod cannot start a mass ban, batch held and streamer asked at the limit, step-up check before mass ban/nuke/network ban, new-device notice, per-channel "require step-up". Done-when: tests for each (no step-up code in `server/src`, git grep 2026-12-13).
+- **S-MOD-IMPERSONATION-LIMITS** Act-as token can ban, mass ban, nuke; only `CurrentUserService.cs:50-70` reads the actor claim. Fix: act-as never starts mass ban, nuke, network ban, role change; moderation records store the operator; notice also by a second channel (`SecurityNoticeSource.cs:30-45`).
+- **S-MOD-NUKE-CAPS-AUDIT** Nuke confirm is a client flag (`NetworkNukeService.cs:49-70`); network ban loops all channels with no cap or audit (`OperatorNetworkBanService.cs:200-240`). Fix: server-issued single-use confirm token tied to the preview, caps, pause between legs, audit row and event per leg, notice to each streamer.
+- **S-MOD-ATTACKED-PROOF** "Attacked" comes from the request body (`MassBanChannelPlanner.cs:73-76`, `:197-199`), so the live hold is skippable; "streamer's word" is free text (`MassBanConsentService.cs:149-201`). Fix: server decides from its own signals, notice on every path, recorded checkable consent.
+- **S-MOD-REVOKE-SESSIONS** No admin revoke-all (`AuthController.cs:1368-1408`); network block leaves the access token (up to 1 h) and API keys alive (`ActionAuthorizationService.cs:60-75`). Fix: admin action revoking sessions, refresh lineage and automation keys, audited, user told; dead streamer token shows the reconnect state.
+- **S-MOD-NOTICE-ALL-PATHS** Notice code covers part of mass ban (`MassBanConsentService.cs:342-397`, `MassBanExecutor.cs:231`). Fix: one notice call on attacked, own, offline, nuke, network-ban and impersonation-start paths (actor, count, time).
+- **S-MOD-ACTOR-AUDIT** Under act-as the row names the impersonated subject, never the operator (`ModerationController.cs:139`, `:150-156`; `MassBanChannelPlanner.cs:182`; `MassBanExecutor.cs:203-211`). Fix: store requester and act-as operator on every leg, show both in the mod log.
+- **S-MOD-APIKEY-LIMITS** Automation key `ExpiresAt` optional (`AutomationApiTokenService.cs:120`), no strange-use check (`AutomationTokenAuthenticator.cs:40-80`), key-run ban pipelines unbudgeted (`AutomationCommandService.cs:43-46,110`, `BanAction.cs`). Fix: max key life with migration, alert on strange use, ban budget.
+- **S-MOD-OUTBOUND-FILTER** Only the speech filter checks output (24 mild words, `TtsProfanityCensor.cs:28-77`); alerts, event-response chat, `{args}` echoes, reward input (`RewardBroadcastHandler.cs:76`), media titles, Discord relay, voice no-match echo (`VoiceBuiltin.cs:519-521`), whisper have none; explicit-song gate (`IMusicProvider.cs:313`) unimplemented. Fix: one slur-aware filter at `ChatPlatformRouter.cs:212-262`, normalizes leet, spacing, look-alikes; actions replace, hide, drop alert. Owner 2026-10-11 (`owner-words.md`): one profanity switch clears every surface (chat overlay, quotes, now-playing, display names, shareable dashboard views), next line, no restart. Proposal, not settled: one switch, no per-surface opt-in. Done-when: each surface masked with the switch on, raw when off; "class" case passes; explicit song refused when gated. No outbound-filter type in `server/src` (git grep 2026-12-13).
+- **S-MOD-TTS-STANDING** Event-response speech passes "broadcaster" (`EventResponseExecutor.cs:336`); reply pipeline seeds no role or bits (`ReplyTtsPipeline.cs:25-39`, `PipelineEngine.cs:281-282`). Fix: pass the real viewer standing; seed requester role and bits.
+- **S-MOD-FILTER-WORDLIST** Default slur and hate list, custom wildcard words per channel, actions replace/hide/disable, strength setting (owner of the list; S-MOD-OUTBOUND-FILTER reads it).
+- **S-MOD-ALERT-NAME-HOLD** Follow and raid alerts show names unchecked (`FollowBroadcastHandlers.cs:48-90`, `RaidBroadcastHandler.cs:44-79`, `AlertQueueService.cs`). Fix: name check, hold-for-approval queue for hateful names and spikes, deny masks the name.
+- **S-MOD-OVERLAY-CHAT-GATE** Overlay and widget chat get raw `evt.Message` (`DashboardBroadcastHandler.cs:29,107,130,137-159`). Fix: wait for the chat-filter result.
+- **S-MOD-LOCKDOWN-OUTPUT** Lockdown changes chat settings only (`Lockdown.cs:20-42`, `TwitchLockdownAdapter.cs:56-59`). Fix: also stop alerts, TTS, overlay chat. S-MOD-LOCKDOWN-MULTI covers other platforms.
+- **S-MOD-TEXT-GATE** Unchecked text in `RewardRedeemedHandler.cs:217`, `LiveOpsController.cs:109-124` (poll), `:203-210` (prediction). Fix: check before use; bot-owned rewards cancel with refund and reason; poll 60/choice 25, prediction 45/outcome 25 enforced; another app's reward gets no status call.
+- **S-MOD-DECISION-CARD** Build the channel-side inbox card for a ban request (who, reason, origin channel, last N journal messages, primary "Ban here too", secondary reject); Sleak rules. No build slice existed (commit `700a4e7f2` added the text only).
+- **S-MOD-FILTER-KINDS** Chat filter has 3 kinds; caps, emote, symbol, repeat, length, zalgo missing (zalgo maybe covered by the cosmetic-abuse signal, not read). Add with per-channel limits, test via `ChatFilterTry.vue`.
+- **S-MOD-EVENTSUB-CONSUMERS** Five topics (automod settings update, automod terms update, chat settings update, held-message hold, held-message update) reach only the journal (`NotificationDispatcher.cs:104-117`); warning and shield events skip the mod log. Fix: typed consumer each, mod-log row plus hub push.
+- **S-MOD-RATE-HEADERS** Mass-ban pacing is constant, 25 targets per 5 s (`MassBanExecutionWorker.cs:24-29`, `MassBanExecutor.cs:70-88`, `MassBanRetryPolicy.cs:25-40`); headers read in `TwitchRateLimitHandler.cs:56-59`, `:79-96` feed `ITwitchRateLimiter`. Fix: pace from remaining/reset and retry hint, per-broadcaster counter, 429 retryable on every Kick call; Twitch endpoint caps (shoutout, announcement 2 s, VIP 10/10 s, raid 10/10 min, whisper 3/s and 40 new recipients/day) sized in the queues.
+- **S-MOD-CAPABILITY-FLAGS** Capability table per platform (Kick no chat-mode, blocked-term, hold-queue API; X Live none; contract `IInboundOriginModerator.cs`); dashboard shows "not available" with reason and manual steps; release check reads the X docs.
+- **S-MOD-CROSS-PLATFORM-BAN** Owner 2026-10-10 (`owner-words.md`): an attacker never ties platforms together, so login-proven links (`IExternalLoginService.cs:13-22`; `UserIdentityService.cs:78,154,320`, `MergeIdentitiesAsync` has no production caller) come from good viewers. Proposal, not settled: a link carries standing across platforms; one action bans several picked accounts, each with its own evidence; look-alike suggestions ban nobody; a merge needs proof.
+- **S-MOD-PROJECTION-PROVIDER** Rebuild hard-codes Twitch (`ModerationProjectionService.cs:77,102,253,296`). Fix: use the stored provider; `UserUnbannedEvent`, `WarningSentEvent`, `WarningAcknowledgedEvent`, `AutoModMessageUpdatedEvent` gain `Provider`.
+- **S-MOD-RISK-WEIGHTS** Six risk multipliers are constants (`AccountRisk.cs:128-133`: 1.6, 1.3, 1.1, 1.2, 1.15, 1.4); move to the settings catalogue (`SpamDefenseSettings.cs:226-290`) per channel.
+- **S-MOD-OTHER-HARMS** (a) crisis phrase posts the Twitch Crisis help link once and alerts mods (see S-MOD-PHRASE-ALERT); (b) IRL safety page and IRL preset of the four Twitch chat settings; (c) poll, prediction, redemption text through the outbound filter (taken over by S-MOD-TEXT-GATE); (d) minors: parents-guide link, mod-visible flag, no profiling, "teen streamer" strict preset.
+- **S-MOD-DOX-TERMS** Twitch Add Blocked Term has no private flag. Fix: encrypted private store for the streamer's address and names, normalized scan, delete plus private alert with no matched text (fake term "123 Example Street": three spellings each one delete and one alert).
+- **S-MOD-PHRASE-ALERT** Optional crisis and minor-opener phrase lists raise a private alert with a message link; zero ban, timeout, delete-user or DM calls.
+- **S-MOD-CLIP-WATCH** No clip event, no creator filter, no clip delete API (`LiveOpsController.cs:389-398`, `ITwitchClipsApi.cs:23-68`). Fix: poll Get Clips with a `started_at` cursor, flag clips from a just-timed-out or new account, say deletion is in the Twitch dashboard.
+- **S-MOD-MOD-LOAD** Only per-viewer notes exist. Add mod shifts, a shift note on the next mod's home tab, queue-load signals, blur hateful text until clicked.
+- **S-MOD-PASSTHROUGH-TESTS** (a) chat-path test of the exact quoting message from an established viewer (no test in `server/tests` finds it, git grep 2026-12-13); (b) AutoMod server accepts a partial body (`ModerationController.cs:1588-1640`, `TwitchModerationApi.cs:1177-1213`) and the UI lacks the 5 categories: reject or fill, show 5; (c) S-LIVE-EVERYWHERE: 48 of 101 write controllers push nothing to a hub (Community, Roles, Permits, ChannelFederation, Discord, Games, Sound among them; AdminHub carries no admin write, `AdminBroadcastHandlers.cs`); add the script listing every page with its hub event.
+- **S-MASSBAN-ENTRUST** Owner: "streamers can "entrust" a mod with this power." Arc's reading: becoming moderator is the entrust; the streamer revokes by refusal or removing the mod. Build the entrust screen with each moderator's requester count and refusal switch.
+- **S-MASSBAN-REQUESTER-RECORD** Count rejected requests and undone batches per requester, shown before entrusting; nothing revokes automatically.
+- **S-MOD-ANNOUNCE-RATELIMIT** Rate-limit ban and attack chat notices during a raid (paper lesson L6).
+- **S-MOD-EVIDENCE-PACK** One-click evidence for Twitch's report flow (messages with times, channel); not found in code.
+- **S-MOD-WRONG-ACTION-REPORT** "This was wrong" button on every automatic action: undo plus false-positive log (only spam has an overturn route, `SpamDefenseController.cs:211-213`).
+- **S-MOD-ZERO-MOD-PRESET** Channel with no mods: stricter filters, auto-lockdown, nudge to add a mod.
+- **S-MOD-TWITCH-ONLY-SETTINGS** One card listing every Twitch setting the bot cannot set (paper section 3.2), each with link and why.
+- **S-SAFETY-DOXX** Queue address- or phone-like messages for a mod; never auto-ban; a schedule time is not flagged.
+- **S-SAFETY-FAKE-NAME** Flag new chatters whose name copies the streamer, a mod or "support"; flag only; regulars exempt.
+- **S-TOKEN-BRIDGE-SEAL** VTS and OBS bridge tokens are plain text, equality lookup, in the URL query: store a hash, move out of the URL where the client allows.
+- **S-TOKEN-USE-AUDIT** `IamAuditLog` records staff checks not token reads (`PlatformIamService.cs:69`): add a vault read record (principal, connection, reason).
+- **S-TOKEN-DP-RING-REMOVE** Data Protection ring registered (`DependencyInjection.cs:1034`) with no `IDataProtector` caller: remove or mark reserved.
+- **S-MOD-FILTER-LOOKALIKE** Regex and Blocklist filters skip `MessageNormalizer`: run on normalized text in `ChatFilterExecutionHandler` and `ChatFilterService.TestPattern`.
+- **S-MOD-MODERATE-DETAIL** `ChannelModerateTranslator` reads only the detail object named after the action; map all 33 V2 actions (automod_terms, unban_request, slow/followers values).
+- **S-SUPPORT-EVENT-SUBJECT** Admin support page lists by ActorUserId, never set on capture (`EventStoreSubscriber.cs:47-56`): stamp a subject id.
+- **S-CHAT-HTML-IMAGE-ALLOW** Opt-in chat HTML allows img and marquee with any https source (`ChatHtmlSanitizer.cs:94-95,118,191-192`): add an image-host allow-list.
+- **S-MOD-BLOCK-READBACK** Read the follow state back after Block User (undocumented whether it removes a follow); live test on a throwaway pair.
+- **S-POWERUP-STATUS** Power-up redemptions are received (`BotLifecycleService.cs:106`) and listed (`TwitchBitsApi.cs:97`); Twitch has no fulfil or cancel call, so show them read-only.
+- **S-MOD-CLIP-TITLE-CHECK** Run the banned-term and spam check on clip titles the bot reads or writes.
+- **S-SAFETY-SHARED-RAID-DEFENCE** One raid-defence setting per community drives Twitch (followers-only, verified chat) and the linked Discord (join-age gate, filters).
+- **S-RAID-DEFENCE-SPEC** Spec: `spec/moderation.md` section raid-defence (draft; owner words 2026-10-11 and 2026-12-12 in `owner-words.md`). Built: raider assessment (a906a6e12), restrict-and-hide with release-all (ab2795c4b). Open: Stoney settles threshold, per-raider rules, undo; then Shield mode runs past the flagged-message threshold. Hard goal: never punish the wrong person.
 
 ## FINDING 2026-10-11 — overlays miss events (branch audit, proven on master)
 
