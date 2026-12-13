@@ -19,6 +19,7 @@ using NomNomzBot.Domain.Stream.Entities;
 namespace NomNomzBot.Infrastructure.Stream.AdBreak;
 
 /// <summary>Reads and saves the channel's ad scheduler policy. A channel with no row is off with the default values.</summary>
+[Platform.RegisteredByHand]
 public sealed class AdSchedulerPolicyService : IAdSchedulerPolicyService
 {
     private readonly IApplicationDbContext _db;

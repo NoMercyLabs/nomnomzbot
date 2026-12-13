@@ -30,6 +30,7 @@ namespace NomNomzBot.Infrastructure.Stream.AdBreak;
 /// will repeat (no scope, no rights) blocks the channel until the streamer saves the policy; any other refusal
 /// backs the channel off for 10 minutes. An offline channel, and a channel that is off or only warns, cost no call.
 /// </summary>
+[Platform.RegisteredByHand]
 public sealed class AdSchedulerService : IAdSchedulerService
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
