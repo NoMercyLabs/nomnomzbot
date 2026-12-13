@@ -9,14 +9,14 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
+import ClosedEye from '~icons/nnz/closed-eye';
 import Play from '~icons/nnz/play';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useObsSourceFilters, type ObsFilter } from '@/api/obsSources';
+import { useObsSourceFilters } from '@/api/obsSources';
 import { useTestWidgetEvent, type Widget, type WidgetTestResult } from '@/api/widgets';
 import EmptyState from '@/components/layout/EmptyState.vue';
-import InlineNotice from '@/components/layout/InlineNotice.vue';
 import KeyValueList from '@/components/layout/KeyValueList.vue';
 import type { KeyValueItem } from '@/components/layout/keyValueItem';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
@@ -25,10 +25,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { merge } from '@/lib/array';
 import { errorText } from '@/lib/errors';
-import type { JsonValue } from '@/lib/json';
+import type { JsonObject } from '@/lib/json';
 import { plainEvent } from '@/views/dashboard/overlays/components/overlayKind';
 
+import { settingRows } from './settingRows';
 import { MASKS, type Mask, type ObsLayer, type Placement } from './useSceneLayers';
 
 const props = defineProps<{
@@ -115,38 +117,95 @@ const visible = computed<boolean>({
   set: (value: boolean) => emit('change', { visible: value }),
 });
 
-function shortValue(value: JsonValue | undefined): string {
-  if (value === null || value === undefined)
-    return '-';
-
-  if (typeof value === 'object')
-    return JSON.stringify(value);
-
-  return String(value);
-}
-
+// The widget's saved settings as labeled rows: an object setting opens into one row per field.
 const settingItems = computed<KeyValueItem[]>(() =>
-  Object.entries(props.widget?.settings ?? {}).map(([key, value]) => ({
-    label: key,
-    // The settings are the widget's saved JSON.
-    value: shortValue(value as JsonValue),
-  })),
+  settingRows((props.widget?.settings ?? {}) as JsonObject),
 );
 
-// Filters exist on sources and nested scenes; the bot cannot read inside a group yet.
+// A mocked layer carries its filter kinds from the scene collection; a live layer asks OBS for its filters.
 const filterSource = computed<string | null>(() =>
-  props.obsLayer && props.obsLayer.kind !== 'group'
+  props.obsLayer && props.obsLayer.kind !== 'group' && props.obsLayer.filters === null
     ? props.obsLayer.name
     : null,
 );
 const filters = useObsSourceFilters(channelId, filterSource);
 
-const obsItems = computed<KeyValueItem[]>(() => {
+type FilterRow = {
+  name: string;
+  kind: string;
+  enabled: boolean;
+};
+
+const filterRows = computed<FilterRow[]>(() => {
+  const saved = props.obsLayer?.filters;
+
+  if (saved)
+    return saved.map((kind) => ({
+      name: kind,
+      kind,
+      enabled: true,
+    }));
+
+  return (filters.data.value ?? []).map((filter) => ({
+    name: filter.name,
+    kind: filter.kind,
+    enabled: filter.enabled,
+  }));
+});
+
+const filterState = computed<'loading' | 'error' | 'ready'>(() => {
+  if (filterSource.value === null || filters.isSuccess.value)
+    return 'ready';
+
+  return filters.isError.value
+    ? 'error'
+    : 'loading';
+});
+
+// The crop as OBS shows it: left, top, right, bottom in source pixels.
+function cropText(layer: ObsLayer): string | null {
+  const crop = layer.frame?.crop;
+
+  return crop
+    ? [crop.left, crop.top, crop.right, crop.bottom].join(' · ')
+    : null;
+}
+
+// A group says how many items it holds; other layers give no row.
+function groupRows(layer: ObsLayer): KeyValueItem[] {
+  return layer.kind === 'group'
+    ? [{ label: t(`${base}.obs.items`), value: layer.children.length }]
+    : [];
+}
+
+// Where the layer sits on the canvas, as OBS has it.
+function frameRows(layer: ObsLayer): KeyValueItem[] {
+  const frame = layer.frame;
+
+  if (!frame)
+    return [];
+
+  const position = `${Math.round(frame.x)}, ${Math.round(frame.y)}`;
+  const size = `${Math.round(frame.width)} × ${Math.round(frame.height)}`;
+
+  return [
+    { label: t(`${base}.obs.position`), value: position },
+    { label: t(`${base}.obs.size`), value: size },
+    { label: t(`${base}.obs.rotation`), value: `${frame.rotation}°` },
+    { label: t(`${base}.crop`), value: cropText(layer) },
+  ];
+}
+
+const obsItems = computed<readonly KeyValueItem[]>(() => {
   const layer = props.obsLayer;
 
   if (layer === null)
     return [];
 
+  return merge(groupRows(layer), frameRows(layer), stateRows(layer));
+});
+
+function stateRows(layer: ObsLayer): KeyValueItem[] {
   return [
     { label: t(`${base}.obs.kind`), value: t(`${base}.obs.kinds.${layer.kind}`) },
     { label: t(`${base}.obs.inputKind`), value: layer.inputKind },
@@ -157,7 +216,7 @@ const obsItems = computed<KeyValueItem[]>(() => {
       ? `${base}.yes`
       : `${base}.no`) },
   ];
-});
+}
 
 // The test sends the bot's own sample to this overlay: on the canvas here and in OBS.
 const testEvent = useTestWidgetEvent(channelId);
@@ -342,25 +401,26 @@ async function sendTest(eventType: string): Promise<void> {
       </template>
 
       <template v-if="obsLayer">
-        <InlineNotice v-if="obsLayer.kind === 'group'" tone="info" compact data-ve-group-note>
-          {{ $t(`${base}.obs.groupNote`) }}
-        </InlineNotice>
         <KeyValueList :items="obsItems" />
-        <section v-if="filterSource" class="flex flex-col gap-2" data-ve-filters>
+        <section v-if="obsLayer.kind !== 'group'" class="flex flex-col gap-2" data-ve-filters>
           <h3 class="text-xs font-medium text-muted-foreground">{{ $t(`${base}.obs.filters`) }}</h3>
-          <p v-if="filters.isPending.value" class="text-sm text-muted-foreground">{{ $t(`${base}.loading`) }}</p>
-          <p v-else-if="filters.isError.value" class="text-sm text-muted-foreground">{{ $t(`${base}.obs.filtersFailed`) }}</p>
-          <p v-else-if="(filters.data.value ?? []).length === 0" class="text-sm text-muted-foreground">
+          <p v-if="filterState !== 'ready'" class="text-sm text-muted-foreground">
+            {{ $t(filterState === 'loading' ? `${base}.loading` : `${base}.obs.filtersFailed`) }}
+          </p>
+          <p v-else-if="filterRows.length === 0" class="text-sm text-muted-foreground">
             {{ $t(`${base}.obs.noFilters`) }}
           </p>
           <ul v-else class="flex flex-col gap-1 text-sm">
             <li
-              v-for="filter in filters.data.value ?? []"
-              :key="filter.name"
-              class="flex items-center justify-between gap-2"
+              v-for="(filter, index) in filterRows"
+              :key="`${index}-${filter.name}`"
+              class="flex items-center gap-2"
+              :class="!filter.enabled && 'text-muted-foreground'"
+              :data-ve-filter-off="!filter.enabled || undefined"
             >
-              <span class="truncate" :class="!filter.enabled && 'text-muted-foreground line-through'">{{ filter.name }}</span>
-              <span class="shrink-0 text-xs text-muted-foreground">{{ (filter as ObsFilter).kind }}</span>
+              <span class="min-w-0 flex-1 truncate">{{ filter.name }}</span>
+              <ClosedEye v-if="!filter.enabled" class="size-4 shrink-0" :aria-label="$t(`${base}.obs.filterOff`)" />
+              <span class="shrink-0 text-xs text-muted-foreground">{{ filter.kind }}</span>
             </li>
           </ul>
         </section>

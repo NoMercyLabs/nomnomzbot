@@ -15,10 +15,12 @@ import { computed, ref, useTemplateRef } from 'vue';
 import CanvasLookView from './CanvasLookView.vue';
 import { grabbed, hitsAt, nextHit, type PickBox, type Point } from './pick';
 import { NO_PADDING, snapMove, unionBox, type Box, type Guide, type SnapItem } from './snap';
-import { CANVAS, type CanvasItem, type Placement, type WidgetMove } from './useSceneLayers';
+import type { CanvasItem, CanvasSize, Placement, WidgetMove } from './useSceneLayers';
 
 // Items are named by their placement key here; the view turns a key back into a layer selection.
 const props = defineProps<{
+  // The setup's OBS canvas size.
+  canvas: CanvasSize;
   items: readonly CanvasItem[];
   selected: string | null;
   // The items picked together (shift-click), so they can be linked.
@@ -36,9 +38,9 @@ const emit = defineEmits<{
 const frame = useTemplateRef<HTMLElement>('frame');
 const { width, height } = useElementSize(frame);
 
-// The 1920x1080 OBS canvas, scaled to fit the card whole.
+// The OBS canvas, scaled to fit the card whole.
 const scale = computed<number>(() =>
-  Math.max(0.05, Math.min(width.value / CANVAS.width, height.value / CANVAS.height)),
+  Math.max(0.05, Math.min(width.value / props.canvas.width, height.value / props.canvas.height)),
 );
 
 defineExpose({ scale });
@@ -62,11 +64,11 @@ function itemOf(item: CanvasItem) {
   return { box: boxOf(placement), padding: placement.padding } as const satisfies SnapItem;
 }
 
-const CANVAS_ITEM = { box: {
+const canvasItem = computed<SnapItem>(() => ({ box: {
   x: 0,
   y: 0,
-  ...CANVAS,
-}, padding: NO_PADDING } as const satisfies SnapItem;
+  ...props.canvas,
+}, padding: NO_PADDING }));
 // Snapping starts within 8 screen pixels at any zoom.
 const SNAP_PIXELS: number = 8;
 
@@ -152,7 +154,7 @@ function startDrag(event: PointerEvent): void {
     startY: event.clientY,
     from: members.map(startOf),
     item: dragItem(members),
-    targets: [CANVAS_ITEM, ...shown.value.filter((other) => !ids.has(other.id)).map(itemOf)],
+    targets: [canvasItem.value, ...shown.value.filter((other) => !ids.has(other.id)).map(itemOf)],
     hits,
     wasSelected,
     moved: false,
@@ -208,6 +210,13 @@ function px(box: Box): Record<string, string> {
     width: `${box.width}px`,
     height: `${box.height}px`,
   };
+}
+
+// An item turns around its top-left corner, as a top-left aligned OBS item does.
+function itemStyle(placement: Placement): Record<string, string> {
+  return placement.rotation === 0
+    ? px(boxOf(placement))
+    : { ...px(boxOf(placement)), transform: `rotate(${placement.rotation}deg)` };
 }
 
 function contentBox(placement: Placement) {
@@ -272,8 +281,8 @@ function gapStyle(guide: Guide): Record<string, string> {
       ref="board"
       class="absolute top-1/2 left-1/2 overflow-hidden bg-muted"
       :style="{
-        width: `${CANVAS.width}px`,
-        height: `${CANVAS.height}px`,
+        width: `${canvas.width}px`,
+        height: `${canvas.height}px`,
         transform: `translate(-50%, -50%) scale(${scale})`,
       }"
       data-ve-canvas
@@ -282,8 +291,8 @@ function gapStyle(guide: Guide): Record<string, string> {
       <div
         v-for="item in shown"
         :key="item.id"
-        class="absolute"
-        :style="px(boxOf(placementOf(item)))"
+        class="absolute origin-top-left"
+        :style="itemStyle(placementOf(item))"
         :data-ve-canvas-widget="item.id"
         :data-ve-look="item.look.type"
       >

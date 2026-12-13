@@ -76,7 +76,7 @@ const videoStyle = computed(() => {
   </div>
   <div
     v-else
-    class="flex size-full flex-col items-center justify-center gap-2 border border-dashed bg-card/60 p-4 text-center"
+    class="flex size-full flex-col items-center justify-center gap-2 border border-dashed p-4 text-center"
     data-ve-poster
   >
     <span class="truncate text-3xl font-medium text-foreground">{{ item.name }}</span>

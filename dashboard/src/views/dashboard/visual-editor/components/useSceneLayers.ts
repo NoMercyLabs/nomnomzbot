@@ -20,9 +20,14 @@ import { NO_PADDING, type Insets } from './snap';
 /** The OBS canvas the editor draws on. */
 export const CANVAS = { width: 1920, height: 1080 } as const;
 
-// A scene item is a source, a nested scene, or a group. OBS lists groups apart from inputs and scenes,
-// and the bot cannot read a group's items yet, so a group shows as one locked row.
+/** A canvas size in pixels. */
+export type CanvasSize = { width: number; height: number };
+
+// A scene item is a source, a nested scene, or a group. A group is a row that opens on its own items.
 export type ObsLayerKind = 'source' | 'scene' | 'group';
+
+/** Where an item sits on the canvas, from the scene collection; crop is in source pixels, already cut off. */
+export type ObsFrame = Pick<Placement, 'x' | 'y' | 'width' | 'height' | 'rotation'> & { crop: Insets };
 
 export type ObsLayer = {
   id: string;
@@ -33,7 +38,18 @@ export type ObsLayer = {
   locked: boolean;
   // The bot widget this source shows. The overlay install names the browser source after the widget.
   widgetId: string | null;
+  // The real box from the scene collection; null when unknown or when the item draws nothing (audio, group).
+  frame: ObsFrame | null;
+  // The filter kinds from the scene collection; null means ask OBS.
+  filters: string[] | null;
+  // A group's own items, top first.
+  children: ObsLayer[];
 };
+
+/** Every layer and every group item, top first. */
+export function flatLayers(layers: readonly ObsLayer[]): ObsLayer[] {
+  return layers.flatMap((layer) => [layer, ...flatLayers(layer.children)]);
+}
 
 export type Mask = 'none' | 'rounded' | 'circle';
 
@@ -44,6 +60,8 @@ export type Placement = {
   y: number;
   width: number;
   height: number;
+  // Degrees clockwise around the top-left corner, as OBS turns a top-left aligned item.
+  rotation: number;
   // The widget's own space inside its box; snapping lines up these padded content edges too.
   padding: Insets;
   visible: boolean;
@@ -99,36 +117,94 @@ function nameKey(name: string): string {
   return name.trim().toLowerCase();
 }
 
-/** The OBS items of one scene in OBS order (top first), each named as a source, a nested scene or a group. */
+// Browser sources a streamer named before the overlay install, and the widget each one shows.
+const SOURCE_ALIASES = new Map<string, string>([
+  ['chat', 'chat box'],
+  ['music', 'music player'],
+  ['tts', 'tts caption'],
+  ['featherevent', 'lucky feather'],
+  ['spotifywidget', 'now playing'],
+]);
+
+/** Only a browser source can show a bot widget. */
+export function isBrowserSource(inputKind: string | null | undefined): boolean {
+  return inputKind === 'browser_source';
+}
+
+/**
+ * Finds the bot widget a browser source shows: the overlay install names the source after the widget, and an
+ * older source name maps to its widget through the alias list.
+ */
+export function widgetMatcher(widgets: readonly Widget[]): (name: string) => string | null {
+  const widgetIds = new Map<string, string>(
+    widgets.map((widget) => [nameKey(widget.name), widget.id] as const),
+  );
+
+  return (name: string) => {
+    const key = nameKey(name);
+    const alias = SOURCE_ALIASES.get(key) ?? key;
+
+    return widgetIds.get(key) ?? widgetIds.get(alias) ?? null;
+  };
+}
+
+/**
+ * The one layer each widget draws in, by widget id. Two sources can show one widget (an old source name beside
+ * the overlay install's), so the widget draws in the top shown source, else in the top source; the rest are boxes.
+ */
+export function widgetOwners(layers: readonly ObsLayer[]): Map<string, string> {
+  const shownFirst = [...layers].sort((a, b) => Number(b.shown) - Number(a.shown));
+  const owners = new Map<string, string>();
+
+  for (const layer of shownFirst) {
+    if (layer.widgetId !== null && !owners.has(layer.widgetId)) {
+      owners.set(layer.widgetId, layer.id);
+    }
+  }
+
+  return owners;
+}
+
+/**
+ * The live OBS items of one scene in OBS order (top first). OBS sends no transforms and no group items, so each
+ * item takes its box and its group items from the scene collection layer with the same name.
+ */
 export function useObsLayers(
   items: Ref<readonly ObsSceneItem[] | undefined>,
   scenes: Ref<readonly ObsScene[] | undefined>,
   inputs: Ref<readonly ObsInput[] | undefined>,
   widgets: Ref<readonly Widget[]>,
+  collection: Ref<readonly ObsLayer[]>,
 ): ComputedRef<ObsLayer[]> {
   return computed<ObsLayer[]>(() => {
     const sceneNames = new Set<string>((scenes.value ?? []).map((scene) => scene.name));
     const inputMap = new Map<string, ObsInput>(
       (inputs.value ?? []).map((input) => [input.name, input] as const),
     );
-    const widgetIds = new Map<string, string>(
-      widgets.value.map((widget) => [nameKey(widget.name), widget.id] as const),
+    const widgetIdOf = widgetMatcher(widgets.value);
+    const known = new Map<string, ObsLayer>(
+      collection.value.map((layer) => [layer.name, layer] as const),
     );
 
     // OBS lists the top item first in the editor; the API answers bottom first.
     return [...(items.value ?? [])].reverse().map((item) => {
       const kind = kindOf(item.sourceName, sceneNames, inputMap);
+      const saved = known.get(item.sourceName);
+      const inputKind = inputMap.get(item.sourceName)?.kind ?? null;
 
       return {
         id: String(item.sceneItemId),
         name: item.sourceName,
         kind,
-        inputKind: inputMap.get(item.sourceName)?.kind ?? null,
+        inputKind,
         shown: item.enabled,
         locked: item.locked,
-        widgetId: kind === 'source'
-          ? widgetIds.get(nameKey(item.sourceName)) ?? null
+        widgetId: isBrowserSource(inputKind)
+          ? widgetIdOf(item.sourceName)
           : null,
+        frame: saved?.frame ?? null,
+        filters: null,
+        children: saved?.children ?? [],
       } as const satisfies ObsLayer;
     });
   });
@@ -154,27 +230,48 @@ const UNCUT = {
   blur: 0,
 } as const satisfies Pick<Placement, 'crop' | 'mask' | 'blur'>;
 
-/** A bot widget on the canvas, at its OBS browser source size. */
-export function widgetItem(widget: Widget): CanvasItem {
+function boxOf(frame: ObsFrame) {
+  return {
+    x: frame.x,
+    y: frame.y,
+    width: frame.width,
+    height: frame.height,
+    rotation: frame.rotation,
+  } as const satisfies Pick<Placement, 'x' | 'y' | 'width' | 'height' | 'rotation'>;
+}
+
+/** A bot widget on the canvas: where its scene layer sits, else at the top-left at its browser source size. */
+export function widgetItem(widget: Widget, layer: ObsLayer | null = null) {
+  const box = layer?.frame
+    ? boxOf(layer.frame)
+    : {
+        x: 0,
+        y: 0,
+        rotation: 0,
+        ...sizeOf(widget),
+      };
+
   return {
     id: widget.id,
     name: widget.name,
     selection: { type: 'widget', id: widget.id },
     look: { type: 'widget', widget },
     start: {
-      x: 0,
-      y: 0,
-      ...sizeOf(widget),
+      ...box,
       padding: NO_PADDING,
-      visible: widget.isEnabled,
+      visible: layer?.shown ?? widget.isEnabled,
       ...UNCUT,
     },
-  };
+  } as const satisfies CanvasItem;
 }
+
+/** OBS input kinds that only make sound, so they draw nothing on the canvas. */
+export const AUDIO_KINDS = /wasapi|coreaudio|audio_capture|pulse_|alsa_|jack_/;
 
 // OBS input kinds per platform: Windows, macOS and Linux each name their captures differently.
 const CAMERA_KINDS = /dshow_input|av_capture|avcapture|v4l2|ffmpeg_source|vlc_source/;
-const SCREEN_KINDS = /game_capture|window_capture|monitor_capture|display_capture|screen_capture|xshm|xcomposite|pipewire/;
+const SCREEN_KINDS =
+  /game_capture|window_capture|monitor_capture|display_capture|screen_capture|xshm|xcomposite|pipewire/;
 
 function lookOf(layer: ObsLayer) {
   const kind = layer.inputKind ?? '';
@@ -196,18 +293,18 @@ function lookOf(layer: ObsLayer) {
 
 // OBS sends no transforms yet, so each kind starts where it usually sits: a screen fills the canvas, a camera
 // sits in the bottom-right corner, and any other source starts as a box stepped down the canvas.
-function startBox(look: CanvasLook, index: number): Pick<Placement, 'x' | 'y' | 'width' | 'height'> {
+function guessBox(look: CanvasLook, index: number, canvas: CanvasSize): Pick<Placement, 'x' | 'y' | 'width' | 'height'> {
   if (look.type === 'video' && look.sample === 'game')
     return {
       x: 0,
       y: 0,
-      ...CANVAS,
+      ...canvas,
     };
 
   if (look.type === 'video')
     return {
-      x: CANVAS.width - 528,
-      y: CANVAS.height - 318,
+      x: canvas.width - 528,
+      y: canvas.height - 318,
       width: 480,
       height: 270,
     };
@@ -220,9 +317,19 @@ function startBox(look: CanvasLook, index: number): Pick<Placement, 'x' | 'y' | 
   };
 }
 
-/** An OBS source or nested scene on the canvas; a group and a widget's own source give none. */
-export function obsItem(layer: ObsLayer, index: number): CanvasItem | null {
-  if (layer.kind === 'group' || layer.widgetId !== null)
+function startBox(layer: ObsLayer, look: CanvasLook, index: number, canvas: CanvasSize) {
+  return layer.frame
+    ? boxOf(layer.frame)
+    : { ...guessBox(look, index, canvas), rotation: 0 };
+}
+
+/** An OBS source or nested scene on the canvas; a group, an audio source and a widget's source give none. */
+export function obsItem(
+  layer: ObsLayer,
+  index: number,
+  canvas: CanvasSize = CANVAS,
+): CanvasItem | null {
+  if (layer.kind === 'group' || layer.widgetId !== null || AUDIO_KINDS.test(layer.inputKind ?? ''))
     return null;
 
   const look = lookOf(layer);
@@ -233,7 +340,7 @@ export function obsItem(layer: ObsLayer, index: number): CanvasItem | null {
     selection: { type: 'obs', id: layer.id },
     look,
     start: {
-      ...startBox(look, index),
+      ...startBox(layer, look, index, canvas),
       padding: NO_PADDING,
       visible: layer.shown,
       ...UNCUT,
