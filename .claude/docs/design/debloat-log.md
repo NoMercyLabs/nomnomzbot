@@ -91,3 +91,31 @@ Open for a later pass: Phase 4 and 6 row-by-row checks, mass-ban block lines ~16
 | spec/frontend.md; frontend-structure.md; frontend-data-layer.md | KMP specs (929 lines) | rewritten (24 lines) / removed | 11464cee0 |
 | twitch-helix, stream-admin, obs-control | history, duplicates | condensed | 2e555e33c |
 | DESIGN-CONSISTENCY-PLAN, twitch-eventsub, widgets-overlays, stream-admin open items, reference open owner questions | kept | no proof of done |
+
+## Round 2 plan-1 (SHORTCOMINGS-EXECUTION-PLAN.md, original lines 1-2300)
+
+Reviewed in detail: original lines 1-1130 (about 20 of 60 sections). Not reviewed: the rest of the Phase 4/6 rows, the mass-ban block and everything after original line 1130 (see handoff).
+
+| item | verdict | proof |
+|------|---------|-------|
+| S-BAN-PURGES-VIEWER-CONTENT owner-words block | deleted, quote moved | close commit 1f24d677a |
+| S-BAN-PURGE-FOLLOWUPS | kept, tightened | no dashboard reader of `purge_content_on_timeout` (ViewerContentPurgeSettings.cs:23 only) |
+| S-RAID-DEFENCE-SPEC rework and Q1-Q4 | deleted (decisions live in raid-defence-spec-2026-12-12.md) | built in ab2795c4b (RaidWave.cs, RaidDefenceService.cs) |
+| S-IDE-PANELS | deleted | d52e72ed8, ToolWindow.vue, ToolStripe.vue |
+| S-EDITOR-MONO | deleted, quote moved | a98cfde1f, jetbrains-mono in dashboard/package.json |
+| S-REACTION-ALL | deleted, quote moved | e776ec3a4, 1e5bad3ec, db9e6448b, bee9156df (SendRandomMessageAction.cs) |
+| S-LIST-SORT | kept, rewritten as open count | `node scripts/list-sort-check.mjs`: 85 of 99 without sort |
+| S-GIFT-PLAN | deleted, quote moved | EntitlementGrant.cs:24 (null ExpiresAt = forever) |
+| S-INVITE-TIER | deleted, quote moved | 71c7fd014 |
+| S-FREE-TIER | deleted, quotes moved | 0552eb778, fd440355d |
+| S-JOURNAL-OBS-METERS | deleted | 7261eae94, EventStoreSubscriber.cs:68 (ILiveOnlyEvent) |
+| S-CHAT-SAFETY-STATUS | deleted, quote moved | fd1117d9f, ChatController.cs:210 |
+| S-CHAT-ASSIGNED-COLOR | deleted, quote moved | 14b1150c6 |
+| S-CHAT-HISTORY-REPLAY | deleted, quote moved | 1d32ebfc5, ChatMessageProjection.cs |
+| S-ERASURE-HARD-DELETE and its finding | deleted | 5c4017ba0 |
+| S-STREAMS-PROJECTION | kept, tightened | scripts/check-history-tables.py:33 still lists Streams as debt |
+| S-PRESSABLE-AT-REST | rewritten for Vue (Kotlin/Wasm text removed) | KMP removed 6c03ba6ad |
+| S-COMPONENT-INVENTORY, S-LAYOUT-MOCKUPS inputs | `app/` paths changed to `dashboard/src/views` | KMP removed |
+| S-SUB-DASHBOARD-HUB | kept, corrected | server `Subscribe` DashboardHub.cs:109; client spec still `JoinChannel` dashboardHub.spec.ts:134 |
+| S-TTS-CACHE-EVICT | kept | TtsService.cs:111,171 still `_cache.Keys.First()` |
+| S-MUSIC-OWNER-CONTROL-TRUTH, S-VIEWER-TEMPLATE-REFUSAL-NOTICE, S-DISCORD-EVENTS, S-STREAMS-PROJECTION, S-MASSBAN-*, S-SUBATHON-GLOBAL, S-BRICK-*, S-PAYLOAD-*, S-RENAME-EVERYWHERE, S-CTA-PASS, S-OVL-*, S-MOD-* | kept | git grep finds no implementation (no Subathon in server/src, no lookup_user/ask_ai, UnfiredTriggers still in DiscordConfigDefaults.cs:134) |
