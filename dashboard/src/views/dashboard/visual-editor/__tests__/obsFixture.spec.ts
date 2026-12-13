@@ -13,9 +13,10 @@ import { describe, expect, it } from 'vitest';
 
 import { canvasOf, fixtureLayers, frameOf, mainScenes, type FixtureItem } from '../components/obsFixture';
 import { loadFixture, type SetupId } from '../components/setups';
-import { settingRows } from '../components/settingRows';
-import { flatLayers, obsItem, widgetMatcher, widgetOwners } from '../components/useSceneLayers';
-import type { Widget } from '@/api/widgets';
+import { settingReadouts } from '../components/settingRows';
+import { flatLayers, isDrawn, obsItem, widgetMatcher, widgetOwners } from '../components/useSceneLayers';
+import type { Widget, WidgetSettingsField } from '@/api/widgets';
+import type { TextOf } from '@/composables/useLocalizedText';
 
 const item = (patch: Partial<FixtureItem>): FixtureItem => ({
   id: 1,
@@ -148,6 +149,30 @@ describe('setup fixtures', () => {
     expect(satisfactory?.frame?.width).toBeCloseTo(1920 * 0.3812, 1);
   });
 
+  // Stoney's "Music" browser source reports 1 x 1 in his collection: it drew as a dot nobody could grab.
+  it.each(['live', 'kitte', 'aaoa', 'jakob'] as const satisfies readonly SetupId[])(
+    '%s: every shown item OBS draws covers at least 8 x 8 canvas pixels',
+    async (setup) => {
+      const fixture = await loadFixture(setup);
+      const small = (length: number | undefined): boolean => Math.abs(length ?? 0) < 8;
+      const tiny = mainScenes(fixture)
+        .flatMap((scene) => flatLayers(fixtureLayers(fixture, scene.name))
+          .map((layer) => ({ scene: scene.name, layer })))
+        .filter(({ layer }) => layer.shown && layer.frame !== null && isDrawn(layer.frame))
+        .filter(({ layer }) => small(layer.frame?.width) || small(layer.frame?.height))
+        .map(({ scene, layer }) => `${scene} / ${layer.name} ${layer.frame?.width}x${layer.frame?.height}`);
+
+      expect(tiny).toEqual([]);
+    },
+  );
+
+  it('gives a browser source with no known size the whole canvas', async () => {
+    const stoney = await loadFixture('live');
+    const music = flatLayers(fixtureLayers(stoney, 'Main')).find((layer) => layer.name === 'Music');
+
+    expect(music?.frame).toMatchObject({ width: 2560, height: 1440 });
+  });
+
   it('keeps audio sources in the layers but off the canvas', async () => {
     const jakob = await loadFixture('jakob');
     const all = flatLayers(mainScenes(jakob).flatMap((scene) => fixtureLayers(jakob, scene.name)));
@@ -184,6 +209,14 @@ describe('frameOf', () => {
     }), size)).toMatchObject({ x: 100, y: 100 });
   });
 
+  // kittE's "brb" game captures sit at scale 0: OBS draws nothing, so the canvas must not draw a box either.
+  it('keeps an item scaled to nothing at zero size, so the canvas does not draw it', () => {
+    const frame = frameOf(item({ scaleX: 0, scaleY: 0 }), size);
+
+    expect(frame).toMatchObject({ width: 0, height: 0 });
+    expect(isDrawn(frame)).toBe(false);
+  });
+
   it('uses the bounds box when the item has bounds', () => {
     expect(frameOf(item({
       boundsType: 2,
@@ -207,19 +240,73 @@ describe('frameOf', () => {
   });
 });
 
-describe('settingRows', () => {
-  it('opens objects and lists of objects into labeled rows, never raw JSON', () => {
-    expect(settingRows({
+describe('settingReadouts', () => {
+  const text: TextOf = (words, fallback) => words?.text ?? fallback;
+
+  it('opens objects and lists of objects into labeled readouts, each value in its own look', () => {
+    expect(settingReadouts({
       title: 'Hi',
       colors: { accent: '#fff', text: null },
       tags: ['a', 'b'],
       rules: [{ word: 'spam' }],
-    })).toEqual([
-      { label: 'title', value: 'Hi' },
-      { label: 'colors › accent', value: '#fff' },
-      { label: 'colors › text', value: '-' },
-      { label: 'tags', value: 'a, b' },
-      { label: 'rules › 1 › word', value: 'spam' },
+      showIndicator: false,
+    }, [], text)).toEqual([
+      {
+        key: 'title',
+        label: 'Title',
+        look: 'text',
+        text: 'Hi',
+      },
+      {
+        key: 'colors.accent',
+        label: 'Colors › Accent',
+        look: 'color',
+        color: '#fff',
+      },
+      {
+        key: 'colors.text',
+        label: 'Colors › Text',
+        look: 'text',
+        text: '-',
+      },
+      {
+        key: 'tags',
+        label: 'Tags',
+        look: 'chips',
+        items: ['a', 'b'],
+      },
+      {
+        key: 'rules.1.word',
+        label: 'Rules › 1 › Word',
+        look: 'text',
+        text: 'spam',
+      },
+      {
+        key: 'showIndicator',
+        label: 'Show indicator',
+        look: 'switch',
+        on: false,
+      },
+    ]);
+  });
+
+  it('uses the schema label and option words where the widget declares them', () => {
+    const fields = [{
+      key: 'anchor',
+      label: { key: 'k.corner', text: 'Corner' },
+      type: 'select',
+      group: { key: 'k.look', text: 'Look' },
+      default: 'top-left',
+      options: [{ value: 'bottom-left', label: { key: 'k.bottomLeft', text: 'Bottom left' } }],
+    }] as const satisfies WidgetSettingsField[];
+
+    expect(settingReadouts({ anchor: 'bottom-left' }, fields, text)).toEqual([
+      {
+        key: 'anchor',
+        label: 'Corner',
+        look: 'text',
+        text: 'Bottom left',
+      },
     ]);
   });
 });

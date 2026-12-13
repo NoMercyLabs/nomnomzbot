@@ -18,6 +18,7 @@ import {
   type ObsLayer,
   type ObsLayerKind,
 } from './useSceneLayers';
+import { MIN_SIZE } from './resize';
 
 export type FixtureItem = {
   id: number;
@@ -82,17 +83,30 @@ export function canvasOf(fixture: ObsFixture) {
 const TEXT_SIZE = { width: 400, height: 100 } as const satisfies Size;
 const VIDEO_SIZE = { width: 1920, height: 1080 } as const satisfies Size;
 
+// A size OBS reports below the editor's minimum (a browser source that never drew reports 1 x 1) is no size.
+function knownSize(fixture: ObsFixture, name: string): Size | null {
+  const [width, height] = fixture.sources.find((source) => source.name === name)?.size ?? [];
+
+  return width !== undefined && height !== undefined && width >= MIN_SIZE && height >= MIN_SIZE
+    ? { width, height }
+    : null;
+}
+
 function sizeOf(fixture: ObsFixture, kind: string, name: string): Size | null {
   if (kind === 'scene')
     return canvasOf(fixture);
 
-  const [width, height] = fixture.sources.find((source) => source.name === name)?.size ?? [];
+  const known = knownSize(fixture, name);
 
-  if (width !== undefined && height !== undefined)
-    return { width, height };
+  if (known !== null)
+    return known;
 
   if (AUDIO_KINDS.test(kind))
     return null;
+
+  // A browser source with no size of its own is an overlay page: it covers the whole canvas.
+  if (isBrowserSource(kind))
+    return canvasOf(fixture);
 
   return kind.startsWith('text_')
     ? TEXT_SIZE
@@ -109,7 +123,10 @@ function anchor(align: number, startBit: number, endBit: number, length: number)
     : length / 2;
 }
 
-/** The box an item covers on the canvas: its cropped size times its scale, or its bounds, placed by alignment. */
+/**
+ * The box an item covers on the canvas: its cropped size times its scale, or its bounds, placed by alignment.
+ * An item OBS scaled to nothing keeps its zero size: OBS draws nothing for it, so the canvas draws nothing either.
+ */
 export function frameOf(item: FixtureItem, size: Size) {
   const [left = 0, top = 0, right = 0, bottom = 0] = item.crop;
   const bounded = item.boundsType !== 0 && item.boundsW > 1 && item.boundsH > 1;

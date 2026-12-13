@@ -15,7 +15,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useObsSourceFilters } from '@/api/obsSources';
-import type { Widget } from '@/api/widgets';
+import { useWidgetSchema, type Widget } from '@/api/widgets';
 import EmptyState from '@/components/layout/EmptyState.vue';
 import KeyValueList from '@/components/layout/KeyValueList.vue';
 import type { KeyValueItem } from '@/components/layout/keyValueItem';
@@ -25,13 +25,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useLocalizedText } from '@/composables/useLocalizedText';
 import { merge } from '@/lib/array';
 import type { JsonObject } from '@/lib/json';
 import { plainEvent } from '@/views/dashboard/overlays/components/overlayKind';
 
 import { usePreviewFires } from './previewFires';
 import { useSampleLoops } from './sampleLoops';
-import { settingRows } from './settingRows';
+import SettingReadoutRow from './SettingReadoutRow.vue';
+import { settingReadouts, type SettingReadout } from './settingRows';
 import { MASKS, type Mask, type ObsLayer, type Placement } from './useSceneLayers';
 
 const props = defineProps<{
@@ -118,10 +120,15 @@ const visible = computed<boolean>({
   set: (value: boolean) => emit('change', { visible: value }),
 });
 
-// The widget's saved settings as labeled rows: an object setting opens into one row per field.
-const settingItems = computed<KeyValueItem[]>(() =>
-  settingRows((props.widget?.settings ?? {}) as JsonObject),
-);
+// The widget's saved settings read out under its schema's labels: an object setting opens into one row per field.
+const text = useLocalizedText();
+const widgetId = computed<string | null>(() => props.widget?.id ?? null);
+const schema = useWidgetSchema(channelId, widgetId);
+const settingItems = computed<SettingReadout[]>(() => {
+  const settings = (props.widget?.settings ?? {}) as JsonObject;
+
+  return settingReadouts(settings, schema.data.value?.fields ?? [], text);
+});
 
 // A mocked layer carries its filter kinds from the scene collection; a live layer asks OBS for its filters.
 const filterSource = computed<string | null>(() =>
@@ -405,7 +412,13 @@ function playTest(eventType: string): void {
 
         <section class="flex flex-col gap-2" data-ve-settings>
           <h3 class="text-xs font-medium text-muted-foreground">{{ $t(`${base}.settings`) }}</h3>
-          <KeyValueList v-if="settingItems.length > 0" :items="settingItems" />
+          <div v-if="settingItems.length > 0" class="flex flex-col gap-1">
+            <SettingReadoutRow
+              v-for="setting in settingItems"
+              :key="setting.key"
+              :setting="setting"
+            />
+          </div>
           <p v-else class="text-sm text-muted-foreground">{{ $t(`${base}.noSettings`) }}</p>
         </section>
       </template>

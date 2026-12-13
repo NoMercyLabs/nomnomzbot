@@ -11,12 +11,14 @@
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core';
 import { computed, ref, useTemplateRef } from 'vue';
+import { useI18n } from 'vue-i18n';
 
+import { shownLabels, type LabelBox } from './boxLabels';
 import CanvasLookView from './CanvasLookView.vue';
 import { grabbed, hitsAt, nextHit, type PickBox, type Point } from './pick';
 import { HANDLES, handlePoint, snapResize, type Handle } from './resize';
 import { NO_PADDING, snapMove, unionBox, type Box, type Guide, type SnapItem } from './snap';
-import type { CanvasItem, CanvasSize, Placement, WidgetMove } from './useSceneLayers';
+import { isDrawn, type CanvasItem, type CanvasSize, type Placement, type WidgetMove } from './useSceneLayers';
 
 // Items are named by their placement key here; the view turns a key back into a layer selection.
 const props = defineProps<{
@@ -39,6 +41,7 @@ const emit = defineEmits<{
   commit: [];
 }>();
 
+const { t } = useI18n();
 const frame = useTemplateRef<HTMLElement>('frame');
 const { width, height } = useElementSize(frame);
 
@@ -51,6 +54,11 @@ defineExpose({ scale });
 
 const shown = computed<CanvasItem[]>(() =>
   props.items.filter((item) => props.placementOf(item).visible),
+);
+
+// The shown items OBS draws something for: only these paint, take a click, carry a label or snap.
+const drawn = computed<CanvasItem[]>(() =>
+  shown.value.filter((item) => isDrawn(props.placementOf(item))),
 );
 
 function boxOf(placement: Placement) {
@@ -103,11 +111,44 @@ function canvasPoint(event: PointerEvent) {
 }
 
 const pickBoxes = computed<PickBox[]>(() =>
-  shown.value.map((item) => ({ id: item.id, box: boxOf(props.placementOf(item)) })),
+  drawn.value.map((item) => ({ id: item.id, box: boxOf(props.placementOf(item)) })),
 );
 
 const drag = ref<Drag | null>(null);
 const guides = ref<Guide[]>([]);
+
+// The item under the pointer while no gesture runs: its box label shows first.
+const hovered = ref<string | null>(null);
+
+function hover(event: PointerEvent): void {
+  if (drag.value === null) {
+    hovered.value = hitsAt(pickBoxes.value, canvasPoint(event))[0] ?? null;
+  }
+}
+
+// The poster lines in canvas pixels, as CanvasLookView draws them (text-3xl name, text-2xl kind).
+const NAME_SIZE: number = 30;
+const KIND_SIZE: number = 24;
+
+const labelBoxes = computed<LabelBox[]>(() =>
+  drawn.value.flatMap((item) =>
+    item.look.type === 'poster'
+      ? [{
+          id: item.id,
+          box: boxOf(props.placementOf(item)),
+          rotation: props.placementOf(item).rotation,
+          lines: [
+            { text: item.name, size: NAME_SIZE },
+            { text: t(`dashboard.visualEditor.poster.${item.look.kind}`), size: KIND_SIZE },
+          ],
+        }]
+      : []),
+);
+
+// Stacked boxes never draw two labels on one spot: the selected and hovered boxes name themselves first.
+const labeled = computed<Set<string>>(() =>
+  shownLabels(labelBoxes.value, [props.selected, hovered.value]),
+);
 
 // A unit of linked widgets moves as one box; one widget keeps its own padding for the snap.
 function dragItem(members: CanvasItem[]) {
@@ -131,7 +172,11 @@ function startOf(item: CanvasItem) {
   } as const satisfies WidgetMove;
 }
 
+// A press on the canvas is a gesture, never the start of a text selection: a Shift press would otherwise extend
+// the page's selection from the last caret across the whole editor.
 function startDrag(event: PointerEvent): void {
+  event.preventDefault();
+
   const hits = hitsAt(pickBoxes.value, canvasPoint(event));
   const wasSelected = props.selected !== null && hits.includes(props.selected)
     ? props.selected
@@ -158,7 +203,7 @@ function startDrag(event: PointerEvent): void {
     startY: event.clientY,
     from: members.map(startOf),
     item: dragItem(members),
-    targets: [canvasItem.value, ...shown.value.filter((other) => !ids.has(other.id)).map(itemOf)],
+    targets: [canvasItem.value, ...drawn.value.filter((other) => !ids.has(other.id)).map(itemOf)],
     hits,
     wasSelected,
     moved: false,
@@ -168,7 +213,11 @@ function startDrag(event: PointerEvent): void {
 function moveDrag(event: PointerEvent): void {
   const current = drag.value;
 
-  if (current === null) return;
+  if (current === null) {
+    hover(event);
+
+    return;
+  }
 
   const travel = Math.hypot(event.clientX - current.startX, event.clientY - current.startY);
 
@@ -224,6 +273,7 @@ const resizing = ref<Resize | null>(null);
 
 // A handle drag resizes the selected item only; the other items and the canvas are its snap targets.
 function startResize(event: PointerEvent, item: CanvasItem, handle: Handle): void {
+  event.preventDefault();
   event.stopPropagation();
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 
@@ -233,7 +283,7 @@ function startResize(event: PointerEvent, item: CanvasItem, handle: Handle): voi
     startX: event.clientX,
     startY: event.clientY,
     start: boxOf(props.placementOf(item)),
-    targets: [canvasItem.value, ...shown.value.filter((other) => other.id !== item.id).map(itemOf)],
+    targets: [canvasItem.value, ...drawn.value.filter((other) => other.id !== item.id).map(itemOf)],
   };
 }
 
@@ -319,6 +369,18 @@ function contentBox(placement: Placement) {
   } as const satisfies Box;
 }
 
+// The spot of an item OBS draws nothing for keeps 16 screen pixels at any zoom, centered on its position.
+const spotSize = computed<number>(() => 16 / scale.value);
+
+function spotOf(placement: Placement) {
+  return {
+    x: placement.x,
+    y: placement.y,
+    width: spotSize.value,
+    height: spotSize.value,
+  } as const satisfies Box;
+}
+
 // The marked items: the selected one, the picked ones, and every item linked to them.
 const marked = computed<CanvasItem[]>(() => {
   const ids = new Set<string>(props.picked.flatMap((id) => props.groupOf(id)));
@@ -367,7 +429,7 @@ function gapStyle(guide: Guide): Record<string, string> {
 </script>
 
 <template>
-  <div ref="frame" class="relative min-h-0 flex-1 overflow-hidden rounded-md" data-ve-canvas-frame>
+  <div ref="frame" class="relative min-h-0 flex-1 overflow-hidden rounded-md select-none" data-ve-canvas-frame>
     <div
       ref="board"
       class="absolute top-1/2 left-1/2 overflow-hidden bg-muted"
@@ -380,7 +442,7 @@ function gapStyle(guide: Guide): Record<string, string> {
     >
       <!-- The items keep their stacking order always: selecting never lifts one. -->
       <div
-        v-for="item in shown"
+        v-for="item in drawn"
         :key="item.id"
         class="absolute origin-top-left"
         :style="itemStyle(placementOf(item))"
@@ -388,7 +450,11 @@ function gapStyle(guide: Guide): Record<string, string> {
         :data-ve-look="item.look.type"
         :data-ve-selected="isPrimary(item) || undefined"
       >
-        <CanvasLookView :item="item" :placement="placementOf(item)" />
+        <CanvasLookView
+          :item="item"
+          :placement="placementOf(item)"
+          :labeled="labeled.has(item.id)"
+        />
       </div>
 
       <!-- One press layer over every widget: it picks the smallest box under the pointer, so a small widget on
@@ -401,18 +467,28 @@ function gapStyle(guide: Guide): Record<string, string> {
         @pointermove="moveDrag"
         @pointerup="endDrag"
         @pointercancel="endDrag"
+        @pointerleave="hovered = null"
       />
 
       <!-- The marks sit in their own layer above every widget and never take a click. -->
       <div class="pointer-events-none absolute inset-0" data-ve-marks>
         <template v-for="widget in marked" :key="widget.id">
+          <!-- An item OBS draws nothing for only marks where it sits: dashed, with no box to resize. -->
           <div
+            v-if="!isDrawn(placementOf(widget))"
+            class="absolute -translate-1/2 border-dashed border-primary"
+            :style="{ ...px(spotOf(placementOf(widget))), borderWidth: line }"
+            data-ve-mark
+            data-ve-undrawn
+          />
+          <div
+            v-else
             class="absolute border-primary"
             :class="isPrimary(widget) ? 'border-solid' : 'border-dashed'"
             :style="{ ...px(boxOf(placementOf(widget))), borderWidth: line }"
             data-ve-mark
           />
-          <template v-if="isPrimary(widget)">
+          <template v-if="isPrimary(widget) && isDrawn(placementOf(widget))">
             <div
               class="absolute border-dashed border-muted-foreground"
               :style="{ ...px(contentBox(placementOf(widget))), borderWidth: thin }"

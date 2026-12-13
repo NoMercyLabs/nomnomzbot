@@ -22,6 +22,8 @@ import WidgetFrame from './WidgetFrame.vue';
 const props = defineProps<{
   item: CanvasItem;
   placement: Placement;
+  // A named box draws its label only when no other label shares its spot (see boxLabels).
+  labeled: boolean;
 }>();
 
 const SAMPLES = {
@@ -90,9 +92,11 @@ const videoStyle = computed(() => {
     class="flex size-full flex-col items-center justify-center gap-2 border border-dashed p-4 text-center"
     data-ve-poster
   >
-    <span class="truncate text-3xl font-medium text-foreground">{{ item.name }}</span>
-    <span class="text-2xl text-muted-foreground">
-      {{ $t(`dashboard.visualEditor.poster.${item.look.kind}`) }}
-    </span>
+    <template v-if="labeled">
+      <span class="max-w-full truncate text-3xl font-medium text-foreground">{{ item.name }}</span>
+      <span class="text-2xl whitespace-nowrap text-muted-foreground">
+        {{ $t(`dashboard.visualEditor.poster.${item.look.kind}`) }}
+      </span>
+    </template>
   </div>
 </template>

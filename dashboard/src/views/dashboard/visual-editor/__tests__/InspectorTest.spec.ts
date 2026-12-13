@@ -31,12 +31,31 @@ type Call = {
 
 const calls = vi.hoisted(() => [] as Call[]);
 
+// The schema the bot declares for the Music Player: one select field with a label and option words.
+const schema = vi.hoisted(() => ({
+  widgetKey: 'music_player',
+  name: 'Music Player',
+  eventSubscriptions: [],
+  fields: [
+    {
+      key: 'position',
+      label: { text: 'Screen side' },
+      type: 'select',
+      group: { text: 'Look' },
+      default: 'left',
+      options: [{ value: 'left', label: { text: 'Left side' } }],
+    },
+  ],
+}));
+
 function record(method: string) {
   return async (path: string) => {
     calls.push({ method, path });
 
     return {
-      data: { delivered: true },
+      data: path.endsWith('settings-schema')
+        ? { data: schema }
+        : { delivered: true },
       error: undefined,
       response: { ok: true, status: 200 },
     };
@@ -65,9 +84,21 @@ const widget = {
   settings: {},
 } as unknown as Widget;
 
+const music = {
+  id: 'w2',
+  name: 'Music Player',
+  eventSubscriptions: [],
+  settings: {
+    position: 'left',
+    showIndicator: false,
+    accentColor: '#E00047',
+    events: ['channel.follow', 'channel.raid'],
+  },
+} as unknown as Widget;
+
 let wrapper: VueWrapper | null = null;
 
-function mountInspector(onFrame: boolean) {
+function mountInspector(onFrame: boolean, shown: Widget = widget) {
   const fired: string[] = [];
   const loops = createSampleLoops();
 
@@ -82,11 +113,11 @@ function mountInspector(onFrame: boolean) {
       provide(sampleLoopsKey, loops);
 
       if (onFrame) {
-        fires.register(widget.id, frame);
+        fires.register(shown.id, frame);
       }
 
       return () => h(InspectorPanel, {
-        widget,
+        widget: shown,
         obsLayer: null,
         placement: null,
         changed: false,
@@ -138,6 +169,32 @@ describe('visual editor Test buttons', () => {
     await flushPromises();
 
     expect(calls.filter((call) => call.method !== 'GET')).toEqual([]);
+  });
+});
+
+describe('visual editor settings', () => {
+  it('reads each setting in words with its own look, never a raw key or a raw value', async () => {
+    mountInspector(true, music);
+    await flushPromises();
+    const settings = wrapper!.find('[data-ve-settings]');
+    const text = settings.text();
+
+    // The schema names "position" and its value; the keys it does not name read as words.
+    expect(text).toContain('Screen side');
+    expect(text).toContain('Left side');
+    expect(text).toContain('Show indicator');
+    expect(text).toContain('Accent color');
+    expect(text).not.toMatch(/position|showIndicator|accentColor|false/);
+
+    const flag = settings.find('[data-ve-setting="showIndicator"] [role="switch"]');
+
+    expect(flag.attributes('aria-checked')).toBe('false');
+
+    expect(settings.find('[data-ve-setting="accentColor"] [data-ve-swatch]').attributes('style'))
+      .toContain('background-color: rgb(224, 0, 71)');
+
+    expect(settings.findAll('[data-ve-setting="events"] [data-ve-chip]').map((chip) => chip.text()))
+      .toEqual(['channel.follow', 'channel.raid']);
   });
 });
 

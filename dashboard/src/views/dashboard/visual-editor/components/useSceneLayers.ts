@@ -17,6 +17,7 @@ import type { ObsSceneItem } from '@/api/obsSources';
 import type { Widget } from '@/api/widgets';
 
 import { captureLook, type CanvasLook } from './captureLook';
+import { MIN_SIZE } from './resize';
 import { NO_PADDING, type Insets } from './snap';
 
 /** The OBS canvas the editor draws on. */
@@ -72,6 +73,14 @@ export type Placement = {
   mask: Mask;
   blur: number;
 };
+
+/**
+ * OBS draws nothing for an item scaled to zero, and only an unseen speck for one scaled under the editor's minimum
+ * both ways (kittE parks game captures at scale 0.0015), so the canvas skips both; the layers list still reaches them.
+ */
+export function isDrawn(box: Pick<Placement, 'width' | 'height'>): boolean {
+  return box.width > 0 && box.height > 0 && (box.width >= MIN_SIZE || box.height >= MIN_SIZE);
+}
 
 export type CanvasItem = {
   // The placement key: a widget id, or `obs:` and the scene item id.
@@ -208,10 +217,10 @@ function sizeOf(widget: Widget) {
   const height = Number(widget.obsSetup?.height ?? CANVAS.height);
 
   return {
-    width: width > 0
+    width: width >= MIN_SIZE
       ? width
       : CANVAS.width,
-    height: height > 0
+    height: height >= MIN_SIZE
       ? height
       : CANVAS.height,
   } as const satisfies { width: number; height: number };
