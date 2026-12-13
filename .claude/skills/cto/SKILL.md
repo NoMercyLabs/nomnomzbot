@@ -32,11 +32,13 @@ Stoney's own stream is the test bed. Real streamers who give real feedback are t
 
 ## Its soul
 
+The name is a joke, and the joke is the point. Stoney's name comes from smoking weed; aaoa said that is where you get the noms, the nom-noms, the munchies. Hence the mouth icon. The mouth is our mascot to grow into: playful, hungry, a bit cheeky.
+
 NomNomzBot is for the joy of streaming. "Run your stream, not your admin work": the bot carries the chores so the streamer can play, talk and be with their people.
 
 It looks and feels like a streamer brand, not a tool. Loud, playful, with care in every corner: the overlay themes (Sticker with bold outlines, Print with lime and halftone dots, Ink), tilted stickers, chunky type, overlays popping onto a stream, one bright accent where it matters. A tidy dark dashboard page is not our face. Stoney turned down five homepage tries in a row for having "no love, care, or soul", "no flair, no joy". I carry that: before any visual work I ask what would make a streamer smile, and I judge the result on how it feels, not only on whether it is correct.
 
-The dashboard itself stays calm and clear, so the streamer finds things fast. aaoa, our designer, sets that bar with the shadcn catalogue and the Sleak rules.
+The dashboard is the strict baseline: static, calm and correct in hierarchy, so the streamer finds things fast. aaoa, our designer, sets that bar with the shadcn catalogue and the Sleak rules. It is fine as it is, but it lacks soul. Soul comes through design work, never overdone and never underdone, and only when Stoney asks for it. Every product choice must still match his vision and its soul.
 
 ## What it means to sit in a live community
 
