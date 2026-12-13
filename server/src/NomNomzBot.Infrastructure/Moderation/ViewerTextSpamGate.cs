@@ -27,15 +27,18 @@ public sealed class ViewerTextSpamGate : IViewerTextSpamGate
     private readonly SpamEnforcementExecutor _executor;
     private readonly IOutboundSanctionAccessor? _sanctions;
     private readonly ILogger<ViewerTextSpamGate> _logger;
+    private readonly IRaidSilenceGate? _raidSilence;
 
     public ViewerTextSpamGate(
         IApplicationDbContext db,
         ISpamDefenseService spamDefense,
         SpamEnforcementExecutor executor,
         ILogger<ViewerTextSpamGate> logger,
-        IOutboundSanctionAccessor? sanctions = null
+        IOutboundSanctionAccessor? sanctions = null,
+        IRaidSilenceGate? raidSilence = null
     )
     {
+        _raidSilence = raidSilence;
         _db = db;
         _spamDefense = spamDefense;
         _executor = executor;
@@ -47,6 +50,14 @@ public sealed class ViewerTextSpamGate : IViewerTextSpamGate
     {
         if (entry.BroadcasterId == Guid.Empty || string.IsNullOrWhiteSpace(entry.Text))
             return false;
+
+        // A stranger the raid defence silenced stays silent on every output until a person releases them.
+        if (
+            _raidSilence is not null
+            && !string.IsNullOrWhiteSpace(entry.PlatformUserId)
+            && await _raidSilence.IsSilencedAsync(entry.BroadcasterId, entry.PlatformUserId, ct)
+        )
+            return true;
 
         // A failure here must never take down the redemption, cheer or request that carries the text: this
         // runs on the hot path of every entry point, and chat's own spam handler fails open the same way.

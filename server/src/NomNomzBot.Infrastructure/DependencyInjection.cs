@@ -1320,6 +1320,9 @@ public static class DependencyInjection
         // The spam check for viewer text that does not come through chat. Its name does not end in
         // "Service", so convention scanning does not reach it.
         services.AddScoped<IViewerTextSpamGate, ViewerTextSpamGate>();
+        services.AddSingleton<Moderation.RaidDefence.RaidObservationWindow>();
+        services.AddScoped<Moderation.RaidDefence.RaidDefenceActions>();
+        services.AddScoped<IRaidSilenceGate, Moderation.RaidDefence.RaidSilenceGate>();
         // Trust collaborators of SpamDefenseService, injected by concrete type (no I<X>Service pair).
         services.AddScoped<StaffMessageEchoes>();
         services.AddScoped<OperatorModeratedSenders>();
