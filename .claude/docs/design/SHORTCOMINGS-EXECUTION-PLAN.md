@@ -3255,11 +3255,6 @@ contribute system widgets every consumer benefits from.
   Files: the Pipelines view composables.
   Depends: none.
   Done-when: a dashboard vitest spec asserts create ends in `Editing` for the new pipeline id.
-- **S-UF-A8a** [fix] Code Scripts copy says JavaScript.
-  The page subtitle and any other "Lua" copy say the scripts are JavaScript (they run on Jint), en and nl.
-  Files: strings (en + nl).
-  Depends: none.
-  Done-when: a resource test fails on "Lua" in any en or nl string.
 - **S-UF-A8c** [fix] The quote form picks the game from categories, defaulting to the current game, and previews the `!quote` line.
   Game becomes a category search picker (the same category search the stream-info editor uses) that
   defaults to the live game; the form shows the `!quote` line it will produce through the A2a panel.
@@ -3906,15 +3901,10 @@ contribute system widgets every consumer benefits from.
   Depends: S062 (Configure form).
   Done-when: a vitest asserts exactly four inline controls per row plus a "…" menu holding the rest; a
   resource test fails on "Create Overlay" and on "overlay %1$s" labels.
-- **S-UF-A1d** [fix] Same words for the same thing across editors, and one blast-radius load type.
-  Rename "Who can trigger it" (strings 2246, 4206) to "Who can use it", "Bound pipeline" / "Run pipeline
-  (optional)" (1053, 2254, 3476) to "Pipeline", and retire "Add" as a create verb (2175, 2205, 2262) in en
-  and nl. Use one
-  blast-radius load type in the delete confirm (`dashboard/src/components/layout/BlastList.vue`).
-  Files: locale files (en + nl), `dashboard/src/views/dashboard/pipelines/`, `dashboard/src/components/layout/`.
-  Depends: S-UF-A1a.
-  Done-when: a resource test fails if any of the retired labels exists in en or nl; the pipeline delete
-  confirm test still renders its dependents.
+- **S-UF-A1d** [fix] Left of the same-words pass: retire "Add" as a create verb in en and nl, and add the
+  guard. (Built: "Who can trigger it" and "Run pipeline (optional)" no longer exist in `dashboard/src`;
+  `BlastList.vue` exists.) Depends: S-UF-A1a.
+  Done-when: a resource test fails if any retired label exists in en or nl.
 - **S-UF-A6b** [fix] A live one-sentence summary under every trigger and timer form.
   "When anyone says *discord* (any case), the bot replies once every 30 s at most." / "Every 30 minutes, if
   at least 5 chat messages arrived since the last one, the bot types one of 3 messages in order." Built from

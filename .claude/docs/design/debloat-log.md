@@ -308,3 +308,23 @@ Plan lines 4133 -> 4123. N of M checked: 330 of 330 unlogged ids by one git log 
 | S-IA-COMPACT | narrowed to icon rail | BottomBar.vue:72 More drawer |
 | S-IA-NAV/PEOPLE/LIBRARY/DECK/PALETTE, S-DROP-*, S-PAR-CMD-*, S-MOD-EVENTSUB-FLOOR, S-MOD-EVERY-PAGE | kept | git grep: no "Lead Moderator", no Deck page, no SeedlingDrop server code; moderator topic path partial (TwitchEventSubHostedService.cs:1994) |
 | S-ADMIN-2/9, S-CHATFILTER-ENUM-WIRE/HOLD, S-DROP-NOBOARD, S-LIVE-EVERYWHERE, S-MASSBAN-P1-REMOVE | kept | only cross-references inside other rows; their own rows are already gone |
+
+## Round 3 plan-2c (plan from "Phase 0" down, rows not named in plan-2 or plan-2b)
+
+N of M: 216 of 216 rows checked at id level (git log by id: 9 hits, all doc-only commits, none prove code). About 120 of the 216 were also checked in code by batched `git grep -F` of distinctive symbols (one node script, no per-id loop). 3 edits; the rest stay open because the symbol is absent.
+
+| item | verdict | proof |
+|---|---|---|
+| S-CUSTOMDATA-PUSH | trimmed to the left-over check | CustomDataSourceService.cs:378 sets InboundWebhookEndpointId; 16a312e44, 71a900e3d |
+| S-UF-A8a "Lua" copy | deleted (built) | git grep -w -i lua in dashboard/src (not schema.d.ts) and server/src: no hit |
+| S-UF-A1d | trimmed | "Who can trigger it" and "Run pipeline (optional)": no hit in dashboard/src; BlastList.vue exists; "Add" verb and guard test stay |
+| S-JWT-HANDLER, S-UF-F4a, S-MOD-PIPELINE-ACTIONS, S-PINGDISCORD, S-KEK-LINUX-MAC | kept | JwtSecurityTokenHandler still in ImpersonationSessionService.cs:47; no BOT_IS_STREAMER, add_chat_filter_hit, apply_heat, pingdiscord; OsSecureStoreKeyVault.cs:27 says libsecret/Keychain are follow-up |
+| S-UF-V1a/V1b/V1d, V4a | kept | no "ready again in", {command.role}, "Did you mean"; "Your points are back" only in the permission-gate and music slots |
+| S-UF-I* (I1a-d, I3d, I4a-c, I5a-c, I6b/c/e/f, I7a) | kept | no "Needs reconnecting", ZonePicker, LastSucceededAt, test-post, "Individual permissions", "Turn on economy" |
+| S-UF-A2a/A2b/A3a/A4c/A5d/A7f, X1a/X1b/X2a/X2b/X3a/X4b/X5a/X7a | kept | no templates/preview, "Insert variable", DelayedSend, restore/, useSubmit, toast.action, errorCopy, ViewerPickerField, retired-alias guard |
+| S-UF-T* (T1a-d, T2b/c, T3b, T4a-c, T5b, T6a/b, T8b, T9a-d, T11a-d) | kept | no "Where voices come from", VoicePickerField, supportsTts, TtsSilence; CueId is null at TtsSpeakBroadcastHandler.cs:96 |
+| S-UF-F* and H* (F1a/b, F2a/b, F3a/b, F5a-c, F6, F7a, H1a-d, H2, H3a-d, H4) | kept | no "POST /me/channel", "What do you want to do", FirstReplyConfirmedAt, StreamPreset |
+| S-UF-M*, N* (M1a-M8b, N1b/N1d/N2a/N2b/N3a/N3b/N4a/N5a) | kept | no CommandPalette, Ctrl+K, spike signal, SongRequestBlock, queue summary push |
+| S-UF-O*, V2-V7 (O2-O5c, V2a-V7b) | kept | no PreviousBridgeToken, "Update all sources", PointsBuiltin, GreetingGate; TestFollower still in WidgetTestSamples.cs:158 |
+| S062, S065-remaining, S085-remaining, S-REPLAY-LIVE, S-FUNPRESET-BRACES, S-SCHEDULE-TZ, S-TPL-TIMEZONE, S-APPTESTS-FLAKE, S-READINESS-REMAINDER, S-COVERAGE-REMAINDER | kept | GiveawayDrawnEvent has no consumer; no ZonePicker; vts_move_model has no screen control |
+| S023-remaining, S026, S032, S071-S084, S090-S096, S102-S110, S113, S-BOT-IMPORT, S-CONTRIB-GUIDE, S-RETIRE-LEGACY, S-WALLET-UNIQUE, S-VIEWER-RESTRICTION-D1, S-COMMUNITY-MULTIPLATFORM, S-CONDUIT-LIVE | kept | umbrella rows naming open work, no contrary proof; S-CONDUIT-LIVE already narrowed in 68a526262, 8c5f08da8 |
