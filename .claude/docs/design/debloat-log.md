@@ -183,3 +183,18 @@ Proof for all rows: `git grep` of every removed name over `.claude scripts CLAUD
 | R9-slice-list.md | rewritten | decisions D1-D10, settled facts, slices; S-CAP-SEC lines and the "why this file" paragraph removed |
 | 8 verbatim Stoney quotes from R0-prior-art and R6-permission-settlement | moved | owner-words.md, entries 2026-11-28 to 2026-06-22 (2 non-verbatim memory summaries dropped) |
 | domains/*.md (20), R2-rest-ledger.md, R6-join-fixed-script-grants.md, check-*.mjs | kept | read by check-coverage.mjs and check-join.mjs; 17 dangling references inside domains/ repointed to R9-slice-list.md or R3-vendor-gaps.md |
+
+## Round 2 plan-1b
+
+| item | verdict | proof |
+|---|---|---|
+| S-MOD-FILTER-TEST | deleted (built) | ChatFilterTry.vue mounted in ChatFilterEditor.vue:88; useTestChatFilter chatFilters.ts:149; ChatFiltersController.cs:159; c1b323b64 |
+| S-DROP-TYPES | deleted (built) | DropPackTests.cs:281-302, OverlaySettings.spec.ts:601-740, DropGameTests.cs:526-532, seedlingdrop pack.json |
+| S-PIPE-UNDO-DUPLICATE (2nd copy) | deleted (duplicate); 1st trimmed | useStepDraft.ts, useStepDrag.ts, 42751ad54, 8efe7dd4e |
+| S-EDITOR-PREVIEW-SIZES, -DIRTY-AUTOSAVE, -SNIPPETS | trimmed to what is left | usePreviewStage.ts:20-26, useCodeDraft.ts + c05d27dfb, monaco/emmet.ts |
+| S-RETRACT-c | deleted (built) | OverlaySdkController.cs:442-453 retractTts; 3af025ba6. spec/tts.md:4,144,301 still says open (spec lane) |
+| S-CRUD-COMPLETE gap table (85 rows) | replaced by pointer | crudBaseline.ts is the live list (about 48 endpoints) |
+| 2 empty headings (FINDING 2026-12-04, OWNER BUG 2026-10-08) | deleted | no body, no quote inside |
+| S-TOKEN-DP-RING-REMOVE, S-OVERLAY-RESYNC, S-OVERLAY-UNDECLARED, S-MOD-RISK-WEIGHTS, S-MOD-BAN-RATE-STEPUP, S-MOD-NUKE-SCREEN, S-FOLLOWBOT-AUTOBAN, S-SPAM-AUTOBAN, S-MASSBAN-*, S-MOD-FILTER-LOOKALIKE, other S-DROP-*, S-PIPE-STEP-IO | kept open | git grep found no implementation |
+| S-SELFHOST-ESBUILD, S-EDGE-TTS-BLOCKED, S-WRONGSONG-*, S-SR-SEARCH-MATCH, S-CHAT-MENTION-LOGIN | kept | inconclusive, no proof |
+| UI validation round, S-PAGE-*, S-VIEWER-*, S-SR-*, S-OVL-*, S-PAYLOAD-*, S-ROLE-*, S-SPAM-*, S-DISCORD-*, S-PROD-ENV, rest of item 2 | not checked, kept | time budget used |

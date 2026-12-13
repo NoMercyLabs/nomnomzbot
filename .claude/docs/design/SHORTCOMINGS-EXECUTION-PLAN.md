@@ -306,8 +306,6 @@ Context the same evening: the Shield mode toggle read as a plain button although
 
 ---
 
-## FINDING 2026-12-04 — light theme: every outline button is filled near-black
-
 ## OWNER REQUEST 2026-11-19 — making the bot a moderator is the opt-in for spam removal (later)
 
 Owner, verbatim: "serrybot functionality should be included as a moderator opt in, this should technically
@@ -498,92 +496,7 @@ editor, Economy balances, the music player buttons, Request rules, TTS Keys).
 - **S-NOTIFY-COMMAND** — Stoney, 2026-10-23, verbatim: "users can opt in to getting a dm from the discord bot via the user facing dashboard or via a !notify command with multiple sub arguments to configure it". Replaces and widens S-PINGDISCORD. Done when: a viewer picks streamers to get a DM for from the user dashboard, and `!notify` (with sub-arguments, for example on, off, list, add, remove) changes the same settings; both read and write one store.
 - **S-CRUD-COMPLETE** — Stoney, 2026-10-23: "editing, removing, adding something should be possible on anything. there are many pages that miss abilites to change names, be deleted or be added and all nessesary edit options MUST be available". Rule for every page: each thing a person sees as a row, card or setting can be added, renamed or edited, and removed (with the counted confirmation for one-way actions), unless the data comes from a platform that owns it (then the page says so and links there). Found: the Discord page has no add-server, rename or remove for its linked server (a disconnected server also could not be added again). Done when: (1) an audit script lists every page's entities with the create, edit, rename and delete actions each has, from the OpenAPI snapshot (which entities have POST, PUT or PATCH, DELETE endpoints) against the dashboard calls (which of those the UI uses), counted N of M; (2) every gap is a row in this plan with its page, entity and missing action; (3) each gap closes as one slice with a test that performs the action and checks the stored result; (4) a guard test fails when an entity has an endpoint but no UI action, unless the entity is on a named exception list with its reason.
   - Steps 1 and 4 built 2026-10-25: `node dashboard/scripts/crud-audit.mjs [--gaps]` and `dashboard/src/__tests__/crudCoverage.spec.ts` (exceptions in `crudExceptions.ts`, grandfathered gaps in `crudBaseline.ts`, which only shrinks: close a gap, delete its row there and here). Count: the dashboard calls 177 of 265 create/edit/delete endpoints (170 entities). 3 uncalled endpoints are exceptions (a sign-in code exchange, and two twin verbs of an edit the dashboard already makes), 85 are the rows below. The "page" is the sidebar area the entity belongs to, inferred from its API area, not from a route.
-  - Gap rows (page | entity | missing action | endpoint):
-  - Admin | admin/impersonation | missing remove | DELETE /admin/impersonation/{accessGrantId}
-  - Admin | admin/support-contact | missing edit | PUT /admin/support-contact
-  - Media assets | assets | missing add | POST /assets
-  - Media assets | assets | missing remove | DELETE /assets/{id}
-  - Admin > Platform bot | auth/twitch/bot | missing remove | DELETE /auth/twitch/bot
-  - Bundles | bundles/installed | missing remove | DELETE /channels/{channelId}/bundles/installed/{id}
-  - Channel settings | channels | missing add | POST /channels
-  - Channel settings | channels | missing edit | PUT /channels/{channelId}
-  - Stream > Polls | chat-polls | missing add | POST /channels/{channelId}/chat-polls
-  - Code scripts | code-scripts/versions | missing add | POST /code-scripts/{id}/versions
-  - Community | community/trust | missing edit | PUT /channels/{channelId}/community/{userId}/trust
-  - Admin > Data requests | compliance/erasure | missing add | POST /compliance/erasure
-  - Discord | discord/configs | missing remove | DELETE /channels/{channelId}/discord/configs/{configId}
-  - Discord | discord/connections | missing remove | DELETE /channels/{channelId}/discord/connections/{connectionId}
-  - Discord | discord/connections/server-consent | missing remove | DELETE /channels/{channelId}/discord/connections/{connectionId}/server-consent
-  - Economy | economy/games/consent | missing add | POST /channels/{channelId}/economy/games/consent
-  - Economy | economy/games/consent | missing remove | DELETE /channels/{channelId}/economy/games/consent/{viewerUserId}
-  - Economy | economy/jars/memberships | missing remove | DELETE /channels/{channelId}/economy/jars/memberships/{membershipId}
-  - Security > Outbound hosts | egress-allowlist | missing add | POST /channels/{channelId}/egress-allowlist
-  - Security > Outbound hosts | egress-allowlist | missing remove | DELETE /channels/{channelId}/egress-allowlist/{allowlistId}
-  - Security > Outbound hosts | egress-allowlist/enabled | missing edit | PUT /channels/{channelId}/egress-allowlist/{allowlistId}/enabled
-  - Settings > Twitch health | eventsub/subscriptions | missing add | POST /channels/{channelId}/eventsub/subscriptions
-  - Settings > Twitch health | eventsub/subscriptions | missing remove | DELETE /channels/{channelId}/eventsub/subscriptions/{id}
-  - Admin > Federation | federation/peers | missing add | POST /federation/peers
-  - Admin > Federation | federation/peers/keys | missing add | POST /federation/peers/{peerId}/keys
-  - Admin > Federation | federation/peers/keys | missing remove | DELETE /federation/peers/{peerId}/keys/{keyId}
-  - Giveaways | giveaways/code-pools | missing remove | DELETE /giveaways/code-pools/{poolId}
-  - Stream > Live ops | live-ops/raids | missing remove | DELETE /channels/{channelId}/live-ops/raids
-  - Stream > Live ops | live-ops/schedule/segment | missing remove | DELETE /channels/{channelId}/live-ops/schedule/segment/{segmentId}
-  - Marketplace | marketplace/publisher-token | missing edit | PUT /channels/{channelId}/marketplace/publisher-token
-  - Marketplace | marketplace/publisher-token | missing remove | DELETE /channels/{channelId}/marketplace/publisher-token
-  - Moderation | moderation/actions/mass-ban/opt-ins | missing edit | PUT /channels/{channelId}/moderation/actions/mass-ban/opt-ins/{broadcasterLogin}
-  - Moderation | moderation/actions/mass-ban/opt-ins | missing remove | DELETE /channels/{channelId}/moderation/actions/mass-ban/opt-ins/{broadcasterLogin}
-  - Moderation | moderation/auto-shoutout | missing edit | PUT /channels/{channelId}/moderation/auto-shoutout
-  - Moderation | moderation/automod | missing add | POST /channels/{channelId}/moderation/automod
-  - Moderation | moderation/automod/twitch | missing edit | PUT /channels/{channelId}/moderation/automod/twitch
-  - Moderation | moderation/bans | missing remove | DELETE /channels/{channelId}/moderation/bans/{userId}
-  - Moderation | moderation/blocked-terms | missing add | POST /channels/{channelId}/moderation/blocked-terms
-  - Moderation | moderation/blocked-terms | missing remove | DELETE /channels/{channelId}/moderation/blocked-terms/{term}
-  - Moderation | moderation/blocked-terms/all-moderated | missing add | POST /channels/{channelId}/moderation/blocked-terms/all-moderated
-  - Moderation | moderation/blocked-terms/all-moderated | missing remove | DELETE /channels/{channelId}/moderation/blocked-terms/all-moderated/{term}
-  - Moderation | moderation/chat-filters | missing add | POST /channels/{channelId}/moderation/chat-filters
-  - Moderation | moderation/chat-filters | missing edit | PUT /channels/{channelId}/moderation/chat-filters/{filterId}
-  - Moderation | moderation/chat-filters | missing remove | DELETE /channels/{channelId}/moderation/chat-filters/{filterId}
-  - Moderation | moderation/mass-ban-opt-in | missing edit | PUT /channels/{channelId}/moderation/mass-ban-opt-in
-  - Moderation | moderation/moderators | missing add | POST /channels/{channelId}/moderation/moderators
-  - Moderation | moderation/moderators | missing remove | DELETE /channels/{channelId}/moderation/moderators/{userId}
-  - Moderation | moderation/nuke | missing add | POST /channels/{channelId}/moderation/nuke
-  - Moderation | moderation/reports | missing add | POST /channels/{channelId}/moderation/reports
-  - Moderation | moderation/reports | missing edit | PATCH /channels/{channelId}/moderation/reports/{reportId}
-  - Moderation | moderation/rules | missing add | POST /channels/{channelId}/moderation/rules
-  - Moderation | moderation/rules | missing edit | PUT /channels/{channelId}/moderation/rules/{ruleId}
-  - Moderation | moderation/rules | missing remove | DELETE /channels/{channelId}/moderation/rules/{ruleId}
-  - Moderation | moderation/shared-bans | missing edit | PUT /channels/{channelId}/moderation/shared-bans
-  - Moderation | moderation/shared-bans/trusted | missing add | POST /channels/{channelId}/moderation/shared-bans/trusted
-  - Moderation | moderation/shared-bans/trusted | missing remove | DELETE /channels/{channelId}/moderation/shared-bans/trusted/{trustedChannelId}
-  - Moderation | moderation/shoutout-template | missing edit | PUT /channels/{channelId}/moderation/shoutout-template
-  - Moderation | moderation/suspicious | missing add | POST /channels/{channelId}/moderation/suspicious
-  - Moderation | moderation/suspicious | missing remove | DELETE /channels/{channelId}/moderation/suspicious/{userId}
-  - Music | music/queue | missing add | POST /channels/{channelId}/music/queue
-  - Music | music/repeat | missing edit | PATCH /channels/{channelId}/music/repeat
-  - Music | music/shuffle | missing edit | PATCH /channels/{channelId}/music/shuffle
-  - Music | music/volume | missing edit | PUT /channels/{channelId}/music/volume
-  - Moderation > Permits | permits | missing remove | DELETE /channels/{channelId}/permits/{userId}
-  - Pick lists | picklists | missing add | POST /picklists
-  - Pick lists | picklists | missing edit | PUT /picklists/{id}
-  - Pick lists | picklists | missing remove | DELETE /picklists/{id}
-  - Admin > Platform | platform/content/audio-assets | missing add | POST /platform/content/audio-assets
-  - Admin > Platform | platform/content/audio-assets | missing remove | DELETE /platform/content/audio-assets/{id}
-  - Admin > Platform | platform/iam/principals | missing add | POST /platform/iam/principals
-  - Sound clips | sound-clips | missing add | POST /sound-clips
-  - Sound clips | sound-clips | missing edit | PUT /sound-clips/{id}
-  - Sound clips | sound-clips | missing remove | DELETE /sound-clips/{id}
-  - Moderation > Spam defense | spam-defense/lockdown | missing add | POST /channels/{channelId}/spam-defense/lockdown
-  - Stream > Stream info | stream/game | missing edit | PATCH /channels/{channelId}/stream/game
-  - Stream > Stream info | stream/tags | missing edit | PATCH /channels/{channelId}/stream/tags
-  - Stream > Stream info | stream/title | missing edit | PATCH /channels/{channelId}/stream/title
-  - Supporters | supporters/connections | missing remove | DELETE /supporters/connections/{sourceKey}
-  - Admin > System | system/ipc/keys | missing add | POST /system/ipc/keys
-  - Admin > System | system/ipc/keys | missing remove | DELETE /system/ipc/keys/{keyId}
-  - Admin > System | system/setup/credentials/kick | missing edit | PUT /system/setup/credentials/kick
-  - Viewer account | users/profile | missing edit | PUT /users/{userId}/profile
-  - Viewer data | viewers/data | missing edit | PUT /viewers/{viewerId}/data/{key}
-  - Viewer data | viewers/data | missing remove | DELETE /viewers/{viewerId}/data/{key}
-  - Widgets > Gallery | widget-gallery | missing add | POST /widget-gallery
+  - Gap rows: the list is `dashboard/src/__tests__/crudBaseline.ts` (checked 2026-12-13: 76 lines, about 48 endpoints, down from 85 rows). Run `node dashboard/scripts/crud-audit.mjs --gaps` for the live picture. This plan keeps no copy.
 - **S-PROD-ENV** — Stoney, 2026-10-23, after kitte's stream lost its TTS overlay when the dev server on his PC went down: "we need to have a dev environment and a prod environment". Found: `API_BASE_URL=https://dev.nomnomz.bot` on the box, so every overlay link a streamer copies points at the dev address, which rides a tunnel to the Vite dev server on his PC (a single point of failure); `docker-compose.yml` has fixed `container_name: nomnomzbot-*` and fixed host ports (caddy `API_HTTP_PORT`, postgres, redis, adminer), so a second stack cannot run beside it yet. His decisions (AskUserQuestion, 2026-10-23): production runs on the same box as a separate stack; a change reaches production only when he approves a release (master deploys to dev only); kitte and aaoa are testers (Stoney, 2026-10-23: "kitte and aaoa ARE testers"), so they stay on dev with him; production starts empty and nobody moves to it until he says (my first question wrongly offered them as the first production users). Domain table in PRODUCT-ALIGNMENT.md: dev = `dev.nomnomz.bot`, production = `api.nomnomz.bot` (the legal pages already use `nomnomz.bot`). Done when: (1) the compose file takes a stack name (container names, volumes, network and host ports come from it), so `nomnomzbot-prod` runs beside `nomnomzbot` with its own Postgres, Redis, data volume and encryption key, and publishes no host port (the tunnel container joins its network), keeping the 5080/5090 rule; (2) `API_BASE_URL` of each stack is its own address, so prod overlay links never name dev; (3) CI deploys master to dev only, and a release (tag or manual run behind a GitHub environment approval) deploys the same image to prod with the blue/green switchover; (4) the dev address no longer depends on the dev server on his PC: the tunnel points at the box, and the Vite server gets its own name (`vue.nomnomz.bot`, already in its allowed hosts); (5) each environment has its own Twitch app, Discord app and Spotify/YouTube redirect, set in that stack's Admin > Providers; (6) production is proven with a fresh test channel (sign-in, overlay link, TTS plays), and a read-only copy of a channel from dev (counted N of M rows) is ready for the day he moves someone; (7) a health check page per environment shows the commit it runs, and an alert fires when prod is unreachable. Only Stoney can do: the tunnel change, creating the prod Twitch/Discord apps, and saying when anyone switches to production.
 - **S-SHOUTOUT-AS-BOT** — Stoney, 2026-10-23, with a screenshot of kitte's chat where the shoutout announcement was posted by QTkittE: "we only do shoutouts from the bot account right?" Found: `TwitchChatApi.SendShoutoutAsync` and `SendAnnouncementAsync` send `moderator_id` = the broadcaster, with the broadcaster's token, so the announcement shows the streamer's name (the class comment says acting as the bot identity "is a future enhancement"). The rule (bot-speaks-in-one-voice, moderation-runs-as-operator: autonomous bot actions stay the bot) says the bot account. Done when: an automatic or command shoutout and its announcement are sent as the channel's bot account (the bot token, `moderator_id` = the bot), the bot is made moderator (or the card says so) with the scopes `moderator:manage:shoutouts` and `moderator:manage:announcements`, a streamer without a bot account falls back to their own account with the card saying so, and a test shows the sender id on both calls.
 - **S-SCRIPT-TTS-WAIT** — Stoney, 2026-10-29, verbatim: "anda_six just had commands fail for execution imits so i like you to see if this is a code bug or if that hte limits are set too low for the regular tier, i want a fair assesment keeping in mind the cost of hosting". Read 2026-10-29 on the box: 9 of 14 anda_six runs today failed with "Execution exceeded its time budget." (the 8 s per-run wall clock, the same for every tier, `ScriptContracts.cs:48`); his month use is 91 543 of 300 000 ms. Each failed run waits in `nnz.api.tts.speak` on the default voice `en-US-AvaMultilingualNeural`, which took 7-15 s per short clip from the box (curl timing 19:29). The meter also counts that wait as script time (`ScriptExecutionMeter` records wall time). Done when: a TTS host call cannot spend a script's budget on a slow voice, waiting on a host call is not billed as script time, the default-voice synthesis on the box is back near 1 s, and a test shows a slow voice no longer fails the run.
@@ -1178,8 +1091,6 @@ Order: spec first (rule settle-specs-before-implementing), then one vertical sli
   configurable mod buttons and keys. Done-when: the spec names every tab and its endpoints.
 - **S-MOD-NUKE-SCREEN** Nuke from the dashboard: phrase or regex, action, scrollback, radiation, the
   report, and rollback. Done-when: E2E nukes a test phrase on the dev box and rollback lifts it.
-- **S-MOD-FILTER-TEST** Test a chat filter against a sample message before saving. Done-when: the test
-  result matches what the filter does in chat.
 
 Owner answers 2026-10-10, verbatim: "1: leadmods and up." / "2: opt outs should be an option for the
 broadcaster to make, and mods can use their own judgement on what channels the mass ban should cover, so the
@@ -1481,8 +1392,8 @@ checked" in a slice stays open until the slice reads it.
   filter (a grep of Domain and Infrastructure moderation finds only escalation, risk, lockdown and the
   message normaliser); `S-CHATFILTER-ENUM-WIRE` covers only the enum text and `S-CHATFILTER-HOLD` only
   the hold action. Zalgo may be covered by the cosmetic-abuse signal (not read). Fix: add the missing kinds
-  as filter kinds with stored limits per channel, and test them through the same dashboard test as
-  S-MOD-FILTER-TEST. Done-when: for each new kind, a test sends a message just under and just over the limit
+  as filter kinds with stored limits per channel, and test them through
+  the existing filter tester (`ChatFilterTry.vue`). Done-when: for each new kind, a test sends a message just under and just over the limit
   and only the second is acted on, and the dashboard shows the kind with an editable limit.
 - **S-MOD-EVENTSUB-CONSUMERS** Five subscribed and translated topics have no consumer: the automod settings
   update, the automod terms update, the chat settings update, the held-message hold and the held-message
@@ -1644,8 +1555,8 @@ Slices from the closing reads of the paper (its section 15.1).
   (`PlatformIamService.cs:69`). Add a vault read record that names the principal, the connection and the
   reason. Done-when: a test reads a streamer token through the vault and finds one audit row naming all three.
   Paper: `moderation-safety-research-2026-10-10.md`.
-- **S-TOKEN-DP-RING-REMOVE** The Data Protection ring is registered (`DependencyInjection.cs:928`) but nothing
-  in `server/src` uses it. Remove the registration, or mark it reserved, so it is not counted as a key store.
+- **S-TOKEN-DP-RING-REMOVE** The Data Protection ring is registered (`DependencyInjection.cs:1034`, `AddSharedDataProtection`) but nothing
+  in `server/src` uses it (no `IDataProtector` caller). Remove the registration, or mark it reserved, so it is not counted as a key store.
   Done-when: the ring is gone or documented, and the build and auth tests pass. Paper:
   `moderation-safety-research-2026-10-10.md`.
 - **S-MOD-FILTER-LOOKALIKE** Regex and Blocklist chat filters skip the MessageNormalizer, so look-alike
@@ -1720,7 +1631,6 @@ Benchmark (rule research-is-a-benchmark): `benchmarks/drop-game.md`. Spec: `spec
 - **S-DROP-RELOAD** `GetDropState` hub method returns the session snapshot with `serverNow`; a reloaded overlay resumes flights from the seed. Done-when: E2E reloads the overlay mid-flight and the drop resumes within 100 ms of the expected position.
 - **S-DROP-AUDIO** Effects and notification volume settings per pack sound slot. Done-when: E2E at volume 0 plays nothing and at 50 plays at half gain.
 - **S-DROP-ANNOUNCE** Optional chat announcement from a template with variables (user, score), off by default. Done-when: test a landing posts exactly the rendered template once.
-- **S-DROP-TYPES** One Drop Game widget with a `gameType` picker (`seedlingdrop` Coding Garden, `parachute` PixelPlush; missing means `parachute`), shared settings plus type-prefixed settings, both value sets kept on a switch, a switch during a round applies after it, each type has its own theme. Done-when: schema tests show the shared and per-type fields, the dashboard form test shows only the chosen type's fields and keeps hidden values on Save, and the overlay source pins the type per round. The server-side round pin is done (Step 4a 2026-11-28): the engine reads `gameType` when the round opens and the `round_open` frame carries it; the Coding Garden renderer is built (4b 2026-11-28: own `seedlingdrop` pack, path-following fall, `dashboard/scripts/drop-render-check.mjs`). (Spec section 11.) Form and overlay done 2026-11-27.
 
 ## FINDING 2026-10-12 — a self-host install on Windows cannot build Vue widgets
 
@@ -1771,8 +1681,6 @@ Seen live: the bot wrote "@케이라라"; the viewer's login is keiraravt.
 ### S-CHAT-MENTION-LOGIN — a chat mention links the viewer whatever their display name
 - Arc's reading: Twitch links and pings an @mention only by login. When the display name differs from the login by more than letter case, chat text uses the login; TTS keeps the spoken name.
 - Done when: a test renders a chat line for a viewer with display name 케이라라 and login keiraravt and gets @keiraravt, while the TTS line keeps the pronunciation; every place a display name reaches chat is counted and covered; proven live on Stoney's channel.
-
-## OWNER BUG 2026-10-08 — the auto shoutout repeats a shoutout that was already given by hand
 
 ## OWNER REQUEST 2026-11-10 — YouTube matches Twitch: members, analytics, clips; Google verifies every scope
 
@@ -1889,9 +1797,9 @@ Ranked first (order of `benchmarks/code-editor.md` ## Ranking), then the rest.
 - **S-EDITOR-FIELDS-TAB** A Fields tab defines the widget's settings (text, number, boolean, color) and
   shows the generated form, wired live into the preview. R9, R13. Done-when: E2E change a field and the
   preview reads the new `WIDGET_SETTINGS` value.
-- **S-EDITOR-PREVIEW-SIZES** Preview size presets (1080p, 720p, vertical, custom) and a background
-  toggle (transparent, stream frame, chroma). R13. Done-when: E2E switches presets and the iframe size
-  matches; the backdrop changes.
+- **S-EDITOR-PREVIEW-SIZES** Left: a chroma-key backdrop. The size presets (1080p, 720p, vertical, own)
+  and the checker, dark, light and game backdrops are built (`usePreviewStage.ts:20-26`). R13.
+  Done-when: the backdrop switch offers chroma and the preview shows it.
 - **S-EDITOR-REAL-SAMPLES** Every test event sample carries the exact fields Twitch sends for that event
   type. R2, R19. Done-when: a test compares each sample's fields with the Twitch event reference table
   and fails on a missing field.
@@ -1909,8 +1817,8 @@ Ranked first (order of `benchmarks/code-editor.md` ## Ranking), then the rest.
 - **S-EDITOR-CODE-NAV** Breadcrumbs, go to definition and references across files, rename and quick fix
   that work in `.vue` files too. R20. Done-when: E2E rename a symbol used in two files, including a `.vue`
   file, and both update.
-- **S-EDITOR-SNIPPETS** Built-in and user snippets, and Emmet expand in HTML/CSS. R18, R20. Done-when:
-  E2E type an abbreviation and the expansion appears.
+- **S-EDITOR-SNIPPETS** Left: built-in and user snippets. Emmet expand is built
+  (`monaco/emmet.ts`, `emmet.spec.ts`). R18, R20. Done-when: a snippet prefix expands.
 - **S-EDITOR-EXTERNAL-LIBS** Add an external library by URL or npm name, shown in a dependencies panel.
   R10, R13. Done-when: E2E add a library and the widget imports it in the preview.
 - **S-EDITOR-RUN-CODELENS** A Run CodeLens and a gutter run icon fire the event a handler listens for.
@@ -1924,9 +1832,8 @@ Ranked first (order of `benchmarks/code-editor.md` ## Ranking), then the rest.
 - **S-EDITOR-SCRIPT-TEST-PANEL** A script test run shows every output it would cause: chat lines, TTS,
   OBS calls, overlay events — each in plain words. R2, R14, R21. Done-when: E2E run of a script that
   does all four shows four labelled outputs.
-- **S-EDITOR-DIRTY-AUTOSAVE** Dirty dot per tab, autosave of a draft (never lost on close/crash),
-  explicit Save still makes a version. R7, R21. Done-when: E2E edit → reload → draft restored; tab
-  shows the dot until saved.
+- **S-EDITOR-DIRTY-AUTOSAVE** Left: the dirty dot per tab. The browser draft that survives a reload is
+  built (`useCodeDraft.ts`, commit `c05d27dfb`). R7, R21. Done-when: a tab shows the dot until saved.
 - **S-EDITOR-STARTERS** A starter picker with runnable examples per framework and per common goal, for
   widgets and scripts. (A new widget is built from one starter per framework since 2026-11-10; the
   3 vanilla templates of `GET /widgets/templates` have no client call and Vue has one starter.) R1, R2,
@@ -1964,9 +1871,10 @@ Ranked first (order of `benchmarks/pipeline-editor.md` ## Ranking), then the res
 - **S-PIPE-STEP-IO** Each step shows the data it got and the data it made; variables and the argument
   stack of a past run are inspectable, and a field can be mapped from a tested step's real output. R14,
   R21. Done-when: UI test shows in/out for two steps of a run and maps a field from the first's output.
-- **S-PIPE-UNDO-DUPLICATE** Undo/redo, duplicate step and pipeline, drag to move or reorder (also into a
-  group), copy/paste steps between pipelines. R6, R13. Done-when: UI test does each and undo restores the
-  previous tree.
+- **S-PIPE-UNDO-DUPLICATE** Left: duplicate a whole pipeline, and copy/paste steps between pipelines.
+  Undo/redo, duplicate step and drag to move are built (`useStepDraft.ts`, `useStepDrag.ts`; commits
+  `42751ad54`, `8efe7dd4e`). R6, R13. Done-when: UI test copies steps into a second pipeline and
+  duplicates a pipeline.
 - **S-PIPE-PLAY-BUTTON** A Play button on every pipeline row in the list, and on the trigger in the
   editor, runs it by hand. R2, R13. Done-when: UI test clicks Play on a list row and a run record
   appears.
@@ -2003,8 +1911,6 @@ Ranked first (order of `benchmarks/pipeline-editor.md` ## Ranking), then the res
 - **S-PIPE-INLINE-CREATE** A picker that needs a missing thing (pick list, counter, reward) can create
   it inline without leaving the editor. R13, R17. Done-when: UI test creates a pick list from inside
   `pick_from_list` and it is selected.
-- **S-PIPE-UNDO-DUPLICATE** Undo/redo, duplicate step, drag to reorder, copy/paste steps between
-  pipelines. R6, R13. Done-when: UI test does each and undo restores the previous tree.
 - **S-PIPE-RANDOM-PERCENT** `random_branch` shows each branch as a percentage, not a raw weight. R8.
   Done-when: weights 1/3 show 25 % / 75 %.
 
@@ -3775,7 +3681,6 @@ contribute system widgets every consumer benefits from.
   honoured on every surface; the domain event and hub plumbing are built. One slice each:
   - **S-RETRACT-b** Chat + Alert surfaces honour it (remove the message node / cancel an on-screen or
     queued `AlertQueueEntry` — this is where the original "queued-but-undelivered" note lives).
-  - **S-RETRACT-c** TTS surface (`tts.md` §3.4a — stop mid-sentence, drop matching queued utterances).
   - **S-RETRACT-d** Sound clip + custom-widget SDK surfaces (`widget-sdk.md` — the SDK's chat/alert
     helpers retract automatically; a bespoke widget reading raw events must retain `SourceMessageId`
     to correlate).
