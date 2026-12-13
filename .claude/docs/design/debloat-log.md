@@ -472,3 +472,17 @@ Plan 4107 to 3698 lines (target 1500 not reached). Cause: no remaining row has a
 | open items kept | S-WALLET-UNIQUE, S023-remaining, adjust-floor owner question, S065-remaining, S-DROP-PACK-EAGLE, live-games tier candidates | no proof of done |
 
 Quotes moved to owner-words.md: drop game, continuous cycle, Heist/Crash, landing feel, open ecosystem, ambitious default.
+
+### Round 4 spec-c (moderation)
+
+| Cut | What | Proof |
+|---|---|---|
+| moderation.md 2346 to about 640 | 7 bundled specs condensed; entity, DTO, interface, route listings cut | headings kept: design/README.md:56 map, code cites of sections 2 and 3.x |
+| spam-seed-corpus | 176-term lists cut to the measured result (135 entries) | SpamCorpusSeeder in Infrastructure |
+| raid-recap | stat ledger, API and widget text cut to decisions; marked built | commits 56c6f9d20, e4b7cdf60; raid_recap.vue, StreamRecapService.cs |
+| raid-defence | header "nothing built" replaced: backend built | commits ab2795c4b, a906a6e12; RaidDefenceServiceTests.cs |
+| massban-research | P1 removal marked done | commit 8ba831eda, ModerationControllerRemovedScopeTests.cs |
+| S-CHAT-HISTORY-REPLAY | dropped as open | commit 1d32ebfc5 |
+| open items kept | S-SPAM-NETWORK, S-VIEWER-RESTRICTION-D1, S-MOD-PIPELINE-ACTIONS, S075, raid-defence API route and dashboard UI, Q1 to Q4, average viewers, open S-MOD-* and S-TOKEN-* slices | no proof of done |
+
+Quotes moved to owner-words.md: link answers, aidan, emoji, raid recap, rate defense, mass-ban research, thecodedrift, hate-raid goal, flag+notify.
