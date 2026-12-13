@@ -4307,7 +4307,7 @@ than each consumer needing their own clone-and-customize pass.
   starter templates + capability chooser; used-by view; test-run with triggering user; execution history;
   bridge unwired capability throws; desktop editor parity decision stated in-app (U·E3).
   UF·A8: Creating a script opens a template picker ("Reply with a random fact", "Call a web API", "Keep a
-  counter", plus Blank) instead of an empty source textarea (`CodeScriptsScreen.kt:190-196`); each
+  counter", plus Blank) instead of an empty source textarea (`dashboard/src/views/dashboard/scripts/ScriptsView.vue`, no template picker found); each
   template saves, compiles and passes its own test run.
 - **S110** Automation + federation — Stream Deck run-pipeline/run-command action with picker; federation
   opt-in validated server-side, peer/capability pickers, Direction collected (U·E3).
@@ -4318,9 +4318,8 @@ than each consumer needing their own clone-and-customize pass.
   boot-time notice in saas mode (U·E5).
 - **S113** Quality gates — in-process E2E host fixture so the suite runs by default; typed
   `ProducesResponseType<T>` on the 157 schema-less operations + a regenerate-and-diff contract test; Esc
-  in the shared dialog; label the 17 icons; move the 47 literal labels to strings.xml; locale date/number
-  formatter; hub reconnect jitter; `primaryChannel()` cached (S050 dependency); Wasm optimize step with a
-  size budget; chat decoration + pronouns + engagement get a settings surface (U·E6, E4).
+  in the shared dialog; label the 17 icons; move the 47 literal labels to locale files; locale date/number
+  formatter; hub reconnect jitter; `primaryChannel()` cached (S050 dependency); chat decoration + pronouns + engagement get a settings surface (U·E6, E4).
 
 ## Phase 6A — platform admin: reliable system-level management (U·Part D) — safety items first, then reach
 
@@ -4367,8 +4366,6 @@ than each consumer needing their own clone-and-customize pass.
   derivation floor; form width cap; random-responses segmented control; chat-mode on/off state;
   concentric radius tokens; 13 px muted contrast; one identity block; re-render the six screens +
   Overlays/Economy/TTS/Integrations/Pipelines and re-run the checklist.
-  UF·N4: The bottom-of-sidebar identity block is gone. The profile menu (language, reconnect, preview as
-  viewer, sign out) lives in the channel header's dropdown.
 - **S081** Widget component splits (W·§7/§8 i11) after S058; `WidgetGalleryItem` file-set storage first.
 - **S082** Stacked-transition chat style 🔒 reference (W·§8 i5/i8). The drop game redesign moved to the S-DROP-* slices (OWNER REQUEST 2026-10-07).
 - **S083** Render-manifest + per-page hub event-class subscriptions.
@@ -4400,76 +4397,70 @@ than each consumer needing their own clone-and-customize pass.
 - **S-UF-O4a** 🔒 [fix] A widget row shows name, status chip, toggle, **Test** and **Configure**; the rest moves to an overflow menu.
   Owner decision: the spec reaches **Edit code** only through **Clone to edit** so an installed widget always
   stays updatable, but today editing a catalogue widget in place is deliberate (`isCustomized` + "Reset to
-  default", `core/network/WidgetsApi.kt:396-399`, strings 1775-1779). Decide: keep in-place edit (behind the
+  default", `overlays/components/OverlayDetail.vue:330-338`). Decide: keep in-place edit (behind the
   overflow) or require Clone. Otherwise: status chip "Loaded in OBS" / "Not in OBS"; Versions, Rename, Clone,
   Rotate URL, Update/Reset, Delete in the row's "…" menu (keyboard reachable); words follow the glossary:
   page and nav **Overlays**, each item a **widget**, header **Add widget**, dialog "Add a widget"; retire
   "Create Overlay" and "Create Overlay Widget" and the "overlay %1$s" control labels (en + nl).
-  Files: `WidgetsScreen.kt`, strings (en + nl).
+  Files: `dashboard/src/views/dashboard/overlays/`, locale files (en + nl).
   Depends: S062 (Configure form).
-  Done-when: a jvmTest asserts exactly four inline controls per row plus a "…" menu holding the rest; a
+  Done-when: a vitest asserts exactly four inline controls per row plus a "…" menu holding the rest; a
   resource test fails on "Create Overlay" and on "overlay %1$s" labels.
-- **S-UF-O5b** [fix] The OBS page is three tabs: Connection, Live control, Advanced.
-  **Connection** (default until connected; numbered steps with OBS's menu path, a **Paste** button on the
-  password), **Live control** (scenes, stream and record, audio mixer, studio mode; default once connected),
-  **Advanced** (filters, source actions, hotkeys, screenshot, raw and vendor requests).
-  Files: `ObsScreen.kt`, strings.
-  Depends: S-UF-O5a.
-  Done-when: a jvmTest opens the page disconnected on Connection and connected on Live control, and every
-  existing card is reachable under exactly one tab.
 - **S-UF-A1d** [fix] Same words for the same thing across editors, and one blast-radius load type.
   Rename "Who can trigger it" (strings 2246, 4206) to "Who can use it", "Bound pipeline" / "Run pipeline
   (optional)" (1053, 2254, 3476) to "Pipeline", and retire "Add" as a create verb (2175, 2205, 2262) in en
-  and nl. Merge `PipelineDeleteConfirmDialog.kt:46` `BlastRadiusLoadState` into
-  `core/consequences/DeleteBlastRadiusDialog.kt:102`.
-  Files: strings (en + nl), `feature/pipelines/ui/PipelineDeleteConfirmDialog.kt`, `core/consequences/`.
+  and nl. Use one
+  blast-radius load type in the delete confirm (`dashboard/src/components/layout/BlastList.vue`).
+  Files: locale files (en + nl), `dashboard/src/views/dashboard/pipelines/`, `dashboard/src/components/layout/`.
   Depends: S-UF-A1a.
-  Done-when: a resource test fails if any of the retired labels exists in en or nl; one
-  `BlastRadiusLoadState` type remains and the pipeline delete confirm test still renders its dependents.
+  Done-when: a resource test fails if any of the retired labels exists in en or nl; the pipeline delete
+  confirm test still renders its dependents.
 - **S-UF-A6b** [fix] A live one-sentence summary under every trigger and timer form.
   "When anyone says *discord* (any case), the bot replies once every 30 s at most." / "Every 30 minutes, if
   at least 5 chat messages arrived since the last one, the bot types one of 3 messages in order." Built from
   string resources with plural forms (en + nl), recomputed on every field change.
-  Files: `ChatTriggersScreen.kt`, `TimersScreen.kt`, strings.
+  Files: the chat-trigger and `dashboard/src/views/dashboard/timers/` views, locale files.
   Depends: S-UF-A6a.
-  Done-when: table-driven jvmTests assert the sentence for match type x case x cooldown, and for interval x
+  Done-when: table-driven vitests assert the sentence for match type x case x cooldown, and for interval x
   min-activity x message count x fire-once, in en and nl.
 - **S-UF-A7g** [fix] One **Add step** button opens a searchable palette grouped by job.
-  Replace the six header buttons (`PipelinesScreen.kt:808-813`) and the lane menus with one **Add step** that
+  Replace the six header buttons (`pipelines/WorkbenchView.vue`, `components/StepPalette.vue` is the existing palette) and the lane menus with one **Add step** that
   opens a searchable palette grouped Chat, Media, Moderation, Economy, Integrations, Logic; If, Switch,
   Loop, Random and Try live under Logic.
-  Files: `PipelinesScreen.kt`, palette grouping from the backend catalogue, strings.
+  Files: `dashboard/src/views/dashboard/pipelines/`, palette grouping from the backend catalogue, locale files.
   Depends: S-UF-A7a.
-  Done-when: a jvmTest asserts the header has one add button, searching "if" lists If under Logic, and every
+  Done-when: a vitest asserts the header has one add button, searching "if" lists If under Logic, and every
   catalogue action appears in exactly one group.
 - **S-UF-A8b** [fix] "Pick list" is called Random Responses in every label, dialog and doc.
-  Rename strings 2027-2029, 2192, 4007, 5359 (and nl) and the user docs; the token `{list.pick.<name>}` stays.
-  Files: strings (en + nl), `docs/`.
+  Rename the dashboard nav label (`dashboard/src/i18n/locales/en.json:1007` still reads "Pick lists"), the
+  picklists view strings (en and nl) and the user docs; the token `{list.pick.<name>}` stays.
+  Files: locale files (en + nl), `dashboard/src/views/dashboard/picklists/`, `docs/`.
   Depends: none.
   Done-when: a resource test fails on "pick list" (any case) in en or nl user-facing strings.
 - **S-UF-N1b** [fix] No two sidebar pages share an icon.
-  Give MultiChat, ChatTriggers and Schedule glyphs of their own (`ShellScreen.kt:1517-1565`).
-  Files: app `feature/shell/ui/ShellScreen.kt`, `core/designsystem/icon/**`.
+  Give every nav entry its own glyph (`dashboard/src/layouts/dashboard/navigation.ts`).
+  Files: `dashboard/src/layouts/dashboard/navigation.ts`, `dashboard/src/assets/icons/`.
   Depends: none.
-  Done-when: a unit test over `ShellRoute.entries` asserts `icon()` is injective.
+  Done-when: a unit test over the nav entries asserts the icons are unique.
 - **S-UF-O2** [fix] The top of Overlays lists every browser source the channel needs, with status and Copy.
   An **OBS sources** panel: each enabled widget, the TTS overlay, the Audio widget page and the OBS bridge
   when bridge mode is on. Each row: a status ("Loaded in OBS 2 min ago", "Never loaded", "Last seen 3 days
-  ago"), **Copy**, and with an OBS connection **Add to scene** (S-UF-O1b). Widgets gain a persisted
-  `LastSeenAt` stamped on overlay detach and heartbeat (BOTH migration sets) so status survives a restart.
+  ago"), **Copy**, and with an OBS connection **Add to scene** (the OBS overlay install dialog, `obs/components/InstallOverlaysDialog.vue`). Widgets gain a persisted
+  `LastSeenAt` stamped on overlay detach and heartbeat (BOTH migration sets) so status survives a restart
+  (the widget entity has no `LastSeenAt` today).
   The TTS and OBS pages link to this panel instead of showing their own URLs.
-  Files: `WidgetsScreen.kt`, `TtsScreen`, `ObsScreen.kt`, `OverlayPresenceRegistry.cs` / `OverlayHub.cs`,
+  Files: `dashboard/src/views/dashboard/overlays/`, `tts/`, `obs/`, `OverlayPresenceRegistry.cs` / `OverlayHub.cs`,
   widget entity + both migration sets, widget DTO, `openapi/v1.json`.
   Depends: S062 (presence push).
-  Done-when: an Infrastructure test asserts `LastSeenAt` is written when the source disconnects; a jvmTest
+  Done-when: an Infrastructure test asserts `LastSeenAt` is written when the source disconnects; a vitest
   renders one row per enabled widget plus TTS overlay and Audio widget with their status strings; the TTS
   page no longer renders a URL.
 - **S-UF-O3c** [fix] After a rotate the OBS sources panel opens in update mode with a countdown.
   "Old URLs stop working in 14:32"; each row is marked "Updated" when presence reports it loaded with the new
   token.
-  Files: `WidgetsScreen.kt` (O2 panel), presence push.
+  Files: the O2 panel in `dashboard/src/views/dashboard/overlays/`, presence push.
   Depends: S-UF-O2, S-UF-O3a.
-  Done-when: a jvmTest with a fake clock renders the countdown from the returned expiry and flips a row to
+  Done-when: a vitest with a fake clock renders the countdown from the returned expiry and flips a row to
   "Updated" on a presence push carrying the new token.
 - **S-UF-O3b** [new] With an OBS connection, **Update all sources in OBS** rewrites every source's URL.
   After a rotate, the bot lists OBS browser inputs whose URL matches an old token and sends
@@ -4478,50 +4469,32 @@ than each consumer needing their own clone-and-customize pass.
   Depends: S-UF-O3a, S-UF-O3c.
   Done-when: a fake-OBS test with three matching inputs and one unrelated asserts exactly three
   `SetInputSettings` calls carrying the new URLs.
-- **S-UF-I3f** [fix] "Rebuild projections" becomes "Rebuild statistics from history" with one sentence on when
-  to use it.
-  Today `journal_rebuild*` reads "Rebuild projections … read models" (`strings.xml:1839-1841`). Build: label
-  "Rebuild statistics from history", one-line when-to-use, confirm button "Rebuild statistics", en+nl.
-  Files: `strings.xml` (en, nl). Depends: none.
-  Done-when: a resource test asserts the en and nl keys and that no user-facing string contains "projection".
 - **S-UF-I4c** [fix] The Discord page is one guided flow: connect, pick channel, write message, send test post,
   turn on.
-  Today connect is on Integrations, consent and the master switch are separate gates (`DiscordScreen.kt:251,790-
-  820`). Build: on the Discord page, five steps each unlocking the next: 1 Connect a server (OAuth start here);
+  Today connect is on Integrations, consent and the master switch are separate gates (`dashboard/src/views/dashboard/discord/DiscordView.vue`). Build: on the Discord page, five steps each unlocking the next: 1 Connect a server (OAuth start here);
   2 Pick the announcement channel (postable-channel picker, `DiscordController.cs:208`); 3 Write the go-live message
   with the A2 preview rendered as a Discord embed; 4 Send test post (S-UF-I4b); 5 Turn on announcements (the
   existing `streamer-enabled`). Steps already satisfied render as done.
-  Files: `DiscordScreen.kt`, `DiscordController.kt`, `strings.xml`. Depends: S-UF-I4a, S-UF-I4b, S-UF-A2.
-  Done-when: a jvmTest walks a fresh channel through the five steps against fake APIs and asserts each step stays
+  Files: `dashboard/src/views/dashboard/discord/`, `DiscordController.cs`, locale files. Depends: S-UF-I4a, S-UF-I4b, S-UF-A2.
+  Done-when: a vitest walks a fresh channel through the five steps against fake APIs and asserts each step stays
   locked until the previous one is satisfied, and step 5 issues the `streamer-enabled` PUT.
-- **S-UF-I6a** [fix] The Channel Points page header says "Channel Points", matching the nav.
-  Today `rewards_title` = "Rewards" (`strings.xml:1167`) vs `shell_nav_rewards` = "Channel Points" (177). Build:
-  header uses the nav label (en+nl). Files: `strings.xml`, `RewardsScreen.kt`. Depends: none.
-  Done-when: a test asserts header text equals the nav label in both locales.
-- **S-UF-I6d** [fix] Features rows show a plain name and one line on what the feature does; keys and scopes sit
-  behind "Technical details".
-  Today the row's secondary text is `featureKey` and scopes print raw (`FeaturesScreen.kt:156,238`). Build: a shared
-  collapsed `TechnicalDetails` disclosure (reused by S-UF-I6c and X5) holds key and scopes; rows show name and
-  description from resources.
-  Files: `FeaturesScreen.kt`, `core/designsystem/component/TechnicalDetails.kt` (new), `strings.xml`.
-  Depends: none (F6's permission view may restyle it later).
-  Done-when: a jvmTest asserts the key is not in the visible tree until Technical details expands.
 - **S-UF-I6c** [fix] "Permits" becomes "Individual permissions" with grouped plain labels and one grant path.
-  Today the section is "Permits" (`strings.xml:2611`), the picker shows `action.actionKey` (`RolesScreen.kt:898`), and
-  a member-level "Grant" duplicates the permit grant (`strings.xml:2628-2632` vs 2659-2661). Build: rename with the
+  Today (check `dashboard/src/views/dashboard/settings/permissions/PermissionsView.vue` and the people views;
+  "Individual permissions" is not in dashboard/src) the picker may show the raw action key and a member-level
+  "Grant" may duplicate the permit grant. Build: rename with the
   subtitle "Give one person one extra ability without changing their role."; actions render as "Moderation · Ban
-  users" from a label map (raw key behind Technical details); the member-level Grant is removed, the permit dialog is
+  users" from a label map (raw key behind a collapsed "Technical details"); the member-level Grant is removed, the permit dialog is
   the single way.
-  Files: `RolesScreen.kt`, an action-label resource map, `strings.xml`. Depends: S-UF-I6d (Technical details).
-  Done-when: a jvmTest asserts no visible `:`-separated key in the picker, the grouped label for
+  Files: `dashboard/src/views/dashboard/settings/permissions/`, an action-label map, locale files. Depends: none.
+  Done-when: a vitest asserts no visible `:`-separated key in the picker, the grouped label for
   `moderation:ban`, and that a member row no longer offers Grant; a guard fails when an action key has no label.
 - **S-UF-I6e** [fix] Saving a TTS BYOK key asks "Use this key for TTS now?" and sets dispatch mode and provider in
   one step.
-  Today the key and the dispatch mode are two settings on two tabs (`strings.xml:838-840,866-873`). Build: after a
+  Today the key and the dispatch mode are two settings on two tabs (`dashboard/src/views/dashboard/tts/KeysPanel.vue` and the Overview). Build: after a
   key saves, a prompt "Use this key for TTS now?" with "Use for TTS" sets dispatch mode BYOK and the default provider
   to the key's provider in one config write; "Not now" leaves both.
-  Files: `TtsScreen.kt`, its controller, `strings.xml`. Depends: none.
-  Done-when: a jvmTest saves an ElevenLabs key, accepts, and asserts one config PUT with mode BYOK and provider
+  Files: `dashboard/src/views/dashboard/tts/KeysPanel.vue`, locale files. Depends: none.
+  Done-when: a vitest saves an ElevenLabs key, accepts, and asserts one config PUT with mode BYOK and provider
   ElevenLabs.
 - **S-UF-I7a** [fix] While the economy is off the page is a three-step setup, and "Turn on economy" finishes it.
   Today the operational views render while the economy is off and the step that makes it do anything sits fifth;
@@ -4531,16 +4504,16 @@ than each consumer needing their own clone-and-customize pass.
   requests; SR cost needs S067). "Turn on economy" saves config, enables the chosen earning rules and turns the
   economy on in one write; only then do leaderboards, accounts, jars and purchases appear. Economy on → today's page,
   Earning rules first after the config card.
-  Files: `EconomyScreen.kt`, `EconomyController.kt`, `strings.xml`. Depends: S067 for the SR spend option (the step
+  Files: `dashboard/src/views/dashboard/economy/`, `EconomyController.cs`, locale files. Depends: S067 for the SR spend option (the step
   omits it until then). The currency name in chat lines is V5's slice.
-  Done-when: a jvmTest on a disabled economy asserts no leaderboard/accounts render, completes the steps, and asserts
+  Done-when: a vitest on a disabled economy asserts no leaderboard/accounts render, completes the steps, and asserts
   the config write plus the WatchTime rule enabled; a test asserts the operational views appear after.
 - **S-UF-X7a** [fix] A glossary guard keeps retired words out of user-facing strings.
-  Today "chatter" appears in 16 user-facing strings ("Timeout this chatter?", `strings.xml:2080`). Build: a jvmTest
-  reads en and nl `strings.xml` and fails on the PRODUCT-ALIGNMENT retired aliases (chatter, reaction chain, alert
+  Today "chatter" still appears in user-facing strings (`dashboard/src/i18n/locales/en.json:474,827`). Build: a vitest
+  reads the en and nl locale files and fails on the PRODUCT-ALIGNMENT retired aliases (chatter, reaction chain, alert
   config, system widget, "browser source" as a noun, "tenant" outside `admin_*` keys, "speaks" for chat), plus an
   en/nl key-parity check; the current offenders are reworded (viewer, event response, widget, overlay).
-  Files: guard test, `strings.xml` (en, nl). Depends: none.
+  Files: guard test, locale files (en, nl). Depends: none.
   Done-when: the guard passes and fails when "chatter" is put back in any non-admin string.
 - **S-UF-T11a** [fix] The TTS page has four tabs by job, opening on the one that fits the moment.
   Build:
@@ -4552,18 +4525,20 @@ than each consumer needing their own clone-and-customize pass.
 
   The page opens on Live when the channel is live, items are waiting, or the viewer is a moderator, and on
   Voice when offline for Editor and up.
-  Files: `TtsScreen.kt`, strings.
+  Today `dashboard/src/views/dashboard/tts/TtsView.vue` has five tabs (Overview, Voices, Rules, Pronunciation,
+  Keys; `tts/i18n/en.json:27`); keep what fits and add the opens-on-Live rule.
+  Files: `dashboard/src/views/dashboard/tts/`, locale files.
   Depends: S-UF-T3b, S-UF-T4a, S-UF-T7a.
-  Done-when: jvmTests assert the default tab for (live, Editor) → Live, (offline, Editor, empty queue) → Voice,
+  Done-when: vitests assert the default tab for (live, Editor) → Live, (offline, Editor, empty queue) → Voice,
   and (offline, Moderator) → Live.
 - **S-UF-T11b** [fix] One Provider tab: saving a key asks "Use this key for TTS now?", and removing one
   confirms the fallback.
   Build: Where voices come from (S-UF-T1c) and the BYOK keys sit together. A saved key asks "Use this key for
   TTS now?", and yes sets the source and provider in one write. Remove asks "Remove your Azure key? TTS falls
   back to free voices." with a button that names the act (X2 step 3).
-  Files: `TtsScreen.kt`, `TtsController.kt`.
+  Files: `dashboard/src/views/dashboard/tts/KeysPanel.vue`.
   Depends: S-UF-T1c.
-  Done-when: a jvmTest saves an Azure key, answers yes, and the fake API receives one config write with
+  Done-when: a vitest saves an Azure key, answers yes, and the fake API receives one config write with
   `mode=byok`, `defaultProvider=azure`; cancelling Remove leaves the key.
 - **S-UF-T1d** [new] "My own TTS server": a channel points TTS at its own synthesis endpoint.
   Today no such plane exists. `self_host` means the operator's configured providers
@@ -4580,7 +4555,7 @@ than each consumer needing their own clone-and-customize pass.
   Build: a read endpoint that enumerates rewards bound to pipelines with `play_tts`, the bits threshold, sub
   messages, commands whose pipeline speaks, and event responses with TTS on. Each row deep-links to its editor.
   The preset shows its numbers.
-  Files: a TTS sources query (Infrastructure/Tts), `TtsScreen.kt`.
+  Files: a TTS sources query (Infrastructure/Tts), `dashboard/src/views/dashboard/tts/RulesPanel.vue`.
   Depends: S-UF-T2b (preset field), S-UF-T11a.
   Done-when: a server test seeds one of each source and the endpoint returns five rows with the right editor
   routes; deleting the reward removes its row.
