@@ -30,7 +30,7 @@ Song-request queue, providers, automation controls and playback determinism.
 
 ### 1. Entities (owned by this subsystem — defined in the LOCKED schema, not redefined here)
 
-**Target — none of these tables exists except as noted in *As-built* (`SongRequestQueueItem` is a restart mirror; `BlockedTrack` is built).** All from `.claude/docs/design/2026-06-16-database-schema.md`. This subsystem **owns** L.4/L.5/L.6, the song-bump raffle tables L.7/L.8/L.9, and the generic provider config table `MusicProviderConfig` (E.5). It **reads** `IntegrationConnections`/`IntegrationTokens` (Domain E, owned by integrations) and `Channels.OverlayToken` (A.2, owned by identity), and **debits channel points through** the economy `CatalogPurchases` (K.11, owned by economy) for raffle entry — the same `CatalogPurchaseId` link the paid lane uses (§3.8/§3.11).
+**Target — none of these tables exists except as noted in *As-built* (`SongRequestQueueItem` is a restart mirror; `BlockedTrack` is built).** All from `spec/data-schema.md`. This subsystem **owns** L.4/L.5/L.6, the song-bump raffle tables L.7/L.8/L.9, and the generic provider config table `MusicProviderConfig` (E.5). It **reads** `IntegrationConnections`/`IntegrationTokens` (Domain E, owned by integrations) and `Channels.OverlayToken` (A.2, owned by identity), and **debits channel points through** the economy `CatalogPurchases` (K.11, owned by economy) for raffle entry — the same `CatalogPurchaseId` link the paid lane uses (§3.8/§3.11).
 
 | Table | Schema ref | Key fields (type) this subsystem touches |
 |---|---|---|

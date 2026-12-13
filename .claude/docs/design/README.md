@@ -53,4 +53,11 @@ Section names inside a merged file equal the old short name, so a citation such 
 | sleak-review, usability-inventory, usability-shortcomings, stability, widget-quality, code-editor-ide audit plans, ui-page-drawings, ui-placement-ledger, DESIGN-CONSISTENCY-PLAN, OVERLAY-AND-DROP-FIX-PLAN, GOAL-BRIEF, BUILD-TODO, ROADMAP | `audits.md` |
 | docs/reference/*.md (11 files) | `../reference.md` |
 | dashboard-owner-words | `owner-words.md` |
+| moderation, spam-defense, spam-seed-corpus, raid-recap, raid-defence-spec, massban-research, moderation-safety-research | `spec/moderation.md` |
+| music-sr, music-automation-controls, music-playback-determinism | `spec/music.md` |
+| economy, rewards, giveaways, engagement, drop-game, live-games, shared-game-platform, quotes, pronouns | `spec/economy-engagement.md` |
+| tts, sound-system | `spec/voice-sound.md` |
+| widgets-overlays, chat-decoration, chat-box-redesign, chat-client | `spec/widgets-chat.md` |
+| LEGACY-PARITY-LEDGER, eventsub-fixtures-vs-docs | `parity-ledger.md` |
+| capability-ledger R3/R6/R9 and domains/*.md | `capability-ledger/capability-ledger.md` |
 | spec/_INDEX, spec/_GAP-AUDIT | this file |
