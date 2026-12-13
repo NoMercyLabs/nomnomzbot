@@ -426,7 +426,9 @@ Consumers fixed: check-coverage.mjs, check-join.mjs, check-actions.mjs (read sec
 | cut | verdict | proof |
 |---|---|---|
 | pipelines-commands 0 status table, history; 3.x signature blocks; 4.x DTO code; 5 route table; 7 DI listing; 8-9 | cut to one-line pointers (4489 to 4174) | all files exist under server/src/NomNomzBot.Application (Commands/Services, Abstractions/Pipeline, Commands/Dtos), Api/Controllers/V1/*Controller.cs, server/openapi/v1.json |
-| code-execution, data-schema | not started (0 of 2); pipelines-commands sections 6.3 onward, pipeline-tree-and-editor, custom-events, automation-api untouched | handoff in scratchpad |
+| code-execution: sandbox §0-§14, custom-code §1-§9, widget-sdk §1-§12, dev-platform §1-§10 | restated code and built phases cut to pointers; open owner questions and the D2-vs-in-runtime-TS conflict kept (2529 to 663) | `Infrastructure/DevPlatform/EventCatalog.cs`, `Api/Controllers/V1/SdkController.cs`, `OverlayHub.cs`, `CodeScriptEvents.cs`; `Script*Event` types and `@nomnomzbot/widget` do not exist (grep, find) |
+| data-schema 3304 to 461 | column tables, DTO/service blocks, 124-module ITenantScoped list, stale "SQLite not wired / jsonb" claims cut; open items kept (legacy tables, RLS, NOT BUILT list, unbuilt event-store parts) | `UseSqlite` in Infrastructure/DependencyInjection.cs; entities in Domain/*/Entities; migration paths exist; no owner quotes in file |
+| (remaining) | not started; pipelines-commands sections 6.3 onward, pipeline-tree-and-editor, custom-events, automation-api untouched | handoff in scratchpad |
 
 Consumers fixed: CLAUDE.md, agents/spec-editor.md, reference.md, research.md, SHORTCOMINGS-EXECUTION-PLAN.md, capability-ledger.md, spec/integrations.md, spec/platform-ops.md (full paths only). Short-name citations in code comments stay (README maps them). Still citing old full paths and owned by spec-features: spec/economy-engagement.md (453, 1809, 2117), spec/moderation.md (14-16, 33). INVENTORY.md rows for removed files are stale until gen-inventory.mjs runs again.
 
