@@ -1,6 +1,6 @@
 # Spam & Bot Defense
 
-Status: **partly built — the live chat path is wired; three pieces are open** (as-built 2026-09-30; design settled 2026-08-23)
+Status: **built and wired; only the cross-instance signature network (S-SPAM-NETWORK) is open** (design settled 2026-08-23)
 Sibling spec: `moderation.md` (this spec extends it; it does not replace it)
 
 **Design ledger — complete.** Decisions SD0–SD12 settled; L0–L5 specced; seed corpus built
@@ -22,17 +22,8 @@ into `widgets-overlays.md` §2a and `tts.md` §3.4a; structural and consistency 
     withdrawal), the per-channel policy (`SpamDefensePolicy`) and the platform defaults, and the dashboard
     routes for policy, detections, campaigns and overturn (`SpamDefenseController`,
     `AdminSpamDefenseController`).
-- **Domain logic built, not wired:**
-  - Follow-spike detection and the follow-bot block track (`FollowBotTrack`, `ChannelBaseline`) —
-    **S-SPAM-FOLLOWBOT-WIRE**. The `FollowBotBlock` entity and the list/restore routes exist, but nothing
-    writes a block.
-  - Hate-raid lockdown (`Lockdown.Plan`, `LockdownWindow`) — **S-SPAM-LOCKDOWN-WIRE**. No caller applies a
-    plan, and `LockdownWindow` has no persisted entity yet.
-  - L1 account risk (`AccountRisk`) — unit-tested, but no live caller was found (grep, 2026-09-30); no slice
-    id yet.
-- **Open slices:** **S-SPAM-SEED-CORPUS** (load `data/spam-seed-corpus.md` into `SpamSignature`, §4.1),
-  **S-SPAM-FOLLOWBOT-WIRE**, **S-SPAM-LOCKDOWN-WIRE**, **S-SPAM-NETWORK** (signature subscribe/contribute
-  across instances — blocked on a NoMercy signature service that does not exist).
+- **Also built and wired:** the follow-bot block track (`FollowBotSweepService` → `FollowBotTrack.Examine`, per-account blocks in `FollowBotBlock`), hate-raid lockdown (`LockdownService`, persisted `LockdownWindowRecord`, `LockdownExpiryWorker`, engage/end routes in `SpamDefenseController`), L1 account risk (`SpamDefenseService` calls `AccountRisk.Assess`), and the seed corpus as `Curated` signatures.
+- **Open:** **S-SPAM-NETWORK** (signature subscribe/contribute across instances; blocked on a NoMercy signature service that does not exist).
 
 §9 Build Order lists the steps; the state of each is annotated there.
 
@@ -278,8 +269,7 @@ Cross-message and cross-channel, over sliding windows.
 - **Join burst** — abnormal chatter-join rate vs. the channel's own rolling baseline.
 - **Follow spike** — follow rate exceeding the channel's baseline by a configurable factor.
   Feeds the follow-bot track, which **blocks** rather than bans (SD4, and Sery_Bot's rationale:
-  a ban on a silent account is wasted work). *(As built: domain logic built, not wired —
-  `FollowBotTrack` + `ChannelBaseline` exist and are unit-tested, nothing calls them. S-SPAM-FOLLOWBOT-WIRE.)*
+  a ban on a silent account is wasted work). *(Built and wired: `FollowBotSweepService`.)*
 
 Baselines are per-channel and self-calibrating. A 50-viewer channel and a 50 000-viewer channel
 must not share a threshold.
@@ -560,11 +550,11 @@ Per **SD1**:
 `ModerationEscalationService` already owns the strike ladder — L5 routes into both rather than
 inventing a parallel action path.
 
-**Follow/view-bot track** issues **block**, never ban, and strips the follow. *(Domain logic built, not wired — S-SPAM-FOLLOWBOT-WIRE.)*
+**Follow/view-bot track** issues **block**, never ban, and strips the follow. *(Built and wired.)*
 
 #### L5.1 — What "hold" and "lockdown" actually mean (SD12)
 
-> **As built:** the lockdown plan (which platform controls to engage, with their prior values) is domain logic — `Lockdown.Plan`, `PlatformLockdownCapabilities`, `LockdownWindow` — and is unit-tested, but no live caller applies a plan and there is no persisted `LockdownWindow` entity: **domain logic built, not wired — S-SPAM-LOCKDOWN-WIRE.**
+> **As built:** the lockdown plan (which platform controls to engage, with their prior values) is `Lockdown.Plan` + `PlatformLockdownCapabilities`; `LockdownService` applies it, persists a `LockdownWindowRecord`, and `LockdownExpiryWorker` restores expired windows.
 
 We do not host the chat. Twitch, YouTube, Kick and X publish a message the moment it is sent;
 there is no pre-publish hook we can stand in. So the vocabulary has to be exact:
@@ -704,10 +694,10 @@ New entities under `Domain/Moderation/Entities/`:
 | `SpamDetection` | One evaluation: message ref, normalized skeleton, signals fired + weights, score, action taken, reviewer verdict |
 | `TrustTierPolicy` | Per-channel capability → minimum-tier table + channel toggles |
 | `SpamCampaign` | A correlated cohort: window, member accounts, representative skeleton, action outcome |
-| `FollowBotBlock` | Blocked account, **per-account** detection reason (required, non-null — SD9), spike batch ref, restored-at. *Entity built; nothing writes it until S-SPAM-FOLLOWBOT-WIRE.* |
+| `FollowBotBlock` | Blocked account, **per-account** detection reason (required, non-null — SD9), spike batch ref, restored-at. |
 | `ReporterTrust` | Per-channel contribution history and earned reporter score |
 | `ViewerStanding` | Portable positive standing (SD11): mod/VIP/sub elsewhere, watch-time totals here and instance-wide, partner/affiliate, resolved tier + why |
-| `LockdownWindow` | An SD0 room-tightening: platform, settings changed **and their prior values**, trigger, expiry, restored-at. *Domain class only — not persisted until S-SPAM-LOCKDOWN-WIRE.* |
+| `LockdownWindow` | An SD0 room-tightening: platform, settings changed **and their prior values**, trigger, expiry, restored-at. Persisted as `LockdownWindowRecord`. |
 | `SpamDefensePolicy` | Per-channel settings (§6), with a pinned/tracking flag per field |
 | `SpamDefenseDefaults` | Platform-wide defaults every channel inherits until it pins a field (global, admin-edited) |
 
@@ -897,9 +887,8 @@ afterwards.
    window in which it will hurt someone.
 4. L2 content signals + local corpus. *(Built, with the seed corpus loaded as `Curated` signatures.)*
 5. L3 correlation + burst detection; follow-bot block track — with the SD9 per-account-evidence
-   requirement and its viral-moment test in the same slice, for the same reason. *(Campaign correlation is
-   built and wired. Follow-bot tracking: domain logic built, not wired — **S-SPAM-FOLLOWBOT-WIRE**.)*
-6. L5 hate-raid lockdown. *(Domain logic built, not wired — **S-SPAM-LOCKDOWN-WIRE**.)*
+   requirement and its viral-moment test in the same slice, for the same reason. *(Built and wired.)*
+6. L5 hate-raid lockdown. *(Built and wired.)*
 7. Signature network: subscribe first, contribute + quarantine second. *(**S-SPAM-NETWORK** — blocked on a
    NoMercy signature service; the local store and quarantine are built.)*
 8. Frontend surfaces, per step.

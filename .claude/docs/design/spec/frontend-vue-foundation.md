@@ -11,27 +11,14 @@ works well and what does not work well. Until we have worked out every page and 
 know up front where everything ends up." And why: "Two of my biggest annoyances with Kotlin are the
 long build times. And that there is simply no hot reload, so that we can spar quickly".
 
-This plan replaces the KMP verdict in `ui-restructure-research-2026-10-11.md` §9 (keep Kotlin). The
-HTML mockups stop here: what they decided moves into the components (V13, V21, V22), and the rest is
-decided page by page in the Vue app.
+The Vue dashboard replaced the Kotlin app (removed 2026-10-21, commit 6c03ba6ad). The HTML mockups
+stop here: what they decided lives in the components (V13, V21, V22), and the rest is decided page by
+page in the Vue app.
 
-## 1. What we have today (counted 2026-10-13)
+## 1. Server facts the dashboard builds on
 
-| Thing | Count | Source |
-|---|---|---|
-| API operations in `server/openapi/v1.json` | 883 (710 paths, 1129 schemas) | contract scout |
-| Operations with an `operationId` | 0 | contract scout |
-| Auth scheme declared in the spec | none (code uses JWT bearer, `Program.cs:317`) | contract scout |
-| Hand-written Kotlin API functions | 743, in 70 `Rest*Api` classes | `core/network/` |
-| Dashboard pages / routes / sidebar rows | 33 / 56 / 54 | `ShellPage.kt`, `ShellRoute.kt`, `ShellNav.kt` |
-| Viewer pages | 6 | `ParticipantNav.kt:50-86` |
-| SignalR hubs on the server | 4 (dashboard 15 events, overlay 10, obs 2, admin 3) | `Program.cs:798-801` |
-| Hubs the dashboard uses | 2 (dashboard, admin) | `DashboardHubClient.kt`, `AdminHubClient.kt` |
-| Translation keys | 6911 per language, 2 languages (en, nl) | `composeResources/values*/` |
-| Design components (Compose) | 60 | `core/designsystem/component/` |
-| Kotlin files | 958 | `app/composeApp/src` |
-| Web first load today | 46 MB | research §9 |
-| Vue already in the repo | 23 widget `.vue` files, Vue 3.5.39 pinned | `Content/Widgets/Vendor/README.md` |
+- `server/openapi/v1.json` is the contract: 883 operations, 4 SignalR hubs (dashboard, overlay, obs, admin). The dashboard uses the dashboard and admin hubs.
+- 33 dashboard pages, 56 routes, 6 viewer pages. Translation keys: 6911 per language, en and nl.
 
 ## 2. The decisions
 
@@ -40,7 +27,7 @@ Each row is one decision. My recommendation is in the row. Stoney signs the whol
 | # | Area | Decision | Why |
 |---|---|---|---|
 | V1 | Framework | Vue 3 + TypeScript (strict) + Vite. Same Vue version as the widgets. | One Vue in the repo. TypeScript catches contract breaks at build time. |
-| V2 | Folder | New `dashboard/` folder at the repo root. `app/` stays until every page is moved, then it is deleted. | The live bot keeps a working dashboard during the move. No dual code after the move. |
+| V2 | Folder | New `dashboard/` folder at the repo root. The server serves it. | One dashboard code base. |
 | V3 | API calls | Types are generated from `server/openapi/v1.json` (`openapi-typescript`). Calls go through one typed fetch client (`openapi-fetch`). Nobody writes a URL or a DTO by hand. | A server change regenerates the types. Every call that breaks shows as a build error. That is the "never rewrite 100 calls" guard. |
 | V4 | API calls, one place | Each area has one query file (`dashboard/src/api/<area>.ts`). Pages never call the client directly. A lint rule blocks it. | When an endpoint changes, one file changes. |
 | V5 | Backend step before V3 | Declare JWT bearer in the OpenAPI document. Add a test that every operation has a tag. | The spec must say the truth about auth. |
@@ -189,13 +176,4 @@ Each step is one validated slice.
    - the Vite dev server forwards the API with `xfwd`, so the bot sees the browser's origin.
 6. The page map (V23).
 7. Pages, one slice each, stream-facing first: Home, Chat, Stream, TTS, Music, People, Commands, then the rest of the 33. Stoney walks each page in the running app; what does not feel right is fixed in the component, so every page gets it.
-8. The server serves `dashboard/` in place of the Wasm app. Delete `app/`.
-9. Desktop shell (V19).
-
-## 6. Docs that change when this is signed
-
-- `CLAUDE.md`: 5 lines name Compose, KMP, `jvmTest` or `compileKotlinWasmJs`.
-- `.claude/docs/reference/`: 28 lines in 8 files.
-- `spec/frontend*.md`: 70 lines in 6 files. `frontend.md` is replaced by this file.
-- `SHORTCOMINGS-EXECUTION-PLAN.md`: the Kotlin-only slices (S-KMP-FONTS, S-KMP-CMP112, S-KMP-FALLBACK, S-KMP-A11Y) close as replaced. The `ApiContractTest` lines in acceptance criteria become "the generated types build".
-- `ui-restructure-research-2026-10-11.md` §9: marked as replaced by this plan.
+8. Desktop shell (V19), not started.

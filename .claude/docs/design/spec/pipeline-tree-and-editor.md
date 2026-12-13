@@ -413,18 +413,9 @@ commands-pipelines.md §6, or this spec's §3.
 
 ## 4. The editor — nested block-list interaction design
 
-### 4.0 As-built editor (Compose, checked 2026-09-30)
+### 4.0 Editor in the Vue dashboard
 
-The shipped editor is `app/composeApp/.../feature/pipelines/ui/PipelinesScreen.kt`. It is a nested block list built from dialogs and cards, not the full design below.
-
-**Built:**
-- **Block authoring.** The chain editor adds `if`, `switch`, `loop`, `random_branch` and `try` blocks at the root or inside another block's lane. Each renders as a card with its lanes (`then`/`else`, `try`/`catch`, `switch_case` / `random_case` bodies, the loop body). Cases and per-block config are set in dialogs (`SwitchBlockFormDialog`, `SwitchCaseFormDialog`, `RandomCaseFormDialog`, `LoopBlockFormDialog`).
-- **One condition per `if` and per `while` loop.** The condition comes from the backend-sourced palette (`user_role`, `random`, `comparison`) through the same picker and param editor a step's own condition uses. There is no group, ungroup, `AND`/`OR` toggle or `NOT` toggle, so the editor cannot author a condition tree even though the engine evaluates one (§1.2).
-- **Loop config.** Mode (`repeat` / `foreach` / `while`), count or list variable, `MaxIterations` and `MaxLoopRuntimeSeconds`.
-- **Reorder.** Up and down buttons move a step within its lane; a depth-shaded card tint and radius show nesting.
-- **Consequence routes.** `GET pipelines/{id}/blast-radius` feeds the delete confirm (`PipelineDeleteConfirmDialog`, counted dependents). `POST pipelines/{id}/test-run` feeds the dry-run dialog (`PipelineTestRunDialog`, `key=value` sample variables, side effects captured). A read-only run-history screen exists (`PipelineHistoryScreen.kt`).
-
-**Unbuilt (§4.1–§4.6 describe them):** the trigger-chip strip above the tree (E1 triggers are not editable here); the `+` block palette grouped by category and the inspector panel; drag reorder and drag into/out of blocks; per-block collapse and indent guides; the step-count / cap readout; the inspector breadcrumb; keyboard support (arrow focus, `Tab` nesting, `Ctrl+D`, `Ctrl+F`); undo/redo; the condition-tree sub-editor and its plain-language summary; the per-step generated description line; save-time `usages` confirm and the suspended-run warning; validation on every edit (the `POST pipelines/validate` route exists, the editor does not call it); `detached_step` authoring.
+The editor lives in `dashboard/src/views/dashboard/pipelines/` (`StepPalette`, `StepCard`, `StepInspector`, `PipelineDryRunButton`, `RunsPanel`, ...). The Kotlin editor (`PipelinesScreen.kt`) was removed with `app/`. Which of §4.1 to §4.6 the Vue editor already meets is not checked here; the sections below are the target.
 
 ### 4.1 Canvas shape
 

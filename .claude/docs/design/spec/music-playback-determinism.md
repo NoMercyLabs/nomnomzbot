@@ -371,24 +371,7 @@ Every control test (marked E) runs twice: once with the playing item on Spotify,
 
 ## 8. Implementation plan (one builder item each)
 
-Lane notes: a "P" mark means the item may run in parallel with the others marked P in the same step.
-Within the 2-builder limit.
-
-| Step | Item | Depends on | Tests |
-|---|---|---|---|
-| 0 | **S-PD-0 Engine audit.** Read-only: list each `IMusicProvider` member for YouTube and Spotify (real / no-op). Output: a table in this spec. | none | none |
-| 1 | **S-PD-1 Director core.** State machine, inputs, transition table, per-channel lock, `PlaybackTransitionedEvent`, played history. Pure, fake engines. | 0 | 1, 2, 6, 8, 9, 12, 13, 16, 17, 22, 23, 24 |
-| 2 P | **S-PD-2 Engine interface.** `IPlaybackEngine` with both adapters over the existing providers; fill the gaps from S-PD-0. | 1 | 18 (director level), 21 |
-| 2 P | **S-PD-3 Queue ownership.** Delete `RemoveThrough`; reconciler becomes a report adapter; removal only by the director. | 1 | 1, 3 end to end with the real `FairQueue` |
-| 3 | **S-PD-4 Single entry point.** Route all six `HandOverNextAsync` callers and `HandOverAdmittedIfIdleAsync` through the director; delete the poll-tick recovery. Engine-call guard. | 2, 3 | 30 |
-| 4 P | **S-PD-5 Control surfaces.** REST, Automation API, chat commands, pipeline actions send director inputs only. `music.nowPlaying` event + `GET music/now-playing`. | 4 | 18, 19, 20, 29 |
-| 4 P | **S-PD-6 Owner intent detection.** Spotify and YouTube owner-action detection; Spotify device change. | 4 | 5, 7, 10, 11, 28 |
-| 5 P | **S-PD-7 Music Player widget.** New first-party `music_player` widget hosting the YouTube player and the Web Playback SDK; gallery-key-only output; presence; duplicate output. | 5 (S-PD-5) | 4, 14, 15 |
-| 5 P | **S-PD-8 Bot Audio split.** The `audio` widget plays bot audio only; rename to "Bot Audio"; separate music level, mute, ducking. | 5 (S-PD-5) | 25, 26, 27 |
-| 6 | **S-PD-9 Migration.** See 9. | 7, 8 | migration test per channel shape |
-| 7 P | **S-PD-10 Now-playing widgets.** First-party now-playing widgets read `music.nowPlaying` only; widget SDK gets the same event. | 5 | 21 in the widget test |
-| 7 P | **S-PD-11 Dashboard state.** Music page and mini player show the director state ("Paused by you", "Blocked: music widget not open"), music level and mute apart from bot audio; Stream Deck key states from `music.nowPlaying`. | 5 | dashboard view tests |
-| 8 | **S-PD-12 Live proof.** On the box, with throwaway queue items only: the six incidents, an engine switch both ways, every Stream Deck control on both engines, the OBS monitor level check (3.3). Journal read back. | all | live |
+Built: the director, the `IPlaybackEngine` adapters (Spotify, YouTube), queue ownership in the director, the single entry point (the legacy hand-over was deleted in S-PD-4c2b), control surfaces, owner-intent detection, the `music_player` widget and Bot Audio split, the channel migration (`acbdf1ffd`), now-playing widgets and dashboard state. No S-PD slice remains in the execution plan. The live proof on the box (the six incidents, an engine switch both ways, every Stream Deck control on both engines, the OBS monitor level check in 3.3) is not checked here.
 
 ## 9. Migration for existing channels
 
@@ -409,15 +392,6 @@ Runs once per channel (a run-once guard by DB provider; both migration sets if a
    Spotify directly, it keeps working for Spotify only; the migration does not edit custom code. S-PD-9 reports it.
 6. Existing music volume (if stored on the `audio` widget settings) is copied to the music level; the bot audio
    level keeps the old value. Not checked where the volume lives today; S-PD-0 finds it.
-
-## 10. Safe steps until the director ships
-
-1. Keep `enableAudio=true` on "TTS Audio" (01a03a23-...). It is the gallery `audio` widget, the only one the
-   YouTube dispatcher targets today (`YouTubePlayerDispatcher.cs`, OverlayHub.cs:192-197). Undoing it stops YouTube songs.
-2. Pause with the Spotify app or dashboard ONLY when the queue is empty. With a YouTube head waiting, a pause starts it.
-3. Do not press dashboard resume while a YouTube song plays. It resumes Spotify on top.
-4. Ask Stoney which OBS source is "the new audio source". If it is a separate browser source of the same overlay,
-   both may load the audio widget. Presence was not checked.
 
 ## 11. S-PD-0 audit result
 
