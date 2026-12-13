@@ -1,7 +1,7 @@
 # NomNomzBot — Complete User-Facing Feature Inventory
 
 > Every user-facing feature in the project, checked against the frontend Information Architecture
-> (`.claude/docs/design/spec/frontend.md`, frontend-ia section), the domain specs in `.claude/docs/design/spec/`, the API
+> (`.claude/docs/design/spec/frontend-ia.md`), the domain specs in `.claude/docs/design/spec/`, the API
 > controllers and the Stream Deck manifest. Last full code pass: 2026-09-04. The overlay, code editor and
 > chat command parts were updated on 2026-12-09.
 >

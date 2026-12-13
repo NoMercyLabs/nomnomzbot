@@ -11,7 +11,7 @@
 """Prove the Vue dashboard page map (decision V23) covers every feature once.
 
 Reads FEATURES-BY-SIDEBAR.md (the feature list), the page map
-the page-map section of .claude/docs/design/spec/frontend.md and server/openapi/v1.json.
+.claude/docs/design/spec/frontend-vue-page-map.md and server/openapi/v1.json.
 
 Fails (exit 1) when:
   - a feature is missing from the map,
@@ -32,8 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FEATURES = ROOT / "FEATURES-BY-SIDEBAR.md"
-PAGE_MAP = ROOT / ".claude" / "docs" / "design" / "spec" / "frontend.md"
-PAGE_MAP_MARKER = "merged-from: design/spec/frontend-vue-page-map.md"
+PAGE_MAP = ROOT / ".claude" / "docs" / "design" / "spec" / "frontend-vue-page-map.md"
 OPENAPI = ROOT / "server" / "openapi" / "v1.json"
 MOCKUPS = ROOT / ".scratch" / "layout-mockups"
 
@@ -70,26 +69,11 @@ def is_rule_row(cells: list[str]) -> bool:
     return all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells)
 
 
-def page_map_lines() -> list[tuple[int, str]]:
-    """The page map is one section of the merged frontend spec: keep only the lines between its own
-    merged-from marker and the next marker."""
-    lines = PAGE_MAP.read_text(encoding="utf-8").splitlines()
-    inside = False
-    kept: list[tuple[int, str]] = []
-    for number, line in enumerate(lines, 1):
-        if line.startswith("<!-- merged-from:"):
-            inside = PAGE_MAP_MARKER in line
-            continue
-        if inside:
-            kept.append((number, line))
-    return kept
-
-
 def read_map() -> tuple[list[dict], list[str]]:
     rows: list[dict] = []
     problems: list[str] = []
     section = ""
-    for number, line in page_map_lines():
+    for number, line in enumerate(PAGE_MAP.read_text(encoding="utf-8").splitlines(), 1):
         if line.startswith("## "):
             section = line[3:].strip()
             continue

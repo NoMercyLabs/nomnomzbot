@@ -19,9 +19,7 @@ tool; they are written to be handed to a subagent verbatim.
 | `devbox` | the containerised work environment, three ways in | `devbox/` |
 | `dispatch-a-builder` | brief a subagent, and judge its report | `land-worktree.ps1` |
 | `browser-sign-in` | sign the agent's browser in to the Proxmox dev box as the owner, token never in a tool call | `browser-sign-in.py` |
-| `sleak` | UI craft bar for anything visual. Loads from the user-level `~/.claude/skills/sleak`; the project copy was removed on 2026-12-13 (it was identical, line endings aside, except one note below) | — |
-
-Note from the removed project `sleak/AGENTS.md`: "Vendored from upstream; install/README instructions refer to upstream. In NomNomzBot the shadcn catalogue says which token and Sleak says which element wins attention (D7)." Last copy of the folder: `git show d9585a876:.claude/skills/sleak/AGENTS.md`.
+| `sleak` | UI craft bar for anything visual | — |
 
 Order for a normal piece of work:
 

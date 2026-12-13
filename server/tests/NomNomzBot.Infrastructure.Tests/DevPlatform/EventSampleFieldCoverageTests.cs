@@ -19,7 +19,7 @@ namespace NomNomzBot.Infrastructure.Tests.DevPlatform;
 /// Pins every wire fixture to the Twitch EventSub reference event field tables (the authority; the notification
 /// examples on that page are wrong for some events). Paths are dotted, arrays are transparent. A required path
 /// counts only when its parent object exists in the fixture: variant objects Twitch does not use are sent as
-/// null. See <c>.claude/docs/design/spec/twitch.md (eventsub-fixtures-vs-docs section)</c>.
+/// null. See <c>.claude/docs/design/ledgers/eventsub-fixtures-vs-docs.md</c>.
 /// </summary>
 public sealed class EventSampleFieldCoverageTests
 {

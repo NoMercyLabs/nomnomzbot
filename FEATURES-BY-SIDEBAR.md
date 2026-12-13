@@ -1,7 +1,7 @@
 # NomNomzBot — Features by Sidebar Group and Floor
 
 > The management-sidebar subset of `FEATURES.md`, sorted by the new sidebar of
-> `.claude/docs/design/spec/frontend.md` (the frontend-ia section; the approved restructure of 2026-10-11).
+> `.claude/docs/design/spec/frontend-ia.md` (the approved restructure of 2026-10-11).
 >
 > The sidebar that ships today is `dashboardNav` in `dashboard/src/layouts/dashboard/navigation.ts`. Its
 > groups are Home, People, Live, Moderation, Music & Voice, Build, Loyalty and Setup. It differs from this
@@ -162,4 +162,4 @@ Other services that send things in or receive things out.
 
 ---
 
-*Source: `.claude/docs/design/spec/frontend.md` (frontend-ia section). Full cross-surface descriptions live in `FEATURES.md`.*
+*Source: `.claude/docs/design/spec/frontend-ia.md`. Full cross-surface descriptions live in `FEATURES.md`.*

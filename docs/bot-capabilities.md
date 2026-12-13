@@ -14,7 +14,7 @@ listed here and has no design, that's a gap. Two tiers exist throughout:
 - **Specced only** — fully designed in the specs but no backend yet (§14). These still need UI design;
   the backend will catch up to the spec, not the other way around.
 
-Authoritative sources if something here seems off: `.claude/docs/design/spec/frontend.md` (frontend-ia section, the page
+Authoritative sources if something here seems off: `.claude/docs/design/spec/frontend-ia.md` (the page
 inventory), `roles-permissions.md` (permissions), and each domain's spec (named per section).
 
 ---
