@@ -88,6 +88,7 @@ public sealed class AdSchedulerPolicyService : IAdSchedulerPolicyService
         && s.QuietMessagesPerMinute < s.BusyMessagesPerMinute
         && s.HoldOffMinutes is >= 0 and <= AdSchedulerDefaults.MaxHoldOffMinutes
         && s.MaxSnoozesPerStream is >= 0 and <= AdSchedulerDefaults.MaxSnoozeLimit
+        && s.TargetAdsPerHour is >= 0 and <= AdSchedulerDefaults.MaxTargetAdsPerHour
         && Enum.IsDefined(s.Mode);
 
     /// <summary>A save is the streamer's answer to a refusal, so it clears the error and lets the scheduler try again.</summary>
@@ -99,6 +100,7 @@ public sealed class AdSchedulerPolicyService : IAdSchedulerPolicyService
         row.QuietMessagesPerMinute = s.QuietMessagesPerMinute;
         row.HoldOffMinutes = s.HoldOffMinutes;
         row.MaxSnoozesPerStream = s.MaxSnoozesPerStream;
+        row.TargetAdsPerHour = s.TargetAdsPerHour;
         row.HoldOffOnRaid = s.HoldOffOnRaid;
         row.HoldOffOnHypeTrain = s.HoldOffOnHypeTrain;
         row.HoldOffOnSubBurst = s.HoldOffOnSubBurst;
@@ -123,6 +125,7 @@ public sealed class AdSchedulerPolicyService : IAdSchedulerPolicyService
                 policy.QuietMessagesPerMinute,
                 policy.HoldOffMinutes,
                 policy.MaxSnoozesPerStream,
+                policy.TargetAdsPerHour,
                 policy.HoldOffOnRaid,
                 policy.HoldOffOnHypeTrain,
                 policy.HoldOffOnSubBurst,

@@ -40,7 +40,8 @@
           "busyMessagesPerMinute": "Busy above (messages per minute)",
           "quietMessagesPerMinute": "Quiet below (messages per minute)",
           "holdOffMinutes": "Hold off after an event (minutes)",
-          "maxSnoozesPerStream": "Most snoozes per stream"
+          "maxSnoozesPerStream": "Most snoozes per stream",
+          "targetAdsPerHour": "Ads per hour to aim for (0 = no target, Full mode only)"
         },
         "holdOff": {
           "title": "Never run an ad after",

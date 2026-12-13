@@ -42,6 +42,9 @@ public class AdSchedulePolicy : ITenantScoped
 
     public int MaxSnoozesPerStream { get; set; } = AdSchedulerDefaults.MaxSnoozesPerStream;
 
+    /// <summary>Ads per hour the scheduler works toward while live. 0 means no target: Twitch decides the pace.</summary>
+    public int TargetAdsPerHour { get; set; }
+
     public bool HoldOffOnRaid { get; set; } = true;
 
     public bool HoldOffOnHypeTrain { get; set; } = true;

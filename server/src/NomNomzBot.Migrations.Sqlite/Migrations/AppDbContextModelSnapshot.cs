@@ -11644,6 +11644,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<int>("SnoozesUsed")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("TargetAdsPerHour")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BroadcasterId")

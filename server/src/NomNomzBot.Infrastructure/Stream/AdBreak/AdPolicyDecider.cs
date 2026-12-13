@@ -45,14 +45,18 @@ public static class AdPolicyDecider
         ChannelActivitySnapshot activity,
         DateTimeOffset? nextAd,
         int twitchSnoozesLeft,
-        DateTimeOffset now
+        DateTimeOffset now,
+        DateTimeOffset lastAdOrStreamStart
     )
     {
         if (policy.Mode is not (AdSchedulerMode.DelayOnly or AdSchedulerMode.Full))
             return AdDecision.Nothing;
 
-        if (nextAd is not DateTimeOffset due || due <= now || due - now > Horizon)
+        if (nextAd is DateTimeOffset pending && pending <= now)
             return AdDecision.Nothing;
+
+        if (nextAd is not DateTimeOffset due || due - now > Horizon)
+            return StartForTarget(policy, activity, lastAdOrStreamStart, now);
 
         (AdHoldOffKind Kind, int MinutesAgo)? holdOff = ActiveHoldOff(policy, activity, now);
         if (holdOff is { } hold)
@@ -71,12 +75,45 @@ public static class AdPolicyDecider
                 AdDecisionCodes.BusyLimitReached
             );
 
-        bool mayStart = policy is { Mode: AdSchedulerMode.Full, FullModeOptIn: true };
-        if (mayStart && activity.MessagesPerMinute <= policy.QuietMessagesPerMinute)
+        if (MayStart(policy) && activity.MessagesPerMinute <= policy.QuietMessagesPerMinute)
             return new(AdAction.Start, AdDecisionCodes.Started, $"quiet_chat:{Rate(activity)}");
 
         return AdDecision.Nothing;
     }
+
+    /// <summary>
+    /// The ads-per-hour target pulls an ad forward when Twitch's next one is still far off and the channel is behind its
+    /// pace: one ad per 60 / target minutes. It follows the same rules as any start: Full mode with the opt-in, no
+    /// hold-off, quiet chat.
+    /// </summary>
+    private static AdDecision StartForTarget(
+        AdSchedulePolicy policy,
+        ChannelActivitySnapshot activity,
+        DateTimeOffset lastAdOrStreamStart,
+        DateTimeOffset now
+    )
+    {
+        if (!MayStart(policy) || policy.TargetAdsPerHour <= 0)
+            return AdDecision.Nothing;
+
+        TimeSpan spacing = TimeSpan.FromMinutes(60.0 / policy.TargetAdsPerHour);
+        bool behindTarget = now - lastAdOrStreamStart >= spacing;
+        bool calm =
+            ActiveHoldOff(policy, activity, now) is null
+            && activity.MessagesPerMinute <= policy.QuietMessagesPerMinute;
+
+        if (!behindTarget || !calm)
+            return AdDecision.Nothing;
+
+        return new(
+            AdAction.Start,
+            AdDecisionCodes.TargetStarted,
+            $"target:{policy.TargetAdsPerHour.ToString(CultureInfo.InvariantCulture)}_per_hour"
+        );
+    }
+
+    private static bool MayStart(AdSchedulePolicy policy) =>
+        policy is { Mode: AdSchedulerMode.Full, FullModeOptIn: true };
 
     private static AdDecision SnoozeIf(
         AdSchedulePolicy policy,

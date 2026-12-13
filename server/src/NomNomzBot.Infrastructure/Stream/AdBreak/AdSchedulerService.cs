@@ -143,7 +143,8 @@ public sealed class AdSchedulerService : IAdSchedulerService
             _signal.GetSnapshot(channel.BroadcasterId, now),
             FromUnix(schedule.NextAdAt),
             schedule.SnoozeCount,
-            now
+            now,
+            LastAdOrStreamStart(schedule, streamStart)
         );
         await ActAsync(channel, policy, state, schedule, decision, now, ads, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
@@ -310,6 +311,16 @@ public sealed class AdSchedulerService : IAdSchedulerService
 
     private static bool Acts(AdSchedulerMode mode) =>
         mode is AdSchedulerMode.DelayOnly or AdSchedulerMode.Full;
+
+    /// <summary>The pace of the ads-per-hour target counts from the last ad of this stream, or from going live.</summary>
+    private static DateTimeOffset LastAdOrStreamStart(
+        TwitchAdSchedule schedule,
+        DateTimeOffset streamStart
+    )
+    {
+        DateTimeOffset? lastAd = FromUnix(schedule.LastAdAt);
+        return lastAd is DateTimeOffset ran && ran > streamStart ? ran : streamStart;
+    }
 
     private static DateTimeOffset? FromUnix(int seconds) =>
         seconds > 0 ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;

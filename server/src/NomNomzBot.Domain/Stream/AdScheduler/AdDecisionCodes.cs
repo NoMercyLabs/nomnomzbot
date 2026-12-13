@@ -17,6 +17,9 @@ public static class AdDecisionCodes
     public const string Snoozed = "snoozed";
     public const string Started = "started";
 
+    /// <summary>The bot started an ad early to keep the channel on its ads-per-hour target.</summary>
+    public const string TargetStarted = "target_started";
+
     /// <summary>Chat is busy, but the stream used its snooze limit.</summary>
     public const string BusyLimitReached = "busy_limit_reached";
 

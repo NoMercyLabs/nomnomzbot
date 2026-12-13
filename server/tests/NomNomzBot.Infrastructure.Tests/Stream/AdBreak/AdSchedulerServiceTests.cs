@@ -122,7 +122,8 @@ public sealed class AdSchedulerServiceTests : IDisposable
         AdSchedulerMode mode,
         bool optIn = false,
         int snoozesUsed = 0,
-        int maxSnoozes = 3
+        int maxSnoozes = 3,
+        int target = 0
     )
     {
         using AppDbContext db = NewDb();
@@ -136,6 +137,7 @@ public sealed class AdSchedulerServiceTests : IDisposable
                 SnoozesUsed = snoozesUsed,
                 SnoozesStreamStart = snoozesUsed > 0 ? LiveSince : null,
                 MaxSnoozesPerStream = maxSnoozes,
+                TargetAdsPerHour = target,
             }
         );
         db.SaveChanges();
@@ -301,6 +303,114 @@ public sealed class AdSchedulerServiceTests : IDisposable
         await _sut.ProcessAsync(CancellationToken.None);
 
         SnoozeCalls.Should().Be(1);
+    }
+
+    /// <summary>Twitch's next ad sits far past the horizon, and the last ad ran <paramref name="lastAdMinutesAgo"/> minutes ago.</summary>
+    private void ScheduleAds(int nextAdInMinutes, int lastAdMinutesAgo)
+    {
+        _ads.GetAdScheduleAsync(Channel, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                DateTimeOffset now = _clock.GetUtcNow();
+                return Result.Success(
+                    new TwitchAdSchedule(
+                        3,
+                        (int)now.AddMinutes(60).ToUnixTimeSeconds(),
+                        (int)now.AddMinutes(nextAdInMinutes).ToUnixTimeSeconds(),
+                        90,
+                        (int)now.AddMinutes(-lastAdMinutesAgo).ToUnixTimeSeconds(),
+                        0
+                    )
+                );
+            });
+    }
+
+    [Fact]
+    public async Task An_ad_behind_the_target_starts_while_chat_is_quiet()
+    {
+        SeedPolicy(AdSchedulerMode.Full, optIn: true, target: 2);
+        ScheduleAds(nextAdInMinutes: 40, lastAdMinutesAgo: 35);
+        QuietChat();
+
+        await _sut.ProcessAsync(CancellationToken.None);
+
+        StartCalls.Should().Be(1);
+        SnoozeCalls.Should().Be(0);
+        AdSchedulePolicy policy = ReadPolicy();
+        policy.LastDecision.Should().Be(AdDecisionCodes.TargetStarted);
+        policy.LastDecisionReason.Should().Be("target:2_per_hour");
+    }
+
+    [Theory]
+    [InlineData(AdSchedulerMode.Full, true, 0, 35, false)]
+    [InlineData(AdSchedulerMode.Full, true, 2, 25, false)]
+    [InlineData(AdSchedulerMode.Full, true, 2, 35, true)]
+    [InlineData(AdSchedulerMode.Full, false, 2, 35, false)]
+    [InlineData(AdSchedulerMode.DelayOnly, true, 2, 35, false)]
+    [InlineData(AdSchedulerMode.WarnOnly, true, 2, 35, false)]
+    public async Task The_target_starts_an_ad_only_when_it_is_on_spaced_and_allowed(
+        AdSchedulerMode mode,
+        bool optIn,
+        int target,
+        int lastAdMinutesAgo,
+        bool starts
+    )
+    {
+        SeedPolicy(mode, optIn, target: target);
+        ScheduleAds(nextAdInMinutes: 40, lastAdMinutesAgo: lastAdMinutesAgo);
+        QuietChat();
+
+        await _sut.ProcessAsync(CancellationToken.None);
+
+        StartCalls.Should().Be(starts ? 1 : 0);
+    }
+
+    [Fact]
+    public async Task Busy_chat_or_a_hold_off_keeps_the_target_from_starting_an_ad()
+    {
+        SeedPolicy(AdSchedulerMode.Full, optIn: true, target: 2);
+        ScheduleAds(nextAdInMinutes: 40, lastAdMinutesAgo: 35);
+        BusyChat();
+
+        await _sut.ProcessAsync(CancellationToken.None);
+
+        StartCalls.Should().Be(0);
+
+        _clock.Advance(TimeSpan.FromSeconds(31));
+        _signal.RecordEvent(Channel, AdHoldOffKind.Raid, _clock.GetUtcNow().AddMinutes(-2));
+        QuietChat();
+        await _sut.ProcessAsync(CancellationToken.None);
+
+        StartCalls.Should().Be(0);
+
+        _clock.Advance(TimeSpan.FromMinutes(11));
+        QuietChat();
+        await _sut.ProcessAsync(CancellationToken.None);
+
+        StartCalls.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task The_target_runs_only_while_the_channel_is_live_and_then_waits_out_the_cooldown()
+    {
+        SeedPolicy(AdSchedulerMode.Full, optIn: true, target: 2);
+        ScheduleAds(nextAdInMinutes: 40, lastAdMinutesAgo: 35);
+        QuietChat();
+        _context.IsLive = false;
+
+        await _sut.ProcessAsync(CancellationToken.None);
+
+        _ads.ReceivedCalls().Should().BeEmpty();
+
+        _context.IsLive = true;
+        await _sut.ProcessAsync(CancellationToken.None);
+        StartCalls.Should().Be(1);
+
+        _clock.Advance(TimeSpan.FromSeconds(45));
+        QuietChat();
+        await _sut.ProcessAsync(CancellationToken.None);
+
+        StartCalls.Should().Be(1);
     }
 
     [Fact]

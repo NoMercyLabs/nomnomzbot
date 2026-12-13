@@ -40,7 +40,8 @@
           "busyMessagesPerMinute": "Druk boven (berichten per minuut)",
           "quietMessagesPerMinute": "Rustig onder (berichten per minuut)",
           "holdOffMinutes": "Wachttijd na een gebeurtenis (minuten)",
-          "maxSnoozesPerStream": "Maximaal aantal keer uitstellen per stream"
+          "maxSnoozesPerStream": "Maximaal aantal keer uitstellen per stream",
+          "targetAdsPerHour": "Advertenties per uur om na te streven (0 = geen doel, alleen in Volledig)"
         },
         "holdOff": {
           "title": "Nooit een advertentie na",

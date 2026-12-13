@@ -51,8 +51,9 @@ public sealed class AdSchedulerPolicyServiceTests : IDisposable
         AdSchedulerMode mode,
         bool optIn = false,
         int busy = 20,
-        int quiet = 5
-    ) => new(mode, optIn, busy, quiet, 10, 3, true, true, true, true);
+        int quiet = 5,
+        int target = 0
+    ) => new(mode, optIn, busy, quiet, 10, 3, target, true, true, true, true);
 
     [Fact]
     public async Task A_channel_with_no_row_is_off_with_the_default_values()
@@ -94,6 +95,44 @@ public sealed class AdSchedulerPolicyServiceTests : IDisposable
         AdSchedulePolicy row = await db.Set<AdSchedulePolicy>().AsNoTracking().SingleAsync();
         row.Mode.Should().Be(AdSchedulerMode.Full);
         row.FullModeOptIn.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(AdSchedulerDefaults.MaxTargetAdsPerHour + 1)]
+    public async Task The_ad_target_must_stay_within_its_bounds(int target)
+    {
+        await using AppDbContext db = NewDb();
+
+        Result<AdSchedulerStatusDto> result = await Service(db)
+            .UpdateAsync(
+                Channel,
+                Settings(AdSchedulerMode.DelayOnly, target: target),
+                CancellationToken.None
+            );
+
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be(AdSchedulerErrorCodes.OutOfRange);
+        (await db.Set<AdSchedulePolicy>().CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task A_valid_ad_target_is_saved_and_read_back()
+    {
+        await using AppDbContext db = NewDb();
+
+        Result<AdSchedulerStatusDto> saved = await Service(db)
+            .UpdateAsync(
+                Channel,
+                Settings(AdSchedulerMode.DelayOnly, target: 3),
+                CancellationToken.None
+            );
+
+        saved.IsSuccess.Should().BeTrue();
+        saved.Value.Settings.TargetAdsPerHour.Should().Be(3);
+        (await db.Set<AdSchedulePolicy>().AsNoTracking().SingleAsync())
+            .TargetAdsPerHour.Should()
+            .Be(3);
     }
 
     [Theory]

@@ -55,6 +55,7 @@ const settings = {
   quietMessagesPerMinute: 4,
   holdOffMinutes: 10,
   maxSnoozesPerStream: 3,
+  targetAdsPerHour: 0,
   holdOffOnRaid: true,
   holdOffOnHypeTrain: true,
   holdOffOnSubBurst: true,
@@ -133,6 +134,19 @@ describe('AdSchedulerView', () => {
     expect(http.PUT).toHaveBeenCalledWith(
       '/api/v{version}/channels/{channelId}/ad-scheduler',
       expect.objectContaining({ body: { ...settings, busyMessagesPerMinute: 45 } }),
+    );
+  });
+
+  it('sends the ads-per-hour target with the policy', async () => {
+    const page = await open();
+
+    await page.get('#ad-targetAdsPerHour').setValue('3');
+    await page.get('[data-save]').trigger('click');
+    await flushPromises();
+
+    expect(http.PUT).toHaveBeenCalledWith(
+      '/api/v{version}/channels/{channelId}/ad-scheduler',
+      expect.objectContaining({ body: { ...settings, targetAdsPerHour: 3 } }),
     );
   });
 

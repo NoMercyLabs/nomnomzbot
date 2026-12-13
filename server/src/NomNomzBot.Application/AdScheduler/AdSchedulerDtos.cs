@@ -21,6 +21,7 @@ public sealed record AdSchedulerSettingsDto(
     int QuietMessagesPerMinute,
     int HoldOffMinutes,
     int MaxSnoozesPerStream,
+    int TargetAdsPerHour,
     bool HoldOffOnRaid,
     bool HoldOffOnHypeTrain,
     bool HoldOffOnSubBurst,

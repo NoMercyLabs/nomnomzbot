@@ -11128,6 +11128,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Property<int>("SnoozesUsed")
                         .HasColumnType("integer");
 
+                    b.Property<int>("TargetAdsPerHour")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BroadcasterId")

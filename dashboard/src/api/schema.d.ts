@@ -94606,6 +94606,8 @@ export interface components {
             holdOffMinutes: number | string;
             /** Format: int32 */
             maxSnoozesPerStream: number | string;
+            /** Format: int32 */
+            targetAdsPerHour: number | string;
             holdOffOnRaid: boolean;
             holdOffOnHypeTrain: boolean;
             holdOffOnSubBurst: boolean;

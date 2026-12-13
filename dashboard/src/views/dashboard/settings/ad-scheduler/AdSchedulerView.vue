@@ -77,6 +77,7 @@ const numberFields = [
   'quietMessagesPerMinute',
   'holdOffMinutes',
   'maxSnoozesPerStream',
+  'targetAdsPerHour',
 ] as const;
 
 const holdOffFields = ['holdOffOnRaid', 'holdOffOnHypeTrain', 'holdOffOnSubBurst', 'holdOffOnGoal'] as const;

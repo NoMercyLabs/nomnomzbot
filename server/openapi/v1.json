@@ -114528,6 +114528,7 @@
           "quietMessagesPerMinute",
           "holdOffMinutes",
           "maxSnoozesPerStream",
+          "targetAdsPerHour",
           "holdOffOnRaid",
           "holdOffOnHypeTrain",
           "holdOffOnSubBurst",
@@ -114566,6 +114567,14 @@
             "format": "int32"
           },
           "maxSnoozesPerStream": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "targetAdsPerHour": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",

@@ -22,6 +22,7 @@ public static class AdSchedulerDefaults
     public const int MaxMessagesPerMinute = 1000;
     public const int MaxHoldOffMinutes = 60;
     public const int MaxSnoozeLimit = 10;
+    public const int MaxTargetAdsPerHour = 6;
 
     /// <summary>The bot acts only on an ad due within this many minutes: earlier, the moment may still change.</summary>
     public const int HorizonMinutes = 5;
