@@ -108,6 +108,10 @@
             "name": "Podium",
             "detail": "Speelt effecten over het hele scherm af die een commando of pipeline start, zoals confetti, een schok of een flits."
           },
+          "media_pop": {
+            "name": "Media Pop",
+            "detail": "Toont de plaatjes, GIF's en clips die een beloning of commando afspeelt, op de plek die jij kiest."
+          },
           "raid_recap": {
             "name": "Raid-terugblik",
             "detail": "Toont de terugblik op de stream als slotscène van een raid."

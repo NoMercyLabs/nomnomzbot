@@ -108,6 +108,10 @@
             "name": "Stage",
             "detail": "Plays full-screen effects a command or pipeline starts, such as confetti, a shake or a flash."
           },
+          "media_pop": {
+            "name": "Media Pop",
+            "detail": "Shows the pictures, GIFs and clips a reward or command plays, where you put them."
+          },
           "raid_recap": {
             "name": "Raid recap",
             "detail": "Shows the stream recap as the closing scene of a raid."

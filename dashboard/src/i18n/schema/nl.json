@@ -3971,8 +3971,10 @@
     "action_verb": "Actie",
     "active": "Actief",
     "amount": "Bedrag",
+    "animation": "Animatie",
     "args": "Argumenten (op volgorde, {'{'}args.1{'}'}, {'{'}args.2{'}'}, …)",
     "art_mesh_tag": "Art-mesh-tag",
+    "asset": "Geüpload bestand",
     "bet_amount": "Inzetbedrag",
     "category": "Categorie",
     "clip": "Geluidsfragment",
@@ -3999,10 +4001,12 @@
     "execution": "Uitvoeringsmodus",
     "expression": "Expressie",
     "filter": "Filter",
+    "fit": "Passing",
     "game_type": "Speltype",
     "giveaway_id": "Weggeefactie-ID",
     "halt_on_failure": "Stoppen bij fout",
     "handle": "Handle",
+    "height": "Hoogte",
     "hotkey": "Sneltoets",
     "hotkey_name": "Sneltoetsnaam",
     "image_format": "Beeldformaat",
@@ -4051,6 +4055,7 @@
     "track_uri": "Track-URI (optioneel)",
     "transition": "Overgang",
     "trigger_type": "Triggertype",
+    "urls": "Links",
     "user_id": "Gebruikers-ID",
     "value": "Waarde",
     "variable_name": "Variabelenaam",
@@ -4064,7 +4069,10 @@
     "wait": "Wacht tot de run klaar is",
     "wait_for_finish": "Wachten tot klaar (true/false)",
     "wait_seconds": "Wachten (seconden)",
-    "widget_id": "Widget"
+    "widget_id": "Widget",
+    "width": "Breedte",
+    "x": "X-positie",
+    "y": "Y-positie"
   },
   "pipelineOption": {
     "DebatedSocialIssuesAndPolitics": "Politiek en gevoelige maatschappelijke thema's",
@@ -4072,6 +4080,13 @@
     "Gambling": "Gokken",
     "ProfanityVulgarity": "Grof taalgebruik",
     "SexualThemes": "Seksuele thema's",
-    "ViolentGraphic": "Gewelddadige of schokkende scènes"
+    "ViolentGraphic": "Gewelddadige of schokkende scènes",
+    "contain": "Heel plaatje",
+    "cover": "Vullen en bijsnijden",
+    "fade": "Vervagen",
+    "fill": "Uitrekken",
+    "none": "Geen",
+    "pop": "Pop",
+    "slide_up": "Omhoog schuiven"
   }
 }

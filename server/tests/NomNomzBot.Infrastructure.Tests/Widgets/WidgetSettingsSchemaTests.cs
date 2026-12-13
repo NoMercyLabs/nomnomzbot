@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
@@ -82,7 +83,8 @@ public sealed class WidgetSettingsSchemaTests
     public void Every_widget_that_draws_offers_the_three_themes_and_a_sound_only_widget_offers_none()
     {
         // The emote wall draws only the emotes themselves: no card, no type, no color (Stoney, 2026-11-25).
-        string[] noLook = ["audio", "music_player", "emote_wall"];
+        // Media Pop draws only the streamer's own picture or clip, so a theme would change nothing there either.
+        string[] noLook = ["audio", "music_player", "emote_wall", "media_pop"];
 
         foreach (WidgetSettingsSchema schema in Provider.GetAll())
         {
@@ -116,6 +118,65 @@ public sealed class WidgetSettingsSchemaTests
                     $"'{schema.WidgetKey}' shows its theme first, not under the other fields"
                 );
         }
+    }
+
+    // Stoney, 2026-12-13: "why does it have theme settings that do nothing". A look changes a widget only through
+    // the theme's variables or its classes, so a widget that uses neither must not offer the choice.
+    [Fact]
+    public void A_widget_that_offers_a_theme_draws_with_the_theme()
+    {
+        string[] themeClasses =
+        [
+            .. Regex
+                .Matches(ThemeStyleSheet(), @"\.(nnz-[a-z0-9-]+)")
+                .Select(match => match.Groups[1].Value)
+                .Where(name => name != "nnz-widget")
+                .Distinct(),
+        ];
+
+        List<string> themeChangesNothing =
+        [
+            .. Provider
+                .GetAll()
+                .Where(schema =>
+                    schema.Fields.Any(f => f.Key == FirstPartyWidgetCatalogue.ThemeSettingKey)
+                )
+                .Select(schema => schema.WidgetKey)
+                .Where(key =>
+                {
+                    string source = FirstPartyWidgetSettings.SourceOf(key);
+                    string template = source[
+                        source.IndexOf("<template>", StringComparison.Ordinal)..
+                    ];
+                    return !source.Contains("var(--nnz-", StringComparison.Ordinal)
+                        && !themeClasses.Any(name =>
+                            Regex.IsMatch(template, $@"\b{name}(?![a-z0-9-])")
+                        );
+                }),
+        ];
+
+        themeChangesNothing.Should().BeEmpty();
+    }
+
+    private static string ThemeStyleSheet()
+    {
+        DirectoryInfo? dir = new(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "server", "src")))
+            dir = dir.Parent;
+
+        dir.Should().NotBeNull("the test reads the theme from the repository");
+        return File.ReadAllText(
+            Path.Combine(
+                dir!.FullName,
+                "server",
+                "src",
+                "NomNomzBot.Infrastructure",
+                "Content",
+                "Widgets",
+                "Theme",
+                "overlay-theme.css"
+            )
+        );
     }
 
     [Fact]

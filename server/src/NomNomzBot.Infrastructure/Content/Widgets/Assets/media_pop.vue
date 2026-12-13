@@ -14,16 +14,6 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 
 const settings = NomNomz.defineSettings({
-  overlayTheme: field.select('sticker', {
-    sticker: 'Sticker (white card, bold outline)',
-    ink: 'Ink (black pills, quiet)',
-    print: 'Print (lime poster, halftone dots)',
-    classic: 'Classic (dark see-through panel)',
-  }, {
-    label: 'Theme',
-    help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
-    section: 'Appearance',
-  }),
   defaultWidth: field.number(480, {
     label: 'Width (px)',
     help: 'How wide a pop is when the step does not set a width. Counted in pixels of the browser source.',

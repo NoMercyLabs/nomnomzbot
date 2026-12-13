@@ -90,6 +90,7 @@
         "tts_caption": "Text to speech",
         "audio": "Sound",
         "stage": "Stage effects",
+        "media_pop": "Media Pop",
         "media_share": "Media share"
       }
     },

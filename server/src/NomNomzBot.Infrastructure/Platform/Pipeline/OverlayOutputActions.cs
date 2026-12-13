@@ -43,6 +43,10 @@ internal static class OverlayOutputActions
         [MediaPopSurface.ActionType] = MediaPopSurface.WidgetKey,
     };
 
+    /// <summary>Every required surface some action type names, each once.</summary>
+    public static IEnumerable<string> Surfaces =>
+        SurfaceByActionType.Values.OfType<string>().Distinct(StringComparer.Ordinal);
+
     /// <summary>True when the action type only shows or plays on a browser source.</summary>
     public static bool IsOverlayOutput(string actionType) =>
         SurfaceByActionType.ContainsKey(actionType);

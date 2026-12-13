@@ -6011,62 +6011,6 @@
       "Fields": [
         {
           "Field": {
-            "Key": "overlayTheme",
-            "Label": {
-              "Key": "widget.shared.theme.label",
-              "Text": null
-            },
-            "Type": "select",
-            "Group": {
-              "Key": "widget.group.appearance",
-              "Text": null
-            },
-            "Default": null,
-            "Help": {
-              "Key": "widget.shared.theme.help",
-              "Text": null
-            },
-            "Options": [
-              {
-                "Value": "sticker",
-                "Label": {
-                  "Key": "widget.option.theme.sticker",
-                  "Text": null
-                }
-              },
-              {
-                "Value": "ink",
-                "Label": {
-                  "Key": "widget.option.theme.ink",
-                  "Text": null
-                }
-              },
-              {
-                "Value": "print",
-                "Label": {
-                  "Key": "widget.option.theme.print",
-                  "Text": null
-                }
-              },
-              {
-                "Value": "classic",
-                "Label": {
-                  "Key": "widget.option.theme.classic",
-                  "Text": null
-                }
-              }
-            ],
-            "Min": null,
-            "Max": null,
-            "Step": null,
-            "Picker": null,
-            "ShowWhenKey": null,
-            "ShowWhenValue": null
-          },
-          "Default": "String sticker"
-        },
-        {
-          "Field": {
             "Key": "defaultWidth",
             "Label": {
               "Key": "widget.media_pop.defaultWidth.label",
@@ -11074,8 +11018,7 @@
       "defaultAnimation": "String pop",
       "defaultFit": "String contain",
       "defaultHeight": "Int32 270",
-      "defaultWidth": "Int32 480",
-      "overlayTheme": "String sticker"
+      "defaultWidth": "Int32 480"
     },
     "poll_prediction": {
       "accentColor": "String #ff2d6f",

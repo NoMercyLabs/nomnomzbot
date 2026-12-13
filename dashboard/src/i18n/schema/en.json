@@ -3971,8 +3971,10 @@
     "action_verb": "Action",
     "active": "Active",
     "amount": "Amount",
+    "animation": "Animation",
     "args": "Arguments (in order, {'{'}args.1{'}'}, {'{'}args.2{'}'}, …)",
     "art_mesh_tag": "Art mesh tag",
+    "asset": "Uploaded file",
     "bet_amount": "Bet amount",
     "category": "Category",
     "clip": "Sound clip",
@@ -3999,10 +4001,12 @@
     "execution": "Execution mode",
     "expression": "Expression",
     "filter": "Filter",
+    "fit": "Fit",
     "game_type": "Game type",
     "giveaway_id": "Giveaway ID",
     "halt_on_failure": "Halt on failure",
     "handle": "Handle",
+    "height": "Height",
     "hotkey": "Hotkey",
     "hotkey_name": "Hotkey name",
     "image_format": "Image format",
@@ -4051,6 +4055,7 @@
     "track_uri": "Track URI (optional)",
     "transition": "Transition",
     "trigger_type": "Trigger type",
+    "urls": "Links",
     "user_id": "User ID",
     "value": "Value",
     "variable_name": "Variable name",
@@ -4064,7 +4069,10 @@
     "wait": "Wait for the run to finish",
     "wait_for_finish": "Wait for finish (true/false)",
     "wait_seconds": "Wait (seconds)",
-    "widget_id": "Widget"
+    "widget_id": "Widget",
+    "width": "Width",
+    "x": "X position",
+    "y": "Y position"
   },
   "pipelineOption": {
     "DebatedSocialIssuesAndPolitics": "Politics and sensitive social issues",
@@ -4072,6 +4080,13 @@
     "Gambling": "Gambling",
     "ProfanityVulgarity": "Strong language",
     "SexualThemes": "Sexual themes",
-    "ViolentGraphic": "Violent or graphic scenes"
+    "ViolentGraphic": "Violent or graphic scenes",
+    "contain": "Whole picture",
+    "cover": "Fill and crop",
+    "fade": "Fade",
+    "fill": "Stretch",
+    "none": "None",
+    "pop": "Pop",
+    "slide_up": "Slide up"
   }
 }
