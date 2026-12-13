@@ -2261,41 +2261,13 @@ and i mean everything i could ever need to configure as a saas owner/admin".
 > your friends and your community is always free. Everything below is the operator surface for that
 > restricted mode and must keep carrying this marker.
 
-**Measured today (2026-09-04), not assumed.** The admin plane is **11 tabs** — Overview, Channels, Users,
-System, Billing, IAM, Tenants, Audit, Spam Defaults, Providers — across 2,732 lines. Backing it: 10 admin
-controllers (`AdminController`, `PlatformAdminController` with 9 routes, `PlatformIamController`,
-`AdminBillingController`, `FeatureFlagAdminController`, `PlatformAnalyticsController`,
-`AdminSpamDefenseController`, …).
-
-**The structural gap, and it is the owner's exact ask.** Every piece of content the platform ships to every
-tenant is seeded from **C# code**: `DefaultCommandsSeeder`, `FirstPartyWidgetCatalogueSeeder`,
-`RaidFlowSeeder` / `RaidStartFlowSeeder` / `RaidCommitFlowSeeder`, `EventResponseDefaultsSeeder`,
-`TtsVoiceSeeder`, `BillingTierSeeder`, `IamCatalogSeeder`, `ActionDefinitionSeeder`, `PronounSeeder`,
-`ConfigSeeder` — 17 seeders in all. Per-tenant editors exist for all of it (`CommandsController`,
-`WidgetsController`, `PipelinesController`, `CodeScriptsController`, `BuiltinsController`,
-`TemplatesController`, `BundlesController`, `MarketplaceController`, `CatalogController`), but **nothing
-edits the platform-level originals**. Changing one default command today means editing C#, building, and
-deploying — the SaaS owner cannot author the product they are selling.
-
-**Settle the spec before writing code** (house rule). Two questions decide the whole shape and neither has an
-obvious answer, so they get decided FIRST, in the spec, with the reasoning written down:
-
-1. **Propagation.** The owner edits a system command that 400 tenants already have. What happens to a tenant
-   who renamed it? Who edited its response? Who deleted it? The existing seeder principle — *adopt an empty
-   stub, never overwrite built content, never match on name alone* — is the starting point, but "the owner
-   fixed a broken default and wants it to actually reach people" is a real need that principle refuses. The
-   answer is probably per-edit (`publish as new` / `update in place where untouched` / `force`), and it must
-   be visible in the UI before the owner commits, per the standing rule that consequences are shown.
-2. **Seed vs template vs live.** Is platform content a row the seeder writes, a template tenants instantiate,
-   or a live reference tenants point at? This decides whether an owner edit is a migration, a fan-out job, or
-   nothing at all. Pick one and say why the other two lose.
-
-Spec settled in `spec/platform-admin.md` (`93289b10`): propagation = per-publish mode with a counted
-blast-radius preview; platform content is a TEMPLATE tenants instantiate. S-ADMIN-2 splits by content
-kind on that spine: **2a** spine + system commands CLOSED (`78f816eb`), **2b** the admin surface for
-them CLOSED (`6b342371`), **2c** widget kind on the spine CLOSED (`debe2e42`). Remaining: **2c-b** make
-the widget publish actually reach a viewer, **2d** system pipelines, **2e** code scripts — each reusing
-the real tenant-side editor, never a second worse one.
+Spec: `spec/platform-admin.md`. Platform content is a TEMPLATE tenants instantiate; a publish carries a mode and a
+counted blast-radius preview. Shipped: S-ADMIN-2 to S-ADMIN-9 (content spine for commands, widgets, pipelines and
+scripts; billing; flags and kill switches; ops tools; support lookup; abuse review; network blocks; five job groups).
+Still blocked: cross-INSTANCE signature sharing (needs a NoMercy service that does not exist).
+Bar for any new admin control: it does the real thing against the real backend; no fabricated numbers; every
+destructive or cross-tenant action shows its blast radius first and lands in the audit log.
+<!-- ADMIN-TAIL-START -->
 
 **S-ADMIN-2c-c CLOSED (`b2111281`).** The Content tab now authors the widget kind — editable Vue
 source, settings schema and event subscriptions — and a publish job with failed tenant rebuilds
