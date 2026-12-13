@@ -11,6 +11,8 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
@@ -37,6 +39,15 @@ namespace NomNomzBot.Infrastructure.Tests.Moderation;
 /// </summary>
 public sealed class ModerationQueueServiceTests
 {
+    // A runner with no services fails open (returns null), so these tests keep covering the queue path alone.
+    private static SpamDefenseRunner NoSpamCheck() =>
+        new(
+            new ServiceCollection()
+                .BuildServiceProvider()
+                .GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<SpamDefenseRunner>.Instance
+        );
+
     private static readonly Guid Tenant = Guid.Parse("019f2802-5c77-7dc8-b6f6-b4b98e624b8a");
     private static string BroadcasterId => Tenant.ToString();
     private static readonly Guid SenderGuid = Guid.Parse("019f2900-0000-7000-8000-000000000002");
@@ -53,7 +64,7 @@ public sealed class ModerationQueueServiceTests
             ModerationServiceTestDbContext db,
             ITwitchModerationApi moderation
         ) = await BuildAsync();
-        ChatUserMessageHeldQueueHandler chatHold = new(service);
+        ChatUserMessageHeldQueueHandler chatHold = new(service, NoSpamCheck());
         AutoModMessageHeldQueueHandler autoModHold = new(service);
         HeldTextService heldText = new(db, TimeProvider.System);
         ChatUserMessageHeldEvent chatEvent = new()
@@ -121,7 +132,7 @@ public sealed class ModerationQueueServiceTests
             ModerationServiceTestDbContext db,
             ITwitchModerationApi moderation
         ) = await BuildAsync();
-        ChatUserMessageHeldQueueHandler hold = new(service);
+        ChatUserMessageHeldQueueHandler hold = new(service, NoSpamCheck());
         await hold.HandleAsync(
             new ChatUserMessageHeldEvent
             {
@@ -158,7 +169,7 @@ public sealed class ModerationQueueServiceTests
     public async Task ChannelChatUpdate_DenialKeepsTheMessageHeld()
     {
         (ModerationQueueService service, ModerationServiceTestDbContext db, _) = await BuildAsync();
-        ChatUserMessageHeldQueueHandler hold = new(service);
+        ChatUserMessageHeldQueueHandler hold = new(service, NoSpamCheck());
         ChatUserMessageUpdatedQueueHandler update = new(service);
         ChatUserMessageHeldEvent held = new()
         {
@@ -203,7 +214,7 @@ public sealed class ModerationQueueServiceTests
     {
         (ModerationQueueService service, ModerationServiceTestDbContext db, _) = await BuildAsync();
         ChatUserMessageUpdatedQueueHandler update = new(service);
-        ChatUserMessageHeldQueueHandler hold = new(service);
+        ChatUserMessageHeldQueueHandler hold = new(service, NoSpamCheck());
         await update.HandleAsync(
             new ChatUserMessageUpdatedEvent
             {

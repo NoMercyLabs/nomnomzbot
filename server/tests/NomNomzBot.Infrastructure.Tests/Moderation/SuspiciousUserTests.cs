@@ -11,6 +11,7 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
@@ -106,7 +107,17 @@ public sealed class SuspiciousUserTests
             Twitch = twitch,
             Statuses = statuses,
             UpdatedHandler = new SuspiciousUserUpdatedHandler(statuses),
-            MessageHandler = new SuspiciousUserMessageHandler(statuses, queue),
+            // An empty provider makes the check fail open (null), so these tests keep covering the queue path.
+            MessageHandler = new SuspiciousUserMessageHandler(
+                statuses,
+                queue,
+                new SpamDefenseRunner(
+                    new ServiceCollection()
+                        .BuildServiceProvider()
+                        .GetRequiredService<IServiceScopeFactory>(),
+                    NullLogger<SpamDefenseRunner>.Instance
+                )
+            ),
         };
     }
 

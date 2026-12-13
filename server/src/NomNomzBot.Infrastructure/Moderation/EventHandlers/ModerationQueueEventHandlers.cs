@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -50,13 +51,34 @@ public sealed class AutoModMessageUpdatedQueueHandler(IModerationQueueService qu
         );
 }
 
-public sealed class ChatUserMessageHeldQueueHandler(IModerationQueueService queue)
-    : IEventHandler<ChatUserMessageHeldEvent>
+public sealed class ChatUserMessageHeldQueueHandler(
+    IModerationQueueService queue,
+    SpamDefenseRunner spamDefense
+) : IEventHandler<ChatUserMessageHeldEvent>
 {
-    public async Task HandleAsync(
-        ChatUserMessageHeldEvent @event,
-        CancellationToken ct = default
-    ) =>
+    public async Task HandleAsync(ChatUserMessageHeldEvent @event, CancellationToken ct = default)
+    {
+        // A held line is still viewer text. When the spam defence bans or times out the sender, a moderator
+        // has nothing left to review, so the queue skips it (same choice as the suspicious-user message).
+        SpamEnforcementOutcome? enforcement = await spamDefense.RunAsync(
+            new SpamSubject(
+                @event.BroadcasterId,
+                AuthEnums.Platform.Twitch,
+                @event.MessageId,
+                @event.UserId,
+                @event.UserLogin,
+                @event.UserDisplayName,
+                @event.Text,
+                IsBroadcaster: false,
+                IsModerator: false,
+                IsVip: false,
+                IsSubscriber: false
+            ),
+            ct
+        );
+        if (enforcement is { TimedOutAccount: true })
+            return;
+
         await queue.EnqueueHeldMessageAsync(
             @event.BroadcasterId,
             @event.MessageId,
@@ -66,6 +88,7 @@ public sealed class ChatUserMessageHeldQueueHandler(IModerationQueueService queu
             "channel_chat",
             ct
         );
+    }
 }
 
 public sealed class ChatUserMessageUpdatedQueueHandler(IModerationQueueService queue)

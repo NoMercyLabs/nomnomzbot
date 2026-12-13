@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Enums;
 using NomNomzBot.Domain.Moderation.Events;
@@ -39,13 +40,19 @@ public sealed class SuspiciousUserUpdatedHandler(ILowTrustStatusService statuses
 
 /// <summary>
 /// A flagged chatter spoke (<c>channel.suspicious_user.message</c>). The message carries the current flag, so it
-/// is stored too, and the message goes to the moderation queue for a human. The message is never deleted here:
-/// Twitch already hides a restricted chatter's messages from chat, and a monitored chatter's stay visible.
+/// is stored too. A restricted chatter's line never arrives as a chat message, so it runs through the same spam
+/// defence as chat (<see cref="SpamDefenseRunner"/>). When that banned or timed out the account, the queue skips
+/// the line: a moderator has nothing left to review. Otherwise the message goes to the moderation queue for a
+/// human. A delete may be a no-op here: Twitch already hides a restricted chatter's messages from chat.
 /// </summary>
 public sealed class SuspiciousUserMessageHandler(
     ILowTrustStatusService statuses,
-    IModerationQueueService queue
-) : IEventHandler<SuspiciousUserMessageEvent>
+    IModerationQueueService queue,
+    SpamDefenseRunner spamDefense
+)
+    : IEventHandler<SuspiciousUserMessageEvent>,
+        // Same reason as SpamDefenseHandler: a channel that never onboarded is still watched for spam.
+        IOnboardingExemptHandler
 {
     public async Task HandleAsync(SuspiciousUserMessageEvent @event, CancellationToken ct = default)
     {
@@ -59,6 +66,26 @@ public sealed class SuspiciousUserMessageHandler(
         );
 
         if (status == LowTrustStatuses.None)
+            return;
+
+        // The flagged chatter is never staff, and the event carries no badges, so no standing is claimed.
+        SpamEnforcementOutcome? enforcement = await spamDefense.RunAsync(
+            new SpamSubject(
+                @event.BroadcasterId,
+                AuthEnums.Platform.Twitch,
+                @event.MessageId,
+                @event.UserId,
+                @event.UserLogin,
+                @event.UserDisplayName,
+                @event.Text,
+                IsBroadcaster: false,
+                IsModerator: false,
+                IsVip: false,
+                IsSubscriber: false
+            ),
+            ct
+        );
+        if (enforcement is { TimedOutAccount: true })
             return;
 
         await queue.EnqueueHeldMessageAsync(
