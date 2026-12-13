@@ -22,7 +22,7 @@ Licensed under the **PolyForm Noncommercial License 1.0.0** (`LICENSE`). Copyrig
 
 - **Everything is `NomNomzBot.*`** — namespace, folder, assembly, and product all match. Every `.cs` file's `namespace` and every csproj `<RootNamespace>` is `NomNomzBot.*`. (History: the legacy code carried `NoMercyBot.*` from an incomplete earlier rename; the clean-slate rebuild **fully migrated** it to `NomNomzBot.*` via a repo-wide rename — there is no `NoMercyBot` left in code or specs, **do not reintroduce it**. The **copyright holder is still NoMercy Labs** — the company name in license headers is unaffected.)
 - **Username is `Stoney_Eagle`** — underscore, not hyphen. Never change this.
-- **shadcn/ui (new-york) is the source of truth for the dashboard design** — ported 1:1 to the Vue dashboard (shadcn-vue); full spec in `.claude/docs/design/spec/frontend-design-system.md`. The old Figma file (`MkKBuW2Ee6T5jC8fCtZsM0`) is **discarded** (not a viable dashboard); a fresh Figma may be minted from the spec later.
+- **shadcn/ui (new-york) is the source of truth for the dashboard design** — ported 1:1 to the Vue dashboard (shadcn-vue); full spec in `.claude/docs/design/spec/design-system.md`. The old Figma file (`MkKBuW2Ee6T5jC8fCtZsM0`) is **discarded** (not a viable dashboard); a fresh Figma may be minted from the spec later.
 - **HTML mockups** (the `nomnomzbot-design` repo — an external archived repo, not in this tree) are a loose historical reference only — the design system, not the mockups, is authoritative.
 - **No `Co-Authored-By` in git commits** — ever. Mechanically enforced by a `commit-msg` hook;
   run `git config core.hooksPath .githooks` once per clone (see *Git Conventions*).
@@ -32,7 +32,7 @@ Licensed under the **PolyForm Noncommercial License 1.0.0** (`LICENSE`). Copyrig
 - **No fake/seed data for community** — all community/viewer data must come from the real Twitch API. Never fabricate viewer lists, subscriber counts, etc.
 - **Full external-API coverage — implement, never remove.** Every method and every event of every API we integrate (Twitch Helix + EventSub, Spotify, Discord, YouTube, …) gets implemented; a missing one is a gap to ADD. Beta/restricted surfaces ship with graceful degradation, never get skipped or deleted. Never act on a "deprecated/skip" claim about an external API without re-verifying the live docs first.
 - **Don't ask "should I continue?" or "want me to fix this?"** — just do it.
-- **Match the design system exactly** — the shadcn (new-york) tokens, component catalogue, and variant tables in `frontend-design-system.md`; correct tokens/spacing/variants. Never hardcode a color or `dp`; do not approximate.
+- **Match the design system exactly** — the shadcn (new-york) tokens, component catalogue, and variant tables in `design-system.md` (spec folder); correct tokens/spacing/variants. Never hardcode a color or `dp`; do not approximate.
 - **Load the `sleak` skill before writing any UI, every time.** The design system says which token; Sleak says which thing wins the eye. Its three core rules are non-negotiable on every screen: **one primary action per group** (siblings go outline/ghost, destructive gets its own treatment — a row of equal-weight buttons is a defect), **concentric radius** (a nested rounded container never reuses the parent radius when padding > 0), and **scarce accent** (full-chroma accent marks the single most important task on the page, nothing else). This applies to Claude and to every dispatched agent — writing a screen without loading it has produced shipped defects.
 - **Test every interactive element** — never claim something "works" without full validation.
 - **No half-assed work** — seed ALL data, test EVERY button, run parallel where possible.
@@ -175,21 +175,14 @@ Rules:
 
 Moved out of this file so every session starts lean; Grimora indexes them (`doc <terms>`).
 
-- Repository Layout: `.claude/docs/reference/repository-layout.md`
-- Tech Stack: `.claude/docs/reference/tech-stack.md`
-- Backend Architecture: `.claude/docs/reference/backend-architecture.md`
-- Frontend Architecture: `.claude/docs/reference/frontend-architecture.md`
-- Twitch Integration: `.claude/docs/reference/twitch-integration.md`
-- Environment Variables: `.claude/docs/reference/environment-variables.md`
-- Common Tasks: `.claude/docs/reference/common-tasks.md`
-- Pipeline Engine: `.claude/docs/reference/pipeline-engine.md`
-- Design System: `.claude/docs/reference/design-system.md`
-- Useful Local Dev URLs: `.claude/docs/reference/local-dev-urls.md`
-- First-Time Setup Wizard: `.claude/docs/reference/setup-wizard.md`
+- Repository Layout, Tech Stack, Backend Architecture, Pipeline Engine, Twitch Integration: `.claude/docs/reference/architecture.md`
+- Frontend Architecture, Design System pointer: `.claude/docs/reference/frontend.md`
+- Environment Variables, Common Tasks, Useful Local Dev URLs, First-Time Setup Wizard: `.claude/docs/reference/operations.md`
+- Index of every internal doc, and where each old file went: `.claude/docs/README.md` and `.claude/docs/INVENTORY.md`
 
 ### Tooling & precedence
 
-- `_GAP-AUDIT.md` is authoritative over `_READINESS.md`; the execution plan lists remaining work only.
+- `spec/platform.md` holds the old `_GAP-AUDIT.md` (authoritative) and `_READINESS.md` sections; the execution plan lists remaining work only.
 - `FEATURES.md` and `FEATURES-BY-SIDEBAR.md` are the capability inventory.
 - Playbooks: `.claude/skills/README.md` (build-server, build-app, run-the-stack, commit-a-slice, watch-ci, deploy-and-verify, dispatch-a-builder, devbox, sleak), and the scripts they wrap: `slice-check`, `verify-tree`, `migration-check`, `push-and-watch`, `close-slice`, `land-worktree`, `refresh-openapi`, `mint-jwt.py`, `ship`, `switchover`.
 - Any schema change lands in BOTH migration sets (Postgres: `Infrastructure/Platform/Persistence/Migrations`; SQLite: `NomNomzBot.Migrations.Sqlite`).

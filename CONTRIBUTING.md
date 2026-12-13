@@ -115,7 +115,7 @@ CI runs the same checks on every push.
 
 ### Dashboard
 
-- Follow the design system in `.claude/docs/design/spec/frontend-design-system.md`. Use its tokens and
+- Follow the design system in `.claude/docs/design/spec/design-system.md`. Use its tokens and
   components. Never hard-code a color or a size.
 - One primary action per group. Other buttons are outline or ghost.
 - All visible text comes from the i18n files next to each view, in English (`i18n/en.json`) and Dutch

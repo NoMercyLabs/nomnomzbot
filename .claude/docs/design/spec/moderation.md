@@ -1,3 +1,17 @@
+# Spec: moderation, spam and raid defence
+
+> Merged on 2026-12-13 from 5 files. Moderation, spam defence, raid defence and engagement specs. Each section below is the old file, unchanged, under a marker line with its old path and last change date. The last copy of each old file is in git at commit `bff8fb930`.
+
+Sources:
+
+- `design/spec/moderation.md` (2026-10-09)
+- `design/spec/spam-defense.md` (2026-11-29)
+- `design/raid-defence-spec-2026-12-12.md` (2026-12-12)
+- `design/spec/engagement.md` (2026-10-28)
+- `design/2026-06-16-moderation.md` (2026-09-30)
+
+<!-- merged-from: design/spec/moderation.md | last change 2026-10-09 -->
+
 # Moderation — Interface Specification (implementable)
 
 **Subsystem area:** bans, timeouts, automod settings, moderation action log, network-nuke batch + reversal, shared bans, viewer reports.
@@ -1087,3 +1101,1282 @@ The moderator-of-many persona: one human moderating several channels on this ins
 - **Action attribution.** Every action a multi-channel moderator takes is recorded on that channel's `ModerationAction.ActorUserId` (their `Users.Id`) and executed on that channel's platform tokens per §3.5 — nothing crosses channels except the shared-ban chain (§3.5).
 
 `ModeratedChannelQueueDto` registers in `ApiContractTest`; `server/openapi/v1.json` refreshed.
+
+---
+
+<!-- merged-from: design/spec/spam-defense.md | last change 2026-11-29 -->
+
+# Spam & Bot Defense
+
+Status: **partly built — the live chat path is wired; three pieces are open** (as-built 2026-09-30; design settled 2026-08-23)
+Sibling spec: `moderation.md` (this spec extends it; it does not replace it)
+
+**Design ledger — complete.** Decisions SD0–SD12 settled; L0–L5 specced; seed corpus built
+(`data/spam-seed-corpus.md`); configuration surfaces specced (§6); moderation retraction merged
+into `widgets-overlays.md` §2a and `tts.md` §3.4a; structural and consistency passes run.
+
+**As-built status (2026-09-30).**
+
+- **Built and wired on the live chat path** (`SpamDefenseHandler` → `ISpamDefenseService.EvaluateAsync` →
+  `SpamCorrelationService` → `SpamEnforcementExecutor`):
+  - L0 normalizer (`MessageNormalizer`).
+  - L2 content signals (`ContentSignals`) — cosmetic abuse, intra-token script mixing, corpus match,
+    near-duplicate, malicious link, promo shape and **selling-audience**.
+  - L3 campaign correlation with exoneration and reversal (`SpamCorrelationService`, `CampaignCohort`,
+    `SpamCampaignReversalExecutor`).
+  - L4 trust tiers and the capability ladder (`TrustTierLadder`, the SD8/SD11 ceilings).
+  - L5 enforcement with dry run (`SpamEnforcement`, `SpamEnforcementExecutor`).
+  - The local signature store (`SpamSignature`: quarantine, corroboration, curated-skips-quarantine,
+    withdrawal), the per-channel policy (`SpamDefensePolicy`) and the platform defaults, and the dashboard
+    routes for policy, detections, campaigns and overturn (`SpamDefenseController`,
+    `AdminSpamDefenseController`).
+- **Domain logic built, not wired:**
+  - Follow-spike detection and the follow-bot block track (`FollowBotTrack`, `ChannelBaseline`) —
+    **S-SPAM-FOLLOWBOT-WIRE**. The `FollowBotBlock` entity and the list/restore routes exist, but nothing
+    writes a block.
+  - Hate-raid lockdown (`Lockdown.Plan`, `LockdownWindow`) — **S-SPAM-LOCKDOWN-WIRE**. No caller applies a
+    plan, and `LockdownWindow` has no persisted entity yet.
+  - L1 account risk (`AccountRisk`) — unit-tested, but no live caller was found (grep, 2026-09-30); no slice
+    id yet.
+- **Open slices:** **S-SPAM-SEED-CORPUS** (load `data/spam-seed-corpus.md` into `SpamSignature`, §4.1),
+  **S-SPAM-FOLLOWBOT-WIRE**, **S-SPAM-LOCKDOWN-WIRE**, **S-SPAM-NETWORK** (signature subscribe/contribute
+  across instances — blocked on a NoMercy signature service that does not exist).
+
+§9 Build Order lists the steps; the state of each is annotated there.
+
+Defends every channel against the automated-spam economy that plagues Twitch and its
+siblings: chat-promo bots, follow bots, view bots, and hate raids. The reference bar is
+`Sery_Bot` — matched on capability, exceeded on transparency and operator control.
+
+---
+
+## 1. Problem
+
+Three distinct attacks, commonly conflated:
+
+| Attack | Shape | Correct response |
+|---|---|---|
+| **Chat promo spam** | An account joins, posts one promo message ("best viewers on the stream — TG @…"), leaves | Delete + ban. It will never chat again. |
+| **Follow / view bots** | Thousands of accounts follow or lurk; they never chat | **Block**, not ban. A ban on an account that never speaks is wasted API budget and pollutes the ban list. |
+| **Hate raid** | 50–500 accounts arrive in seconds, each posting slur/harassment content | Lockdown **first** (SD0), then ban each account on its own evidence (SD9) — never the cohort as a set. |
+
+### 1.1 Why a word list loses
+
+The observed real message that motivated this spec rendered as:
+
+```
+VI EWERS ON THE STREAM  STREAM_PROMOTION_BOT  TG
+```
+
+Pure ASCII. A blocklist entry for `viewers` does not match `VI EWERS`. The evasion families
+in active use:
+
+| Family | Example | Beats |
+|---|---|---|
+| Word splitting / injection | `VI EWERS`, `v.i.e.w.e.r.s` | substring match |
+| Combining diacriticals | `B̟est`, `vie̟wers` (U+0300–U+036F) | substring match, most regex |
+| Zero-width / invisible | `vie<ZWSP>wers` (U+200B–200D, U+FEFF, U+2060, U+E0000–E007F tag chars) | everything naive |
+| Homoglyph substitution | Cyrillic `о`/`а`/`е`, Greek `ο`, fullwidth `ｖｉｅｗｅｒｓ` | substring match |
+| Alt alphabets | Unicode math bold/script/monospace ranges | substring match |
+| Leetspeak | `v13w3r5` | substring match |
+| Link mutation | `t.me∕x`, `bit␣ly/x`, unicode dot U+2024 | link regex |
+
+Each is cheap for the attacker and each defeats a filter written for the previous one. The
+answer is therefore **not a longer blocklist**. It is normalization plus signal fusion plus
+earned capability.
+
+---
+
+## 2. Decisions
+
+| # | Decision |
+|---|---|
+| **SD0** | **A legitimate viewer is never punished. This governs every other decision here.** Where confidence is imperfect, the system acts on **the room, not the person** — it tightens the platform's own chat rules for everyone, reversibly, instead of punishing an individual it is not certain about. Tightening a room inconveniences people for minutes; a wrong ban costs someone a community. When those two trade off, the room loses every time. Any rule below that would punish an individual on imperfect confidence is wrong, and SD0 wins. |
+| **SD1** | **Split enforcement by confidence.** High-confidence signals act immediately (ban/timeout/block), logged with one-click mod undo. Medium confidence — an unearned capability, a promo shape without a corpus hit — is a **reversible delete queued for mod review** and never touches the account. Subject to the SD8/SD11 ceilings, which cap what any confidence may do to someone with standing. |
+| **SD2** | **Three charset tiers, not one gate.** Cosmetic-abuse characters are blocked at every tier for everyone; homoglyph script-mixing is detected within a token; whole non-Latin scripts are trust-gated per-channel, **default OFF**. |
+| **SD3** | **Curated + earned-trust signature network.** Every instance may subscribe read-only. Contribution requires an earned reporter-trust score or NoMercy curation. Poisoning the feed must not be a viable attack. |
+| **SD4** | **One subsystem.** Chat spam, follow/view-bot detection, and hate-raid burst detection ship in the same spec — they share the trust model, the account-risk scorer, the signature feed, and the action pipeline. |
+| **SD5** | **Local-only is fully functional.** Every layer except the network feed works with zero NoMercy infrastructure. A self-hosted instance that never phones home is still protected. The network is an accelerator, never a dependency. |
+| **SD6** | **Default-deny on capabilities, default-allow on chatting.** A brand-new anonymous account may always speak plain text. It may not, until it earns it, post links, mention crowds, or use exotic character classes. |
+| **SD7** | **Every action is explainable.** Each enforcement records the normalized text, the signals that fired, their weights, and the resulting score. No black-box bans. |
+| **SD8** | **Established regulars are immune — absolutely.** A long-term active participant is **never** auto-actioned by this subsystem, at any confidence, by any signal, from any source. The engine may flag for a human; it may not delete, hold, time out, ban, or block. This is a hard invariant, not a high threshold. |
+| **SD9** | **Presence is never an offence.** No account is ever actioned for being silent, for being new, or for arriving at the same moment as an attack. Every action requires a signal *that account itself* produced. Bursts and spikes select a **window to scrutinise**, never a set to punish. |
+| **SD10** | **Account risk multiplies, it never adds.** Score = content signal × account-risk coefficient, so zero content signal is zero score whatever the account looks like. Nobody is ever actioned for *what they are* — only for *what they said*. The two marks that describe silence are pinned at ×1.0 and move nothing (§L1.1). |
+| **SD11** | **Standing is portable, and positive evidence outranks negative.** A viewer who is a mod or VIP anywhere, subscribed anywhere, or carrying real watch time on this instance is **semi-trusted by default** and cannot be auto-banned or auto-timed-out — the engine may delete and flag, a human decides the rest. Positive standing is checked **first**, and it can zero a risk coefficient outright (§L1.2). |
+| **SD12** | **We are not the chat host — a message cannot be held.** Twitch, YouTube, Kick and X publish the message the instant it is sent. Our only pre-emptive lever is the platform's *own* controls (blocked terms, AutoMod, followers-only, slow, Shield Mode); everything else is reaction. `Hold` exists only on surfaces we publish ourselves (§L5.1). |
+
+---
+
+## 3. Architecture
+
+Six layers. Each is independently testable and independently disableable.
+
+```
+chat.message ──> L0 Normalizer ──> L1 Account Risk ──> L2 Content Signals
+                                                             │
+                            L3 Correlation <─────────────────┤
+                                    │                        │
+                                    └──> L4 Scorer ──> L5 Enforcement
+                                              ▲
+follow / raid / join events ──> Burst Detector┘
+```
+
+### L0 — Normalizer
+
+The foundation. Every layer above it consumes normalized text, so every layer gets evasion
+resistance for free. Produces a `NormalizedMessage` carrying both forms plus the audit of
+what was stripped.
+
+Pipeline, in order:
+
+1. **Unicode NFKD decompose** — separates base characters from combining marks; folds
+   fullwidth, math-alphanumeric, and compatibility forms to ASCII.
+2. **Strip category Mn** (non-spacing marks) — kills `B̟est` → `Best`.
+3. **Strip invisibles** — Cf (format) category, ZWSP/ZWNJ/ZWJ/BOM/word-joiner, RTL/LTR
+   overrides, U+E0000–E007F tag block, and Unicode whitespace that is not U+0020.
+4. **Homoglyph fold** — map confusable non-Latin codepoints to their Latin skeleton using the
+   Unicode `confusables.txt` skeleton algorithm (UTS #39). Record *which* tokens were mixed-script
+   before folding — that record is itself a signal (§L2).
+5. **Casefold + de-leet** — lowercase; `0→o 1→i 3→e 4→a 5→s 7→t @→a $→s`.
+6. **Collapse** — runs of the same character to two (`heeeeey` → `heey`); then strip all
+   non-alphanumerics and all whitespace to produce the **match skeleton**.
+
+`VI EWERS ON THE STREAM` and `vie̟wers оn thе ѕtream` both reduce to `viewersonthestream`.
+One corpus entry now covers both, and every future respacing of it.
+
+**The normalizer never mutates the message shown in chat.** It exists only to decide.
+
+### L1 — Account Risk
+
+Account properties, cached per user per channel.
+
+| Mark | Multiplier |
+|---|---|
+| Account age < 7d / < 30d / < 6mo | ×1.6 / ×1.3 / ×1.1 |
+| Not following, or following < 24h | ×1.2 |
+| Default profile (no avatar, empty bio, zero streams) | ×1.15 |
+| Username matches generated-handle pattern (`word` + 4–8 digits, or high-entropy) | ×1.4 |
+| First message ever in this channel | **×1.0 — a mark, never a multiplier** |
+| Zero chat history across this instance's channels | **×1.0 — a mark, never a multiplier** |
+
+#### L1.1 — L1 multiplies, it never adds (the lurker's-first-word rule)
+
+**Final score = ContentSignalScore × AccountRiskMultiplier.** L1 is a *coefficient*, and there is
+no additive path from it into the score. The consequence is the point:
+
+> **Content signal of zero × any multiplier = zero.** An account with every risk mark on it,
+> saying something ordinary, scores zero and is not evaluated further.
+
+An account cannot be actioned for *what it is*. Only for *what it said*. L1 decides how hard a
+suspicious message is judged; it can never make an unsuspicious one suspicious.
+
+The two marks pinned at ×1.0 are the ones that describe **silence**, and they are deliberately
+inert. "First message ever" and "no chat history" are the definition of a lurker finally speaking
+— the single most sympathetic person in the channel, and under any additive scheme the one who
+stacks two mediums for the crime of having been quiet. They are recorded, they show in the mod's
+explanation, and they move nothing. A ten-year lurker's first word is scored exactly like a
+regular's thousandth.
+
+They earn their keep in one place only: **corroboration**. Where a content signal has *already*
+fired, they can raise a Low to Medium — which per SD1 means a reversible delete queued for review,
+not an action against the account. Silence never bans anyone.
+
+#### L1.2 — Positive standing, checked first (SD11)
+
+Risk marks describe what we *don't* know about someone. Standing describes what we *do*. Standing
+is evaluated **before** risk, and it wins.
+
+| Positive evidence | Effect |
+|---|---|
+| Moderator or VIP in **any** channel on this instance | → **Semi-Trusted** |
+| Moderator or VIP on the platform, observed via the network feed | → **Semi-Trusted** |
+| Subscriber / member anywhere on this instance | → **Semi-Trusted** |
+| ≥ 10h watch time in this channel | → **Semi-Trusted** |
+| ≥ 25h watch time across this instance's channels | → **Semi-Trusted** |
+| Partner / affiliate / verified account | risk coefficient → ×1.0 |
+| Account ≥ 2y **with** genuine activity (streams, follows, history) | risk coefficient → ×1.0 |
+
+**Semi-Trusted is a floor, not a score.** Reaching it means:
+
+- **No automated ban. No automated timeout. Ever.** The engine's ceiling for a Semi-Trusted viewer
+  is *delete the message and flag it*. A human decides everything past that.
+- Risk coefficient is forced to ×1.0 — no account-shape mark can weigh against them.
+- They are excluded from every cohort action and every burst sweep.
+- Network signatures can flag them; nothing more.
+
+Someone who moderates three other channels is not a spam bot. Someone with forty hours of watch
+time here is not a throwaway. Punishing either automatically is the exact failure SD0 exists to
+prevent, and no accumulation of suspicion is allowed to get there.
+
+**Watch time is ours, and it is the strongest signal we own.** No public list has it, Sery_Bot
+cannot see it, and it is nearly impossible to fake at scale — a bot farm would have to genuinely
+watch. It is what lets us extend trust to a viewer who has never typed a word, which is precisely
+the person every other system gets wrong.
+
+**The network carries standing both ways (extends SD3).** Most anti-spam networks share only who
+is bad. Ours shares who is *good* — cross-channel mod/VIP/sub standing and corroborated
+legitimacy — because a shared bad-list makes false positives contagious, while a shared good-list
+makes them rarer everywhere at once. Positive entries need no quarantine; they can only ever
+reduce enforcement.
+
+### L2 — Content Signals
+
+Evaluated against the L0 skeleton.
+
+- **Cosmetic-abuse presence** — any codepoint stripped in L0 steps 2–3, judged **positionally**.
+  Per **SD2** this fires as a standalone high-confidence signal, because there is no legitimate
+  reason to put a zero-width joiner between the letters of a word. *(As-built correction,
+  S-SPAM-4: there IS a legitimate reason to put one between two EMOJI — every family, skin-tone and
+  profession sequence on the Windows emoji keyboard is a ZWJ sequence, as is every variation
+  selector. The per-character test fired on all of them. A format character adjacent to an emoji is
+  therefore not a signal. Stripping stays unconditional; only the signal is context-aware, because
+  only the signal can hurt somebody.)* It is still bounded by the standing ceilings: Established → flag only
+  (SD8), Semi-Trusted → delete + flag (SD11). "At every tier" means every *earnable* tier, never an
+  override of the immunities.
+- **Intra-token script mixing** — a single token containing codepoints from two scripts
+  (`ѕtream`: Cyrillic ѕ + Latin). Near-zero false-positive rate; explicitly **not** the same as
+  a message being wholly in another script.
+- **Corpus match** — exact skeleton hit against the local + subscribed signature corpus.
+- **Near-duplicate** — Jaccard similarity over the **sets of character 4-shingles** of the skeleton
+  (`ContentSignals.Shingles` / `ContentSignals.Similarity`: shared 4-character runs ÷ all distinct 4-character runs);
+  **≥ 0.6** (`NearDuplicateSimilarity`, `0` disables) against any corpus entry. Catches the next mutation of a
+  known campaign before anyone reports it. Why the shingle sets are compared directly rather than fingerprinted:
+  chat messages are ~30 characters, far too little input to settle a 64-bit fingerprint. Measured on the seed
+  corpus, a two-character mutation of a campaign scores **0.73** and above, while unrelated chat scores
+  **0.00–0.16** — including messages that share a whole word with the campaign — so 0.6 has a wide margin on both
+  sides.
+- **Link policy** — links extracted from the *skeleton* (so `t.me∕x` and `bit␣ly/x` are seen),
+  checked against per-channel allow/deny plus the network's malicious-domain set.
+- **Promo shape** — contact-handle patterns (`@handle`, `t.me/`, `discord.gg/`), price/offer
+  vocabulary, and imperative CTAs.
+- **Selling-audience** — an audience for sale (`viewers`, `followers`, `primes`, `prime subs`, `view bots`,
+  `follow bots`) next to a **storefront domain**, including the spaced-out forms these campaigns use to slip past
+  link filters (`twitchstar .com`, `growfast (.) net`, `name [.] shop`, `name dot com`). It is the viewbot-seller
+  campaign's own shape and is **high-confidence on its own**, with no corpus or deny list needed — a campaign
+  nobody has reported yet is still recognised. It is deliberately narrow: `subs`, `views` and `chatters` are not
+  in the product list (real viewers say those); a link to a mainstream platform (`twitch.tv`, `youtube.com`,
+  `kick.com`, the streamer tools, …) or to the channel's own allowed domain never carries it; and a storefront
+  with no audience word beside it, or an audience word with no storefront, does not fire. Read from the raw text
+  (the skeleton has lost the punctuation the spaced-out forms rely on).
+- **Audience pitch** — a selling word (`best`, `cheap`, `buy`) followed within two words by `viewers`,
+  `followers`, `primes`, `view bots` or `follow bots`, read from the folded text so accents and look-alike
+  letters do not hide it. No link is needed. Alone it only flags (Low), and it never counts as a second weak
+  signal, because it shares its words with the promo shape.
+- **The newcomer pitch rule** (Stoney, 2026-11-28) — the service raises an audience pitch to High and *certain*
+  (acted on at once, like the selling-audience advert) when all of these are true: the sender has no earned
+  standing (below Semi-Trusted), has no other saved chat message in this channel, no incoming raid notice was
+  saved for the channel in the last 10 minutes, and the channel did not save dry run on purpose. The raid is
+  read from the saved chat notice, so the rule also works in a channel the bot only moderates. The raiders are
+  approximated by time: Twitch does not say who came with a raid.
+  Known risk: a real first-time viewer who praises with these words in this order ("what the best viewers")
+  is banned. In a channel with no saved chat history, every chatter is a first-time chatter.
+- **Caps / emote-only / wall-of-text** — retained from the existing chat-filter path (`ChatFilterService`,
+  applied by `AutoModerationHandler`).
+
+### L3 — Correlation
+
+Cross-message and cross-channel, over sliding windows.
+
+- **Campaign** — N distinct accounts posting messages within the L2 near-duplicate threshold of
+  each other inside M seconds (same instrument as L2 — 4-shingle Jaccard similarity). Qualifies the cohort as a whole, then actions each member on their own
+  evidence (SD9), never as a set.
+- **Cross-channel campaign** — the same, observed across channels on this instance (and, when
+  subscribed, across the network). This is what turns one channel's catch into everyone's
+  immunity.
+- **Join burst** — abnormal chatter-join rate vs. the channel's own rolling baseline.
+- **Follow spike** — follow rate exceeding the channel's baseline by a configurable factor.
+  Feeds the follow-bot track, which **blocks** rather than bans (SD4, and Sery_Bot's rationale:
+  a ban on a silent account is wasted work). *(As built: domain logic built, not wired —
+  `FollowBotTrack` + `ChannelBaseline` exist and are unit-tested, nothing calls them. S-SPAM-FOLLOWBOT-WIRE.)*
+
+Baselines are per-channel and self-calibrating. A 50-viewer channel and a 50 000-viewer channel
+must not share a threshold.
+
+#### L3.0 — A campaign is a cohort of strangers (SD0)
+
+Correlation is the most dangerous layer in this design, because **a beloved community copypasta
+and a coordinated spam campaign are the same shape**: many accounts, near-identical text, tight
+window. Hype spam, raid greetings, an inside joke everyone pastes, a "GG" wall after a clutch —
+all of them trip a naive campaign detector, and the cost of getting it wrong is mass-banning the
+most enthusiastic people in the room.
+
+So a campaign is not defined by the message. It is defined by **who is sending it**:
+
+> **A cohort is a campaign only when at least 80% of everyone posting the skeleton has no positive
+> standing (§L1.2).** If regulars, subs, mods-elsewhere, or viewers with watch time are pasting it,
+> it is community behaviour, and it is not a campaign — no matter how identical the text.
+
+Two different sets, and conflating them is the classic error:
+
+| Set | Who is in it | Purpose |
+|---|---|---|
+| **Qualification set** | **everyone** who posted the skeleton in the window, standing or not | decides *whether* this is a campaign |
+| **Action set** | qualification set **minus** every Semi-Trusted and Established member | decides *who* can be acted on |
+
+Standing viewers count toward qualification — that is exactly how they vouch for the phrase — and
+are then excluded from action by SD11. A standing viewer can never be punished by a campaign, and
+can always exonerate one.
+
+- A cohort failing the threshold produces **no action at all** — not a downgraded one. It is
+  recorded as `community_pattern` for the mod feed, and the skeleton is *not* added to the corpus.
+- A cohort passing it still actions each member on their own evidence (SD9), never as a set.
+
+#### L3.0.1 — Strangers start, regulars join: the exoneration window
+
+The live case, and the one that decides whether this system is safe: twenty no-standing accounts
+post a phrase, it qualifies at 100%, actions fire — and *then* the regulars pile in, because it
+was a joke, a raid greeting, or the community mocking the spam.
+
+**A cohort's verdict stays open for the life of its window, and it can only ever soften.**
+
+| | |
+|---|---|
+| **Qualify** | ≥ 80% no-standing, minimum 5 distinct accounts |
+| **De-qualify** | drops below **65%** — a hysteresis band, so a cohort hovering at the line cannot flap |
+| **Window** | 10 minutes from first match, extended by each new match, capped at 30 |
+| **Direction** | one-way. A cohort that de-qualifies never re-qualifies within its window. |
+
+On de-qualification the system **reverses itself**, because the premise the actions rested on no
+longer holds:
+
+1. All further action stops immediately.
+2. Every timeout and ban this campaign issued is **automatically undone** — untimeout, unban —
+   and each reversal is logged with the campaign as its cause.
+3. Deleted messages stay deleted (cheap, and a mod restores in one click), but the whole batch
+   lands in the review queue flagged `campaign_dequalified`.
+4. The skeleton is **removed** from the local corpus and withdrawn from any pending network
+   contribution.
+5. The operator is alerted, with the reason: *"N regulars joined this pattern; it is not spam."*
+
+Reversal is automatic, not a suggestion. Waiting for a mod to notice means someone stays banned
+through the rest of the stream for laughing along, which is the failure SD0 exists to prevent.
+
+**The tuning knob is a real trade-off, and it is the operator's to make.** Requiring a 30-second
+head start before acting makes exoneration nearly always beat the ban, at the cost of thirty
+seconds of visible spam. Acting instantly catches the spam but leans on reversal. Both are honest;
+the delay is `ActionDelaySeconds` in §6, defaulting to **8 seconds** — long enough for a regular
+to react, short enough that the room does not fill.
+
+**Channel-benign learning.** A skeleton repeatedly posted by standing viewers in a channel is
+marked benign **for that channel** and stops contributing to correlation there. Communities get to
+have catchphrases, and the system learns them instead of fighting them. Benign marks are
+channel-local and are **never** contributed to the network — one channel's in-joke is another's
+spam.
+
+**Never network-contributed:** a skeleton first observed from a cohort that included any
+standing viewer. Positive standing anywhere in a cohort disqualifies it as a signature source
+outright, because a false signature propagated to every subscriber is the worst outcome this
+system can produce.
+
+#### L3.1 — Lurker protection (SD9)
+
+The lurker is the easiest person in this system to hurt by accident, because they generate no
+evidence of being real. Getting raided, going viral, being hosted, or landing on the front page
+all produce exactly the follow spike and join burst this layer watches for — and the people
+arriving are real viewers who will never type a word.
+
+Therefore, per **SD9**:
+
+- **A burst or spike is a trigger to scrutinise, never a set to action.** Detecting one raises
+  the channel's evaluation sensitivity for its window. It does not, by itself, action a single
+  account. There is no path in this design from "you were in the window" to "you were blocked".
+- **Every block or ban needs that account's own evidence.** For the follow-bot track that means
+  a per-account risk finding — a known-bot id, a generated-handle pattern, a zero-history
+  profile created hours ago, a follow-and-unfollow oscillation. Not "followed at 14:03:07".
+- **Being silent is not a signal.** Absence of chat history feeds only the *newcomer* side of
+  L1; it never accumulates toward an action on its own. A lurker who never speaks can sit in a
+  channel for years and never be evaluated for enforcement, because there is no message to
+  evaluate.
+- **Hate-raid lockdown is channel-scoped, and reversible.** It restricts *posting* for the
+  cooldown window; it does not remove, block, or ban anyone for being present. Watching is never
+  restricted. The window auto-expires.
+- **Cohort actions require per-member confirmation.** An L3 campaign actions only the accounts
+  that individually matched the campaign skeleton. Accounts merely present in the same window
+  are not members.
+- **Follow-spike blocks are reviewable and bulk-reversible.** Each spike batch is retained as a
+  `FollowBotBlock` set with its per-account reason, and the operator can restore the whole batch
+  in one action if a viral moment was misread. Nothing is silently unrecoverable.
+
+### L4 — Scorer & Trust Tiers
+
+Signals fuse into a confidence score. Trust tier determines which capabilities are even available.
+
+**Trust tiers** (ladder-valued, consistent with the existing permission ladder; users never see
+numbers — see the role-name rule):
+
+| Tier | Earned by |
+|---|---|
+| Untrusted | default for every unknown account |
+| Newcomer | account ≥ 7d **and** following ≥ 24h |
+| Known | account ≥ 30d, following ≥ 7d, ≥ 5 messages |
+| Regular | account ≥ 6mo, following ≥ 30d, ≥ 50 messages, no strikes in 90d |
+| **Semi-Trusted** | positive standing anywhere — see §L1.2 (SD11). **Never auto-banned or auto-timed-out.** |
+| Trusted | sub / VIP / mod **in this channel**, or operator-granted |
+| **Established** | **immune** — see §L4.1 |
+
+#### L4.1 Established — the immunity invariant (SD8)
+
+A viewer reaches **Established** in a channel by being a real, sustained participant there:
+
+- ≥ 90 days since their first message **in this channel**, and
+- ≥ 300 messages in this channel, and
+- active in ≥ 30 distinct days (not 300 messages in one night), and
+- zero mod strikes upheld in the last 180 days.
+
+Operators may also grant it by hand, and it is granted implicitly to moderators and VIPs.
+Thresholds are per-channel tunable; the **invariant is not**.
+
+**What immunity means, precisely:** L5 is hard-wired to reduce every outcome for an Established
+viewer to **Flag** — visible to mods in the chat feed, with the full signal explanation, and
+nothing else. Not a lower score, not a higher threshold, not a heavy negative weight that a
+sufficiently loud stack of signals could still overcome. A short-circuit **before** the scorer
+runs, so no future signal, no network signature, and no correlation cohort can ever reach them.
+
+This is the one part of the design that is not a tunable. The failure it prevents — a channel's
+most loyal regular of three years banned by an automated system for pasting a zalgo meme, or for
+being swept up in a campaign cohort because they quoted the spam to complain about it — is worse
+than every spam message the system will ever catch.
+
+**Consequences elsewhere in this spec:**
+
+- The "cosmetic-abuse characters: never, at any tier" row in the capability table means *no
+  Untrusted-through-Trusted tier earns the capability*. It does not override SD8. For an
+  Established viewer, cosmetic-abuse characters flag and nothing more.
+- L3 campaign cohorts are filtered for Established members **before** the cohort action is
+  applied — quoting spam must never make someone a member of it.
+- Network signatures act on the local channel's tiers. A signature contributed elsewhere can
+  never reach an Established viewer here.
+- Established status is **per channel**, and it is earned by participation, not by account age.
+  A ten-year-old Twitch account that has never spoken here is Untrusted, correctly.
+
+**Capability table** — the operator-editable heart of the system. Defaults:
+
+| Capability | Minimum tier |
+|---|---|
+| Post plain text | Untrusted (always allowed) |
+| Post a link | Known |
+| Mention 3+ users in one message | Newcomer |
+| Paste > 200 characters | Newcomer |
+| Emote-only message | Newcomer |
+| Whole non-Latin script | Regular — **channel toggle, default OFF** (SD2) |
+| Cosmetic-abuse characters | **never, at any tier** (SD2) |
+
+Per **SD2**, the whole-script gate defaults off because Japanese, Korean, Cyrillic and Arabic
+chat is written by real viewers. A streamer with an international audience must never be
+protected into silencing them. It exists for channels actively under attack, and it is a single
+switch away.
+
+#### What counts as a posted link (owner decision 2026-10-11)
+
+Owner words, verbatim:
+
+> Question: "When should a bare word like asp.net count as a posted link?"
+> Answer: "Always, except tech names"
+>
+> Question: "An image URL inside a chat HTML message (the subscriber HTML feature). Should it count as a posted link?"
+> Answer: "not when HTML is allowed but we do have a need for origin whitelisting so its not a complete wildcard"
+
+Settled rules (from those answers):
+
+- A URL with a scheme, a `www.` prefix, or a domain with a path counts as a posted link.
+- A bare `name.tld` in a sentence counts as a posted link. The exception is a well-known technology name, for example `asp.net`, `node.js`, `vue.js`, `next.js`, `nuxt.js`, `socket.io`, `three.js`, `d3.js`. The list lives in code beside the link detector and is tested.
+- A URL inside an HTML tag attribute (`img` src, `video` src, `source` src, `poster`, `srcset`) does not count as a posted link only when all three hold:
+  - The channel has chat HTML on.
+  - The sender may post HTML (the same gate the HTML fragment feature uses).
+  - The URL's origin is on the allowed-origins list.
+- Any other URL in an attribute counts as a posted link.
+
+Proposal, not settled:
+
+- The allowed-origins list is per channel. It is edited on the chat HTML settings. It also limits rendering: the HTML sanitizer drops any media element whose source origin is not on the list. A media URL from any origin loads inside the streamer's broadcast software and exposes the streamer's IP address to that host.
+- Default list: `static-cdn.jtvnw.net`, `cdn.7tv.app`, `cdn.betterttv.net`, `cdn.frankerfacez.com`, `upload.wikimedia.org`, `i.imgur.com`, `media.giphy.com`, `media.tenor.com`.
+
+#### Owner correction 2026-10-12 — the review queue was all wrong
+
+Owner words, verbatim (on the itmustbeaidan "asp.net" removal):
+
+> "i moderate for aidan at least 3 months, so that qualifies him instantly as trusted.
+> the marked for reviews are all wrong.
+> the alt account for keira was half-correct, i posted that message first so its just a user copying my code to see what happens for them, never flag what the streamer or mods have posted in chat"
+
+The live queue on 2026-10-12 held 3 removals, and the owner marked all 3 wrong. The causes:
+
+- `asp.net` was read as a link. The capability gate kept its own link regex, and that regex had no tech-name exception.
+- A `gist.github.com` link from a viewer who was mid-conversation needed Known.
+- A viewer pasted the streamer's own `<marquee>` message 23 seconds after the streamer posted it.
+
+Settled rules:
+
+- The streamer moderates in the sender's channel → the sender is **Trusted** in the streamer's channel.
+- The streamer's and the moderators' own messages are never flagged. They are not evaluated, and they leave no detection row.
+- A message that repeats what the streamer or a moderator posted in chat is never flagged.
+
+Arc's reading (not settled):
+
+- The moderator relationship itself grants Trusted. "At least 3 months" is context. Twitch's Get Moderated Channels gives no start date.
+- "Repeats" means the same skeleton as a streamer or moderator message from the last 10 minutes.
+- A link to a mainstream platform (the same list that never carries selling-audience, plus `github.com` and `gist.github.com`) does not need the PostLink capability.
+- The same pass fixes the related false flags in the detection log: a reply that starts with `@name` read as a promo contact handle (7 rows), `ß` read as script mixing (3 rows), a symbol emoji with U+FE0F read as cosmetic abuse (387 rows), and the invisible repeat marker that chat clients append read as cosmetic abuse (11 rows).
+
+#### Owner correction 2026-10-12 — emoji are counted, never the mark
+
+Owner words, verbatim:
+
+> "using emoji's is not a reason to ban someone, twitch loves to do emotes and emoji's in chat. and they are inherritly not bad, but they can be abused. they should be counted but not BE the mark itself"
+
+Settled rules:
+- An emoji or an emote is never a reason to flag, remove or time out a message.
+- Emoji and emotes are counted. The count may add weight to a message that another signal already marks.
+
+Arc's reading (not settled):
+- Every character that belongs to an emoji (the base, U+FE0F, a skin tone, a joiner between emoji, a flag tag sequence) is part of the emoji. None of them is cosmetic abuse.
+- The count becomes a weak signal (`EmojiFlood`) only when emoji and emotes make up most of a long message. It never fires on its own: a message with `EmojiFlood` and no other signal gets confidence Zero and leaves no detection row.
+- Cosmetic abuse stays for characters that hide text: a zero-width or bidi character between two letters, and stacked combining marks (zalgo).
+
+#### Owner correction 2026-10-12 — the most active chatter was marked "New here"
+
+Owner words, verbatim (on MoehDev's "oh adele" card):
+
+> "my most active chatter in the last 2 months is marked as new???? how does that work?"
+
+What the live data shows:
+- The card is from 2026-09-10. At that moment MoehDev had 761 messages in the channel, on 14 days, over 56 days, and about 59 hours of watch time.
+- The trust code of 2026-09-03 to 2026-10-08 set "not following" for every chatter and did not read watch time. So every chatter without a badge and below the Established bar fell to the lowest tier, Untrusted ("New here"). 7 detections hold this wrong tier.
+- The follow lookup and the watch time came in on 2026-10-08 (`b915a1cbc`, `20bb979e1`). From 2026-09-29 MoehDev is a VIP, so his later rows show Established.
+- The card shows the tier stored at detection time. It stays wrong for the old rows.
+
+Owner answer, verbatim: "that is impossible, my chat has a history of 14 months!" · "then stop" · "i have asked you before to merge the old bot's twitch events with the new one and replay the actions. what do you mean the chats don't exist?!"
+
+The real cause: the old bot's 40,113 chat messages were imported into the event journal, but replay never writes them into `ChatMessages`, the table the trust ladder reads (slice S-CHAT-HISTORY-REPLAY). The proposal below is dropped; the bar stays.
+
+Dropped proposal (kept for the record):
+- The Established bar (90 days, 300 messages, 30 active days) is a fixed count. The channel had chat on 51 days since 2026-07-16; MoehDev was there on 22. On 2026-10-12 only one viewer (iFiLLz, 30 days) reaches 30 active days; the streamer has 41. The next viewers stop at 26 (DukaSoft, geennoob). By history alone the bar is out of reach for the channel's regulars.
+- Proposal, not settled: measure active days against the channel's own chat days (for example 40% of them, at least 10), so "regular here" means the same on every channel.
+
+### L5 — Enforcement
+
+Per **SD1**:
+
+| Confidence | Response |
+|---|---|
+| **High** — cosmetic-abuse chars, corpus hit, confirmed campaign cohort, malicious link, selling-audience | Act immediately: delete + timeout/ban per the channel's escalation policy. Logged, explainable, one-click undo. |
+| **Medium** — capability not yet earned (a Newcomer's first link), promo shape without a corpus hit | **Delete + queue**, reversible: the message is removed and the deletion lands in the mod review queue. Restoring it credits the sender's trust. **No timeout, no ban** — medium confidence never touches the account. |
+| **Low** — a single weak signal | Flag only. Visible to mods in the chat feed, no action. |
+| **Zero** — no content signal fired | Nothing. No record beyond the routine trust-counter update. Per SD10 this is where every silent, new, or odd-looking account saying something ordinary lands, regardless of its marks. |
+
+`ChatFilterAction` already carries `Delete / Timeout / Hold / Flag / Escalate`, and
+`ModerationEscalationService` already owns the strike ladder — L5 routes into both rather than
+inventing a parallel action path.
+
+**Follow/view-bot track** issues **block**, never ban, and strips the follow. *(Domain logic built, not wired — S-SPAM-FOLLOWBOT-WIRE.)*
+
+#### L5.1 — What "hold" and "lockdown" actually mean (SD12)
+
+> **As built:** the lockdown plan (which platform controls to engage, with their prior values) is domain logic — `Lockdown.Plan`, `PlatformLockdownCapabilities`, `LockdownWindow` — and is unit-tested, but no live caller applies a plan and there is no persisted `LockdownWindow` entity: **domain logic built, not wired — S-SPAM-LOCKDOWN-WIRE.**
+
+We do not host the chat. Twitch, YouTube, Kick and X publish a message the moment it is sent;
+there is no pre-publish hook we can stand in. So the vocabulary has to be exact:
+
+| Lever | Reality |
+|---|---|
+| **Hold** | Only on surfaces **we** publish — overlays, TTS, song requests, our own bot output. Never available for platform chat. |
+| **Platform's own hold** | Twitch's AutoMod queue is a genuine pre-publish hold, but **Twitch decides what enters it**, not us. We can auto-approve/deny via `ManageHeldAutoModMessageAsync`. |
+| **Blocked terms** | The one place our detection becomes real *prevention*: push our skeletons into the platform's own blocked-term list (`AddBlockedTermAsync`) and the platform blocks at send time. |
+| **Delete / timeout / ban** | Reaction. The message was visible for a second or two. This is the ceiling for anything we detect ourselves. |
+
+**Lockdown is therefore not "we stop messages."** It is: *tighten the platform's own rules for the
+room, all at once, reversibly.* Per **SD0** this is the preferred response to uncertainty, because
+it costs everyone a few minutes and costs nobody their account.
+
+Twitch — every one of these already exists in `TwitchModerationApi` / `TwitchChatApi`:
+
+- Shield Mode on (`UpdateShieldModeStatusAsync`)
+- Followers-only with a minimum follow age, slow mode, unique-chat, optionally sub-only
+  (`UpdateChatSettingsAsync`)
+- AutoMod to its strictest level (`UpdateAutoModSettingsAsync`)
+- The active campaign's skeletons pushed as blocked terms (`AddBlockedTermAsync`), removed again
+  when the window closes
+
+YouTube, Kick and X get the same *intent* against a smaller control set — lockdown is a
+**per-platform capability map**, not one uniform action. Where a platform offers nothing
+pre-emptive, we are honestly reactive there and the dashboard says so rather than implying cover
+we do not have.
+
+**Lockdown restricts posting. It never removes, blocks, or bans anyone for being present.** It
+carries a timer, restores every setting it changed, and is one click to end early. Semi-Trusted
+and Established viewers keep talking through it.
+
+**Hate-raid track** trips lockdown as its *first* action, not its last — tightening the room ahead
+of judging individuals is the whole point of SD0.
+
+---
+
+#### L5.2 — Who removes spam in a channel that did not onboard
+
+The bot never writes there. It removes spam only with a moderator's own access. An automatic removal needs
+the chat to be read through some signed-in moderator. A removal needs one yes, checked in this order:
+
+1. The signed-in moderator who asks for the action.
+2. A moderator with their own yes for that one channel (Stoney, 2026-11-19: "Your own yes is enough").
+3. A moderator with their own yes for every channel they moderate (Stoney, 2026-11-28). It covers channels
+   they moderate later. Twitch's moderated-channel list proves the role, so this yes needs no membership row.
+4. A moderator for whom the streamer said yes.
+
+In 2 to 4, "a moderator" is the one whose reader holds the chat, or any signed-in moderator whose latest
+Twitch list names the channel. A channel has only one reader, so the holder alone is not enough.
+
+Without a yes the result is `NOT_OPTED_IN`: spam is seen and nothing is removed. The "spam was not removed"
+notice ends when a yes covers the channel. Both moderator switches belong to that moderator. A support
+session cannot turn either of them on or off (`FORBIDDEN`). The account-wide switch is
+`GET|PUT /api/v1/users/me/own-name-spam-removal`. It shows on the Spam defense settings page and in the
+Spam part of chat Mod tools.
+
+The reader watches at most 37 channels per moderator (`ModeratorChatReader.MaxChannels`).
+
+---
+
+## 4. The Signature Network
+
+Per **SD3** and **SD5**.
+
+- **Subscribe** — any instance, free, read-only. Pulls the signature set: skeletons,
+  malicious domains, known-bot account ids. Delta-synced. (Near-duplicate matching runs over each skeleton's
+  4-shingle set, so no fingerprint is stored or synced.)
+- **Contribute** — gated. A channel earns a **reporter-trust** score from its submission history
+  (confirmed by independent corroboration or NoMercy curation). Low-trust submissions enter a
+  quarantine tier that only *flags*, never auto-acts, until corroborated by K independent
+  reporters. This is the anti-poisoning property: a single malicious contributor cannot cause a
+  mass-ban anywhere.
+- **Curation** — NoMercy-published entries carry a curator signature and skip quarantine.
+- **Never sent** — message text from non-matching messages, viewer identities, or channel
+  analytics. A signature is a skeleton hash plus metadata, nothing more.
+- **Offline** — an instance that never subscribes loses only L2 corpus and L3 cross-network
+  correlation. L0, L1, L2 heuristics, L3 in-instance correlation, L4 and L5 all still work.
+
+### 4.1 Seeding the corpus
+
+Sery_Bot's own match set is **closed** — it is a hosted, closed-source service, and its corpus is
+its product. There is no export, no API, and no repository. We cannot and should not take it.
+
+Public seed material that *is* available, verified 2026-08-23:
+
+| Source | Content | Usable? |
+|---|---|---|
+| [WolfwithSword gist](https://gist.github.com/WolfwithSword/364927fdddfdf6ede19111d4d373863b) | ~37 curated Twitch blocked terms, including live unicode-evasion variants | Yes — small, high-signal, ideal normalizer fixture |
+| [dakkafex/streamer-spam-blacklist](https://github.com/dakkafex/streamer-spam-blacklist) | Thin phrase/regex lists (~270 bytes) plus a **2 481-entry known-bot account list** | Account list is the valuable half. **No LICENSE file** — treat as reference, do not vendor |
+| [Stop The Bots](https://transparent-aluminium.net/2026/05/12/stop-the-bots-twitch-scam-spam-block-list-april-2026-update/) | ~200 terms across 7 categories: scam domains, viewer-bot promo, design-scammer phrases, Discord bait, a dedicated unicode-spam section, plus ~20 accounts to ban | Community-maintained, no stated licence — reference for building our own, not a redistributable asset |
+
+**These lists validate the L0 design directly.** The WolfwithSword set contains
+`bigfollows`, `igfollows`, `ͧ(ͧbigfollows`, `B͟est Viewers`, `*p viewers` and `*st viewers` as
+six separate entries — six hand-written entries chasing mutations of two words, because the tool
+consuming them has no normalizer. Under L0 all six collapse to two skeletons, and every *future*
+mutation of them is covered without anyone adding a line. That is the whole argument for
+normalizing before matching, written out by the people doing it the hard way.
+
+**The seed corpus is built** — `data/spam-seed-corpus.md`. All 176 raw terms from the three
+sources were pushed through the L0 algorithm and deduplicated to **119 phrase skeletons + 16
+malicious domains**; 41 entries (23%) fell away as duplicates-under-normalization or artefacts. No file is
+vendored; the entries are our own normalized derivations, with sources attributed per skeleton.
+
+Measured against the motivating case: `VI EWERS ON THE STREAM` plus four mutations no list
+contains (combining marks + Cyrillic, leetspeak, fullwidth, plain) → **one skeleton**.
+
+Measured limit, also recorded there: exact-skeleton match does not unify `bestviewers` with
+`bestviewerson`. Near-duplicate matching (Jaccard similarity over 4-shingles, §L2) is what closes that, which is
+why L2 carries both rather than either alone.
+
+**The seed corpus is loaded.** `SpamCorpusSeeder` (Infrastructure `Content/Moderation`) reads the embedded
+`spam-seed-corpus.txt` (119 phrase skeletons + 16 malicious domains, copied from `data/spam-seed-corpus.md`) and
+writes each as a `SpamSignature` row with `Source = Curated`, not quarantined. The merge is keyed by
+(`Kind`, `Value`): a missing row is added; a `Local` or `Network` row is upgraded in place to `Curated`
+(quarantine lifted, corroborations + 1); a withdrawn or deleted row is left alone, so an owner's withdrawal
+survives a restart; an existing `Curated` row is untouched, so a second run changes nothing. Provenance is
+file-level (the three source lists, as a comment block in the data file): the source lists do not record which
+raw term each skeleton came from, so there is no per-skeleton attribution to keep.
+
+The known-bot **account** ids in the `dak` list are a starting hint for L1, never a standing
+auto-ban list (SD9: every block needs that account's own evidence).
+
+Commercially this is the honest SaaS hook: the hosted tier's value is *the network*, not the
+software. `saas` deployment mode is NoMercy Labs only: nobody else may earn money with NomNomzBot.
+
+---
+
+## 5. Data Model
+
+New entities under `Domain/Moderation/Entities/`:
+
+| Entity | Purpose |
+|---|---|
+| `SpamSignature` | Kind (skeleton / domain), value, source (local / network / curated), corroborations, quarantine state, withdrawn-at, first-seen / last-confirmed |
+| `SpamDetection` | One evaluation: message ref, normalized skeleton, signals fired + weights, score, action taken, reviewer verdict |
+| `TrustTierPolicy` | Per-channel capability → minimum-tier table + channel toggles |
+| `SpamCampaign` | A correlated cohort: window, member accounts, representative skeleton, action outcome |
+| `FollowBotBlock` | Blocked account, **per-account** detection reason (required, non-null — SD9), spike batch ref, restored-at. *Entity built; nothing writes it until S-SPAM-FOLLOWBOT-WIRE.* |
+| `ReporterTrust` | Per-channel contribution history and earned reporter score |
+| `ViewerStanding` | Portable positive standing (SD11): mod/VIP/sub elsewhere, watch-time totals here and instance-wide, partner/affiliate, resolved tier + why |
+| `LockdownWindow` | An SD0 room-tightening: platform, settings changed **and their prior values**, trigger, expiry, restored-at. *Domain class only — not persisted until S-SPAM-LOCKDOWN-WIRE.* |
+| `SpamDefensePolicy` | Per-channel settings (§6), with a pinned/tracking flag per field |
+| `SpamDefenseDefaults` | Platform-wide defaults every channel inherits until it pins a field (global, admin-edited) |
+
+Extended: `UserTrustScore` gains the L1 component breakdown so a tier is explainable, not just a
+number, plus the per-channel participation counters that earn **Established** (first-message-at,
+message count, distinct-active-days, last-upheld-strike-at).
+
+---
+
+## 6. Configuration — every knob, two surfaces
+
+Nothing in this design is a magic number buried in code. Every threshold named anywhere in this
+spec is a stored, editable setting with a documented default, a range, and a plain-language
+explanation of what moving it costs. The operator can see the whole machine.
+
+**Two surfaces, identical editor.** The channel page edits `SpamDefensePolicy` (per-channel); the
+platform-admin page edits `SpamDefenseDefaults` (the ships-with values every new channel inherits).
+Same component, same validation, same copy — only the scope differs, so learning one teaches the
+other. A channel setting left untouched **tracks the default** and updates when the default moves;
+editing it pins it, and a "reset to default" restores tracking. The admin page shows how many
+channels have pinned each field, so a default change never silently misses the channels that
+overrode it.
+
+### 6.1 The knobs
+
+| Group | Setting | Default | Notes |
+|---|---|---|---|
+| **Master** | `IsEnabled` | on | kill switch |
+| | `DryRun` | **on for the first 7 days** | detects and logs, acts on nothing — see §6.2 |
+| **Layers** | `L0`–`L5` enable | all on | each layer independently disableable |
+| **Trust tiers** | thresholds for Newcomer / Known / Regular | §L4 table | age, follow age, message count |
+| | Established: days, messages, distinct active days, strike-free days | 90 / 300 / 30 / 180 | the SD8 immunity gate |
+| | Semi-Trusted routes: watch-hours here, instance-wide | 10 / 25 | each route individually toggleable |
+| **Capabilities** | the capability → minimum-tier grid | §L4 | editable per row |
+| | non-Latin script gate | **off** | SD2 |
+| **Content** | Near-duplicate similarity (Jaccard over 4-shingles, `NearDuplicateSimilarity`) | 0.6 | 0 disables near-duplicate matching |
+| | minimum skeleton length | 8 | guards short-skeleton false positives |
+| **Campaign** | `QualifyPercent` | 80 | ≥ this share with no standing → campaign |
+| | `DeQualifyPercent` | 65 | below this → exonerate and reverse |
+| | `MinCohortSize` | 5 | |
+| | `WindowSeconds` / `MaxWindowSeconds` | 600 / 1800 | |
+| | `ActionDelaySeconds` | 8 | the exoneration head start (§L3.0.1) |
+| | `AutoReverseOnDeQualify` | **on** | off is allowed but warned against |
+| **Bursts** | follow-spike factor over baseline | 5× | self-calibrating baseline |
+| | join-burst factor over baseline | 4× | |
+| **Lockdown** | which platform controls to engage, per platform | §L5.1 | checkboxes over the real capability map |
+| | duration, auto-extend, max duration | 15 / on / 60 min | |
+| **Network** | subscribe / contribute | subscribe on, contribute **off** | opt-in, SD3 |
+| | corroborations before a quarantined signature acts | 3 | |
+| **Escalation** | action per confidence tier, and the strike ladder | §L5 | routes into `ModerationEscalationService` |
+
+Ranges are enforced server-side, and the five SD invariants are **not settings**: SD0, SD8, SD9,
+SD11 and SD12 have no knob, because a switch that turns off "never punish a regular" is a switch
+someone eventually flips at 3am during a raid.
+
+### 6.2 Dry run is the default, and it is the whole safety story
+
+A new channel starts in **dry run for 7 days**: every layer evaluates, every detection is recorded
+with its full explanation, and **nothing is acted on**. The dashboard shows exactly what *would*
+have happened.
+
+The operator turns enforcement on when they have looked at a week of their own chat and agree with
+the verdicts. If the system would have banned a regular, they see it in a list instead of in an
+apology. Dry run is also available permanently, and is the recommended state for a channel that
+just wants the visibility.
+
+Changing any threshold offers a **replay**: re-run the last 7 days of recorded detections against
+the new value and show what changes, before saving. Tuning a spam filter blind is how
+over-correction happens, so we do not make anyone do it.
+
+## 7. Frontend
+
+Under Moderation in the dashboard:
+
+- **Spam Defense** — the §6 knobs in full, grouped as that table is: master + dry run, layer
+  toggles, the trust-tier thresholds, the capability grid, campaign and burst thresholds, the
+  lockdown control map, network subscription. Every field shows its default, whether this channel
+  has pinned it, a one-line plain explanation of what moving it costs, and a **replay** preview
+  against the last 7 days before saving. Invariant settings (SD0/SD8/SD9/SD11/SD12) render as
+  stated guarantees, not switches.
+- **Review Queue** — deletions awaiting review, each with the normalized skeleton and the signals
+  that fired shown inline; restore (credits trust) / uphold / escalate to a ban.
+- **Campaigns** — detected cohorts, their representative message, the qualification percentage
+  live, member count, and bulk undo. De-qualified cohorts show what was auto-reversed and why
+  (§L3.0.1). `community_pattern` cohorts are listed too, so the operator can see the catches the
+  system declined to make.
+- **Detections** — the audit log, filterable by signal, with per-detection explanation (SD7).
+- **Follow-bot blocks** — spike batches with each block's own reason shown, and a bulk-restore
+  action per batch (SD9). Immune/flagged-only entries are labelled as such, so a mod can see the
+  system *chose not to act* on a regular and why.
+
+**Platform admin** gets the same editor at `Admin → Spam Defense Defaults`: identical component
+and copy, scoped to `SpamDefenseDefaults`, plus a per-field count of how many channels have pinned
+it — so a default change never silently misses the channels that overrode it.
+
+Every surface is role-gated per `frontend-ia.md`; the capability table is manage-floor and the
+admin defaults page is platform-admin only.
+
+---
+
+## 8. Testing
+
+The bar (`CLAUDE.md` testing standard) is behaviour, not surface.
+
+- **Normalizer corpus test** — a fixture table of real evasion strings, each asserted to reduce
+  to the expected skeleton. `VI EWERS ON THE STREAM`, `B̟est vie̟wers`, `ѕtreаm`, `v13w3r5`,
+  `ｖｉｅｗｅｒｓ` all collapse to the same skeleton as the plain form.
+- **False-positive corpus** — Japanese, Korean, Russian, Arabic, emoji, kaomoji, and ASCII-art
+  messages asserted to trip **no** high-confidence signal with the non-Latin gate off.
+- **Selling-audience corpus** — a fixture table of viewbot-seller messages (`Ai vIewers twitchstar .com`,
+  `Cheap followers and primes at growfast (.) net`, `real viewbots here: viewerboss dot com`, …) each asserted
+  **High** confidence with **no corpus and no deny list loaded**; plus the false-positive guards, asserted to fire
+  nothing — an audience word beside a mainstream link (`twitch.tv/x`, `youtube.com/watch…`), a storefront with no
+  audience for sale, `subs` / `views` / `chatters` vocabulary, and an audience for sale on the channel's own
+  allowed domain.
+- **Tier progression** — an account crossing an age/follow/message threshold gains the
+  capability, asserted against persisted state.
+- **Campaign correlation** — N synthetic accounts posting mutations of one skeleton produce one
+  `SpamCampaign` and N actions, not N campaigns.
+- **Quarantine** — a signature from an untrusted reporter flags but never auto-acts until K
+  corroborations land; asserted on the resulting `SpamDetection.ActionTaken`.
+- **Follow spike** — a burst against a calibrated baseline produces blocks, and asserts that
+  **zero bans** were issued.
+
+### 8.1 Invariant tests — none of these may ever be allowed to rot
+
+**SD8 — Established immunity.** For *every* signal the engine can produce, an Established viewer
+emitting it asserts `ActionTaken == Flag` and asserts the message still posted. Written as a
+table-driven test over the full signal enum, so **adding a new signal without covering it fails
+the build** — the immunity cannot decay as the system grows. Plus: an Established viewer who
+quotes a live campaign's exact spam text is asserted absent from the resulting `SpamCampaign`
+member set, and unactioned.
+
+**L3.0 — community copypasta is not a campaign.** 40 accounts post the same phrase inside 20
+seconds; 15 are subs, regulars, or carry watch time. Assert **no** `SpamCampaign` is created, zero
+actions, a `community_pattern` record instead, and that the skeleton is neither added to the local
+corpus nor queued for network contribution. Then re-run with all 40 as fresh no-standing accounts
+and assert a campaign *is* created — the test must be able to fail in both directions.
+
+**L3.0.1 — exoneration reverses itself.** A cohort qualifies at 100% no-standing and issues bans;
+then enough standing viewers post the same skeleton to drop it under 65%. Assert every ban and
+timeout the campaign issued is **automatically reversed**, that the skeleton is removed from the
+local corpus and withdrawn from pending contribution, that the deletion batch is queued flagged
+`campaign_dequalified`, and that the operator alert fired. Then assert the hysteresis: a cohort
+sitting at 72% neither qualifies nor de-qualifies repeatedly — one transition, not flapping.
+
+**SD11 — Semi-Trusted can never be auto-banned.** Table-driven over the full signal enum, and over
+each route into Semi-Trusted (mod elsewhere, VIP elsewhere, sub elsewhere, watch time here, watch
+time instance-wide): assert every outcome caps at delete+flag, that `ActionTaken` is never
+`Timeout` or `Ban`, and that the viewer is absent from every cohort and burst sweep. A new
+enforcement path that does not honour the cap fails the build.
+
+**SD0 — the room, not the person.** A synthetic hate raid where confidence is *medium* on 30
+accounts: assert lockdown engaged, and assert **zero** bans and **zero** timeouts issued. Then
+assert every setting lockdown changed is restored when its window closes, and that an Established
+and a Semi-Trusted viewer both posted successfully throughout.
+
+**SD12 — no phantom holds.** Assert that a platform-chat message never produces `ActionTaken ==
+Hold`; the medium tier must resolve to delete+queue. Assert Hold remains reachable for an
+overlay/TTS/song-request surface, so the capability is not silently lost.
+
+**SD10 — L1 cannot act alone.** Construct the worst-looking account the risk table can describe —
+2 days old, not following, default profile, generated-handle username, zero history anywhere,
+first message ever — and have it say `hi`. Assert final score `0`, `ActionTaken == None`, and that
+the message posted. Then assert the *stored explanation* still lists all six marks, so a mod can
+see the system looked and chose not to act. Repeat for a plain greeting in Japanese with the
+non-Latin gate off, and for a greeting containing an emote.
+
+**SD9 — Lurker safety.** A synthetic viral moment: 500 accounts follow inside 60 seconds, 480 of
+them ordinary profiles with real history, 20 matching known-bot patterns. Assert exactly 20
+blocks, each carrying its own per-account reason, and assert the other 480 have **no**
+`FollowBotBlock`, no ban, and no strike. Separately: a hate raid triggers lockdown, and a silent
+lurker present for its entire window is asserted to have zero moderation records of any kind
+afterwards.
+
+---
+
+## 9. Build Order
+
+1. L0 Normalizer + its corpus tests. Standalone, zero dependencies, immediately useful — wiring
+   it into the existing `ChatFilterService` alone kills most current evasion.
+2. L1 Account Risk onto `UserTrustScore`.
+3. L4 tiers + capability table + `TrustTierPolicy` + `ViewerStanding`, with L5's reversible
+   delete-and-queue into the review queue, and dry run (§6.2) working before anything can act.
+   **The SD8 short-circuit and its table-driven invariant test land here, in the same slice as
+   the scorer** — never as a follow-up. An engine that can act before it can be immune has a
+   window in which it will hurt someone.
+4. L2 content signals + local corpus. *(Built, with the seed corpus loaded as `Curated` signatures.)*
+5. L3 correlation + burst detection; follow-bot block track — with the SD9 per-account-evidence
+   requirement and its viral-moment test in the same slice, for the same reason. *(Campaign correlation is
+   built and wired. Follow-bot tracking: domain logic built, not wired — **S-SPAM-FOLLOWBOT-WIRE**.)*
+6. L5 hate-raid lockdown. *(Domain logic built, not wired — **S-SPAM-LOCKDOWN-WIRE**.)*
+7. Signature network: subscribe first, contribute + quarantine second. *(**S-SPAM-NETWORK** — blocked on a
+   NoMercy signature service; the local store and quarantine are built.)*
+8. Frontend surfaces, per step.
+
+Steps 1–3 alone would have stopped the message that motivated this spec.
+
+---
+
+<!-- merged-from: design/raid-defence-spec-2026-12-12.md | last change 2026-12-12 -->
+
+# Raid defence: research and spec draft (S-RAID-DEFENCE-SPEC)
+
+Read on master `8616138e7`, 2026-12-12. Writer: Arc's researcher. Nothing was built or changed.
+
+Stoney, 2026-12-12: "A rate defense is not tied to a number. I think you have this all wrong. Like, this is also a very sensitive thing. Usually, when someone hate rates, it's someone we don't know. Like, it's not someone from the community. It's not someone we have ever seen in chat. The people in there are not part of the community. So usually it means a hate rate maybe carries 1 or 2 people that we may have seen, but everyone else is new. The raider is new. So this is also not something you can just easily brush off with something as simple as you just told it."
+Stoney, 2026-10-11: "Never punish the wrong person." / "A big raid should indeed not be a false trigger either."
+
+## 0. The core rule (one sentence)
+
+The bot suspects a hate raid only when a wave of **strangers** (never seen in this community) shows a
+**shared attack pattern** (hateful or copy-paste text, coordinated names or timing) that **known members do not
+share**; then it **silences only those strangers** (restrict, hide from every output) and a person decides.
+
+## 1. Signals: what tells a hate raid from a friendly raid
+
+| Signal | Why it matters | Does the bot hold it? | Source |
+|---|---|---|---|
+| Ever chatted here before | Stoney: hate raiders are "not someone we have ever seen in chat" | Yes. Every message is stored per channel and user; spam defence already asks "has this user said anything here" | `server/src/NomNomzBot.Infrastructure/Moderation/SpamDefenseService.cs:878-899`; `Domain/Chat/Entities/ChatMessage.cs:20` |
+| First seen, message count, follower, sub | Known members are safe | Yes: `FirstSeenAt`, `TotalMessages`, `IsFollower`, `IsSubscriber` | `Domain/Analytics/Entities/ViewerProfile.cs:29-39`; writer `Infrastructure/Analytics/ViewerProfileProjection.cs:90-97` |
+| Days active here (hashed) | Separates a regular from a one-day visitor | Yes, per day | `Domain/Analytics/Entities/ChannelChatterDay.cs:26-47` |
+| Trust tier (Untrusted to Established) | Established is immune before any scoring | Yes | `Domain/Moderation/SpamDefense/TrustTierLadder.cs:23-45`, `:90-95`, `:231` |
+| Good standing in other NomNomzBot channels | A stranger here can be a known good viewer elsewhere | Yes (SemiTrusted tier) | `TrustTierLadder.cs:38`; `docs/community-safety.md:133-142` |
+| Twitch low-trust flag (restricted, monitored, ban evader) | Twitch's own detector | Yes, from EventSub `channel.suspicious_user.*` | `Infrastructure/Platform/Eventing/Translators/WarningSuspiciousShieldTranslators.cs:108-133`; `TrustTierLadder.cs:134` |
+| Account age of each chatter | 25% of hate-raid bots were made within 2 days of first use | Yes: Helix Get Users `created_at` | `SpamDefenseService.cs:797-799`; https://arxiv.org/html/2301.03946v1 (Han, Seering, Kumar, Hancock, Durumeric, Stanford) |
+| Follow age | New follows just before the wave | Yes | `SpamDefenseService.cs:849-855` |
+| Raiding channel: earlier raids, banned, network-blocked, account age | The raider's own history with us | Yes, stored per raid | `Infrastructure/Moderation/RaidAssessmentService.cs:53-75`, verdict `:122-127` |
+| Who is inside a raid | Would name the raiders up front | **No.** `channel.raid` and the chat raid notice carry only the raiding channel and a count | https://dev.twitch.tv/docs/eventsub/reference/channel (Channel Raid: from/to broadcaster, `viewers`); https://dev.twitch.tv/docs/eventsub/reference/chat (raid object: user_id, user_name, user_login, viewer_count, profile_image_url) |
+| First-time chatter flag on the message | Twitch shows it in its own UI | **No** field in EventSub `channel.chat.message` (chatter fields only) | https://dev.twitch.tv/docs/eventsub/reference/chat. We derive it from our own record (row 1) |
+| Random-looking names | 99.6% of bot names were letter-digit strings like "y9y7n18r0g6raem" | Computable from the login | arXiv 2301.03946 (above) |
+| Same text from many accounts | "canned hate", "largely identical across channels"; 98% identity attacks | Spam correlation exists (cohorts) | arXiv 2301.03946; `Infrastructure/Moderation/SpamCorrelationService.cs:53` |
+| Speed | "In the majority of raids, all of the messages were sent in less than 16 seconds" | Message timestamps | arXiv 2301.03946 |
+
+**Key finding.** The Stanford study found no direct evidence that hate raids used Twitch's raid button:
+"we did not find direct evidence of this in our dataset" (arXiv 2301.03946). So the defence **cannot hang on the
+raid event**. It must also open on a burst of strangers with no raid event at all.
+
+## 2. What the platforms already offer, and how we lean on them
+
+| Platform | Native tool | Bot access | Our use | Source |
+|---|---|---|---|---|
+| Twitch | Restrict (suspicious status): messages show only to mods | Yes: Helix Add/Remove Suspicious Status, scope `moderator:manage:suspicious_users` | Our "silence" action | `.claude/docs/design/moderation-safety-research-2026-10-10.md:19`, `:35`; code `Infrastructure/Moderation/ModerationService.cs:1568`, `:1601` |
+| Twitch | Shield Mode bundle (chat modes, "No First-Time Chatters", verification, AutoMod level, ban terms) | On/off only; the bundle is set in Twitch UI | Turn on; never rebuild the bundle | paper `:129`; code `Infrastructure/Moderation/Lockdown/TwitchLockdownAdapter.cs:130` |
+| Twitch | Verified chat (phone/email) for all, first-time chatters, or by account age 1 h to 6 mo | No API | Show "set on Twitch" with link | paper `:133`; https://blog.twitch.tv/2021/09/29/securing-your-chat-with-phone-and-email-verification (via search result; page not opened) |
+| Twitch | Incoming raid filters: min/max viewers, raider channel account age, who may raid you | No API (UI only) | Recommend on the setup card | Dexerto, Dylan Horetski, 2022-08-26 https://dexerto.com/entertainment/twitch-reveals-three-new-features-to-help-combat-hate-raids-1914798; paper `:141`, `:1394` |
+| Twitch | Followers-only, slow, unique chat | Yes: Update Chat Settings | Lockdown already drives them | paper `:1394`; `Domain/Moderation/SpamDefense/Lockdown.cs:55-61` |
+| Kick | Followers-only (30+ day follow screens new accounts), slow, emote-only, account-age gate | No chat-mode API; no raid or host webhook event | Output silence + mod alert only | https://help.kick.com/en/articles/15065745-emergency-moderation-tools-on-kick; https://docs.kick.com/events/event-types; paper `:1258` |
+| YouTube | Subscribers-only with minimum time, members-only, slow, hold inappropriate (Basic/Strict), blocked words | No raid concept; chat-mode API not offered | Output silence + mod alert only | https://support.google.com/youtube/answer/9826490; paper `:1258` |
+
+Rule: the platform guards the door (raid filters, verified chat, Shield). The bot guards what it owns: its
+overlays, alerts, TTS, rewards, games and currency, plus the Twitch restrict call.
+
+## 3. How other tools decide, and what went wrong
+
+| Tool | How it decides | Problem | Source |
+|---|---|---|---|
+| Sery_Bot | "maintains a known bot list and uses pattern detection"; hate raids "detects and stops these automatically" | No public criteria. Admits "no automated system is perfect"; fix is "Simply unban them" (punish first, undo later) | https://docs.sery.bot/understanding-protection/ |
+| Wick (Discord) | Join-rate record; "heat" panic mode needs "a set number of raiders", then times out raiders on any message; "Regular members are never touched" | Kicking all new accounts "leads to a loss of genuine new members"; short timeouts get waited out | https://docs.wickbot.com/intro/features; paper `:309-310` |
+| Discord | Verification levels (10 min membership), raid protection | Room-level only | paper `:1836` |
+| Fossabot | No raid or hate-raid page in its docs index | not checked beyond the index | https://fossabot.com/docs/llms.txt (grep: no raid, spam or protect page) |
+| Twitch | Verified chat, Shield, raid filters | All UI-only; static; streamer must pre-set them | paper `:40`, `:141` |
+
+Lesson: every tool keys on **newness alone** (account age, join rate). That is the blunt answer our own doc forbids:
+"removing every new account, drives away real newcomers" (`docs/community-safety.md:95`).
+
+## 4. The response: silence first, decide second
+
+Base rule: `docs/community-safety.md:105-119` (silence first), `:121` (being present is never an offence), `:126` (regulars are safe).
+
+To **suspected strangers in a confirmed wave** the bot does:
+1. Restrict on Twitch (only mods see their lines). On Kick and YouTube: no restrict exists, so step 2 only.
+2. Hide them from every output: alerts, overlays, overlay chat, TTS, song requests, rewards, games, currency.
+3. Hold their raid/follow alerts in a queue instead of dropping them (released on undo).
+4. Turn Shield Mode on (Twitch), if the streamer allowed it. Bot-started Shield ends when the wave closes.
+5. Post one short note to mods (no public chat notice that gives attackers a stage, paper `:466`).
+
+The bot **never**: bans or times out on its own in this flow; touches a known member; acts on a stranger who only
+watches or who writes normal text; acts on viewer count alone.
+
+**Undo, one click each**: "Friendly raid: release all" (removes every restriction of the wave, releases held
+alerts, ends bot-started Shield); "Release" per person on the user card; "Ban all restricted" stays a mod's
+own click with a confirm (open question Q1).
+
+## 5. False-trigger cases
+
+| Case | What happens | Why it does not trip |
+|---|---|---|
+| Big friendly raid from a stranger channel (9001 viewers) | Many strangers, many first messages | Text is varied and not hostile; no shared attack pattern. Size is never a signal |
+| One troll inside a friendly raid | One stranger writes hate | One account is not a wave; normal spam defence handles that one line |
+| Raid from a new friend | Raider has 0 earlier raids, verdict `unknown` | `unknown` opens a watch window only; no action without the pattern |
+| Viewbot | Viewer count jumps, nobody talks | Presence is never an offence; no messages, no pattern |
+| Known members quote the hate to complain | Same words as the attack | Known members are excluded before scoring (`TrustTierLadder.cs:90-95`) |
+| Hate raid with no raid event | Bots just join chat | Wave also opens on a stranger burst, not only on `channel.raid` |
+| Raid from a banned or network-blocked channel | Verdict `hostile` | Watch window opens at strict settings; still needs the pattern to silence people |
+
+## 6. Spec draft
+
+**Terms.** *Known member*: chatted here before the wave, or follower older than the wave, or sub/VIP/mod, or tier
+Known or higher, or SemiTrusted, or operator-granted. *Stranger*: none of these. *Wave*: a time window that opens on
+`channel.raid`, on the chat raid notice, or on a burst of first-time strangers.
+
+**Decision (pattern, not a count).** A wave becomes a suspected hate raid when all three hold:
+- A. Most chatters in the wave are strangers (known members are about 1 or 2 at most, per Stoney).
+- B. Two or more strangers share an attack mark: a flagged hateful line, the same or near-same text, or
+  names that look generated and were created close together.
+- C. Known members in the same window do not share that mark.
+A `hostile` raiding channel or a Twitch low-trust flag makes B easier (one shared mark is enough); it never skips B.
+Only strangers who carry the mark, or who later carry it, are silenced. Strangers who write normal text stay untouched.
+
+**What the streamer sees.** A banner in the dashboard shell: "Possible hate raid. 14 strangers silenced. Your
+community is not affected." with one primary button "Friendly raid: release all" and a secondary "Review".
+Review opens the wave list: each person, why (the mark, the message), account age, release button.
+
+**Reference mockup (Stoney 2026-12-12: "we made a mock up with how things would play out remember?").**
+`https://dev.nomercy.tv/posts/layout-mockups/3-live-split.html?ch=qtkitte&practice=raid`, the "Practice run:
+hate raid" on the layout C (Live split) chat page. The build follows its flow, with restrict in place of ban:
+- A stage strip on the chat page: Calm, Watch, Raid, Over, with a one-line head and text per stage
+  ("Hate raid in progress, held back" once Shield Mode or followers-only is on).
+- Four meters: new accounts in the last minute, messages a second, follows a minute, flagged lines a minute.
+- One next-step button at a time: Watch → "Turn on followers-only"; Raid → "Turn on Shield mode"; then the
+  wave review ("Review N raid accounts…"). In this build the review list restricts, never bans.
+- The review list is ticked by default, each row can be unticked ("Untick anyone you are not sure about"),
+  so no undeserved restriction. Release all stays the one primary button of the banner.
+- Held lines are reported to mods as one summary every few seconds, never one bot line per message.
+- A "Practice a hate raid" entry in the chat More menu runs a made-up raid in the same view, nothing reaches
+  Twitch (it uses the existing `RaidDrillService`).
+- The mockup's "Mass ban…" dialog is replaced by restrict across channels only (O2, S-MASSBAN-O2-BUILD).
+Sibling surfaces it must match: `dashboard/src/views/dashboard/chat/components/ModToolsPanel.vue` (already lists
+raid assessments), `views/dashboard/stream/RaidRulesPanel.vue`, `views/dashboard/settings/spam-defense`,
+`views/dashboard/settings/trust-policy`. Layout is a proposal, not a build.
+
+**Settings (defaults).**
+
+| Setting | Default |
+|---|---|
+| Raid defence | On |
+| Watch window after a raid | 10 min (same as `RaidArrivalWindow`, `SpamDefenseService.cs:872`) |
+| Stranger burst opens a wave | On |
+| Turn on Shield Mode when suspected | Ask streamer once at setup (Q2) |
+| Hide silenced strangers from outputs | On (cannot be turned off while restricted) |
+| Auto-close a wave after quiet | 15 min with no new marked stranger (Q3) |
+
+**Failure model.** Restrict call fails (scope missing, rate limit): output silence still applies, mods get an alert
+naming the gap. Shield call fails: alert, nothing else changes. Helix Get Users fails: account age is "unknown",
+which is never counted as evidence. Bot restarts mid-wave: wave and members are stored, so release still works.
+EventSub raid event lost: the stranger burst still opens a wave. Kick/YouTube: output silence and mod alert only,
+the dashboard says so plainly.
+
+**Data change (both migration sets: Postgres `Infrastructure/Platform/Persistence/Migrations` and
+`NomNomzBot.Migrations.Sqlite`).** New `RaidWave` (id, broadcaster, provider, opened at, trigger: raid/notice/burst,
+raid assessment id nullable, state: watching/suspected/released/closed, decided by, closed at). New
+`RaidWaveMember` (wave id, platform user id, known or stranger, mark, silenced at, released at, released by).
+Settings: new columns on `SpamDefensePolicy` (`Domain/Moderation/Entities/SpamDefensePolicy.cs`).
+
+**Test cases** (made-up accounts; raid payload from Twitch's documented example: from `1234`/`cool_user`, to
+`1337`/`cooler_user`, `viewers` 9001, https://dev.twitch.tv/docs/eventsub/reference/channel):
+1. Friendly big raid: example raid, then 40 strangers post varied friendly lines. Assert no restrict call, no held alert, wave closes `closed`.
+2. Hate raid via raid: example raid, 20 strangers with generated names post the same hateful line. Assert 20 restrict calls, 20 members hidden from TTS and alerts, 0 bans, banner shows 20.
+3. Known member caught in the crowd: case 2 plus 2 known members posting the same line in protest. Assert the 2 are not restricted.
+4. Hate raid with no raid event: 15 strangers, same text, within 16 s. Assert a `burst` wave opens and silences them.
+5. Release all: after case 2, click release. Assert 20 remove-restrict calls, held alerts released, bot-started Shield off.
+6. Viewbot: example raid with 9001 viewers and no messages. Assert no action.
+7. One troll in a friendly raid: case 1 plus one hateful stranger. Assert only the normal per-message filter acts; no wave suspicion.
+8. Restrict fails (fake Helix 403): case 2. Assert output silence holds and one mod alert names the missing scope.
+9. Restart mid-wave: case 2, rebuild services, release. Assert all 20 released.
+
+## 7. Open questions only Stoney can answer
+
+- Q1. Earlier you said hate raids should be auto-banned ("but i do want to have hate raids and follow bots and best viewer spam to be autoban", paper `:106`; `docs/community-safety.md:150`). This draft never bans on its own. Keep restrict-only, or ban after a mod's confirm, or ban automatically after N minutes with no release?
+- Q2. May the bot turn Shield Mode on by itself, or only offer it?
+- Q3. Should a wave close on its own after quiet, or only when a person closes it?
+- Q4. What counts as "seen before": any message ever, or a message within the last N months?
+
+## Checked
+
+| Source or code path | Result |
+|---|---|
+| Plan `SHORTCOMINGS-EXECUTION-PLAN.md:59-63`, `:1761-1777` | read |
+| `moderation-safety-research-2026-10-10.md` raid lines (grep "raid", "shield", "suspicious") | read |
+| `docs/community-safety.md:95-160`, `:490-516` | read |
+| Commit a906a6e12: `RaidAssessmentService.cs`, `RaidAssessment.cs`, `RaidAssessmentHandler.cs` | read |
+| `ViewerProfile.cs`, `ViewerProfileProjection.cs`, `ChannelChatterDay.cs`, `TrustContext.cs`, `ChannelCommunityStanding.cs` | read |
+| `TrustTierLadder.cs`, `SpamDefenseDefaults.cs`, `SpamDefenseService.cs:435-450`, `:797-899` | read |
+| `WarningSuspiciousShieldTranslators.cs`, `ModerationService.cs` restrict/shield, `TwitchLockdownAdapter.cs:130` | grep |
+| Dashboard siblings (`ModToolsPanel.vue`, `RaidRulesPanel.vue`, settings folders) | listed |
+| Grimoira workspace_search (repo nomnomzbot) / recall "hate raid defence ..." | search: "Workspace search unavailable: set CLAUDE_PROJECT_DIR"; recall: 59 hits, only old raid-command chat, nothing on defence; grep used |
+| dev.twitch.tv EventSub reference channel + chat | read (suspicious_user section not reached: not checked on the web, code used) |
+| help.twitch.tv raids and Shield Mode pages | not checked (script-only page / 404); paper quotes used |
+| arxiv.org/html/2301.03946v1 | read |
+| docs.sery.bot understanding-protection + raids | read |
+| docs.wickbot.com/intro/features | read |
+| fossabot.com/docs + llms.txt | read (no raid docs) |
+| help.kick.com emergency tools; docs.kick.com event types | read |
+| support.google.com/youtube/answer/9826490 | read |
+| Dexerto 2022-08-26 (raid filters) | read |
+| Twitch blog 2021-09-29 verified chat | search summary only, page not opened |
+
+---
+
+<!-- merged-from: design/spec/engagement.md | last change 2026-10-28 -->
+
+# Interface Specification — Engagement Triggers Subsystem
+
+**Status:** Implementable. Code the owner writes from this should compile first-try.
+**Sources of truth:** locked schema `2026-06-16-database-schema.md` (Domain G — channel content); pipeline `commands-pipelines.md` (trigger kinds §4.1, `ITemplateEngine`); chat (the decorated `channel.chat.message` stream — `chat-decoration.md`); streams `stream-admin.md` (current live session); platform `platform-conventions.md` (`IEventBus`); roles `roles-permissions.md`.
+**Conventions (binding):** namespace `NomNomzBot.*`; .NET 10 / C# 14 / EF Core 10; file-scoped namespaces; `Nullable enable`; **explicit types — never `var`** (IDE0008 = error); async all the way; `Result<T>` over exceptions/null; Repository + `IUnitOfWork`; typed-interface DI, no MediatR, no Roslyn; `StatusResponseDto<T>`; `[ApiVersion("1.0")]`; Newtonsoft.Json; UUIDv7 `Guid` PKs; `BroadcasterId` `Guid`; soft-delete filter; PolyForm Noncommercial header on every source file.
+
+> **Why.** "Welcome a first-time chatter", "shout out a returning regular", "reward a 50-stream watch streak" is the auto-greeting/loyalty-recognition layer every serious bot ships (StreamElements, Wizebot, Mix It Up) and the corpus had no *detect → act* layer over viewer activity. This subsystem detects three engagement moments from the chat stream (plus relays a fourth, Twitch's own modiversary notice) and fires them as **pipeline triggers**, so the streamer attaches whatever response they want (a message, bonus points, a TTS welcome). It owns the small per-viewer state needed to detect them; it adds no greeting *policy* — the pipeline decides. Fits the project's "personality is a core value" line.
+
+---
+
+## 0. Decisions (binding)
+
+| # | Decision |
+|---|---|
+| D1 | **Four trigger moments**, each a pipeline trigger kind. Three are **bot-detected from chat**: **`engagement.first_time_chatter`** (a viewer's first-ever message in this channel), **`engagement.returning_chatter`** (their first message *this stream*, having chatted before), **`engagement.watch_streak`** (they hit a configured consecutive-stream milestone). The fourth is **relayed from Twitch, not computed**: **`engagement.modiversary`** (a moderator's anniversary of moderating this channel — EventSub `channel.chat.notification`, `notice_type=modiversary`, translated by `ChannelChatNotificationTranslator` into `ModiversaryReachedEvent`; `Months` comes from Twitch's typed `modiversary.months`). The broadcaster's own notice and `shared_chat_modiversary` (another channel's mod) are ignored. Modiversary has no `EngagementConfig` toggle and no state row — it fires whenever a bound response exists. |
+| D2 | **No greeting policy here — pure triggers.** The subsystem fires the event; the bound pipeline does the greeting/reward. Event fields surface as `{{engagement.*}}` / `{{viewer.*}}` vars. |
+| D3 | **Self-contained streak counter.** Engagement owns `ViewerEngagementState.ConsecutiveStreams` — incremented when a viewer is first seen in a *new* stream after being seen in the *previous* one, reset when they miss a stream. It does not depend on analytics (avoids a cross-spec read on the chat hot path). |
+| D4 | **Dedup + opt-in.** Each chat-detected moment fires **once per viewer per stream** (greet-dedup via `LastGreetedStreamSessionId`); a per-channel `GreetCooldownSeconds` rate-limits bursts. Every trigger is **off by default** (`EngagementConfig`) — opt-in per the default-deny rule. |
+| D5 | **Schema additions (Domain G):** **G.11 `EngagementConfig`** (per channel), **G.12 `ViewerEngagementState`** (per channel+viewer). |
+
+---
+
+## 1. Entities
+
+Domain G. UUIDv7 PK, `BaseEntity` timestamps, soft-delete filter, `BroadcasterId Guid` tenant scope.
+
+| Table | Schema ref | Scope | Key fields (type) |
+|---|---|---|---|
+| **`EngagementConfig`** | **G.11 (NEW)** `[soft-delete]` `ITenantScoped` | tenant | `Id Guid` PK; `BroadcasterId Guid` FK→`Channels.Id` **Unique** (one per channel); `FirstTimeChatterEnabled bool` (default false); `ReturningChatterEnabled bool` (default false); `WatchStreakEnabled bool` (default false); `StreakMilestonesJson text?` **[VC:JSON]** (`int[]`, e.g. `[5,10,25,50,100]`, or empty = every stream); `GreetCooldownSeconds int` (default 5); `ConfigSchemaVersion int`; `CreatedAt/UpdatedAt/DeletedAt`. |
+| **`ViewerEngagementState`** | **G.12 (NEW)** `[soft-delete]` `ITenantScoped` | tenant | `Id Guid` PK; `BroadcasterId Guid` FK Index; `ViewerUserId Guid` FK→`Users.Id`; `ViewerTwitchUserId string(50)` **[PII-hash]**; `FirstChatAt DateTime`; `LastChatAt DateTime`; `LastSeenStreamSessionId Guid?` (the stream they last chatted in); `LastGreetedStreamSessionId Guid?` (dedup, D4); `ConsecutiveStreams int` (D3); `CreatedAt/UpdatedAt/DeletedAt`. **Unique** `(BroadcasterId, ViewerUserId)`. |
+
+A "stream session" id is the current live `Stream` row (`stream-admin.md`), resolved by `ILiveWindowResolver`; there is none when offline.
+
+**Live-only rule.** The three chat-detected moments fire **only while live**: `EngagementChatActivityHandler` returns without touching state when no stream covers the message's timestamp. **Muted/shadowbanned skip:** a chatter with a bot-side moderation standing (J.12, `ModerationStandingFor`) triggers no engagement moment and no state update. Both checks run before the viewer lookup; a channel with no trigger enabled exits after one config read. Neither rule applies to `engagement.modiversary` (it is not chat-detected).
+
+---
+
+## 2. Domain events (→ pipeline triggers)
+
+Inherit `DomainEventBase` (platform-conventions §2.0). Published via `IEventBus`; consumed by the trigger sources (§4).
+
+```csharp
+namespace NomNomzBot.Domain.Events;
+
+public sealed record FirstTimeChatterDetectedEvent : DomainEventBase
+{
+    public required Guid ViewerUserId { get; init; }
+    public required string ViewerDisplayName { get; init; }
+}
+
+public sealed record ReturningChatterDetectedEvent : DomainEventBase
+{
+    public required Guid ViewerUserId { get; init; }
+    public required string ViewerDisplayName { get; init; }
+    public required int DaysSinceLastSeen { get; init; }
+}
+
+public sealed record WatchStreakMilestoneEvent : DomainEventBase
+{
+    public required Guid ViewerUserId { get; init; }
+    public required string ViewerDisplayName { get; init; }
+    public required int StreakCount { get; init; }
+}
+
+// Relayed from Twitch (not bot-computed): no internal user Guid, the mod may have no Users row yet.
+public sealed class ModiversaryReachedEvent : DomainEventBase
+{
+    public required string ViewerExternalUserId { get; init; }
+    public required string ViewerDisplayName { get; init; }
+    public required string ViewerLogin { get; init; }
+    public required int Months { get; init; }
+}
+```
+
+---
+
+## 3. Service interface
+
+Namespace `NomNomzBot.Application.Engagement`. Returns `Task<Result<T>>` / `Task<Result>`. Impl in `NomNomzBot.Infrastructure/Engagement/`.
+
+```csharp
+public interface IEngagementService
+{
+    // The chat hot-path hook (called once per inbound decorated chat message, while live). Upserts
+    // ViewerEngagementState in one tx and fires at most one engagement event per the rules (D1/D3/D4):
+    //  • no prior row              → FirstTimeChatterDetectedEvent
+    //  • prior row, new stream      → ReturningChatterDetectedEvent (+ streak update; milestone → WatchStreakMilestoneEvent)
+    //  • same stream / on cooldown  → state update only, no event
+    // No-op (fast return) when the matching trigger is disabled in EngagementConfig.
+    Task<Result> OnChatActivityAsync(Guid broadcasterId, EngagementSignal signal, CancellationToken ct = default);
+
+    Task<Result<EngagementConfigDto>> GetConfigAsync(Guid broadcasterId, CancellationToken ct = default);
+    Task<Result<EngagementConfigDto>> UpdateConfigAsync(Guid broadcasterId, UpdateEngagementConfigRequest request, CancellationToken ct = default);
+}
+
+public sealed record EngagementSignal(Guid ViewerUserId, string ViewerTwitchUserId, string DisplayName, Guid? CurrentStreamSessionId, DateTime At);
+public sealed record EngagementConfigDto(bool FirstTimeChatterEnabled, bool ReturningChatterEnabled, bool WatchStreakEnabled, IReadOnlyList<int> StreakMilestones, int GreetCooldownSeconds);
+public sealed record UpdateEngagementConfigRequest(bool FirstTimeChatterEnabled, bool ReturningChatterEnabled, bool WatchStreakEnabled, IReadOnlyList<int>? StreakMilestones, int GreetCooldownSeconds);
+```
+
+**Streak logic (D3):** on the first activity of a *new* `CurrentStreamSessionId`: if `LastSeenStreamSessionId` was the immediately-previous live session → `ConsecutiveStreams += 1`, else reset to `1`; if `ConsecutiveStreams` ∈ `StreakMilestones` (or milestones empty) → fire `WatchStreakMilestoneEvent`. "Immediately-previous" is resolved against the channel's stream-session order (`stream-admin.md`).
+
+---
+
+## 4. Pipeline triggers
+
+Four `TriggerKind`s registered with the pipeline trigger registry (commands-pipelines §4.1): `engagement.first_time_chatter`, `engagement.returning_chatter`, `engagement.watch_streak`, `engagement.modiversary`. Each engagement domain event (§2) is matched to bound pipelines/event-responses by its own **trigger-source class** — `FirstTimeChatterTriggerSource`, `ReturningChatterTriggerSource`, `WatchStreakTriggerSource`, `ModiversaryTriggerSource` (`Infrastructure/Engagement/EventHandlers/EngagementTriggerSources.cs`). Each derives from `TwitchAlertHandlerBase<TEvent>`, so it logs to `ChannelEvents` and runs the configured `EventResponse` through `IEventResponseExecutor` (the one path every trigger source shares; dashboard replay re-runs the same vars). There is no single `EngagementTriggerSource`. Template vars: every source exposes `{{user}}`, `{{user.id}}`, `{{viewer.name}}`; plus `{{engagement.streak}}` (watch_streak), `{{engagement.daysSinceLastSeen}}` (returning_chatter), `{{engagement.months}}` and `{{engagement.years}}` (modiversary; whole years, or one decimal such as `7.5` — the template language has no arithmetic). No new pipeline *actions* — the greeting/reward is whatever actions the streamer wires (send_message, grant_currency, play_tts, …).
+
+---
+
+## 5. REST surface
+
+Controller `EngagementController`, `[Route("api/v{version:apiVersion}/engagement")]`. `[Authorize]`; Gate-2 keys.
+
+| Verb | Path | Request | Response | Gate |
+|---|---|---|---|---|
+| GET | `/config` | — | `StatusResponseDto<EngagementConfigDto>` | management / Moderator · `engagement:read` |
+| PUT | `/config` | `UpdateEngagementConfigRequest` | `StatusResponseDto<EngagementConfigDto>` | management / Moderator · `engagement:write` |
+
+Seed `engagement:read` (Moderator), `engagement:write` (Moderator; default = floor, so it cannot be lowered) in `roles-permissions.md`. The trigger *bindings* themselves are ordinary pipeline/event-response config (gated by the pipeline editor's `pipelines:write`).
+
+---
+
+## 6. DI & testing
+
+`NomNomzBot.Infrastructure/Engagement/DependencyInjection.cs` (`AddEngagement()`): `IEngagementService` → `EngagementService` (Scoped); `EngagementConfigRepository` + `ViewerEngagementStateRepository` (Scoped); the four trigger-source classes (§4, consume the §2 events). `OnChatActivityAsync` is invoked from the chat-message processing path (after decoration, `chat-decoration.md`) — a single call per message, guarded by the enabled-flags fast-path so a fully-disabled channel adds ~one cache read.
+
+**Tests (prove behavior):** a viewer's **first-ever** message fires `FirstTimeChatterDetectedEvent` exactly once and creates the state row (a second message fires nothing); a first message in a **new** stream after a prior stream fires `ReturningChatterDetectedEvent` with the right `DaysSinceLastSeen` and increments `ConsecutiveStreams`; **consecutive** streams raise the streak and a configured milestone fires `WatchStreakMilestoneEvent`, while a **missed** stream resets it to 1; greet-dedup (`LastGreetedStreamSessionId`) and `GreetCooldownSeconds` suppress repeats within a stream; a disabled trigger fires **nothing** (state still updates).
+
+---
+
+## 7. Decisions (resolved)
+
+Three engagement trigger moments (D1); pure triggers, no greeting policy (D2); self-owned streak counter, no analytics dependency (D3); once-per-viewer-per-stream dedup + cooldown, off by default (D4); schema deltas G.11 `EngagementConfig` + G.12 `ViewerEngagementState` (D5).
+
+---
+
+<!-- merged-from: design/2026-06-16-moderation.md | last change 2026-09-30 -->
+
+# Moderation Tooling — Design (implemented; spec/moderation.md is the contract)
+
+Source: design dialogue 2026-06-16 (decisions via Q&A). The "tools *for* moderators" differentiator.
+
+## Mod surface
+- **Dedicated mod dashboard** — a mod's-eye view distinct from the streamer dashboard: action queue, quick actions, per-user context. Gated ≥ Moderator; what's visible/doable scales with level.
+
+## Core tools
+- **Unified action queue:** AutoMod-held messages + viewer reports + bot flags in one place; approve / deny / timeout / ban inline.
+- **User context:** shared mod notes, action/warning history, trust/heat score (reuse `TrustScoreCalculator`).
+- **Custom filters:** regex, blocklists, link policy — per channel, opt-in.
+- **Mod-action audit log:** who did what, when, why — every action recorded.
+
+## Cross-channel moderation
+- **Default:** channel rules apply — no cross-channel ban.
+- **Shared-chat ban propagation:** during an **active** Twitch Shared Chat session, a ban issued by a **LeadModerator on their own channel** propagates to a partner channel **iff**: (a) the partner broadcaster has **enabled "accept shared-chat bans,"** and (b) the partner channel is registered to a listening bot — **any deployment, self-host *or* SaaS**. Delivered cross-instance via the federation event-bus (ban is an opt-in shareable event). The actor needs LeadModerator on the **originating** channel only (not the partner). Risky → LeadModerator tier only. Audited + reversible on both sides.
+- Shared ban/trust lists between trusted channels = opt-in via the federation trust model, same LeadModerator gating.
+
+## "Network nuke" (cross-channel mass action) — split by safety
+- ✅ **Ban-everywhere-I-mod:** ban a user across every channel the actor holds ban rights on, in one action. **LeadModerator+ only**, one confirmation, **audited + reversible** (un-nuke). Legit — uses the real ban API on channels you control. Strong against serial harassers/bots.
+- ⚠️ **NO automated mass-reporting to Twitch.** Coordinated/mass reports = **report brigading, against Twitch TOS** — could get the reporting channels (and the whole platform) banned for abuse. Instead: generate an **evidence packet** (offending messages, clips, timestamps, context) that makes it one-click to file a *legitimate individual* report through Twitch's own flow. Help streamers report correctly; never weaponize the report system.
+
+---
