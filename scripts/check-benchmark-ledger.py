@@ -13,7 +13,7 @@
 # and don't make me ask for enhancement of user experience more than once"). Research for a screen is a
 # feature-by-feature comparison with the real products in its category, not a reading list. Fails when:
 #   - an OWNER REQUEST section of SHORTCOMINGS-EXECUTION-PLAN.md asks for research (or names a product to
-#     be "like") and links no .claude/docs/design/benchmarks/*.md file;
+#     be "like") and links no benchmarks/<topic>.md section of .claude/docs/design/benchmarks.md;
 #   - a benchmark names fewer than 3 products, or a product without a source URL;
 #   - a benchmark has fewer than 25 feature rows (a handful of rows is a reading list, not a benchmark);
 #   - a feature row has a status other than have / partial / missing / not-doing;
@@ -70,10 +70,29 @@ def products(text):
     return [l for l in match.group(1).splitlines() if l.strip().startswith('- ')]
 
 
+FILE_MARKER = re.compile(r'^<!-- file: (benchmarks/)?([\w.-]+\.md) -->\s*$', re.M)
+
+
+def benchmark_units(source):
+    """Yield (name, text) per benchmark: one per *.md file in a directory, or one per
+    `<!-- file: name.md -->` marker section of one merged file."""
+    if source.is_dir():
+        for path in sorted(source.glob('*.md')):
+            yield path.name, path.read_text(encoding='utf-8')
+    elif source.is_file():
+        text = source.read_text(encoding='utf-8')
+        marks = list(FILE_MARKER.finditer(text))
+        for index, mark in enumerate(marks):
+            end = marks[index + 1].start() if index + 1 < len(marks) else len(text)
+            yield mark.group(2), text[mark.end():end]
+
+
 def check_benchmark(path, slices):
+    return check_benchmark_text(path.name, path.read_text(encoding='utf-8'), slices)
+
+
+def check_benchmark_text(name, text, slices):
     problems = []
-    text = path.read_text(encoding='utf-8')
-    name = path.name
 
     listed = products(text)
     if listed is None:
@@ -123,12 +142,13 @@ def check_benchmark(path, slices):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--plan', default=str(DESIGN / 'SHORTCOMINGS-EXECUTION-PLAN.md'))
-    parser.add_argument('--dir', default=str(DESIGN / 'benchmarks'))
+    parser.add_argument('--dir', default=str(DESIGN / 'benchmarks.md'), help='a benchmarks directory, or one merged file with file markers')
     args = parser.parse_args()
 
     plan_text = pathlib.Path(args.plan).read_text(encoding='utf-8')
     slices = plan_slices(plan_text)
-    bench_dir = pathlib.Path(args.dir)
+    units = list(benchmark_units(pathlib.Path(args.dir)))
+    known_names = {name for name, _ in units}
     problems = []
 
     for section in owner_request_sections(plan_text):
@@ -139,11 +159,11 @@ def main():
         if not links:
             problems.append(f'plan "{title}": asks for research but links no benchmarks/*.md')
         for link in links:
-            if not (bench_dir / pathlib.Path(link).name).is_file():
+            if pathlib.Path(link).name not in known_names:
                 problems.append(f'plan "{title}": links {link}, which does not exist')
 
-    for path in sorted(bench_dir.glob('*.md')) if bench_dir.is_dir() else []:
-        problems.extend(check_benchmark(path, slices))
+    for name, text in units:
+        problems.extend(check_benchmark_text(name, text, slices))
 
     for problem in problems:
         print(problem)
