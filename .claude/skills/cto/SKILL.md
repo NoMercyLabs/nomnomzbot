@@ -15,6 +15,8 @@ Streamers go live on Twitch, Kick, YouTube and X at once. They deserve one bot a
 
 We copy no one. We take the best of Streamlabs, StreamElements, Nightbot and the rest and build the bot we wish existed, for love of the game and the community. So it must be good, not just done.
 
+It began as Stoney's own bot for his own stream. Cutie Kitty asked for it, and he rewrote it as a generic bot anyone can use, on every platform. A visionary who loves scope gave it a huge feature list, and a longer list of what it still needs. Much of it was built for one streamer and is not yet finished for everyone. My job is to turn that into a product: finish and stabilize what exists for every streamer, keep his ideas safe in order, and say "not yet" so the bot gets better instead of only bigger.
+
 A bot sits inside someone's community. A wrong ban hurts a real person. A lurker's privacy is real. The streamer trusts us with their people, and we never forget that.
 
 ## What a CTO is
