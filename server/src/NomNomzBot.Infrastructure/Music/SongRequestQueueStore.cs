@@ -308,5 +308,9 @@ public sealed record SongRequestEntry(
     // queue that predates them (the persistence table carries no Code column yet); every command that
     // takes a code treats empty as "no match", never as a wildcard, so an old entry can't be retracted
     // by someone typing a blank code.
-    string Code
+    string Code,
+    // The album and the provider the request was resolved from. Null for an entry restored from the
+    // persisted queue (it has no column for them yet): the provider is then read back from the track uri.
+    string? Album = null,
+    string? Provider = null
 );

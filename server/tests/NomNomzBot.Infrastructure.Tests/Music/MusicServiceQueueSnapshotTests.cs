@@ -65,6 +65,43 @@ public sealed class MusicServiceQueueSnapshotTests
     }
 
     [Fact]
+    public async Task AddToQueue_publishes_the_whole_track_with_the_request_fields()
+    {
+        (MusicService sut, RecordingEventBus bus) = Build();
+
+        await sut.AddToQueueAsync(ChannelId.ToString(), "spotify:track:q1", "viewer1");
+
+        SongRequestQueueSnapshotItem item = bus
+            .Published.OfType<SongRequestQueueChangedEvent>()
+            .Single()
+            .Items.Single();
+        item.TrackUri.Should().Be("spotify:track:q1");
+        item.Artist.Should().Be("Artist");
+        item.Album.Should().Be("Album");
+        item.ImageUrl.Should().Be("https://i.scdn.co/image/ab67616d0000b273");
+        item.Provider.Should().Be("spotify");
+        item.DurationMs.Should().Be(200_000);
+        item.Cost.Should().Be(0);
+        item.RequestedBy.Should().Be("viewer1");
+        item.Number.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task GetQueue_carries_the_same_track_fields_as_the_event()
+    {
+        (MusicService sut, _) = Build();
+        await sut.AddToQueueAsync(ChannelId.ToString(), "spotify:track:q1", "viewer1");
+
+        MusicQueueItem item = (await sut.GetQueueAsync(ChannelId.ToString())).Queue.Single();
+
+        item.TrackUri.Should().Be("spotify:track:q1");
+        item.Album.Should().Be("Album");
+        item.Provider.Should().Be("spotify");
+        item.ImageUrl.Should().Be("https://i.scdn.co/image/ab67616d0000b273");
+        item.Number.Should().Be(1);
+    }
+
+    [Fact]
     public async Task Snapshot_numbers_entries_from_one_in_play_order()
     {
         (MusicService sut, _) = Build();
@@ -231,7 +268,7 @@ public sealed class MusicServiceQueueSnapshotTests
 
         private static string TrackJson(string id) =>
             $$$"""
-                {"id":"{{{id}}}","name":"Song Q","uri":"spotify:track:{{{id}}}","duration_ms":200000,"artists":[{"name":"Artist"}],"album":{"name":"Album","images":[]}}
+                {"id":"{{{id}}}","name":"Song Q","uri":"spotify:track:{{{id}}}","duration_ms":200000,"artists":[{"name":"Artist"}],"album":{"name":"Album","images":[{"url":"https://i.scdn.co/image/ab67616d0000b273","height":640,"width":640}]}}
                 """;
 
         protected override Task<HttpResponseMessage> SendAsync(
