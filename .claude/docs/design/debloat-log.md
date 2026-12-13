@@ -296,3 +296,15 @@ Plan lines 4264 -> 4133 (other worker also edits below Phase 0). N of M checked:
 | S-GATE-DRY | narrowed | dashboard jscpd gate f51dd88b4; no C# clone check in slice-check.ps1 |
 | S-CRUD-COMPLETE gap table | read in full vs crudBaseline.ts | 76 lines, 43 endpoints, 47 entity rows; plan line corrected from "about 48" |
 | S-BRICK-* (9), S-SUBATHON-GLOBAL, S-IMPORT-FIREBOT, S-RENAME-EVERYWHERE (rename shipped for scripts, overlays, pipelines: 56f7682c0, fd54673ca; timers and others unproven), S-OVL-SCENES/CAM-FRAME/ALERT-SHAPES, S-SR-VOTESKIP/PRIORITY/BUMP*, S-LIST-SORT, S-SUB-DASHBOARD-HUB, S-ACCESS-NAV/PAGES, S-MOD-LISTEN, S-PRESSABLE-AT-REST, S-CHAT-DISPLAY-OPTIONS, S-SELFHOST-ESBUILD, S-EDGE-TTS-BLOCKED, S-WRONGSONG-SPOTIFY, S-SR-SEARCH-MATCH, S-CHAT-MENTION-LOGIN, S-ROLE-* | kept | git grep finds no implementation, or only part |
+
+## Round 3 plan-1c (plan above Phase 0, remaining ids)
+
+Plan lines 4133 -> 4123. N of M checked: 330 of 330 unlogged ids by one git log subject search (first 2 hits; almost none had a non-docs hit, so kept); about 30 also checked in code. Weak spot: an id absent from a commit subject can still be built (S-PAYLOAD-FULL-TRACK was), so the kept rest is "not proven done", not "proven open".
+
+| item | verdict | proof |
+|---|---|---|
+| S-PAYLOAD-FULL-TRACK | deleted (built) | 8bc2d33fe; SongRequestQueueSnapshotItem has Artist, Album, ImageUrl, TrackUri, Provider, Cost; MusicServiceQueueSnapshotTests.cs |
+| S-IA-SPEC, S-IA-ROUTES, S-IA-GUARD (order line) | closed, order line trimmed | bdb16a7cd, 3d7d80cbd, 49cffc281 |
+| S-IA-COMPACT | narrowed to icon rail | BottomBar.vue:72 More drawer |
+| S-IA-NAV/PEOPLE/LIBRARY/DECK/PALETTE, S-DROP-*, S-PAR-CMD-*, S-MOD-EVENTSUB-FLOOR, S-MOD-EVERY-PAGE | kept | git grep: no "Lead Moderator", no Deck page, no SeedlingDrop server code; moderator topic path partial (TwitchEventSubHostedService.cs:1994) |
+| S-ADMIN-2/9, S-CHATFILTER-ENUM-WIRE/HOLD, S-DROP-NOBOARD, S-LIVE-EVERYWHERE, S-MASSBAN-P1-REMOVE | kept | only cross-references inside other rows; their own rows are already gone |

@@ -112,18 +112,8 @@ channel is refused with the upgrade reason, and the widget shows the server valu
 ## OWNER REQUEST 2026-12-12 — events and widgets carry the full object
 
 Stoney, verbatim: "Feature / enahncement request. Can we get these things carry the full objects everywhere, so in this case the full track data?"
-Trigger: a streamer (Moe) wants the "up next" overlay to show each song's cover with its number on top. Today the
-live queue event `SongRequestQueueSnapshotItem` (Domain/Music/Events/SongRequestQueueChangedEvent.cs:34) carries
-only title, requester, duration, number and code; `MusicQueueItem` (Application/Music/Services/IMusicService.cs:392)
-has the cover but no uri, album or provider. The full `MusicTrack` (IMusicService.cs:350) has them all.
-
-### S-PAYLOAD-FULL-TRACK: every queue payload carries the full track
-Every song-request queue item a widget, script or API caller receives carries the whole track: uri, name, artist,
-album, image url, duration, provider, plus the request fields (requester, number, code, cost). The live
-queue-changed event, the widget join seed, `GET` queue reads, the script SDK types and the template helpers all
-use one shape. Old fields stay (no client breaks). Done-when: a test publishes a queue change from a real request
-(Twitch fixture) and asserts the widget payload holds the cover url, artist, album, uri and provider; the SDK
-types and OpenAPI snapshot show the same fields.
+Trigger: a streamer (Moe) wants the "up next" overlay to show each song's cover with its number on top. The queue
+payload now carries the whole track (8bc2d33fe, `SongRequestQueueSnapshotItem`, `MusicServiceQueueSnapshotTests.cs`).
 
 ### S-PAYLOAD-FULL-OBJECTS: no event or widget payload trims an object the bot already holds
 Inventory every widget event, overlay push and script event payload that copies a few fields out of an entity the
@@ -820,7 +810,7 @@ Benchmark (rule research-is-a-benchmark): `benchmarks/dashboard-ia.md`. Research
 `ui-restructure-research-2026-10-11.md`. Every page, tab, server operation, event and viewer feature with its
 new place: `ui-placement-ledger-2026-10-11.md`.
 
-Order: S-IA-SPEC first (Stoney's yes 2026-10-11: "if you are sure that this matches human psychology for dashboards then you have my clearance to execute"), then S-IA-ROUTES with S-IA-GUARD, then S-IA-NAV, then the lanes
+S-IA-SPEC, S-IA-ROUTES and S-IA-GUARD are closed (bdb16a7cd, 3d7d80cbd, 49cffc281; Stoney's yes 2026-10-11: "if you are sure that this matches human psychology for dashboards then you have my clearance to execute"). Order now: S-IA-NAV, then the lanes
 in parallel (at most 2 building), then the finishing slices. The scale slice runs at any time.
 
 - **S-GATE-DRY** The dashboard has a clone gate (`lint:duplicates`, jscpd, f51dd88b4). No C# clone check exists:
@@ -877,7 +867,7 @@ in parallel (at most 2 building), then the finishing slices. The scale slice run
 - **S-IA-USABILITY** Proposal, not settled: after S-IA-NAV and S-IA-ROLE-HOMES, Stoney, one moderator and one
   viewer each do 8 first-click tasks on the built app (find a command, start a raid, open the queue and more).
   A task a person fails becomes a fix slice. Done-when: every task passes for every role, with notes on disk.
-- **S-IA-COMPACT** Phone bottom bar with a More sheet; icon rail on medium screens. Done-when: every page
+- **S-IA-COMPACT** The phone bottom bar with a More sheet is built (`BottomBar.vue:72`). Open: the icon rail on medium screens. Done-when: every page
   is reachable at phone and tablet width in a UI test.
 - **S-IA-PLATFORM** Platform chips on every page with platform data; an action a platform cannot do shows
   disabled with the reason. Done-when: a Kick-only channel shows no Twitch-only action as enabled.
@@ -2222,16 +2212,10 @@ contribute system widgets every consumer benefits from.
   that share link, but only the anonymous `PublicSongRequestController` API exists and nothing
   consumes it. Done-when: opening the share URL on the built bundle shows the live queue and lets a
   viewer request a track through the rate-limited public endpoint.
-- **S-CUSTOMDATA-PUSH** CustomData inbound webhook adapter, or hide the push option until it exists.
-  `CustomDataSource.InboundWebhookEndpointId` is defined but nothing ever sets it, so a push source
-  cannot receive anything. Done-when: a push source created in the dashboard gets an inbound
-  endpoint and a POST to it ingests a `custom.<name>` event (or the option is hidden and tested as
-  hidden). Server step landed (16a312e44): a push source needs a secret, gets a Generic inbound
-  endpoint, exposes `inboundUrl`, and a signed POST ingests `custom.<name>` with the posted fields.
-  Dashboard landed (71a900e3d): the form shows the address with copy and the signing help, and needs
-  the secret before it saves. Left: a rendered check of that form and a signed E2E POST on the dev box. Known limits: a JSON key with
-  a dot in it does not round-trip; a database error at the final source save leaves its endpoint behind
-  (all validation runs before the endpoint is made).
+- **S-CUSTOMDATA-PUSH** Built (16a312e44 server, 71a900e3d dashboard; `CustomDataSourceService.cs:378` sets
+  `InboundWebhookEndpointId`). Left: a rendered check of the form and a signed E2E POST on the dev box. Known
+  limits: a JSON key with a dot does not round-trip; a database error at the final source save leaves its
+  endpoint behind.
 - **S-MOD-PIPELINE-ACTIONS** add `warn`, `add_chat_filter_hit` and `apply_heat` pipeline actions,
   and route the Ban/Timeout actions through `IModerationService` (today `BanAction` and
   `TimeoutAction` call `IChatProvider` directly, so no mod-log row, escalation or audit is written).
