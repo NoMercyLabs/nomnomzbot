@@ -3767,7 +3767,7 @@ than each consumer needing their own clone-and-customize pass.
   Done-when: an Api test asserts a reset carrying a stale count deletes nothing.
 - **S-UF-I4a** [fix] Discord consent comes from the OAuth identity of whoever connected the server; no id is typed.
   Today `InstalledByDiscordUserId` is hard-coded null (`DiscordOAuthController.cs:257`) and re-approving after a
-  revoke needs a typed Discord user ID (`DiscordScreen.kt:434`, `strings.xml:2517`). Build: the install exchange
+  revoke may need a typed Discord user ID (check `dashboard/src/views/dashboard/discord/`). Build: the install exchange
   reads the authorizing user (`identify`, `GET /users/@me`) and stores it as `ApprovedByDiscordUserId`; re-approval
   re-runs the install OAuth (or uses the dashboard user's linked Discord identity) instead of a text field; the
   typed-id dialog and `discord_consent_discord_user_id` are removed.
