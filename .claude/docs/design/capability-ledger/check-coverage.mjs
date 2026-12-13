@@ -2,16 +2,15 @@
 // Usage: node check-coverage.mjs
 // Fails (exit 1) when a REST route of R2-rest-ledger.md has no domain draft,
 // when a route id appears twice, or when the route total changes unnoticed.
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ledger = readFileSync(join(here, 'R2-rest-ledger.md'), 'utf8').split('\n');
-const draftDir = join(here, 'domains');
-const drafts = readdirSync(draftDir)
-  .filter((f) => f.endsWith('.md'))
-  .map((f) => ({ f, text: readFileSync(join(draftDir, f), 'utf8') }));
+const drafts = [
+  { f: 'capability-ledger.md', text: readFileSync(join(here, 'capability-ledger.md'), 'utf8').split('\n## Domain drafts')[1] ?? '' },
+];
 
 // A draft may spell a domain with a space or hyphen instead of an underscore.
 const ALIASES = { pick_lists: ['picklist'] };

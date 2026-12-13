@@ -18,7 +18,7 @@ using NomNomzBot.Infrastructure.Music;
 namespace NomNomzBot.Infrastructure.Tests.Music;
 
 /// <summary>
-/// YouTube song requests with no OAuth and no API key (decisions/youtube-without-oauth-or-key.md): keyless
+/// YouTube song requests with no OAuth and no API key (design/research.md, section youtube-without-oauth-or-key): keyless
 /// oEmbed + public player data + web search go first; the key is only a fallback for the 1-unit
 /// videos.list lookup, and search never calls the Data API. Fixtures are trimmed from real answers
 /// recorded on 2026-10-17.

@@ -1701,7 +1701,7 @@ public static class DependencyInjection
         >();
 
         // Keyless YouTube reads (oEmbed, public player data, web search): song requests work with no
-        // API key and no OAuth, and spend none of the owner's Data API quota (decisions/youtube-without-oauth-or-key.md).
+        // API key and no OAuth, and spend none of the owner's Data API quota (design/research.md, section youtube-without-oauth-or-key).
         services.AddHttpClient(Music.YouTubeKeyless.YouTubeInnertube.ClientName);
         services.AddSingleton<
             Music.YouTubeKeyless.IYouTubeOEmbedReader,

@@ -1,4 +1,4 @@
-// Recounts pipeline actions per area and compares with R6-join-actions.md.
+// Recounts pipeline actions per area and compares with the R6 join actions table in capability-ledger.md.
 // Usage: node check-actions.mjs
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const infra = join(here, '../../../../server/src/NomNomzBot.Infrastructure');
-const doc = readFileSync(join(here, 'R6-join-actions.md'), 'utf8');
+const doc = readFileSync(join(here, 'capability-ledger.md'), 'utf8');
 
 function walk(dir) {
   return readdirSync(dir).flatMap((n) => {

@@ -11,7 +11,7 @@
 """Prove the Vue dashboard page map (decision V23) covers every feature once.
 
 Reads FEATURES-BY-SIDEBAR.md (the feature list), the page map
-.claude/docs/design/spec/frontend-vue-page-map.md and server/openapi/v1.json.
+.claude/docs/design/spec/frontend.md (section "page-map") and server/openapi/v1.json.
 
 Fails (exit 1) when:
   - a feature is missing from the map,
@@ -32,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FEATURES = ROOT / "FEATURES-BY-SIDEBAR.md"
-PAGE_MAP = ROOT / ".claude" / "docs" / "design" / "spec" / "frontend-vue-page-map.md"
+PAGE_MAP = ROOT / ".claude" / "docs" / "design" / "spec" / "frontend.md"
 OPENAPI = ROOT / "server" / "openapi" / "v1.json"
 MOCKUPS = ROOT / ".scratch" / "layout-mockups"
 
@@ -73,9 +73,16 @@ def read_map() -> tuple[list[dict], list[str]]:
     rows: list[dict] = []
     problems: list[str] = []
     section = ""
+    in_map = False
     for number, line in enumerate(PAGE_MAP.read_text(encoding="utf-8").splitlines(), 1):
         if line.startswith("## "):
-            section = line[3:].strip()
+            in_map = line[3:].strip() == "page-map"
+            section = ""
+            continue
+        if not in_map:
+            continue
+        if line.startswith("### "):
+            section = line[4:].strip()
             continue
         if not line.startswith("|") or not section:
             continue

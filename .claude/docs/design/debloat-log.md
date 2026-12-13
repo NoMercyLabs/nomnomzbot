@@ -221,3 +221,204 @@ Counts: spec/ files 78 -> 72 (excluding the 5 files of the other lane: 73 -> 67)
 | stream-deck.md + streamdeck-plugin.md, music-automation-controls.md | kept separate | 15 to 20 code comments cite them by name and section (git grep); a fold needs a code-comment pass |
 | capability-parity-research-plan.md, frontend-design-system.catalogue.md, chat-box-redesign.md, editor-ux-rules.md, role-login-scopes.md | kept | live research or unbuilt/unrolled work; no proof of done |
 | check scripts | run | check-page-map.py OK. check-research-coverage (3 problems), check-benchmark-ledger (2), check-parity-ledger (legacy repo not found) fail on files this lane did not touch (moderation-safety-research, ui-restructure-research, pipeline-editor benchmark) |
+
+## Round 3 plan-2 (SHORTCOMINGS-EXECUTION-PLAN.md from "Phase 0" down; 240 slice rows, all 240 checked at id level, about 45 checked in code)
+
+| item | verdict | proof |
+|---|---|---|
+| S057 Discord live-role sync | deleted (built) | DiscordController.cs:345-370 live-role POST/PUT/DELETE; LiveRolePanel.vue + LiveRolePanel.spec.ts; c8d6b5de5, f72612bc2 |
+| S100-remaining | deleted (duplicate pointer) | its own text says tracked as S-CUSTOMDATA-PUSH |
+| S054 | trimmed | ITtsService.cs:33-37 SynthesizeSegmentsAsync; `BypassQueue` and sub-streak preset: git grep finds none, kept |
+| S068 | corrected | IMusicHistoryReader.cs:18 and MusicController.cs:388 exist; no `!songhistory` builtin (git grep songhistory), kept |
+| S-COVERAGE-REMAINDER | trimmed | IYouTubeLiveChatClient.cs:130,141 liveChatModerators.list/insert; Discord webhook management still no hit |
+| S-JWT-HANDLER | kept | git grep JwtSecurityTokenHandler: 3 files in server/src |
+| S-UF-F4a | kept | AuthService.cs:169 forceVerify: false; no BOT_IS_STREAMER |
+| S-UF-A1a/A1b | kept | EditorFooter.vue has no spinner/Try again contract; no "stays open" test |
+| S067, S043, S069, S-SR-PUBLIC-PAGE, S-MOD-PIPELINE-ACTIONS, S-WALLET-UNIQUE, S-AGECONSENT-NULLABLE (ViewerAgeConsent.cs:28 non-null Guid), S-KEK-LINUX-MAC, S-AUTOMATION-EXPOSE-ALL (registry uses descriptors only), S024, S044, S056, S097, S101, S-RETIRE-LEGACY (PermissionsController, IPermissionService, ChannelSubscription still present) | kept | git grep finds the open symbol or no built one |
+| S-UF-* sampled strings ("Did you mean", "ready again in", "Waiting for OBS", "Mod home", "Ban across all", template picker) | kept | git grep finds none in dashboard/src or server/src |
+| other S-UF-*, S0xx, S1xx rows | kept, not checked in code | time budget used |
+
+## Round 3 plan-2b (plan from "Phase 0" down: 2187 -> 2168 lines)
+
+N of M checked in code: about 95 of 238 slice rows (45 by plan-2 plus about 50 here). The other rows were kept, not checked in code (time budget used). Method: one batched `git grep -ohE` per group of symbols; a symbol with no hit in server/src or dashboard/src keeps the row.
+
+| item | verdict | proof |
+|---|---|---|
+| S087 IAM mutation audit | deleted (built) | 6bbf229eb, bbe2fc8ab; IamAuditLog writes in PlatformIamService.cs, AdminService.cs |
+| S094 Billing roles | deleted (built) | IamPermissionKeys.cs:31-32 billing:write and billing:refund; IamCatalogSeeder.cs:175 platform-billing; 69a34db41 |
+| S093 break-glass alerts | trimmed | IamBreakGlassAlertHandler.cs, AdminAuditBroadcastHandler.cs |
+| S112 version stamping | trimmed | Program.cs:705 /health/version; f27a6e9ba |
+| S-READINESS-REMAINDER volume slider | trimmed | NowPlayingCard.vue:52,85 volume emit; MusicController.cs:546 |
+| S059 retraction | trimmed to alert queue + SDK surfaces | b06a32fbd RetractedChatFeedHandler.cs; 3af025ba6 OverlaySdkController.cs:442 |
+| S025 login any platform | trimmed to first-login channel create | 2a1e1bc14 KickLoginProvider.cs, TwitterLoginProvider.cs; AuthController.cs:1000 |
+| S-UF-X6a chat poll push | trimmed to the guard test | 83b1d9d47; liveSync.ts:112 |
+| S-VOD-TRANSCRIPT, S-MUSIC-LOUDNESS-LEVEL | condensed (also moved a Wasm quote to the VOD row) | quotes now in owner-words.md |
+| S-UF-V4a | kept (partly built) | RewardRedeemedHandler.cs:403 cancels only for auto-accept; no "Your points are back" chat line for unrunnable rewards, no attention item |
+| S-UF-X1a, X1b, X2a-X2d, A2a, A3a, X3a, X5a, I6f, V1a-V1c, T6a, F1a, F1b, F5a, F5c, V6a, A7g, A8b | kept | git grep finds none of DelayedSend, ConfigRestore, ViewerPickerField, EmptyFirstUse, ChatPreviewPanel, templates/preview, command.role, me/first-run, "Where voices come from", "Random Responses" |
+| S019-remaining, S024, S-VIEWER-RESTRICTION-D1, S-COMMUNITY-MULTIPLATFORM, S031 | kept | Channel.cs:40 Provider; no IViewerMergeParticipant; ChannelModerationStanding still present |
+| S-BOT-IMPORT, S-CONTRIB-GUIDE, S-RETIRE-LEGACY, S097, S091 | kept | only the StreamElements importer exists; no SystemPreset or PlatformNotice; no Nightbot importer |
+| other rows | kept, not checked in code | time budget used |
+
+## Round 3 plan-1
+
+Plan lines 4388 -> 4264. Mass-ban quote blocks moved to owner-words.md. N of M checked: about 120 of 272 slice IDs checked against code and git log; the rest kept, not checked in code (time budget used).
+
+| item | verdict | proof |
+|---|---|---|
+| S-DISCORD-BOT-TOKEN | deleted (built) | b13383f5b; `discord.bot_token` in ProviderCredentialService.cs |
+| S-DISCORD-LIVE-PRESENCE | deleted (built) | 42a2a59a9; DiscordPresenceGatewayHostedService.cs, DiscordPresencePost.cs |
+| S-OBS-BENTO, S-OBS-LIVE-FULL-HEIGHT | deleted (built) | 60cc48d88, b07d349e4 |
+| S-PANEL-THIRD-COLUMN, S-MEDIA-SHARE-PLAYBACK, S-OBS-07 | deleted (built) | 6547b84b7, 9b562946f, dbd6ac421, 38f64f801 |
+| S-OVERLAY-OBS-SETUP-HINTS | deleted (built) | RequiredOverlaysPanel.vue:15; ee5cea186, 5474483bc |
+| INCIDENT 2026-11-26 EventJournals | deleted (built) | 330fc6646, b239c07bb; EventJournalRetentionService.cs |
+| S-RAID-DEFENCE-SPEC | replaced by pointer to raid-defence-spec-2026-12-12.md | a906a6e12, ab2795c4b |
+| S-FILTER-LINKPOLICY, S-RAID-VET | trimmed to the remainder | 17a4e5370 ChatLinkAllowlist.cs; a906a6e12 ModToolsPanel.vue |
+| mass-ban quote blocks | condensed | quotes now in owner-words.md |
+| S-MASSBAN-SKIP-BANNED, S-SHOUTOUT-AS-BOT, S-TTS-CACHE-EVICT, S-OPENAPI-NULLABLE-REF-OPTIONAL, S-PROD-ENV, S-USER-HUB, S-VIEWER-*, S-SR-FALLBACK*, S-OBS-03, S-DISCORD-NETWORK | kept | git grep finds no implementation (TwitchChatApi.cs:73-100 and TtsService.cs:111 still old) |
+
+## Round 3 plan-1b (plan above Phase 0, continued)
+
+Plan lines 4264 -> 4133 (other worker also edits below Phase 0). N of M checked: about 190 of 397 id strings (many are cross-references, not slices); the rest kept, not checked in code (time budget used). Quotes of deleted items are in owner-words.md.
+
+| item | verdict | proof |
+|---|---|---|
+| S-UNBAN-APPEAL-SPAM-VERDICT | deleted (built) | 608132f3f; UnbanAppealSpamVerdictHandler.cs; AddUnbanAppeals migration in both sets |
+| admin change wins over shipped widget (2026-11-26) | deleted (built) | 6381bd75a |
+| S-OVL-RECOLOR | deleted (built) | ba45914cc |
+| S-SR-PERMIT | deleted (built) | PermitBuiltinSongRequestTests.cs, 33ca3d634 |
+| S-ACCESS-READONLY | deleted (built) | ReadOnlyScope in dashboard/src (60 hits, 27 in views) |
+| S-SO-SUGGEST | deleted (built) | f93251fb4, 7bd21fad0; ShoutoutSuggestionService.cs; dashboard/src/api/shoutouts.ts |
+| S-LAYOUT-MOCKUPS, S-LAYOUT-MOCKUPS-R2 | deleted (KMP-era mockup work; Vue dashboard shipped) | bdb16a7cd (IA spec approved) |
+| S-SPAM-FALSE-CONTENT, S-SPAM-STAFF-TRUST | deleted (built) | 43e9f5ea3 (CapabilityGateTests.cs:127 asp.net), fae9c76b8 |
+| S-MENTION-USER-COLOR | deleted (built) | MentionColorAdapter.cs:23,82 |
+| S-WRONGSONG-LAST-STREAM | deleted (built) | 5ea861c9b; MusicPipelineActionsTests.cs:1568 |
+| S-SCALE-BACKPLANE | narrowed | Redis backplane built 938df6c91; no MessagePack in Api |
+| S-GATE-DRY | narrowed | dashboard jscpd gate f51dd88b4; no C# clone check in slice-check.ps1 |
+| S-CRUD-COMPLETE gap table | read in full vs crudBaseline.ts | 76 lines, 43 endpoints, 47 entity rows; plan line corrected from "about 48" |
+| S-BRICK-* (9), S-SUBATHON-GLOBAL, S-IMPORT-FIREBOT, S-RENAME-EVERYWHERE (rename shipped for scripts, overlays, pipelines: 56f7682c0, fd54673ca; timers and others unproven), S-OVL-SCENES/CAM-FRAME/ALERT-SHAPES, S-SR-VOTESKIP/PRIORITY/BUMP*, S-LIST-SORT, S-SUB-DASHBOARD-HUB, S-ACCESS-NAV/PAGES, S-MOD-LISTEN, S-PRESSABLE-AT-REST, S-CHAT-DISPLAY-OPTIONS, S-SELFHOST-ESBUILD, S-EDGE-TTS-BLOCKED, S-WRONGSONG-SPOTIFY, S-SR-SEARCH-MATCH, S-CHAT-MENTION-LOGIN, S-ROLE-* | kept | git grep finds no implementation, or only part |
+
+## Round 3 plan-1c (plan above Phase 0, remaining ids)
+
+Plan lines 4133 -> 4123. N of M checked: 330 of 330 unlogged ids by one git log subject search (first 2 hits; almost none had a non-docs hit, so kept); about 30 also checked in code. Weak spot: an id absent from a commit subject can still be built (S-PAYLOAD-FULL-TRACK was), so the kept rest is "not proven done", not "proven open".
+
+| item | verdict | proof |
+|---|---|---|
+| S-PAYLOAD-FULL-TRACK | deleted (built) | 8bc2d33fe; SongRequestQueueSnapshotItem has Artist, Album, ImageUrl, TrackUri, Provider, Cost; MusicServiceQueueSnapshotTests.cs |
+| S-IA-SPEC, S-IA-ROUTES, S-IA-GUARD (order line) | closed, order line trimmed | bdb16a7cd, 3d7d80cbd, 49cffc281 |
+| S-IA-COMPACT | narrowed to icon rail | BottomBar.vue:72 More drawer |
+| S-IA-NAV/PEOPLE/LIBRARY/DECK/PALETTE, S-DROP-*, S-PAR-CMD-*, S-MOD-EVENTSUB-FLOOR, S-MOD-EVERY-PAGE | kept | git grep: no "Lead Moderator", no Deck page, no SeedlingDrop server code; moderator topic path partial (TwitchEventSubHostedService.cs:1994) |
+| S-ADMIN-2/9, S-CHATFILTER-ENUM-WIRE/HOLD, S-DROP-NOBOARD, S-LIVE-EVERYWHERE, S-MASSBAN-P1-REMOVE | kept | only cross-references inside other rows; their own rows are already gone |
+
+## Round 3 plan-2c (plan from "Phase 0" down, rows not named in plan-2 or plan-2b)
+
+N of M: 216 of 216 rows checked at id level (git log by id: 9 hits, all doc-only commits, none prove code). About 120 of the 216 were also checked in code by batched `git grep -F` of distinctive symbols (one node script, no per-id loop). 3 edits; the rest stay open because the symbol is absent.
+
+| item | verdict | proof |
+|---|---|---|
+| S-CUSTOMDATA-PUSH | trimmed to the left-over check | CustomDataSourceService.cs:378 sets InboundWebhookEndpointId; 16a312e44, 71a900e3d |
+| S-UF-A8a "Lua" copy | deleted (built) | git grep -w -i lua in dashboard/src (not schema.d.ts) and server/src: no hit |
+| S-UF-A1d | trimmed | "Who can trigger it" and "Run pipeline (optional)": no hit in dashboard/src; BlastList.vue exists; "Add" verb and guard test stay |
+| S-JWT-HANDLER, S-UF-F4a, S-MOD-PIPELINE-ACTIONS, S-PINGDISCORD, S-KEK-LINUX-MAC | kept | JwtSecurityTokenHandler still in ImpersonationSessionService.cs:47; no BOT_IS_STREAMER, add_chat_filter_hit, apply_heat, pingdiscord; OsSecureStoreKeyVault.cs:27 says libsecret/Keychain are follow-up |
+| S-UF-V1a/V1b/V1d, V4a | kept | no "ready again in", {command.role}, "Did you mean"; "Your points are back" only in the permission-gate and music slots |
+| S-UF-I* (I1a-d, I3d, I4a-c, I5a-c, I6b/c/e/f, I7a) | kept | no "Needs reconnecting", ZonePicker, LastSucceededAt, test-post, "Individual permissions", "Turn on economy" |
+| S-UF-A2a/A2b/A3a/A4c/A5d/A7f, X1a/X1b/X2a/X2b/X3a/X4b/X5a/X7a | kept | no templates/preview, "Insert variable", DelayedSend, restore/, useSubmit, toast.action, errorCopy, ViewerPickerField, retired-alias guard |
+| S-UF-T* (T1a-d, T2b/c, T3b, T4a-c, T5b, T6a/b, T8b, T9a-d, T11a-d) | kept | no "Where voices come from", VoicePickerField, supportsTts, TtsSilence; CueId is null at TtsSpeakBroadcastHandler.cs:96 |
+| S-UF-F* and H* (F1a/b, F2a/b, F3a/b, F5a-c, F6, F7a, H1a-d, H2, H3a-d, H4) | kept | no "POST /me/channel", "What do you want to do", FirstReplyConfirmedAt, StreamPreset |
+| S-UF-M*, N* (M1a-M8b, N1b/N1d/N2a/N2b/N3a/N3b/N4a/N5a) | kept | no CommandPalette, Ctrl+K, spike signal, SongRequestBlock, queue summary push |
+| S-UF-O*, V2-V7 (O2-O5c, V2a-V7b) | kept | no PreviousBridgeToken, "Update all sources", PointsBuiltin, GreetingGate; TestFollower still in WidgetTestSamples.cs:158 |
+| S062, S065-remaining, S085-remaining, S-REPLAY-LIVE, S-FUNPRESET-BRACES, S-SCHEDULE-TZ, S-TPL-TIMEZONE, S-APPTESTS-FLAKE, S-READINESS-REMAINDER, S-COVERAGE-REMAINDER | kept | GiveawayDrawnEvent has no consumer; no ZonePicker; vts_move_model has no screen control |
+| S023-remaining, S026, S032, S071-S084, S090-S096, S102-S110, S113, S-BOT-IMPORT, S-CONTRIB-GUIDE, S-RETIRE-LEGACY, S-WALLET-UNIQUE, S-VIEWER-RESTRICTION-D1, S-COMMUNITY-MULTIPLATFORM, S-CONDUIT-LIVE | kept | umbrella rows naming open work, no contrary proof; S-CONDUIT-LIVE already narrowed in 68a526262, 8c5f08da8 |
+
+## Round 3 spec-read
+
+Partial: tts, moderation and two economy blocks done. The rest of economy (3.2, 3.4-3.7 listings), music-sr and twitch-eventsub are not read in full yet.
+
+| item | verdict | proof |
+|---|---|---|
+| tts.md S-RETRACT-c open note, unbuilt TtsUtteranceRetractedEvent | rewritten to built state | 3af025ba6; no TtsRetract in server/src |
+| moderation.md section 2 event catalogue, 3.2/3.7/3.9/3.10 interfaces, section 4 DTO blocks, section 5 request design, section 7 DI block | deleted | 0 hits in server/src for ModerationActionAppliedEvent, IAutoModConfigService, IChatControlService, IModerationDirectoryService, AutoModConfigDto |
+| moderation.md S-VIEWER-RESTRICTION-D1, S075/S073 | kept | ViewerRestrictionDto, DiscoverModeratedChannelsAsync: 0 hits |
+| economy.md 3.3 and 3.8 interface listings | one-line built note | ICurrencyEarningService 5 files, IEconomyLeaderboardService 7 files in server/src |
+
+## Round 3 spec-surface
+
+| old file | new file | lines before | lines after |
+|---|---|---|---|
+| frontend-design-system, .catalogue, frontend-ia, frontend-vue-components, -foundation, -page-map, community-dashboard, onboarding-setup, editor-ux-rules | spec/frontend.md | 2092 | 2090 |
+| integrations-oauth, discord, webhooks, obs-control, stream-deck, streamdeck-plugin, vtube-studio, media-share | spec/integrations.md | 2470 | 2469 |
+| platform-admin, admin-console-map, deployment-distribution, rollout-updates, scaling-qos, backend-structure, marketplace, monetization-billing, analytics, stream-admin | spec/platform-ops.md | 3890 | 3889 |
+
+| cut | verdict | proof |
+|---|---|---|
+| vue-foundation Vue-go narrative and quotes | quotes moved to owner-words.md, one line kept | Kotlin app removed, commit 6c03ba6ad |
+| "Status: Implementable" boilerplate, "Closes gap" lines, analytics M2 audit-correction text, duplicate C# conventions lines | deleted | audit history; rules live in CLAUDE.md |
+
+Notes: design/README.md did not exist at run time, so no old-name mapping rows were added (each section name equals the old short name). scripts/check-page-map.py now reads the `## page-map` section of spec/frontend.md. `.claude/rules/scoped-rules.json:196` and `.claude/docs/reference/*` still cite frontend-design-system.md by short name (rule text, and another lane).
+
+## Round 3 spec-read-2
+
+| item | verdict | proof |
+|---|---|---|
+| economy.md interface listings (currency config, account, catalog, game, age consent, savings jar), section 4 DTO records, ICommandAction block (752 to 453 lines) | cut to pointers | 6d25d8e96; files exist in server/src (CurrencyConfigService.cs, CurrencyAccountService.cs, CatalogService.cs, GameService.cs, AgeConsentService.cs, SavingsJarService.cs, DTOs/Economy/*.cs) |
+| music-sr.md IMusicService, IMusicConfigService, IMusicProvider, ISongRequestPageTokenService, IFairQueue, IMusicProviderManageApi listings, trust "code reconciliation" note (1300 to 1052 lines) | cut to pointers or tables | 1cc2610c8; Application/Music/Services/IMusicService.cs, Domain/Music/Interfaces/IMusicProvider.cs, Application/Contracts/Music/IMusicProviderManageApi.cs |
+| music-sr.md unbuilt bump, raffle, sequencer, registry designs | kept | no BumpAsync or BumpSource in server/src; no proof of supersession |
+| music-sr.md section 4 DTO block, section 7 DI target block, twitch-eventsub.md | not done | see spec-read-2 handoff |
+
+## Round 3 design-root
+
+| old file | new file | lines before | lines after |
+|---|---|---|---|
+| ui-restructure-research, capability-parity-research-plan, old-bot-pipeline-capability-analysis, youtube-verification-film, youtube-without-oauth-or-key, OWNER-QUESTIONS, user-flow-behavioral-spec (7 files) | design/research.md | 2503 | 2485 |
+| requests/2026-11-17-music-favorites-sponsorblock-crossfade | dropped (built: a68a6b0ae, 0fffa404e, cc9cdf17f, 97e3aa75c); quotes in owner-words.md | n/a | 0 |
+| benchmarks/*.md (11) | design/benchmarks.md (check-benchmark-ledger.py and test now read sections) | 884 | 884 |
+| sleak-review, usability-inventory x3, usability-shortcomings, stability, widget-quality, code-editor-ide audit plans, ui-page-drawings, ui-placement-ledger, DESIGN-CONSISTENCY-PLAN, OVERLAY-AND-DROP-FIX-PLAN, GOAL-BRIEF, BUILD-TODO, ROADMAP (15) | design/audits.md | 2619 | 2612 |
+| reference/*.md (11) | .claude/docs/reference.md | 667 | 666 |
+| dashboard-owner-words | owner-words.md (all quotes kept) | n/a | merged |
+
+Notes: design/README.md does not exist, so no mapping rows were added. The section names in the new files equal the old short names. Spec files still cite old names and are left to the spec lane: spec/frontend.md (240, 325, 651, 663, 878), spec/_INDEX.md:77, spec/_GAP-AUDIT.md:8, spec/_INDEX.md:8, spec/pipeline-tree-and-editor.md:9, spec/roles-permissions.md:29. scoped-rules.json line 632 rule text still says benchmarks/<topic>.md (rule text not changed).
+
+## Round 3 spec-features (file merge)
+
+README.md was missing when this lane finished: mapping is here. Section names in each new file equal the old short names (raid-defence, massban-research, moderation-safety-research, shared-game-platform are the short names of the dated design-root files).
+
+| old files | new file | before | after |
+|---|---|---|---|
+| spec/moderation, spam-defense, data/spam-seed-corpus, raid-recap, raid-defence-spec-2026-12-12, massban-research-2026-12-12, moderation-safety-research-2026-10-10 | spec/moderation.md | 2374 | 2346 |
+| spec/music-sr, music-automation-controls, music-playback-determinism | spec/music.md | 1613 | 1482 |
+| spec/economy, rewards, giveaways, engagement, drop-game, live-games, 2026-11-05-shared-game-platform, quotes, pronouns | spec/economy-engagement.md | 2647 | 2533 |
+| spec/tts, sound-system | spec/voice-sound.md | 782 | 749 |
+| spec/widgets-overlays, chat-decoration, chat-box-redesign, chat-client | spec/widgets-chat.md | 1510 | 1493 |
+
+music-sr cuts (proof: git grep in server/src): built provider remote/manage DTOs and SongRequestPageDto (MusicProviderManageDtos.cs, SongRequestPageDto.cs), built route table (MusicController.cs), DI target block (ISongRequestSequencer, INowPlayingFeed, IMusicProviderRegistry have zero hits, so kept as one paragraph), decisions 1-2 (Channel.cs:198 SongRequestPageToken, IMusicProvider.cs:379-384 TrackInfo flags). Other sources: merge only (blank-line and rule collapse), no deeper content review.
+Consumers fixed: scripts/render-recap.py, reference.md, SHORTCOMINGS-EXECUTION-PLAN.md (8 full paths), audits.md (3), benchmarks.md (1). Short-name refs in code comments, generated schema.d.ts/openapi and about 45 "Paper: moderation-safety-research-2026-10-10.md" plan lines stay: they resolve through the section names.
+
+## Round 3 audits-ledger
+
+| old file | new file | lines before | lines after |
+|---|---|---|---|
+| capability-ledger/R9-slice-list, R3-vendor-gaps, R6-join-actions, R6-join-fixed-script-grants, domains/*.md (20) | capability-ledger/capability-ledger.md | 1033 | 1007 |
+| capability-ledger/R2-rest-ledger.md | kept (read by check-coverage.mjs, check-join.mjs) | 1686 | 1686 |
+| LEGACY-PARITY-LEDGER.md, ledgers/eventsub-fixtures-vs-docs.md | parity-ledger.md | 410 | 410 |
+
+Cuts: domain draft "Built ... Status: DRAFT" preambles (kept only in tts and discord, where the line names domains the coverage check needs). No draft was dropped as finished: every S-CAP slice is still unbuilt (R9: `git log --grep=S-CAP` finds none), so the drafts' gap lists stay open. EventSub fixtures "Source of the fixtures" line dropped (the test file names the source).
+Consumers fixed: check-coverage.mjs, check-join.mjs, check-actions.mjs (read sections of capability-ledger.md), scripts/check-parity-ledger.py (default path), SHORTCOMINGS-EXECUTION-PLAN.md (2), audits.md, research.md, owner-words.md (2), EventSampleFieldCoverageTests.cs (comment). Checks: check-coverage (996 routes, 137 domains), check-join, check-actions all OK; check-parity-ledger_test, check-benchmark-ledger_test, check-page-map OK. New: scripts/gen-inventory.mjs writes design/INVENTORY.md.
+
+## Round 3 spec-core
+
+| old file | new file | lines before | lines after |
+|---|---|---|---|
+| commands-pipelines, pipeline-control-flow, pipeline-tree-and-editor, custom-events, automation-api, template-helpers-catalog, 2026-06-16-custom-command-execution | spec/pipelines-commands.md | 4586 | 4489 |
+| code-execution-sandbox, custom-code, widget-sdk, dev-platform | spec/code-execution.md | 2613 | 2529 |
+| 2026-06-16-database-schema, event-store, per-viewer-data, gdpr-crypto, 2026-06-16-gdpr-and-data | spec/data-schema.md | 3409 | 3304 |
+| twitch-eventsub, twitch-helix, platform-conventions, platform-identity, supporter-events, broadcaster-liveops, 2026-06-16-stack-and-dependencies | spec/twitch-platform.md | 2813 | 2376 |
+| identity-auth, roles-permissions, role-login-scopes, federation-oidc, 2026-06-17-saas-architecture-flow, 2026-06-16-deployment-profile, 2026-06-16-decisions-resolved | spec/identity-access.md | 2342 | 2289 |
+| spec/_INDEX, spec/_GAP-AUDIT | design/README.md (index, schema-domain owners, old-name map) | 91 | 55 |
+
+| cut | verdict | proof |
+|---|---|---|
+| twitch-eventsub built interface, event, enum and DTO code listings (613 to about 330 lines) | cut to one-line pointers | server/src: Contracts/Twitch/I*.cs, Domain/Twitch/Events/EventSubConnectedEvent.cs, Domain/Platform/Enums/EventSubTransportKind.cs, DTOs/Twitch/EventSub/*.cs |
+| twitch-eventsub migration note, DbSet list, DI pseudocode, dependency table | deleted | EventSubSubscription.cs and EventSubSubscriptionConfiguration.cs exist; deps live in server/Directory.Packages.props |
+| twitch-eventsub webhook controller and verifier (5.2, 3.6) | kept as unbuilt design | no EventSubWebhookController or HmacWebhookSignatureVerifier in server/src |
+| Status, Conventions (binding), Grounding, Sources-of-truth, dated "Source: design dialogue" lines, "---" rules | deleted (duplicate boilerplate; conventions live in CLAUDE.md) | no verbatim quotes in them |
+
+Consumers fixed: CLAUDE.md, agents/spec-editor.md, reference.md, research.md, SHORTCOMINGS-EXECUTION-PLAN.md, capability-ledger.md, spec/integrations.md, spec/platform-ops.md (full paths only). Short-name citations in code comments stay (README maps them). Still citing old full paths and owned by spec-features: spec/economy-engagement.md (453, 1809, 2117), spec/moderation.md (14-16, 33). INVENTORY.md rows for removed files are stale until gen-inventory.mjs runs again.

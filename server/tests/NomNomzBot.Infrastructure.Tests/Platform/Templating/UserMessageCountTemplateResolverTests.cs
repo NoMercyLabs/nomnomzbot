@@ -24,7 +24,7 @@ namespace NomNomzBot.Infrastructure.Tests.Platform.Templating;
 /// <summary>
 /// Proves <c>{user.messageCount}</c> reads the same viewer-analytics aggregate as <c>{viewer.messages}</c>
 /// (<see cref="IViewerAnalyticsService.GetProfileAsync"/>) instead of the old hardcoded "0" placeholder —
-/// the parity gap tracked in BUILD-TODO.md and <c>usability-shortcomings-audit-scope-and-plan.md</c> §C7.
+/// the parity gap tracked in <c>audits.md</c> (section usability-shortcomings-audit-scope-and-plan) §C7.
 /// Never seen renders an honest zero; both keys resolve the exact same number for the same viewer.
 /// </summary>
 public sealed class UserMessageCountTemplateResolverTests

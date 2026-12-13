@@ -616,7 +616,7 @@
   {
    "id": "research-is-a-benchmark",
    "paths": [
-    "**/.claude/docs/design/benchmarks/**",
+    "**/.claude/docs/design/benchmarks.md",
     "**/.claude/docs/design/SHORTCOMINGS-EXECUTION-PLAN.md"
    ],
    "brief": [
@@ -633,7 +633,7 @@
    "source": "Stoney 2026-10-07: \"teach it what it means to research a topic and don't make me ask for enhancement of user experience more than once\" (the 10-06 editor research read UX literature and compared no real editor); Stoney 2026-10-07: \"use a real browser for sites that refuse\"",
    "check": {
     "match": [
-     "**/.claude/docs/design/benchmarks/**",
+     "**/.claude/docs/design/benchmarks.md",
      "**/.claude/docs/design/SHORTCOMINGS-EXECUTION-PLAN.md"
     ],
     "cwd": "C:/Projects/NoMercyLabs/nomnomzbot",
