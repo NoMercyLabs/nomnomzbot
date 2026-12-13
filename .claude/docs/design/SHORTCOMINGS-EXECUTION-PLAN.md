@@ -21,6 +21,29 @@ Slice IDs are stable; the order is the queue.
 
 ---
 
+## OWNER WORDS 2026-12-13 — a banned viewer's songs stay in the queue (user safety, NEXT slice)
+
+Stoney, verbatim: "stupidity asside... moeh tought it was funny to troll me... i got kicked out of the
+dashboard but my queued songs stayed. this is a very important issue on user safety, so plan this in
+the next slice"
+
+### S-BAN-PURGES-VIEWER-CONTENT: a ban removes what the banned person put on the stream
+
+- **Now:** `UserBannedEvent` (`Domain/Moderation/Events/UserBannedEvent.cs:18`) has a dashboard
+  broadcast handler and no music handler; a grep of `server/src` for a ban handler under
+  Music/queue/song finds none. A banned viewer's requests stay queued and still play on stream.
+- **Must change:** on a ban, the bot removes every queued song request of that user on that channel
+  (the playing track is skipped only when that user requested it), and the overlay and dashboard
+  queue update at once. A timeout does the same while it lasts only if the channel turns it on
+  (default: ban only). Then the same sweep for every other place a viewer puts content on stream:
+  pending TTS lines, the chat overlay (already OVERLAY-RETRACT), alert/media-share queues,
+  redemptions waiting in a queue. Count them N of M from the code; each gets the same rule.
+- **Also:** a banned user loses dashboard access to that channel (Stoney was kicked out; verify the
+  access check is a live check, not a cached role), and the ban is not undone by the bot.
+- **Done-when:** a test bans a made-up user with two queued songs and one playing → the two are gone,
+  the playing one skips, the queue-changed event fires with the full track objects
+  (S-PAYLOAD-FULL-TRACK), and the overlay drops them; one test per other content place found.
+
 ## OWNER WORDS 2026-12-12 (evening) — whisper privacy, rename, mass bans, raid defence, subathon, Discord
 
 Stoney, verbatim: "Make sure that the whisper error just makes a notice without calling the person, because
