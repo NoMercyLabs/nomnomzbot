@@ -149,18 +149,17 @@
   cursor: not-allowed;
 }
 
-/* A sticker slapped on: it drops in from above, overshoots, and settles at its own tilt. */
-.brand-slap {
-  animation: brand-slap 700ms var(--brand-ease) both;
+/* A widget fades in where it stays, at its own size and tilt: no drop and no zoom (Stoney, 2026-12-14: "assets still
+   pop in and pop to size"). */
+.brand-tilt {
+  transform: rotate(var(--tilt, 0deg));
 }
-@keyframes brand-slap {
+.brand-appear {
+  animation: brand-appear 400ms ease-out both;
+}
+@keyframes brand-appear {
   from {
     opacity: 0;
-    transform: translateY(-24px) scale(1.3) rotate(var(--tilt, 0deg));
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1) rotate(var(--tilt, 0deg));
   }
 }
 
@@ -185,7 +184,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .brand-slap,
+  .brand-appear,
   .brand-bob {
     animation: none;
   }

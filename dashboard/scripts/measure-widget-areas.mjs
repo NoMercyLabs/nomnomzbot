@@ -12,9 +12,12 @@
 // Measures the area each homepage live widget draws in over one full loop of its scene, and saves it to
 // src/views/site/home/widgetAreas.json. The homepage shows each widget at that fixed area, so a widget never
 // zooms or jumps while its content grows (Stoney, 2026-12-09, video of the chat box zooming in the OBS window).
+// It also takes the picture that stands in until the live widget runs (public/brand/live, posterOf in
+// widgetArea.ts): the same page cut to the same area, at the moment the homepage swaps the two.
 // Run it again after a widget, a scene or a look changes:
 // node scripts/measure-widget-areas.mjs [dev server address] [key ...]
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+// With --pictures it keeps the saved areas and takes the pictures only.
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,7 +27,9 @@ import sharp from 'sharp';
 const dashboard = fileURLToPath(new URL('..', import.meta.url));
 const home = join(dashboard, 'src', 'views', 'site', 'home');
 const output = join(home, 'widgetAreas.json');
-const [address = 'http://localhost:5090', ...only] = process.argv.slice(2);
+const pictures = join(dashboard, 'public', 'brand', 'live');
+const picturesOnly = process.argv.includes('--pictures');
+const [address = 'http://localhost:5090', ...only] = process.argv.slice(2).filter((word) => word !== '--pictures');
 const VIEW = { width: 1920, height: 1080 };
 // Every widget is watched for one loop of its scene, at least long enough for a scrolling strip to cross the frame.
 const SHORTEST = 15_000;
@@ -86,16 +91,35 @@ function placedWidgets() {
   return [...found].sort();
 }
 
-const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: VIEW });
-// Named keys (`event_ticker|`) are measured again and the rest of the saved areas stay.
-const areas = only.length > 0 ? JSON.parse(readFileSync(output, 'utf8')) : {};
-
-for (const key of placedWidgets().filter((placed) => only.length === 0 || only.includes(placed))) {
+async function open(page, key) {
   const [name, scene] = key.split('|');
   const [widget, look = 'sticker'] = name.split('-');
 
   await page.goto(`${address}/widget-demo.html?widget=${widget}&scene=${scene || widget}&look=${look}`);
+}
+
+// Twice the stream's pixels, so the picture stays sharp on a dense screen.
+async function takePicture(page, key, clip) {
+  const [name, scene] = key.split('|');
+
+  await open(page, key);
+  await page.waitForFunction(() => 'settled' in document.documentElement.dataset, null, { timeout: 30_000 });
+  const png = await page.screenshot({ omitBackground: true, clip });
+
+  await sharp(png).webp({ quality: 88 }).toFile(join(pictures, `${scene ? `${name}.${scene}` : name}.webp`));
+  console.log(key.padEnd(36), 'picture');
+}
+
+// BROWSER_CHANNEL=chrome uses the installed Chrome on a machine without Playwright's own browser.
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL });
+const page = await browser.newPage({ viewport: VIEW });
+// Named keys (`event_ticker|`) are measured again and the rest of the saved areas stay.
+const areas = picturesOnly || only.length > 0 ? JSON.parse(readFileSync(output, 'utf8')) : {};
+const wanted = (picturesOnly ? Object.keys(areas) : placedWidgets())
+  .filter((placed) => only.length === 0 || only.includes(placed));
+
+for (const key of picturesOnly ? [] : wanted) {
+  await open(page, key);
   await page.waitForFunction(() => document.documentElement.dataset.loopMs, null, { timeout: 15_000 });
   const loop = Number(await page.evaluate(() => document.documentElement.dataset.loopMs));
   const end = Date.now() + Math.min(Math.max(loop + SETTLE, SHORTEST), LONGEST);
@@ -114,6 +138,11 @@ for (const key of placedWidgets().filter((placed) => only.length === 0 || only.i
   };
   console.log(key.padEnd(36), JSON.stringify(areas[key]));
 }
+
+const sharpPage = await browser.newPage({ viewport: VIEW, deviceScaleFactor: 2 });
+
+mkdirSync(pictures, { recursive: true });
+for (const key of wanted) await takePicture(sharpPage, key, areas[key]);
 
 await browser.close();
 writeFileSync(output, `${JSON.stringify(areas, null, 2)}\n`);

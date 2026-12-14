@@ -134,7 +134,21 @@ function reportDrawnArea(): void {
     height: Math.min(innerHeight, drawn.bottom) - Math.max(0, drawn.top),
   };
 
-  parent.postMessage({ __nnzDemoArea: area }, location.origin);
+  parent.postMessage({ __nnzDemoArea: area, settled: hasSettled() }, location.origin);
+}
+
+// A widget's entrance is over this long after it first drew. The homepage swaps the picture for the live widget then,
+// and scripts/measure-widget-areas.mjs takes that picture then, so both show the same look.
+const SETTLED_MS = 1200;
+let firstDrawn: number | null = null;
+
+function hasSettled(): boolean {
+  firstDrawn ??= performance.now();
+  const settled = performance.now() - firstDrawn >= SETTLED_MS;
+
+  document.documentElement.toggleAttribute('data-settled', settled);
+
+  return settled;
 }
 
 async function play(): Promise<never> {

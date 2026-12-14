@@ -28,6 +28,16 @@ export function savedArea(name: string, scene?: string): Area | undefined {
   return (widgetAreas as Record<string, Area | undefined>)[`${name}|${scene ?? ''}`];
 }
 
+// The picture that stands in until the live widget runs: the live widget itself, cut to the same area
+// (scripts/measure-widget-areas.mjs), so the live one takes its place without a visible change.
+export function posterOf(name: string, scene?: string): string {
+  const file = scene
+    ? `${name}.${scene}`
+    : name;
+
+  return `/brand/live/${file}.webp`;
+}
+
 // The width a widget takes on the screen it sits on, in percent of that screen: its true share of a 1920 wide
 // stream, times `zoom`.
 export function widgetWidth(name: string, scene: string | undefined, zoom: number) {
