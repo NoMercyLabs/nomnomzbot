@@ -304,13 +304,13 @@
     "\\bDRY\\b",
     "\\bSOLID\\b"
    ],
-   "text": "Think 3x before writing (place, structure, path forward). Place by responsibility/domain, never a misc/helpers/utils dump. One responsibility per file/class/function. DRY is strongly encouraged, not absolute (wait for the third occurrence). SOLID: depend on interfaces, constructor-inject, no god classes, no fat interfaces. No bloat/YAGNI. Match the surrounding code (file-scoped namespaces, Nullable enabled, async all the way, Result<T> over exceptions/null).",
+   "text": "Think 3x before writing (place, structure, path forward). Place by responsibility/domain, never a misc/helpers/utils dump. One responsibility per file/class/function. DRY means reusable building blocks and zero copies: extract a block before the same code is used a second time; pieces that only look alike but do different jobs stay separate. SOLID: depend on interfaces, constructor-inject, no god classes, no fat interfaces. No bloat/YAGNI. Match the surrounding code (file-scoped namespaces, Nullable enabled, async all the way, Result<T> over exceptions/null).",
    "source": "CLAUDE.md: Code Quality Bar",
    "covers": [
     "Think 3× before writing.",
     "Placement by responsibility.",
     "One responsibility per file, class, and function.",
-    "DRY — strongly encouraged, not absolute.",
+    "DRY — reusable building blocks, zero copies.",
     "SOLID.",
     "No bloat / YAGNI.",
     "Match the surrounding code."
