@@ -27,6 +27,30 @@ Row shape (round 4): one line per row, `ID - what - status/blocker/spec pointer`
 
 A TTS line already playing is not stopped; a media share rejection sends no live event; no dashboard toggle for `moderation.purge_content_on_timeout` (the key exists in `ViewerContentPurgeSettings.cs:23`, no dashboard reader); the system moderator id is Guid.Empty.
 
+## STREAMER REPORT 2026-12-14 (kittE) — a scene command shows a nested scene, not a standalone one
+
+### S-OBS-NESTED-SCENE-COMMAND: a command can show a nested scene inside the current scene
+kittE nests Ending, BRB and Starting Soon as layers in one control scene. Her Ending command switches Program to the standalone Ending scene (`obs_switch_scene`, `ObsSceneActions.cs:21`), so the nested layer is never shown. Needed: the command editor offers "show this scene as a layer in the current scene" (the `obs_set_source` path, `ObsSceneActions.cs:83`, picked from the scene layout read, nested scenes listed), and in Studio Mode an explicit choice between Preview and Program (`obs_set_preview_scene`, `ObsSceneActions.cs:52`, then `obs_transition`). No scene switch ever happens without the streamer's own command. Her full use case: `visual-editor-plan.md` section 11.
+
+## VIEWER REQUEST 2026-12-14 (anda_six) — timers that follow the stream category
+
+Words (chat, 2026-12-14, verbatim): "can the bot send time automated mesages like discord info and such linked to the category ur streaming so that for example wows info dosnt get spamed in eve and vice verca"
+
+### S-TIMER-CATEGORY-FILTER: a timer runs only while the stream is in its chosen categories
+Now: a timer has no category condition (`Domain/Commands/Entities/Timer.cs`, fields up to line 109). `TimerService.cs:110-163` checks only that the channel is live, the interval and chat activity, so a World of Warships timer also fires during an EVE stream. Needed: a timer can list categories (none = every category), picked from the platform's category search, never typed by hand. TimerService skips a timer while the live category is not in its list, and the dashboard timer form shows the picker. Multi-platform: each live platform's category counts on its own, and the message goes only to the platforms whose category matches. Schema change in both migration sets. Done-when: tests prove a timer with a WoWs category stays silent during an EVE stream, fires after a category change to WoWs, and a timer without categories still fires in every category.
+
+## IDEA 2026-12-14 — catch the slow single troll (after the editor lane)
+
+Case: a first-time chatter posted five hostile messages over five minutes (no slurs, no links) and got one 1-minute timeout at the end. Stoney: "using a model costs money", "it does not cost nothing if i have 1000 users using it or needing it all at once", "are there no alternatives".
+Decision (Arc): no model and no paid API by default. Google Perspective API ends after 2026; Cloud Natural Language sentiment bills per message.
+1. No word scoring, AutoMod counts included. Stoney: "twitch automod only has a conditional on vips and mods. this is not a viable option because it does not distinguish between a well placed insult that is not hate but humor". What tells humor from hate is the relationship: known members (spec/moderation.md section 5) are never scored, whatever they say.
+2. For strangers only, count acts, not words: first-time chatter, messages aimed at the streamer, no talk with the rest of chat, a mod-deleted message, a viewer report (`Moderation/ViewerReportService.cs`), a mod timeout.
+3. Two signals in a few minutes: restrict the stranger and warn the mods. A mod decides on a ban; the bot never bans on rudeness alone.
+4. The escalation ladder does NOT count a timeout a mod gives by hand: only `SpamEnforcementExecutor.cs:131`, `AutoModerationHandler.cs:568` and `ChatFilterExecutionHandler.cs:448` feed it; the `channel.ban` handlers (projection, alerts, purge, shared-chat) never do. Feed manual timeouts in as an offense.
+5. A language model that reads humor is only an opt-in later, with the streamer's own key.
+6. Watch period. Stoney: "we should probably always monitor everyone new to the bot for at least 20 ish interactions and judge them based on that, and once they pass that bar they fall into normal regular viewers." Every viewer is on watch per channel until 20 clean interactions (chat message, redemption, song request, command) spread over at least 2 streams. A mod deletion, timeout or report resets the count. This replaces the 5-message bar of the Known tier (spec/moderation.md L4 table). Subs, VIPs and mods skip the watch. Only viewers on watch get the pattern check of point 2.
+Same pattern as kittE's follower spam incident in the moderation mockup.
+
 ## OWNER REQUEST 2026-12-13 — slash commands in the dashboard chat
 
 Owner words (2026-12-13, verbatim): "Please note a shorcomming: slash commands don't work in our chat."
