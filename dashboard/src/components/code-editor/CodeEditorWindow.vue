@@ -77,6 +77,8 @@ const props = withDefaults(
     history?: EditorHistoryRunner;
     testRun?: (request: TestRunRequest) => Promise<EditorOutcome<TestRunResult>>;
     previewAction?: (request: PreviewActionRequest) => Promise<PreviewActionResult>;
+    // The widget's saved build; the preview's first frame runs it instead of building the code here.
+    prebuilt?: () => Promise<string>;
     uploadMedia?: UploadMedia;
   }>(),
   {
@@ -89,6 +91,7 @@ const props = withDefaults(
     history: undefined,
     testRun: undefined,
     previewAction: undefined,
+    prebuilt: undefined,
     uploadMedia: undefined,
   },
 );
@@ -446,6 +449,7 @@ defineExpose({ log: output.add, fire });
           :fire-samples="props.fireSamples"
           :event-subscriptions="props.eventSubscriptions"
           :preview-action="props.previewAction"
+          :prebuilt="props.prebuilt"
           :event-tabs="eventTabs"
           :fire-samples-error="props.fireSamplesError"
           :editing="editingType"

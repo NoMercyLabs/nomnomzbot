@@ -73,6 +73,8 @@ export const permissionAllowlist = [
       'settings/billing/components/InvoicesPanel.vue': 3,
       'voice-triggers/VoiceTriggersView.vue': 1,
       'voice-triggers/components/VoiceListenerHeader.vue': 1,
+      'visual-editor/components/LayerRow.vue': 3,
+      'visual-editor/components/SetupEditor.vue': 1,
     },
   },
   {

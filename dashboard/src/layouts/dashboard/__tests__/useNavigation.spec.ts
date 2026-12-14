@@ -25,6 +25,14 @@ const held = vi.hoisted(() => ({
   keys: null as string[] | null,
   platform: null as string[] | null,
   saas: true,
+  flags: [] as string[],
+}));
+
+vi.mock('@/api/clientFlags', () => ({
+  useClientFlags: () => ({
+    known: computed(() => true),
+    on: (key: string) => held.flags.includes(key),
+  }),
 }));
 
 // What the bot says about the deployment it runs as.
@@ -105,6 +113,7 @@ beforeEach(() => {
   held.keys = null;
   held.platform = null;
   held.saas = true;
+  held.flags = [];
   localStorage.clear();
 
   window.dispatchEvent(
@@ -151,6 +160,43 @@ describe('the dashboard navigation', () => {
 
     expect(moderator.entries.value.map((entry) => entry.label)).toEqual(['home', 'chat']);
     expect(moderator.groups.value.map((group) => group.key)).toEqual(['home', 'live']);
+  });
+
+  it('hides the visual editor entry while its flag is off, and shows it once the flag is on', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        {
+          name: 'dashboard-home',
+          path: '/dashboard-home',
+          component: page,
+        },
+        {
+          name: 'dashboard-overlays',
+          path: '/dashboard-overlays',
+          component: page,
+        },
+        {
+          name: 'dashboard-visual-editor',
+          path: '/dashboard-visual-editor',
+          component: page,
+          meta: { flag: 'visual-editor' },
+        },
+      ],
+    });
+
+    const off = await open(router, '/dashboard-home');
+
+    expect(off.entries.value.map((entry) => entry.route)).toEqual(['dashboard-home', 'dashboard-overlays']);
+
+    held.flags = ['visual-editor'];
+    const on = await open(router, '/dashboard-home');
+
+    expect(on.entries.value.map((entry) => entry.route)).toEqual([
+      'dashboard-home',
+      'dashboard-overlays',
+      'dashboard-visual-editor',
+    ]);
   });
 
   it('shows a moderation page in the Moderation group, and the settings door only to one who may read a settings page', async () => {

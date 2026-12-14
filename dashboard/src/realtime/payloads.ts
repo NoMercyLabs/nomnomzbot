@@ -356,7 +356,8 @@ export type ObsStateChangedPayload = {
     'sceneList' |
     'sceneItemVisibility' |
     'sceneItemLock' |
-    'sourceFilter';
+    'sourceFilter' |
+    'sceneLayout';
   sceneName?: string | null;
   active?: boolean | null;
   paused?: boolean | null;

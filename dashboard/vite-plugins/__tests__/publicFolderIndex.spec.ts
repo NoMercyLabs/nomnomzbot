@@ -9,11 +9,11 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 
 import { folderIndexOf } from '../publicFolderIndex';
 
@@ -22,6 +22,10 @@ mkdirSync(join(publicDir, 'mockups', 'visual-editor'), { recursive: true });
 mkdirSync(join(publicDir, 'mockups', 'base'), { recursive: true });
 writeFileSync(join(publicDir, 'mockups', 'index.html'), '');
 writeFileSync(join(publicDir, 'mockups', 'visual-editor', 'index.html'), '');
+
+afterAll(() => {
+  rmSync(publicDir, { recursive: true, force: true });
+});
 
 describe('folderIndexOf', () => {
   it('serves the index page of a public folder that has one', () => {
@@ -39,5 +43,9 @@ describe('folderIndexOf', () => {
   it('never reaches outside the public folder', () => {
     expect(folderIndexOf(publicDir, '/../../')).toBeUndefined();
     expect(folderIndexOf(publicDir, '/%2e%2e/')).toBeUndefined();
+  });
+
+  it('leaves a broken percent address to the app instead of failing the request', () => {
+    expect(folderIndexOf(publicDir, '/mockups%/')).toBeUndefined();
   });
 });

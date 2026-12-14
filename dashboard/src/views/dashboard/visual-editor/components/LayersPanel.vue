@@ -16,6 +16,7 @@ import ChevronDown from '~icons/nnz/chevron-down';
 import type { Widget } from '@/api/widgets';
 import EmptyState from '@/components/layout/EmptyState.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { useCan } from '@/composables/useCan';
 import { merge } from '@/lib/array';
 
 import LayerRow from './LayerRow.vue';
@@ -46,6 +47,8 @@ const emit = defineEmits<{
   toggle: [widget: Widget];
   add: [widget: Widget];
 }>();
+
+const { can } = useCan();
 
 const rows = computed<readonly LayerRowData[]>(() => {
   const sceneRows = props.obsLayers.map((layer) => layerRow(layer, props.widgetById));
@@ -90,7 +93,7 @@ const rows = computed<readonly LayerRowData[]>(() => {
         </li>
       </ul>
 
-      <Collapsible v-if="others.length > 0" class="flex flex-col gap-0.5" data-ve-add-section>
+      <Collapsible v-if="others.length > 0 && can('widget:write')" class="flex flex-col gap-0.5" data-ve-add-section>
         <CollapsibleTrigger
           class="group flex h-9 items-center gap-2 rounded-md px-2 text-left text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           data-ve-add-toggle

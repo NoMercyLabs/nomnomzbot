@@ -27,33 +27,32 @@ const http = vi.hoisted(() => ({
 
 vi.mock('../client', () => ({ client: http }));
 
-const OVERLAY = 'https://nomnomz.bot/overlay?widgetId=w1&token=overlay-token';
-
 beforeEach(() => {
   http.GET.mockReset();
 });
 
 describe('a widget build read', () => {
-  it('asks for the widget build with the token of its overlay address, never from a stored copy', async () => {
+  it('asks the channel for the widget build with the session alone, never a token, never a stored copy', async () => {
     http.GET.mockResolvedValue({ data: 'mount();', response: { ok: true, status: 200 } });
 
-    const build = await fetchWidgetBuild('w1', OVERLAY);
+    const build = await fetchWidgetBuild('c1', 'w1');
 
     expect(build).toBe('mount();');
 
-    expect(http.GET).toHaveBeenCalledWith('/api/v{version}/overlay/bundle/{widgetId}', {
-      params: {
-        path: { version: '1', widgetId: 'w1' },
-        query: { token: 'overlay-token' },
-      },
+    expect(http.GET).toHaveBeenCalledWith('/api/v{version}/channels/{channelId}/widgets/{widgetId}/build', {
+      params: { path: {
+        version: '1',
+        channelId: 'c1',
+        widgetId: 'w1',
+      } },
       parseAs: 'text',
       cache: 'no-store',
     });
   });
 
-  it('refuses when the bot refuses, so the canvas shows the widget failed', async () => {
+  it('refuses when the bot refuses, so the preview builds the code itself', async () => {
     http.GET.mockResolvedValue({ error: { message: 'gone' }, response: { ok: false, status: 404 } });
 
-    await expect(fetchWidgetBuild('w1', OVERLAY)).rejects.toThrow();
+    await expect(fetchWidgetBuild('c1', 'w1')).rejects.toThrow();
   });
 });

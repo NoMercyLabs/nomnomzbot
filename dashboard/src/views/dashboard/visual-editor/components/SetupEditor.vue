@@ -22,6 +22,7 @@ import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue'
 import EmptyState from '@/components/layout/EmptyState.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Button } from '@/components/ui/button';
+import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { merge } from '@/lib/array';
 
@@ -60,6 +61,7 @@ const emit = defineEmits<{ 'update:setup': [setup: SetupId] }>();
 const { t } = useI18n();
 const router = useRouter();
 const { channelId } = useCurrentChannel();
+const { can } = useCan();
 const base: string = 'dashboard.visualEditor';
 
 // The code editor (Monaco and its language tools) loads when Code mode first opens, never with the designer.
@@ -487,6 +489,7 @@ const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100)
         />
         <span class="flex-1" />
         <SegmentedControl
+          v-if="can('widget:write')"
           v-model="mode"
           :label="$t(`${base}.mode.label`)"
           :options="modeOptions"

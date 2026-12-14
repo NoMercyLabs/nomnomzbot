@@ -14,6 +14,7 @@ import { ref, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
+  fetchWidgetBuild,
   fetchWidgetProject,
   fetchWidgetSamples,
   fetchWidgetSdkTypes,
@@ -61,6 +62,7 @@ export type OverlayEditor = {
   close: () => Promise<void>;
   save: (files: EditorFiles) => Promise<CompileFeedback>;
   previewAction: (request: PreviewActionRequest) => Promise<PreviewActionResult>;
+  savedBuild: () => Promise<string>;
   uploadMedia: UploadMedia;
   history: EditorHistoryRunner;
 };
@@ -171,6 +173,11 @@ export function useOverlayEditor(widget: () => Widget) {
     return runWidgetPreviewAction(channel(), request);
   }
 
+  // The preview's first frame runs the saved build, so opening the editor does not wait for the compiler.
+  function savedBuild(): Promise<string> {
+    return fetchWidgetBuild(channel(), widget().id);
+  }
+
   async function uploadMedia(file: File): Promise<string> {
     const saved = await upload.mutateAsync({
       file,
@@ -234,6 +241,7 @@ export function useOverlayEditor(widget: () => Widget) {
     close,
     save,
     previewAction,
+    savedBuild,
     uploadMedia,
     history,
   } as const satisfies OverlayEditor;

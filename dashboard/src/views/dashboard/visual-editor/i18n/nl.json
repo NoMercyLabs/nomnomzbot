@@ -4,9 +4,21 @@
       "title": "Visuele editor",
       "close": "Sluiten",
       "frameFailed": "De widget laadde niet.",
+      "poster": {
+        "browser": "OBS-browserbron",
+        "other": "OBS-bron"
+      },
+      "setup": "Opstelling",
+      "setups": {
+        "live": "Stoney (live)",
+        "kitte": "kittE",
+        "aaoa": "aaoa_",
+        "jakob": "Jakob"
+      },
       "scene": "Scène",
       "noScene": "Geen OBS-scènes",
       "prototype": "Prototype: wijzigingen worden niet bewaard",
+      "sampleCredits": "Voorbeeldbeelden: Wing It!, Tears of Steel (CC BY)",
       "canvasSize": "{width} × {height}",
       "zoom": "{zoom}%",
       "gap": "{gap} px",
@@ -20,6 +32,8 @@
         "title": "Lagen",
         "addToScene": "Aan scène toevoegen ({count})",
         "add": "{name} op het canvas zetten",
+        "openGroup": "De groep {name} openen of sluiten",
+        "hidden": "Verborgen",
         "groupNote": "OBS-groep: de bot kan er nog niet in kijken.",
         "noWidgets": "Dit kanaal heeft nog geen widgets.",
         "emptyScene": "Deze scène heeft geen bronnen.",
@@ -51,6 +65,14 @@
           "height": "Hoogte"
         },
         "padding": "Opvulling",
+        "crop": "Bijsnijden",
+        "blur": "Vervagen",
+        "mask": {
+          "title": "Masker",
+          "none": "Geen",
+          "rounded": "Afgerond",
+          "circle": "Cirkel"
+        },
         "sides": {
           "top": "Boven",
           "right": "Rechts",
@@ -80,6 +102,11 @@
           "filters": "Filters",
           "noFilters": "Geen filters.",
           "filtersFailed": "OBS stuurde de filters niet.",
+          "filterOff": "Filter staat uit",
+          "items": "Onderdelen",
+          "position": "Positie",
+          "size": "Grootte",
+          "rotation": "Draaiing",
           "groupNote": "Dit is een OBS-groep. De bot kan de onderdelen van een groep nog niet lezen, dus hij blijft vergrendeld.",
           "kinds": {
             "source": "Bron",

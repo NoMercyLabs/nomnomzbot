@@ -18,6 +18,7 @@ import {
 
 import { activeBot } from '@/api/activeBot';
 import { restoreSession } from '@/api/auth';
+import type { ClientFlagKey } from '@/api/clientFlags';
 import { probeBot } from '@/api/system';
 import type { NavMode } from '@/layouts/dashboard/navigation';
 import { homeRoute } from '@/views/site/home/route';
@@ -41,6 +42,8 @@ declare module 'vue-router' {
     viewerChat?: boolean;
     // The channel action key a person must hold to open the page; anyone else lands on the first page they may open.
     action?: string;
+    // The client flag that must be on in the channel; while it is off the page has no entry and no route.
+    flag?: ClientFlagKey;
     // The page is open to every signed-in person on purpose (the You settings, a coming-soon page): the explicit opt-out from naming an action.
     open?: true;
     // The words key of the page title, for a page whose frame reads its title from the route.

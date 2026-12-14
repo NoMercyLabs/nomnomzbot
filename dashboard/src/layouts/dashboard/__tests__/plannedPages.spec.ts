@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, type RouteRecordRaw, type Router } from 'vue-router';
 
+import { queryPlugin } from '@/__tests__/queryPlugin';
 import { lookup } from '@/lib/array';
 import { dashboardRoutes } from '@/router/dashboard';
 import en from '@/i18n/locales/en.json';
@@ -128,7 +129,7 @@ async function openMode(router: Router, mode: NavMode): Promise<Navigation> {
     },
   });
 
-  mount(host, { global: { plugins: [router] } });
+  mount(host, { global: { plugins: [router, queryPlugin()] } });
   await flushPromises();
 
   return navigation as Navigation;

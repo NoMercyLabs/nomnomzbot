@@ -39,6 +39,13 @@ afterEach(() => {
   loadEsbuild.mockClear();
 });
 
+const OPENED = { 'index.vue': '<template><p>source</p></template>' };
+let code: Record<string, string> = OPENED;
+
+afterEach(() => {
+  code = OPENED;
+});
+
 async function preview(prebuilt?: () => Promise<string>): Promise<WidgetPreview> {
   let made: WidgetPreview | null = null;
   const Host = defineComponent({
@@ -47,7 +54,7 @@ async function preview(prebuilt?: () => Promise<string>): Promise<WidgetPreview>
         frame: shallowRef(null),
         entry: 'index.vue',
         language: 'vue',
-        snapshot: () => ({ 'index.vue': '<template><p>source</p></template>' }),
+        snapshot: () => code,
         libraries: [],
         widget: () => ({
           id: 'w1',
@@ -86,16 +93,36 @@ describe('a preview of a saved widget', () => {
     expect(shown.error.value).toBeNull();
   });
 
-  it('shows the failed read over the frame instead of a blank widget', async () => {
-    const shown = await preview(async () => {
+  it('builds the code in the browser when the saved build cannot be read', async () => {
+    const read = vi.fn(async () => {
       throw new Error('widget build refused');
     });
 
-    expect(shown.error.value).not.toBeNull();
-    expect(shown.srcdoc.value).toBe('');
+    await preview(read);
+
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(loadEsbuild).toHaveBeenCalledTimes(1);
   });
 
-  it('still builds the code in the browser when no saved build is given (the code editor)', async () => {
+  it('builds in the browser from the first edit on, also after an undo back to the opened code', async () => {
+    const read = vi.fn(async () => BUILT);
+    const shown = await preview(read);
+
+    code = { 'index.vue': '<template><p>edited</p></template>' };
+    shown.refresh();
+    await flushPromises();
+
+    expect(loadEsbuild).toHaveBeenCalledTimes(1);
+
+    code = OPENED;
+    shown.refresh();
+    await flushPromises();
+
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(loadEsbuild).toHaveBeenCalledTimes(1);
+  });
+
+  it('builds the code in the browser when no saved build is given', async () => {
     await preview();
 
     expect(loadEsbuild).toHaveBeenCalledTimes(1);

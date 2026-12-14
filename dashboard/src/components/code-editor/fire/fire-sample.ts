@@ -59,12 +59,17 @@ export function withSettingIds(sample: JsonValue, settings: JsonObject): JsonVal
   return merged;
 }
 
-/** What a fire sends a widget: its own saved sample for the event, else the stock sample with its setting ids. */
+/** The stock sample of an event with the widget's setting ids filled in. */
+export function defaultSampleOf(stock: JsonObject, type: string, settings: JsonObject): JsonValue {
+  return withSettingIds(stockSampleOf(stock, type), settings);
+}
+
+/** What a fire sends a widget: its own saved sample for the event, else the default sample. */
 export function widgetSampleOf(
   type: string,
   stock: JsonObject,
   saved: Readonly<Record<string, JsonObject>>,
   settings: JsonObject,
 ): JsonValue {
-  return saved[type] ?? withSettingIds(stockSampleOf(stock, type), settings);
+  return saved[type] ?? defaultSampleOf(stock, type, settings);
 }

@@ -14,6 +14,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { queryPlugin } from '@/__tests__/queryPlugin';
+
 import { useNavigation, type Navigation } from '../useNavigation';
 
 // What the bot says the person may read.
@@ -60,7 +62,7 @@ async function open(): Promise<Navigation> {
     },
   });
 
-  mount(host, { global: { plugins: [router] } });
+  mount(host, { global: { plugins: [router, queryPlugin('c1')] } });
   await flushPromises();
 
   return navigation as Navigation;

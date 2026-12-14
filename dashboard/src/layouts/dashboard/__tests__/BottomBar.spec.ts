@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { computed, defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { queryPlugin } from '@/__tests__/queryPlugin';
 import { i18n } from '@/i18n';
 
 import BottomBar from '../BottomBar.vue';
@@ -65,7 +66,7 @@ async function openMore(path: string): Promise<void> {
 
   mounted = mount(BottomBar, {
     attachTo: document.body,
-    global: { plugins: [router, i18n] },
+    global: { plugins: [router, i18n, queryPlugin()] },
   });
 
   await flushPromises();
@@ -155,7 +156,7 @@ describe('the bottom bar tabs', () => {
 
     mounted = mount(BottomBar, {
       attachTo: document.body,
-      global: { plugins: [router, i18n] },
+      global: { plugins: [router, i18n, queryPlugin()] },
     });
 
     await flushPromises();
@@ -173,7 +174,7 @@ describe('the bottom bar tabs', () => {
 
     mounted = mount(BottomBar, {
       attachTo: document.body,
-      global: { plugins: [router, i18n] },
+      global: { plugins: [router, i18n, queryPlugin()] },
     });
 
     await flushPromises();

@@ -193,10 +193,13 @@ export function useObsScenes(
   });
 }
 
-// Under the scenes key, so every scene change that refreshes the list refreshes the layout too.
+// Its own key, not under the scenes key: a scene switch only moves its current-scene mark (realtime/obs.ts),
+// so it never pays for a full layout read.
 export const obsSceneLayoutKey = (channelId: string | null): KeyParts => [
-  ...obsScenesKey(channelId),
-  'layout',
+  'channels',
+  channelId,
+  'obs',
+  'scene-layout',
 ];
 
 // Every scene with its items placed as OBS draws them, groups with their own items, and the canvas size.

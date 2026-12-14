@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { queryPlugin } from '@/__tests__/queryPlugin';
 import { viewAs } from '@/api/viewAs';
 import { i18n } from '@/i18n';
 
@@ -158,7 +159,7 @@ describe('View as is a full identity swap', () => {
       },
     });
 
-    mount(host, { global: { plugins: [router] } });
+    mount(host, { global: { plugins: [router, queryPlugin('c1')] } });
     await flushPromises();
 
     expect(router.currentRoute.value.name).toBe('dashboard-chat');

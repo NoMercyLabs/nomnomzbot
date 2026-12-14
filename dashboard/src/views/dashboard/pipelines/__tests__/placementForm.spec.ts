@@ -118,6 +118,23 @@ describe('the placement preview', () => {
     }]);
   });
 
+  // Away from every snap line, so only the click threshold decides.
+  it('treats a press that travels under 3 screen pixels as a click and writes nothing', async () => {
+    open(placed({ x: 100, y: 100 }));
+
+    await drag('[data-stage-box]', 2, 0);
+
+    expect(written()).toEqual([]);
+  });
+
+  it('moves the box once a press travels 3 screen pixels or more', async () => {
+    open(placed({ x: 100, y: 100 }));
+
+    await drag('[data-stage-box]', 4, 0);
+
+    expect(written()).toEqual([{ x: 108, y: 100 }]);
+  });
+
   it('keeps the box on the stream when it is dragged past an edge', async () => {
     open(placed({ x: 100, y: 100 }));
 

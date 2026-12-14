@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, RouterView, type RouteRecordRaw } from 'vue-router';
 
+import { queryPlugin } from '@/__tests__/queryPlugin';
 import LanguagePicker from '@/components/layout/LanguagePicker.vue';
 import { Select } from '@/components/ui/select';
 import { i18n, setLocale } from '@/i18n';
@@ -78,7 +79,7 @@ async function openShell(): Promise<void> {
 
   wrapper = mount(Shell, {
     attachTo: document.body,
-    global: { plugins: [i18n, router], stubs: { ChannelSwitch: stub } },
+    global: { plugins: [i18n, router, queryPlugin()], stubs: { ChannelSwitch: stub } },
   });
 
   await flushPromises();

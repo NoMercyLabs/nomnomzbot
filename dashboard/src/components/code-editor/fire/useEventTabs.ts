@@ -18,7 +18,7 @@ import type { JsonObject, JsonValue } from '@/lib/json';
 import { setJsonSchemas } from '../monaco/json-language';
 import { eventPathOf, eventTypeOf, formatSample, parseSampleObject, type EventSamples } from './event-sample-files';
 import { sampleSchemaOf } from './event-sample-schema';
-import { stockSampleOf, widgetSampleOf, withSettingIds } from './fire-sample';
+import { defaultSampleOf, widgetSampleOf } from './fire-sample';
 
 export type EventTabsOptions = {
   // Read at every use, so a sample built from live data follows the data.
@@ -57,9 +57,7 @@ export function useEventTabs(options: EventTabsOptions) {
   let edited: Record<string, JsonObject> = { ...options.saved };
 
   function defaultOf(type: string): JsonValue {
-    const stock = stockSampleOf(options.stock(), type);
-
-    return withSettingIds(stock, options.settings);
+    return defaultSampleOf(options.stock(), type, options.settings);
   }
 
   function shownOf(type: string): JsonValue {

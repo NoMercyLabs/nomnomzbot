@@ -86,6 +86,7 @@ function showSettings(
     :history="editor.history"
     :save="editor.save"
     :preview-action="editor.previewAction"
+    :prebuilt="editor.savedBuild"
     :upload-media="can('sounds:write') ? editor.uploadMedia : undefined"
     @close="emit('close')"
   >

@@ -43,6 +43,8 @@ const props = defineProps<{
   fireSamples?: JsonObject;
   eventSubscriptions?: string[];
   previewAction?: HostAction;
+  // The widget's saved build: the first frame runs it, so the compiler loads only on the first edit.
+  prebuilt?: () => Promise<string>;
   eventTabs: EventTabs;
   // Set when the server could not load the test events: nothing can be fired then.
   fireSamplesError?: string;
@@ -85,6 +87,7 @@ const preview = useWidgetPreview({
   eventSubscriptions: props.eventSubscriptions ?? [],
   console: { add: props.log, clear: props.clearConsole },
   previewAction: props.previewAction,
+  prebuilt: props.prebuilt,
 });
 
 const { note, srcdoc, error, log: logRows, events } = preview;

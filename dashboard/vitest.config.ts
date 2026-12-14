@@ -12,10 +12,12 @@
 import { fileURLToPath } from 'node:url';
 import { mergeConfig, defineConfig, configDefaults } from 'vitest/config';
 import viteConfig from './vite.config.ts';
+import { publicUrlsAsText } from './vite-plugins/publicUrlsAsText';
 
 export default mergeConfig(
   viteConfig,
   defineConfig({
+    plugins: [publicUrlsAsText()],
     test: {
       environment: 'jsdom',
       setupFiles: ['./vitest.setup.ts'],

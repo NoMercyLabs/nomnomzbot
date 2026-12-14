@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, type RouteRecordRaw, type Router } from 'vue-router';
 
+import { queryPlugin } from '@/__tests__/queryPlugin';
 import { viewAs } from '@/api/viewAs';
 import { i18n } from '@/i18n';
 import { channelVariants } from '@/router/channelRoutes';
@@ -123,7 +124,7 @@ async function openAt(path: string): Promise<{ navigation: Navigation; router: R
     },
   });
 
-  mount(host, { global: { plugins: [router] } });
+  mount(host, { global: { plugins: [router, queryPlugin('c1')] } });
   await flushPromises();
 
   return {

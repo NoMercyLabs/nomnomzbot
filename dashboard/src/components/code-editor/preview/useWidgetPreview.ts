@@ -56,8 +56,8 @@ export type WidgetPreviewOptions = {
   // The channel's real music now; the frame answers data reads with it and the fixture when it is empty.
   live?: () => LiveMusic;
   eventSubscriptions: readonly string[];
-  // The widget's saved build from the bot. When given, the frame runs it as the OBS source does, and the code is
-  // never built in the browser (a canvas of saved widgets has no unsaved code to show).
+  // The widget's saved build from the bot. While the code is still as it opened, the frame runs this build as the
+  // OBS source does, so the in-browser compiler loads only on the first edit, or when the build cannot be read.
   prebuilt?: () => Promise<string>;
   console: {
     add: (entry: ConsoleEntry) => void;
@@ -101,6 +101,11 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
   const openedFiles = options.snapshot();
   const listened = subscribedEvents(openedFiles, options.eventSubscriptions);
   const events = shallowRef<readonly string[]>(listened);
+  const openedCode = JSON.stringify(openedFiles);
+  // The saved build stands in for the code only in bundle mode, until the first edit or a failed read.
+  let savedBuild = mode === 'bundle'
+    ? options.prebuilt
+    : undefined;
 
   let esbuild: EsbuildApi | null = null;
   let sfc: VueSfcApi | null = null;
@@ -284,6 +289,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
     }
   }
 
+  // A build that cannot be read (never saved, or the bot refused) falls back to building the code here.
   async function runPrebuilt(read: () => Promise<string>): Promise<void> {
     generation += 1;
     const current = generation;
@@ -296,22 +302,42 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
       const frameScripts = scripts(options.snapshot());
 
       showFrame(bundleDocument(frameScripts, javascript, '', theme), null);
-    } catch (failure) {
+    } catch {
       if (current !== generation) return;
 
-      const problem = isError(failure)
-        ? failure
-        : new Error(String(failure));
-
-      showBuildError(problem);
+      savedBuild = undefined;
+      void buildInBrowser();
     }
+  }
+
+  async function buildInBrowser(): Promise<void> {
+    try {
+      esbuild ??= await loadEsbuild();
+    } catch (failure) {
+      showNote('previewUnavailable', true, isError(failure)
+        ? failure.message
+        : String(failure));
+
+      return;
+    }
+
+    await buildBundle(esbuild);
+  }
+
+  // The first edit retires the saved build for good: an undo back to the opened code still builds here.
+  function codeAsOpened(): boolean {
+    if (savedBuild !== undefined && JSON.stringify(options.snapshot()) !== openedCode) {
+      savedBuild = undefined;
+    }
+
+    return savedBuild !== undefined;
   }
 
   function rebuildNow(): void {
     if (sdk === null) return;
 
-    if (options.prebuilt) {
-      void runPrebuilt(options.prebuilt);
+    if (savedBuild !== undefined && codeAsOpened()) {
+      void runPrebuilt(savedBuild);
 
       return;
     }
@@ -322,9 +348,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
       return;
     }
 
-    if (esbuild) {
-      void buildBundle(esbuild);
-    }
+    void buildInBrowser();
   }
 
   const schedule = useDebounceFn(rebuildNow, REBUILD_DEBOUNCE_MS);
@@ -389,7 +413,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
       const [loadedSdk, loadedTheme, compiler, runtime] = await Promise.all([
         loadPreviewSdk(),
         loadOverlayTheme(),
-        mode === 'bundle' && !options.prebuilt
+        mode === 'bundle' && savedBuild === undefined
           ? loadEsbuild()
           : null,
         isVue

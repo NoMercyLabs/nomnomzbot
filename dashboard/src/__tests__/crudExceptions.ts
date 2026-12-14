@@ -49,4 +49,16 @@ export const crudExceptions = {
     'PATCH /channels/{channelId}/chat/settings':
       'Partial-update twin of the PUT route the dashboard calls for the same edit.',
   },
+  'obs/input-kinds': {
+    'GET /channels/{channelId}/obs/input-kinds':
+      'Prepared for the visual editor, which cannot add an OBS source yet; the call comes with that step.',
+  },
+  'obs/scene-layout/edits': {
+    'POST /channels/{channelId}/obs/scene-layout/edits':
+      'Prepared for the visual editor, which writes nothing to OBS yet; the call comes with its save step.',
+  },
+  'overlay/bundle': {
+    'GET /overlay/bundle/{widgetId}':
+      'The overlay browser source loads this with its overlay token; the dashboard reads the same build with its session.',
+  },
 } as const satisfies Record<string, Record<string, string>>;

@@ -14,6 +14,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { notFoundRoute } from '@/views/site/not-found/route';
 
 import { accessGuard } from './accessGuard';
+import { flagGuard } from './flagGuard';
 import { channelScopeGuard } from './channelScope';
 import { channelPrefixGuard, ownChannelGuard, platformPathGuard } from './channelRoutes';
 import { dashboardChannelRoutes, dashboardRoutes } from './dashboard';
@@ -45,6 +46,7 @@ router.beforeEach(ownChannelGuard);
 router.beforeEach(rungGuard());
 router.beforeEach(channelScopeGuard);
 router.beforeEach(accessGuard(router));
+router.beforeEach(flagGuard);
 followAppTitle(router);
 
 export default router;

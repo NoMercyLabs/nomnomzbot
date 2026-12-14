@@ -16,6 +16,7 @@ import { onBeforeUnmount, onMounted, type VNode } from 'vue';
 
 import type { Widget } from '@/api/widgets';
 import EmptyState from '@/components/layout/EmptyState.vue';
+import { useCan } from '@/composables/useCan';
 import WidgetCodeEditor from '@/views/dashboard/overlays/components/WidgetCodeEditor.vue';
 import { useOverlayEditor } from '@/views/dashboard/overlays/components/useOverlayEditor';
 
@@ -30,6 +31,7 @@ defineSlots<{
 const base = 'dashboard.visualEditor.code';
 
 const editor = useOverlayEditor(() => props.widget);
+const { can } = useCan();
 
 onMounted(editor.open);
 onBeforeUnmount(editor.close);
@@ -37,7 +39,7 @@ onBeforeUnmount(editor.close);
 
 <template>
   <WidgetCodeEditor
-    v-if="editor.session.value"
+    v-if="can('widget:write') && editor.session.value"
     :widget="widget"
     :editor="editor"
     :session="editor.session.value"

@@ -14,12 +14,24 @@ import { join, normalize } from 'node:path';
 
 import type { Plugin } from 'vite';
 
+// A malformed percent address is no folder: the app shell answers it.
+function decoded(path: string): string | undefined {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return undefined;
+  }
+}
+
 /** The public file a folder address serves, or undefined when the folder has no index.html. */
 export function folderIndexOf(publicDir: string, url: string): string | undefined {
   const path = url.split('?')[0] ?? '';
   if (!path.endsWith('/') || path === '/') return undefined;
 
-  const relative = normalize(decodeURIComponent(path)).replace(/^[/\\]+/, '');
+  const plain = decoded(path);
+  if (plain === undefined) return undefined;
+
+  const relative = normalize(plain).replace(/^[/\\]+/, '');
   if (relative.startsWith('..')) return undefined;
 
   return existsSync(join(publicDir, relative, 'index.html'))

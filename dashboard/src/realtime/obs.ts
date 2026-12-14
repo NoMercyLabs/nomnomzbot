@@ -13,10 +13,12 @@ import type { QueryClient } from '@tanstack/vue-query';
 
 import {
   obsInputsKey,
+  obsSceneLayoutKey,
   obsScenesKey,
   obsStateKey,
   type ObsInput,
   type ObsScene,
+  type ObsSceneLayout,
   type ObsState,
 } from '@/api/obs';
 import { obsVirtualCamKey } from '@/api/obsOutputs';
@@ -201,6 +203,37 @@ function patchFilters(
         : filter));
 }
 
+// The kinds that change what the scene layout read draws. A program switch only moves its current-scene mark.
+const layoutKinds: ReadonlySet<ObsStateChangedPayload['kind']> = new Set([
+  'sceneList',
+  'sceneItemVisibility',
+  'sceneItemLock',
+  'sourceFilter',
+  'sceneLayout',
+]);
+
+function refreshLayout(
+  queries: QueryClient,
+  channelId: string | null,
+  change: ObsStateChangedPayload,
+): void {
+  const key = obsSceneLayoutKey(channelId);
+
+  if (change.kind === 'programScene') {
+    queries.setQueryData<ObsSceneLayout>(key, (layout) =>
+      layout && {
+        ...layout,
+        currentProgramScene: change.sceneName ?? null,
+      });
+
+    return;
+  }
+
+  if (layoutKinds.has(change.kind)) {
+    void queries.invalidateQueries({ queryKey: key });
+  }
+}
+
 // OBS pushes each live change with its new value; the loaded OBS reads take it in place, without a refetch.
 export const obsStateChanged = {
   event: 'ObsStateChanged',
@@ -211,6 +244,7 @@ export const obsStateChanged = {
     patchInputs(queries, channelId, change);
     patchSceneItems(queries, channelId, change);
     patchFilters(queries, channelId, change);
+    refreshLayout(queries, channelId, change);
   },
 } as const satisfies HubEventHandler<ObsStateChangedPayload>;
 

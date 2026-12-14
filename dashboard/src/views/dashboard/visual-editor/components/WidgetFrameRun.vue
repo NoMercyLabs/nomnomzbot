@@ -24,6 +24,7 @@ import { widgetSampleOf } from '@/components/code-editor/fire/fire-sample';
 import { liveStockSamples, useLiveMusic } from '@/components/code-editor/preview/live-music';
 import { PREVIEW_FRAME_SRC, useFrameDocument } from '@/components/code-editor/preview/useFrameDocument';
 import { useWidgetPreview } from '@/components/code-editor/preview/useWidgetPreview';
+import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import type { JsonObject, JsonValue } from '@/lib/json';
 
 import { paintReportOf, usePaintAreas, withPaintReporter } from './paintAreas';
@@ -55,7 +56,7 @@ const settings = (props.widget.settings ?? {}) as JsonObject;
 // The channel's real song: Now Playing shows it, and the music samples carry it.
 const liveMusic = useLiveMusic();
 
-const overlayUrl = props.widget.overlayUrl;
+const { channelId } = useCurrentChannel();
 
 const preview = useWidgetPreview({
   frame,
@@ -63,10 +64,8 @@ const preview = useWidgetPreview({
   language: props.widget.framework,
   snapshot: () => opened.code,
   libraries: [],
-  // The canvas shows saved widgets: it runs the bot's own build, as the OBS source does, and compiles nothing.
-  prebuilt: overlayUrl
-    ? () => fetchWidgetBuild(props.widget.id, overlayUrl)
-    : undefined,
+  // The canvas shows saved widgets: it runs the bot's own build, as the OBS source does.
+  prebuilt: () => fetchWidgetBuild(channelId.value as string, props.widget.id),
   widget: () => ({
     id: props.widget.id,
     name: props.widget.name,

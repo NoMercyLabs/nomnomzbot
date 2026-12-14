@@ -14,7 +14,7 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, defineComponent, h, provide } from 'vue';
 
 import type { Widget } from '@/api/widgets';
@@ -76,6 +76,20 @@ vi.mock('@/api/client', () => ({
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ channelId: computed(() => 'c1') }),
 }));
+
+// What the bot says the person may do in the channel.
+const held = vi.hoisted(() => ({ keys: [] as string[] }));
+
+vi.mock('@/api/access', () => ({
+  useChannelAccess: () => ({
+    known: computed(() => true),
+    can: (key: string) => held.keys.includes(key),
+  }),
+}));
+
+beforeEach(() => {
+  held.keys = ['widget:read', 'widget:write'];
+});
 
 const widget = {
   id: 'w1',
@@ -169,6 +183,15 @@ describe('visual editor Test buttons', () => {
     await flushPromises();
 
     expect(calls.filter((call) => call.method !== 'GET')).toEqual([]);
+  });
+
+  it('are not offered, nor are the settings, to a person who may not read widgets', () => {
+    held.keys = [];
+    mountInspector(true);
+
+    expect(wrapper!.find('[data-ve-test]').exists()).toBe(false);
+    expect(wrapper!.find('[data-ve-loop]').exists()).toBe(false);
+    expect(wrapper!.find('[data-ve-settings]').exists()).toBe(false);
   });
 });
 

@@ -22,8 +22,9 @@ import type { KeyValueItem } from '@/components/layout/keyValueItem';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Button } from '@/components/ui/button';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useLocalizedText } from '@/composables/useLocalizedText';
 import { merge } from '@/lib/array';
@@ -59,6 +60,12 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const base: string = 'dashboard.visualEditor.inspector';
+const { can } = useCan();
+
+// A layout change needs the key its save needs: an OBS layer goes through OBS control, a widget through widgets.
+const canEdit = computed(() => can(props.obsLayer
+  ? 'obs:control'
+  : 'widget:write'));
 
 const FIELDS = ['x', 'y', 'width', 'height'] as const;
 
@@ -264,7 +271,7 @@ function playTest(eventType: string): void {
         {{ widget?.name ?? obsLayer?.name ?? $t(`${base}.title`) }}
       </h2>
       <Button
-        v-if="changed"
+        v-if="changed && canEdit"
         variant="ghost"
         size="sm"
         data-ve-reset
@@ -281,21 +288,21 @@ function playTest(eventType: string): void {
         :description="$t(`${base}.nothing`)"
       />
 
-      <template v-if="placement">
+      <template v-if="placement && canEdit">
         <section class="flex flex-col gap-2" data-ve-layout>
           <h3 class="text-xs font-medium text-muted-foreground">{{ $t(`${base}.layout`) }}</h3>
           <div class="grid grid-cols-2 gap-2">
-            <div v-for="field in FIELDS" :key="field" class="flex flex-col gap-1">
-              <Label :for="`ve-${field}`" class="text-xs">{{ $t(`${base}.fields.${field}`) }}</Label>
+            <Field v-for="name in FIELDS" :key="name" class="gap-1">
+              <FieldLabel :for="`ve-${name}`" class="text-xs">{{ $t(`${base}.fields.${name}`) }}</FieldLabel>
               <Input
-                :id="`ve-${field}`"
+                :id="`ve-${name}`"
                 type="number"
                 class="h-8"
-                :model-value="toTenths(placement[field])"
-                :data-ve-field="field"
-                @update:model-value="setField(field, $event)"
+                :model-value="toTenths(placement[name])"
+                :data-ve-field="name"
+                @update:model-value="setField(name, $event)"
               />
-            </div>
+            </Field>
           </div>
           <LabeledSwitch v-model="visible" :label="$t(`${base}.visible`)" />
         </section>
@@ -303,8 +310,8 @@ function playTest(eventType: string): void {
         <section class="flex flex-col gap-2" data-ve-padding>
           <h3 class="text-xs font-medium text-muted-foreground">{{ $t(`${base}.padding`) }}</h3>
           <div class="grid grid-cols-4 gap-2">
-            <div v-for="side in SIDES" :key="side" class="flex flex-col gap-1">
-              <Label :for="`ve-pad-${side}`" class="text-xs">{{ $t(`${base}.sides.${side}`) }}</Label>
+            <Field v-for="side in SIDES" :key="side" class="gap-1">
+              <FieldLabel :for="`ve-pad-${side}`" class="text-xs">{{ $t(`${base}.sides.${side}`) }}</FieldLabel>
               <Input
                 :id="`ve-pad-${side}`"
                 type="number"
@@ -314,7 +321,7 @@ function playTest(eventType: string): void {
                 :data-ve-padding-side="side"
                 @update:model-value="setPadding(side, $event)"
               />
-            </div>
+            </Field>
           </div>
         </section>
 
@@ -322,8 +329,8 @@ function playTest(eventType: string): void {
         <section v-if="capture" class="flex flex-col gap-2" data-ve-capture-look>
           <h3 class="text-xs font-medium text-muted-foreground">{{ $t(`${base}.crop`) }}</h3>
           <div class="grid grid-cols-4 gap-2">
-            <div v-for="side in SIDES" :key="side" class="flex flex-col gap-1">
-              <Label :for="`ve-crop-${side}`" class="text-xs">{{ $t(`${base}.sides.${side}`) }}</Label>
+            <Field v-for="side in SIDES" :key="side" class="gap-1">
+              <FieldLabel :for="`ve-crop-${side}`" class="text-xs">{{ $t(`${base}.sides.${side}`) }}</FieldLabel>
               <Input
                 :id="`ve-crop-${side}`"
                 type="number"
@@ -333,7 +340,7 @@ function playTest(eventType: string): void {
                 :data-ve-crop-side="side"
                 @update:model-value="setCrop(side, $event)"
               />
-            </div>
+            </Field>
           </div>
           <h3 class="text-xs font-medium text-muted-foreground">{{ $t(`${base}.mask.title`) }}</h3>
           <SegmentedControl
@@ -343,18 +350,18 @@ function playTest(eventType: string): void {
             :options="maskOptions"
             data-ve-mask
           />
-          <div class="flex flex-col gap-1">
-            <Label for="ve-blur" class="text-xs">{{ $t(`${base}.blur`) }}</Label>
+          <Field class="gap-1">
+            <FieldLabel for="ve-blur" class="text-xs">{{ $t(`${base}.blur`) }}</FieldLabel>
             <Input
               id="ve-blur"
               type="number"
               min="0"
-              class="h-8 w-24"
+              class="h-8 w-24!"
               :model-value="placement.blur"
               data-ve-blur
               @update:model-value="setBlur($event)"
             />
-          </div>
+          </Field>
         </section>
 
         <section v-if="pickedCount >= 2 || linkedCount >= 2" class="flex flex-col gap-2" data-ve-link>
@@ -381,7 +388,7 @@ function playTest(eventType: string): void {
 
       </template>
 
-      <template v-if="widget">
+      <template v-if="widget && can('widget:read')">
         <section class="flex flex-col gap-2" data-ve-events>
           <h3 class="text-xs font-medium text-muted-foreground">{{ $t(`${base}.events.title`) }}</h3>
           <p v-if="widget.eventSubscriptions.length === 0" class="text-sm text-muted-foreground">

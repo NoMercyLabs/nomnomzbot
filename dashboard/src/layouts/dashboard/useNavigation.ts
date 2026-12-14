@@ -14,6 +14,7 @@ import { computed, watch, type ComputedRef } from 'vue';
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 
 import { useChannelAccess } from '@/api/access';
+import { useClientFlags } from '@/api/clientFlags';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useSaasInstance } from '@/composables/useSaasInstance';
@@ -56,6 +57,14 @@ export function useNavigation() {
   const access = useChannelAccess(channelId);
   const platform = usePlatformCan();
   const instance = useSaasInstance();
+  const flags = useClientFlags(channelId);
+
+  // A page behind a client flag has no entry while the flag is off, and none before the bot has answered.
+  function flagOn(entry: NavEntry): boolean {
+    const flag = router.resolve({ name: entry.route }).meta.flag;
+
+    return flag === undefined || flags.on(flag);
+  }
 
   // An admin page the person holds no platform key for has no entry either.
   function holdsAdminKey(entry: NavEntry): boolean {
@@ -72,7 +81,7 @@ export function useNavigation() {
     if (!instance.holds(entry.route))
       return false;
 
-    if (!holdsAdminKey(entry))
+    if (!holdsAdminKey(entry) || !flagOn(entry))
       return false;
 
     if (!access.known.value)
@@ -92,7 +101,7 @@ export function useNavigation() {
 
   // A built page behind a key the person holds; an open page alone is no reason to open its sidebar.
   function gatedReadable(entry: NavEntry): boolean {
-    if (entry.back === true || !router.hasRoute(entry.route))
+    if (entry.back === true || !router.hasRoute(entry.route) || !flagOn(entry))
       return false;
 
     const needed = entry.action ?? router.resolve({ name: entry.route }).meta.action;

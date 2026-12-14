@@ -17,7 +17,10 @@ import { loadPage } from '@/i18n';
 export const dashboardVisualEditorRoute = {
   path: 'overlays/visual-editor',
   name: 'dashboard-visual-editor',
-  meta: { action: 'widget:read' },
+  meta: {
+    action: 'widget:read',
+    flag: 'visual-editor',
+  },
   component: () =>
     loadPage(
       () => import('./VisualEditorView.vue'),

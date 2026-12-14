@@ -110,12 +110,15 @@ export async function fetchWidgetSdkTypes(widgetId: string): Promise<string | nu
     : null;
 }
 
-// The widget's saved build, as its OBS source runs it: one script that mounts itself, its CSS inside. The bot
-// serves it with a year-long cache for its overlay address, so this read never takes a stored copy: a save shows.
-export async function fetchWidgetBuild(widgetId: string, overlayUrl: string): Promise<string> {
-  const token = new URL(overlayUrl).searchParams.get('token') ?? undefined;
-  const { data, error, response } = await client.GET('/api/v{version}/overlay/bundle/{widgetId}', {
-    params: { path: { version, widgetId }, query: { token } },
+// The widget's saved build, as its OBS source runs it: one script that mounts itself, its CSS inside. Read with the
+// signed-in session, so the overlay token never sits in a dashboard request.
+export async function fetchWidgetBuild(channelId: string, widgetId: string): Promise<string> {
+  const { data, error, response } = await client.GET('/api/v{version}/channels/{channelId}/widgets/{widgetId}/build', {
+    params: { path: {
+      version,
+      channelId,
+      widgetId,
+    } },
     parseAs: 'text',
     cache: 'no-store',
   });

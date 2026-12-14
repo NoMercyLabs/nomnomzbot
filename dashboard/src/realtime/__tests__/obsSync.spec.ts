@@ -14,10 +14,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   obsInputsKey,
+  obsSceneLayoutKey,
   obsScenesKey,
   obsStateKey,
   type ObsInput,
   type ObsScene,
+  type ObsSceneLayout,
   type ObsState,
 } from '@/api/obs';
 import { obsVirtualCamKey } from '@/api/obsOutputs';
@@ -354,5 +356,65 @@ describe('ObsStateChanged patches the scene items and filters in place', () => {
     const color = queries.getQueryData<ObsFilter[]>(obsSourceFiltersKey('c1', 'Webcam'))?.[0];
 
     expect(color?.enabled).toBe(false);
+  });
+});
+
+describe('ObsStateChanged keeps the scene layout read current', () => {
+  const layout: ObsSceneLayout = {
+    canvas: {
+      width: 1920,
+      height: 1080,
+    },
+    currentProgramScene: 'Main',
+    scenes: [],
+  };
+
+  async function withLayout(): Promise<[QueryClient, FakeHubConnection]> {
+    const [queries, connection] = await started();
+
+    queries.setQueryData(obsSceneLayoutKey('c1'), layout);
+
+    return [queries, connection];
+  }
+
+  const stale = (queries: QueryClient): boolean | undefined =>
+    queries.getQueryState(obsSceneLayoutKey('c1'))?.isInvalidated;
+
+  it('a program scene change moves the current-scene mark and does not read the layout again', async () => {
+    const [queries, connection] = await withLayout();
+
+    send(connection, {
+      kind: 'programScene',
+      sceneName: 'BRB',
+    });
+
+    expect(queries.getQueryData<ObsSceneLayout>(obsSceneLayoutKey('c1'))?.currentProgramScene).toBe('BRB');
+    expect(stale(queries)).toBe(false);
+  });
+
+  it.each([
+    'sceneList',
+    'sceneItemVisibility',
+    'sceneItemLock',
+    'sourceFilter',
+    'sceneLayout',
+  ] as const)('a %s change reads the layout again', async (kind) => {
+    const [queries, connection] = await withLayout();
+
+    send(connection, { kind });
+
+    expect(stale(queries)).toBe(true);
+  });
+
+  it('an audio change leaves the layout alone', async () => {
+    const [queries, connection] = await withLayout();
+
+    send(connection, {
+      kind: 'inputMute',
+      inputName: 'Mic',
+      muted: true,
+    });
+
+    expect(stale(queries)).toBe(false);
   });
 });

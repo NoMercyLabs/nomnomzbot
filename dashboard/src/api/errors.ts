@@ -57,6 +57,7 @@ export type ApiOrigin =
 // first; the type of `failed` and `refusal` then accepts it.
 export const apiOperations = {
   'channel access': 'access',
+  'client flags': 'access',
   'action-required-dismiss': 'actionRequired',
   'admin tenants': 'admin',
   'admin tenant': 'admin',
