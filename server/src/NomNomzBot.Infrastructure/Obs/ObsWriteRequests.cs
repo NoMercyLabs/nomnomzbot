@@ -28,6 +28,23 @@ public static class ObsWriteRequests
             new Dictionary<string, object?> { ["inputKind"] = inputKind }
         );
 
+    /// <summary>Size and quality are sent only when set; OBS applies its own default otherwise.</summary>
+    public static ObsRequest SourceScreenshot(ObsScreenshotRequest screenshot)
+    {
+        Dictionary<string, object?> data = new()
+        {
+            ["sourceName"] = screenshot.SourceName,
+            ["imageFormat"] = screenshot.ImageFormat,
+        };
+        if (screenshot.Width is { } width)
+            data["imageWidth"] = width;
+        if (screenshot.Height is { } height)
+            data["imageHeight"] = height;
+        if (screenshot.CompressionQuality is { } quality)
+            data["imageCompressionQuality"] = quality;
+        return new("GetSourceScreenshot", data);
+    }
+
     public static ObsRequest SceneItemTransform(
         string sceneName,
         int sceneItemId,

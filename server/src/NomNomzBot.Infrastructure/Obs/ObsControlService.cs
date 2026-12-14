@@ -362,22 +362,14 @@ public class ObsControlService : IObsControlService
 
     public async Task<Result<string>> ScreenshotAsync(
         Guid broadcasterId,
-        string sourceName,
-        string imageFormat,
+        ObsScreenshotRequest request,
         CancellationToken ct = default
     )
     {
         Result<ObsResponse> response = await _transport.SendAsync(
             broadcasterId,
             Guid.CreateVersion7(),
-            new(
-                "GetSourceScreenshot",
-                new Dictionary<string, object?>
-                {
-                    ["sourceName"] = sourceName,
-                    ["imageFormat"] = imageFormat,
-                }
-            ),
+            ObsWriteRequests.SourceScreenshot(request),
             ct
         );
         Result status = ToStatus(response);

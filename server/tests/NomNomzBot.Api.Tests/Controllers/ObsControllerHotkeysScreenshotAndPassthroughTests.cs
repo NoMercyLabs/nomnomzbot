@@ -98,17 +98,15 @@ public sealed class ObsControllerHotkeysScreenshotAndPassthroughTests
     public async Task CaptureScreenshot_forwards_source_and_format_and_returns_the_image_data_uri()
     {
         const string ImageDataUri = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==";
+        ObsScreenshotRequest request = new("Webcam", "png");
         IObsControlService control = Substitute.For<IObsControlService>();
         control
-            .ScreenshotAsync(Channel, "Webcam", "png", Arg.Any<CancellationToken>())
+            .ScreenshotAsync(Channel, request, Arg.Any<CancellationToken>())
             .Returns(Result.Success(ImageDataUri));
 
-        IActionResult result = await Build(control)
-            .CaptureScreenshot(Channel, new ObsScreenshotRequest("Webcam", "png"), default);
+        IActionResult result = await Build(control).CaptureScreenshot(Channel, request, default);
 
-        await control
-            .Received(1)
-            .ScreenshotAsync(Channel, "Webcam", "png", Arg.Any<CancellationToken>());
+        await control.Received(1).ScreenshotAsync(Channel, request, Arg.Any<CancellationToken>());
         OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
         StatusResponseDto<string> body = ok
             .Value.Should()
@@ -120,15 +118,62 @@ public sealed class ObsControllerHotkeysScreenshotAndPassthroughTests
     [Fact]
     public async Task CaptureScreenshot_surfaces_a_failure_when_the_source_is_missing()
     {
+        ObsScreenshotRequest request = new("Missing", "png");
         IObsControlService control = Substitute.For<IObsControlService>();
         control
-            .ScreenshotAsync(Channel, "Missing", "png", Arg.Any<CancellationToken>())
+            .ScreenshotAsync(Channel, request, Arg.Any<CancellationToken>())
             .Returns(Result.Failure<string>("source not found", "NOT_FOUND"));
 
-        IActionResult result = await Build(control)
-            .CaptureScreenshot(Channel, new ObsScreenshotRequest("Missing", "png"), default);
+        IActionResult result = await Build(control).CaptureScreenshot(Channel, request, default);
 
         result.Should().NotBeOfType<OkObjectResult>();
+    }
+
+    [Theory]
+    [InlineData(7, null, null)]
+    [InlineData(4097, null, null)]
+    [InlineData(null, 7, null)]
+    [InlineData(null, 4097, null)]
+    [InlineData(null, null, -2)]
+    [InlineData(null, null, 101)]
+    public async Task CaptureScreenshot_refuses_a_size_or_quality_out_of_range(
+        int? width,
+        int? height,
+        int? quality
+    )
+    {
+        ObsScreenshotRequest request = new("Webcam", "png", width, height, quality);
+        IObsControlService control = Substitute.For<IObsControlService>();
+        control
+            .ScreenshotAsync(Channel, request, Arg.Any<CancellationToken>())
+            .Returns(Result.Success("data:image/png;base64,AA=="));
+
+        IActionResult result = await Build(control).CaptureScreenshot(Channel, request, default);
+
+        BadRequestObjectResult refused = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        ((StatusResponseDto<object>)refused.Value!).Code.Should().Be("VALIDATION_FAILED");
+        control.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(8, 8, -1)]
+    [InlineData(4096, 4096, 100)]
+    public async Task CaptureScreenshot_accepts_the_ends_of_each_range(
+        int width,
+        int height,
+        int quality
+    )
+    {
+        ObsScreenshotRequest request = new("Webcam", "jpg", width, height, quality);
+        IObsControlService control = Substitute.For<IObsControlService>();
+        control
+            .ScreenshotAsync(Channel, request, Arg.Any<CancellationToken>())
+            .Returns(Result.Success("data:image/jpg;base64,AA=="));
+
+        IActionResult result = await Build(control).CaptureScreenshot(Channel, request, default);
+
+        result.Should().BeOfType<OkObjectResult>();
+        await control.Received(1).ScreenshotAsync(Channel, request, Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -224,8 +224,16 @@ public sealed record ObsRefreshBrowserRequest(string InputName);
 public sealed record ObsHotkeyTriggerRequest(string HotkeyName);
 
 /// <summary>REST body for the source-screenshot route (obs-websocket v5 <c>GetSourceScreenshot</c>).
-/// <paramref name="ImageFormat"/> is an encoder OBS supports (e.g. <c>png</c>, <c>jpg</c>).</summary>
-public sealed record ObsScreenshotRequest(string SourceName, string ImageFormat);
+/// <paramref name="ImageFormat"/> is an encoder OBS supports (e.g. <c>png</c>, <c>jpg</c>). The optional size and
+/// compression quality (0 to 100, -1 for the encoder's default) make a small thumbnail; left out, OBS uses the
+/// source's own size.</summary>
+public sealed record ObsScreenshotRequest(
+    string SourceName,
+    string ImageFormat,
+    int? Width = null,
+    int? Height = null,
+    int? CompressionQuality = null
+);
 
 /// <summary>REST body for the vendor pass-through route (obs-websocket v5 <c>CallVendorRequest</c>) —
 /// the escape hatch for third-party OBS plugins that add their own vendor requests.</summary>

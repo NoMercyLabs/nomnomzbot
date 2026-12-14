@@ -533,7 +533,8 @@ public class ObsController(
     ) => ResultResponse(await control.TriggerHotkeyAsync(channelId, request.HotkeyName, ct));
 
     /// <summary>Capture a still image of one source — the response data URI (e.g.
-    /// <c>data:image/png;base64,...</c>) is ready to decode and display, never persisted server-side.</summary>
+    /// <c>data:image/png;base64,...</c>) is ready to decode and display, never persisted server-side. Width and
+    /// height (8 to 4096) and compression quality (-1 to 100) are optional, for small thumbnails.</summary>
     [HttpPost("source-screenshot")]
     [RequireAction("obs:control")]
     [ProducesResponseType<StatusResponseDto<string>>(StatusCodes.Status200OK)]
@@ -542,9 +543,21 @@ public class ObsController(
         [FromBody] ObsScreenshotRequest request,
         CancellationToken ct
     ) =>
-        ResultResponse(
-            await control.ScreenshotAsync(channelId, request.SourceName, request.ImageFormat, ct)
-        );
+        IsWithinObsScreenshotRanges(request) switch
+        {
+            true => ResultResponse(await control.ScreenshotAsync(channelId, request, ct)),
+            false => ResultResponse(
+                Errors.ValidationFailed(
+                    "Width and height must be 8 to 4096, compression quality -1 to 100."
+                )
+            ),
+        };
+
+    // obs-websocket's own limits for GetSourceScreenshot; an unset value passes.
+    private static bool IsWithinObsScreenshotRanges(ObsScreenshotRequest request) =>
+        request.Width is null or (>= 8 and <= 4096)
+        && request.Height is null or (>= 8 and <= 4096)
+        && request.CompressionQuality is null or (>= -1 and <= 100);
 
     /// <summary>Streaming start/stop/toggle (broadcast-impacting).</summary>
     [HttpPost("streaming")]

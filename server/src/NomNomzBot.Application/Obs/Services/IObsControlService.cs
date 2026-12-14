@@ -156,8 +156,7 @@ public interface IObsControlService
     );
     Task<Result<string>> ScreenshotAsync(
         Guid broadcasterId,
-        string sourceName,
-        string imageFormat,
+        ObsScreenshotRequest request,
         CancellationToken ct = default
     );
 
