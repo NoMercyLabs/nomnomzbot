@@ -95,6 +95,7 @@ vi.mock('@/components/code-editor/CodeEditorWindow.vue', async () => {
         'history',
         'save',
         'previewAction',
+        'prebuilt',
       ],
       emits: ['close'],
       template: '<div data-code-editor />',
@@ -168,13 +169,13 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function show(keys: string[]): VueWrapper {
+function show(keys: string[], shown = widget): VueWrapper {
   held.keys = keys;
 
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
   mounted = mount(OverlayDetail, {
-    props: { widget },
+    props: { widget: shown },
     attachTo: document.body,
     global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient }]] },
   });
@@ -231,6 +232,23 @@ describe('the overlay page opens the code editor', () => {
 
     expect(view.findComponent(CodeEditor).exists()).toBe(false);
     expect(router.currentRoute.value.fullPath).toBe('/app/overlays?id=w1');
+  });
+
+  // Asking the bot for a build that is not there only delays the first preview.
+  it('offers the saved build only for a widget that has one', async () => {
+    const built = show(['widget:read', 'widget:write']);
+
+    await openEditor(built);
+
+    expect(built.findComponent(CodeEditor).props('prebuilt')).toBeTypeOf('function');
+    built.unmount();
+
+    await router.push('/app/overlays?id=w1');
+    const neverBuilt = show(['widget:read', 'widget:write'], { ...widget, activeVersionId: null });
+
+    await openEditor(neverBuilt);
+
+    expect(neverBuilt.findComponent(CodeEditor).props('prebuilt')).toBeUndefined();
   });
 
   it('opens the editor on the widget files, samples, events and versions', async () => {
