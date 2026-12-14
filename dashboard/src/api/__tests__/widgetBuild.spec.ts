@@ -53,6 +53,6 @@ describe('a widget build read', () => {
   it('refuses when the bot refuses, so the preview builds the code itself', async () => {
     http.GET.mockResolvedValue({ error: { message: 'gone' }, response: { ok: false, status: 404 } });
 
-    await expect(fetchWidgetBuild('c1', 'w1')).rejects.toThrow();
+    await expect(fetchWidgetBuild('c1', 'w1')).rejects.toThrow('gone');
   });
 });

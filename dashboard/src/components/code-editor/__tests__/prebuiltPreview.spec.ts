@@ -18,7 +18,7 @@ import { createI18n } from 'vue-i18n';
 
 import { useWidgetPreview, type WidgetPreview } from '../preview/useWidgetPreview';
 
-const loadEsbuild = vi.fn(async () => ({}));
+const loadEsbuild = vi.fn<() => Promise<object>>(async () => ({}));
 
 vi.mock('../preview/toolchain', async (original) => ({
   ...(await original<typeof import('../preview/toolchain')>()),
@@ -89,7 +89,7 @@ async function preview(
 
 describe('a preview of a saved widget', () => {
   it('runs the bot build in the frame and never loads the browser compiler', async () => {
-    const read = vi.fn(async () => BUILT);
+    const read = vi.fn<() => Promise<string>>(async () => BUILT);
     const shown = await preview(read);
 
     expect(read).toHaveBeenCalledTimes(1);
@@ -100,7 +100,7 @@ describe('a preview of a saved widget', () => {
   });
 
   it('builds the code in the browser when the saved build cannot be read', async () => {
-    const read = vi.fn(async () => {
+    const read = vi.fn<() => Promise<string>>(async () => {
       throw new Error('widget build refused');
     });
 
@@ -111,7 +111,7 @@ describe('a preview of a saved widget', () => {
   });
 
   it('builds in the browser from the first edit on, also after an undo back to the opened code', async () => {
-    const read = vi.fn(async () => BUILT);
+    const read = vi.fn<() => Promise<string>>(async () => BUILT);
     const shown = await preview(read);
 
     code = { 'index.vue': '<template><p>edited</p></template>' };
@@ -130,7 +130,7 @@ describe('a preview of a saved widget', () => {
 
   // The pane mounts again each time its tool window opens, so it can open on code that is edited and not saved.
   it('builds the code in the browser when it opens on unsaved edits', async () => {
-    const read = vi.fn(async () => BUILT);
+    const read = vi.fn<() => Promise<string>>(async () => BUILT);
 
     await preview(read, () => true);
 
