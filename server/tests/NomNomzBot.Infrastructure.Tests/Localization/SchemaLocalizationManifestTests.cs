@@ -155,6 +155,8 @@ public sealed class SchemaLocalizationManifestTests
             {
                 if (field.Description is not null)
                     keys.Add(field.Description.Key);
+                if (field.Placeholder is not null)
+                    keys.Add(field.Placeholder.Key);
             }
         }
 

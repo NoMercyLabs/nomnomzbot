@@ -157,7 +157,9 @@ public class PipelinesController : BaseController
                             f.Templated,
                             f.DeclaresVariable,
                             f.DeclaredVariableDefault,
-                            f.MaxItems
+                            f.MaxItems,
+                            f.Group,
+                            f.Placeholder
                         )),
                     ]
                 ))

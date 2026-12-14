@@ -136071,6 +136071,22 @@
               "string"
             ],
             "format": "int32"
+          },
+          "group": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "placeholder": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedText"
+              }
+            ]
           }
         },
         "description": "One configuration field of a pipeline action block — drives which typed control the builder's step form\nrenders (S045) instead of a free-text box. `Kind` is the serialized name of a\nPipelineActionFieldKind value (e.g. `\"number\"`,\n`\"enum\"`, `\"discord_channel\"`). `Options` is populated only for `\"enum\"` fields."

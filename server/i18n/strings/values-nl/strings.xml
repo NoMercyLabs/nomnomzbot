@@ -6050,6 +6050,10 @@
     <string name="pipeline_show_media_animation_help">Hoe de pop binnenkomt en verdwijnt. Laat leeg voor de standaard van de widget.</string>
     <string name="pipeline_show_media_duration_ms_help">Hoelang het in beeld blijft, in milliseconden. Standaard 5000. Mogelijk is 500 tot 60000.</string>
     <string name="pipeline_show_media_volume_help">Geluidsvolume van een video, van 0 tot 100. Standaard 0, dus stil.</string>
+    <string name="pipeline_show_media_centered">Gecentreerd</string>
+    <string name="pipeline_show_media_widget_default">Standaard van de widget</string>
+    <string name="pipeline_show_media_duration_ms_placeholder">5000</string>
+    <string name="pipeline_show_media_volume_placeholder">0, stil</string>
 
     <!-- Event-response preset default templates (backend EventResponsePresetCatalog serves the KEY only). -->
     <string name="eventresponse_preset_channel_follow_template">Bedankt voor het volgen, {user}!</string>

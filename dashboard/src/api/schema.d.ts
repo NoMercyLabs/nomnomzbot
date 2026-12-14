@@ -101741,6 +101741,8 @@ export interface components {
             declaredVariableDefault?: null | string;
             /** Format: int32 */
             maxItems?: null | number | string;
+            group?: null | string;
+            placeholder?: null | components["schemas"]["LocalizedText"];
         };
         /**
          * @description The real, counted set of rows that reference a pipeline right now — surfaced in the delete

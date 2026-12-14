@@ -303,7 +303,8 @@ function startWithBlock(kind: AddableBlock): Promise<void> {
       class="content-start"
       :style="{ minHeight: `${reservedHeight}px` }"
     >
-      <div class="flex items-center gap-1.5">
+      <!-- Once a thing is picked the switch above already says "Actions"; the label stays for screen readers. -->
+      <div class="flex items-center gap-1.5" :class="target !== null && 'sr-only'">
         <FieldLabel>{{ $t('common.replyMode.pipeline') }}</FieldLabel>
         <FieldInfo v-if="target === null">{{ $t('common.replyMode.none') }}</FieldInfo>
       </div>

@@ -58,6 +58,26 @@ public sealed class ShowMediaActionTests
 
     private ShowMediaAction Action() => new(_widgets, _overlay, _sources);
 
+    // Stoney, 2026-12-14: the box is one preview, the rarely touched settings are folded, and an empty box says
+    // what it means. The dashboard draws the form from exactly this description.
+    [Fact]
+    public void The_step_form_places_the_box_folds_the_extras_and_says_what_empty_means()
+    {
+        IReadOnlyList<PipelineActionFieldDescriptor> fields = Action().Fields;
+
+        fields
+            .Where(f => f.Group == PipelineFieldGroups.Placement)
+            .Select(f => f.Name)
+            .Should()
+            .Equal("x", "y", "width", "height");
+        fields
+            .Where(f => f.Group == PipelineFieldGroups.More)
+            .Select(f => f.Name)
+            .Should()
+            .Equal("fit", "animation", "duration_ms", "volume");
+        fields.Where(f => f.Group is not null).Should().OnlyContain(f => f.Placeholder != null);
+    }
+
     private static PipelineExecutionContext Ctx() =>
         new()
         {

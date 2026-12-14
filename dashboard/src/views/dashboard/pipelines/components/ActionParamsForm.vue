@@ -21,8 +21,8 @@ import { ensureWords } from '@/i18n';
 import type { ActionParams } from '@/lib/bindingTarget';
 import type { JsonValue } from '@/lib/json';
 
-import { choiceContext, type FieldRow, settingRows, settingsAfter } from './stepFields';
-import StepField from './StepField.vue';
+import { choiceContext, settingRows } from './stepFields';
+import StepFields from './StepFields.vue';
 import { pipelineWords } from './stepWords';
 
 // This form shows on pages that never loaded the pipelines words; the fields would show raw keys without them.
@@ -53,8 +53,8 @@ const rows = computed(() =>
 const context = computed(() =>
   choiceContext(rows.value));
 
-function change(row: FieldRow, value: JsonValue | undefined): void {
-  const next = { ...params.value, ...settingsAfter(rows.value, row, value) };
+function change(written: Record<string, JsonValue | undefined>): void {
+  const next = { ...params.value, ...written };
 
   for (const name of Object.keys(next)) {
     if (next[name] === undefined) {
@@ -68,12 +68,11 @@ function change(row: FieldRow, value: JsonValue | undefined): void {
 
 <template>
   <FieldGroup v-if="rows.length > 0" data-action-params class="gap-4">
-    <StepField
-      v-for="row in rows"
-      :key="`${actionType}:${row.name}:${wordsReady}`"
-      :row="row"
+    <StepFields
+      :rows="rows"
+      :key-prefix="`${actionType}:${wordsReady}`"
       :context="context"
-      @change="change(row, $event)"
+      @change="(_row, written) => change(written)"
     />
   </FieldGroup>
 </template>

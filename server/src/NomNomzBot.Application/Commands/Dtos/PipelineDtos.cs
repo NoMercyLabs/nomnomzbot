@@ -114,7 +114,9 @@ public sealed record PipelineActionFieldDto(
     bool Templated = false,
     bool DeclaresVariable = false,
     string? DeclaredVariableDefault = null,
-    int? MaxItems = null
+    int? MaxItems = null,
+    string? Group = null,
+    LocalizedText? Placeholder = null
 );
 
 /// <summary>One available pipeline action block, for the builder's palette (commands-pipelines.md §3.13).</summary>

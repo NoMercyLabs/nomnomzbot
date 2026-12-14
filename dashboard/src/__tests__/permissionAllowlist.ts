@@ -86,6 +86,7 @@ export const permissionAllowlist = [
       'overlays/components/StringListEditor.vue': 4,
       'pipelines/components/ListField.vue': 4,
       'pipelines/components/MapField.vue': 2,
+      'pipelines/components/PlacementField.vue': 1,
       'pipelines/components/StepField.vue': 4,
       'pipelines/components/StepInspector.vue': 3,
       'pipelines/components/TtsSegmentsField.vue': 5,

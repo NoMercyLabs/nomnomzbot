@@ -2490,9 +2490,11 @@
       "asset": {
         "help": "Een afbeelding of video die je hebt geüpload. Voeg ook links toe, dan wordt elke keer er willekeurig één gekozen."
       },
+      "centered": "Gecentreerd",
       "description": "Toon een plaatje, GIF of videoclip op de Media Pop-overlay, op de plek en in het formaat dat je kiest",
       "duration_ms": {
-        "help": "Hoelang het in beeld blijft, in milliseconden. Standaard 5000. Mogelijk is 500 tot 60000."
+        "help": "Hoelang het in beeld blijft, in milliseconden. Standaard 5000. Mogelijk is 500 tot 60000.",
+        "placeholder": "5000"
       },
       "fit": {
         "help": "Hoe het plaatje het vak vult: contain houdt het hele plaatje, cover vult en snijdt bij, fill rekt het uit. Laat leeg voor de standaard van de widget."
@@ -2504,8 +2506,10 @@
         "help": "Links om te tonen, één per regel. Gebruik een Klipy-paginalink of een directe bestandslink van Klipy, Tenor of Giphy. Elke keer wordt er willekeurig één gekozen. Sjabloonvariabelen werken hier."
       },
       "volume": {
-        "help": "Geluidsvolume van een video, van 0 tot 100. Standaard 0, dus stil."
+        "help": "Geluidsvolume van een video, van 0 tot 100. Standaard 0, dus stil.",
+        "placeholder": "0, stil"
       },
+      "widget_default": "Standaard van de widget",
       "width": {
         "help": "Breedte in pixels. Laat leeg voor de standaardbreedte van de Media Pop-widget."
       },

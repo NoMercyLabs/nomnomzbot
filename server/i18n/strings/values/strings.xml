@@ -6066,6 +6066,10 @@
     <string name="pipeline_show_media_animation_help">How the pop enters and leaves. Leave blank to use the widget's default.</string>
     <string name="pipeline_show_media_duration_ms_help">How long it stays on screen, in milliseconds. The default is 5000. It can be 500 to 60000.</string>
     <string name="pipeline_show_media_volume_help">Sound volume of a video, from 0 to 100. The default is 0, which is silent.</string>
+    <string name="pipeline_show_media_centered">Centered</string>
+    <string name="pipeline_show_media_widget_default">Widget default</string>
+    <string name="pipeline_show_media_duration_ms_placeholder">5000</string>
+    <string name="pipeline_show_media_volume_placeholder">0, silent</string>
 
     <!-- Event-response preset default templates (backend EventResponsePresetCatalog serves the KEY only). -->
     <string name="eventresponse_preset_channel_follow_template">Thanks for the follow, {user}!</string>

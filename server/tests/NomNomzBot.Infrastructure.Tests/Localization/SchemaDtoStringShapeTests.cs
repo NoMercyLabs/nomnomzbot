@@ -84,6 +84,8 @@ public sealed class SchemaDtoStringShapeTests
             nameof(PipelineActionFieldDto.Name),
             nameof(PipelineActionFieldDto.Kind),
             nameof(PipelineActionFieldDto.DeclaredVariableDefault),
+            // "placement" or "more": it decides where the form puts the field, never rendered.
+            nameof(PipelineActionFieldDto.Group),
         },
         // PipelineActionDescriptorDto.Category/Description are LocalizedText (S-SCHEMA-I18N-d, sourced from
         // ICommandAction.Category/Description) — only the machine routing key `Type` is a bare string here.

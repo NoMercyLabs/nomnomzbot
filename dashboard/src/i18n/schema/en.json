@@ -2490,9 +2490,11 @@
       "asset": {
         "help": "An image or video you uploaded. Add links as well and one source is picked at random each run."
       },
+      "centered": "Centered",
       "description": "Show a picture, GIF or video clip on the Media Pop overlay, at the place and size you choose",
       "duration_ms": {
-        "help": "How long it stays on screen, in milliseconds. The default is 5000. It can be 500 to 60000."
+        "help": "How long it stays on screen, in milliseconds. The default is 5000. It can be 500 to 60000.",
+        "placeholder": "5000"
       },
       "fit": {
         "help": "How the picture fills its box: contain keeps the whole picture, cover fills the box and crops, fill stretches it. Leave blank to use the widget's default."
@@ -2504,8 +2506,10 @@
         "help": "Links to show, one per line. Use a Klipy page link or a direct file link from Klipy, Tenor or Giphy. One is picked at random each run. Template variables work here."
       },
       "volume": {
-        "help": "Sound volume of a video, from 0 to 100. The default is 0, which is silent."
+        "help": "Sound volume of a video, from 0 to 100. The default is 0, which is silent.",
+        "placeholder": "0, silent"
       },
+      "widget_default": "Widget default",
       "width": {
         "help": "Width in pixels. Leave blank to use the Media Pop widget's default width."
       },

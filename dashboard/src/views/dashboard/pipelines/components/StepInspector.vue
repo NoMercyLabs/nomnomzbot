@@ -32,7 +32,8 @@ import { useLocalizedText } from '@/composables/useLocalizedText';
 import type { EarlierText } from './stepChain';
 import type { StepPatch } from './stepEdits';
 import StepField from './StepField.vue';
-import { actionRows, blockRows, choiceContext, type FieldRow, settingsAfter } from './stepFields';
+import { actionRows, blockRows, choiceContext, type FieldRow } from './stepFields';
+import StepFields from './StepFields.vue';
 import { conditionSentence, stepSentence, stepTitle } from './stepWords';
 
 const props = defineProps<{
@@ -127,13 +128,12 @@ const stopOnMatch = computed<FieldRow>(() => {
   };
 });
 
+function changeFields(row: FieldRow, written: Record<string, JsonValue | undefined>): void {
+  emit('patch', { [row.target]: written });
+}
+
+// The two switches of the step itself.
 function change(row: FieldRow, value: JsonValue | undefined): void {
-  if (row.target !== 'step') {
-    emit('patch', { [row.target]: settingsAfter(fields.value, row, value) });
-
-    return;
-  }
-
   emit('patch', row.name === 'stop_on_match'
     ? { stop_on_match: value === true }
     : { continue_on_error: value === true });
@@ -185,14 +185,13 @@ const testRow = computed(() =>
       >
         <ReadOnlyScope :read-only="readOnly" :reason="$t('dashboard.pipelines.noWrite')">
           <FieldGroup data-inspector-fields class="gap-4">
-            <StepField
-              v-for="row in fields"
-              :key="`${step.id}:${row.name}`"
-              :row="row"
+            <StepFields
+              :rows="fields"
+              :key-prefix="`${step.id}`"
               :context="context"
               :earlier="earlierOptions"
               :variables="variables ?? []"
-              @change="change(row, $event)"
+              @change="changeFields"
             />
             <p v-if="fields.length === 0" class="text-sm text-muted-foreground">
               {{ $t("dashboard.pipelines.workbench.inspector.noFields") }}

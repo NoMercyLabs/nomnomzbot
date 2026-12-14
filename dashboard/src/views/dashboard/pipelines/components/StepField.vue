@@ -247,7 +247,7 @@ function typed(event: Event): void {
       @update:model-value="emit('change', String($event))"
     >
       <SelectTrigger :id="id" class="w-full">
-        <SelectValue :placeholder="$t('dashboard.pipelines.workbench.inspector.notSet')" />
+        <SelectValue :placeholder="row.placeholder ?? $t('dashboard.pipelines.workbench.inspector.notSet')" />
       </SelectTrigger>
       <SelectContent>
         <SelectItem v-for="choice in row.choices" :key="choice.value" :value="choice.value">
@@ -299,6 +299,7 @@ function typed(event: Event): void {
       :id="id"
       :type="row.control === 'number' ? 'number' : 'text'"
       :model-value="text"
+      :placeholder="row.placeholder"
       @change="typed"
     />
     <p v-else :id="id" class="m-0 text-sm wrap-break-word" :class="text === '' && 'text-muted-foreground'">

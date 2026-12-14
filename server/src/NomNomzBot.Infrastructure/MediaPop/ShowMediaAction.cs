@@ -68,49 +68,50 @@ public sealed class ShowMediaAction : ICommandAction
                 Templated: true,
                 Description: new("pipeline.show_media.urls.help")
             ),
-            new(
-                "x",
-                PipelineActionFieldKind.Number,
-                Description: new("pipeline.show_media.x.help")
-            ),
-            new(
-                "y",
-                PipelineActionFieldKind.Number,
-                Description: new("pipeline.show_media.y.help")
-            ),
-            new(
-                "width",
-                PipelineActionFieldKind.Number,
-                Description: new("pipeline.show_media.width.help")
-            ),
-            new(
-                "height",
-                PipelineActionFieldKind.Number,
-                Description: new("pipeline.show_media.height.help")
-            ),
+            Placed("x", "pipeline.show_media.centered"),
+            Placed("y", "pipeline.show_media.centered"),
+            Placed("width", "pipeline.show_media.widget_default"),
+            Placed("height", "pipeline.show_media.widget_default"),
             new(
                 "fit",
                 PipelineActionFieldKind.Enum,
                 Options: Fits,
-                Description: new("pipeline.show_media.fit.help")
+                Description: new("pipeline.show_media.fit.help"),
+                Group: PipelineFieldGroups.More,
+                Placeholder: new("pipeline.show_media.widget_default")
             ),
             new(
                 "animation",
                 PipelineActionFieldKind.Enum,
                 Options: Animations,
-                Description: new("pipeline.show_media.animation.help")
+                Description: new("pipeline.show_media.animation.help"),
+                Group: PipelineFieldGroups.More,
+                Placeholder: new("pipeline.show_media.widget_default")
             ),
             new(
                 "duration_ms",
                 PipelineActionFieldKind.Number,
-                Description: new("pipeline.show_media.duration_ms.help")
+                Description: new("pipeline.show_media.duration_ms.help"),
+                Group: PipelineFieldGroups.More,
+                Placeholder: new("pipeline.show_media.duration_ms.placeholder")
             ),
             new(
                 "volume",
                 PipelineActionFieldKind.Number,
-                Description: new("pipeline.show_media.volume.help")
+                Description: new("pipeline.show_media.volume.help"),
+                Group: PipelineFieldGroups.More,
+                Placeholder: new("pipeline.show_media.volume.placeholder")
             ),
         ];
+
+    private static PipelineActionFieldDescriptor Placed(string name, string emptyKey) =>
+        new(
+            name,
+            PipelineActionFieldKind.Number,
+            Description: new($"pipeline.show_media.{name}.help"),
+            Group: PipelineFieldGroups.Placement,
+            Placeholder: new(emptyKey)
+        );
 
     public async Task<ActionResult> ExecuteAsync(
         PipelineExecutionContext ctx,

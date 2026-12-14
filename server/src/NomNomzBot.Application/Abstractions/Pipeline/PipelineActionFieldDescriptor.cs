@@ -209,6 +209,10 @@ public enum PipelineActionFieldKind
 /// <param name="MaxItems">
 /// The most values a <see cref="Repeatable"/> field takes; the step form adds no row past it. Null = no limit.
 /// </param>
+/// <param name="Group">
+/// Where the step form puts the field, one of <see cref="PipelineFieldGroups"/>. Null = in the list, in order.
+/// </param>
+/// <param name="Placeholder">What an empty field means, shown inside it (e.g. "Centered"). Null = nothing.</param>
 public sealed record PipelineActionFieldDescriptor(
     string Name,
     PipelineActionFieldKind Kind,
@@ -219,8 +223,23 @@ public sealed record PipelineActionFieldDescriptor(
     LocalizedText? Description = null,
     bool DeclaresVariable = false,
     string? DeclaredVariableDefault = null,
-    int? MaxItems = null
+    int? MaxItems = null,
+    string? Group = null,
+    LocalizedText? Placeholder = null
 );
+
+/// <summary>The places a step form can give a field, besides the plain list.</summary>
+public static class PipelineFieldGroups
+{
+    /// <summary>
+    /// The fields named <c>x</c>, <c>y</c>, <c>width</c> and <c>height</c>: a box on the stream picture, shown as
+    /// one preview the user drags and resizes, with the numbers under it.
+    /// </summary>
+    public const string Placement = "placement";
+
+    /// <summary>Fields most people leave alone, folded together at the end.</summary>
+    public const string More = "more";
+}
 
 /// <summary>Converts a <see cref="PipelineActionFieldKind"/> to its snake_case wire name for the catalogue DTO.</summary>
 public static class PipelineActionFieldKindExtensions

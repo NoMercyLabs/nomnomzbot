@@ -239,7 +239,7 @@ defineExpose({ insert });
         v-if="panel && !disabled"
         type="button"
         variant="ghost"
-        class="ml-auto"
+        class="ml-auto font-normal text-muted-foreground"
         data-helper-toggle
         :aria-expanded="panelOpen"
         @mousedown.prevent

@@ -235,6 +235,11 @@
             "from": "Stap {number}, {title}"
           },
           "notSet": "Niet ingesteld",
+          "placement": "Plek en formaat",
+          "placementHelp": "Het plaatje is je stream op 1920 bij 1080. Sleep het vak om het te verplaatsen. Trek aan een hoek om de grootte te kiezen. De pijltjestoetsen verplaatsen ook.",
+          "placementBox": "Vak op {x}, {y}, {width} bij {height} pixels. Verplaats het met de pijltjestoetsen.",
+          "placementReset": "Herstellen",
+          "more": "Meer opties",
           "noFields": "Deze stap heeft geen instellingen.",
           "condition": "Alleen uitvoeren als",
           "always": "Draait altijd.",
