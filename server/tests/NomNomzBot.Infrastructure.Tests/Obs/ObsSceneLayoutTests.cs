@@ -27,29 +27,31 @@ public sealed class ObsSceneLayoutTests
 {
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-00000000f9a1");
 
-    private static (ObsControlService Service, List<ObsRequest> Requests) Build()
+    private static (ObsControlService Service, List<ObsRequest> Requests) Build(
+        Func<ObsRequest, ObsResponse>? answer = null
+    )
     {
         List<ObsRequest> requests = [];
-        IObsTransport transport = Substitute.For<IObsTransport>();
-        transport
-            .SendAsync(
-                Arg.Any<Guid>(),
-                Arg.Any<Guid>(),
-                Arg.Any<ObsRequest>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(call =>
-            {
-                ObsRequest request = call.ArgAt<ObsRequest>(2);
-                requests.Add(request);
-                return Task.FromResult(Result.Success(ObsSceneLayoutFixtures.Answer(request)));
-            });
-        return (new(transport), requests);
+        return (new(ObsSceneLayoutFixtures.Transport(requests, answer)), requests);
     }
 
-    private static async Task<ObsSceneLayoutDto> ReadLayoutAsync()
+    // The fixture, except that every request of one type for one name is refused.
+    private static Func<ObsRequest, ObsResponse> Refusing(string requestType, string name) =>
+        request =>
+            (
+                request.RequestType == requestType
+                && request.RequestData?.Values.Contains(name) == true
+            ) switch
+            {
+                true => new(false, null, $"{requestType} refused for {name}"),
+                false => ObsSceneLayoutFixtures.Answer(request),
+            };
+
+    private static async Task<ObsSceneLayoutDto> ReadLayoutAsync(
+        Func<ObsRequest, ObsResponse>? answer = null
+    )
     {
-        (ObsControlService service, _) = Build();
+        (ObsControlService service, _) = Build(answer);
         Result<ObsSceneLayoutDto> result = await service.GetSceneLayoutAsync(Channel);
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         return result.Value;
@@ -151,6 +153,7 @@ public sealed class ObsSceneLayoutTests
                 || t == "GetSceneItemList"
                 || t == "GetGroupSceneItemList"
                 || t == "GetInputSettings"
+                || t == "GetSourceFilterList"
             );
         requests
             .Where(r => r.RequestType == "GetGroupSceneItemList")
@@ -204,5 +207,122 @@ public sealed class ObsSceneLayoutTests
 
         result.IsFailure.Should().BeTrue();
         result.ErrorCode.Should().Be("OBS_DISABLED");
+    }
+
+    [Fact]
+    public async Task The_whole_layout_costs_two_single_requests_and_three_batches()
+    {
+        List<ObsRequest> requests = [];
+        IObsTransport transport = ObsSceneLayoutFixtures.Transport(requests);
+
+        Result<ObsSceneLayoutDto> result = await new ObsControlService(
+            transport
+        ).GetSceneLayoutAsync(Channel);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        // GetSceneList and GetVideoSettings alone; then one batch each for the scene items, the group items, and
+        // the browser-source probes with every source's filters.
+        transport
+            .ReceivedCalls()
+            .Count(call => call.GetMethodInfo().Name == nameof(IObsTransport.SendAsync))
+            .Should()
+            .Be(2);
+        transport
+            .ReceivedCalls()
+            .Count(call => call.GetMethodInfo().Name == nameof(IObsTransport.SendBatchAsync))
+            .Should()
+            .Be(3);
+    }
+
+    [Fact]
+    public async Task Each_source_and_scene_carries_its_filters_in_chain_order()
+    {
+        ObsSceneLayoutDto layout = await ReadLayoutAsync();
+
+        ObsLayoutSceneDto main = layout.Scenes.Single(s => s.Name == "Main");
+        main.Filters.Should().Equal(new ObsFilterDto("Warm", "color_filter_v2", true, 0));
+        main.Items[0]
+            .Filters.Should()
+            .Equal(
+                new ObsFilterDto("Green screen", "color_key_filter_v2", true, 0),
+                new ObsFilterDto("Sharpen", "sharpness_filter_v2", false, 1)
+            );
+        main.Items[1].Filters.Should().BeEmpty();
+        main.Items[2].Children!.Should().OnlyContain(c => c.Filters!.Count == 0);
+    }
+
+    [Fact]
+    public async Task A_failed_filter_read_leaves_that_source_without_filters()
+    {
+        ObsSceneLayoutDto layout = await ReadLayoutAsync(Refusing("GetSourceFilterList", "Webcam"));
+
+        layout.Scenes.Single(s => s.Name == "Main").Items[0].Filters.Should().BeEmpty();
+        layout.Scenes.Single(s => s.Name == "Main").Filters.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task A_failed_settings_probe_gives_no_widget_id_on_an_otherwise_whole_layout()
+    {
+        ObsSceneLayoutDto layout = await ReadLayoutAsync(Refusing("GetInputSettings", "Pop"));
+
+        ObsLayoutItemDto pop = layout.Scenes.Single(s => s.Name == "Main").Items[1];
+        pop.SourceName.Should().Be("Pop");
+        pop.WidgetId.Should().BeNull();
+        layout.Scenes.Select(s => s.Name).Should().Equal("Ending", "Main");
+        layout.Scenes.Single(s => s.Name == "Main").Items.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public async Task A_failed_scene_item_read_fails_the_layout_with_obs_error()
+    {
+        (ObsControlService service, _) = Build(Refusing("GetSceneItemList", "Main"));
+
+        Result<ObsSceneLayoutDto> result = await service.GetSceneLayoutAsync(Channel);
+
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be("OBS_ERROR");
+        result.ErrorMessage.Should().Contain("GetSceneItemList refused for Main");
+    }
+
+    [Fact]
+    public async Task A_failed_group_read_fails_the_layout_with_obs_error()
+    {
+        (ObsControlService service, _) = Build(Refusing("GetGroupSceneItemList", "Overlay Group"));
+
+        Result<ObsSceneLayoutDto> result = await service.GetSceneLayoutAsync(Channel);
+
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be("OBS_ERROR");
+        result.ErrorMessage.Should().Contain("GetGroupSceneItemList refused for Overlay Group");
+    }
+
+    [Theory]
+    [InlineData("""{"sceneItems":[]}""")]
+    [InlineData("null")]
+    [InlineData("42")]
+    [InlineData("not json")]
+    public void The_parser_reads_an_answer_that_is_not_an_array_as_no_items(string json)
+    {
+        ObsSceneLayoutParser.ParseItems(json).Should().BeEmpty();
+        ObsSceneLayoutParser.ParseFilters(json).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_scene_item_list_reads_the_same_items_as_the_layout()
+    {
+        (ObsControlService service, _) = Build();
+
+        Result<IReadOnlyList<ObsSceneItemDto>> items = await service.GetSceneItemListAsync(
+            Channel,
+            "Main"
+        );
+
+        items
+            .Value.Should()
+            .Equal(
+                new ObsSceneItemDto(1, "Webcam", true, true),
+                new ObsSceneItemDto(2, "Pop", true, false),
+                new ObsSceneItemDto(3, "Overlay Group", true, false)
+            );
     }
 }

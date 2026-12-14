@@ -16,21 +16,49 @@ namespace NomNomzBot.Infrastructure.Obs;
 
 /// <summary>
 /// Turns the <c>sceneItems</c> array of an obs-websocket v5 <c>GetSceneItemList</c> or
-/// <c>GetGroupSceneItemList</c> answer into layout items. Pure: group children are filled in by the caller.
+/// <c>GetGroupSceneItemList</c> answer into layout items, and the <c>filters</c> array of a
+/// <c>GetSourceFilterList</c> answer into filters. Pure: group children and filters are filled in by the caller.
+/// An answer that is not a JSON array reads as an empty list.
 /// </summary>
 public static class ObsSceneLayoutParser
 {
     private const string NoBounds = "OBS_BOUNDS_NONE";
     private const string NormalBlend = "OBS_BLEND_NORMAL";
 
-    public static List<ObsLayoutItemDto> ParseItems(string itemsJson)
+    public static List<ObsLayoutItemDto> ParseItems(string itemsJson) =>
+        ParseArray(itemsJson, ParseItem);
+
+    public static List<ObsFilterDto> ParseFilters(string filtersJson) =>
+        ParseArray(filtersJson, ParseFilter);
+
+    private static List<T> ParseArray<T>(string json, Func<JsonElement, T> parse)
     {
-        using JsonDocument doc = JsonDocument.Parse(itemsJson);
-        List<ObsLayoutItemDto> items = [];
-        foreach (JsonElement item in doc.RootElement.EnumerateArray())
-            items.Add(ParseItem(item));
-        return items;
+        JsonDocument doc;
+        try
+        {
+            doc = JsonDocument.Parse(json);
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+
+        using (doc)
+        {
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                return [];
+
+            return [.. doc.RootElement.EnumerateArray().Select(parse)];
+        }
     }
+
+    private static ObsFilterDto ParseFilter(JsonElement filter) =>
+        new(
+            Text(filter, "filterName") ?? "",
+            Text(filter, "filterKind") ?? "",
+            Flag(filter, "filterEnabled"),
+            (int)Number(filter, "filterIndex")
+        );
 
     private static ObsLayoutItemDto ParseItem(JsonElement item)
     {
@@ -52,7 +80,8 @@ public static class ObsSceneLayoutParser
             Flag(item, "sceneItemLocked"),
             Text(item, "sceneItemBlendMode") ?? NormalBlend,
             ParseTransform(transform),
-            null
+            null,
+            Filters: []
         );
     }
 

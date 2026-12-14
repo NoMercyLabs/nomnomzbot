@@ -26,14 +26,20 @@ public sealed record ObsSceneLayoutDto(
 /// <summary>The OBS canvas (obs-websocket v5 <c>GetVideoSettings</c> <c>baseWidth</c> x <c>baseHeight</c>).</summary>
 public sealed record ObsCanvasSizeDto(int Width, int Height);
 
-/// <summary>One scene (<c>GetSceneList</c> order) with its items bottom to top (<c>GetSceneItemList</c> order).</summary>
-public sealed record ObsLayoutSceneDto(string Name, IReadOnlyList<ObsLayoutItemDto> Items);
+/// <summary>One scene (<c>GetSceneList</c> order) with its items bottom to top (<c>GetSceneItemList</c> order) and
+/// the filters on the scene itself (<c>GetSourceFilterList</c> order; empty when OBS could not answer).</summary>
+public sealed record ObsLayoutSceneDto(
+    string Name,
+    IReadOnlyList<ObsLayoutItemDto> Items,
+    IReadOnlyList<ObsFilterDto>? Filters = null
+);
 
 /// <summary>
 /// One placed item. <see cref="InputKind"/> is null for a group or a nested scene. A group carries its
 /// <see cref="Children"/> (<c>GetGroupSceneItemList</c>, one level deep); every other item has none (null).
 /// <see cref="WidgetId"/> is the bot widget a browser source shows, read from the widget id in its address; the
-/// address itself carries the overlay token and never leaves the server.
+/// address itself carries the overlay token and never leaves the server. <see cref="Filters"/> are the source's
+/// filters in chain order (<c>GetSourceFilterList</c>); empty when the source has none or OBS could not answer.
 /// </summary>
 public sealed record ObsLayoutItemDto(
     int SceneItemId,
@@ -45,7 +51,8 @@ public sealed record ObsLayoutItemDto(
     string BlendMode,
     ObsItemTransformDto Transform,
     IReadOnlyList<ObsLayoutItemDto>? Children,
-    Guid? WidgetId = null
+    Guid? WidgetId = null,
+    IReadOnlyList<ObsFilterDto>? Filters = null
 );
 
 /// <summary>An item's transform exactly as OBS reports it in <c>sceneItemTransform</c>.</summary>

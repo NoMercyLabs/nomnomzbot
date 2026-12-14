@@ -9,7 +9,10 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
+using NomNomzBot.Application.Obs.Services;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Obs;
 
@@ -84,8 +87,75 @@ internal static class ObsSceneLayoutFixtures
             "GetSceneItemList" => Ok(("sceneItems", ItemsOf(request))),
             "GetGroupSceneItemList" => Ok(("sceneItems", GroupItemsOf(request))),
             "GetInputSettings" => Ok(("inputSettings", SettingsOf(request))),
+            "GetSourceFilterList" => Ok(("filters", FiltersOf(request))),
             _ => new(false, null, "unexpected request " + request.RequestType),
         };
+
+    /// <summary>The webcam carries two filters (one off) and the "Main" scene one; every other source none.</summary>
+    public const string WebcamFilters = """
+        [
+          {"filterEnabled":true,"filterIndex":0,"filterKind":"color_key_filter_v2","filterName":"Green screen","filterSettings":{"similarity":420}},
+          {"filterEnabled":false,"filterIndex":1,"filterKind":"sharpness_filter_v2","filterName":"Sharpen","filterSettings":{}}
+        ]
+        """;
+
+    private static string FiltersOf(ObsRequest request) =>
+        request.RequestData?["sourceName"] switch
+        {
+            "Webcam" => WebcamFilters,
+            "Main" =>
+                """[{"filterEnabled":true,"filterIndex":0,"filterKind":"color_filter_v2","filterName":"Warm","filterSettings":{}}]""",
+            _ => "[]",
+        };
+
+    /// <summary>
+    /// A fake OBS transport over <paramref name="answer"/> (the fixture by default): single requests and batches
+    /// both answer per request, every request is recorded in <paramref name="requests"/>, and a halting batch stops
+    /// after the first refused request, as obs-websocket does.
+    /// </summary>
+    public static IObsTransport Transport(
+        List<ObsRequest> requests,
+        Func<ObsRequest, ObsResponse>? answer = null
+    )
+    {
+        Func<ObsRequest, ObsResponse> reply = answer ?? Answer;
+        IObsTransport transport = Substitute.For<IObsTransport>();
+        transport
+            .SendAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<ObsRequest>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+            {
+                ObsRequest request = call.ArgAt<ObsRequest>(2);
+                requests.Add(request);
+                return Task.FromResult(Result.Success(reply(request)));
+            });
+        transport
+            .SendBatchAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<ObsRequestBatch>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+            {
+                ObsRequestBatch batch = call.ArgAt<ObsRequestBatch>(2);
+                List<ObsResponse> responses = [];
+                foreach (ObsRequest request in batch.Requests)
+                {
+                    requests.Add(request);
+                    ObsResponse response = reply(request);
+                    responses.Add(response);
+                    if (batch.HaltOnFailure && !response.Ok)
+                        break;
+                }
+                return Task.FromResult(Result.Success<IReadOnlyList<ObsResponse>>(responses));
+            });
+        return transport;
+    }
 
     private static ObsResponse Ok(params (string Key, object? Value)[] fields) =>
         new(true, fields.ToDictionary(f => f.Key, f => f.Value), null);
