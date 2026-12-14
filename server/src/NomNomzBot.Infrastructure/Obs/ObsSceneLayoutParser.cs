@@ -18,7 +18,7 @@ namespace NomNomzBot.Infrastructure.Obs;
 /// Turns the <c>sceneItems</c> array of an obs-websocket v5 <c>GetSceneItemList</c> or
 /// <c>GetGroupSceneItemList</c> answer into layout items, and the <c>filters</c> array of a
 /// <c>GetSourceFilterList</c> answer into filters. Pure: group children and filters are filled in by the caller.
-/// An answer that is not a JSON array reads as an empty list.
+/// It also reads name arrays and settings objects. An answer that is not a JSON array reads as an empty list.
 /// </summary>
 public static class ObsSceneLayoutParser
 {
@@ -30,6 +30,28 @@ public static class ObsSceneLayoutParser
 
     public static List<ObsFilterDto> ParseFilters(string filtersJson) =>
         ParseArray(filtersJson, ParseFilter);
+
+    public static List<string> ParseNames(string namesJson) =>
+        [.. ParseArray(namesJson, ParseName).OfType<string>()];
+
+    /// <summary>A settings object as OBS sent it; null when the text is not a JSON object.</summary>
+    public static JsonElement? ParseSettings(string settingsJson)
+    {
+        try
+        {
+            using JsonDocument doc = JsonDocument.Parse(settingsJson);
+            return doc.RootElement.ValueKind == JsonValueKind.Object
+                ? doc.RootElement.Clone()
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static string? ParseName(JsonElement name) =>
+        name.ValueKind == JsonValueKind.String ? name.GetString() : null;
 
     private static List<T> ParseArray<T>(string json, Func<JsonElement, T> parse)
     {

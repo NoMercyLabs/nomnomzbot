@@ -76,6 +76,15 @@ public class ObsController(
     public async Task<IActionResult> GetInputs(Guid channelId, CancellationToken ct) =>
         ObsReadResponse(await control.GetInputsAsync(channelId, ct), []);
 
+    /// <summary>The input kinds OBS offers, each with the settings a new input of that kind starts with.</summary>
+    [HttpGet("input-kinds")]
+    [RequireAction("obs:scene:read")]
+    [ProducesResponseType<StatusResponseDto<IReadOnlyList<ObsInputKindDto>>>(
+        StatusCodes.Status200OK
+    )]
+    public async Task<IActionResult> GetInputKinds(Guid channelId, CancellationToken ct) =>
+        ObsReadResponse(await control.GetInputKindsAsync(channelId, ct), []);
+
     /// <summary>The items placed in one scene, with their per-scene visibility — distinct from
     /// <c>GET inputs</c>, which only sees global audio/video inputs, never per-scene placement.</summary>
     [HttpGet("scene-items")]

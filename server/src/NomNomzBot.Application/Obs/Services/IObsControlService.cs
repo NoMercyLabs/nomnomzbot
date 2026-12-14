@@ -186,6 +186,10 @@ public interface IObsControlService
         Guid broadcasterId,
         CancellationToken ct = default
     );
+    Task<Result<IReadOnlyList<ObsInputKindDto>>> GetInputKindsAsync(
+        Guid broadcasterId,
+        CancellationToken ct = default
+    );
     Task<Result<IReadOnlyList<ObsInputDto>>> GetInputsAsync(
         Guid broadcasterId,
         CancellationToken ct = default

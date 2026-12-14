@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace NomNomzBot.Application.Obs.Dtos;
@@ -122,6 +123,10 @@ public sealed record ObsProfileDto(string Name, bool IsCurrent);
 /// kind, whether it's enabled, and its position in the source's filter chain. <c>filterSettings</c>
 /// is provider-specific free-form data the dashboard's filter list has no use for, so it's left out.</summary>
 public sealed record ObsFilterDto(string Name, string Kind, bool Enabled, int Index);
+
+/// <summary>One input kind OBS offers (<c>GetInputKindList</c>) with the settings a new input of that kind starts
+/// with (<c>GetInputDefaultSettings</c>); null when OBS could not answer for the kind.</summary>
+public sealed record ObsInputKindDto(string Kind, JsonElement? DefaultSettings);
 
 /// <summary>Studio mode status (obs-websocket v5 <c>GetStudioModeEnabled</c>) — the same single-flag
 /// shape as <see cref="ObsVirtualCamStatusDto"/>.</summary>

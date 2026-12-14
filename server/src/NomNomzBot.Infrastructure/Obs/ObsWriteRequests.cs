@@ -14,11 +14,20 @@ using NomNomzBot.Application.Obs.Dtos;
 namespace NomNomzBot.Infrastructure.Obs;
 
 /// <summary>
-/// The obs-websocket v5 layout write requests, built in one place, so the typed control calls and the visual
+/// The obs-websocket v5 requests the visual editor uses, built in one place, so the typed control calls and the
 /// editor's edit batches send the same payloads.
 /// </summary>
 public static class ObsWriteRequests
 {
+    public static ObsRequest InputKindList() =>
+        new("GetInputKindList", new Dictionary<string, object?> { ["unversioned"] = false });
+
+    public static ObsRequest InputDefaultSettings(string inputKind) =>
+        new(
+            "GetInputDefaultSettings",
+            new Dictionary<string, object?> { ["inputKind"] = inputKind }
+        );
+
     public static ObsRequest SceneItemTransform(
         string sceneName,
         int sceneItemId,

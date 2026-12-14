@@ -547,6 +547,71 @@ public class ObsControlService : IObsControlService
         return Result.Success<IReadOnlyList<ObsSceneDto>>(scenes);
     }
 
+    public async Task<Result<IReadOnlyList<ObsInputKindDto>>> GetInputKindsAsync(
+        Guid broadcasterId,
+        CancellationToken ct = default
+    )
+    {
+        Result<ObsResponse> response = await _transport.SendAsync(
+            broadcasterId,
+            Guid.CreateVersion7(),
+            ObsWriteRequests.InputKindList(),
+            ct
+        );
+        Result status = ToStatus(response);
+        if (status.IsFailure)
+            return Result.Failure<IReadOnlyList<ObsInputKindDto>>(
+                status.ErrorMessage!,
+                status.ErrorCode!
+            );
+
+        List<string> kinds = response.Value.ResponseData?.GetValueOrDefault("inputKinds") switch
+        {
+            string kindsJson => ObsSceneLayoutParser.ParseNames(kindsJson),
+            _ => [],
+        };
+        if (kinds.Count == 0)
+            return Result.Success<IReadOnlyList<ObsInputKindDto>>([]);
+
+        return await ReadDefaultSettingsAsync(broadcasterId, kinds, ct);
+    }
+
+    // One batch that does not halt: a kind OBS cannot describe keeps its place with no default settings.
+    private async Task<Result<IReadOnlyList<ObsInputKindDto>>> ReadDefaultSettingsAsync(
+        Guid broadcasterId,
+        List<string> kinds,
+        CancellationToken ct
+    )
+    {
+        Result<IReadOnlyList<ObsResponse>> batch = await _transport.SendBatchAsync(
+            broadcasterId,
+            Guid.CreateVersion7(),
+            new([.. kinds.Select(ObsWriteRequests.InputDefaultSettings)], HaltOnFailure: false),
+            ct
+        );
+        if (batch.IsFailure)
+            return Result.Failure<IReadOnlyList<ObsInputKindDto>>(
+                batch.ErrorMessage!,
+                batch.ErrorCode!
+            );
+
+        return Result.Success<IReadOnlyList<ObsInputKindDto>>([
+            .. kinds.Select(
+                (kind, i) =>
+                    new ObsInputKindDto(kind, DefaultSettingsOf(batch.Value.ElementAtOrDefault(i)))
+            ),
+        ]);
+    }
+
+    private static System.Text.Json.JsonElement? DefaultSettingsOf(ObsResponse? response) =>
+        response switch
+        {
+            { Ok: true }
+                when response.ResponseData?.GetValueOrDefault("defaultInputSettings")
+                    is string settingsJson => ObsSceneLayoutParser.ParseSettings(settingsJson),
+            _ => null,
+        };
+
     public async Task<Result<IReadOnlyList<ObsInputDto>>> GetInputsAsync(
         Guid broadcasterId,
         CancellationToken ct = default
