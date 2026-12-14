@@ -206,4 +206,40 @@ public sealed class ObsStateBroadcastHandlerTests
                 Arg.Any<CancellationToken>()
             );
     }
+
+    [Fact]
+    public async Task A_scene_layout_change_reaches_only_its_own_channel_group_with_its_fields()
+    {
+        IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
+        Guid channel = Guid.CreateVersion7();
+        Guid otherChannel = Guid.CreateVersion7();
+        ObsStateBroadcastHandler handler = new(notifier);
+
+        await handler.HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                Kind = ObsStateKinds.SceneLayout,
+                SceneName = "Game",
+                SceneItemId = 7,
+            }
+        );
+
+        await notifier
+            .Received(1)
+            .SendObsStateAsync(
+                channel.ToString(),
+                Arg.Is<ObsStateChangedDto>(dto =>
+                    dto.Kind == "sceneLayout" && dto.SceneName == "Game" && dto.SceneItemId == 7
+                ),
+                Arg.Any<CancellationToken>()
+            );
+        await notifier
+            .DidNotReceive()
+            .SendObsStateAsync(
+                otherChannel.ToString(),
+                Arg.Any<ObsStateChangedDto>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
 }

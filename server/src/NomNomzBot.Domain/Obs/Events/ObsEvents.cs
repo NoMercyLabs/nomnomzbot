@@ -171,4 +171,7 @@ public static class ObsStateKinds
     public const string SceneCollectionList = "sceneCollectionList";
     public const string Profile = "profile";
     public const string ProfileList = "profileList";
+
+    /// <summary>The scene layout changed (an item added, moved, removed or renamed); re-read the layout.</summary>
+    public const string SceneLayout = "sceneLayout";
 }

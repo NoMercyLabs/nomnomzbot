@@ -12,6 +12,7 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Domain.Obs.Events;
+using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Obs.EventHandlers;
 using NomNomzBot.Infrastructure.Tests.Identity;
 
@@ -28,7 +29,15 @@ public sealed class ObsDashboardStateForwarderTests
     private static async Task<ObsDashboardStateChangedEvent?> Forward(string type, string data)
     {
         RecordingEventBus bus = new();
-        ObsDashboardStateForwarder sut = new(bus, NullLogger<ObsDashboardStateForwarder>.Instance);
+        ObsDashboardStateForwarder sut = new(
+            bus,
+            new ObsSceneLayoutCoalescer(
+                bus,
+                TimeProvider.System,
+                NullLogger<ObsSceneLayoutCoalescer>.Instance
+            ),
+            NullLogger<ObsDashboardStateForwarder>.Instance
+        );
 
         await sut.HandleAsync(
             new ObsEventReceivedEvent
@@ -259,7 +268,7 @@ public sealed class ObsDashboardStateForwarderTests
     [Fact]
     public async Task An_unrelated_or_unparsable_event_publishes_nothing()
     {
-        (await Forward("InputCreated", """{"inputName":"Mic"}""")).Should().BeNull();
+        (await Forward("InputActiveStateChanged", """{"inputName":"Mic"}""")).Should().BeNull();
         (await Forward("CurrentProgramSceneChanged", "not json")).Should().BeNull();
         (await Forward("CurrentProgramSceneChanged", "{}")).Should().BeNull();
     }

@@ -23,15 +23,20 @@ namespace NomNomzBot.Infrastructure.Obs.EventHandlers;
 /// </summary>
 public sealed class ObsDashboardStateForwarder : IEventHandler<ObsEventReceivedEvent>
 {
+    private const string TransformChangedEventType = "SceneItemTransformChanged";
+
     private readonly IEventBus _eventBus;
+    private readonly ObsSceneLayoutCoalescer _layoutCoalescer;
     private readonly ILogger<ObsDashboardStateForwarder> _logger;
 
     public ObsDashboardStateForwarder(
         IEventBus eventBus,
+        ObsSceneLayoutCoalescer layoutCoalescer,
         ILogger<ObsDashboardStateForwarder> logger
     )
     {
         _eventBus = eventBus;
+        _layoutCoalescer = layoutCoalescer;
         _logger = logger;
     }
 
@@ -65,7 +70,13 @@ public sealed class ObsDashboardStateForwarder : IEventHandler<ObsEventReceivedE
         using (doc)
             change = Project(@event.BroadcasterId, @event.ObsEventType, doc.RootElement);
 
-        if (change is not null)
+        if (change is null)
+            return;
+
+        // A moved item fires many events a second; the coalescer sends the first and the last of each burst.
+        if (@event.ObsEventType == TransformChangedEventType)
+            await _layoutCoalescer.SubmitAsync(change, cancellationToken);
+        else
             await _eventBus.PublishAsync(change, cancellationToken);
     }
 
@@ -116,8 +127,45 @@ public sealed class ObsDashboardStateForwarder : IEventHandler<ObsEventReceivedE
             "SceneItemEnableStateChanged" => SceneItem(broadcasterId, data),
             "SceneItemLockStateChanged" => SceneItemLock(broadcasterId, data),
             "SourceFilterEnableStateChanged" => SourceFilter(broadcasterId, data),
+            "SceneItemCreated"
+            or "SceneItemRemoved"
+            or "SceneItemListReindexed"
+            or TransformChangedEventType
+            or "InputCreated"
+            or "InputRemoved"
+            or "InputNameChanged"
+            or "SourceFilterCreated"
+            or "SourceFilterRemoved" => SceneLayout(broadcasterId, data),
             _ => null,
         };
+
+    private static ObsDashboardStateChangedEvent SceneLayout(
+        Guid broadcasterId,
+        JsonElement data
+    ) =>
+        new()
+        {
+            BroadcasterId = broadcasterId,
+            Kind = ObsStateKinds.SceneLayout,
+            SceneName = NullIfEmpty(GetString(data, "sceneName")),
+            SceneItemId = GetInt(data, "sceneItemId"),
+            InputName = NullIfEmpty(GetString(data, "inputName")),
+            SourceName = NullIfEmpty(GetString(data, "sourceName")),
+            FilterName = NullIfEmpty(GetString(data, "filterName")),
+        };
+
+    private static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
+
+    private static int? GetInt(JsonElement root, string property)
+    {
+        if (root.ValueKind != JsonValueKind.Object)
+            return null;
+
+        if (!root.TryGetProperty(property, out JsonElement value))
+            return null;
+
+        return value.TryGetInt32(out int number) ? number : null;
+    }
 
     private static ObsDashboardStateChangedEvent? Scene(
         Guid broadcasterId,
