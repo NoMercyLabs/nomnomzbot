@@ -494,23 +494,18 @@ describe('ChannelPointsView', () => {
       await openCreate();
 
       const trigger = document.body.querySelector('[data-limits-trigger]')!;
-      const after = (selector: string): boolean =>
-        (document.body.querySelector(selector)!.compareDocumentPosition(trigger)
-          & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+      const reaction = document.body.querySelector('[data-reply-mode]')!;
+      const follows = (first: Element, then: Node): boolean =>
+        Boolean(first.compareDocumentPosition(then) & Node.DOCUMENT_POSITION_FOLLOWING);
 
       expect(document.body.querySelector('#reward-maxPerUserPerStream')).toBeNull();
       expect(trigger.textContent).toContain('100');
       expect(trigger.textContent).toContain('5');
       expect(trigger.textContent).toContain('60');
-      expect(after('[data-reply-mode]')).toBe(true);
+      expect(follows(reaction, trigger)).toBe(true);
 
       // The reward's own settings come before the reaction, which can grow long.
-      expect(
-        (document.body.querySelector('[data-field="autoAccept"]')!.compareDocumentPosition(
-          document.body.querySelector('[data-reply-mode]')!,
-        )
-          & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
-      ).toBe(true);
+      expect(follows(document.body.querySelector('[data-field="autoAccept"]')!, reaction)).toBe(true);
 
       expect(document.body.querySelector('[data-editor-delete]')).toBeNull();
       expect(document.body.querySelector('[data-reward-duplicate]')).toBeNull();
