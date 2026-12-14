@@ -98,14 +98,19 @@ export function useOverlayEditor(widget: () => Widget) {
 
     try {
       const activeId = current.activeVersionId ?? null;
-      const first = await fetchWidgetVersions(channel(), current.id, activeId, 1);
-      const project = await fetchWidgetProject(channel(), current.id);
-      const sdkTypes = await fetchWidgetSdkTypes(current.id);
-      const samples = await samplesOf();
+      const owner = channel();
       // Only a Vue widget has the build step that an `@lib/<slug>` import needs.
-      const libraries = current.framework === 'vue'
-        ? await fetchScriptLibraries()
+      const librariesRead = current.framework === 'vue'
+        ? fetchScriptLibraries()
         : null;
+      // The reads do not depend on each other, so the editor waits for the slowest one only.
+      const [first, project, sdkTypes, samples, libraries] = await Promise.all([
+        fetchWidgetVersions(owner, current.id, activeId, 1),
+        fetchWidgetProject(owner, current.id),
+        fetchWidgetSdkTypes(current.id),
+        samplesOf(),
+        librariesRead,
+      ]);
 
       loaded = first.versions;
       page = 1;

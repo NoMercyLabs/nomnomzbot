@@ -97,8 +97,10 @@ const emit = defineEmits<{ close: [] }>();
 
 // `settings` is the page's own settings form for the widget. `preview` shows the form's values in the preview at
 // once; `edited` says they are not saved yet, so Close asks first. `typed` is the code after the first edit, shortly
-// after each pause in the typing.
+// after each pause in the typing. `actions` are the host page's own controls in the bar, before Close; `close`
+// leaves the editor the way Close does, so unsaved code is asked about first.
 defineSlots<{
+  actions?: (props: { close: () => void }) => VNode[];
   settings?: (props: {
     preview: (values: JsonObject, edited: boolean) => void;
     typed: EditorFiles | undefined;
@@ -355,6 +357,7 @@ defineExpose({ log: output.add, fire });
         class="truncate text-sm"
         :class="feedback.ok ? 'text-muted-foreground' : 'text-destructive'"
       >{{ feedback.message }}</span>
+      <slot name="actions" :close="requestClose" />
       <Button variant="outline" data-editor-close @click="requestClose">
         {{ $t('codeEditor.labels.close') }}
       </Button>

@@ -57,8 +57,6 @@ const props = defineProps<{
   adding: boolean;
   // One line per file that could not be added.
   problems: readonly string[];
-  // A viewer only: no rename, delete or drop (the visual editor's Code mode).
-  readonly?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -114,7 +112,7 @@ function folderAt(event: DragEvent): string {
 }
 
 function onDragOver(event: DragEvent): void {
-  if (props.readonly || !event.dataTransfer?.types.includes('Files')) return;
+  if (!event.dataTransfer?.types.includes('Files')) return;
 
   event.preventDefault();
   // The workspace refuses a drop everywhere else.
@@ -300,7 +298,7 @@ function confirmDelete(): void {
               <span class="truncate">{{ row.name }}</span>
             </button>
             <span
-              v-if="row.path !== entry && !readonly"
+              v-if="row.path !== entry"
               class="hidden shrink-0 items-center group-focus-within:flex group-hover:flex"
             >
               <IconAction
@@ -354,9 +352,7 @@ function confirmDelete(): void {
     >
       {{ problem }}
     </InlineNotice>
-    <p v-if="!readonly" class="m-0 mt-auto px-2 py-1 text-xs text-muted-foreground">
-      {{ $t('codeEditor.labels.dropFilesHint') }}
-    </p>
+    <p class="m-0 mt-auto px-2 py-1 text-xs text-muted-foreground">{{ $t('codeEditor.labels.dropFilesHint') }}</p>
     <ConfirmDialog
       :open="deleting !== null"
       :title="$t('codeEditor.labels.deleteFileTitle', { path: deleting ?? '' })"

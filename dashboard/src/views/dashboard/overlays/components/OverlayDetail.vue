@@ -18,9 +18,8 @@ import Copy from '~icons/nnz/file-copy';
 import Play from '~icons/nnz/play';
 import Rotate from '~icons/nnz/rotate';
 import { useTimeoutFn } from '@vueuse/core';
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, ref } from 'vue';
 
-import type { JsonObject } from '@/lib/json';
 import { useI18n } from 'vue-i18n';
 
 import {
@@ -35,7 +34,6 @@ import {
   type Widget,
   type WidgetTestResult,
 } from '@/api/widgets';
-import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import { useEditorLink } from '@/components/code-editor/useEditorLink';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import DetailClose from '@/components/layout/DetailClose.vue';
@@ -59,6 +57,7 @@ import { errorText } from '@/lib/errors';
 import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
 
 import OverlaySettings from './OverlaySettings.vue';
+import WidgetCodeEditor from './WidgetCodeEditor.vue';
 import { overlayKind, plainEvent, type OverlayKind } from './overlayKind';
 import { useOverlayEditor } from './useOverlayEditor';
 
@@ -89,28 +88,8 @@ const editorLink = useEditorLink({
   isOpen: () => editor.session.value !== null,
   close: editor.close,
 });
-// What the settings form in the editor holds, so it is still there after another tool window was open.
-const editorSettings = shallowRef<JsonObject>();
-
-watch(editor.session, () => {
-  editorSettings.value = undefined;
-});
-
 const kind = computed<OverlayKind>(() => overlayKind(props.widget.eventSubscriptions));
 const builtIn = computed<boolean>(() => props.widget.source === 'first_party');
-// The editor's preview reads the widget's saved settings; the API types them as a free-form object.
-const editorWidget = computed(() => {
-  const source = props.widget.obsSetup;
-
-  return {
-    id: props.widget.id,
-    name: props.widget.name,
-    settings: (props.widget.settings ?? {}) as JsonObject,
-    size: source
-      ? { width: Number(source.width), height: Number(source.height) }
-      : undefined,
-  };
-});
 const ago = useFormattedTime(() => props.widget.lastRanAt, 'relative', { live: true });
 
 const copied = ref(false);
@@ -499,40 +478,13 @@ async function sendTest(eventType: string): Promise<void> {
         $t("dashboard.overlays.newAddress.done", { when: graceWhen })
       }}</InlineNotice>
     </div>
-    <CodeEditor
+    <WidgetCodeEditor
       v-if="editor.session.value"
-      :title="widget.name"
-      :draft-key="`widget.${widget.id}`"
-      :files="editor.session.value.project.files"
-      :entry="editor.session.value.project.manifest.entry"
-      :language="widget.framework"
-      :sdk-types="editor.session.value.sdkTypes ?? ''"
-      :sdk-types-unavailable="editor.session.value.sdkTypes === null"
-      :libraries="editor.session.value.libraries"
-      :widget="editorWidget"
-      :fire-samples="editor.session.value.samples"
-      :fire-samples-error="editor.session.value.samplesError"
-      :event-subscriptions="widget.eventSubscriptions"
-      :initial-history="editor.session.value.versions"
-      :history="editor.history"
-      :save="editor.save"
-      :preview-action="editor.previewAction"
-      :upload-media="can('sounds:write') ? editor.uploadMedia : undefined"
+      :widget="widget"
+      :editor="editor"
+      :session="editor.session.value"
       @close="editorLink.close"
-    >
-      <template #settings="{ preview, typed }">
-        <OverlaySettings
-          :widget="widget"
-          :typed="typed && { ...editor.session.value.project, files: typed }"
-          :unsaved="editorSettings"
-          embedded
-          @change="(values, edited) => {
-            editorSettings = values;
-            preview(values, edited);
-          }"
-        />
-      </template>
-    </CodeEditor>
+    />
     <ConfirmDialog
       v-model:open="updateOpen"
       :title="$t('dashboard.overlays.detail.update.title', { name: widget.name })"

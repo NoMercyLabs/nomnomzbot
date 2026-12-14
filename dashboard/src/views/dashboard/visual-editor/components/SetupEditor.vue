@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // One OBS setup in the editor. The page keys this component on the setup, so a switch starts it fresh.
 import { useEventListener } from '@vueuse/core';
-import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
@@ -19,6 +19,7 @@ import { useObsConnectionStatus, useObsInputs, useObsScenes } from '@/api/obs';
 import { useObsSceneItems } from '@/api/obsSources';
 import { useWidgets, type Widget } from '@/api/widgets';
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
+import EmptyState from '@/components/layout/EmptyState.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -50,9 +51,6 @@ import {
   type Selection,
   type WidgetMove,
 } from './useSceneLayers';
-import { useWidgetFiles } from './useWidgetFiles';
-import WidgetFilesPanel from './WidgetFilesPanel.vue';
-import WidgetSourceView from './WidgetSourceView.vue';
 
 const props = defineProps<{ setup: SetupId }>();
 
@@ -62,6 +60,9 @@ const { t } = useI18n();
 const router = useRouter();
 const { channelId } = useCurrentChannel();
 const base: string = 'dashboard.visualEditor';
+
+// The code editor (Monaco and its language tools) loads when Code mode first opens, never with the designer.
+const WidgetCodeSession = defineAsyncComponent(() => import('./WidgetCodeSession.vue'));
 
 // The canvas frames register here; the inspector's Test buttons fire into them and its loop switch drives them.
 providePreviewFires();
@@ -409,7 +410,6 @@ function resetSelected(): void {
 type ViewMode = 'designer' | 'code';
 
 const mode = ref<ViewMode>('designer');
-const widgetFiles = useWidgetFiles(selectedWidget);
 const modeOptions = computed(() => [
   { value: 'designer' as const, label: t(`${base}.mode.designer`) },
   { value: 'code' as const, label: t(`${base}.mode.code`) },
@@ -429,16 +429,7 @@ const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100)
     :aria-label="$t(`${base}.title`)"
     data-visual-editor
   >
-    <WidgetFilesPanel
-      v-if="mode === 'code'"
-      :widget="selectedWidget"
-      :paths="widgetFiles.paths.value"
-      :active="widgetFiles.active.value"
-      :entry="widgetFiles.entry.value"
-      @select="widgetFiles.select"
-    />
     <LayersPanel
-      v-else
       :obs-layers="obsLayers"
       :added="addedWidgets"
       :others="otherWidgets"
@@ -508,13 +499,25 @@ const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100)
           @resize="applyResize"
           @commit="placements.commit"
         />
-        <WidgetSourceView
-          v-if="mode === 'code'"
-          :widget="selectedWidget"
-          :path="widgetFiles.active.value"
-          :text="widgetFiles.text.value"
-          :failed="widgetFiles.project.isError.value"
-        />
+        <template v-if="mode === 'code'">
+          <WidgetCodeSession
+            v-if="selectedWidget"
+            :key="selectedWidget.id"
+            :widget="selectedWidget"
+            @close="mode = 'designer'"
+          >
+            <template #actions="{ close }">
+              <SegmentedControl
+                model-value="code"
+                :label="$t(`${base}.mode.label`)"
+                :options="modeOptions"
+                data-ve-code-mode
+                @update:model-value="close"
+              />
+            </template>
+          </WidgetCodeSession>
+          <EmptyState v-else :description="$t(`${base}.code.pick`)" data-ve-code-state />
+        </template>
       </section>
 
       <footer

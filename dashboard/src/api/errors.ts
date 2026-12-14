@@ -567,6 +567,7 @@ export const apiOperations = {
   'widget settings': 'widgets',
   'widget test': 'widgets',
   'widget project': 'widgets',
+  'widget build': 'widgets',
   'save widget project': 'widgets',
   'widget samples': 'widgets',
   'widget preview action': 'widgets',

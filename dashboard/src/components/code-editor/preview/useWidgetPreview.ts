@@ -56,6 +56,9 @@ export type WidgetPreviewOptions = {
   // The channel's real music now; the frame answers data reads with it and the fixture when it is empty.
   live?: () => LiveMusic;
   eventSubscriptions: readonly string[];
+  // The widget's saved build from the bot. When given, the frame runs it as the OBS source does, and the code is
+  // never built in the browser (a canvas of saved widgets has no unsaved code to show).
+  prebuilt?: () => Promise<string>;
   console: {
     add: (entry: ConsoleEntry) => void;
     clear: () => void;
@@ -281,8 +284,37 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
     }
   }
 
+  async function runPrebuilt(read: () => Promise<string>): Promise<void> {
+    generation += 1;
+    const current = generation;
+
+    try {
+      const javascript = await read();
+
+      if (current !== generation) return;
+
+      const frameScripts = scripts(options.snapshot());
+
+      showFrame(bundleDocument(frameScripts, javascript, '', theme), null);
+    } catch (failure) {
+      if (current !== generation) return;
+
+      const problem = isError(failure)
+        ? failure
+        : new Error(String(failure));
+
+      showBuildError(problem);
+    }
+  }
+
   function rebuildNow(): void {
     if (sdk === null) return;
+
+    if (options.prebuilt) {
+      void runPrebuilt(options.prebuilt);
+
+      return;
+    }
 
     if (mode === 'html') {
       void renderHtml();
@@ -357,7 +389,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
       const [loadedSdk, loadedTheme, compiler, runtime] = await Promise.all([
         loadPreviewSdk(),
         loadOverlayTheme(),
-        mode === 'bundle'
+        mode === 'bundle' && !options.prebuilt
           ? loadEsbuild()
           : null,
         isVue

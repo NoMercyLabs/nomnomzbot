@@ -17,11 +17,10 @@ import { useEventListener } from '@vueuse/core';
 import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import type { WidgetProject } from '@/api/widgetCode';
+import { fetchWidgetBuild, type WidgetProject } from '@/api/widgetCode';
 import type { Widget } from '@/api/widgets';
 import { splitSampleFiles } from '@/components/code-editor/fire/event-sample-files';
 import { widgetSampleOf } from '@/components/code-editor/fire/fire-sample';
-import type { EditorLibrary } from '@/components/code-editor/library-files';
 import { liveStockSamples, useLiveMusic } from '@/components/code-editor/preview/live-music';
 import { PREVIEW_FRAME_SRC, useFrameDocument } from '@/components/code-editor/preview/useFrameDocument';
 import { useWidgetPreview } from '@/components/code-editor/preview/useWidgetPreview';
@@ -35,7 +34,6 @@ import { useSampleLoop } from './useSampleLoop';
 const props = defineProps<{
   widget: Widget;
   project: WidgetProject;
-  libraries: readonly EditorLibrary[];
   // The bot's stock event samples, as the code editor's fire bar has them.
   samples: JsonObject;
 }>();
@@ -57,12 +55,18 @@ const settings = (props.widget.settings ?? {}) as JsonObject;
 // The channel's real song: Now Playing shows it, and the music samples carry it.
 const liveMusic = useLiveMusic();
 
+const overlayUrl = props.widget.overlayUrl;
+
 const preview = useWidgetPreview({
   frame,
   entry: props.project.manifest.entry,
   language: props.widget.framework,
   snapshot: () => opened.code,
-  libraries: props.libraries,
+  libraries: [],
+  // The canvas shows saved widgets: it runs the bot's own build, as the OBS source does, and compiles nothing.
+  prebuilt: overlayUrl
+    ? () => fetchWidgetBuild(props.widget.id, overlayUrl)
+    : undefined,
   widget: () => ({
     id: props.widget.id,
     name: props.widget.name,

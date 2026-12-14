@@ -90,8 +90,7 @@
       },
       "code": {
         "pick": "Kies een bot-widget om de code te zien.",
-        "failed": "De widgetcode kon niet laden.",
-        "files": "Bestanden"
+        "opening": "{name} opent in de code-editor…"
       }
     }
   }

@@ -15,7 +15,6 @@ import { useQuery } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import ErrorIcon from '~icons/nnz/alert-circle';
 
-import { fetchScriptLibraries, type ScriptLibrary } from '@/api/codeScripts';
 import { fetchWidgetProject, fetchWidgetSamples, type WidgetProject } from '@/api/widgetCode';
 import type { Widget } from '@/api/widgets';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -37,21 +36,6 @@ const project = useQuery({
   retry: false,
 });
 
-// Only a Vue widget has the build step that an `@lib/<slug>` import needs.
-const isVue = computed<boolean>(() => props.widget.framework.toLowerCase() === 'vue');
-const libraries = useQuery({
-  queryKey: ['code-scripts', 'libraries'],
-  queryFn: async (): Promise<ScriptLibrary[]> => (await fetchScriptLibraries()) ?? [],
-  enabled: isVue,
-  staleTime: Infinity,
-  retry: false,
-});
-
-// A Vue widget waits for the libraries; a failed library read still builds, and an `@lib` import then names it.
-const librariesSettled = computed<boolean>(() =>
-  !isVue.value || libraries.data.value !== undefined || libraries.isError.value,
-);
-
 // The bot's stock event samples, read once for every widget on the canvas (a read: nothing is sent anywhere).
 // A failed read still runs the widget; it then shows its settings-driven look without events.
 const samples = useQuery({
@@ -66,7 +50,7 @@ const samplesSettled = computed<boolean>(() =>
 );
 
 const ready = computed<boolean>(() =>
-  project.data.value !== undefined && librariesSettled.value && samplesSettled.value,
+  project.data.value !== undefined && samplesSettled.value,
 );
 
 const runFailure = ref<string | null>(null);
@@ -84,7 +68,6 @@ const failure = computed<string | null>(() =>
       v-if="ready && project.data.value"
       :widget="widget"
       :project="project.data.value"
-      :libraries="libraries.data.value ?? []"
       :samples="samples.data.value ?? {}"
       @failed="(reason) => (runFailure = reason)"
     />
