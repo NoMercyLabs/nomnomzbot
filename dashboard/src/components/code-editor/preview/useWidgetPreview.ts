@@ -59,6 +59,8 @@ export type WidgetPreviewOptions = {
   // The widget's saved build from the bot. While the code is still as it opened, the frame runs this build as the
   // OBS source does, so the in-browser compiler loads only on the first edit, or when the build cannot be read.
   prebuilt?: () => Promise<string>;
+  // Says the code differs from the saved version. The saved build never stands in for code opened that way.
+  edited?: () => boolean;
   console: {
     add: (entry: ConsoleEntry) => void;
     clear: () => void;
@@ -102,8 +104,8 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
   const listened = subscribedEvents(openedFiles, options.eventSubscriptions);
   const events = shallowRef<readonly string[]>(listened);
   const openedCode = JSON.stringify(openedFiles);
-  // The saved build stands in for the code only in bundle mode, until the first edit or a failed read.
-  let savedBuild = mode === 'bundle'
+  // The saved build stands in for saved code only, in bundle mode, until the first edit or a failed read.
+  let savedBuild = mode === 'bundle' && options.edited?.() !== true
     ? options.prebuilt
     : undefined;
 
@@ -112,12 +114,8 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
   let sdk: string | null = null;
   let vueRuntime: string | null = null;
   let theme = '';
-  let layout: RenderedLayout = {
-    entry: options.entry,
-    lineOffset: 0,
-    bundleMap: null,
-    vueMaps: new Map(),
-  };
+  // Null while the saved build runs: it has no source map, so its lines name no line of the author's files.
+  let layout: RenderedLayout | null = null;
   let nextLogId = 0;
   let runs = 0;
   // A slow build that finishes after a newer one never replaces the newer result.
@@ -302,6 +300,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
       const frameScripts = scripts(options.snapshot());
 
       showFrame(bundleDocument(frameScripts, javascript, '', theme), null);
+      layout = null;
     } catch {
       if (current !== generation) return;
 
@@ -354,7 +353,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
   const schedule = useDebounceFn(rebuildNow, REBUILD_DEBOUNCE_MS);
 
   function where(stack: string) {
-    return locateInStack(stack, layout, options.snapshot());
+    return layout && locateInStack(stack, layout, options.snapshot());
   }
 
   function showConsoleEntry(entry: ConsoleMessage): void {

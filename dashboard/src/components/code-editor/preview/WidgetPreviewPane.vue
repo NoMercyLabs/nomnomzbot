@@ -45,6 +45,8 @@ const props = defineProps<{
   previewAction?: HostAction;
   // The widget's saved build: the first frame runs it, so the compiler loads only on the first edit.
   prebuilt?: () => Promise<string>;
+  // Says the code has edits that are not saved, so the saved build is not what the author sees.
+  edited?: () => boolean;
   eventTabs: EventTabs;
   // Set when the server could not load the test events: nothing can be fired then.
   fireSamplesError?: string;
@@ -88,6 +90,7 @@ const preview = useWidgetPreview({
   console: { add: props.log, clear: props.clearConsole },
   previewAction: props.previewAction,
   prebuilt: props.prebuilt,
+  edited: props.edited,
 });
 
 const { note, srcdoc, error, log: logRows, events } = preview;

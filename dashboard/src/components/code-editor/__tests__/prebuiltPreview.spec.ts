@@ -46,12 +46,17 @@ afterEach(() => {
   code = OPENED;
 });
 
-async function preview(prebuilt?: () => Promise<string>): Promise<WidgetPreview> {
+const frame = document.createElement('iframe');
+
+async function preview(
+  prebuilt?: () => Promise<string>,
+  edited?: () => boolean,
+): Promise<WidgetPreview> {
   let made: WidgetPreview | null = null;
   const Host = defineComponent({
     setup() {
       made = useWidgetPreview({
-        frame: shallowRef(null),
+        frame: shallowRef(frame),
         entry: 'index.vue',
         language: 'vue',
         snapshot: () => code,
@@ -64,6 +69,7 @@ async function preview(prebuilt?: () => Promise<string>): Promise<WidgetPreview>
         eventSubscriptions: [],
         console: { add: () => undefined, clear: () => undefined },
         prebuilt,
+        edited,
       });
 
       return () => h('div');
@@ -120,6 +126,36 @@ describe('a preview of a saved widget', () => {
 
     expect(read).toHaveBeenCalledTimes(1);
     expect(loadEsbuild).toHaveBeenCalledTimes(1);
+  });
+
+  // The pane mounts again each time its tool window opens, so it can open on code that is edited and not saved.
+  it('builds the code in the browser when it opens on unsaved edits', async () => {
+    const read = vi.fn(async () => BUILT);
+
+    await preview(read, () => true);
+
+    expect(read).not.toHaveBeenCalled();
+    expect(loadEsbuild).toHaveBeenCalledTimes(1);
+  });
+
+  // The saved build has no source map: its line numbers are of the compiled script, not of the author's file.
+  it('names no source line for an error of the saved build', async () => {
+    document.body.append(frame);
+    const shown = await preview(async () => BUILT);
+
+    const entry = {
+      kind: 'error',
+      message: 'boom',
+      stack: 'Error: boom\n    at about:srcdoc:900:4',
+    };
+    const reported = new MessageEvent('message', { source: frame.contentWindow, data: { __nnzPreview: entry } });
+
+    window.dispatchEvent(reported);
+
+    frame.remove();
+
+    expect(shown.error.value?.message).toContain('boom');
+    expect(shown.error.value?.where).toBeNull();
   });
 
   it('builds the code in the browser when no saved build is given', async () => {

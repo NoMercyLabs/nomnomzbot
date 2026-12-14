@@ -164,10 +164,14 @@ function restoreDraft(): void {
 
 const settingsEdited = ref<boolean>(false);
 
+function filesEdited(): boolean {
+  return unsaved.hasEdits(currentFiles());
+}
+
 function hasEdits(): boolean {
   return settingsEdited.value ||
     eventTabs.invalidTypes().length > 0 ||
-    unsaved.hasEdits(currentFiles());
+    filesEdited();
 }
 
 const output = useEditorConsole();
@@ -450,6 +454,7 @@ defineExpose({ log: output.add, fire });
           :event-subscriptions="props.eventSubscriptions"
           :preview-action="props.previewAction"
           :prebuilt="props.prebuilt"
+          :edited="filesEdited"
           :event-tabs="eventTabs"
           :fire-samples-error="props.fireSamplesError"
           :editing="editingType"
