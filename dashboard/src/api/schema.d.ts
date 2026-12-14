@@ -60308,6 +60308,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/channels/{channelId}/obs/input-kinds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The input kinds OBS offers, each with the settings a new input of that kind starts with. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Page size, 1 to 1000. */
+                    take?: number;
+                    /** @description Page number, starting at 1. */
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfIReadOnlyListOfObsInputKind"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/obs/scene-items": {
         parameters: {
             query?: never;
@@ -60420,6 +60518,7 @@ export interface paths {
         /**
          * Every scene with its items placed (full transform, groups with their children), the canvas size
          *         and the live scene — what a canvas editor needs to draw the scenes as OBS does. Changes nothing in OBS.
+         *         Part of the visual editor: FEATURE_DISABLED (403) unless its flag is on for the channel.
          */
         get: {
             parameters: {
@@ -60500,6 +60599,109 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/channels/{channelId}/obs/scene-layout/edits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The visual editor's typed layout edits, run in order as one OBS batch that stops at the first failure. Each
+         *     result names the scenes the edit reaches and whether it is live in Program or Preview; with `dryRun`
+         *     nothing is written. It never switches scenes. FEATURE_DISABLED (403) unless the editor's flag is on.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ObsLayoutEditsRequest"];
+                    "text/json": components["schemas"]["ObsLayoutEditsRequest"];
+                    "application/*+json": components["schemas"]["ObsLayoutEditsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObsLayoutEditsResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -63270,7 +63472,8 @@ export interface paths {
         put?: never;
         /**
          * Capture a still image of one source — the response data URI (e.g.
-         *         `data:image/png;base64,...`) is ready to decode and display, never persisted server-side.
+         *         `data:image/png;base64,...`) is ready to decode and display, never persisted server-side. Width and
+         *         height (8 to 4096) and compression quality (-1 to 100) are optional, for small thumbnails.
          */
         post: {
             parameters: {
@@ -93441,6 +93644,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/channels/{channelId}/widgets/{widgetId}/build": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The widget's active compiled build, read with the signed-in session. It answers the same bytes and content
+         *     type as the anonymous overlay bundle route, but scoped by `{channelId}`, so the dashboard never puts
+         *     the overlay token in a request.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    widgetId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": components["schemas"]["StatusResponseOfObject"];
+                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": components["schemas"]["StatusResponseOfObject"];
+                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": components["schemas"]["StatusResponseOfObject"];
+                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": components["schemas"]["StatusResponseOfObject"];
+                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": components["schemas"]["StatusResponseOfObject"];
+                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": components["schemas"]["StatusResponseOfObject"];
+                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
+                        "application/json": unknown;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/widgets/{widgetId}/versions": {
         parameters: {
             query?: never;
@@ -100650,6 +100954,14 @@ export interface components {
             /** Format: double */
             volumeDb?: null | number | string;
         };
+        /**
+         * @description One input kind OBS offers (`GetInputKindList`) with the settings a new input of that kind starts
+         *                 with (`GetInputDefaultSettings`); null when OBS could not answer for the kind.
+         */
+        ObsInputKind: {
+            kind: string;
+            defaultSettings: null | components["schemas"]["JsonElement"];
+        };
         /** @description REST body for the audio-mixer mute route: set an input's mute to an absolute state. */
         ObsInputMuteRequest: {
             inputName: string;
@@ -100700,10 +101012,84 @@ export interface components {
             height: number | string;
         };
         /**
+         * @description One typed edit. Which fields count depends on ObsLayoutEditType ObsLayoutEdit.Type:
+         *     item edits (`SetTransform`, `SetEnabled`, `SetLocked`, `SetIndex`, `RemoveItem`) name
+         *     string? ObsLayoutEdit.SceneName (a scene or a group) and int? ObsLayoutEdit.SceneItemId; `AddWidget` names
+         *     string? ObsLayoutEdit.SceneName, Guid? ObsLayoutEdit.WidgetId and an optional string? ObsLayoutEdit.SourceName;
+         *     `SetFilterEnabled` names string? ObsLayoutEdit.SourceName, string? ObsLayoutEdit.FilterName and bool? ObsLayoutEdit.Enabled;
+         *     `SetInputSettings` names string? ObsLayoutEdit.InputName and IReadOnlyDictionary&lt;string, JsonElement&gt;? ObsLayoutEdit.InputSettings.
+         */
+        ObsLayoutEdit: {
+            type: components["schemas"]["ObsLayoutEditType"];
+            sceneName?: null | string;
+            /** Format: int32 */
+            sceneItemId?: null | number | string;
+            transform?: null | components["schemas"]["ObsTransformEdit"];
+            enabled?: null | boolean;
+            locked?: null | boolean;
+            /** Format: int32 */
+            index?: null | number | string;
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            widgetId?: null | string;
+            sourceName?: null | string;
+            filterName?: null | string;
+            inputName?: null | string;
+            inputSettings?: null | {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * @description The result of one edit, by its int ObsLayoutEditOutcome.Index in the request. IReadOnlyList&lt;string&gt; ObsLayoutEditOutcome.ReachedScenes are the scene the
+         *     edit changes and every scene that shows it through nested scenes and groups. bool ObsLayoutEditOutcome.ReachesProgram is
+         *     true when one of them is on stream now; bool ObsLayoutEditOutcome.ReachesPreview when Studio Mode is on and one of them is
+         *     in the preview.
+         */
+        ObsLayoutEditOutcome: {
+            /** Format: int32 */
+            index: number | string;
+            type: components["schemas"]["ObsLayoutEditType"];
+            status: components["schemas"]["ObsLayoutEditStatus"];
+            error?: null | string;
+            reachedScenes: string[];
+            reachesProgram: boolean;
+            reachesPreview: boolean;
+        };
+        /**
+         * @description REST body for `POST obs/scene-layout/edits`: at most int ObsLayoutEditsRequest.MaxEdits edits, run in order. With
+         *     bool ObsLayoutEditsRequest.DryRun every edit is checked and its reach answered, and nothing is written to OBS.
+         */
+        ObsLayoutEditsRequest: {
+            edits: components["schemas"]["ObsLayoutEdit"][];
+            /** @default false */
+            dryRun: boolean;
+        };
+        /**
+         * @description One outcome per edit, plus the layout read back after the writes. ObsSceneLayoutDto? ObsLayoutEditsResult.Layout is null for a dry run,
+         *     or when OBS could not be read back.
+         */
+        ObsLayoutEditsResult: {
+            results: components["schemas"]["ObsLayoutEditOutcome"][];
+            layout: null | components["schemas"]["ObsSceneLayout"];
+        };
+        /**
+         * @description What happened to one edit.
+         * @enum {unknown}
+         */
+        ObsLayoutEditStatus: "Applied" | "Failed" | "Skipped" | "Valid";
+        /**
+         * @description The kinds of change the visual editor may make to a streamer's OBS. Nothing else is accepted.
+         * @enum {unknown}
+         */
+        ObsLayoutEditType: "SetTransform" | "SetEnabled" | "SetLocked" | "SetIndex" | "RemoveItem" | "AddWidget" | "SetFilterEnabled" | "SetInputSettings";
+        /**
          * @description One placed item. string? ObsLayoutItemDto.InputKind is null for a group or a nested scene. A group carries its
          *     IReadOnlyList&lt;ObsLayoutItemDto&gt;? ObsLayoutItemDto.Children (`GetGroupSceneItemList`, one level deep); every other item has none (null).
          *     Guid? ObsLayoutItemDto.WidgetId is the bot widget a browser source shows, read from the widget id in its address; the
-         *     address itself carries the overlay token and never leaves the server.
+         *     address itself carries the overlay token and never leaves the server. IReadOnlyList&lt;ObsFilterDto&gt;? ObsLayoutItemDto.Filters are the source's
+         *     filters in chain order (`GetSourceFilterList`); empty when the source has none or OBS could not answer.
          */
         ObsLayoutItem: {
             /** Format: int32 */
@@ -100721,11 +101107,16 @@ export interface components {
              * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
              */
             widgetId?: null | string;
+            filters?: null | components["schemas"]["ObsFilter"][];
         };
-        /** @description One scene (`GetSceneList` order) with its items bottom to top (`GetSceneItemList` order). */
+        /**
+         * @description One scene (`GetSceneList` order) with its items bottom to top (`GetSceneItemList` order) and
+         *                 the filters on the scene itself (`GetSourceFilterList` order; empty when OBS could not answer).
+         */
         ObsLayoutScene: {
             name: string;
             items: components["schemas"]["ObsLayoutItem"][];
+            filters?: null | components["schemas"]["ObsFilter"][];
         };
         /** @description REST body for the media-input-control route (play/pause/restart/stop/next/previous). */
         ObsMediaActionRequest: {
@@ -100872,11 +101263,19 @@ export interface components {
         };
         /**
          * @description REST body for the source-screenshot route (obs-websocket v5 `GetSourceScreenshot`).
-         *                 ImageFormat is an encoder OBS supports (e.g. `png`, `jpg`).
+         *                 ImageFormat is an encoder OBS supports (e.g. `png`, `jpg`). The optional size and
+         *                 compression quality (0 to 100, -1 for the encoder's default) make a small thumbnail; left out, OBS uses the
+         *                 source's own size.
          */
         ObsScreenshotRequest: {
             sourceName: string;
             imageFormat: string;
+            /** Format: int32 */
+            width?: null | number | string;
+            /** Format: int32 */
+            height?: null | number | string;
+            /** Format: int32 */
+            compressionQuality?: null | number | string;
         };
         /** @description REST body for the Send to stream action: the source that must reach the program output. */
         ObsSendToStreamRequest: {
@@ -100987,6 +101386,39 @@ export interface components {
         /** @description REST body for start/stop/toggle output routes. */
         ObsToggleRequest: {
             action: components["schemas"]["ObsToggle"];
+        };
+        /**
+         * @description A partial item transform: only the fields that are set are sent to OBS, every other field keeps its value.
+         *     Field names follow obs-websocket v5 `sceneItemTransform`.
+         */
+        ObsTransformEdit: {
+            /** Format: double */
+            positionX?: null | number | string;
+            /** Format: double */
+            positionY?: null | number | string;
+            /** Format: double */
+            scaleX?: null | number | string;
+            /** Format: double */
+            scaleY?: null | number | string;
+            /** Format: double */
+            rotation?: null | number | string;
+            /** Format: int32 */
+            alignment?: null | number | string;
+            boundsType?: null | string;
+            /** Format: int32 */
+            boundsAlignment?: null | number | string;
+            /** Format: double */
+            boundsWidth?: null | number | string;
+            /** Format: double */
+            boundsHeight?: null | number | string;
+            /** Format: double */
+            cropLeft?: null | number | string;
+            /** Format: double */
+            cropTop?: null | number | string;
+            /** Format: double */
+            cropRight?: null | number | string;
+            /** Format: double */
+            cropBottom?: null | number | string;
         };
         /**
          * @description One scene transition OBS knows about (obs-websocket v5 `GetSceneTransitionList`) —
@@ -106666,6 +107098,19 @@ export interface components {
             code?: null | string;
             args?: null | unknown[];
         };
+        StatusResponseOfIReadOnlyListOfObsInputKind: {
+            status?: string;
+            data?: null | components["schemas"]["ObsInputKind"][];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
         StatusResponseOfIReadOnlyListOfObsProfile: {
             status?: string;
             data?: null | components["schemas"]["ObsProfile"][];
@@ -108048,6 +108493,19 @@ export interface components {
         StatusResponseOfObsConnectionStatus: {
             status?: string;
             data?: null | components["schemas"]["ObsConnectionStatus"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfObsLayoutEditsResult: {
+            status?: string;
+            data?: null | components["schemas"]["ObsLayoutEditsResult"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
