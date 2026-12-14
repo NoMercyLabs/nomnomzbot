@@ -13,6 +13,7 @@
 // sandboxed preview frame, fed the code editor's event samples in a loop. The live overlay address cannot be framed
 // (X-Frame-Options: deny).
 // The preview builds once; it only builds again when asked, so a failed frame never retries by itself.
+import { useEventListener } from '@vueuse/core';
 import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -26,6 +27,7 @@ import { PREVIEW_FRAME_SRC, useFrameDocument } from '@/components/code-editor/pr
 import { useWidgetPreview } from '@/components/code-editor/preview/useWidgetPreview';
 import type { JsonObject, JsonValue } from '@/lib/json';
 
+import { paintReportOf, usePaintAreas, withPaintReporter } from './paintAreas';
 import { usePreviewFires } from './previewFires';
 import { useSampleLoops } from './sampleLoops';
 import { useSampleLoop } from './useSampleLoop';
@@ -72,7 +74,24 @@ const preview = useWidgetPreview({
   console: { add: ignore, clear: ignore },
 });
 
-useFrameDocument(frame, preview.srcdoc);
+// The frame also says where the widget draws, so a click on a full-screen widget's drawn part picks it.
+const page = computed<string>(() => withPaintReporter(preview.srcdoc.value));
+
+useFrameDocument(frame, page);
+
+const paintAreas = usePaintAreas();
+
+useEventListener(window, 'message', (event: MessageEvent<JsonValue>) => {
+  if (event.source !== frame.value?.contentWindow) return;
+
+  const report = paintReportOf(event.data);
+
+  if (report !== undefined) {
+    paintAreas.set(props.widget.id, report);
+  }
+});
+
+onBeforeUnmount(() => paintAreas.remove(props.widget.id));
 
 function sampleOf(type: string): JsonValue {
   const stock = liveStockSamples(props.samples, liveMusic.state.value);

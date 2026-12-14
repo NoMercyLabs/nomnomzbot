@@ -10,7 +10,12 @@
 // -----------------------------------------------------------------------------
 
 import { describe, expect, it } from 'vitest';
-import { obsReadState, type ObsReadInput } from '../components/obsReadState';
+import {
+  obsReadState,
+  readsSaved,
+  type ObsReadInput,
+  type SavedInput,
+} from '../components/obsReadState';
 
 // A disabled query stays pending forever, so "items pending" alone never means "still reading".
 const connected = {
@@ -54,5 +59,55 @@ describe('obsReadState', () => {
 
   it('says off when OBS is switched off for the channel', () => {
     expect(obsReadState({ ...connected, obsOn: false })).toBe('off');
+  });
+});
+
+const reachable = {
+  live: true,
+  fixtureLoaded: true,
+  statusPending: false,
+  obsOn: true,
+  scenesPending: false,
+  scenesError: false,
+  sceneCount: 3,
+} as const satisfies SavedInput;
+
+describe('readsSaved', () => {
+  it('shows the saved collection when OBS is closed, so the widgets stay on the canvas', () => {
+    expect(readsSaved({ ...reachable, obsOn: false })).toBe(true);
+    expect(readsSaved({ ...reachable, scenesError: true })).toBe(true);
+    expect(readsSaved({ ...reachable, sceneCount: 0 })).toBe(true);
+  });
+
+  it('reads OBS itself when it answers with scenes', () => {
+    expect(readsSaved(reachable)).toBe(false);
+  });
+
+  it('waits for OBS to answer before falling back', () => {
+    expect(readsSaved({
+      ...reachable,
+      obsOn: false,
+      statusPending: true,
+    })).toBe(false);
+
+    expect(readsSaved({
+      ...reachable,
+      scenesPending: true,
+      sceneCount: 0,
+    })).toBe(false);
+  });
+
+  it('never falls back without a saved collection, or for a mocked setup', () => {
+    expect(readsSaved({
+      ...reachable,
+      obsOn: false,
+      fixtureLoaded: false,
+    })).toBe(false);
+
+    expect(readsSaved({
+      ...reachable,
+      obsOn: false,
+      live: false,
+    })).toBe(false);
   });
 });

@@ -31,6 +31,8 @@ const props = defineProps<{
   others: readonly Widget[];
   widgetById: ReadonlyMap<string, Widget>;
   obsState: 'loading' | 'error' | 'off' | 'ready';
+  // OBS is closed, so the scene tree is the saved scene collection.
+  saved: boolean;
   selected: Selection | null;
   picked: readonly string[];
   placementOf: (widget: Widget) => Placement;
@@ -64,6 +66,9 @@ const rows = computed<readonly LayerRowData[]>(() => {
       </h2>
     </header>
     <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+      <p v-if="saved" class="px-2 text-sm text-muted-foreground" data-ve-saved-note>
+        {{ $t('dashboard.visualEditor.layers.savedCollection') }}
+      </p>
       <p v-if="obsState !== 'ready'" class="px-2 text-sm text-muted-foreground" data-ve-obs-state>
         {{ $t(`dashboard.visualEditor.layers.obsState.${obsState}`) }}
       </p>

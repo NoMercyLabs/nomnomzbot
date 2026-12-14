@@ -15,6 +15,7 @@ import { useI18n } from 'vue-i18n';
 
 import { shownLabels, type LabelBox } from './boxLabels';
 import CanvasLookView from './CanvasLookView.vue';
+import { pickArea, usePaintAreas } from './paintAreas';
 import { grabbed, hitsAt, nextHit, type PickBox, type Point } from './pick';
 import { HANDLES, handlePoint, snapResize, type Handle } from './resize';
 import { NO_PADDING, snapMove, unionBox, type Box, type Guide, type SnapItem } from './snap';
@@ -110,8 +111,20 @@ function canvasPoint(event: PointerEvent) {
   } as const satisfies Point;
 }
 
+// A full-screen widget is picked where it draws, so its empty rest never covers what is under it.
+const paintAreas = usePaintAreas();
+
+function pickBoxOf(item: CanvasItem): Box {
+  const box = boxOf(props.placementOf(item));
+  const report = item.look.type === 'widget'
+    ? paintAreas.get(item.id)
+    : null;
+
+  return pickArea(box, report, props.canvas);
+}
+
 const pickBoxes = computed<PickBox[]>(() =>
-  drawn.value.map((item) => ({ id: item.id, box: boxOf(props.placementOf(item)) })),
+  drawn.value.map((item) => ({ id: item.id, box: pickBoxOf(item) })),
 );
 
 const drag = ref<Drag | null>(null);

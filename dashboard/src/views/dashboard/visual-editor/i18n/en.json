@@ -39,6 +39,7 @@
         "locked": "Locked",
         "show": "Show {name}",
         "hide": "Hide {name}",
+        "savedCollection": "OBS is closed. Showing your saved scene collection.",
         "obsState": {
           "loading": "Reading OBS…",
           "off": "OBS is not connected.",

@@ -23,6 +23,27 @@ export interface ObsReadInput {
   itemsError: boolean;
 }
 
+export interface SavedInput {
+  live: boolean;
+  fixtureLoaded: boolean;
+  statusPending: boolean;
+  obsOn: boolean;
+  scenesPending: boolean;
+  scenesError: boolean;
+  sceneCount: number;
+}
+
+// The live setup shows the saved scene collection once OBS has answered that it cannot give its scenes.
+export function readsSaved(input: SavedInput): boolean {
+  if (!input.live || !input.fixtureLoaded || input.statusPending)
+    return false;
+
+  if (!input.obsOn || input.scenesError)
+    return true;
+
+  return !input.scenesPending && input.sceneCount === 0;
+}
+
 // What the canvas shows while it reads the scene from OBS.
 export function obsReadState(input: ObsReadInput): ObsReadState {
   if (!input.live)

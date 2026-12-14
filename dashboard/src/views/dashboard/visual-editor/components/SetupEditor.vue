@@ -27,7 +27,8 @@ import { merge } from '@/lib/array';
 import InspectorPanel from './InspectorPanel.vue';
 import LayersPanel from './LayersPanel.vue';
 import { canvasOf, fixtureLayers, mainScenes, type ObsFixture } from './obsFixture';
-import { obsReadState, type ObsReadState } from './obsReadState';
+import { obsReadState, readsSaved, type ObsReadState } from './obsReadState';
+import { providePaintAreas } from './paintAreas';
 import { providePreviewFires } from './previewFires';
 import { provideSampleLoops } from './sampleLoops';
 import SceneCanvas from './SceneCanvas.vue';
@@ -62,6 +63,7 @@ const base: string = 'dashboard.visualEditor';
 
 // The canvas frames register here; the inspector's Test buttons fire into them and its loop switch drives them.
 providePreviewFires();
+providePaintAreas();
 provideSampleLoops();
 
 // The view is its own page, so the back button leaves it as any page; Close goes to the overlays page.
@@ -105,6 +107,20 @@ const obsOn = computed<boolean>(() => live && status.data.value?.isEnabled === t
 const scenes = useObsScenes(channelId, obsOn);
 const inputs = useObsInputs(channelId, obsOn);
 
+// OBS closed or not reachable: the live setup shows the saved scene collection, so the widgets stay on the canvas.
+const saved = computed<boolean>(() =>
+  readsSaved({
+    live,
+    fixtureLoaded: fixture.value !== null,
+    statusPending: status.isPending.value,
+    obsOn: obsOn.value,
+    scenesPending: scenes.isPending.value,
+    scenesError: scenes.isError.value,
+    sceneCount: scenes.data.value?.length ?? 0,
+  }),
+);
+const readsObs = computed<boolean>(() => live && !saved.value);
+
 type SceneEntry = { name: string; current: boolean };
 
 function fixtureScenes(loaded: ObsFixture): SceneEntry[] {
@@ -115,7 +131,7 @@ function fixtureScenes(loaded: ObsFixture): SceneEntry[] {
 }
 
 const sceneList = computed<SceneEntry[]>(() => {
-  if (live)
+  if (readsObs.value)
     return (scenes.data.value ?? []).map((scene) => ({
       name: scene.name,
       current: scene.isCurrent,
@@ -154,7 +170,7 @@ const scenePick = computed<string>({
 });
 
 const liveSceneName = computed<string | null>(() =>
-  live
+  readsObs.value
     ? sceneName.value
     : null,
 );
@@ -167,7 +183,7 @@ const collectionLayers = computed<ObsLayer[]>(() =>
 );
 const liveLayers = useObsLayers(items.data, scenes.data, inputs.data, widgetList, collectionLayers);
 const obsLayers = computed<ObsLayer[]>(() =>
-  live
+  readsObs.value
     ? liveLayers.value
     : collectionLayers.value,
 );
@@ -234,7 +250,7 @@ function addWidget(widget: Widget): void {
 
 const obsState = computed<ObsReadState>(() =>
   obsReadState({
-    live,
+    live: readsObs.value,
     fixtureLoaded: fixture.value !== null,
     statusPending: status.isPending.value,
     obsOn: obsOn.value,
@@ -416,6 +432,7 @@ const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100)
       :others="otherWidgets"
       :widget-by-id="widgetById"
       :obs-state="obsState"
+      :saved="saved"
       :live="live"
       :selected="selected"
       :picked="picked"

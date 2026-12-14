@@ -26,6 +26,7 @@
         "locked": "Vergrendeld",
         "show": "{name} tonen",
         "hide": "{name} verbergen",
+        "savedCollection": "OBS is gesloten. Je opgeslagen scèneverzameling wordt getoond.",
         "obsState": {
           "loading": "OBS wordt gelezen…",
           "off": "OBS is niet verbonden.",
