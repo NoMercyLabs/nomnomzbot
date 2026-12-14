@@ -491,7 +491,7 @@ public class LiveOpsController : BaseController
     /// <summary>Get the channel's schedule as an iCalendar feed (RFC 5545, text/calendar).</summary>
     [RequireAction("live-ops:schedule:read")]
     [HttpGet("schedule/icalendar")]
-    [Produces("text/calendar")]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/calendar")]
     public async Task<IActionResult> GetScheduleICalendar(string channelId, CancellationToken ct)
     {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
@@ -514,7 +514,7 @@ public class LiveOpsController : BaseController
     /// </summary>
     [AllowAnonymous]
     [HttpGet("schedule/icalendar/subscribe")]
-    [Produces("text/calendar")]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/calendar")]
     public async Task<IActionResult> SubscribeScheduleICalendar(
         string channelId,
         [FromQuery] string? token,

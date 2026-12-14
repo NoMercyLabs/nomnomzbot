@@ -50,6 +50,8 @@ public sealed class OpenApiGetResponseTypesTests
         ["/assets/file/{channelId}/{name}"] =
             "binary asset file served with its sniffed media type",
         ["/overlay/bundle/{widgetId}"] = "text/html or application/javascript widget bundle",
+        ["/channels/{channelId}/widgets/{widgetId}/build"] =
+            "text/html or application/javascript widget build",
         ["/sound-clips/stream/{storageKey}"] = "audio file stream with range requests",
         ["/sdk/types.d.ts"] = "text/plain TypeScript declaration file",
         ["/overlay/images"] = "binary image resized for an overlay",

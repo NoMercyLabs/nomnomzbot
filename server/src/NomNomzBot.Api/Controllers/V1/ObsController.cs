@@ -76,14 +76,18 @@ public class ObsController(
     public async Task<IActionResult> GetInputs(Guid channelId, CancellationToken ct) =>
         ObsReadResponse(await control.GetInputsAsync(channelId, ct), []);
 
-    /// <summary>The input kinds OBS offers, each with the settings a new input of that kind starts with.</summary>
+    /// <summary>The input kinds OBS offers, each with the settings a new input of that kind starts with.
+    /// Part of the visual editor: FEATURE_DISABLED (403) unless its flag is on for the channel.</summary>
     [HttpGet("input-kinds")]
     [RequireAction("obs:scene:read")]
     [ProducesResponseType<StatusResponseDto<IReadOnlyList<ObsInputKindDto>>>(
         StatusCodes.Status200OK
     )]
-    public async Task<IActionResult> GetInputKinds(Guid channelId, CancellationToken ct) =>
-        ObsReadResponse(await control.GetInputKindsAsync(channelId, ct), []);
+    public async Task<IActionResult> GetInputKinds(
+        Guid channelId,
+        [FromServices] IObsLayoutEditorService editor,
+        CancellationToken ct
+    ) => ObsReadResponse(await editor.GetInputKindsAsync(channelId, ct), []);
 
     /// <summary>The items placed in one scene, with their per-scene visibility — distinct from
     /// <c>GET inputs</c>, which only sees global audio/video inputs, never per-scene placement.</summary>

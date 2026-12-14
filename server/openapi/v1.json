@@ -56246,64 +56246,69 @@
           "400": {
             "description": "Bad Request",
             "content": {
-              "text/calendar": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "401": {
             "description": "Unauthorized",
             "content": {
-              "text/calendar": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "403": {
             "description": "Forbidden",
             "content": {
-              "text/calendar": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "404": {
             "description": "Not Found",
             "content": {
-              "text/calendar": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "429": {
             "description": "Too Many Requests",
             "content": {
-              "text/calendar": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "500": {
             "description": "Internal Server Error",
             "content": {
-              "text/calendar": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
                 }
               },
               "application/json": { }
@@ -56347,64 +56352,69 @@
           "400": {
             "description": "Bad Request",
             "content": {
-              "text/calendar": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "401": {
             "description": "Unauthorized",
             "content": {
-              "text/calendar": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "403": {
             "description": "Forbidden",
             "content": {
-              "text/calendar": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "404": {
             "description": "Not Found",
             "content": {
-              "text/calendar": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "429": {
             "description": "Too Many Requests",
             "content": {
-              "text/calendar": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "500": {
             "description": "Internal Server Error",
             "content": {
-              "text/calendar": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
                 }
               },
               "application/json": { }
@@ -72437,7 +72447,7 @@
         "tags": [
           "OBS"
         ],
-        "summary": "The input kinds OBS offers, each with the settings a new input of that kind starts with.",
+        "summary": "The input kinds OBS offers, each with the settings a new input of that kind starts with.\n    Part of the visual editor: FEATURE_DISABLED (403) unless its flag is on for the channel.",
         "parameters": [
           {
             "name": "channelId",
@@ -78411,94 +78421,74 @@
           "400": {
             "description": "Bad Request",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/javascript": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              },
-              "application/json": { }
+              }
             }
           },
           "401": {
             "description": "Unauthorized",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/javascript": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              },
-              "application/json": { }
+              }
             }
           },
           "403": {
             "description": "Forbidden",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/javascript": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              },
-              "application/json": { }
+              }
             }
           },
           "404": {
             "description": "Not Found",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/javascript": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              },
-              "application/json": { }
+              }
             }
           },
           "429": {
             "description": "Too Many Requests",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/javascript": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              },
-              "application/json": { }
+              }
             }
           },
           "500": {
             "description": "Internal Server Error",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
                 }
               },
               "application/javascript": {
                 "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                  "type": "string"
                 }
               },
               "application/json": { }
@@ -93687,74 +93677,72 @@
           "400": {
             "description": "Bad Request",
             "content": {
-              "text/plain": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "401": {
             "description": "Unauthorized",
             "content": {
-              "text/plain": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "403": {
             "description": "Forbidden",
             "content": {
-              "text/plain": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "404": {
             "description": "Not Found",
             "content": {
-              "text/plain": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "429": {
             "description": "Too Many Requests",
             "content": {
-              "text/plain": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "500": {
             "description": "Internal Server Error",
             "content": {
-              "text/plain": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/json": { }
+              }
             }
           },
           "200": {
             "description": "OK",
             "content": {
-              "application/json": { },
-              "text/plain": { }
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": { }
             }
           }
         }
@@ -112606,94 +112594,74 @@
           "400": {
             "description": "Bad Request",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/javascript": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              },
-              "application/json": { }
+              }
             }
           },
           "401": {
             "description": "Unauthorized",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/javascript": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              },
-              "application/json": { }
+              }
             }
           },
           "403": {
             "description": "Forbidden",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/javascript": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              },
-              "application/json": { }
+              }
             }
           },
           "404": {
             "description": "Not Found",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/javascript": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              },
-              "application/json": { }
+              }
             }
           },
           "429": {
             "description": "Too Many Requests",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
-              },
-              "application/javascript": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              },
-              "application/json": { }
+              }
             }
           },
           "500": {
             "description": "Internal Server Error",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
                 }
               },
               "application/javascript": {
                 "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                  "type": "string"
                 }
               },
               "application/json": { }

@@ -57,6 +57,17 @@ public sealed class ObsLayoutEditorService(
         return await obs.GetSceneLayoutAsync(broadcasterId, ct);
     }
 
+    public async Task<Result<IReadOnlyList<ObsInputKindDto>>> GetInputKindsAsync(
+        Guid broadcasterId,
+        CancellationToken ct = default
+    )
+    {
+        Result gate = await GateAsync(broadcasterId, ct);
+        if (gate.IsFailure)
+            return gate.ToTyped<IReadOnlyList<ObsInputKindDto>>();
+        return await obs.GetInputKindsAsync(broadcasterId, ct);
+    }
+
     public async Task<Result<ObsLayoutEditsResult>> ApplyEditsAsync(
         Guid broadcasterId,
         ObsLayoutEditsRequest request,

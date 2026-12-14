@@ -70,8 +70,7 @@ public class SdkController : BaseController
     /// </summary>
     [HttpGet("types.d.ts")]
     [RequireAction("sdk:read")]
-    [Produces("text/plain")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/plain")]
     public async Task<IActionResult> GetTypes(
         [FromQuery] string? context,
         [FromQuery] string? trigger,

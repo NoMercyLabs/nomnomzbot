@@ -46829,14 +46829,23 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/calendar": string;
+                        "application/json": unknown;
+                    };
+                };
                 /** @description Bad Request */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/calendar": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Unauthorized */
@@ -46845,8 +46854,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/calendar": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Forbidden */
@@ -46855,8 +46863,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/calendar": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Not Found */
@@ -46865,8 +46872,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/calendar": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -46875,8 +46881,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/calendar": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -46885,8 +46890,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/calendar": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
             };
@@ -46927,14 +46931,23 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/calendar": string;
+                        "application/json": unknown;
+                    };
+                };
                 /** @description Bad Request */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/calendar": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Unauthorized */
@@ -46943,8 +46956,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/calendar": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Forbidden */
@@ -46953,8 +46965,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/calendar": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Not Found */
@@ -46963,8 +46974,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/calendar": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -46973,8 +46983,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/calendar": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -46983,8 +46992,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/calendar": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
             };
@@ -60315,7 +60323,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The input kinds OBS offers, each with the settings a new input of that kind starts with. */
+        /**
+         * The input kinds OBS offers, each with the settings a new input of that kind starts with.
+         *         Part of the visual editor: FEATURE_DISABLED (403) unless its flag is on for the channel.
+         */
         get: {
             parameters: {
                 query?: {
@@ -65440,15 +65451,24 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": string;
+                        "application/javascript": string;
+                        "application/json": unknown;
+                    };
+                };
                 /** @description Bad Request */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/html": components["schemas"]["StatusResponseOfObject"];
-                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Unauthorized */
@@ -65457,9 +65477,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/html": components["schemas"]["StatusResponseOfObject"];
-                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Forbidden */
@@ -65468,9 +65486,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/html": components["schemas"]["StatusResponseOfObject"];
-                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Not Found */
@@ -65479,9 +65495,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/html": components["schemas"]["StatusResponseOfObject"];
-                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -65490,9 +65504,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/html": components["schemas"]["StatusResponseOfObject"];
-                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -65501,9 +65513,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/html": components["schemas"]["StatusResponseOfObject"];
-                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
             };
@@ -77872,8 +77882,8 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
+                        "text/plain": string;
                         "application/json": unknown;
-                        "text/plain": unknown;
                     };
                 };
                 /** @description Bad Request */
@@ -77882,8 +77892,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Unauthorized */
@@ -77892,8 +77901,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Forbidden */
@@ -77902,8 +77910,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Not Found */
@@ -77912,8 +77919,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -77922,8 +77928,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -77932,8 +77937,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
             };
@@ -93669,15 +93673,24 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": string;
+                        "application/javascript": string;
+                        "application/json": unknown;
+                    };
+                };
                 /** @description Bad Request */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/html": components["schemas"]["StatusResponseOfObject"];
-                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Unauthorized */
@@ -93686,9 +93699,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/html": components["schemas"]["StatusResponseOfObject"];
-                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Forbidden */
@@ -93697,9 +93708,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/html": components["schemas"]["StatusResponseOfObject"];
-                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Not Found */
@@ -93708,9 +93717,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/html": components["schemas"]["StatusResponseOfObject"];
-                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -93719,9 +93726,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/html": components["schemas"]["StatusResponseOfObject"];
-                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -93730,9 +93735,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/html": components["schemas"]["StatusResponseOfObject"];
-                        "application/javascript": components["schemas"]["StatusResponseOfObject"];
-                        "application/json": unknown;
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
                     };
                 };
             };

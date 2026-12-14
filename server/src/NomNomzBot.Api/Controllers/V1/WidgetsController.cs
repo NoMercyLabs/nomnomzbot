@@ -477,7 +477,12 @@ public class WidgetsController : BaseController
     /// </summary>
     [RequireAction("widget:read")]
     [HttpGet("{widgetId}/build")]
-    [Produces("text/html", "application/javascript")]
+    [ProducesResponseType(
+        typeof(string),
+        StatusCodes.Status200OK,
+        "text/html",
+        "application/javascript"
+    )]
     public async Task<IActionResult> GetWidgetBuild(
         string channelId,
         string widgetId,

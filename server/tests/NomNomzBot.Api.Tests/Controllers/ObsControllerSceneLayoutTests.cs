@@ -63,7 +63,7 @@ public sealed class ObsControllerSceneLayoutTests
     }
 
     [Fact]
-    public async Task With_the_flag_off_both_routes_answer_403()
+    public async Task With_the_flag_off_all_three_routes_answer_403()
     {
         IObsLayoutEditorService editor = Editor(
             Errors.FeatureNotEnabled("visual editor").ToTyped<ObsSceneLayoutDto>()
@@ -77,10 +77,18 @@ public sealed class ObsControllerSceneLayoutTests
             )
             .Returns(Errors.FeatureNotEnabled("visual editor").ToTyped<ObsLayoutEditsResult>());
 
+        editor
+            .GetInputKindsAsync(Channel, Arg.Any<CancellationToken>())
+            .Returns(
+                Errors.FeatureNotEnabled("visual editor").ToTyped<IReadOnlyList<ObsInputKindDto>>()
+            );
+
         IActionResult layout = await Build().GetSceneLayout(Channel, editor, default);
+        IActionResult kinds = await Build().GetInputKinds(Channel, editor, default);
         IActionResult edits = await Build()
             .ApplySceneLayoutEdits(Channel, new([]), editor, default);
 
+        kinds.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(403);
         layout.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(403);
         edits.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(403);
     }

@@ -245,7 +245,12 @@ public class OverlayController : BaseController
     /// safely long-cacheable (a new compile / rollback changes the hash → a fresh URL the host fetches instead).
     /// </summary>
     [HttpGet("bundle/{widgetId}")]
-    [Produces("text/html", "application/javascript")]
+    [ProducesResponseType(
+        typeof(string),
+        StatusCodes.Status200OK,
+        "text/html",
+        "application/javascript"
+    )]
     public async Task<IActionResult> GetBundle(
         string widgetId,
         [FromQuery] string? token,

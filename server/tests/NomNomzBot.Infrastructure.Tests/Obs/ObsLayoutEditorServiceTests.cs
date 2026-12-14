@@ -206,11 +206,12 @@ public sealed class ObsLayoutEditorServiceTests
         JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
 
     [Fact]
-    public async Task With_the_flag_off_the_layout_read_and_the_edits_answer_FEATURE_DISABLED_and_send_nothing()
+    public async Task With_the_flag_off_both_reads_and_the_edits_answer_FEATURE_DISABLED_and_send_nothing()
     {
         (ObsLayoutEditorService service, FakeObs obs, _) = Build(flagOn: false);
 
         Result<ObsSceneLayoutDto> layout = await service.GetSceneLayoutAsync(Channel);
+        Result<IReadOnlyList<ObsInputKindDto>> kinds = await service.GetInputKindsAsync(Channel);
         Result<ObsLayoutEditsResult> edits = await service.ApplyEditsAsync(
             Channel,
             new([Show("Unity", 2)]),
@@ -218,6 +219,7 @@ public sealed class ObsLayoutEditorServiceTests
         );
 
         layout.ErrorCode.Should().Be("FEATURE_DISABLED");
+        kinds.ErrorCode.Should().Be("FEATURE_DISABLED");
         edits.ErrorCode.Should().Be("FEATURE_DISABLED");
         obs.Requests.Should().BeEmpty();
     }
