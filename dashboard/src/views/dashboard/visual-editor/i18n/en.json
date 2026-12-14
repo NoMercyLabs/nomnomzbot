@@ -115,7 +115,8 @@
       },
       "code": {
         "pick": "Pick a bot widget to see its code.",
-        "failed": "The widget code did not load."
+        "failed": "The widget code did not load.",
+        "files": "Files"
       }
     }
   }

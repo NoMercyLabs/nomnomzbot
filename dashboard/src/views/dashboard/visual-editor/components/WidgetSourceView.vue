@@ -9,45 +9,50 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-import { useQuery } from '@tanstack/vue-query';
+// Code mode's main view: the file picked in the file panel (useWidgetFiles), read only. A picture, sound or font
+// shows as the code editor shows it.
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import { computed, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue';
 
-import { fetchWidgetProject, type WidgetProject } from '@/api/widgetCode';
 import type { Widget } from '@/api/widgets';
+import MediaFileView from '@/components/code-editor/MediaFileView.vue';
 import { monacoLanguageOf } from '@/components/code-editor/editor-languages';
+import { mediaKindOf, mediaLink } from '@/components/code-editor/media-file';
 import { useEditorSettings } from '@/components/code-editor/useEditorViewOptions';
 import { useMonacoEditor } from '@/components/code-editor/useMonacoEditor';
 import { useMonacoTheme } from '@/components/code-editor/useMonacoTheme';
 import EmptyState from '@/components/layout/EmptyState.vue';
-import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
-const props = defineProps<{ widget: Widget | null }>();
+const props = defineProps<{
+  widget: Widget | null;
+  path: string;
+  text: string;
+  failed: boolean;
+}>();
 
-const { channelId } = useCurrentChannel();
 const settings = useEditorSettings();
 
 // The code editor's own theme, so the code reads the same as in the code editor.
 useMonacoTheme(settings.theme);
 
-const project = useQuery({
-  queryKey: computed(() => ['channels', channelId.value, 'widgets', props.widget?.id ?? null, 'project']),
-  queryFn: (): Promise<WidgetProject> =>
-    fetchWidgetProject(channelId.value as string, props.widget?.id as string),
-  enabled: computed<boolean>(() => channelId.value !== null && props.widget !== null),
-  retry: false,
+const media = computed(() => {
+  const kind = mediaKindOf(props.path);
+
+  return kind === null
+    ? null
+    : { kind, link: mediaLink(props.text) };
 });
 
 const model = shallowRef<monaco.editor.ITextModel | undefined>();
 
 watch(
-  () => project.data.value,
-  (next: WidgetProject | undefined) => {
+  () => [props.path, props.text] as const,
+  ([path, text]) => {
     model.value?.dispose();
 
-    model.value = next
-      ? monaco.editor.createModel(next.files[next.manifest.entry] ?? '', monacoLanguageOf(next.manifest.entry))
-      : undefined;
+    model.value = path === ''
+      ? undefined
+      : monaco.editor.createModel(text, monacoLanguageOf(path));
   },
   { immediate: true },
 );
@@ -71,13 +76,21 @@ onBeforeUnmount(() => {
       v-if="!widget"
       :description="$t('dashboard.visualEditor.code.pick')"
     />
-    <p v-else-if="project.isError.value" class="p-4 text-sm text-muted-foreground">
+    <p v-else-if="failed" class="p-4 text-sm text-muted-foreground">
       {{ $t('dashboard.visualEditor.code.failed') }}
     </p>
+    <MediaFileView
+      v-else-if="media"
+      class="flex-1"
+      :path="path"
+      :kind="media.kind"
+      :link="media.link"
+    />
     <div
-      v-show="widget && !project.isError.value"
+      v-show="widget && !failed && !media"
       ref="host"
       class="monaco-component min-h-0 flex-1 overflow-hidden rounded-md"
+      :data-ve-code-file="path"
       data-ve-code-host
     />
   </div>
