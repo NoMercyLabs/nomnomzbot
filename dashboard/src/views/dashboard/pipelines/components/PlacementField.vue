@@ -17,8 +17,11 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { keysOf, oneOf } from '@/lib/array';
+import { wholeCanvas } from '@/lib/canvas/box';
 import { HANDLE_CURSORS, handlePoint, HANDLES, type Handle, snapResize } from '@/lib/canvas/resize';
-import { type Box, NO_PADDING, snapMove, type SnapItem } from '@/lib/canvas/snap';
+import { type Box, NO_PADDING, snapMove } from '@/lib/canvas/snap';
+import { useCanvasView } from '@/lib/canvas/useCanvasView';
+import { usePointerGesture, type GestureStep } from '@/lib/canvas/usePointerGesture';
 import type { JsonValue } from '@/lib/json';
 
 import type { FieldRow } from './stepFields';
@@ -33,14 +36,7 @@ const STREAM = {
 // The size the Media Pop widget starts with; the preview needs one while the numbers are empty.
 const DEFAULT_SIZE = { width: 480, height: 270 } as const;
 const SNAP = 24;
-const STREAM_ITEM = {
-  box: {
-    x: 0,
-    y: 0,
-    ...STREAM,
-  },
-  padding: NO_PADDING,
-} as const satisfies SnapItem;
+const STREAM_ITEM = wholeCanvas(STREAM);
 const STEPS = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },
@@ -50,6 +46,7 @@ const STEPS = {
 
 const id = useId();
 const stage = useTemplateRef<HTMLElement>('stage');
+const { scale } = useCanvasView(stage, STREAM);
 
 function numberOf(name: string): number | undefined {
   const value = props.rows.find((row) => row.name === name)?.value;
@@ -80,11 +77,8 @@ const saved = computed(placedBox);
 type Gesture = {
   start: Box;
   handle: Handle | null;
-  fromX: number;
-  fromY: number;
 };
 
-let gesture: Gesture | null = null;
 const dragged = ref<Box | null>(null);
 const box = computed<Box>(() => dragged.value ?? saved.value);
 
@@ -101,53 +95,41 @@ function moved(start: Box, dx: number, dy: number) {
   } as const satisfies Box;
 }
 
-function press(event: PointerEvent, handle: Handle | null): void {
-  if (event.button !== 0) return;
+function follow(current: Gesture, step: GestureStep): void {
+  const dx = Math.round(step.dx);
+  const dy = Math.round(step.dy);
 
-  event.preventDefault();
-
-  gesture = {
-    start: saved.value,
-    handle,
-    fromX: event.clientX,
-    fromY: event.clientY,
-  };
-
-  (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
-}
-
-function move(event: PointerEvent): void {
-  if (!gesture || !stage.value) return;
-
-  const scale = STREAM.width / stage.value.clientWidth;
-  const dx = Math.round((event.clientX - gesture.fromX) * scale);
-  const dy = Math.round((event.clientY - gesture.fromY) * scale);
-
-  dragged.value = gesture.handle === null
-    ? moved(gesture.start, dx, dy)
+  dragged.value = current.handle === null
+    ? moved(current.start, dx, dy)
     : snapResize({
-      start: gesture.start,
-      handle: gesture.handle,
+      start: current.start,
+      handle: current.handle,
       dx,
       dy,
-      keepAspect: !event.shiftKey,
+      keepAspect: !step.shift,
       targets: [STREAM_ITEM],
       threshold: SNAP,
     }).box;
 }
 
-function release(): void {
-  const ended = gesture;
+function release(current: Gesture): void {
   const result = dragged.value;
 
-  gesture = null;
   dragged.value = null;
 
-  if (!ended || !result) return;
+  if (!result) return;
 
-  emit('change', ended.handle === null
+  emit('change', current.handle === null
     ? { x: result.x, y: result.y }
     : { ...result });
+}
+
+const gesture = usePointerGesture<Gesture>(scale, { move: follow, end: release });
+
+function press(event: PointerEvent, handle: Handle | null): void {
+  if (event.button !== 0) return;
+
+  gesture.start(event, { start: saved.value, handle });
 }
 
 function nudge(event: KeyboardEvent): void {
@@ -243,9 +225,9 @@ function handleStyle(handle: Handle): Record<string, string> {
         class="absolute cursor-move rounded-sm border-2 border-primary bg-primary/20 outline-none focus-visible:ring-2 focus-visible:ring-ring"
         :style="boxStyle"
         @pointerdown="press($event, null)"
-        @pointermove="move"
-        @pointerup="release"
-        @pointercancel="release"
+        @pointermove="gesture.move"
+        @pointerup="gesture.end"
+        @pointercancel="gesture.end"
         @keydown="nudge"
       >
         <span
@@ -256,9 +238,9 @@ function handleStyle(handle: Handle): Record<string, string> {
           class="absolute size-3 -translate-1/2 rounded-xs border border-primary bg-background"
           :style="handleStyle(handle)"
           @pointerdown.stop="press($event, handle)"
-          @pointermove.stop="move"
-          @pointerup.stop="release"
-          @pointercancel.stop="release"
+          @pointermove.stop="gesture.move"
+          @pointerup.stop="gesture.end"
+          @pointercancel.stop="gesture.end"
         />
       </div>
     </div>

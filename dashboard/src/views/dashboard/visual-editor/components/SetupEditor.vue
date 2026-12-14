@@ -32,7 +32,7 @@ import { providePaintAreas } from './paintAreas';
 import { providePreviewFires } from './previewFires';
 import { provideSampleLoops } from './sampleLoops';
 import SceneCanvas from './SceneCanvas.vue';
-import type { Box } from './snap';
+import type { Box } from '@/lib/canvas/snap';
 import { loadFixture, SETUP_IDS, type SetupId } from './setups';
 import {
   CANVAS,

@@ -17,14 +17,15 @@ import type { ObsSceneItem } from '@/api/obsSources';
 import type { Widget } from '@/api/widgets';
 
 import { captureLook, type CanvasLook } from './captureLook';
-import { MIN_SIZE } from './resize';
-import { NO_PADDING, type Insets } from './snap';
+import type { CanvasSize } from '@/lib/canvas/box';
+import { MIN_SIZE } from '@/lib/canvas/resize';
+import { NO_PADDING, type Insets } from '@/lib/canvas/snap';
 
 /** The OBS canvas the editor draws on. */
 export const CANVAS = { width: 1920, height: 1080 } as const;
 
 /** A canvas size in pixels. */
-export type CanvasSize = { width: number; height: number };
+export type { CanvasSize };
 
 // A scene item is a source, a nested scene, or a group. A group is a row that opens on its own items.
 export type ObsLayerKind = 'source' | 'scene' | 'group';

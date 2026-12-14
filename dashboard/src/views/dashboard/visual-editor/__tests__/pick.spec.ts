@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { canvasOf, fixtureLayers } from '../components/obsFixture';
 import { grabbed, hitsAt, nextHit, type PickBox, type Point } from '../components/pick';
 import { loadFixture } from '../components/setups';
-import type { Box } from '../components/snap';
+import type { Box } from '@/lib/canvas/snap';
 import { flatLayers, isDrawn } from '../components/useSceneLayers';
 
 // Painted bottom first: a full-screen alert box, then a small now-playing card on top of it.

@@ -12,7 +12,7 @@
 // Which widget a canvas click means. A small widget on top of a big one must stay reachable, so the smallest box
 // under the pointer wins, a full-canvas box joins only where no smaller one is, and a click on the selected widget
 // that does not drag steps to the next bigger one.
-import type { Box } from './snap';
+import type { Box } from '@/lib/canvas/snap';
 
 export type PickBox = {
   id: string;

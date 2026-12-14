@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { ensureWords, i18n } from '@/i18n';
 
@@ -44,19 +44,24 @@ const placed = (values: Partial<Record<'x' | 'y' | 'width' | 'height', number>> 
 
 let view: VueWrapper;
 
+// The stage lays out 960 x 540 on screen for a 1920 x 1080 stream, so one screen pixel is two stream pixels.
+function stageSide(size: number) {
+  return function side(this: HTMLElement): number {
+    return this.hasAttribute('data-stage')
+      ? size
+      : 0;
+  };
+}
+
 function open(rows: FieldRow[]): void {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(stageSide(960));
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(stageSide(540));
+
   view = mount(StepFields, {
     props: { rows, keyPrefix: 'show_media' },
     attachTo: document.body,
     global: { plugins: [i18n] },
   });
-
-  // The stage is 960 px wide on screen for a 1920 px stream, so one screen pixel is two stream pixels.
-  const stage = view.element.querySelector('[data-stage]');
-
-  if (stage) {
-    Object.defineProperty(stage, 'clientWidth', { value: 960 });
-  }
 }
 
 function pointer(target: Element, type: string, clientX: number, clientY: number): void {
@@ -86,6 +91,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   view.unmount();
+  vi.restoreAllMocks();
 });
 
 // Stoney, 2026-12-14: placing a picture by typing four numbers is placing it blind.

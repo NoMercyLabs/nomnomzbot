@@ -13,7 +13,7 @@
 // and labels drawn on top of each other read as nothing, so no two shown labels ever overlap.
 import { merge } from '@/lib/array';
 
-import type { Box } from './snap';
+import type { Box } from '@/lib/canvas/snap';
 
 /** A named box on the canvas and the lines its label draws, in canvas pixels. */
 export type LabelBox = {

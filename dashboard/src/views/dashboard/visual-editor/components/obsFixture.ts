@@ -19,7 +19,7 @@ import {
   type ObsLayerKind,
   type WidgetMatch,
 } from './useSceneLayers';
-import { MIN_SIZE } from './resize';
+import { MIN_SIZE } from '@/lib/canvas/resize';
 
 export type FixtureItem = {
   id: number;

@@ -16,7 +16,7 @@ import { inject, type InjectionKey, provide, shallowReactive } from 'vue';
 
 import type { JsonValue } from '@/lib/json';
 
-import type { Box } from './snap';
+import type { Box } from '@/lib/canvas/snap';
 
 /** The rect around what a widget draws, in its own page pixels, and the size of that page. */
 export type PaintReport = Box & {
