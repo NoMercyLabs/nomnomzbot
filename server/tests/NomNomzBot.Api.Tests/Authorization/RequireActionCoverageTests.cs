@@ -87,6 +87,7 @@ public sealed class RequireActionCoverageTests
     [Theory]
     [InlineData(nameof(ObsController.SetInputMute), "obs:control")]
     [InlineData(nameof(ObsController.SetInputVolume), "obs:control")]
+    [InlineData(nameof(ObsController.ApplySceneLayoutEdits), "obs:control")]
     public void ObsController_mixer_action_carries_the_expected_action_key(
         string methodName,
         string expectedActionKey

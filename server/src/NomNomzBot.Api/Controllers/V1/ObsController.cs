@@ -90,12 +90,34 @@ public class ObsController(
     ) => ObsReadResponse(await control.GetSceneItemListAsync(channelId, sceneName, ct), []);
 
     /// <summary>Every scene with its items placed (full transform, groups with their children), the canvas size
-    /// and the live scene — what a canvas editor needs to draw the scenes as OBS does. Changes nothing in OBS.</summary>
+    /// and the live scene — what a canvas editor needs to draw the scenes as OBS does. Changes nothing in OBS.
+    /// Part of the visual editor: FEATURE_DISABLED (403) unless its flag is on for the channel.</summary>
     [HttpGet("scene-layout")]
     [RequireAction("obs:scene:read")]
     [ProducesResponseType<StatusResponseDto<ObsSceneLayoutDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetSceneLayout(Guid channelId, CancellationToken ct) =>
-        ObsReadResponse(await control.GetSceneLayoutAsync(channelId, ct), ObsSceneLayoutDto.Empty);
+    public async Task<IActionResult> GetSceneLayout(
+        Guid channelId,
+        [FromServices] IObsLayoutEditorService editor,
+        CancellationToken ct
+    ) => ObsReadResponse(await editor.GetSceneLayoutAsync(channelId, ct), ObsSceneLayoutDto.Empty);
+
+    /// <summary>
+    /// The visual editor's typed layout edits, run in order as one OBS batch that stops at the first failure. Each
+    /// result names the scenes the edit reaches and whether it is live in Program or Preview; with <c>dryRun</c>
+    /// nothing is written. It never switches scenes. FEATURE_DISABLED (403) unless the editor's flag is on.
+    /// </summary>
+    [HttpPost("scene-layout/edits")]
+    [RequireAction("obs:control")]
+    [ProducesResponseType<StatusResponseDto<ObsLayoutEditsResult>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ApplySceneLayoutEdits(
+        Guid channelId,
+        [FromBody] ObsLayoutEditsRequest request,
+        [FromServices] IObsLayoutEditorService editor,
+        CancellationToken ct
+    ) =>
+        ResultResponse(
+            await editor.ApplyEditsAsync(channelId, request, ResolveOverlayOrigin(), ct)
+        );
 
     /// <summary>Whether the virtual camera output is currently running.</summary>
     [HttpGet("virtual-cam/status")]

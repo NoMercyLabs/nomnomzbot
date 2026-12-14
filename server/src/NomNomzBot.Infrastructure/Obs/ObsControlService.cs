@@ -94,13 +94,7 @@ public class ObsControlService : IObsControlService
 
         return await SendStatusAsync(
             broadcasterId,
-            "SetSceneItemEnabled",
-            new()
-            {
-                ["sceneName"] = sceneName,
-                ["sceneItemId"] = (int)Convert.ToDouble(idValue),
-                ["sceneItemEnabled"] = visible,
-            },
+            ObsWriteRequests.SceneItemEnabled(sceneName, (int)Convert.ToDouble(idValue), visible),
             ct
         );
     }
@@ -114,13 +108,7 @@ public class ObsControlService : IObsControlService
     ) =>
         SendStatusAsync(
             broadcasterId,
-            "SetSceneItemEnabled",
-            new()
-            {
-                ["sceneName"] = sceneName,
-                ["sceneItemId"] = sceneItemId,
-                ["sceneItemEnabled"] = enabled,
-            },
+            ObsWriteRequests.SceneItemEnabled(sceneName, sceneItemId, enabled),
             ct
         );
 
@@ -133,13 +121,7 @@ public class ObsControlService : IObsControlService
     ) =>
         SendStatusAsync(
             broadcasterId,
-            "SetSceneItemLocked",
-            new()
-            {
-                ["sceneName"] = sceneName,
-                ["sceneItemId"] = sceneItemId,
-                ["sceneItemLocked"] = locked,
-            },
+            ObsWriteRequests.SceneItemLocked(sceneName, sceneItemId, locked),
             ct
         );
 
@@ -196,13 +178,7 @@ public class ObsControlService : IObsControlService
     ) =>
         SendStatusAsync(
             broadcasterId,
-            "SetSourceFilterEnabled",
-            new()
-            {
-                ["sourceName"] = sourceName,
-                ["filterName"] = filterName,
-                ["filterEnabled"] = enabled,
-            },
+            ObsWriteRequests.SourceFilterEnabled(sourceName, filterName, enabled),
             ct
         );
 
@@ -1481,13 +1457,7 @@ public class ObsControlService : IObsControlService
         {
             true => await SendStatusAsync(
                 broadcasterId,
-                "SetInputSettings",
-                new Dictionary<string, object?>
-                {
-                    ["inputName"] = spec.InputName,
-                    ["inputSettings"] = settings,
-                    ["overwrite"] = false,
-                },
+                ObsWriteRequests.InputSettings(spec.InputName, settings),
                 ct
             ),
             false => await SendStatusAsync(
@@ -1551,20 +1521,18 @@ public class ObsControlService : IObsControlService
 
     // ── Plumbing ────────────────────────────────────────────────────────────
 
-    private async Task<Result> SendStatusAsync(
+    private Task<Result> SendStatusAsync(
         Guid broadcasterId,
         string requestType,
         Dictionary<string, object?>? data,
         CancellationToken ct
-    ) =>
-        ToStatus(
-            await _transport.SendAsync(
-                broadcasterId,
-                Guid.CreateVersion7(),
-                new(requestType, data),
-                ct
-            )
-        );
+    ) => SendStatusAsync(broadcasterId, new ObsRequest(requestType, data), ct);
+
+    private async Task<Result> SendStatusAsync(
+        Guid broadcasterId,
+        ObsRequest request,
+        CancellationToken ct
+    ) => ToStatus(await _transport.SendAsync(broadcasterId, Guid.CreateVersion7(), request, ct));
 
     private static Result ToStatus(Result<ObsResponse> response)
     {

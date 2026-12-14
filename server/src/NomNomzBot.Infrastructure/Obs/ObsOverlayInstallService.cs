@@ -297,18 +297,14 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
         foreach (ObsSceneItemDto item in items.Value.Where(i => i.SourceName == sourceName))
             await obs.RequestAsync(
                 broadcasterId,
-                new(
-                    "SetSceneItemTransform",
+                ObsWriteRequests.SceneItemTransform(
+                    sceneName,
+                    item.SceneItemId,
                     new Dictionary<string, object?>
                     {
-                        ["sceneName"] = sceneName,
-                        ["sceneItemId"] = item.SceneItemId,
-                        ["sceneItemTransform"] = new Dictionary<string, object?>
-                        {
-                            ["scaleX"] = 1.0,
-                            ["scaleY"] = 1.0,
-                            ["boundsType"] = "OBS_BOUNDS_NONE",
-                        },
+                        ["scaleX"] = 1.0,
+                        ["scaleY"] = 1.0,
+                        ["boundsType"] = "OBS_BOUNDS_NONE",
                     }
                 ),
                 ct
