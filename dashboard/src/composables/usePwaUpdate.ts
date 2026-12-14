@@ -38,8 +38,10 @@ export function usePwaUpdate(router: Router): void {
   });
 
   // Global guards run after the pages' own leave guards, so an unsaved-changes prompt still decides first.
-  const removeGuard = router.beforeEach(async (to) => {
-    if (!needRefresh.value)
+  // A page change is another path. An opening menu is a history step on the same path (useBackCloses), and a
+  // picked row only changes the query: a reload there throws away what the user is editing (Stoney, 2026-12-14).
+  const removeGuard = router.beforeEach(async (to, from) => {
+    if (!needRefresh.value || to.path === from.path)
       return true;
 
     await updateServiceWorker(false);

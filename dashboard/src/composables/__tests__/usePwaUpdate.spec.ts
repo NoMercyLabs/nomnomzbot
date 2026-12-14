@@ -120,6 +120,34 @@ describe('usePwaUpdate', () => {
     vi.unstubAllGlobals();
   });
 
+  // Stoney 2026-12-14: "when i click the dropdown in the actions the whole page reloads, loosing my edit modal".
+  // An opening menu is a history step on the same page (useBackCloses), and a picked row is a query change.
+  it.each([
+    ['an opening menu or dropdown', {
+      path: '/a',
+      force: true,
+      state: { backLayers: 2 },
+    }],
+    ['a pick that only changes the query', { path: '/a', query: { reward: '7' } }],
+  ])('does not reload for %s', async (_name, step) => {
+    const router = makeRouter();
+
+    await router.push('/a');
+    mountHost(router);
+    const assign = vi.fn<(url: string) => void>();
+
+    vi.stubGlobal('location', { ...window.location, assign });
+
+    needRefresh.value = true;
+    await nextTick();
+    await router.push(step);
+
+    expect(updateServiceWorker).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.fullPath).toBe(router.resolve(step).fullPath);
+    vi.unstubAllGlobals();
+  });
+
   it('changes pages normally while the running build is the newest', async () => {
     const router = makeRouter();
 
