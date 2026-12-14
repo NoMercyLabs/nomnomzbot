@@ -92,6 +92,7 @@
           "loop": "Loop samples"
         },
         "obs": {
+          "title": "In OBS",
           "kind": "Type",
           "inputKind": "Source kind",
           "shown": "Shown",

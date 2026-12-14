@@ -21,6 +21,11 @@ export function numberOrNull(value: number | string | null | undefined): number 
     : null;
 }
 
+// A measure for a person to read: 2559.9359999 reads 2559.9, 1439.964 reads 1440.
+export function toTenths(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
 // An amount in cents (the API sends an int32 as a number or a numeric string) as money in the reader's
 // language: 1250 and "EUR" read "€12.50" in English.
 export function centsAsMoney(cents: number | string, currency: string, locale: string): string {

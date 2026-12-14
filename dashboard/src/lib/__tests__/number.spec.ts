@@ -11,8 +11,17 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { formatBytes } from '@/lib/number';
+import { formatBytes, toTenths } from '@/lib/number';
 import { formatSpan } from '@/lib/time';
+
+describe('toTenths', () => {
+  it('drops float noise and keeps one decimal at most', () => {
+    expect(toTenths(2559.9359999)).toBe(2559.9);
+    expect(toTenths(1439.964)).toBe(1440);
+    expect(toTenths(434.5)).toBe(434.5);
+    expect(toTenths(-85.04)).toBe(-85);
+  });
+});
 
 describe('formatBytes', () => {
   it('picks the biggest unit in which the size is at least one', () => {

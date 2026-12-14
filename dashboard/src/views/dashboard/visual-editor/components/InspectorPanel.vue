@@ -28,6 +28,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useLocalizedText } from '@/composables/useLocalizedText';
 import { merge } from '@/lib/array';
 import type { JsonObject } from '@/lib/json';
+import { toTenths } from '@/lib/number';
 import { plainEvent } from '@/views/dashboard/overlays/components/overlayKind';
 
 import { usePreviewFires } from './previewFires';
@@ -290,7 +291,7 @@ function playTest(eventType: string): void {
                 :id="`ve-${field}`"
                 type="number"
                 class="h-8"
-                :model-value="placement[field]"
+                :model-value="toTenths(placement[field])"
                 :data-ve-field="field"
                 @update:model-value="setField(field, $event)"
               />
@@ -424,7 +425,10 @@ function playTest(eventType: string): void {
       </template>
 
       <template v-if="obsLayer">
-        <KeyValueList :items="obsItems" />
+        <section class="flex flex-col gap-2" data-ve-obs>
+          <h3 class="text-xs font-medium text-muted-foreground">{{ $t(`${base}.obs.title`) }}</h3>
+          <KeyValueList :items="obsItems" />
+        </section>
         <section v-if="obsLayer.kind !== 'group'" class="flex flex-col gap-2" data-ve-filters>
           <h3 class="text-xs font-medium text-muted-foreground">{{ $t(`${base}.obs.filters`) }}</h3>
           <p v-if="filterState !== 'ready'" class="text-sm text-muted-foreground">

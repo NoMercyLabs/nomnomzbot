@@ -71,6 +71,7 @@
           "loop": "Samples herhalen"
         },
         "obs": {
+          "title": "In OBS",
           "kind": "Type",
           "inputKind": "Soort bron",
           "shown": "Zichtbaar",
