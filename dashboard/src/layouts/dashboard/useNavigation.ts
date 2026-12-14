@@ -57,7 +57,12 @@ export function useNavigation() {
   const access = useChannelAccess(channelId);
   const platform = usePlatformCan();
   const instance = useSaasInstance();
-  const flags = useClientFlags(channelId);
+  // The bot refuses the flags to a person without feature:read, so they are not asked for: every flag stays off.
+  const flagChannel = computed(() =>
+    access.can('feature:read')
+      ? channelId.value
+      : null);
+  const flags = useClientFlags(flagChannel);
 
   // A page behind a client flag has no entry while the flag is off, and none before the bot has answered.
   function flagOn(entry: NavEntry): boolean {

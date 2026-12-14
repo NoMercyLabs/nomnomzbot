@@ -12,7 +12,7 @@
 import { VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { computed, defineComponent, h, ref } from 'vue';
+import { computed, defineComponent, h, ref, type MaybeRefOrGetter } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { queryClient } from '@/api/queryClient';
@@ -26,14 +26,23 @@ const held = vi.hoisted(() => ({
   platform: null as string[] | null,
   saas: true,
   flags: [] as string[],
+  flagChannel: undefined as (() => string | null) | undefined,
 }));
 
-vi.mock('@/api/clientFlags', () => ({
-  useClientFlags: () => ({
-    known: computed(() => true),
-    on: (key: string) => held.flags.includes(key),
-  }),
-}));
+vi.mock('@/api/clientFlags', async () => {
+  const { toValue } = await import('vue');
+
+  return {
+    useClientFlags: (channelId: MaybeRefOrGetter<string | null>) => {
+      held.flagChannel = () => toValue(channelId);
+
+      return {
+        known: computed(() => true),
+        on: (key: string) => held.flags.includes(key),
+      };
+    },
+  };
+});
 
 // What the bot says about the deployment it runs as.
 vi.mock('@/api/system', async () => {
@@ -197,6 +206,21 @@ describe('the dashboard navigation', () => {
       'dashboard-overlays',
       'dashboard-visual-editor',
     ]);
+  });
+
+  // The bot refuses the flags read (403) to a person without feature:read, again on every window focus.
+  it('asks for the channel flags only for a person who may read them', async () => {
+    const router = makeRouter(['dashboard-home']);
+
+    held.keys = ['dashboard:read'];
+    await open(router, '/dashboard-home');
+
+    expect(held.flagChannel?.()).toBeNull();
+
+    held.keys = ['dashboard:read', 'feature:read'];
+    await open(router, '/dashboard-home');
+
+    expect(held.flagChannel?.()).toBe('c1');
   });
 
   it('shows a moderation page in the Moderation group, and the settings door only to one who may read a settings page', async () => {

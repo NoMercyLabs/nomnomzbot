@@ -22,7 +22,6 @@ import { designerIcons } from './vite-plugins/designerIcons';
 import { esmInsteadOfUmd } from './vite-plugins/esmInsteadOfUmd';
 import { hmrPageHost } from './vite-plugins/hmrPageHost';
 import { legalPages } from './vite-plugins/legalPages';
-import { publicFolderIndex } from './vite-plugins/publicFolderIndex';
 import { strictLint } from './vite-plugins/strictLint';
 import { siteMeta } from './vite-plugins/siteFiles';
 import { widgetDemoSdk } from './vite-plugins/widgetDemoSdk';
@@ -91,7 +90,6 @@ export default defineConfig({
     tailwindcss(),
     designerIcons(),
     legalPages(),
-    publicFolderIndex(),
     strictLint(),
     VitePWA({
       // The page asks first; a new deploy shows a toast and the user picks the moment to reload.
@@ -134,6 +132,8 @@ export default defineConfig({
           '**/editor.api-*',
           '**/vue.worker-*',
           '**/strict-lint.worker-*',
+          // Behind a flag that is off for almost every channel: fetched only when its page opens.
+          '**/VisualEditorView-*',
         ],
         navigateFallback: null,
         cleanupOutdatedCaches: true,
