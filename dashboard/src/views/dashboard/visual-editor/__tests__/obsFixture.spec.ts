@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { canvasOf, fixtureLayers, frameOf, mainScenes, type FixtureItem } from '../components/obsFixture';
 import { loadFixture, type SetupId } from '../components/setups';
 import { settingReadouts } from '../components/settingRows';
-import { flatLayers, isDrawn, obsItem, widgetMatcher, widgetOwners } from '../components/useSceneLayers';
+import { flatLayers, isDrawn, obsItem, widgetMatcher } from '../components/useSceneLayers';
 import type { Widget, WidgetSettingsField } from '@/api/widgets';
 import type { TextOf } from '@/composables/useLocalizedText';
 
@@ -89,10 +89,21 @@ describe('setup fixtures', () => {
     expect(widgets?.children.find((child) => child.name === 'SpotifyWidget')?.shown).toBe(false);
   });
 
-  it('shows a channel widget in each of Stoney\'s browser sources named after it or its alias', async () => {
+  // The widget ids come from the widgetId in each browser source's overlay address, in the bot's id form; the names
+  // are the channel's real widget names (checked against the bot's widget list on 2026-12-14).
+  it('shows each of Stoney\'s widgets in the browser source whose address names its id', async () => {
     const stoney = await loadFixture('live');
-    const widgets = ['Chat Box', 'Music Player', 'TTS Caption', 'Lucky Feather', 'Now Playing', 'Leaderboard']
-      .map((name) => ({ id: `id:${name}`, name }) as object as Widget);
+    const widgets = [
+      ['01KXW6EG5CFT5SG97KNNP2BK1F', 'Twitch Chat Overlay'],
+      ['01M8A1HXEVFAEVMGBXYE9QB4N5', 'Chat Box'],
+      ['01M5A73GNTEC6APSA1JTTV2K4N', 'Music Player'],
+      ['01M4CGYW7MF1Z8VEP60CHSS4K2', 'TTS Caption'],
+      ['01KXW6EVSMEB8VN25S5XSYQDMJ', 'Feather Alert'],
+      ['01KXW6EQD0FAMBK820SFFPND6V', 'Logo badge'],
+      ['01KXW6EP7TENJBVH7HRN05P91Y', 'Spotify NowPlaying'],
+      ['01M8C870T1EZ2BE06G5K1XV2VS', 'Now Playing'],
+      ['01KXW6EV18E53T0JRD94A0DKKK', 'Leaderboard'],
+    ].map(([id, name]) => ({ id, name }) as object as Widget);
     const layers = fixtureLayers(stoney, 'Main', widgetMatcher(widgets));
     const groupItems = layers
       .filter((layer) => layer.name === 'Widgets' || layer.name === 'NomzBot')
@@ -100,25 +111,27 @@ describe('setup fixtures', () => {
     const shown = Object.fromEntries(groupItems.map((child) => [child.name, child.widgetId]));
 
     expect(shown).toMatchObject({
-      Chat: 'id:Chat Box',
-      'Chat Box': 'id:Chat Box',
-      Music: 'id:Music Player',
-      TTS: 'id:TTS Caption',
-      FeatherEvent: 'id:Lucky Feather',
-      SpotifyWidget: 'id:Now Playing',
-      'Now Playing': 'id:Now Playing',
-      Leaderboard: 'id:Leaderboard',
-      // No widget of that name: the source stays a named box.
+      Chat: '01KXW6EG5CFT5SG97KNNP2BK1F',
+      'Chat Box': '01M8A1HXEVFAEVMGBXYE9QB4N5',
+      Music: '01M5A73GNTEC6APSA1JTTV2K4N',
+      TTS: '01M4CGYW7MF1Z8VEP60CHSS4K2',
+      FeatherEvent: '01KXW6EVSMEB8VN25S5XSYQDMJ',
+      Badge: '01KXW6EQD0FAMBK820SFFPND6V',
+      SpotifyWidget: '01KXW6EP7TENJBVH7HRN05P91Y',
+      'Now Playing': '01M8C870T1EZ2BE06G5K1XV2VS',
+      Leaderboard: '01KXW6EV18E53T0JRD94A0DKKK',
+      // The control page is no widget: it stays a named box.
       'Bot Control': null,
-      Badge: null,
     });
+  });
 
-    // Chat Box (hidden) sits above Chat (shown): the widget draws in the shown one only.
-    const idOf = Object.fromEntries(groupItems.map((child) => [child.name, child.id]));
-    const owners = widgetOwners(flatLayers(layers));
+  it('keeps a browser source whose widget the channel no longer has as a named box', async () => {
+    const stoney = await loadFixture('live');
+    const noWidgets = widgetMatcher([]);
+    const layers = flatLayers(fixtureLayers(stoney, 'Main', noWidgets));
+    const browser = layers.find((layer) => layer.name === 'Browser');
 
-    expect(owners.get('id:Chat Box')).toBe(idOf.Chat);
-    expect(owners.get('id:Now Playing')).toBe(idOf['Now Playing']);
+    expect(browser?.widgetId).toBeNull();
   });
 
   it('never shows a widget in a source that is not a browser source', async () => {

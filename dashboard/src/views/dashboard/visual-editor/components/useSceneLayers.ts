@@ -119,34 +119,42 @@ function nameKey(name: string): string {
   return name.trim().toLowerCase();
 }
 
-// Browser sources a streamer named before the overlay install, and the widget each one shows.
-const SOURCE_ALIASES = new Map<string, string>([
-  ['chat', 'chat box'],
-  ['music', 'music player'],
-  ['tts', 'tts caption'],
-  ['featherevent', 'lucky feather'],
-  ['spotifywidget', 'now playing'],
-]);
-
 /** Only a browser source can show a bot widget. */
 export function isBrowserSource(inputKind: string | null | undefined): boolean {
   return inputKind === 'browser_source';
 }
 
+// A source the saved collection knows was already matched there, by the widget id in its address.
+function liveWidgetId(
+  saved: ObsLayer | undefined,
+  name: string,
+  widgetIdOf: WidgetMatch,
+): string | null {
+  return saved === undefined
+    ? widgetIdOf(name)
+    : saved.widgetId;
+}
+
+/** Finds the bot widget a browser source shows, by the source's name or by the widget id in its address. */
+export type WidgetMatch = (name: string, addressId?: string | null) => string | null;
+
 /**
- * Finds the bot widget a browser source shows: the overlay install names the source after the widget, and an
- * older source name maps to its widget through the alias list.
+ * The widget id in a browser source's overlay address decides; a source whose widget the channel no longer has
+ * shows none. A source with no known address shows the widget it is named after, as the overlay install names it.
  */
-export function widgetMatcher(widgets: readonly Widget[]): (name: string) => string | null {
-  const widgetIds = new Map<string, string>(
+export function widgetMatcher(widgets: readonly Widget[]): WidgetMatch {
+  const ids = new Set<string>(widgets.map((widget) => widget.id));
+  const byName = new Map<string, string>(
     widgets.map((widget) => [nameKey(widget.name), widget.id] as const),
   );
 
-  return (name: string) => {
-    const key = nameKey(name);
-    const alias = SOURCE_ALIASES.get(key) ?? key;
+  return (name: string, addressId: string | null = null) => {
+    if (addressId !== null)
+      return ids.has(addressId)
+        ? addressId
+        : null;
 
-    return widgetIds.get(key) ?? widgetIds.get(alias) ?? null;
+    return byName.get(nameKey(name)) ?? null;
   };
 }
 
@@ -202,7 +210,7 @@ export function useObsLayers(
         shown: item.enabled,
         locked: item.locked,
         widgetId: isBrowserSource(inputKind)
-          ? widgetIdOf(item.sourceName)
+          ? liveWidgetId(saved, item.sourceName, widgetIdOf)
           : null,
         frame: saved?.frame ?? null,
         filters: null,

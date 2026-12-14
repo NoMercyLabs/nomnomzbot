@@ -17,6 +17,7 @@ import {
   type ObsFrame,
   type ObsLayer,
   type ObsLayerKind,
+  type WidgetMatch,
 } from './useSceneLayers';
 import { MIN_SIZE } from './resize';
 
@@ -56,6 +57,8 @@ export type ObsFixture = {
   label: string;
   canvas: number[];
   currentScene: string;
+  // The widget id in each bot browser source's overlay address, by source name, in the bot's id form.
+  widgetIds?: Record<string, string>;
   sources: FixtureSource[];
   groups: FixtureScene[];
   scenes: FixtureScene[];
@@ -177,7 +180,7 @@ function layerOf(
   fixture: ObsFixture,
   item: FixtureItem,
   id: string,
-  widgetIdOf: (name: string) => string | null,
+  widgetIdOf: WidgetMatch,
 ): ObsLayer {
   const kind = itemKind(fixture, item);
   const layerKind = kindOf(kind);
@@ -193,7 +196,7 @@ function layerOf(
     shown: item.visible,
     locked: item.locked,
     widgetId: isBrowserSource(kind)
-      ? widgetIdOf(item.name)
+      ? widgetIdOf(item.name, fixture.widgetIds?.[item.name] ?? null)
       : null,
     frame: size === null || layerKind === 'group'
       ? null
@@ -228,7 +231,7 @@ function groupContent(fixture: ObsFixture, name: string): FixtureItem[] {
 export function fixtureLayers(
   fixture: ObsFixture,
   sceneName: string,
-  widgetIdOf: (name: string) => string | null = () => null,
+  widgetIdOf: WidgetMatch = () => null,
 ): ObsLayer[] {
   const scene = fixture.scenes.find((candidate) => candidate.name === sceneName);
 
