@@ -134,6 +134,8 @@ export default defineConfig({
           '**/strict-lint.worker-*',
           // Behind a flag that is off for almost every channel: fetched only when its page opens.
           '**/VisualEditorView-*',
+          // The OBS setups that page loads (visual-editor/fixtures).
+          '**/{aaoa,jakob,kitte,stoney}-*',
         ],
         navigateFallback: null,
         cleanupOutdatedCaches: true,
