@@ -89,6 +89,14 @@ public class ObsController(
         CancellationToken ct
     ) => ObsReadResponse(await control.GetSceneItemListAsync(channelId, sceneName, ct), []);
 
+    /// <summary>Every scene with its items placed (full transform, groups with their children), the canvas size
+    /// and the live scene — what a canvas editor needs to draw the scenes as OBS does. Changes nothing in OBS.</summary>
+    [HttpGet("scene-layout")]
+    [RequireAction("obs:scene:read")]
+    [ProducesResponseType<StatusResponseDto<ObsSceneLayoutDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSceneLayout(Guid channelId, CancellationToken ct) =>
+        ObsReadResponse(await control.GetSceneLayoutAsync(channelId, ct), ObsSceneLayoutDto.Empty);
+
     /// <summary>Whether the virtual camera output is currently running.</summary>
     [HttpGet("virtual-cam/status")]
     [RequireAction("obs:scene:read")]

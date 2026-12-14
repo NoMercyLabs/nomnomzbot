@@ -16,7 +16,8 @@ export type SetupId = 'live' | 'kitte' | 'aaoa' | 'jakob';
 
 export const SETUP_IDS = ['live', 'kitte', 'aaoa', 'jakob'] as const satisfies readonly SetupId[];
 
-// The live setup reads Stoney's own collection for the boxes and group items OBS does not send.
+// The live setup keeps Stoney's own collection for the filters OBS does not send, and as the fallback when OBS
+// or the bot cannot answer the live layout.
 const LOADERS = {
   live: () => import('../fixtures/stoney.json'),
   kitte: () => import('../fixtures/kitte.json'),

@@ -1,0 +1,106 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+using System.Text.Json;
+using NomNomzBot.Application.Obs.Dtos;
+
+namespace NomNomzBot.Infrastructure.Obs;
+
+/// <summary>
+/// Turns the <c>sceneItems</c> array of an obs-websocket v5 <c>GetSceneItemList</c> or
+/// <c>GetGroupSceneItemList</c> answer into layout items. Pure: group children are filled in by the caller.
+/// </summary>
+public static class ObsSceneLayoutParser
+{
+    private const string NoBounds = "OBS_BOUNDS_NONE";
+    private const string NormalBlend = "OBS_BLEND_NORMAL";
+
+    public static List<ObsLayoutItemDto> ParseItems(string itemsJson)
+    {
+        using JsonDocument doc = JsonDocument.Parse(itemsJson);
+        List<ObsLayoutItemDto> items = [];
+        foreach (JsonElement item in doc.RootElement.EnumerateArray())
+            items.Add(ParseItem(item));
+        return items;
+    }
+
+    private static ObsLayoutItemDto ParseItem(JsonElement item)
+    {
+        bool isGroup = Flag(item, "isGroup");
+        JsonElement transform = item.TryGetProperty(
+            "sceneItemTransform",
+            out JsonElement found
+        ) switch
+        {
+            true => found,
+            false => default,
+        };
+        return new(
+            (int)Number(item, "sceneItemId"),
+            Text(item, "sourceName") ?? "",
+            isGroup ? null : Text(item, "inputKind"),
+            isGroup,
+            Flag(item, "sceneItemEnabled"),
+            Flag(item, "sceneItemLocked"),
+            Text(item, "sceneItemBlendMode") ?? NormalBlend,
+            ParseTransform(transform),
+            null
+        );
+    }
+
+    private static ObsItemTransformDto ParseTransform(JsonElement t) =>
+        new(
+            Number(t, "positionX"),
+            Number(t, "positionY"),
+            Number(t, "scaleX", 1),
+            Number(t, "scaleY", 1),
+            Number(t, "rotation"),
+            (int)Number(t, "alignment", 5),
+            Text(t, "boundsType") ?? NoBounds,
+            (int)Number(t, "boundsAlignment"),
+            Number(t, "boundsWidth"),
+            Number(t, "boundsHeight"),
+            Number(t, "cropLeft"),
+            Number(t, "cropTop"),
+            Number(t, "cropRight"),
+            Number(t, "cropBottom"),
+            Number(t, "sourceWidth"),
+            Number(t, "sourceHeight"),
+            Number(t, "width"),
+            Number(t, "height")
+        );
+
+    // A missing property, or a property of another kind than asked for, reads as "no value".
+    private static JsonElement Field(JsonElement el, string name, JsonValueKind kind)
+    {
+        if (el.ValueKind != JsonValueKind.Object || !el.TryGetProperty(name, out JsonElement value))
+            return default;
+
+        return value.ValueKind == kind ? value : default;
+    }
+
+    private static double Number(JsonElement el, string name, double fallback = 0) =>
+        Field(el, name, JsonValueKind.Number) switch
+        {
+            { ValueKind: JsonValueKind.Number } value => value.GetDouble(),
+            _ => fallback,
+        };
+
+    private static bool Flag(JsonElement el, string name) =>
+        Field(el, name, JsonValueKind.True).ValueKind == JsonValueKind.True;
+
+    private static string? Text(JsonElement el, string name) =>
+        Field(el, name, JsonValueKind.String) switch
+        {
+            { ValueKind: JsonValueKind.String } value => value.GetString(),
+            _ => null,
+        };
+}

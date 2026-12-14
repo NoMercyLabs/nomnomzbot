@@ -60312,6 +60312,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/channels/{channelId}/obs/scene-layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every scene with its items placed (full transform, groups with their children), the canvas size
+         *         and the live scene — what a canvas editor needs to draw the scenes as OBS does. Changes nothing in OBS.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObsSceneLayout"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/obs/virtual-cam/status": {
         parameters: {
             query?: never;
@@ -100368,6 +100464,13 @@ export interface components {
             controlAudioViaObs: boolean;
             shutdownWhenHidden: boolean;
         };
+        /** @description The OBS canvas (obs-websocket v5 `GetVideoSettings``baseWidth` x `baseHeight`). */
+        ObsCanvasSize: {
+            /** Format: int32 */
+            width: number | string;
+            /** Format: int32 */
+            height: number | string;
+        };
         /**
          * @description A channel's OBS connection as the dashboard sees it (obs-control.md §3). The OBS-WS password never
          *     appears — only bool ObsConnectionDto.HasPassword — and the bridge token is surfaced solely through the
@@ -100454,6 +100557,72 @@ export interface components {
             inputName: string;
             /** Format: double */
             volumeDb: number | string;
+        };
+        /** @description An item's transform exactly as OBS reports it in `sceneItemTransform`. */
+        ObsItemTransform: {
+            /** Format: double */
+            positionX: number | string;
+            /** Format: double */
+            positionY: number | string;
+            /** Format: double */
+            scaleX: number | string;
+            /** Format: double */
+            scaleY: number | string;
+            /** Format: double */
+            rotation: number | string;
+            /** Format: int32 */
+            alignment: number | string;
+            boundsType: string;
+            /** Format: int32 */
+            boundsAlignment: number | string;
+            /** Format: double */
+            boundsWidth: number | string;
+            /** Format: double */
+            boundsHeight: number | string;
+            /** Format: double */
+            cropLeft: number | string;
+            /** Format: double */
+            cropTop: number | string;
+            /** Format: double */
+            cropRight: number | string;
+            /** Format: double */
+            cropBottom: number | string;
+            /** Format: double */
+            sourceWidth: number | string;
+            /** Format: double */
+            sourceHeight: number | string;
+            /** Format: double */
+            width: number | string;
+            /** Format: double */
+            height: number | string;
+        };
+        /**
+         * @description One placed item. string? ObsLayoutItemDto.InputKind is null for a group or a nested scene. A group carries its
+         *     IReadOnlyList&lt;ObsLayoutItemDto&gt;? ObsLayoutItemDto.Children (`GetGroupSceneItemList`, one level deep); every other item has none (null).
+         *     Guid? ObsLayoutItemDto.WidgetId is the bot widget a browser source shows, read from the widget id in its address; the
+         *     address itself carries the overlay token and never leaves the server.
+         */
+        ObsLayoutItem: {
+            /** Format: int32 */
+            sceneItemId: number | string;
+            sourceName: string;
+            inputKind?: null | string;
+            isGroup: boolean;
+            enabled: boolean;
+            locked: boolean;
+            blendMode: string;
+            transform: components["schemas"]["ObsItemTransform"];
+            children?: null | components["schemas"]["ObsLayoutItem"][];
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            widgetId?: null | string;
+        };
+        /** @description One scene (`GetSceneList` order) with its items bottom to top (`GetSceneItemList` order). */
+        ObsLayoutScene: {
+            name: string;
+            items: components["schemas"]["ObsLayoutItem"][];
         };
         /** @description REST body for the media-input-control route (play/pause/restart/stop/next/previous). */
         ObsMediaActionRequest: {
@@ -100584,6 +100753,15 @@ export interface components {
             /** Format: int32 */
             sceneItemId: number | string;
             locked: boolean;
+        };
+        /**
+         * @description Everything a canvas editor needs to draw every OBS scene the way OBS does: the canvas, the live
+         *                 scene, and every scene with its items placed. Read-only; it never changes OBS.
+         */
+        ObsSceneLayout: {
+            canvas: components["schemas"]["ObsCanvasSize"];
+            currentProgramScene?: null | string;
+            scenes: components["schemas"]["ObsLayoutScene"][];
         };
         /** @description REST body for the scene-switch route. */
         ObsSceneRequest: {
@@ -107793,6 +107971,19 @@ export interface components {
         StatusResponseOfObsResponse: {
             status?: string;
             data?: null | components["schemas"]["ObsResponse"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfObsSceneLayout: {
+            status?: string;
+            data?: null | components["schemas"]["ObsSceneLayout"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on

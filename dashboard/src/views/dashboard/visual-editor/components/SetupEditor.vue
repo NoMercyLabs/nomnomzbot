@@ -15,7 +15,7 @@ import { computed, defineAsyncComponent, ref, shallowRef, useTemplateRef, watch 
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
-import { useObsConnectionStatus, useObsInputs, useObsScenes } from '@/api/obs';
+import { useObsConnectionStatus, useObsInputs, useObsSceneLayout, useObsScenes } from '@/api/obs';
 import { useObsSceneItems } from '@/api/obsSources';
 import { useWidgets, type Widget } from '@/api/widgets';
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
@@ -27,6 +27,7 @@ import { merge } from '@/lib/array';
 
 import InspectorPanel from './InspectorPanel.vue';
 import LayersPanel from './LayersPanel.vue';
+import { fixtureFromLayout } from './layoutFixture';
 import { canvasOf, fixtureLayers, mainScenes, type ObsFixture } from './obsFixture';
 import { obsReadState, readsSaved, type ObsReadState } from './obsReadState';
 import { providePaintAreas } from './paintAreas';
@@ -84,18 +85,13 @@ const setupPick = computed<string>({
   set: (value: string) => emit('update:setup', value as SetupId),
 });
 
-// The scene collection: the whole setup for a mock, the saved boxes and group items for the live setup.
-const fixture = shallowRef<ObsFixture | null>(null);
+// The saved scene collection: the whole setup for a mock; for the live setup, the fallback and the filters and
+// widget ids OBS does not answer.
+const savedFixture = shallowRef<ObsFixture | null>(null);
 
 void loadFixture(props.setup).then((loaded) => {
-  fixture.value = loaded;
+  savedFixture.value = loaded;
 });
-
-const canvasSize = computed<CanvasSize>(() =>
-  fixture.value
-    ? canvasOf(fixture.value)
-    : CANVAS,
-);
 
 // A mocked setup shows none of this channel's widgets: its browser sources are the other streamer's own.
 const widgets = useWidgets(channelId);
@@ -109,6 +105,23 @@ const status = useObsConnectionStatus(channelId);
 const obsOn = computed<boolean>(() => live && status.data.value?.isEnabled === true);
 const scenes = useObsScenes(channelId, obsOn);
 const inputs = useObsInputs(channelId, obsOn);
+const layout = useObsSceneLayout(channelId, obsOn);
+
+// OBS's own layout, when the bot answers it, is the collection the canvas draws: every scene, box and group as
+// OBS has them now.
+const liveFixture = computed<ObsFixture | null>(() =>
+  layout.data.value && layout.data.value.scenes.length > 0
+    ? fixtureFromLayout(layout.data.value, savedFixture.value)
+    : null,
+);
+const fixture = computed<ObsFixture | null>(() => liveFixture.value ?? savedFixture.value);
+const layoutPending = computed<boolean>(() => obsOn.value && layout.isPending.value);
+
+const canvasSize = computed<CanvasSize>(() =>
+  fixture.value
+    ? canvasOf(fixture.value)
+    : CANVAS,
+);
 
 // OBS closed or not reachable: the live setup shows the saved scene collection, so the widgets stay on the canvas.
 const saved = computed<boolean>(() =>
@@ -122,7 +135,9 @@ const saved = computed<boolean>(() =>
     sceneCount: scenes.data.value?.length ?? 0,
   }),
 );
-const readsObs = computed<boolean>(() => live && !saved.value);
+// A bot without the layout read still asks OBS scene by scene, with the saved boxes.
+const readsObs = computed<boolean>(() =>
+  live && !saved.value && !layoutPending.value && liveFixture.value === null);
 
 type SceneEntry = { name: string; current: boolean };
 
@@ -252,17 +267,19 @@ function addWidget(widget: Widget): void {
 }
 
 const obsState = computed<ObsReadState>(() =>
-  obsReadState({
-    live: readsObs.value,
-    fixtureLoaded: fixture.value !== null,
-    statusPending: status.isPending.value,
-    obsOn: obsOn.value,
-    scenesPending: scenes.isPending.value,
-    scenesError: scenes.isError.value,
-    sceneName: liveSceneName.value,
-    itemsPending: items.isPending.value,
-    itemsError: items.isError.value,
-  }),
+  layoutPending.value
+    ? 'loading'
+    : obsReadState({
+        live: readsObs.value,
+        fixtureLoaded: fixture.value !== null,
+        statusPending: status.isPending.value,
+        obsOn: obsOn.value,
+        scenesPending: scenes.isPending.value,
+        scenesError: scenes.isError.value,
+        sceneName: liveSceneName.value,
+        itemsPending: items.isPending.value,
+        itemsError: items.isError.value,
+      }),
 );
 
 const placements = useWidgetPlacements();

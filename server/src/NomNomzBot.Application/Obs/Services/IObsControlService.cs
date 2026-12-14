@@ -208,6 +208,13 @@ public interface IObsControlService
         CancellationToken ct = default
     );
 
+    /// <summary>Every scene with its items placed (transforms, groups with their children) and the canvas size —
+    /// everything a canvas editor needs to draw the scenes as OBS does. Changes nothing in OBS.</summary>
+    Task<Result<ObsSceneLayoutDto>> GetSceneLayoutAsync(
+        Guid broadcasterId,
+        CancellationToken ct = default
+    );
+
     /// <summary>Whether the virtual camera output is currently running.</summary>
     Task<Result<ObsVirtualCamStatusDto>> GetVirtualCamStatusAsync(
         Guid broadcasterId,

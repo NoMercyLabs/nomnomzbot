@@ -887,6 +887,189 @@ public class ObsControlService : IObsControlService
         return Result.Success<IReadOnlyList<ObsSceneItemDto>>(items);
     }
 
+    public async Task<Result<ObsSceneLayoutDto>> GetSceneLayoutAsync(
+        Guid broadcasterId,
+        CancellationToken ct = default
+    )
+    {
+        Result<IReadOnlyList<ObsSceneDto>> scenes = await GetScenesAsync(broadcasterId, ct);
+        if (scenes.IsFailure)
+            return Result.Failure<ObsSceneLayoutDto>(scenes.ErrorMessage!, scenes.ErrorCode!);
+
+        ObsCanvas? canvas = await ObsCanvas.ReadAsync(this, broadcasterId, ct);
+        if (canvas is null)
+            return Result.Failure<ObsSceneLayoutDto>(
+                "OBS did not report its canvas size.",
+                "OBS_ERROR"
+            );
+
+        List<ObsLayoutSceneDto> layoutScenes = [];
+        foreach (ObsSceneDto scene in scenes.Value)
+        {
+            Result<List<ObsLayoutItemDto>> items = await ReadLayoutItemsAsync(
+                broadcasterId,
+                "GetSceneItemList",
+                scene.Name,
+                ct
+            );
+            if (items.IsFailure)
+                return Result.Failure<ObsSceneLayoutDto>(items.ErrorMessage!, items.ErrorCode!);
+
+            Result<List<ObsLayoutItemDto>> withChildren = await WithGroupChildrenAsync(
+                broadcasterId,
+                items.Value,
+                ct
+            );
+            if (withChildren.IsFailure)
+                return Result.Failure<ObsSceneLayoutDto>(
+                    withChildren.ErrorMessage!,
+                    withChildren.ErrorCode!
+                );
+
+            layoutScenes.Add(new(scene.Name, withChildren.Value));
+        }
+
+        Dictionary<string, Guid> widgetIds = await ReadWidgetIdsAsync(
+            broadcasterId,
+            BrowserSourceNames(layoutScenes),
+            ct
+        );
+
+        return Result.Success(
+            new ObsSceneLayoutDto(
+                new(canvas.Width, canvas.Height),
+                scenes.Value.FirstOrDefault(s => s.IsCurrent)?.Name,
+                [.. layoutScenes.Select(scene => WithWidgetIds(scene, widgetIds))]
+            )
+        );
+    }
+
+    private static HashSet<string> BrowserSourceNames(IEnumerable<ObsLayoutSceneDto> scenes) =>
+        [
+            .. scenes
+                .SelectMany(scene => scene.Items)
+                .SelectMany(item => item.Children?.Prepend(item) ?? [item])
+                .Where(item => item.InputKind == "browser_source")
+                .Select(item => item.SourceName),
+        ];
+
+    // The widget each browser source shows, by source name, from the widget id in its address. A source OBS cannot
+    // answer for, or whose address is not the bot's widget page, shows no widget; the address itself stays here.
+    private async Task<Dictionary<string, Guid>> ReadWidgetIdsAsync(
+        Guid broadcasterId,
+        IEnumerable<string> names,
+        CancellationToken ct
+    )
+    {
+        Dictionary<string, Guid> widgetIds = [];
+        foreach (string name in names)
+        {
+            Result<ObsResponse> response = await _transport.SendAsync(
+                broadcasterId,
+                Guid.CreateVersion7(),
+                new("GetInputSettings", new Dictionary<string, object?> { ["inputName"] = name }),
+                ct
+            );
+            if (
+                response.IsSuccess
+                && response.Value.Ok
+                && TryReadBrowserSettings(
+                    response.Value.ResponseData?.GetValueOrDefault("inputSettings") as string,
+                    out string url,
+                    out bool _
+                )
+                && Recovery.ObsWidgetSourceAddress.TryGetWidgetId(url, out Guid widgetId)
+            )
+                widgetIds[name] = widgetId;
+        }
+        return widgetIds;
+    }
+
+    private static ObsLayoutSceneDto WithWidgetIds(
+        ObsLayoutSceneDto scene,
+        Dictionary<string, Guid> widgetIds
+    ) => scene with { Items = [.. scene.Items.Select(item => WithWidgetId(item, widgetIds))] };
+
+    private static ObsLayoutItemDto WithWidgetId(
+        ObsLayoutItemDto item,
+        Dictionary<string, Guid> widgetIds
+    ) =>
+        item with
+        {
+            WidgetId = widgetIds.TryGetValue(item.SourceName, out Guid widgetId) switch
+            {
+                true => widgetId,
+                false => null,
+            },
+            Children = item.Children switch
+            {
+                null => null,
+                IReadOnlyList<ObsLayoutItemDto> children =>
+                [
+                    .. children.Select(child => WithWidgetId(child, widgetIds)),
+                ],
+            },
+        };
+
+    private async Task<Result<List<ObsLayoutItemDto>>> WithGroupChildrenAsync(
+        Guid broadcasterId,
+        List<ObsLayoutItemDto> items,
+        CancellationToken ct
+    )
+    {
+        List<ObsLayoutItemDto> filled = [];
+        foreach (ObsLayoutItemDto item in items)
+        {
+            if (!item.IsGroup)
+            {
+                filled.Add(item);
+                continue;
+            }
+
+            Result<List<ObsLayoutItemDto>> children = await ReadLayoutItemsAsync(
+                broadcasterId,
+                "GetGroupSceneItemList",
+                item.SourceName,
+                ct
+            );
+            if (children.IsFailure)
+                return Result.Failure<List<ObsLayoutItemDto>>(
+                    children.ErrorMessage!,
+                    children.ErrorCode!
+                );
+
+            filled.Add(item with { Children = children.Value });
+        }
+        return Result.Success(filled);
+    }
+
+    // GetSceneItemList and GetGroupSceneItemList answer the same shape, asked for by "sceneName".
+    private async Task<Result<List<ObsLayoutItemDto>>> ReadLayoutItemsAsync(
+        Guid broadcasterId,
+        string requestType,
+        string sceneName,
+        CancellationToken ct
+    )
+    {
+        Result<ObsResponse> response = await _transport.SendAsync(
+            broadcasterId,
+            Guid.CreateVersion7(),
+            new(requestType, new Dictionary<string, object?> { ["sceneName"] = sceneName }),
+            ct
+        );
+        Result status = ToStatus(response);
+        if (status.IsFailure)
+            return Result.Failure<List<ObsLayoutItemDto>>(status.ErrorMessage!, status.ErrorCode!);
+
+        return Result.Success(
+            response.Value.ResponseData?.GetValueOrDefault("sceneItems") switch
+            {
+                string itemsJson => ObsSceneLayoutParser.ParseItems(itemsJson),
+                _ => [],
+            }
+        );
+    }
+
     public async Task<Result<ObsVirtualCamStatusDto>> GetVirtualCamStatusAsync(
         Guid broadcasterId,
         CancellationToken ct = default

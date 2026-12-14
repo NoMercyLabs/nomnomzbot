@@ -1,0 +1,71 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+namespace NomNomzBot.Application.Obs.Dtos;
+
+/// <summary>Everything a canvas editor needs to draw every OBS scene the way OBS does: the canvas, the live
+/// scene, and every scene with its items placed. Read-only; it never changes OBS.</summary>
+public sealed record ObsSceneLayoutDto(
+    ObsCanvasSizeDto Canvas,
+    string? CurrentProgramScene,
+    IReadOnlyList<ObsLayoutSceneDto> Scenes
+)
+{
+    /// <summary>What a disconnected OBS answers: no canvas size, no scenes.</summary>
+    public static readonly ObsSceneLayoutDto Empty = new(new(0, 0), null, []);
+}
+
+/// <summary>The OBS canvas (obs-websocket v5 <c>GetVideoSettings</c> <c>baseWidth</c> x <c>baseHeight</c>).</summary>
+public sealed record ObsCanvasSizeDto(int Width, int Height);
+
+/// <summary>One scene (<c>GetSceneList</c> order) with its items bottom to top (<c>GetSceneItemList</c> order).</summary>
+public sealed record ObsLayoutSceneDto(string Name, IReadOnlyList<ObsLayoutItemDto> Items);
+
+/// <summary>
+/// One placed item. <see cref="InputKind"/> is null for a group or a nested scene. A group carries its
+/// <see cref="Children"/> (<c>GetGroupSceneItemList</c>, one level deep); every other item has none (null).
+/// <see cref="WidgetId"/> is the bot widget a browser source shows, read from the widget id in its address; the
+/// address itself carries the overlay token and never leaves the server.
+/// </summary>
+public sealed record ObsLayoutItemDto(
+    int SceneItemId,
+    string SourceName,
+    string? InputKind,
+    bool IsGroup,
+    bool Enabled,
+    bool Locked,
+    string BlendMode,
+    ObsItemTransformDto Transform,
+    IReadOnlyList<ObsLayoutItemDto>? Children,
+    Guid? WidgetId = null
+);
+
+/// <summary>An item's transform exactly as OBS reports it in <c>sceneItemTransform</c>.</summary>
+public sealed record ObsItemTransformDto(
+    double PositionX,
+    double PositionY,
+    double ScaleX,
+    double ScaleY,
+    double Rotation,
+    int Alignment,
+    string BoundsType,
+    int BoundsAlignment,
+    double BoundsWidth,
+    double BoundsHeight,
+    double CropLeft,
+    double CropTop,
+    double CropRight,
+    double CropBottom,
+    double SourceWidth,
+    double SourceHeight,
+    double Width,
+    double Height
+);

@@ -29,6 +29,9 @@ export type ObsConnectionStatus = components['schemas']['ObsConnectionStatus'];
 export type ObsBridgeStatus = components['schemas']['ObsBridgeStatus'];
 export type ObsState = components['schemas']['ObsState'];
 export type ObsScene = components['schemas']['ObsScene'];
+export type ObsSceneLayout = components['schemas']['ObsSceneLayout'];
+export type ObsLayoutItem = components['schemas']['ObsLayoutItem'];
+export type ObsItemTransform = components['schemas']['ObsItemTransform'];
 
 const version = '1';
 
@@ -184,6 +187,37 @@ export function useObsScenes(
         throw failed('obs scenes', response.status, error);
 
       return [...(data?.data ?? [])];
+    },
+    enabled: computed(() => toValue(channelId) !== null && toValue(connected)),
+    retry: false,
+  });
+}
+
+// Under the scenes key, so every scene change that refreshes the list refreshes the layout too.
+export const obsSceneLayoutKey = (channelId: string | null): KeyParts => [
+  ...obsScenesKey(channelId),
+  'layout',
+];
+
+// Every scene with its items placed as OBS draws them, groups with their own items, and the canvas size.
+export function useObsSceneLayout(
+  channelId: MaybeRefOrGetter<string | null>,
+  connected: MaybeRefOrGetter<boolean>,
+): UseQueryReturnType<ObsSceneLayout, Error> {
+  return useQuery({
+    queryKey: computed(() => obsSceneLayoutKey(toValue(channelId))),
+    queryFn: async (): Promise<ObsSceneLayout> => {
+      const { data, error, response } = await client.GET(
+        '/api/v{version}/channels/{channelId}/obs/scene-layout',
+        { params: { path: { version, channelId: toValue(channelId) as string } } },
+      );
+
+      const layout = data?.data;
+
+      if (error !== undefined || !layout)
+        throw failed('obs scene layout', response.status, error);
+
+      return layout;
     },
     enabled: computed(() => toValue(channelId) !== null && toValue(connected)),
     retry: false,

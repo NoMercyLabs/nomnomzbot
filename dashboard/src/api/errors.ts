@@ -508,6 +508,7 @@ export const apiOperations = {
   'obs bridge': 'obs',
   'obs state': 'obs',
   'obs scenes': 'obs',
+  'obs scene layout': 'obs',
   'obs switch scene': 'obs',
   'obs studio mode': 'obs',
   'obs preview scene': 'obs',
