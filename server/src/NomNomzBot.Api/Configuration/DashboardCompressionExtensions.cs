@@ -37,6 +37,7 @@ public static class DashboardCompressionExtensions
                 "application/javascript",
                 "text/css",
                 "image/svg+xml",
+                "application/wasm",
                 "application/manifest+json",
                 "font/ttf",
                 "font/otf",

@@ -29,6 +29,9 @@ public sealed class DashboardAssetDeliveryTests : IAsyncLifetime
     private const string HashedStyle = "/assets/index-Dk3f2a1b.css";
     private const string ServiceWorker = "/sw.js";
     private const string Font = "/assets/inter-latin-wght-normal-C2S99t-D.woff2";
+
+    // The code editor's esbuild WebAssembly (13.6 MB raw on the first open of the editor).
+    private const string Wasm = "/assets/esbuild-B9x1Qa2c.wasm";
     private string _webRoot = string.Empty;
     private WebApplication _app = null!;
     private HttpClient _client = null!;
@@ -47,6 +50,10 @@ public sealed class DashboardAssetDeliveryTests : IAsyncLifetime
         await File.WriteAllBytesAsync(
             Path.Combine(_webRoot, "assets", "inter-latin-wght-normal-C2S99t-D.woff2"),
             [1, 2, 3, 4]
+        );
+        await File.WriteAllBytesAsync(
+            Path.Combine(_webRoot, "assets", "esbuild-B9x1Qa2c.wasm"),
+            [.. Enumerable.Repeat<byte[]>([0, 97, 115, 109, 1, 0, 0, 0], 20_000).SelectMany(b => b)]
         );
 
         WebApplicationBuilder builder = WebApplication.CreateBuilder(
@@ -72,6 +79,7 @@ public sealed class DashboardAssetDeliveryTests : IAsyncLifetime
     [InlineData(HashedScript)]
     [InlineData(HashedStyle)]
     [InlineData(ServiceWorker)]
+    [InlineData(Wasm)]
     public async Task A_script_or_style_is_sent_brotli_compressed_and_much_smaller(string path)
     {
         HttpResponseMessage response = await GetWithBrotliAsync(path);
