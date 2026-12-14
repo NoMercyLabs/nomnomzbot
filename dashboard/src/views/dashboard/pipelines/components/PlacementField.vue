@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { keysOf, oneOf } from '@/lib/array';
-import { handlePoint, HANDLES, type Handle, snapResize } from '@/lib/canvas/resize';
+import { HANDLE_CURSORS, handlePoint, HANDLES, type Handle, snapResize } from '@/lib/canvas/resize';
 import { type Box, NO_PADDING, snapMove, type SnapItem } from '@/lib/canvas/snap';
 import type { JsonValue } from '@/lib/json';
 
@@ -204,7 +204,11 @@ function handleStyle(handle: Handle): Record<string, string> {
   };
   const point = handlePoint(whole, handle);
 
-  return { left: `${point.x}%`, top: `${point.y}%` };
+  return {
+    left: `${point.x}%`,
+    top: `${point.y}%`,
+    cursor: HANDLE_CURSORS[handle],
+  };
 }
 </script>
 

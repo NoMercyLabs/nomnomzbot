@@ -17,6 +17,18 @@ export type Handle = 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw';
 
 export const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const satisfies readonly Handle[];
 
+/** The pointer a handle shows: it points the way the handle pulls. */
+export const HANDLE_CURSORS = {
+  n: 'ns-resize',
+  s: 'ns-resize',
+  e: 'ew-resize',
+  w: 'ew-resize',
+  ne: 'nesw-resize',
+  sw: 'nesw-resize',
+  nw: 'nwse-resize',
+  se: 'nwse-resize',
+} as const satisfies Record<Handle, string>;
+
 /** The smallest box a resize leaves, in canvas pixels. */
 export const MIN_SIZE: number = 8;
 

@@ -150,6 +150,26 @@ describe('the placement preview', () => {
     }]);
   });
 
+  // Stoney 2026-12-14: "the cursor needs to change to resize when on a resize handler".
+  it('shows the resize cursor of each corner and edge', () => {
+    open(placed());
+
+    const cursors = view
+      .findAll<HTMLElement>('[data-handle]')
+      .map((handle) => [handle.attributes('data-handle'), handle.element.style.cursor]);
+
+    expect(Object.fromEntries(cursors)).toEqual({
+      nw: 'nwse-resize',
+      n: 'ns-resize',
+      ne: 'nesw-resize',
+      e: 'ew-resize',
+      se: 'nwse-resize',
+      s: 'ns-resize',
+      sw: 'nesw-resize',
+      w: 'ew-resize',
+    });
+  });
+
   it('shows the four numbers under the box, each saying what empty means', () => {
     open(placed());
 
