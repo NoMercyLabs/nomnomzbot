@@ -471,6 +471,33 @@ public class WidgetsController : BaseController
     }
 
     /// <summary>
+    /// The widget's active compiled build, read with the signed-in session. It answers the same bytes and content
+    /// type as the anonymous overlay bundle route, but scoped by <c>{channelId}</c>, so the dashboard never puts
+    /// the overlay token in a request.
+    /// </summary>
+    [RequireAction("widget:read")]
+    [HttpGet("{widgetId}/build")]
+    [Produces("text/html", "application/javascript")]
+    public async Task<IActionResult> GetWidgetBuild(
+        string channelId,
+        string widgetId,
+        CancellationToken ct
+    )
+    {
+        Result<OverlayBundle> result = await _widgetService.GetBuildAsync(
+            channelId,
+            Decode(widgetId),
+            ct
+        );
+        if (result.IsFailure)
+            return ResultResponse(result);
+
+        Response.Headers.CacheControl = "private, no-cache";
+        Response.Headers[OverlayBundleResponseExtensions.FrameworkHeader] = result.Value.Framework;
+        return Content(result.Value.Content, result.Value.ContentType());
+    }
+
+    /// <summary>
     /// Save the widget's multi-file project (file set + manifest): the server re-builds it (the trust boundary) and,
     /// on a clean build, appends a new active version. A failed build returns the reason and persists nothing.
     /// </summary>

@@ -1784,6 +1784,45 @@ public class WidgetService : IWidgetService
         if (widget is null)
             return Errors.NotFound<OverlayBundle>("Widget", widgetId);
 
+        return await LoadActiveBundleAsync(widget, widgetId, cancellationToken);
+    }
+
+    public async Task<Result<OverlayBundle>> GetBuildAsync(
+        string broadcasterId,
+        string widgetId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (
+            !Guid.TryParse(broadcasterId, out Guid broadcasterGuid)
+            || !TryDecodeWidgetId(widgetId, out Guid widgetGuid)
+        )
+            return Errors.NotFound<OverlayBundle>("Widget", widgetId);
+
+        Widget? widget = await _db
+            .Widgets.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                w =>
+                    w.Id == widgetGuid
+                    && w.BroadcasterId == broadcasterGuid
+                    && w.DeletedAt == null
+                    && w.ActiveVersionId != null,
+                cancellationToken
+            );
+        if (widget is null)
+            return Errors.NotFound<OverlayBundle>("Widget", widgetId);
+
+        return await LoadActiveBundleAsync(widget, widgetId, cancellationToken);
+    }
+
+    // The one load of a widget's active, successfully built bundle, shared by the anonymous overlay read and the
+    // signed-in build read so both answer the same bytes. The caller has already scoped the widget to its channel.
+    private async Task<Result<OverlayBundle>> LoadActiveBundleAsync(
+        Widget widget,
+        string widgetId,
+        CancellationToken cancellationToken
+    )
+    {
         WidgetVersion? version = await _db
             .WidgetVersions.IgnoreQueryFilters()
             .FirstOrDefaultAsync(

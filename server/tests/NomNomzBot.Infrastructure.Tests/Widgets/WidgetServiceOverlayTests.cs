@@ -722,6 +722,88 @@ public sealed class WidgetServiceOverlayTests
         result.Value[0].TrackName.Should().Be("Song B");
     }
 
+    /// <summary>The signed-in build read and the anonymous overlay read share one load, so they answer the same
+    /// content, framework and hash for a widget, whatever its framework.</summary>
+    [Theory]
+    [InlineData("vanilla")]
+    [InlineData("vue")]
+    public async Task Build_read_answers_the_same_bundle_as_the_overlay_read(string framework)
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        Guid channel = Guid.CreateVersion7();
+        Guid widget = Guid.CreateVersion7();
+        await SeedChannelAsync(database, channel);
+        await SeedWidgetAsync(database, channel, widget, framework);
+        await ActivateAsync(database, channel, widget, bundle: "<p>built</p>", hash: "h-42");
+
+        await using WidgetTestDbContext db = database.NewContext();
+        WidgetService service = NewService(db, BuildReturning("x", "y"));
+
+        Result<OverlayBundle> overlay = await service.GetOverlayBundleAsync(
+            "tok",
+            widget.ToString()
+        );
+        Result<OverlayBundle> build = await service.GetBuildAsync(
+            channel.ToString(),
+            widget.ToString()
+        );
+
+        build.IsSuccess.Should().BeTrue(build.ErrorMessage);
+        build.Value.Should().Be(overlay.Value);
+        build.Value.Should().Be(new OverlayBundle("<p>built</p>", framework, "h-42"));
+    }
+
+    [Fact]
+    public async Task Build_read_of_a_widget_of_another_channel_is_not_found()
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        Guid channel = Guid.CreateVersion7();
+        Guid otherChannel = Guid.CreateVersion7();
+        Guid widget = Guid.CreateVersion7();
+        await SeedChannelAsync(database, channel);
+        await SeedWidgetAsync(database, channel, widget);
+        await ActivateAsync(database, channel, widget);
+
+        await using WidgetTestDbContext db = database.NewContext();
+        WidgetService service = NewService(db, BuildReturning("x", "y"));
+
+        Result<OverlayBundle> result = await service.GetBuildAsync(
+            otherChannel.ToString(),
+            widget.ToString()
+        );
+
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be("NOT_FOUND");
+    }
+
+    [Fact]
+    public async Task Build_read_never_carries_the_widgets_overlay_token()
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        Guid channel = Guid.CreateVersion7();
+        Guid widget = Guid.CreateVersion7();
+        await SeedChannelAsync(database, channel);
+        await SeedWidgetAsync(database, channel, widget);
+        await ActivateAsync(database, channel, widget);
+
+        string widgetToken;
+        await using (WidgetTestDbContext seeded = database.NewContext())
+            widgetToken = (await seeded.Widgets.SingleAsync(w => w.Id == widget)).OverlayToken;
+
+        await using WidgetTestDbContext db = database.NewContext();
+        WidgetService service = NewService(db, BuildReturning("x", "y"));
+
+        Result<OverlayBundle> result = await service.GetBuildAsync(
+            channel.ToString(),
+            widget.ToString()
+        );
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        widgetToken.Should().NotBeNullOrEmpty();
+        System.Text.Json.JsonSerializer.Serialize(result.Value).Should().NotContain(widgetToken);
+        System.Text.Json.JsonSerializer.Serialize(result.Value).Should().NotContain("\"tok\"");
+    }
+
     [Fact]
     public async Task Queue_snapshot_fails_NOT_FOUND_for_an_unknown_overlay_token()
     {

@@ -213,6 +213,17 @@ public interface IWidgetService
     );
 
     /// <summary>
+    /// Serve one widget's active compiled bundle to the signed-in dashboard: the same bytes
+    /// <see cref="GetOverlayBundleAsync"/> serves, scoped by channel instead of overlay token, so the token never
+    /// travels in a dashboard request. A widget of another channel is not found.
+    /// </summary>
+    Task<Result<OverlayBundle>> GetBuildAsync(
+        string broadcasterId,
+        string widgetId,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// A short-lived scoped Spotify access token for the OBS playback widget's in-browser SDK player — never
     /// the refresh token. Token-auth only (never the user JWT), same resolution as
     /// <see cref="GetOverlayManifestAsync"/>. Fails <c>NOT_FOUND</c> for an unknown overlay token,
