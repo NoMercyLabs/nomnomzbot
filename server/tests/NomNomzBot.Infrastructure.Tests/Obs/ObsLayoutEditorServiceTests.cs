@@ -147,7 +147,7 @@ public sealed class ObsLayoutEditorServiceTests
         IFeatureFlagService flags = Substitute.For<IFeatureFlagService>();
         flags
             .IsEnabledForAsync(
-                IObsLayoutEditorService.FlagKey,
+                ClientVisibleFlags.VisualEditor,
                 Channel,
                 Arg.Any<CancellationToken>()
             )

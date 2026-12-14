@@ -19,7 +19,7 @@ using NomNomzBot.Application.Widgets.Services;
 namespace NomNomzBot.Infrastructure.Obs.LayoutEditor;
 
 /// <summary>
-/// The visual editor's OBS surface, behind the <see cref="IObsLayoutEditorService.FlagKey"/> platform flag. An edit
+/// The visual editor's OBS surface, behind the <see cref="ClientVisibleFlags.VisualEditor"/> platform flag. An edit
 /// run reads the layout once, checks every edit against it, works out each edit's reach, and only then writes:
 /// consecutive OBS edits in one batch that halts at the first refusal, a widget through the overlay install service
 /// (the only place its tokened address is built). It never switches the Program or the Preview scene.
@@ -116,7 +116,7 @@ public sealed class ObsLayoutEditorService(
     }
 
     private async Task<Result> GateAsync(Guid broadcasterId, CancellationToken ct) =>
-        await flags.IsEnabledForAsync(IObsLayoutEditorService.FlagKey, broadcasterId, ct) switch
+        await flags.IsEnabledForAsync(ClientVisibleFlags.VisualEditor, broadcasterId, ct) switch
         {
             true => Result.Success(),
             false => Errors.FeatureNotEnabled(FeatureName),

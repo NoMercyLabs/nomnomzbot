@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.Abstractions.Platform;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 
@@ -16,14 +17,11 @@ namespace NomNomzBot.Application.Obs.Services;
 
 /// <summary>
 /// The visual editor's OBS surface: the scene layout read and typed layout edits. Both answer
-/// <c>FEATURE_DISABLED</c> unless the platform flag <see cref="FlagKey"/> is on for the channel. The editor never
-/// switches the Program or the Preview scene; only the streamer does that.
+/// <c>FEATURE_DISABLED</c> unless the platform flag <see cref="ClientVisibleFlags.VisualEditor"/> is on for the
+/// channel. The editor never switches the Program or the Preview scene; only the streamer does that.
 /// </summary>
 public interface IObsLayoutEditorService
 {
-    /// <summary>The platform flag that turns the visual editor on for a channel.</summary>
-    const string FlagKey = "visual-editor";
-
     /// <summary>Every scene with its items placed, as OBS draws them. Changes nothing in OBS.</summary>
     Task<Result<ObsSceneLayoutDto>> GetSceneLayoutAsync(
         Guid broadcasterId,
