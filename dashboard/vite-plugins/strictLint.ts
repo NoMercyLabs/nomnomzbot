@@ -63,9 +63,12 @@ function standInFor(source: string): string | undefined {
     : undefined);
 }
 
+// A Windows build names the importer with backslashes.
+const VUE_PLUGIN = /[\\/]eslint-plugin-vue[\\/]/;
+
 // The rule list already holds what these presets say, and they look up files on a disk while they load.
-function isVuePreset(source: string, importer?: string): boolean {
-  return source.startsWith('./configs/') && importer?.includes('/eslint-plugin-vue/') === true;
+function isVuePreset(source: string, importer = ''): boolean {
+  return source.startsWith('./configs/') && VUE_PLUGIN.test(importer);
 }
 
 type Parser ={ meta?: { name?: string } };
