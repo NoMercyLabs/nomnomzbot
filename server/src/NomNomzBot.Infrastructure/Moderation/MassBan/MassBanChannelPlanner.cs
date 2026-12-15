@@ -76,9 +76,11 @@ public sealed class MassBanChannelPlanner
     public async Task<Result<IReadOnlyList<MassBanChannelPlan>>> PlanAsync(
         Guid operatorUserId,
         MassBanScope scope,
+        IReadOnlyCollection<string>? targetUserIds = null,
         CancellationToken ct = default
     )
     {
+        targetUserIds ??= [];
         Result<IReadOnlyList<TwitchModeratedChannel>> moderated = await _channels.ResolveAsync(
             operatorUserId,
             ct
@@ -107,6 +109,11 @@ public sealed class MassBanChannelPlanner
             scope.ExcludedChannelLogins,
             StringComparer.OrdinalIgnoreCase
         );
+        Dictionary<Guid, HashSet<string>> banned = await LoadBannedTargetsAsync(
+            rows.Values.Select(r => r.Id),
+            targetUserIds,
+            ct
+        );
 
         List<MassBanChannelPlan> plans = new(moderated.Value.Count);
         foreach (TwitchModeratedChannel channel in moderated.Value)
@@ -125,6 +132,7 @@ public sealed class MassBanChannelPlanner
             string status = StatusFor(
                 excluded.Contains(channel.BroadcasterLogin),
                 optedIn: optIn is not null,
+                allBanned: AllBanned(banned, row?.Id, targetUserIds),
                 holdsWhileLive: !isOwn && !isAttacked,
                 isLive,
                 usesBot: served is not null
@@ -137,6 +145,7 @@ public sealed class MassBanChannelPlanner
                 moderated.Value,
                 attacked,
                 excluded,
+                targetUserIds,
                 ct
             )
         );
@@ -151,6 +160,7 @@ public sealed class MassBanChannelPlanner
         IReadOnlyList<TwitchModeratedChannel> moderated,
         HashSet<Guid> attacked,
         HashSet<string> excluded,
+        IReadOnlyCollection<string> targetUserIds,
         CancellationToken ct
     )
     {
@@ -189,6 +199,11 @@ public sealed class MassBanChannelPlanner
             reachable.Select(c => c.Id),
             ct
         );
+        Dictionary<Guid, HashSet<string>> banned = await LoadBannedTargetsAsync(
+            reachable.Select(c => c.Id),
+            targetUserIds,
+            ct
+        );
         List<MassBanChannelPlan> plans = new(reachable.Count);
         foreach (Channel row in reachable)
         {
@@ -199,6 +214,7 @@ public sealed class MassBanChannelPlanner
             string status = StatusFor(
                 excluded.Contains(row.Name),
                 optedIn: true,
+                allBanned: AllBanned(banned, row.Id, targetUserIds),
                 holdsWhileLive: !isAttacked,
                 isLive,
                 usesBot: true
@@ -236,10 +252,47 @@ public sealed class MassBanChannelPlanner
         return moderatorOptedIn ? MassBanOptInSource.Moderator : null;
     }
 
-    // The moderator's exclusion and a missing opt-in win over everything; after that only a live channel waits.
+    // Accounts an earlier mass ban already banned in each channel, among this request's accounts. A channel with
+    // no earlier batch is simply absent: unknown counts as not banned, and no Twitch call is made.
+    private async Task<Dictionary<Guid, HashSet<string>>> LoadBannedTargetsAsync(
+        IEnumerable<Guid> channelIds,
+        IReadOnlyCollection<string> targetUserIds,
+        CancellationToken ct
+    )
+    {
+        if (targetUserIds.Count == 0)
+            return [];
+
+        List<Guid> ids = [.. channelIds.Distinct()];
+        var banned = await _db
+            .MassBanBatches.AsNoTracking()
+            .Where(b => b.ChannelId != null && ids.Contains(b.ChannelId.Value))
+            .SelectMany(b =>
+                b.Targets.Where(t => t.Banned && targetUserIds.Contains(t.TwitchUserId))
+                    .Select(t => new { ChannelId = b.ChannelId!.Value, t.TwitchUserId })
+            )
+            .ToListAsync(ct);
+        return banned
+            .GroupBy(t => t.ChannelId)
+            .ToDictionary(g => g.Key, g => g.Select(t => t.TwitchUserId).ToHashSet());
+    }
+
+    private static bool AllBanned(
+        Dictionary<Guid, HashSet<string>> banned,
+        Guid? channelId,
+        IReadOnlyCollection<string> targetUserIds
+    ) =>
+        channelId is { } id
+        && targetUserIds.Count > 0
+        && banned.TryGetValue(id, out HashSet<string>? done)
+        && targetUserIds.All(done.Contains);
+
+    // The moderator's exclusion and a missing opt-in win over everything; then a channel that has every account
+    // banned already is skipped; after that only a live channel waits.
     private static string StatusFor(
         bool excluded,
         bool optedIn,
+        bool allBanned,
         bool holdsWhileLive,
         bool isLive,
         bool usesBot
@@ -249,6 +302,8 @@ public sealed class MassBanChannelPlanner
             return MassBanChannelStatus.Excluded;
         if (!optedIn)
             return MassBanChannelStatus.NotOptedIn;
+        if (allBanned)
+            return MassBanChannelStatus.AlreadyBanned;
         if (!holdsWhileLive || !isLive)
             return MassBanChannelStatus.Banning;
         return usesBot switch
@@ -311,5 +366,10 @@ public sealed record MassBanChannelPlan(
 
     /// <summary>Whether a batch is created for this channel at all.</summary>
     public bool IsIncluded =>
-        Status is not (MassBanChannelStatus.Excluded or MassBanChannelStatus.NotOptedIn);
+        Status
+            is not (
+                MassBanChannelStatus.Excluded
+                or MassBanChannelStatus.NotOptedIn
+                or MassBanChannelStatus.AlreadyBanned
+            );
 }

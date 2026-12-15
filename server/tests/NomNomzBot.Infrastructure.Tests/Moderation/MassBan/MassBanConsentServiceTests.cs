@@ -339,6 +339,41 @@ public sealed class MassBanConsentServiceTests
     }
 
     [Fact]
+    public async Task A_channel_where_every_account_is_already_banned_gets_no_batch_hold_or_notice_and_a_mixed_one_is_unchanged()
+    {
+        MassBanTestWorld world = new();
+        world.OwnChannel("own1", "stoney");
+        Guid allDone = world.ServedChannel("a1", "all_done", live: true);
+        Guid halfDone = world.ServedChannel("b1", "half_done", live: true);
+        world.AddBannedBatch(allDone, "all_done", ["1001", "1002"]);
+        world.AddBannedBatch(halfDone, "half_done", ["1001"]);
+        int batchesBefore = await world.Db.MassBanBatches.CountAsync();
+
+        Result<MassBanSweepResult> result = await world
+            .Consent()
+            .RequestAsync(MassBanTestWorld.Operator, "Stoney", Targets, Scope());
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        MassBanChannelOutcome skipped = result.Value.Channels.Single(c =>
+            c.BroadcasterLogin == "all_done"
+        );
+        skipped.Status.Should().Be(MassBanChannelStatus.AlreadyBanned);
+        skipped.Accounts.Should().Be(0);
+        result
+            .Value.Channels.Single(c => c.BroadcasterLogin == "half_done")
+            .Status.Should()
+            .Be(MassBanChannelStatus.AwaitingApproval);
+        (await world.Db.MassBanBatches.CountAsync())
+            .Should()
+            .Be(batchesBefore + 2, "own channel and half_done get a batch, all_done none");
+        world
+            .Composer.ReceivedCalls()
+            .Select(c => ((BuiltinResponseRequest)c.GetArguments()[0]!).Variables!["massban.channel"])
+            .Should()
+            .BeEquivalentTo(["half_done"], "the skipped channel hears no notice");
+    }
+
+    [Fact]
     public async Task A_live_served_channel_whose_chat_refuses_the_notice_is_held_until_offline()
     {
         MassBanTestWorld world = new();

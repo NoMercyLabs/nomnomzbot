@@ -239,6 +239,35 @@ internal sealed class MassBanTestWorld
     private MassBanChannelPlanner Planner() =>
         new(Resolver(), Access, new MassBanLiveChannels(Streams), Db, Clock);
 
+    /// <summary>An earlier, finished mass ban that banned these accounts in a channel.</summary>
+    public void AddBannedBatch(Guid channelId, string login, IReadOnlyList<string> bannedUserIds)
+    {
+        DateTime now = Clock.GetUtcNow().UtcDateTime;
+        Db.MassBanBatches.Add(
+            new MassBanBatch
+            {
+                OperatorUserId = Operator,
+                OperatorDisplayName = "Stoney",
+                ChannelTwitchId = login,
+                ChannelLogin = login,
+                ChannelId = channelId,
+                RequestedAt = now,
+                CompletedAt = now,
+                Targets =
+                [
+                    .. bannedUserIds.Select(id => new MassBanBatchTarget
+                    {
+                        TwitchUserId = id,
+                        Banned = true,
+                        ProcessedAt = now,
+                    }),
+                ],
+            }
+        );
+        Db.SaveChanges();
+        Db.ChangeTracker.Clear();
+    }
+
     /// <summary>Makes a user the owner of a served channel, so their own batch list reaches it.</summary>
     public void SetOwner(Guid channelId, Guid ownerUserId)
     {
