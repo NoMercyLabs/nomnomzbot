@@ -24,7 +24,10 @@
       "lastRun": "Laatst gedraaid",
       "lastSeen": "Laatst gezien",
       "uses": "Meest gebruikt",
-      "requester": "Aangevraagd door"
+      "requester": "Aangevraagd door",
+      "amount": "Hoogste bedrag",
+      "status": "Status",
+      "votes": "Meeste stemmen"
     }
   },
   "dashboard": {

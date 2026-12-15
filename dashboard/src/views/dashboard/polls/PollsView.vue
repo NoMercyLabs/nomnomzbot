@@ -26,6 +26,7 @@ import {
   type PollHistoryItem,
   type Prediction,
 } from '@/api/liveOps';
+import ListSort from '@/components/layout/ListSort.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -33,6 +34,7 @@ import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useCan } from '@/composables/useCan';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import PollDialog from '@/views/dashboard/home/components/PollDialog.vue';
 import PredictionDialog from '@/views/dashboard/home/components/PredictionDialog.vue';
@@ -84,13 +86,36 @@ const kindOptions = computed(() =>
   })),
 );
 
+type HistorySort = 'created' | 'name' | 'votes';
+
+// Newest first until a person picks another order.
+const sort = useListSortControl<HistorySort>('polls-history', () => [
+  { value: 'created', label: t('listSort.keys.created'), newestFirst: true },
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'votes',
+    label: t('listSort.keys.votes'),
+    newestFirst: true,
+  },
+]);
+
 // The running one is the lead panel's; it joins the history when it ends.
 const finished = computed<PollHistoryItem[]>(() => {
   const runningIds = [runningPoll.value?.id, runningPrediction.value?.id];
-
-  return filterByKind(history.data.value ?? [], kind.value).filter(
+  const shown = filterByKind(history.data.value ?? [], kind.value).filter(
     (item) => !runningIds.includes(item.id),
   );
+
+  return sort.sorted(shown, (item, key) => {
+    switch (key) {
+      case 'name':
+        return item.title;
+      case 'votes':
+        return Number(item.totalVotes);
+      case 'created':
+        return Date.parse(item.startedAt);
+    }
+  });
 });
 const split = computed(() => splitByVotes(finished.value));
 const state = usePanelState(history, () =>
@@ -118,11 +143,14 @@ const state = usePanelState(history, () =>
       @retry="history.refetch()"
     >
       <template #actions>
-        <SegmentedControl
-          v-model="kind"
-          :label="t('dashboard.polls.filterLabel')"
-          :options="kindOptions"
-        />
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <SegmentedControl
+            v-model="kind"
+            :label="t('dashboard.polls.filterLabel')"
+            :options="kindOptions"
+          />
+          <ListSort v-bind="sort.control.value" />
+        </div>
       </template>
       <div class="flex flex-col gap-3">
         <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
