@@ -13,6 +13,7 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'vue-sonner';
 
 import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
@@ -30,6 +31,7 @@ type Answer = {
 
 const puts: Record<string, unknown>[] = [];
 let refused: boolean = false;
+let failSave: boolean = false;
 
 const descriptor = (key: string, group: string, over: Record<string, unknown> = {}) =>
   ({
@@ -104,6 +106,12 @@ vi.mock('@/api/client', () => ({
     PUT: async (_path: string, options: { body: Record<string, unknown> }): Promise<Answer> => {
       puts.push(options.body);
 
+      if (failSave) {
+        failSave = false;
+
+        return { error: { message: 'boom' }, response: { status: 500, ok: false } };
+      }
+
       return { data: { status: 'ok' }, response: { status: 200, ok: true } };
     },
   },
@@ -116,6 +124,8 @@ beforeEach(() => {
   keys.held = true;
   puts.length = 0;
   refused = false;
+  failSave = false;
+  vi.mocked(toast.error).mockClear();
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
@@ -225,6 +235,29 @@ describe('AdminSpamDefaultsView', () => {
       qualifyNoStandingShare: 0.8,
       trustThresholds: { establishedDays: 45, establishedMessages: 100 },
     });
+  });
+
+  it('offers Try again on a failed save, and the button sends the same record again', async () => {
+    await open();
+    await type('accountAgeGateDays', '14');
+    failSave = true;
+    saveButton().click();
+    await settle();
+
+    expect(puts).toHaveLength(1);
+    expect(toast.error).toHaveBeenCalledTimes(1);
+
+    const options = vi.mocked(toast.error).mock.calls[0][1] as {
+      action: { label: string; onClick: () => void };
+    };
+
+    expect(options.action.label).toBe(i18n.global.t('common.flow.retry'));
+
+    options.action.onClick();
+    await settle();
+
+    expect(puts).toHaveLength(2);
+    expect(puts[1]).toEqual(puts[0]);
   });
 
   // Owner 2026-11-19: Save stays in view (it sits in the fixed page header, outside the scrolling body) and is the

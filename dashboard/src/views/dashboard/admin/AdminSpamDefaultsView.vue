@@ -23,6 +23,7 @@ import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import SpamSettingsForm, { type SpamFormState } from '@/components/spam/SpamSettingsForm.vue';
 import { Button } from '@/components/ui/button';
+import { toastWithRetry } from '@/composables/useActionToast';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 
@@ -49,7 +50,7 @@ function submit(): void {
   save.mutate(form.value.body, {
     onSuccess: () => toast.success(copy('saved')),
     onError: (error: Error) =>
-      toast.error(t('dashboard.admin.spamDefaults.saveError', { reason: error.message })),
+      toastWithRetry(t('dashboard.admin.spamDefaults.saveError', { reason: error.message }), submit),
   });
 }
 </script>
