@@ -43,6 +43,8 @@ const props = defineProps<{
   readOnly: boolean;
   earlier?: EarlierText[];
   variables?: string[];
+  // The weights of all paths of the random branch a path belongs to; they give its chance.
+  siblingWeights?: number[];
   // What the last test of this one step did, and whether one is running now.
   tested?: PipelineTestRun | null;
   testing?: boolean;
@@ -88,7 +90,7 @@ const fields = computed(() =>
         te,
         text,
       })
-    : blockRows(props.step, { t, te }),
+    : blockRows(props.step, { t, te }, props.siblingWeights),
 );
 
 const context = computed(() =>

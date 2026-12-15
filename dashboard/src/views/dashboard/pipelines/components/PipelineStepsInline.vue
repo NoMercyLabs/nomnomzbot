@@ -44,6 +44,7 @@ import {
   findStepNode,
   keyboardSpot,
   type MoveDirection,
+  pathWeights,
   type StepLane,
 } from './stepTree';
 import StepCard from './StepCard.vue';
@@ -342,6 +343,7 @@ const inForm = joinPendingSaves({
         :read-only="!canWrite"
         :earlier="earlier"
         :variables="variables"
+        :sibling-weights="pathWeights(tree, selected.step.id)"
         @duplicate="duplicate"
         @remove="remove"
         @patch="patch"

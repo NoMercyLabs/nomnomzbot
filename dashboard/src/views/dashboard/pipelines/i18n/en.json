@@ -219,6 +219,7 @@
           },
           "weight": {
             "label": "Weight",
+            "chance": "{percent}% chance.",
             "help": "A path with weight 2 is picked twice as often as one with weight 1."
           }
         },

@@ -286,7 +286,28 @@ function choiceLabel(name: string, value: string, { t }: Words): string {
     : t(`${page}.blockField.${name}.${value}`);
 }
 
-export function blockRows(step: PipelineStep, words: Words): FieldRow[] {
+// The share of the picks one path gets: its weight over the weights of all paths in its random branch, rounded
+// to a whole percent. No weight to share means no chance.
+export function chancePercent(siblingWeights: number[], weight: number): number {
+  const total = siblingWeights.reduce((sum, each) => sum + each, 0);
+
+  return total > 0 && weight > 0
+    ? Math.round((weight / total) * 100)
+    : 0;
+}
+
+function weightHelp(step: PipelineStep, siblingWeights: number[], { t }: Words): string {
+  const help = t(`${page}.blockField.weight.help`);
+
+  if (siblingWeights.length === 0)
+    return help;
+
+  const chance = chancePercent(siblingWeights, Number(step.block_config?.weight ?? 1));
+
+  return `${t(`${page}.blockField.weight.chance`, { percent: chance })} ${help}`;
+}
+
+export function blockRows(step: PipelineStep, words: Words, siblingWeights: number[] = []): FieldRow[] {
   const config = step.block_config ?? {};
 
   return blockFields(step).map((field) =>
@@ -296,7 +317,9 @@ export function blockRows(step: PipelineStep, words: Words): FieldRow[] {
       kind: 'block',
       control: field.control,
       value: config[field.name] ?? field.fallback,
-      help: words.t(`${page}.blockField.${field.name}.help`),
+      help: field.name === 'weight'
+        ? weightHelp(step, siblingWeights, words)
+        : words.t(`${page}.blockField.${field.name}.help`),
       choices: (field.choices ?? []).map((value) =>
         ({ value, label: choiceLabel(field.name, value, words) })),
       required: false,

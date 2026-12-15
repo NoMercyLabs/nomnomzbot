@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import type { PipelineActionDescriptor, PipelineActionField, PipelineStep } from '@/api/pipelines';
 import { lookup } from '@/lib/array';
 
-import { actionRows, blockRows, choiceContext, type FieldRow, itemText, listItem, settingsAfter } from '../components/stepFields';
+import { actionRows, blockRows, chancePercent, choiceContext, type FieldRow, itemText, listItem, settingsAfter } from '../components/stepFields';
 
 function step(over: Partial<PipelineStep>): PipelineStep {
   return {
@@ -380,5 +380,23 @@ describe('the step form rows', () => {
     expect(brief(blockRows(path, words))).toEqual(['weight:number:1']);
 
     expect(blockRows(step({ block_kind: 'if' }), words)).toEqual([]);
+  });
+
+  it('turns the weights of the paths into a percent chance', () => {
+    expect([1, 1, 2].map((weight) =>
+      chancePercent([1, 1, 2], weight))).toEqual([25, 25, 50]);
+
+    expect(chancePercent([0, 0], 0)).toBe(0);
+    expect(chancePercent([], 1)).toBe(0);
+  });
+
+  it('shows the chance of a path in its weight help', () => {
+    const path = step({ block_kind: 'random_case', block_config: { weight: 2 } });
+
+    expect(blockRows(path, words, [1, 1, 2])[0]?.help).toBe(
+      'dashboard.pipelines.workbench.blockField.weight.chance dashboard.pipelines.workbench.blockField.weight.help',
+    );
+
+    expect(blockRows(path, words)[0]?.help).toBe('dashboard.pipelines.workbench.blockField.weight.help');
   });
 });
