@@ -56,4 +56,16 @@ public sealed class WidgetAlertRoutingTests
 
         WidgetAlertRouting.Subscribers(widgets, "subscription").Should().BeEmpty();
     }
+
+    [Fact]
+    public void UndeclaredTopics_reports_on_calls_missing_from_subscriptions()
+    {
+        const string source = "on('follow', e => a(e)); on(\"raid\", e => b(e)); on('subscription', c);";
+
+        List<string> missing = WidgetAlertRouting.UndeclaredTopics(source, ["subscription"]);
+
+        missing.Should().Equal("follow", "raid");
+        WidgetAlertRouting.UndeclaredTopics("on('follow', f)", []).Should().Equal("follow");
+        WidgetAlertRouting.UndeclaredTopics("on('follow', f)", ["*"]).Should().BeEmpty();
+    }
 }
