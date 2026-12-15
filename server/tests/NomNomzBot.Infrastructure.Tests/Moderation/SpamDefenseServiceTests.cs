@@ -93,7 +93,8 @@ public class SpamDefenseServiceTests : IDisposable
         ICurrentTenantService? tenant = null,
         ITwitchUsersApi? twitchUsers = null,
         IFollowStateService? follows = null,
-        IOperatorModeratedChannelResolver? moderatedChannels = null
+        IOperatorModeratedChannelResolver? moderatedChannels = null,
+        ChatterJoinBurstTracker? joinBursts = null
     ) =>
         new(
             db,
@@ -107,7 +108,8 @@ public class SpamDefenseServiceTests : IDisposable
                 db,
                 moderatedChannels ?? NoModeratedChannels(),
                 _moderatedCache
-            )
+            ),
+            joinBursts
         );
 
     /// <summary>A resolver that answers "moderates nobody", the shape Twitch returns for a plain streamer.</summary>
@@ -959,6 +961,85 @@ public class SpamDefenseServiceTests : IDisposable
         stored.Signals.Should().Contain(nameof(ContentSignal.PromoShape));
         stored.Signals.Should().Contain(nameof(ContentSignal.UnearnedCapability));
         stored.Outcome.Should().Be(SpamOutcome.DeleteAndQueue);
+    }
+
+    private async Task<SpamEvaluationResult> EvaluateNewcomerAsync(
+        ChatterJoinBurstTracker joinBursts,
+        string userId,
+        string text
+    )
+    {
+        await using AppDbContext db = NewDbContext();
+        return (await NewService(db, joinBursts: joinBursts).EvaluateAsync(Message(text, userId)))!;
+    }
+
+    /// <summary>One new chatter a minute for twelve minutes: the channel's ordinary pace.</summary>
+    private async Task WarmUpJoinBaselineAsync(ChatterJoinBurstTracker joinBursts)
+    {
+        for (int minute = 0; minute < 12; minute++)
+        {
+            await EvaluateNewcomerAsync(joinBursts, $"calm-{minute}", "hello there");
+            _time.Advance(TimeSpan.FromMinutes(1));
+        }
+    }
+
+    [Fact]
+    public async Task AWeakSignalFromANewcomer_InsideAJoinBurst_IsHeldInsteadOfOnlyFlagged()
+    {
+        await ConfigureAsync(new SpamDefenseSettings { DryRun = false });
+        ChatterJoinBurstTracker joinBursts = new();
+        await WarmUpJoinBaselineAsync(joinBursts);
+
+        List<SpamConfidence> confidences = [];
+        for (int i = 0; i < 5; i++)
+            confidences.Add(
+                (await EvaluateNewcomerAsync(joinBursts, $"wave-{i}", "promo @someone")).Confidence
+            );
+
+        confidences
+            .Take(4)
+            .Should()
+            .OnlyContain(c => c == SpamConfidence.Low, "four joins are under the five-join floor");
+        confidences[4].Should().Be(SpamConfidence.Medium, "the fifth join is a burst");
+        await using AppDbContext read = NewDbContext();
+        SpamDetection held = await read
+            .SpamDetections.OrderByDescending(d => d.DetectedAt)
+            .FirstAsync();
+        held.Outcome.Should().Be(SpamOutcome.DeleteAndQueue);
+    }
+
+    [Fact]
+    public async Task TheSameWeakSignal_AtAnOrdinaryJoinRate_StaysAFlag()
+    {
+        await ConfigureAsync(new SpamDefenseSettings { DryRun = false });
+        ChatterJoinBurstTracker joinBursts = new();
+        await WarmUpJoinBaselineAsync(joinBursts);
+
+        SpamEvaluationResult result = await EvaluateNewcomerAsync(
+            joinBursts,
+            "wave-0",
+            "promo @someone"
+        );
+
+        result.Confidence.Should().Be(SpamConfidence.Low);
+    }
+
+    [Fact]
+    public async Task AJoinBurst_RightAfterARaid_IsNotScrutinizedHarder()
+    {
+        await ConfigureAsync(new SpamDefenseSettings { DryRun = false });
+        ChatterJoinBurstTracker joinBursts = new();
+        await WarmUpJoinBaselineAsync(joinBursts);
+        // The clock has run twelve minutes since the seed origin; the raid landed 30 seconds ago.
+        SeedRaid(ago: TimeSpan.FromMinutes(-11.5));
+
+        List<SpamConfidence> confidences = [];
+        for (int i = 0; i < 6; i++)
+            confidences.Add(
+                (await EvaluateNewcomerAsync(joinBursts, $"raider-{i}", "promo @someone")).Confidence
+            );
+
+        confidences.Should().OnlyContain(c => c == SpamConfidence.Low, "raiders are real viewers");
     }
 
     [Fact]
