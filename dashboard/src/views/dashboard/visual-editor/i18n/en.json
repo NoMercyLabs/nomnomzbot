@@ -50,6 +50,7 @@
         "title": "Inspector",
         "nothing": "Click a layer or a widget on the canvas to see its settings.",
         "reset": "Reset",
+        "preview": "Preview",
         "layout": "Layout",
         "visible": "Show on canvas",
         "settings": "Settings",

@@ -10,9 +10,10 @@
 -->
 
 <!-- Code mode: the picked widget opens in the overlay page's own code editor (files, live preview, fire bar,
-     settings), over the whole visual editor. Until it is open, the canvas area says why it is not there yet. -->
+     settings) as the page itself; the visual editor's bar holds Close and Save & Compile. Until it is open, the
+     canvas area says why it is not there yet. -->
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, type VNode } from 'vue';
+import { onBeforeUnmount, onMounted } from 'vue';
 
 import type { Widget } from '@/api/widgets';
 import EmptyState from '@/components/layout/EmptyState.vue';
@@ -23,10 +24,6 @@ import { useOverlayEditor } from '@/views/dashboard/overlays/components/useOverl
 const props = defineProps<{ widget: Widget }>();
 
 const emit = defineEmits<{ close: [] }>();
-
-defineSlots<{
-  actions?: (props: { close: () => void }) => VNode[];
-}>();
 
 const base = 'dashboard.visualEditor.code';
 
@@ -44,11 +41,7 @@ onBeforeUnmount(editor.close);
     :editor="editor"
     :session="editor.session.value"
     @close="emit('close')"
-  >
-    <template #actions="{ close }">
-      <slot name="actions" :close="close" />
-    </template>
-  </WidgetCodeEditor>
+  />
   <EmptyState
     v-else
     :kind="editor.failure.value ? 'noMatch' : 'none'"

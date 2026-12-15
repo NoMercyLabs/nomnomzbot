@@ -20,6 +20,9 @@ export type ToolId =
 
 export type ToolSide = 'left' | 'bottom' | 'right';
 
+// Where the editor sits: on its own page, or as the visual editor's code mode.
+export type ToolScope = 'editor' | 'embedded';
+
 // One tool window as its stripe icon and its window header show it.
 export type ToolEntry = {
   id: ToolId;
@@ -50,8 +53,15 @@ export type PhoneView = 'editor' | ToolId;
 // opened the window again.
 const CLOSED = 'none';
 
-function sideWindow(side: ToolSide, initial: ToolId) {
-  const stored = useLocalStorage<ToolId | typeof CLOSED>(`nnz.editor.tool.${side}`, initial);
+// The editor on the overlays page and the editor inside the visual editor keep their windows apart: the preview is
+// open the first time code mode opens, whatever the other one was left at.
+const STORAGE_PREFIX = {
+  editor: 'nnz.editor.tool',
+  embedded: 'nnz.visualEditor.tool',
+} as const satisfies Record<ToolScope, string>;
+
+function sideWindow(scope: ToolScope, side: ToolSide, initial: ToolId) {
+  const stored = useLocalStorage<ToolId | typeof CLOSED>(`${STORAGE_PREFIX[scope]}.${side}`, initial);
 
   return computed<ToolId | null>({
     get: () =>
@@ -64,10 +74,10 @@ function sideWindow(side: ToolSide, initial: ToolId) {
   });
 }
 
-export function useToolWindows() {
-  const left = sideWindow('left', 'project');
-  const bottom = sideWindow('bottom', 'problems');
-  const right = sideWindow('right', 'aside');
+export function useToolWindows(scope: ToolScope = 'editor') {
+  const left = sideWindow(scope, 'left', 'project');
+  const bottom = sideWindow(scope, 'bottom', 'problems');
+  const right = sideWindow(scope, 'right', 'aside');
   const phone = ref<PhoneView>('editor');
   const sides = {
     left,

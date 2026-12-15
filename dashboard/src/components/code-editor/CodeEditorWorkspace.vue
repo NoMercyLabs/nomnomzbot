@@ -13,7 +13,7 @@
 // stripe on each edge opens one tool window per side, flush against the editor, and a status bar runs underneath.
 // Below md the editor fills the screen and a bottom icon bar shows one tool window at a time instead. The window
 // around it (CodeEditorWindow) owns Save & Compile; Ctrl+S here asks it to save.
-import { useEventListener, useWindowSize } from '@vueuse/core';
+import { useEventListener } from '@vueuse/core';
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import {
   type ComponentPublicInstance,
@@ -43,12 +43,13 @@ import UploadIcon from '~icons/nnz/upload';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import IconAction from '@/components/layout/IconAction.vue';
 import { Button } from '@/components/ui/button';
-import { useNarrowScreen } from '@/composables/useLayout';
+import { useNarrowScreen, useWidth } from '@/composables/useLayout';
 import type { BuildError, EditorFiles } from '@/composables/useEditorBridge';
 import { keysOf, merge, oneOf } from '@/lib/array';
 import type { JsonValue } from '@/lib/json';
 import EventTabBar from './fire/EventTabBar.vue';
 import type { EventTabs } from './fire/useEventTabs';
+import { editorHostKey } from './editorHost';
 import EditorFileList from './EditorFileList.vue';
 import EditorProblems from './EditorProblems.vue';
 import EditorSearch from './EditorSearch.vue';
@@ -191,15 +192,21 @@ const sidebar = useSplitter({
 // The tool bars, handles and gaps beside the panels.
 const EDITOR_CHROME = 140;
 // The preview may take all the room the left panel leaves, over the code too (owner 2026-12-07: "it should also not
-// be restricted in the width").
-const { width: windowWidth } = useWindowSize();
-const asideLimit = computed<number>(() => windowWidth.value - EDITOR_CHROME - (leftOpen.value
-  ? sidebar.width.value
-  : 0));
+// be restricted in the width"). The room is the workspace's own width, so inside another page it is that page's
+// share, not the window's.
+const frame = useTemplateRef<HTMLElement>('frame');
+const frameWidth = useWidth(frame);
+const ASIDE_MIN = 260;
+const asideLimit = computed<number>(() => Math.max(
+  ASIDE_MIN,
+  frameWidth.value - EDITOR_CHROME - (leftOpen.value
+    ? sidebar.width.value
+    : 0),
+));
 const asideSplit = useSplitter({
   key: 'nnz.editor.asideWidth',
   initial: 360,
-  min: 260,
+  min: ASIDE_MIN,
   max: () => asideLimit.value,
   side: 'right',
 });
@@ -214,7 +221,9 @@ const bottomSplit = useSplitter({
 const { t } = useI18n();
 const slots = useSlots();
 const narrow = useNarrowScreen();
-const windows = useToolWindows();
+const windows = useToolWindows(inject(editorHostKey, null)
+  ? 'embedded'
+  : 'editor');
 
 const errorCount = computed<number>(() =>
   problems.value.filter((problem) => problem.severity === 'error').length);
@@ -635,6 +644,7 @@ defineExpose({
 
 <template>
   <div
+    ref="frame"
     class="flex h-full min-h-0 gap-2 bg-background p-2 text-foreground"
     data-code-editor-workspace
   >

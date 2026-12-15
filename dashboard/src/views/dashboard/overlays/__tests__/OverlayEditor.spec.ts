@@ -17,7 +17,7 @@ import { ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import type * as CodeScriptsApi from '@/api/codeScripts';
-import { widgetSchemaKey, type Widget } from '@/api/widgets';
+import { widgetProjectKey, widgetSchemaKey, type Widget } from '@/api/widgets';
 import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import type { CompileFeedback, EditorHistoryRunner } from '@/composables/useEditorBridge';
 import { i18n } from '@/i18n';
@@ -312,12 +312,14 @@ describe('the overlay page opens the code editor', () => {
     const editor = view.findComponent(CodeEditor);
     const history = editor.props('history') as EditorHistoryRunner;
     const form = { queryKey: widgetSchemaKey('c1', 'w1') };
+    // The saved source is shared with the canvas and the preview, so it is read again with the form.
+    const source = { queryKey: widgetProjectKey('c1', 'w1') };
 
     await editor.props('save')(files);
-    expect(refresh.mock.calls).toEqual([[form]]);
+    expect(refresh.mock.calls).toEqual([[source], [form]]);
 
     await history.rollback('v1');
-    expect(refresh.mock.calls).toEqual([[form], [form]]);
+    expect(refresh.mock.calls).toEqual([[source], [form], [source], [form]]);
 
     refresh.mockRestore();
   });

@@ -12,8 +12,8 @@
 // The code editor window: a top bar (title, Close, Save & Compile) over the workspace. It takes the props of
 // CodeEditor.vue so it can replace the frame in one line; the props it does not use yet are later steps.
 // Close, Esc and the back button ask first when edits are unsaved (server editor.js requestClose).
-import { useDebounceFn, useEventListener } from '@vueuse/core';
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch, type VNode } from 'vue';
+import { createReusableTemplate, useDebounceFn, useEventListener } from '@vueuse/core';
+import { computed, inject, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch, type VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
@@ -38,6 +38,7 @@ import type {
 } from '@/composables/useEditorBridge';
 import type { JsonObject, JsonValue } from '@/lib/json';
 import CodeEditorWorkspace from './CodeEditorWorkspace.vue';
+import { editorHostKey } from './editorHost';
 import EditorConsole from './EditorConsole.vue';
 import EditorHistory from './EditorHistory.vue';
 import EditorTestRunForm from './EditorTestRunForm.vue';
@@ -117,6 +118,10 @@ const FIX_LIMIT_MS = 5_000;
 const TYPING_PAUSE_MS = 400;
 
 const { t } = useI18n();
+const host = inject(editorHostKey, null);
+const embedded = host !== null;
+const [DefineResult, ReuseResult] = createReusableTemplate();
+const [DefineSave, ReuseSave] = createReusableTemplate();
 const workspace = useTemplateRef<InstanceType<typeof CodeEditorWorkspace>>('workspace');
 const root = useTemplateRef<HTMLElement>('root');
 const historyPanel = useTemplateRef<InstanceType<typeof EditorHistory>>('historyPanel');
@@ -228,20 +233,40 @@ async function saveFiles(): Promise<void> {
   }
 }
 
-function requestClose(): void {
+// What happens once the viewer has agreed to lose the edits; nothing is pending while the confirm is closed.
+let pending: (() => void) | null = null;
+
+function guardClose(proceed: () => void): void {
   if (hasEdits()) {
+    pending = proceed;
     confirming.value = true;
 
     return;
   }
 
-  emit('close');
+  proceed();
+}
+
+function requestClose(): void {
+  guardClose(() => emit('close'));
 }
 
 function discard(): void {
+  const proceed = pending;
+
+  pending = null;
   confirming.value = false;
   draft.drop();
-  emit('close');
+  proceed?.();
+}
+
+// Inside another page (the visual editor's code mode) the page owns Close and asks through this guard.
+if (host) {
+  host.guard.value = guardClose;
+
+  onBeforeUnmount(() => {
+    host.guard.value = null;
+  });
 }
 
 // The phone back button asks to close, the same as Close, so unsaved work is asked about instead of lost.
@@ -267,6 +292,11 @@ useEventListener(window, 'keydown', (event) => {
   event.preventDefault();
   requestClose();
 });
+
+const rootClass = computed<string>(() =>
+  embedded
+    ? 'flex size-full min-h-0 flex-col text-foreground outline-none'
+    : 'fixed inset-0 z-50 flex flex-col bg-background text-foreground outline-none');
 
 const opener = ref<HTMLElement | null>(null);
 
@@ -342,35 +372,46 @@ defineExpose({ log: output.add, fire });
 </script>
 
 <template>
+  <DefineResult>
+    <span
+      v-if="feedback"
+      role="status"
+      data-compile-result
+      class="truncate text-sm"
+      :class="feedback.ok ? 'text-muted-foreground' : 'text-destructive'"
+    >{{ feedback.message }}</span>
+  </DefineResult>
+  <DefineSave>
+    <Button :disabled="saving" data-editor-save @click="saveFiles">
+      {{ saving ? $t('codeEditor.labels.compiling') : $t('codeEditor.labels.saveAndCompile') }}
+    </Button>
+  </DefineSave>
   <div
     ref="root"
     data-own-keys
-    class="fixed inset-0 z-50 flex flex-col bg-background text-foreground outline-none"
-    role="dialog"
-    aria-modal="true"
+    :class="rootClass"
+    :role="embedded ? undefined : 'dialog'"
+    :aria-modal="embedded ? undefined : 'true'"
     :aria-label="props.title"
     tabindex="-1"
     data-code-editor-window
   >
+    <!-- Inside the visual editor the page's own bar holds the compile result and Save & Compile. -->
+    <Teleport v-if="host?.controls.value" :to="host.controls.value">
+      <ReuseResult />
+      <ReuseSave />
+    </Teleport>
     <!-- The window's own bar is a pill like the editor's icon bars and status bar (owner 2026-12-06: "Make sure
          the frame around follows the same style"). -->
-    <header class="mx-2 mt-2 flex items-center gap-3 rounded-full border bg-card py-1.5 pr-1.5 pl-4">
+    <header v-if="!embedded" class="mx-2 mt-2 flex items-center gap-3 rounded-full border bg-card py-1.5 pr-1.5 pl-4">
       <h2 class="truncate text-sm font-semibold">{{ props.title }}</h2>
       <span class="flex-1" />
-      <span
-        v-if="feedback"
-        role="status"
-        data-compile-result
-        class="truncate text-sm"
-        :class="feedback.ok ? 'text-muted-foreground' : 'text-destructive'"
-      >{{ feedback.message }}</span>
+      <ReuseResult />
       <slot name="actions" :close="requestClose" />
       <Button variant="outline" data-editor-close @click="requestClose">
         {{ $t('codeEditor.labels.close') }}
       </Button>
-      <Button :disabled="saving" data-editor-save @click="saveFiles">
-        {{ saving ? $t('codeEditor.labels.compiling') : $t('codeEditor.labels.saveAndCompile') }}
-      </Button>
+      <ReuseSave />
     </header>
     <InlineNotice
       v-if="draft.stored.value"

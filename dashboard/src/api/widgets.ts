@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import {
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -19,6 +20,7 @@ import {
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
+import type { JsonObject } from '@/lib/json';
 import { numberOrNull } from '@/lib/number';
 
 import { channelOptions, channelQuery, failed, refusal } from './channelQuery';
@@ -26,6 +28,7 @@ import type { ApiOperation } from './errors';
 import { client } from './client';
 import type { components } from './schema';
 import type { KeyParts } from '@/lib/array';
+import { fetchWidgetProject, fetchWidgetSamples } from './widgetCode';
 
 export type Widget = components['schemas']['WidgetDetail'];
 export type RequiredOverlay = components['schemas']['RequiredOverlay'];
@@ -52,6 +55,49 @@ export const widgetSchemaKey = (channelId: string | null, widgetId: string | nul
   'schema',
   widgetId,
 ];
+
+// A widget's saved source and the bot's stock event samples. The canvas, the preview and the code editor read them
+// through these options, so the source loads once; a save or a roll back invalidates the project.
+export const widgetProjectKey = (channelId: string | null, widgetId: string): KeyParts => [
+  ...widgetsKey(channelId),
+  widgetId,
+  'project',
+];
+
+export const widgetSamplesKey = (channelId: string | null): KeyParts => [
+  ...widgetsKey(channelId),
+  'samples',
+];
+
+export const widgetProjectOptions = (channelId: string, widgetId: string) =>
+  queryOptions({
+    queryKey: widgetProjectKey(channelId, widgetId),
+    queryFn: () => fetchWidgetProject(channelId, widgetId),
+    staleTime: Infinity,
+    retry: false,
+  });
+
+export const widgetSamplesOptions = (channelId: string) =>
+  queryOptions({
+    queryKey: widgetSamplesKey(channelId),
+    queryFn: () => fetchWidgetSamples(channelId),
+    staleTime: Infinity,
+    retry: false,
+  });
+
+// The same read as widgetSamplesOptions, for a component; it stays off until a channel is known. The call site
+// would hit the compiler's depth limit on the recursive sample type, so the hook holds the typing.
+export function useWidgetSamples(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseQueryReturnType<JsonObject, Error> {
+  return useQuery({
+    queryKey: computed(() => widgetSamplesKey(toValue(channelId))),
+    queryFn: () => fetchWidgetSamples(toValue(channelId) as string),
+    enabled: () => toValue(channelId) !== null,
+    staleTime: Infinity,
+    retry: false,
+  });
+}
 
 // Pages are read one after the other until the bot says there are no more.
 async function readWidgets(channelId: string): Promise<Widget[]> {

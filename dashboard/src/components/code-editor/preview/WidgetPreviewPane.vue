@@ -47,7 +47,8 @@ const props = defineProps<{
   prebuilt?: () => Promise<string>;
   // Says the code has edits that are not saved, so the saved build is not what the author sees.
   edited?: () => boolean;
-  eventTabs: EventTabs;
+  // Only the sample a fire sends, so a page without the code editor (the visual editor's designer) needs no Monaco.
+  eventTabs: Pick<EventTabs, 'sampleToFire'>;
   // Set when the server could not load the test events: nothing can be fired then.
   fireSamplesError?: string;
   // The event whose data tab was opened last, marked in the fire bar.

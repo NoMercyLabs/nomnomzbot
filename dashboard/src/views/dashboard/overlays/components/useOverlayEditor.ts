@@ -15,8 +15,6 @@ import { useI18n } from 'vue-i18n';
 
 import {
   fetchWidgetBuild,
-  fetchWidgetProject,
-  fetchWidgetSamples,
   fetchWidgetSdkTypes,
   fetchWidgetVersions,
   rollbackWidget,
@@ -26,7 +24,14 @@ import {
 } from '@/api/widgetCode';
 import { useUploadAsset } from '@/api/assets';
 import { fetchScriptLibraries, type ScriptLibrary } from '@/api/codeScripts';
-import { widgetSchemaKey, widgetsKey, type Widget } from '@/api/widgets';
+import {
+  widgetProjectKey,
+  widgetProjectOptions,
+  widgetSamplesOptions,
+  widgetSchemaKey,
+  widgetsKey,
+  type Widget,
+} from '@/api/widgets';
 import type { UploadMedia } from '@/components/code-editor/useAddFiles';
 import type {
   CompileFeedback,
@@ -105,10 +110,11 @@ export function useOverlayEditor(widget: () => Widget) {
       const librariesRead = current.framework === 'vue'
         ? fetchScriptLibraries()
         : null;
+      const projectRead = queries.query(widgetProjectOptions(owner, current.id));
       // The reads do not depend on each other, so the editor waits for the slowest one only.
       const [first, project, sdkTypes, samples, libraries] = await Promise.all([
         fetchWidgetVersions(owner, current.id, activeId, 1),
-        fetchWidgetProject(owner, current.id),
+        projectRead,
         fetchWidgetSdkTypes(current.id),
         samplesOf(),
         librariesRead,
@@ -136,7 +142,10 @@ export function useOverlayEditor(widget: () => Widget) {
   // A failed samples read still opens the editor; its fire bar then says so and fires nothing.
   async function samplesOf(): Promise<{ table: JsonObject; error: string | undefined }> {
     try {
-      return { table: await fetchWidgetSamples(channel()), error: undefined };
+      const options = widgetSamplesOptions(channel());
+      const table = await queries.query(options);
+
+      return { table, error: undefined };
     } catch {
       return { table: {}, error: t('dashboard.overlays.editor.samplesFailed') };
     }
@@ -165,7 +174,9 @@ export function useOverlayEditor(widget: () => Widget) {
   }
 
   // The code declares the settings form, so a new current version can have another form.
+  // The saved source is shared with the canvas and the preview, so it is read again after a save or a roll back.
   function refreshForm(): void {
+    void queries.invalidateQueries({ queryKey: widgetProjectKey(channelId.value, widget().id) });
     void queries.invalidateQueries({ queryKey: widgetSchemaKey(channelId.value, widget().id) });
   }
 

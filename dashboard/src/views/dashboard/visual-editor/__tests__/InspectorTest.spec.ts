@@ -73,6 +73,11 @@ vi.mock('@/api/client', () => ({
   },
 }));
 
+// The preview reads the widget's source and the bot's sample events; these tests are about the Test buttons only.
+vi.mock('../components/WidgetPreviewPanel.vue', () => ({
+  default: { template: '<div data-ve-preview-panel />' },
+}));
+
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ channelId: computed(() => 'c1') }),
 }));

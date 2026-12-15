@@ -36,6 +36,7 @@ import { usePreviewFires } from './previewFires';
 import { useSampleLoops } from './sampleLoops';
 import SettingReadoutRow from './SettingReadoutRow.vue';
 import { settingReadouts, type SettingReadout } from './settingRows';
+import WidgetPreviewPanel from './WidgetPreviewPanel.vue';
 import { MASKS, type Mask, type ObsLayer, type Placement } from './useSceneLayers';
 
 const props = defineProps<{
@@ -287,6 +288,11 @@ function playTest(eventType: string): void {
         bare
         :description="$t(`${base}.nothing`)"
       />
+
+      <section v-if="widget" class="flex flex-col gap-2" data-ve-preview>
+        <h3 class="text-xs font-medium text-muted-foreground">{{ $t(`${base}.preview`) }}</h3>
+        <WidgetPreviewPanel :widget="widget" />
+      </section>
 
       <template v-if="placement && canEdit">
         <section class="flex flex-col gap-2" data-ve-layout>

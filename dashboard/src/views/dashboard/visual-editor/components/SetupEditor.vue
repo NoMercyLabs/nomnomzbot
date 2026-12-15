@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // One OBS setup in the editor. The page keys this component on the setup, so a switch starts it fresh.
 import { useEventListener } from '@vueuse/core';
-import { computed, defineAsyncComponent, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, defineAsyncComponent, provide, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
@@ -21,6 +21,7 @@ import { useWidgets, type Widget } from '@/api/widgets';
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
 import EmptyState from '@/components/layout/EmptyState.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
+import { editorHostKey, type CloseGuard } from '@/components/code-editor/editorHost';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -65,7 +66,16 @@ const { can } = useCan();
 const base: string = 'dashboard.visualEditor';
 
 // The code editor (Monaco and its language tools) loads when Code mode first opens, never with the designer.
-const WidgetCodeSession = defineAsyncComponent(() => import('./WidgetCodeSession.vue'));
+// Hovering or focusing the mode switch starts the same import, so the chunk is there by the click.
+function loadCodeSession(): Promise<typeof import('./WidgetCodeSession.vue')> {
+  return import('./WidgetCodeSession.vue');
+}
+
+const WidgetCodeSession = defineAsyncComponent(loadCodeSession);
+
+function warmCodeSession(): void {
+  void loadCodeSession();
+}
 
 // The canvas frames register here; the inspector's Test buttons fire into them and its loop switch drives them.
 providePreviewFires();
@@ -390,7 +400,7 @@ const TEXT_FIELD = 'input, textarea, [contenteditable="true"]';
 function undoKey(event: KeyboardEvent): void {
   const inField = event.target instanceof Element && event.target.closest(TEXT_FIELD) !== null;
 
-  if (!(event.ctrlKey || event.metaKey) || inField) return;
+  if (!(event.ctrlKey || event.metaKey) || inField || mode.value === 'code') return;
 
   const key = event.key.toLowerCase();
   const redo = key === 'y' || (key === 'z' && event.shiftKey);
@@ -434,6 +444,35 @@ const modeOptions = computed(() => [
   { value: 'code' as const, label: t(`${base}.mode.code`) },
 ]);
 
+// Code mode is this page: the code editor puts its compile result and Save & Compile in the bar, and Close and the
+// mode switch ask it first, so unsaved code is never lost.
+const codeControls = useTemplateRef<HTMLElement>('codeControls');
+const codeGuard = shallowRef<CloseGuard | null>(null);
+
+provide(editorHostKey, { controls: codeControls, guard: codeGuard });
+
+function leaveCode(proceed: () => void): void {
+  if (mode.value === 'code' && codeGuard.value) {
+    codeGuard.value(proceed);
+
+    return;
+  }
+
+  proceed();
+}
+
+const modePick = computed<ViewMode>({
+  get: () => mode.value,
+  set: (next: ViewMode) =>
+    leaveCode(() => {
+      mode.value = next;
+    }),
+});
+
+function exit(): void {
+  leaveCode(close);
+}
+
 const canvas = useTemplateRef<InstanceType<typeof SceneCanvas>>('canvas');
 const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100));
 </script>
@@ -449,6 +488,7 @@ const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100)
     data-visual-editor
   >
     <LayersPanel
+      v-if="mode === 'designer'"
       :obs-layers="obsLayers"
       :added="addedWidgets"
       :others="otherWidgets"
@@ -490,22 +530,31 @@ const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100)
         <span class="flex-1" />
         <SegmentedControl
           v-if="can('widget:write')"
-          v-model="mode"
+          v-model="modePick"
           :label="$t(`${base}.mode.label`)"
           :options="modeOptions"
           data-ve-mode
+          @pointerenter="warmCodeSession"
+          @focusin="warmCodeSession"
         />
-        <Button variant="outline" data-ve-close @click="close">
+        <Button variant="outline" data-ve-close @click="exit">
           {{ $t(`${base}.close`) }}
         </Button>
+        <!-- The code editor's compile result and Save & Compile land here, after Close: the one primary action. -->
+        <div
+          v-if="mode === 'code'"
+          ref="codeControls"
+          class="flex items-center gap-3"
+          data-ve-code-controls
+        />
       </header>
 
       <section
+        v-if="mode === 'designer'"
         class="flex min-h-0 flex-1 flex-col rounded-xl border bg-card p-2"
-        :aria-label="$t(mode === 'designer' ? `${base}.mode.designer` : `${base}.mode.code`)"
+        :aria-label="$t(`${base}.mode.designer`)"
       >
         <SceneCanvas
-          v-show="mode === 'designer'"
           ref="canvas"
           :canvas="canvasSize"
           :items="canvasItems"
@@ -519,25 +568,21 @@ const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100)
           @resize="applyResize"
           @commit="placements.commit"
         />
-        <template v-if="mode === 'code'">
-          <WidgetCodeSession
-            v-if="selectedWidget"
-            :key="selectedWidget.id"
-            :widget="selectedWidget"
-            @close="mode = 'designer'"
-          >
-            <template #actions="{ close }">
-              <SegmentedControl
-                model-value="code"
-                :label="$t(`${base}.mode.label`)"
-                :options="modeOptions"
-                data-ve-code-mode
-                @update:model-value="close"
-              />
-            </template>
-          </WidgetCodeSession>
-          <EmptyState v-else :description="$t(`${base}.code.pick`)" data-ve-code-state />
-        </template>
+      </section>
+
+      <!-- Code mode: the editor is the page itself, with its own tool windows and the live preview beside the code. -->
+      <section
+        v-else
+        class="min-h-0 flex-1 overflow-hidden rounded-xl border"
+        :aria-label="$t(`${base}.mode.code`)"
+      >
+        <WidgetCodeSession
+          v-if="selectedWidget"
+          :key="selectedWidget.id"
+          :widget="selectedWidget"
+          @close="mode = 'designer'"
+        />
+        <EmptyState v-else :description="$t(`${base}.code.pick`)" data-ve-code-state />
       </section>
 
       <footer
@@ -554,6 +599,7 @@ const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100)
     </div>
 
     <InspectorPanel
+      v-if="mode === 'designer'"
       :widget="selectedWidget"
       :obs-layer="selectedObs"
       :placement="selectedPlacement"
