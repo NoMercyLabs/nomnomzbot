@@ -34,6 +34,5 @@ public static class QueueWait
     }
 
     /// <summary>The wait as <c>m:ss</c> (minutes are not capped at 59, so 75 minutes reads <c>75:00</c>).</summary>
-    public static string Format(TimeSpan wait) =>
-        $"{(int)wait.TotalMinutes}:{wait.Seconds:00}";
+    public static string Format(TimeSpan wait) => $"{(int)wait.TotalMinutes}:{wait.Seconds:00}";
 }
