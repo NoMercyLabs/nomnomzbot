@@ -30,7 +30,8 @@ public sealed class TtsService : ITtsService
 
     // In-memory cache: contentHash → audio bytes
     // Production: replace with file cache per spec (TTS_CACHE_PATH)
-    private readonly Dictionary<string, byte[]> _cache = new();
+    private const int CacheCapacity = 200;
+    private readonly TtsClipCache _cache = new(CacheCapacity);
     private readonly Lock _cacheLock = new();
 
     public TtsService(IEnumerable<ITtsProvider> providers, ILogger<TtsService> logger)
@@ -58,7 +59,7 @@ public sealed class TtsService : ITtsService
         // Check cache
         lock (_cacheLock)
         {
-            if (_cache.TryGetValue(cacheKey, out byte[]? cached))
+            if (_cache.TryGet(cacheKey, out byte[]? cached))
             {
                 _logger.LogDebug("TTS cache hit for voice {VoiceId}", voiceId);
                 int cachedDurationMs = (int)(cached.Length / 16.0 * 1000.0 / 1024.0);
@@ -103,14 +104,7 @@ public sealed class TtsService : ITtsService
         {
             lock (_cacheLock)
             {
-                _cache[cacheKey] = result.AudioData;
-
-                // Evict if cache exceeds 200 entries
-                if (_cache.Count > 200)
-                {
-                    string oldest = _cache.Keys.First();
-                    _cache.Remove(oldest);
-                }
+                _cache.Set(cacheKey, result.AudioData);
             }
         }
 
@@ -131,7 +125,7 @@ public sealed class TtsService : ITtsService
         string cacheKey = BuildSegmentsCacheKey(segments);
         lock (_cacheLock)
         {
-            if (_cache.TryGetValue(cacheKey, out byte[]? cached))
+            if (_cache.TryGet(cacheKey, out byte[]? cached))
             {
                 _logger.LogDebug("TTS cache hit for a {Count}-segment utterance", segments.Count);
                 return new(
@@ -166,9 +160,7 @@ public sealed class TtsService : ITtsService
         {
             lock (_cacheLock)
             {
-                _cache[cacheKey] = result.AudioData;
-                if (_cache.Count > 200)
-                    _cache.Remove(_cache.Keys.First());
+                _cache.Set(cacheKey, result.AudioData);
             }
         }
 
