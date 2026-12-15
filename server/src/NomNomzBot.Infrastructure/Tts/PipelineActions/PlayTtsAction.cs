@@ -18,6 +18,8 @@ using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Sound.Services;
+using NomNomzBot.Application.Tts.Dtos;
+using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Tts.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
@@ -46,6 +48,7 @@ public sealed class PlayTtsAction : ICommandAction
     private readonly ITtsDispatchService _dispatch;
     private readonly IOverlayAudioLane _lane;
     private readonly TimeProvider _time;
+    private readonly ITtsConfigService? _config;
     private readonly ConcurrentDictionary<
         (string RunId, string StepId),
         Task<Result<TtsPreparedClip?>>
@@ -55,13 +58,27 @@ public sealed class PlayTtsAction : ICommandAction
         ITemplateResolver resolver,
         ITtsDispatchService dispatch,
         IOverlayAudioLane lane,
-        TimeProvider? time = null
+        TimeProvider? time = null,
+        ITtsConfigService? config = null
     )
     {
         _resolver = resolver;
         _dispatch = dispatch;
         _lane = lane;
         _time = time ?? TimeProvider.System;
+        _config = config;
+    }
+
+    /// <summary>
+    /// True when the line is the bot's own and the channel's <c>SkipBotMessages</c> setting is on. This is the one
+    /// place the setting is read: a skipped line is never prepared, queued or charged.
+    /// </summary>
+    private async Task<bool> SkipsBotLineAsync(TtsSpeakRequest request, CancellationToken ct)
+    {
+        if (request.Speaker != TtsSpeaker.Bot || _config is null)
+            return false;
+        Result<TtsConfigDto> config = await _config.GetConfigAsync(request.BroadcasterId, ct);
+        return config.IsSuccess && config.Value.SkipBotMessages;
     }
 
     public string ActionType => "play_tts";
@@ -181,6 +198,8 @@ public sealed class PlayTtsAction : ICommandAction
             );
             if (request is null || error is not null)
                 return;
+            if (await SkipsBotLineAsync(request, ct))
+                return;
             TtsPreparation preparation = await _dispatch.PrepareSpeakAsync(request, ct);
             _prepared[(ctx.ExecutionId, stepId)] = preparation.Clip;
         }
@@ -264,6 +283,8 @@ public sealed class PlayTtsAction : ICommandAction
             return error;
         if (request is null)
             return ActionResult.Failure("play_tts could not resolve its request.");
+        if (await SkipsBotLineAsync(request, ctx.CancellationToken))
+            return ActionResult.Success("play_tts:skipped bot message");
 
         Result<TtsDispatchOutcome> result = (prepared is { IsSuccess: true }) switch
         {
