@@ -30,6 +30,7 @@ import PageHeader from '@/components/layout/PageHeader.vue';
 import ListSort from '@/components/layout/ListSort.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import PanelBeside from '@/components/layout/PanelBeside.vue';
+import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import SidePanel from '@/components/layout/SidePanel.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
@@ -201,12 +202,13 @@ function open(id: string | null): void {
           :back-label="$t('dashboard.overlays.back')"
           @back="pane.close()"
         >
-          <OverlayDetail
+          <ReadOnlyScope
             v-if="selected && can('widget:read')"
-            :widget="selected"
-            @deleted="pane.close()"
-            @duplicated="open"
-          />
+            :read-only="!can('widget:write')"
+            :reason="$t('dashboard.overlays.detail.readOnly')"
+          >
+            <OverlayDetail :widget="selected" @deleted="pane.close()" @duplicated="open" />
+          </ReadOnlyScope>
         </DetailEditorPane>
       </template>
     </ListDetail>

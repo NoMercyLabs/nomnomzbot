@@ -35,6 +35,7 @@
         "title": "Script",
         "idleTitle": "Geen script open",
         "pick": "Kies een script om het hier te zien.",
+        "readOnly": "Je kunt dit script bekijken, maar je hebt het recht om scripts te schrijven nodig om het te wijzigen.",
         "notFound": "Dit script bestaat niet (meer).",
         "runFailed": "Laatste run mislukte",
         "runWorked": "Laatste run werkte, {when}",

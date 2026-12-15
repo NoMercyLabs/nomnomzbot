@@ -175,6 +175,7 @@
         "title": "Overlay",
         "idleTitle": "No overlay open",
         "pick": "Pick an overlay to see it.",
+        "readOnly": "You can look at this overlay, but you need the overlay editing right to change it.",
         "notFound": "No overlay has the id \"{id}\".",
         "builtIn": "Built in",
         "edited": "Edited",

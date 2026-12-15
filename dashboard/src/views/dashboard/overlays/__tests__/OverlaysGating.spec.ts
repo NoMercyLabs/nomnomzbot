@@ -129,6 +129,22 @@ describe('OverlaysView shows only what the person may use', () => {
     expect(view.find('[data-overlay-state]').text()).toBe('On');
   });
 
+  it('locks the detail with the reason without widget:write, and unlocks it with widget:write', async () => {
+    const view = await open(['widget:read']);
+    const scope = view.find('[data-overlay-detail]').element.closest('[data-slot="read-only-scope"]');
+
+    expect(scope?.hasAttribute('disabled')).toBe(true);
+    expect(scope?.getAttribute('title')).toBe(en.dashboard.overlays.detail.readOnly);
+
+    view.unmount();
+    mounted = null;
+
+    const writer = await open(['widget:read', 'widget:write']);
+    const unlocked = writer.find('[data-overlay-detail]').element.closest('[data-slot="read-only-scope"]');
+
+    expect(unlocked?.hasAttribute('disabled')).toBe(false);
+  });
+
   it('shows the on switch instead of the state with widget:write', async () => {
     const view = await open(['widget:read', 'widget:write']);
 
