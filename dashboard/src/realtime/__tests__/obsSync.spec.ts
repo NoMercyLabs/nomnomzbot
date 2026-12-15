@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import { QueryClient } from '@tanstack/vue-query';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   obsInputsKey,
@@ -399,11 +399,73 @@ describe('ObsStateChanged keeps the scene layout read current', () => {
     'sourceFilter',
     'sceneLayout',
   ] as const)('a %s change reads the layout again', async (kind) => {
+    vi.useFakeTimers();
+
     const [queries, connection] = await withLayout();
 
     send(connection, { kind });
+    await vi.advanceTimersByTimeAsync(300);
 
     expect(stale(queries)).toBe(true);
+    vi.useRealTimers();
+  });
+
+  describe('a burst of changes', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    async function withCountedReads(): Promise<[FakeHubConnection, QueryClient, () => number]> {
+      vi.useFakeTimers();
+
+      const [queries, connection] = await withLayout();
+      const invalidate = vi.spyOn(queries, 'invalidateQueries');
+
+      return [connection, queries, () => invalidate.mock.calls.length];
+    }
+
+    it('reads the layout once for many events in one window', async () => {
+      const [connection, queries, reads] = await withCountedReads();
+
+      send(connection, { kind: 'sceneItemVisibility' });
+      send(connection, { kind: 'sceneLayout' });
+      send(connection, { kind: 'sceneItemLock' });
+      send(connection, { kind: 'sourceFilter' });
+      send(connection, { kind: 'sceneList' });
+
+      expect(reads()).toBe(0);
+
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(reads()).toBe(1);
+      expect(stale(queries)).toBe(true);
+    });
+
+    it('reads the layout once per window when the bursts are apart', async () => {
+      const [connection, , reads] = await withCountedReads();
+
+      send(connection, { kind: 'sceneLayout' });
+      send(connection, { kind: 'sceneLayout' });
+      await vi.advanceTimersByTimeAsync(300);
+      send(connection, { kind: 'sceneLayout' });
+      send(connection, { kind: 'sceneLayout' });
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(reads()).toBe(2);
+    });
+
+    it('keeps the program scene mark instant inside the window', async () => {
+      const [connection, queries] = await withCountedReads();
+
+      send(connection, { kind: 'sceneLayout' });
+
+      send(connection, {
+        kind: 'programScene',
+        sceneName: 'BRB',
+      });
+
+      expect(queries.getQueryData<ObsSceneLayout>(obsSceneLayoutKey('c1'))?.currentProgramScene).toBe('BRB');
+    });
   });
 
   it('an audio change leaves the layout alone', async () => {

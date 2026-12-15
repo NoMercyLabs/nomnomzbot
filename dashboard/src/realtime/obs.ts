@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import type { QueryClient } from '@tanstack/vue-query';
+import { useDebounceFn } from '@vueuse/core';
 
 import {
   obsInputsKey,
@@ -212,6 +213,28 @@ const layoutKinds: ReadonlySet<ObsStateChangedPayload['kind']> = new Set([
   'sceneLayout',
 ]);
 
+// OBS sends one event per item of a drag or a batch; the layout is read again once, when the burst has paused.
+const layoutReadWindowMs = 250;
+
+const layoutReads = new Map<string, () => Promise<void>>();
+
+function layoutReadFor(queries: QueryClient, channelId: string | null): () => Promise<void> {
+  const channelKey = channelId ?? '';
+  const known = layoutReads.get(channelKey);
+
+  if (known)
+    return known;
+
+  const read = useDebounceFn(
+    () => queries.invalidateQueries({ queryKey: obsSceneLayoutKey(channelId) }),
+    layoutReadWindowMs,
+  );
+
+  layoutReads.set(channelKey, read);
+
+  return read;
+}
+
 function refreshLayout(
   queries: QueryClient,
   channelId: string | null,
@@ -230,7 +253,7 @@ function refreshLayout(
   }
 
   if (layoutKinds.has(change.kind)) {
-    void queries.invalidateQueries({ queryKey: key });
+    void layoutReadFor(queries, channelId)();
   }
 }
 
