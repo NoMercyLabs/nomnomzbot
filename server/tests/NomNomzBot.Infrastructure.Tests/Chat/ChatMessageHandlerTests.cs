@@ -1475,7 +1475,7 @@ public sealed class ChatMessageHandlerTests
                 Broadcaster,
                 Arg.Any<string>(),
                 "msg-1",
-                "You don't have permission to use that command.",
+                "!modonly needs moderator.",
                 Arg.Any<CancellationToken>()
             );
         await chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!, default!);
@@ -1499,7 +1499,7 @@ public sealed class ChatMessageHandlerTests
         FakeChannelBuiltinReplies replies = new FakeChannelBuiltinReplies().Set(
             Broadcaster,
             BuiltinResponseSlots.SystemReplies.Key,
-            BuiltinResponseSlots.SystemReplies.PermissionDenied,
+            BuiltinResponseSlots.SystemReplies.PermissionDeniedRole,
             "Mods only, friend."
         );
 
@@ -1524,6 +1524,49 @@ public sealed class ChatMessageHandlerTests
                 Arg.Any<string>(),
                 "msg-1",
                 "Mods only, friend.",
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Theory]
+    [InlineData(2, "subscriber")]
+    [InlineData(4, "vip")]
+    [InlineData(10, "moderator")]
+    [InlineData(40, "broadcaster")]
+    public async Task The_permission_notice_names_the_lowest_role_that_can_run_the_command(
+        int floor,
+        string role
+    )
+    {
+        ChannelContext ctx = NewChannelContext();
+        ctx.Commands["gated"] = new()
+        {
+            Name = "gated",
+            TemplateResponses = ["Hi"],
+            GlobalCooldown = 0,
+            UserCooldown = 0,
+            MinPermissionLevel = floor,
+            Tier = "template",
+        };
+
+        (ChatMessageHandler sut, IInboundOriginChatSender chat, _) = BuildWithBus(ctx);
+        chat.SendReplyAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success());
+
+        await sut.HandleAsync(MessageEvent("!gated"), CancellationToken.None);
+
+        await chat.Received(1)
+            .SendReplyAsync(
+                Broadcaster,
+                Arg.Any<string>(),
+                "msg-1",
+                $"!gated needs {role}.",
                 Arg.Any<CancellationToken>()
             );
     }
@@ -1558,15 +1601,15 @@ public sealed class ChatMessageHandlerTests
         IReadOnlyList<string> sassy = ToneTemplateCatalog.Get(
             PersonalityTone.Sassy,
             BuiltinResponseSlots.SystemReplies.Key,
-            BuiltinResponseSlots.SystemReplies.PermissionDenied
+            BuiltinResponseSlots.SystemReplies.PermissionDeniedRole
         );
-        sassy.Should().NotContain("You don't have permission to use that command.");
+        sassy.Should().NotContain("!{command} needs {role}.");
         await chat.Received(1)
             .SendReplyAsync(
                 Broadcaster,
                 Arg.Any<string>(),
                 "msg-1",
-                Arg.Is<string>(text => sassy.Contains(text)),
+                Arg.Is<string>(text => text == "!modonly needs moderator. Nice try, though."),
                 Arg.Any<CancellationToken>()
             );
     }

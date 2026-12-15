@@ -174,7 +174,7 @@ public sealed class ChatCommandEffectiveLevelTests
             .SendMessageAsync(
                 Broadcaster,
                 Arg.Any<string>(),
-                "@Viewer You don't have permission to use that command.",
+                "@Viewer !modcmd needs moderator.",
                 Arg.Any<CancellationToken>()
             );
     }
@@ -192,7 +192,7 @@ public sealed class ChatCommandEffectiveLevelTests
             .SendMessageAsync(
                 Broadcaster,
                 Arg.Any<string>(),
-                "@Viewer You don't have permission to use that command.",
+                "@Viewer !modcmd needs moderator.",
                 Arg.Any<CancellationToken>()
             );
     }

@@ -283,6 +283,9 @@ public static partial class BuiltinResponseSlots
         /// <summary>The caller's role is below the command's floor — no variables.</summary>
         public const string PermissionDenied = "permissiondenied";
 
+        /// <summary>The caller's role is below the floor; names the lowest role that can run it — {command}, {role}.</summary>
+        public const string PermissionDeniedRole = "permissiondeniedrole";
+
         /// <summary>The command is still cooling down — no variables.</summary>
         public const string Cooldown = "cooldown";
 

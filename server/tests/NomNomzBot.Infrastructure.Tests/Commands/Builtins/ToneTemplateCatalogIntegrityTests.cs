@@ -240,6 +240,10 @@ public sealed class ToneTemplateCatalogIntegrityTests
                 BuiltinResponseSlots.SystemReplies.Key,
                 BuiltinResponseSlots.SystemReplies.PermissionDenied
             ),
+            (
+                BuiltinResponseSlots.SystemReplies.Key,
+                BuiltinResponseSlots.SystemReplies.PermissionDeniedRole
+            ),
             (BuiltinResponseSlots.SystemReplies.Key, BuiltinResponseSlots.SystemReplies.Cooldown),
             (BuiltinResponseSlots.SystemReplies.Key, BuiltinResponseSlots.SystemReplies.Failed),
             (BuiltinResponseSlots.SystemReplies.Key, BuiltinResponseSlots.SystemReplies.NothingRan),

@@ -354,7 +354,13 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
 
             if (!await level.MeetsAsync(minPermissionLevel))
             {
-                await SendPermissionDeniedNoticeAsync(@event, ctx, cancellationToken);
+                await SendPermissionDeniedNoticeAsync(
+                    @event,
+                    ctx,
+                    commandName,
+                    minPermissionLevel,
+                    cancellationToken
+                );
                 return;
             }
 
@@ -449,7 +455,13 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
                 @event.UserDisplayName,
                 @event.BroadcasterId
             );
-            await SendPermissionDeniedNoticeAsync(@event, ctx, cancellationToken);
+            await SendPermissionDeniedNoticeAsync(
+                @event,
+                ctx,
+                commandName,
+                command.MinPermissionLevel,
+                cancellationToken
+            );
             return;
         }
 
@@ -988,15 +1000,21 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
     private async Task SendPermissionDeniedNoticeAsync(
         ChatMessageReceivedEvent @event,
         ChannelContext ctx,
+        string commandName,
+        int minPermissionLevel,
         CancellationToken ct
     )
     {
+        string role = NomNomzBot
+            .Domain.Identity.Enums.PermissionLevelNames.ToName(minPermissionLevel)
+            .ToLowerInvariant();
         string text = await ComposeSystemTextAsync(
             @event,
             ctx,
-            BuiltinResponseSlots.SystemReplies.PermissionDenied,
-            "You don't have permission to use that command.",
-            ct
+            BuiltinResponseSlots.SystemReplies.PermissionDeniedRole,
+            $"!{commandName} needs {role}.",
+            ct,
+            new Dictionary<string, string> { ["command"] = commandName, ["role"] = role }
         );
         await SendResponseAsync(@event, text, ct);
         await SpeakDenialAsync(@event, ctx, text, ct);
@@ -1236,7 +1254,8 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
         ChannelContext ctx,
         string slot,
         string neutralFallback,
-        CancellationToken ct
+        CancellationToken ct,
+        IReadOnlyDictionary<string, string>? variables = null
     )
     {
         return await _composer.ComposeAsync(
@@ -1247,6 +1266,7 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
                 BuiltinKey = BuiltinResponseSlots.SystemReplies.Key,
                 Slot = slot,
                 NeutralFallback = neutralFallback,
+                Variables = variables,
             },
             ct
         );

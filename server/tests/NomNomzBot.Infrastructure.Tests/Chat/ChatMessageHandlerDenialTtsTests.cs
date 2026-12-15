@@ -36,7 +36,7 @@ namespace NomNomzBot.Infrastructure.Tests.Chat;
 /// </summary>
 public sealed class ChatMessageHandlerDenialTtsTests
 {
-    private const string DeniedText = "You don't have permission to use that command.";
+    private const string DeniedText = "!modonly needs moderator.";
     private static readonly Guid Broadcaster = Guid.Parse("0198a000-0000-7000-8000-00000000d002");
     private static readonly Guid OwnerUser = Guid.Parse("0198a000-0000-7000-8000-00000000d0aa");
 

@@ -389,6 +389,18 @@ public static partial class ToneTemplateCatalog
         Add(
             catalog,
             BuiltinResponseSlots.SystemReplies.Key,
+            BuiltinResponseSlots.SystemReplies.PermissionDeniedRole,
+            variables: ["command", "role"],
+            informative: ["!{command} needs {role}."],
+            friendly: ["Sorry, !{command} is for {role} and up."],
+            sassy: ["!{command} needs {role}. Nice try, though."],
+            hype: ["!{command} IS {role} ONLY!"],
+            chill: ["!{command} needs {role}."]
+        );
+
+        Add(
+            catalog,
+            BuiltinResponseSlots.SystemReplies.Key,
             BuiltinResponseSlots.SystemReplies.Cooldown,
             variables: [],
             informative: ["That command is still on cooldown."],
