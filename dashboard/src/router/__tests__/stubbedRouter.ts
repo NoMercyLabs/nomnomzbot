@@ -12,6 +12,8 @@
 import { defineComponent } from 'vue';
 import { createMemoryHistory, createRouter, type RouteRecordRaw, type Router } from 'vue-router';
 
+import { forbiddenRoute } from '@/views/site/forbidden/route';
+
 import { dashboardChannelRoutes, dashboardRoutes } from '../dashboard';
 
 // vue-router imports the component of the page it lands on, and the frame around it, on every navigation. A spec
@@ -45,6 +47,6 @@ export function withStubPages(route: RouteRecordRaw): RouteRecordRaw {
 export function stubbedDashboardRouter(): Router {
   return createRouter({
     history: createMemoryHistory(),
-    routes: [dashboardRoutes, dashboardChannelRoutes].map(withStubPages),
+    routes: [dashboardRoutes, dashboardChannelRoutes, forbiddenRoute].map(withStubPages),
   });
 }

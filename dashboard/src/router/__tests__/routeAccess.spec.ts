@@ -16,6 +16,7 @@ import { channelAccessKey, type ResolvedAccess } from '@/api/access';
 import type { ChannelSummary } from '@/api/channels';
 import { queryClient } from '@/api/queryClient';
 import { chosenChannelId } from '@/composables/useCurrentChannel';
+import { forbiddenRoute } from '@/views/site/forbidden/route';
 
 import { accessGuard } from '../accessGuard';
 import { stubbedDashboardRouter } from './stubbedRouter';
@@ -78,8 +79,8 @@ describe('the real dashboard routes', () => {
 
     await router.push('/app/commands');
 
-    expect(router.currentRoute.value.name).toBe('dashboard-chat');
-    expect(router.currentRoute.value.meta.action).toBe('chat:read');
+    expect(router.currentRoute.value.name).toBe(forbiddenRoute.name);
+    expect(router.currentRoute.value.query).toEqual({ from: '/app/commands', back: '/app/chat' });
   });
 
   it('open commands for a person who holds commands:read', async () => {
@@ -97,7 +98,8 @@ describe('the real dashboard routes', () => {
 
     await refused.push('/app/pipelines/abc');
 
-    expect(refused.currentRoute.value.name).toBe('dashboard-home');
+    expect(refused.currentRoute.value.name).toBe(forbiddenRoute.name);
+    expect(refused.currentRoute.value.query).toEqual({ from: '/app/pipelines/abc', back: '/app' });
 
     queryClient.setQueryData(channelAccessKey('c1'), holding(['pipelines:read']));
     const allowed = realRouter();

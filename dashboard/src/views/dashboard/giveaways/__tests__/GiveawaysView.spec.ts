@@ -364,9 +364,10 @@ describe('GiveawaysView', () => {
       (row) => row.textContent,
     );
 
+    const bamo = entryTexts.find((entry) => entry?.includes('Bamo'));
+
     expect(entryTexts).toHaveLength(2);
-    expect(entryTexts[1]).toContain('Bamo');
-    expect(entryTexts[1]).toContain('3 tickets');
+    expect(bamo).toContain('3 tickets');
   });
 
   it('adds codes to a pool from its editor and empties the field', async () => {

@@ -244,8 +244,8 @@ describe('a viewer page named by a channel in the address', () => {
 
     await router.push('/me/friend/chat');
 
-    expect(router.currentRoute.value.name).toBe('viewer-me');
-    expect(router.currentRoute.value.params.channel).toBe('friend');
+    expect(router.currentRoute.value.name).toBe('forbidden');
+    expect(router.currentRoute.value.query.back).toBe('/me/friend');
   });
 
   it('opens the page when the person holds the key in the channel in the address', async () => {

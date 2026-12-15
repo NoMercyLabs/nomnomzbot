@@ -143,6 +143,9 @@ const text = (): string => document.body.textContent ?? '';
 const rows = (): HTMLElement[] => [
   ...document.body.querySelectorAll<HTMLElement>('[data-usage-row]'),
 ];
+// The row of one tenant, wherever the sort puts it.
+const rowOf = (name: string): HTMLElement =>
+  rows().find((row) => row.textContent?.includes(name))!;
 
 describe('AdminTenantUsageView', () => {
   it('renders one row per tenant with its metrics and the priced total', async () => {
@@ -150,20 +153,20 @@ describe('AdminTenantUsageView', () => {
 
     expect(calls[0]!.path).toBe('/api/v{version}/admin/usage');
     expect(rows()).toHaveLength(2);
-    expect(rows()[0]!.textContent).toContain('Stoney_Eagle');
-    expect(rows()[0]!.textContent).toContain('chat.messages');
-    expect(rows()[0]!.textContent).toContain('1,200');
-    expect(rows()[0]!.textContent).toContain('9,000');
-    expect(rows()[0]!.textContent).toContain('4.00');
+    expect(rowOf('Stoney_Eagle').textContent).toContain('chat.messages');
+    expect(rowOf('Stoney_Eagle').textContent).toContain('1,200');
+    expect(rowOf('Stoney_Eagle').textContent).toContain('9,000');
+    expect(rowOf('Stoney_Eagle').textContent).toContain('4.00');
   });
 
   it('on a phone stacks each tenant as a card titled with the channel name and the other columns as labeled lines', async () => {
     await open();
 
-    const labels = [...rows()[0]!.querySelectorAll('[data-cell-label]')].map((label) => label.textContent?.trim());
+    const stoney = rowOf('Stoney_Eagle');
+    const labels = [...stoney.querySelectorAll('[data-cell-label]')].map((label) => label.textContent?.trim());
 
-    expect(rows()[0]!.className).toContain('max-md:flex-col');
-    expect(rows()[0]!.querySelector('[data-stack=title]')!.textContent).toContain('Stoney_Eagle');
+    expect(stoney.className).toContain('max-md:flex-col');
+    expect(stoney.querySelector('[data-stack=title]')!.textContent).toContain('Stoney_Eagle');
     expect(labels).toHaveLength(4);
   });
 
@@ -178,10 +181,10 @@ describe('AdminTenantUsageView', () => {
   it('names an unpriced unit instead of reading it as free', async () => {
     await open();
 
-    const unpriced = rows()[0]!.querySelector('[data-unpriced]');
+    const unpriced = rowOf('Stoney_Eagle').querySelector('[data-unpriced]');
 
     expect(unpriced?.textContent).toContain('ai.tokens');
-    expect(rows()[1]!.querySelector('[data-unpriced]')).toBeNull();
+    expect(rowOf('Quiet_One').querySelector('[data-unpriced]')).toBeNull();
   });
 
   it('shows the forbidden message when the bot refuses', async () => {
