@@ -6020,6 +6020,9 @@
     <string name="pipeline_media_playback_command_help">Wat de media-speler doet: play, pause, stop, skip, seek, volume, replay of play_now.</string>
     <string name="pipeline_media_playback_value_help">Het getal voor seek (seconden) of volume (0 tot 100), of het item-id voor play_now en replay. Ondersteunt sjabloonvariabelen.</string>
     <string name="pipeline_timeout_description">Zet een kijker tijdelijk in de timeout</string>
+    <string name="pipeline_warn_description">Waarschuw een kijker in de chat</string>
+    <string name="pipeline_warn_user_id_help">De kijker die een waarschuwing krijgt. Leeg richt zich op de gebruiker die deze pipeline activeerde.</string>
+    <string name="pipeline_warn_reason_help">De waarschuwing die de kijker moet bevestigen voordat hij weer kan chatten. Wordt vastgelegd in de moderatiegeschiedenis.</string>
     <string name="pipeline_tts_clear_voice_description">Zet de TTS-stem van een kijker terug naar de standaard van het kanaal</string>
     <string name="pipeline_tts_set_voice_description">Wijs een TTS-stem toe aan een kijker</string>
     <string name="pipeline_tts_synthesize_description">Synthetiseer tekst-naar-spraak-audio zonder het af te spelen</string>

@@ -6036,6 +6036,9 @@
     <string name="pipeline_media_playback_command_help">What the media-share player does: play, pause, stop, skip, seek, volume, replay or play_now.</string>
     <string name="pipeline_media_playback_value_help">The number for seek (seconds) or volume (0 to 100), or the item id for play_now and replay. Supports template variables.</string>
     <string name="pipeline_timeout_description">Time out a viewer in chat</string>
+    <string name="pipeline_warn_description">Warn a viewer in chat</string>
+    <string name="pipeline_warn_user_id_help">The viewer to warn. Blank targets the user who triggered this pipeline.</string>
+    <string name="pipeline_warn_reason_help">The warning the viewer must acknowledge before they can chat again. It is logged in the moderation history.</string>
     <string name="pipeline_tts_clear_voice_description">Reset a viewer's TTS voice back to the channel default</string>
     <string name="pipeline_tts_set_voice_description">Assign a viewer's TTS voice</string>
     <string name="pipeline_tts_synthesize_description">Synthesize text-to-speech audio without playing it</string>
