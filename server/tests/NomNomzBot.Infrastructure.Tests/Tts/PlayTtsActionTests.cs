@@ -142,6 +142,113 @@ public sealed class PlayTtsActionTests
 
     private static IOverlayAudioLane Lane() => new OverlayAudioLane(TimeProvider.System);
 
+    private static (PlayTtsAction Action, ITtsDispatchService Dispatch) BuildWithSkipBotSetting(
+        bool skipBotMessages
+    )
+    {
+        ITemplateResolver resolver = Substitute.For<ITemplateResolver>();
+        resolver
+            .ResolveAsync(
+                Arg.Any<string>(),
+                Arg.Any<IDictionary<string, string>>(),
+                Arg.Any<Guid?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromResult("hello chat"));
+
+        ITtsConfigService config = Substitute.For<ITtsConfigService>();
+        config
+            .GetConfigAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success(
+                    new TtsConfigDto(
+                        true,
+                        "managed",
+                        "edge",
+                        null,
+                        500,
+                        "everyone",
+                        skipBotMessages,
+                        false,
+                        false,
+                        false,
+                        null,
+                        true,
+                        false,
+                        false,
+                        null,
+                        false,
+                        0,
+                        null,
+                        null
+                    )
+                )
+            );
+
+        ITtsDispatchService dispatch = Substitute.For<ITtsDispatchService>();
+        dispatch
+            .RequestSpeakAsync(Arg.Any<TtsSpeakRequest>(), Arg.Any<CancellationToken>())
+            .Returns(Outcome());
+        return (new(resolver, dispatch, Lane(), null, config), dispatch);
+    }
+
+    [Fact]
+    public async Task Bot_line_is_skipped_without_dispatch_when_SkipBotMessages_is_on()
+    {
+        (PlayTtsAction action, ITtsDispatchService dispatch) = BuildWithSkipBotSetting(true);
+
+        ActionResult result = await action.ExecuteAsync(
+            Context(),
+            Action(("text", "hello chat"), ("as", "bot"))
+        );
+
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        result.Output.Should().Contain("skipped bot message");
+        dispatch.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Bot_line_is_spoken_when_SkipBotMessages_is_off()
+    {
+        (PlayTtsAction action, ITtsDispatchService dispatch) = BuildWithSkipBotSetting(false);
+
+        ActionResult result = await action.ExecuteAsync(
+            Context(),
+            Action(("text", "hello chat"), ("as", "bot"))
+        );
+
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        await dispatch
+            .Received(1)
+            .RequestSpeakAsync(
+                Arg.Is<TtsSpeakRequest>(r => r.Speaker == TtsSpeaker.Bot),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Viewer_line_is_always_spoken(bool skipBotMessages)
+    {
+        (PlayTtsAction action, ITtsDispatchService dispatch) = BuildWithSkipBotSetting(
+            skipBotMessages
+        );
+
+        ActionResult result = await action.ExecuteAsync(
+            Context(),
+            Action(("text", "hello chat"), ("as", "viewer"))
+        );
+
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        await dispatch
+            .Received(1)
+            .RequestSpeakAsync(
+                Arg.Is<TtsSpeakRequest>(r => r.Speaker == TtsSpeaker.Viewer),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     private static (PlayTtsAction Action, ITtsDispatchService Dispatch) Build(string resolvedText)
     {
         ITemplateResolver resolver = Substitute.For<ITemplateResolver>();
