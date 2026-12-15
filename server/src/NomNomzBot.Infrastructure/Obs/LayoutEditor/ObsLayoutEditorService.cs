@@ -78,8 +78,8 @@ public sealed class ObsLayoutEditorService(
         Result gate = await GateAsync(broadcasterId, ct);
         if (gate.IsFailure)
             return gate.ToTyped<ObsLayoutEditsResult>();
-        IReadOnlyList<ObsLayoutEdit> edits = request.Edits ?? [];
-        if (edits.Count is 0 or > ObsLayoutEditsRequest.MaxEdits)
+        // A JSON body may still carry "edits": null, so the pattern also refuses a missing list.
+        if (request.Edits is not { Count: > 0 and <= ObsLayoutEditsRequest.MaxEdits } edits)
             return Errors
                 .ValidationFailed($"Send between 1 and {ObsLayoutEditsRequest.MaxEdits} edits.")
                 .ToTyped<ObsLayoutEditsResult>();

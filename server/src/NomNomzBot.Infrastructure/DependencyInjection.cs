@@ -2074,7 +2074,7 @@ public static class DependencyInjection
         // notice or bot-side delete/ban got there first.
         services.AddSingleton<
             Application.Chat.Services.IRetractedChatRegistry,
-            Chat.RetractedChatRegistry
+            RetractedChatRegistry
         >();
         // Re-reads the session from Helix when the tracker is empty (a restart wipes it); scoped for the DbContext.
         services.AddScoped<ISharedChatSessionRestorer, SharedChatSessionRestorer>();

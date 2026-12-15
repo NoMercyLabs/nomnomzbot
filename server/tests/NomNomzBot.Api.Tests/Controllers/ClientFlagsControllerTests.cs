@@ -69,6 +69,6 @@ public sealed class ClientFlagsControllerTests
             .GetCustomAttribute<RequireActionAttribute>();
 
         gate.Should().NotBeNull();
-        gate!.ActionKey.Should().Be("feature:read");
+        gate.ActionKey.Should().Be("feature:read");
     }
 }

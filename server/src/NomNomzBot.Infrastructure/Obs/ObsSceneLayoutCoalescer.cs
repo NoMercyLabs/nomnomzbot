@@ -63,7 +63,12 @@ public sealed class ObsSceneLayoutCoalescer
     }
 
     private ITimer StartTimer((Guid Channel, string? Scene, int? Item) key) =>
-        _time.CreateTimer(_ => _ = CloseWindowAsync(key), null, Window, Timeout.InfiniteTimeSpan);
+        _time.CreateTimer(
+            state => _ = CloseWindowAsync(key),
+            null,
+            Window,
+            Timeout.InfiniteTimeSpan
+        );
 
     private async Task CloseWindowAsync((Guid Channel, string? Scene, int? Item) key)
     {
