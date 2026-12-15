@@ -84,6 +84,8 @@ public sealed class MassBanExecutionWorker : BackgroundService
             return;
 
         MassBanExecutor executor = scope.ServiceProvider.GetRequiredService<MassBanExecutor>();
-        await executor.RunAsync(BansPerTick, ct);
+        // Rate-limit headers are not read from Helix responses yet, so this stays at BansPerTick.
+        int batchSize = BanPacing.NextTickSize(null, null, BansPerTick);
+        await executor.RunAsync(batchSize, ct);
     }
 }
