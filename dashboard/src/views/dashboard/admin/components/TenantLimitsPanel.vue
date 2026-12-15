@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The live quota overrides of one tenant: add or change one (key, value, reason, optional expiry), clear one.
 // Clearing reverts that key to normal tier resolution.
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Cross from '~icons/nnz/cross';
 
@@ -27,6 +27,7 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useTime } from '@/composables/useTime';
+import { sortedByText } from '@/lib/order';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -42,6 +43,7 @@ const save = useSetTenantLimit();
 const clear = useClearTenantLimit();
 const state = usePanelState(limits, (rows) =>
   rows.length === 0);
+const orderedLimits = computed(() => sortedByText(limits.data.value ?? [], (row) => row.limitKey));
 
 const open = ref(false);
 const key = ref('');
@@ -113,7 +115,7 @@ function expiry(at: string | null | undefined): string {
     </template>
     <RowGroup>
       <SummaryRow
-        v-for="row in limits.data.value"
+        v-for="row in orderedLimits"
         :key="row.id"
         data-limit-row
         :title="`${row.limitKey} ${row.limitValue}`"

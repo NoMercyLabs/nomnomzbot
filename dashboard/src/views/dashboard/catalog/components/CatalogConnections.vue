@@ -32,6 +32,7 @@ const CONNECTIONS = [
 <template>
   <section data-catalog="connections" class="grid gap-4">
     <div data-catalog-badges class="flex flex-wrap gap-4">
+      <!-- list-order: a catalog shows the tones from good to attention, the order the badge type defines -->
       <StatusBadge
         v-for="tone in TONES"
         :key="tone"
@@ -41,6 +42,7 @@ const CONNECTIONS = [
     </div>
     <PanelCard :title="t('dashboard.catalog.connections.title')">
       <RowGroup>
+        <!-- list-order: a catalog shows the three states in their life order (connected, disconnected, attention) -->
         <ConnectionRow
           v-for="row in CONNECTIONS"
           :key="row.state"

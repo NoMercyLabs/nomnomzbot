@@ -87,6 +87,7 @@ function startActAs({ channel }: AdminTenant): void {
       </TableRow>
     </TableHeader>
     <TableBody>
+      <!-- list-order: the bot sends the registry newest first and pages it, so a page keeps that order -->
       <TableRow
         v-for="row in rows"
         :key="row.userId"

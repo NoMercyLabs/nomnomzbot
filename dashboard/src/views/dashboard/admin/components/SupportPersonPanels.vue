@@ -22,6 +22,7 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
 import { merge } from '@/lib/array';
+import { compareText } from '@/lib/order';
 
 const props = defineProps<{ personId: string; justification: string }>();
 
@@ -83,7 +84,9 @@ const standings = computed<Standing[]>(() => {
     value: String(row.trustScore),
   }) as const satisfies Standing);
 
-  return Array.from(merge(community, moderation, trust));
+  return Array.from(merge(community, moderation, trust))
+    .sort((left, right) =>
+      compareText(left.channel, right.channel) || compareText(left.kind, right.kind));
 });
 </script>
 

@@ -27,6 +27,7 @@ import {
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
+import { newestFirst } from '@/lib/order';
 
 import { averageSeconds } from './analyticsFacts';
 
@@ -38,7 +39,8 @@ const { channelId } = useCurrentChannel();
 const page = 'dashboard.analytics.streams';
 
 const streams = useStreamsInRange(channelId, () => props.range);
-const rows = computed<StreamRow[]>(() => streams.data.value ?? []);
+const rows = computed<StreamRow[]>(() =>
+  [...(streams.data.value ?? [])].sort(newestFirst((row: StreamRow) => row.startedAt)));
 const state = usePanelState(streams, (list: StreamRow[]) =>
   list.length === 0);
 

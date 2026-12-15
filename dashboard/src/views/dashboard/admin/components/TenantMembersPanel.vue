@@ -18,6 +18,7 @@ import { useTenantMembers } from '@/api/adminTenants';
 import ListPanel from '@/components/layout/ListPanel.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { usePanelState } from '@/composables/usePanelState';
+import { sortedByText } from '@/lib/order';
 
 const props = defineProps<{ tenantId: string }>();
 
@@ -26,7 +27,7 @@ const { t } = useI18n();
 const search = ref('');
 const typed = refDebounced(search, 300);
 const members = useTenantMembers(() => props.tenantId, typed);
-const rows = computed(() => members.data.value?.data ?? []);
+const rows = computed(() => sortedByText(members.data.value?.data ?? [], (row) => row.displayName));
 const state = usePanelState(members, (page) =>
   (page.data?.length ?? 0) === 0);
 </script>
