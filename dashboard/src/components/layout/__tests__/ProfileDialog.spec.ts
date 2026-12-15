@@ -1037,7 +1037,7 @@ describe('the profile dialog', () => {
 
     expect(panel?.textContent).toContain('Not asked yet');
     expect(panel?.textContent).not.toContain('profile.');
-    expect(panel?.textContent).toContain('No active permits.');
+    expect(panel?.textContent).toContain('No individual permissions.');
   });
 
   // P6c defect B: Overview said 87 commands, Data said 131. Both read the one counter now.
