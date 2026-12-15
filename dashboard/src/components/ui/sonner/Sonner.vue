@@ -15,16 +15,20 @@ import 'vue-sonner/style.css'
 import { cn } from '@/lib/utils'
 
 const props = defineProps<ToasterProps>()
-const delegatedProps = reactiveOmit(props, 'class', 'toastOptions')
+const delegatedProps = reactiveOmit(props, 'class', 'toastOptions', 'offset')
+
+// The page body pads 24px (PageBody p-6) and its panels pad 24px more; the toast sits on that inner edge,
+// in line with the page content, instead of on the panel's own border (Stoney, 2026-12-15).
+const pageInset = '48px'
 </script>
 
 <template>
   <Sonner
     :class="cn('toaster group', props.class)"
     :style="{
-      '--normal-bg': 'var(--popover)',
+      '--normal-bg': 'color-mix(in oklch, var(--foreground) 6%, var(--popover))',
       '--normal-text': 'var(--popover-foreground)',
-      '--normal-border': 'var(--border)',
+      '--normal-border': 'color-mix(in oklch, var(--foreground) 16%, var(--popover))',
       '--border-radius': 'var(--radius)',
       '--gray2': 'color-mix(in oklab, var(--popover) 90%, transparent)',
       '--gray3': 'var(--border)',
@@ -32,9 +36,11 @@ const delegatedProps = reactiveOmit(props, 'class', 'toastOptions')
       '--gray5': 'var(--border)',
       '--gray12': 'var(--popover-foreground)',
     }"
+    :offset="props.offset ?? pageInset"
     :toast-options="props.toastOptions ?? {
       classes: {
-        toast: 'rounded-2xl',
+        toast: 'rounded-2xl shadow-lg',
+        description: 'text-muted-foreground!',
       },
     }"
     v-bind="delegatedProps"
