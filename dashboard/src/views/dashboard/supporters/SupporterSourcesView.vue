@@ -33,6 +33,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
+import { byText } from '@/lib/order';
 
 import SupporterSourceDialog from './SupporterSourceDialog.vue';
 
@@ -69,11 +70,14 @@ function confirmRemove(): void {
 const state = usePanelState(connections, () => false);
 const canEdit = computed<boolean>(() => can('supporters:config:write'));
 
+// The services read A to Z by the name the row shows.
 const rows = computed(() =>
-  (Object.keys(supporterSources) as SupporterSourceKey[]).map((key) => ({
-    key,
-    stored: connections.data.value?.find((entry: SupporterConnection) => entry.sourceKey === key),
-  })),
+  (Object.keys(supporterSources) as SupporterSourceKey[])
+    .map((key) => ({
+      key,
+      stored: connections.data.value?.find((entry: SupporterConnection) => entry.sourceKey === key),
+    }))
+    .sort(byText((row) => t(`dashboard.supporters.connections.sources.${row.key}`))),
 );
 
 function stateOf(stored: SupporterConnection | undefined): SourceState {

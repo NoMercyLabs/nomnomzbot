@@ -54,7 +54,12 @@ const picked = ref<ViewerOption | null>(null);
 const capability = ref<string | undefined>(undefined);
 const error = ref<string | undefined>(undefined);
 
-const rows = computed(() => (grants.data.value ?? []).filter(isAllowedGrant));
+// The people read A to Z, so one person's grants sit together.
+const rows = computed(() => (grants.data.value ?? [])
+  .filter(isAllowedGrant)
+  .sort((left, right) =>
+    compareText(left.subjectName ?? left.subjectId, right.subjectName ?? right.subjectId) ||
+    compareText(nameOf(left.resourceId ?? ''), nameOf(right.resourceId ?? ''))));
 
 const knownText = (key: string, part: string): string =>
   t(`dashboard.settings.permissions.grants.known.${namedGrantSlug(key)}.${part}`);

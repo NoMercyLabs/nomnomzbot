@@ -45,6 +45,7 @@ import { useCan } from '@/composables/useCan';
 import { useConnectWindow } from '@/composables/useConnectWindow';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText } from '@/lib/errors';
+import { byText } from '@/lib/order';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 import ConnectDetailsDialog from './components/ConnectDetailsDialog.vue';
@@ -74,9 +75,12 @@ const twitchOpen = ref(false);
 const rows = computed(() => integrations.data.value ?? []);
 const twitchConnected = computed(() => rows.value.some((row) => row.id === 'twitch' && row.connected));
 
+const byName = byText<ChannelIntegration>((row) => row.name);
+
+// In use first, then the ones to add; inside a group the services read A to Z.
 const groups = computed(() => ([
-  { id: 'inUse', rows: rows.value.filter((row) => row.connected) },
-  { id: 'available', rows: rows.value.filter((row) => !row.connected) },
+  { id: 'inUse', rows: rows.value.filter((row) => row.connected).sort(byName) },
+  { id: 'available', rows: rows.value.filter((row) => !row.connected).sort(byName) },
 ] as const).filter((group) => group.rows.length > 0));
 
 const state = computed<PanelState>(() => {
@@ -334,6 +338,7 @@ function setLeavingOpen(open: boolean): void {
       @retry="integrations.refetch()"
     >
       <div class="flex flex-col gap-4">
+        <!-- list-order: in use first, then the ones to add, a fixed order of meaning -->
         <section
           v-for="group in groups"
           :key="group.id"

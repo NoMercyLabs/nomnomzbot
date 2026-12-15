@@ -301,7 +301,7 @@ describe('Integrations page', () => {
       [...document.body.querySelectorAll(`[data-integration-group="${group}"] [data-integration]`)]
         .map((item) => item.getAttribute('data-integration'));
 
-    expect(idsIn('inUse')).toEqual(['twitch', 'spotify', 'youtube']);
+    expect(idsIn('inUse')).toEqual(['spotify', 'twitch', 'youtube']);
     expect(idsIn('available')).toEqual(['patreon', 'shopify']);
   });
 
