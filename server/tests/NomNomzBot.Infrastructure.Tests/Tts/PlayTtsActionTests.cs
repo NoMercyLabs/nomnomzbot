@@ -154,7 +154,7 @@ public sealed class PlayTtsActionTests
                 Arg.Any<Guid?>(),
                 Arg.Any<CancellationToken>()
             )
-            .Returns(Task.FromResult("hello chat"));
+            .Returns(call => Task.FromResult(call.Arg<string>()));
 
         ITtsConfigService config = Substitute.For<ITtsConfigService>();
         config

@@ -11,7 +11,6 @@
 
 using FluentAssertions;
 using NomNomzBot.Application.Commands.Builtin;
-using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;

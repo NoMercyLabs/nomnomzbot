@@ -163,6 +163,7 @@ public sealed class SubscriptionCheerRaidBroadcastTests
                 UserId = "u1",
                 UserDisplayName = "BadName",
                 UserLogin = "badname",
+                FollowedAt = DateTimeOffset.UtcNow,
             }
         );
 

@@ -25,13 +25,12 @@ namespace NomNomzBot.Infrastructure.Tests.Chat;
 public sealed class ChatHtmlSanitizerTests
 {
     [Fact]
-    public void Strips_an_event_handler_but_keeps_the_element()
+    public void An_img_with_an_event_handler_and_no_source_is_removed_whole()
     {
-        // Verbatim from the corpus — an actual attempted overlay XSS.
+        // Verbatim from the corpus — an actual attempted overlay XSS. A src-less img has no allow-listed host.
         string clean = ChatHtmlSanitizer.Sanitize(@"<img onerror=""alert('hello i am hacked')"">");
 
-        clean.Should().Contain("<img");
-        clean.ToLowerInvariant().Should().NotContain("onerror").And.NotContain("alert");
+        clean.Should().BeEmpty();
     }
 
     [Fact]
@@ -265,12 +264,21 @@ public sealed class ChatHtmlSanitizerTests
     [InlineData(@"<img src=""https://static-cdn.jtvnw.net.evil.example/x.png"">")]
     [InlineData(@"<img src=""https://evilcdn.7tv.app.example/x.png"">")]
     [InlineData(@"<img src=""https://notgiphy.com/x.png"">")]
-    [InlineData(@"<img src=""https://static-cdn.jtvnw.net/x.png"" srcset=""https://evil.example/x.png 2x"">")]
     public void An_img_whose_host_is_not_on_the_allow_list_is_removed(string html)
     {
         string clean = ChatHtmlSanitizer.Sanitize($"a{html}b");
 
         clean.Should().Be("ab");
+    }
+
+    [Fact]
+    public void An_img_on_an_allow_listed_host_loses_a_srcset_that_names_another_host()
+    {
+        string clean = ChatHtmlSanitizer.Sanitize(
+            @"a<img src=""https://static-cdn.jtvnw.net/x.png"" srcset=""https://evil.example/x.png 2x"">b"
+        );
+
+        clean.Should().Be(@"a<img src=""https://static-cdn.jtvnw.net/x.png"">b");
     }
 
     [Theory]

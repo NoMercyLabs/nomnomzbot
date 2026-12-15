@@ -535,7 +535,8 @@ public static partial class ToneTemplateCatalog
             key,
             BuiltinResponseSlots.Game.BetOutOfRange,
             variables: ["game.bet", "game.min", "game.max", "game.balance", "game.currency"],
-            informative: [
+            informative:
+            [
                 "Bet between {game.min} and {game.max} {game.currency}. You have {game.balance}.",
             ],
             friendly:
@@ -550,7 +551,10 @@ public static partial class ToneTemplateCatalog
             [
                 "BET BETWEEN {game.min} AND {game.max} {game.currency}. YOU HAVE {game.balance}.",
             ],
-            chill: ["bet between {game.min} and {game.max} {game.currency}. you have {game.balance}."]
+            chill:
+            [
+                "bet between {game.min} and {game.max} {game.currency}. you have {game.balance}.",
+            ]
         );
 
         Add(
@@ -558,15 +562,15 @@ public static partial class ToneTemplateCatalog
             key,
             BuiltinResponseSlots.Game.InsufficientFunds,
             variables: ["game.bet", "game.min", "game.max", "game.balance", "game.currency"],
-            informative: ["Not enough {game.currency}: you bet {game.bet} but have {game.balance}."],
+            informative:
+            [
+                "Not enough {game.currency}: you bet {game.bet} but have {game.balance}.",
+            ],
             friendly:
             [
                 "You only have {game.balance} {game.currency} — try a bet smaller than {game.bet}!",
             ],
-            sassy:
-            [
-                "{game.bet} {game.currency}? You have {game.balance}. Dream smaller.",
-            ],
+            sassy: ["{game.bet} {game.currency}? You have {game.balance}. Dream smaller."],
             hype:
             [
                 "NOT ENOUGH {game.currency}. YOU HAVE {game.balance}, THE BET IS {game.bet}. GO EARN SOME MORE.",
@@ -668,6 +672,8 @@ public static partial class ToneTemplateCatalog
         samples["leaderboard.count"] = "3";
         samples["game.name"] = "coinflip";
         samples["game.bet"] = "50";
+        samples["game.min"] = "10";
+        samples["game.max"] = "500";
         samples["game.payout"] = "100";
         samples["game.balance"] = "1250";
         AddLiveGameSamples(samples);

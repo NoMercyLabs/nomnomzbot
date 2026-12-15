@@ -155,6 +155,30 @@ public static partial class ToneTemplateCatalog
         Translate(
             catalog,
             Dutch,
+            BuiltinResponseSlots.SongHistory.Key,
+            BuiltinResponseSlots.SongHistory.List,
+            informative: ["Laatste {history.count} aangevraagd: {history.list}"],
+            friendly: ["Dit draaide er de laatste tijd ({history.count}): {history.list}"],
+            sassy: ["De laatste {history.count} nummers, voor als je ze miste: {history.list}"],
+            hype: ["DE LAATSTE {history.count} NUMMERS: {history.list}"],
+            chill: ["laatst: {history.list}"]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.SongHistory.Key,
+            BuiltinResponseSlots.SongHistory.Empty,
+            informative: ["Er is nog geen nummer aangevraagd."],
+            friendly: ["Er is nog geen nummer aangevraagd. Wees de eerste met !sr!"],
+            sassy: ["Nog geen geschiedenis. De DJ warmt nog op."],
+            hype: ["NOG GEEN NUMMERS. VRAAG HET EERSTE AAN!"],
+            chill: ["nog niets aangevraagd."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
             BuiltinResponseSlots.SongRequest.Key,
             BuiltinResponseSlots.SongRequest.Usage,
             informative: ["Gebruik: !sr <naam van het nummer of URL>"],
@@ -662,7 +686,10 @@ public static partial class ToneTemplateCatalog
             [
                 "{track.name} VAN {track.artist} STAAT ERIN! PLEK {position}, SPEELT OVER ONGEVEER {wait}! {track.link}",
             ],
-            chill: ["{track.name} van {track.artist} staat erin. #{position}, over ongeveer {wait}. {track.link}"]
+            chill:
+            [
+                "{track.name} van {track.artist} staat erin. #{position}, over ongeveer {wait}. {track.link}",
+            ]
         );
 
         Translate(

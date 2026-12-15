@@ -10,15 +10,14 @@
 // -----------------------------------------------------------------------------
 
 using System.Security.Claims;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
-using NomNomzBot.Domain.Platform.Events;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -46,9 +45,7 @@ public sealed class ModerationControllerAuditActorTests
                 Arg.Do<string?>(actor => captured = actor),
                 Arg.Any<CancellationToken>()
             )
-            .Returns(
-                Result.Failure<ModerationActionResult>("stop here", "VALIDATION_FAILED")
-            );
+            .Returns(Result.Failure<ModerationActionResult>("stop here", "VALIDATION_FAILED"));
 
         ICurrentUserService user = Substitute.For<ICurrentUserService>();
         user.UserId.Returns(subjectId.ToString());

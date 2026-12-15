@@ -274,7 +274,7 @@ public sealed class ToneTemplateCatalogIntegrityTests
         IReadOnlyList<(string BuiltinKey, string Slot)> translated =
             ToneTemplateCatalog.TranslatedSlots("nl");
 
-        expected.Should().HaveCount(27 + (3 * 13));
+        expected.Should().HaveCount(28 + (3 * 13));
         List<string> missing =
         [
             .. expected.Where(s => !translated.Contains(s)).Select(s => $"{s.BuiltinKey}/{s.Slot}"),

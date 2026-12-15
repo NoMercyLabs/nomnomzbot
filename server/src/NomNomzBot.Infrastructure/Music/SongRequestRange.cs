@@ -24,7 +24,7 @@ internal static partial class SongRequestRange
     [GeneratedRegex(@"^(?<start>\d+(?::\d{1,2}){0,2})-(?<end>\d+(?::\d{1,2}){0,2})?$")]
     private static partial Regex RangeToken();
 
-    public static (string Rest, TimeSpan? Start, TimeSpan? End) Split(string argument)
+    public static (string Query, TimeSpan? Start, TimeSpan? End) Split(string argument)
     {
         string trimmed = argument.TrimEnd();
         int lastSpace = trimmed.LastIndexOfAny([' ', '\t']);
@@ -43,7 +43,12 @@ internal static partial class SongRequestRange
         return (trimmed[..lastSpace].TrimEnd(), start, end);
     }
 
-    public static TimeSpan? Clamp(TimeSpan? start, TimeSpan? end, TimeSpan trackLength, TimeSpan cap)
+    public static TimeSpan? Clamp(
+        TimeSpan? start,
+        TimeSpan? end,
+        TimeSpan trackLength,
+        TimeSpan cap
+    )
     {
         TimeSpan from = start ?? TimeSpan.Zero;
         TimeSpan to = end is { } e && e < trackLength ? e : trackLength;

@@ -342,10 +342,12 @@ public sealed class NetworkNukeServiceTests
         Result<NetworkNukeBatchDto> result = await sut.NukeAsync(Origin, Actor, Req());
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
-        result.Value.ChannelCount.Should().Be(100);
+        result
+            .Value.ChannelCount.Should()
+            .Be(1, "the origin stays inside the cap and is the only channel banned");
         result.Value.Status.Should().Be("partial", "channels beyond the cap were skipped");
         await twitch
-            .Received(100)
+            .Received(1)
             .BanUserAsync(
                 Arg.Any<Guid>(),
                 Arg.Any<string>(),
@@ -359,7 +361,7 @@ public sealed class NetworkNukeServiceTests
         List<RecordEntity> rows = await db
             .Records.Where(r => r.RecordType == "moderation_action")
             .ToListAsync();
-        rows.Should().HaveCount(100);
+        rows.Should().ContainSingle().Which.BroadcasterId.Should().Be(Origin);
         rows.Should().OnlyContain(r => r.UserId == Actor.ToString());
     }
 }

@@ -14,10 +14,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Commands.Services;
-using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Domain.Chat.Interfaces;
-using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Platform.Eventing;
@@ -44,7 +42,10 @@ public sealed class EventResponseSpeechStandingTests
     )
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
-        db.Users.AddRange(NewUser(ChannelId, "owner", "owner-tw"), NewUser(ViewerId, "viewer", "viewer-tw"));
+        db.Users.AddRange(
+            NewUser(ChannelId, "owner", "owner-tw"),
+            NewUser(ViewerId, "viewer", "viewer-tw")
+        );
         db.Channels.Add(
             new()
             {
@@ -89,12 +90,15 @@ public sealed class EventResponseSpeechStandingTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(call => call.ArgAt<string>(0));
+        IChatProvider chat = Substitute.For<IChatProvider>();
+        chat.SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(true));
         ITtsDispatchService tts = Substitute.For<ITtsDispatchService>();
         EventResponseExecutor executor = new(
             db,
             Substitute.For<IPipelineEngine>(),
             templates,
-            TestReplyDispatcher.OverProvider(Substitute.For<IChatProvider>()),
+            TestReplyDispatcher.OverProvider(chat),
             new OutboundSanctionAccessor(),
             Substitute.For<IEventResponseOverlayNotifier>(),
             tts,
@@ -102,7 +106,13 @@ public sealed class EventResponseSpeechStandingTests
             NullLogger<EventResponseExecutor>.Instance
         );
 
-        await executor.ExecuteAsync(ChannelId, Follow, eventUserId, "viewer", new() { ["user"] = "viewer" });
+        await executor.ExecuteAsync(
+            ChannelId,
+            Follow,
+            eventUserId,
+            "viewer",
+            new() { ["user"] = "viewer" }
+        );
 
         return tts.ReceivedCalls()
             .Where(c => c.GetMethodInfo().Name == nameof(ITtsDispatchService.RequestSpeakAsync))
