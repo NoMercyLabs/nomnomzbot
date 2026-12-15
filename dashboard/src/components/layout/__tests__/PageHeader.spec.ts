@@ -117,7 +117,7 @@ describe('PageHeader back link', () => {
 });
 
 // Stoney 2026-12-06: "i asked for 1 uniform ui". Each page typed its own crumb: Economy said "Community" while the
-// sidebar puts it under Loyalty, and Quotes and Pick lists said nothing. A sidebar page shows its sidebar group.
+// sidebar puts it under Loyalty, and Quotes and Random Responses said nothing. A sidebar page shows its sidebar group.
 describe('PageHeader crumb', () => {
   async function openOn(routeName: string, crumb?: string) {
     const router = createRouter({

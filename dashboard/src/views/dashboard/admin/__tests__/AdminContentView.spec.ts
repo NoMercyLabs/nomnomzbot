@@ -874,7 +874,7 @@ describe('AdminContentView', () => {
     });
 
     it('opens the pick list fields, blocks Save until the name and entries are set, and creates with them', async () => {
-      await openCreateForm('Pick list');
+      await openCreateForm('Random Responses');
       await waitFor('[data-picklist-payload-editor] #picklist-name');
 
       expect(document.body.querySelector('[data-code-editor]')).toBeNull();
@@ -937,7 +937,7 @@ describe('AdminContentView', () => {
       'Event response',
       'Timer',
       'Reward',
-      'Pick list',
+      'Random Responses',
       'Sound clip',
     ]);
 

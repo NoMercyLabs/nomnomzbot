@@ -959,7 +959,7 @@
           "event_response": "Gebeurtenisreactie",
           "timer": "Timer",
           "reward": "Beloning",
-          "pick_list": "Keuzelijst",
+          "pick_list": "Willekeurige reacties",
           "sound_clip": "Geluidsclip"
         },
         "pipelineEditor": {
@@ -999,7 +999,7 @@
           }
         },
         "pickListEditor": {
-          "description": "Bewerk de keuzelijst zoals een kanaal dat doet. Het kanaal dat hem installeert krijgt een eigen kopie. Opslaan bewaart hem als nieuwe conceptversie.",
+          "description": "Bewerk de willekeurige reacties zoals een kanaal dat doet. Het kanaal dat hem installeert krijgt een eigen kopie. Opslaan bewaart hem als nieuwe conceptversie.",
           "editJson": "JSON bewerken",
           "problem": {
             "nameCharacters": "De naam mag alleen letters, cijfers, underscores en streepjes bevatten.",
