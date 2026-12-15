@@ -9,11 +9,13 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { sortedByText } from '@/lib/order';
+
 // The events the fire bar lists (server preview.js listedEventTypes, applyFireSearch): only what the widget
 // listens to, sorted, narrowed by a plain case-insensitive text match.
 
 export function listedEvents(subscribed: readonly string[]): string[] {
-  return [...subscribed].sort((a, b) => a.localeCompare(b));
+  return sortedByText(subscribed, (name) => name);
 }
 
 export function matchingEvents(events: readonly string[], search: string): string[] {

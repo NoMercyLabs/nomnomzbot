@@ -15,6 +15,7 @@ import type { Component } from 'vue';
 
 import type { PipelineActionDescriptor } from '@/api/pipelines';
 import type { TextOf } from '@/composables/useLocalizedText';
+import { byText } from '@/lib/order';
 
 import { actionIcon } from './stepIcons';
 import { actionTitle, type Words } from './stepWords';
@@ -28,8 +29,7 @@ export type ActionGroup = {
   rows: ActionRow[];
 };
 
-const byTitle = (left: { title: string }, right: { title: string }): number =>
-  left.title.localeCompare(right.title);
+const byTitle = byText((row: { title: string }) => row.title);
 
 export function actionGroups(
   actions: PipelineActionDescriptor[],
@@ -53,6 +53,5 @@ export function actionGroups(
   return [...found.values()]
     .map((group) =>
       ({ ...group, rows: group.rows.sort(byTitle) }))
-    .sort((left: ActionGroup, right: ActionGroup) =>
-      left.heading.localeCompare(right.heading));
+    .sort(byText((group: ActionGroup) => group.heading));
 }

@@ -26,6 +26,7 @@ import {
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import { compareText } from '@/lib/order';
 import RowEditDelete from '@/components/layout/RowEditDelete.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
@@ -79,7 +80,7 @@ const options = computed<Option[]>(() =>
       group: areaLabel(areaOf(row.actionKey)),
     }))
     .sort((left, right) =>
-      left.group.localeCompare(right.group) || left.label.localeCompare(right.label)),
+      compareText(left.group, right.group) || compareText(left.label, right.label)),
 );
 
 // The picked capability, when it is one that carries a consequence text.

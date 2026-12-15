@@ -11,6 +11,9 @@
 
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import { onScopeDispose, shallowRef, watch, type ShallowRef } from 'vue';
+
+import { compareText } from '@/lib/order';
+
 import type { WorkspaceModels } from './useWorkspaceModels';
 
 /** The files whose markers are listed: the code files, and the event tabs while they are open. */
@@ -57,7 +60,7 @@ function toProblem(path: string, marker: monaco.editor.IMarker): Problem | undef
 }
 
 function byPlace(a: Problem, b: Problem): number {
-  return a.path.localeCompare(b.path) || a.line - b.line || a.column - b.column;
+  return compareText(a.path, b.path) || a.line - b.line || a.column - b.column;
 }
 
 /** The markers of the project's files, kept current as the language service reports. */

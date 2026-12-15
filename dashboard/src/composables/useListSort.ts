@@ -14,6 +14,7 @@ import { computed, type ComputedRef, type WritableComputedRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { oneOf } from '@/lib/array';
+import { compareText } from '@/lib/order';
 
 import type { SortDirection } from './useTableSort';
 
@@ -113,7 +114,7 @@ export function useListSort<const Key extends string>(
       if (typeof left === 'number' && typeof right === 'number')
         return sign * (left - right);
 
-      return sign * String(left).localeCompare(String(right));
+      return sign * compareText(String(left), String(right));
     });
   }
 

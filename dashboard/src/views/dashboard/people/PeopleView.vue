@@ -35,6 +35,7 @@ import { useYouTubeMembers } from '@/api/youtubeMembers';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import ListDetail from '@/components/layout/ListDetail.vue';
+import { compareText } from '@/lib/order';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import type { ProfilePreview } from '@/components/layout/profile/ProfileHeader.vue';
@@ -217,7 +218,7 @@ function bySeen(a: CommunityRow, b: CommunityRow): number {
 }
 
 function byName(a: CommunityRow, b: CommunityRow): number {
-  return a.displayName.localeCompare(b.displayName, undefined, { sensitivity: 'base' });
+  return compareText(a.displayName, b.displayName);
 }
 
 const visible = computed<readonly CommunityRow[] | undefined>(() => {

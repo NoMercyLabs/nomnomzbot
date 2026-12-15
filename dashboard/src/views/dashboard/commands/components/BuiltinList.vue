@@ -20,6 +20,7 @@ import ListPanel from '@/components/layout/ListPanel.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { byText } from '@/lib/order';
 
 defineProps<{ selected: string | null }>();
 const emit = defineEmits<{ pick: [name: string] }>();
@@ -35,7 +36,7 @@ const needle = computed<string>(() => search.value.trim().replace(/^!+/, '').toL
 const rows = computed<BuiltinCommand[]>(() =>
   (builtins.data.value ?? [])
     .filter((row): boolean => triggerWord(row).toLowerCase().includes(needle.value))
-    .sort((a, b): number => triggerWord(a).localeCompare(triggerWord(b))),
+    .sort(byText(triggerWord)),
 );
 
 type Settings = {

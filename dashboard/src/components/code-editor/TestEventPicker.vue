@@ -16,6 +16,7 @@ import { useI18n } from 'vue-i18n';
 
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
 import type { TestTrigger } from '@/composables/useEditorBridge';
+import { byText } from '@/lib/order';
 
 import { useTestEventName } from './useTestEventName';
 
@@ -29,7 +30,7 @@ const nameOf = useTestEventName();
 const choices = computed<Choice[]>(() => {
   const events = props.triggers
     .map((trigger) => ({ value: trigger.id, label: nameOf(trigger) }))
-    .sort((a, b) => a.label.localeCompare(b.label));
+    .sort(byText((choice) => choice.label));
 
   return [{ value: '', label: t('codeEditor.testRun.noEvent') }, ...events];
 });

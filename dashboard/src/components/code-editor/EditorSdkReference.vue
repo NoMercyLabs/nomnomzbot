@@ -24,6 +24,7 @@ import { useI18n } from 'vue-i18n';
 import SearchIcon from '@/components/layout/SearchIcon.vue';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { byText } from '@/lib/order';
 import { buildSdkCatalog, SDK_GROUPS, type SdkEntry, type SdkGroup } from './sdk-catalog';
 import SdkEntryDetail from './SdkEntryDetail.vue';
 import SdkRow from './SdkRow.vue';
@@ -64,7 +65,7 @@ const shown = computed<SdkItem[]>(() => {
 
   return items.value
     .filter((item) => item.group === group.value)
-    .sort((left, right) => left.title.localeCompare(right.title));
+    .sort(byText((item) => item.title));
 });
 
 // Where the back button leads: from an entry to its list, from a list to the groups.

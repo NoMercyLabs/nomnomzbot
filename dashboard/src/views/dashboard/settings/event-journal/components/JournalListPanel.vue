@@ -39,6 +39,7 @@ import {
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { merge } from '@/lib/array';
+import { byText } from '@/lib/order';
 
 import {
   EVENT_KINDS,
@@ -93,7 +94,7 @@ const sourceChoice = computed({
 const kindOptions = computed(() => merge(
   [{ value: ALL, label: t('dashboard.settings.eventJournal.list.allKinds') }],
   EVENT_KINDS.map((kind) => ({ value: kind, label: t(`dashboard.settings.eventJournal.events.${kind}`) }))
-    .sort((a, b) => a.label.localeCompare(b.label)),
+    .sort(byText((option) => option.label)),
 ) satisfies readonly FilterOption[]);
 const sourceOptions = computed(() => merge(
   [{ value: ALL, label: t('dashboard.settings.eventJournal.list.allSources') }],

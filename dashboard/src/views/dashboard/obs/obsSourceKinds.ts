@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import type { ObsInput, ObsScene } from '@/api/obs';
+import { sortedByText } from '@/lib/order';
 
 export type ScreenshotGroup = 'scenes' | 'browser' | 'captures' | 'media' | 'images';
 
@@ -59,5 +60,5 @@ export function groupScreenshotSources(
 
   return ORDER
     .filter((group) => names[group].length > 0)
-    .map((group) => ({ group, names: names[group].sort((a, b) => a.localeCompare(b)) }));
+    .map((group) => ({ group, names: sortedByText(names[group], (name) => name) }));
 }
