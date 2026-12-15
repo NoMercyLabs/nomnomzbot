@@ -365,3 +365,4 @@ i want to be able to navigate to any channel and the ui reacting to my role and 
 2026-10-13 | think carefully about the folder structure ... so that we do not constantly start swapping and switching and renaming and moving (translated from Dutch) | frontend.md vue-foundation V24
 2026-09-04 | i have 2 messages per twitch event! prevent this from happeneing next slice | two chat messages per Twitch event bug (plan, round 4)
 2026-09-20 | i need a proper way to create, update and delete system commands, overlays, and pipelines (not just user-authored ones). | S-OWN09 (plan, round 4)
+2026-12-15 | Okay, let me then set a condition in the rules instead. If the commit is safe and tested and does the job I asked for, it is good to go green on the machine. We have 0 downtime, so this should go all safe without hiccups. | deploy-and-verify skill: a safe, tested commit that meets his ask deploys to the box without a separate "deploy"

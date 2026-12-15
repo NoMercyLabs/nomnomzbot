@@ -5,8 +5,18 @@ description: Deploy NomNomzBot to a host and prove the deployed box is running t
 
 # Deploy and verify
 
-**Deploy only when the owner calls it.** Validated ≠ deployed; green CI ≠ deployed. The deployed
-SHA is the only ground truth.
+**Deploy when the commit is ready, without waiting for a "deploy".** Stoney, 2026-12-15: "If the
+commit is safe and tested and does the job I asked for, it is good to go green on the machine. We
+have 0 downtime, so this should go all safe without hiccups." Ready means all four:
+
+1. CI on master is green for that exact commit.
+2. It was reviewed against what Stoney asked for, and it meets that goal.
+3. It is safe for users and the box: no data loss, schema changes are additive and in both
+   migration sets, old tokens and clients keep working.
+4. The deploy is blue/green (zero downtime) with a backup taken first.
+
+If any of the four fails, hold the deploy and say which one. Validated ≠ deployed; green CI ≠
+deployed. The deployed SHA is the only ground truth.
 
 Host config comes from env vars, never committed:
 
