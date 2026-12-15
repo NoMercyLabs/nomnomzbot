@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { useLocalizedText } from '@/composables/useLocalizedText';
 
 import type { Spot } from './stepEdits';
+import { stepProblems } from './stepFields';
 import { actionIcon, blockIcon } from './stepIcons';
 import { runOf, type RunMarks, type StepRunState } from './stepRun';
 import type { MoveDirection, StepLane, StepNode } from './stepTree';
@@ -81,6 +82,11 @@ const condition = computed(() =>
 const setting = computed(() =>
   stepSetting(step.value, descriptor.value, { t, te }));
 const missing = computed(() => missingFields(step.value, descriptor.value, { t, te }));
+// The first thing wrong with a set field; an empty required field is already said by the "Not set up yet" line.
+const problem = computed(() =>
+  missing.value.length > 0
+    ? null
+    : (stepProblems(step.value, descriptor.value, { t, te })[0]?.message ?? null));
 const selected = computed(() => props.node.key === props.selectedKey);
 
 const run = computed(() =>
@@ -181,6 +187,13 @@ function addTo(lane: StepLane, index: number): void {
               })
             }}
           </span>
+          <StatusBadge
+            v-if="problem"
+            data-step-problem
+            tone="bad"
+            :label="problem"
+            class="self-start"
+          />
           <template v-if="run">
             <span v-if="run.error" data-run-error class="text-xs wrap-break-word text-destructive">{{
               run.error
