@@ -320,4 +320,52 @@ public sealed class NetworkNukeServiceTests
         list.Value.Items.Should().ContainSingle();
         list.Value.Items[0].OriginBroadcasterId.Should().Be(Origin);
     }
+
+    [Fact]
+    public async Task Nuke_bans_at_most_the_cap_and_audits_every_ban_with_the_actor()
+    {
+        (
+            NetworkNukeService sut,
+            ModerationServiceTestDbContext db,
+            ITwitchModerationApi twitch,
+            RecordingEventBus _
+        ) = Build();
+        await SeedChannelsAsync(db);
+        for (int i = 0; i < 147; i++)
+            db.Channels.Add(
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    OwnerUserId = Guid.NewGuid(),
+                    TwitchChannelId = $"bulk_{i}",
+                    Name = $"bulk_{i}",
+                    NameNormalized = $"bulk_{i}",
+                    IsOnboarded = true,
+                }
+            );
+        await db.SaveChangesAsync();
+
+        Result<NetworkNukeBatchDto> result = await sut.NukeAsync(Origin, Actor, Req());
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result.Value.ChannelCount.Should().Be(100);
+        result.Value.Status.Should().Be("partial", "channels beyond the cap were skipped");
+        await twitch
+            .Received(100)
+            .BanUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+        await twitch
+            .Received(1)
+            .BanUserAsync(Origin, "troll-42", "bot raid", Arg.Any<CancellationToken>());
+
+        List<RecordEntity> rows = await db
+            .Records.Where(r => r.RecordType == "moderation_action")
+            .ToListAsync();
+        rows.Should().HaveCount(100);
+        rows.Should().OnlyContain(r => r.UserId == Actor.ToString());
+    }
 }
