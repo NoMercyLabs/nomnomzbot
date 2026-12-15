@@ -36,4 +36,10 @@ public sealed class ModerationActionTakenEvent : DomainEventBase
 
     /// <summary>The id of the chat message a <c>delete</c> action removed; null for every other action.</summary>
     public string? MessageId { get; init; }
+
+    /// <summary>The length an action carries, in seconds: a timeout's remaining time, the slow-mode wait or the follower-only age. Null for other actions.</summary>
+    public int? DetailSeconds { get; init; }
+
+    /// <summary>The text an action carries: the blocked or permitted terms, or the moderator's note on an unban request. Null for other actions.</summary>
+    public string? DetailText { get; init; }
 }

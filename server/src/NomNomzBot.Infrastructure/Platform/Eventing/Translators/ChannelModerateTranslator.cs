@@ -45,7 +45,7 @@ public sealed class ChannelModerateTranslator(IEventBus bus, TimeProvider clock)
         // The action-specific detail object is named after the action itself (the `ban` action carries a `ban`
         // object, `warn` a `warn` object, …). When present it names the affected chatter and may carry a reason;
         // settings-only actions have no such object, so the target degrades to empty.
-        JsonElement? detail = payload.GetObject(action);
+        JsonElement? detail = payload.GetObject(DetailObjectName(action));
 
         ModerationActionTakenEvent moderated = new()
         {
@@ -59,6 +59,8 @@ public sealed class ChannelModerateTranslator(IEventBus bus, TimeProvider clock)
             // channel.chat.message_delete never names the moderator; this feed does (see ModerationDeleteBroadcastHandler).
             ModeratorDisplayName = payload.GetString("moderator_user_name") ?? string.Empty,
             MessageId = action == "delete" ? detail?.GetString("message_id") : null,
+            DetailSeconds = DetailSecondsOf(action, detail),
+            DetailText = DetailTextOf(action, detail),
         };
 
         await PublishAsync(moderated, ct);
@@ -81,5 +83,60 @@ public sealed class ChannelModerateTranslator(IEventBus bus, TimeProvider clock)
             };
             await PublishAsync(starting, ct);
         }
+    }
+
+    /// <summary>
+    /// The name of the payload object that carries an action's detail. Most actions name it after themselves;
+    /// the unban-request and term-list actions share one object each.
+    /// </summary>
+    private static string DetailObjectName(string action) =>
+        action switch
+        {
+            "approve_unban_request" or "deny_unban_request" => "unban_request",
+            "add_blocked_term"
+            or "add_permitted_term"
+            or "remove_blocked_term"
+            or "remove_permitted_term" => "automod_terms",
+            _ => action,
+        };
+
+    /// <summary>The length an action carries, in seconds: a timeout's remaining time, the slow-mode wait or the follower-only age.</summary>
+    private int? DetailSecondsOf(string action, JsonElement? detail) =>
+        action switch
+        {
+            "timeout" when detail?.GetDateTimeOffset("expires_at") is { } expiresAt => Math.Max(
+                0,
+                (int)(expiresAt - Clock.GetUtcNow()).TotalSeconds
+            ),
+            "slow" when detail is { } slow => slow.GetInt("wait_time_seconds"),
+            "followers" when detail is { } followers => followers.GetInt("follow_duration_minutes")
+                * 60,
+            _ => null,
+        };
+
+    /// <summary>The free text an action carries: the blocked or permitted terms, or the moderator's note on an unban request.</summary>
+    private static string? DetailTextOf(string action, JsonElement? detail) =>
+        action switch
+        {
+            "add_blocked_term"
+            or "add_permitted_term"
+            or "remove_blocked_term"
+            or "remove_permitted_term" => TermsOf(detail),
+            "approve_unban_request" or "deny_unban_request" => detail?.GetString(
+                "moderator_message"
+            ),
+            _ => null,
+        };
+
+    private static string? TermsOf(JsonElement? detail)
+    {
+        if (
+            detail is not { } terms
+            || !terms.TryGetProperty("terms", out JsonElement list)
+            || list.ValueKind != JsonValueKind.Array
+        )
+            return null;
+
+        return string.Join(", ", list.EnumerateArray().Select(term => term.GetString()));
     }
 }
