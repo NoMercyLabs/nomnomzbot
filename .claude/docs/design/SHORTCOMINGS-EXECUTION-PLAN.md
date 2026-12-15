@@ -777,7 +777,7 @@ Spec for every S-UF row: `research.md` section user-flow-behavioral-spec-2026-10
 
 ## Phase 6 — new features and personas (D3 X, D4 viewer, moderator-of-many, new capabilities)
 
-- **S-VOD-TRANSCRIPT** (idea, D8: not started) - the bot makes a transcript of each VOD (tool exists: `/home/dev/tools/vod-transcribe`).
+- **S-VOD-TRANSCRIPT** (idea, D8: not started; research first) - the bot makes a transcript of each VOD and suggests clips (tool exists: `/home/dev/tools/vod-transcribe`). Stoney, 2026-12-15: "its more for our research at the moment, but we could provide it with oauth to the bot and users can selfhost the converion if they don't to pay us for it". Shape: the hosted bot does it as a paid service, or the streamer runs the conversion worker on their own machine, signed in to the bot with OAuth. Pipeline from JDDoesDev's bot: audio-only VOD download, local Parakeet transcript, a model picks clips from transcript plus chat (about $0.01 Haiku to $0.45 Opus per 3 h, his estimate), ffmpeg cuts without re-encoding.
 - **S-MUSIC-LOUDNESS-LEVEL** (idea, D8: not started; Stoney: "not now, future work") - level YouTube and Spotify loudness.
 - **S044** - helper expansion and presets: math/string/date namespaces, general `{{ns.key:arg}}` grammar - open.
 - **S054** - TTS segments: left `BypassQueue` and the sub-streak preset (U·A5, `tts.md` §6) - open.
