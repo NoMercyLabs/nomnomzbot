@@ -14,7 +14,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using NomNomzBot.Api.Authorization;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Api.Extensions;
+using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Identifiers;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
@@ -40,10 +42,43 @@ public class WidgetsController : BaseController
     private readonly IWidgetService _widgetService;
     private readonly IConfiguration _configuration;
 
-    public WidgetsController(IWidgetService widgetService, IConfiguration configuration)
+    private readonly ILogger<WidgetsController> _logger;
+
+    public WidgetsController(
+        IWidgetService widgetService,
+        IConfiguration configuration,
+        ILogger<WidgetsController>? logger = null
+    )
     {
         _widgetService = widgetService;
         _configuration = configuration;
+        _logger = logger ?? NullLogger<WidgetsController>.Instance;
+    }
+
+    /// <summary>
+    /// Warn (never refuse) when the compiled source listens with <c>on('topic')</c> for a topic the widget's
+    /// event subscriptions do not declare, since the overlay would never deliver it.
+    /// </summary>
+    private async Task WarnUndeclaredTopicsAsync(
+        string channelId,
+        string widgetId,
+        string source,
+        CancellationToken ct
+    )
+    {
+        Result<WidgetDetail> widget = await _widgetService.GetAsync(channelId, widgetId, ct);
+        if (widget.IsFailure)
+            return;
+        List<string> undeclared = WidgetAlertRouting.UndeclaredTopics(
+            source,
+            widget.Value.EventSubscriptions
+        );
+        if (undeclared.Count > 0)
+            _logger.LogWarning(
+                "Widget {WidgetId} listens for topics its event subscriptions do not declare: {Topics}",
+                widgetId,
+                string.Join(", ", undeclared)
+            );
     }
 
     /// <summary>
@@ -447,6 +482,7 @@ public class WidgetsController : BaseController
         );
         if (result.IsFailure)
             return ResultResponse(result);
+        await WarnUndeclaredTopicsAsync(channelId, Decode(widgetId), request.SourceCode, ct);
         return Ok(new StatusResponseDto<WidgetVersionDetail> { Data = result.Value });
     }
 
