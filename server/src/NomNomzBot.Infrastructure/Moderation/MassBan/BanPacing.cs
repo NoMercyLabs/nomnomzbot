@@ -12,18 +12,17 @@
 namespace NomNomzBot.Infrastructure.Moderation.MassBan;
 
 /// <summary>
-/// Decides how many bans the next mass-ban tick may send, from Twitch's <c>Ratelimit-Remaining</c> and
-/// <c>Ratelimit-Reset</c> response headers. Pure: no clock, no I/O.
+/// Decides how many bans the next mass-ban tick may send, from Twitch's <c>Ratelimit-Remaining</c>
+/// response header, as the Helix rate limiter observed it. Pure: no clock, no I/O.
 /// </summary>
 internal static class BanPacing
 {
     private const double ReserveFraction = 0.10;
 
     /// <param name="remaining">Points left in the bucket (<c>Ratelimit-Remaining</c>), or null when unknown.</param>
-    /// <param name="resetUnixSeconds">Bucket refill time (<c>Ratelimit-Reset</c>), or null when unknown.</param>
     /// <param name="defaultPerTick">The normal tick size; also the upper cap.</param>
     /// <returns>A count between 1 and <paramref name="defaultPerTick"/>.</returns>
-    public static int NextTickSize(int? remaining, long? resetUnixSeconds, int defaultPerTick)
+    public static int NextTickSize(int? remaining, int defaultPerTick)
     {
         if (remaining is null)
             return defaultPerTick;

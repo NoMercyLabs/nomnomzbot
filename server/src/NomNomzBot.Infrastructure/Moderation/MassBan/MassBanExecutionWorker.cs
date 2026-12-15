@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Interfaces;
+using NomNomzBot.Application.Contracts.Twitch;
 
 namespace NomNomzBot.Infrastructure.Moderation.MassBan;
 
@@ -84,8 +85,9 @@ public sealed class MassBanExecutionWorker : BackgroundService
             return;
 
         MassBanExecutor executor = scope.ServiceProvider.GetRequiredService<MassBanExecutor>();
-        // Rate-limit headers are not read from Helix responses yet, so this stays at BansPerTick.
-        int batchSize = BanPacing.NextTickSize(null, null, BansPerTick);
+        // The Helix handler feeds every Ratelimit-Remaining header to the limiter; a low bucket shrinks this tick.
+        ITwitchRateLimiter? rateLimiter = scope.ServiceProvider.GetService<ITwitchRateLimiter>();
+        int batchSize = BanPacing.NextTickSize(rateLimiter?.LowestRemaining(), BansPerTick);
         await executor.RunAsync(batchSize, ct);
     }
 }

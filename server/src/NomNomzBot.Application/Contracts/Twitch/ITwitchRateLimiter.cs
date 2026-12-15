@@ -42,6 +42,12 @@ public interface ITwitchRateLimiter
         DateTimeOffset? resetsAt,
         bool wasHardLimited = false
     );
+
+    /// <summary>
+    /// The smallest <c>Ratelimit-Remaining</c> seen on any bucket whose window has not reset yet, or null when
+    /// no bucket has an open window. Lets a bulk sender pace itself without knowing which token each call rides.
+    /// </summary>
+    int? LowestRemaining();
 }
 
 /// <summary>A held permit for one Helix call; disposed when the request completes.</summary>
