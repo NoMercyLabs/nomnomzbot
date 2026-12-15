@@ -125,6 +125,7 @@ onBeforeUnmount(() => {
       </span>
     </template>
     <RowGroup>
+      <!-- list-order: a moderation queue keeps the order the server holds it in, first held first -->
       <div v-for="item in queue" :key="item.id" data-queue-item>
         <SummaryRow
           :title="sender(item)"

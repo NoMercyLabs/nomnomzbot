@@ -390,6 +390,7 @@ const span = layout.span;
             {{ $t("dashboard.music.queue.noSpotifyDevice") }}
           </p>
           <div ref="queueList" data-queue-list>
+            <!-- list-order: the song queue; its order is the play order, and the person drags rows to change it -->
             <SummaryRow
               v-for="item in rows"
               :key="item.position"

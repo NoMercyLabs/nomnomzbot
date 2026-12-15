@@ -12,6 +12,7 @@
 // The latest accepted song requests, newest first. A row rebuilt from the journal has no title yet.
 
 import NoteDouble from '~icons/nnz/note-double';
+import { computed } from 'vue';
 
 import { useMusicHistory, type SongHistoryItem } from '@/api/music';
 import DateTime from '@/components/layout/DateTime.vue';
@@ -20,6 +21,7 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { newestFirst } from '@/lib/order';
 
 const { channelId } = useCurrentChannel();
 
@@ -27,6 +29,9 @@ const query = useMusicHistory(channelId);
 const state = usePanelState(
   query,
   (rows: SongHistoryItem[]): boolean => rows.length === 0,
+);
+const history = computed<SongHistoryItem[]>(() =>
+  [...(query.data.value ?? [])].sort(newestFirst((item: SongHistoryItem) => item.requestedAt)),
 );
 </script>
 
@@ -39,7 +44,7 @@ const state = usePanelState(
     @retry="query.refetch()"
   >
     <SummaryRow
-      v-for="(item, index) in query.data.value"
+      v-for="(item, index) in history"
       :key="`${item.requestedAt}-${index}`"
       :title="item.trackName || $t('dashboard.music.history.unknownTrack')"
       :detail="item.artist || undefined"
