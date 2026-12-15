@@ -143,7 +143,9 @@ const total = computed(() => shown.value?.bars.reduce((sum, bar) => sum + bar.va
 const barColors = computed(() => ({
   '--bar': settings.colors.bar || 'var(--nnz-fill)',
   '--track': settings.colors.track || 'var(--nnz-track)',
-  ...(settings.maxHeight > 0 ? { maxHeight: `${settings.maxHeight}px`, overflowY: 'hidden' } : {}),
+  ...(settings.maxHeight > 0
+    ? { maxHeight: `${settings.maxHeight}px`, overflowY: 'hidden' }
+    : {}),
 }));
 
 function percent(bar: Bar): number {

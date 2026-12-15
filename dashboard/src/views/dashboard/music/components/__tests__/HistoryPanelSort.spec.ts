@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createI18n } from 'vue-i18n';
@@ -68,29 +69,23 @@ async function openWith(sort: string | null) {
     localStorage.setItem('nnz.music-history.sort', sort);
   }
 
-  const wrapper = mount(HistoryPanel, { global: { plugins: [i18n] } });
+  const wrapper = mount(HistoryPanel, { global: { plugins: [createPinia(), i18n] } });
 
   await flushPromises();
 
-  return wrapper.findAll('[data-history-item]').map((row) => row.text());
-}
-
-function titles(rows: string[]): string[] {
-  return rows.map((row) => row.split(/\s/)[0] ?? '');
+  return wrapper.findAll('[data-history-item] [data-slot="summary-row-title"]').map((title) => title.text());
 }
 
 // The track titles in the order the list shows them, opened with this saved sort.
-async function sortedBy(key: string, direction: 'asc' | 'desc'): Promise<string[]> {
-  const rows = await openWith(JSON.stringify({ key, direction }));
-
-  return titles(rows);
+function sortedBy(key: string, direction: 'asc' | 'desc'): Promise<string[]> {
+  return openWith(JSON.stringify({ key, direction }));
 }
 
 describe('the music history sort', () => {
   beforeEach(() => localStorage.clear());
 
   it('opens with the newest request first', async () => {
-    expect(titles(await openWith(null))).toEqual(['Apple', 'Banana', 'Cherry']);
+    expect(await openWith(null)).toEqual(['Apple', 'Banana', 'Cherry']);
   });
 
   it('sorts by track from A to Z', async () => {

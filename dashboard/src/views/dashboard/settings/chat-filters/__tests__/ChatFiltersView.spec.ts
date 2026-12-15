@@ -166,11 +166,13 @@ const createNew = (): Promise<void> => click(ui.get('[data-new-filter]'));
 const submitNew = (): Promise<void> => click(ui.get('[data-form-action]'));
 const save = (): Promise<void> => click(ui.get('[data-editor-save]'));
 
+// The last match is the one opened most recently: a dialog opens after an editor that stays open.
 const pick = (page: VueWrapper, field: string, value: string): void => {
   const select = page
     .findAllComponents(OptionSelect)
-    .find((candidate) => candidate.element.matches(`[data-field="${field}"]`) ||
-      candidate.find(`[data-field="${field}"]`).exists());
+    .filter((candidate) => candidate.element.matches(`[data-field="${field}"]`) ||
+      candidate.find(`[data-field="${field}"]`).exists())
+    .at(-1);
 
   select?.vm.$emit('update:modelValue', value);
 };
@@ -244,8 +246,8 @@ describe('ChatFiltersView', () => {
 
     calls.length = 0;
     await createNew();
-    await ui.get('[data-field="name"]').setValue('Subs spared');
-    await ui.get('[data-field="terms"]').setValue('spoiler');
+    await ui.get('[role="dialog"] [data-field="name"]').setValue('Subs spared');
+    await ui.get('[role="dialog"] [data-field="terms"]').setValue('spoiler');
     pick(page, 'exemptRung', 'Subscriber');
     await flushPromises();
     await submitNew();

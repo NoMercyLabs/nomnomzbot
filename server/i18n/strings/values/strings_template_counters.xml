@@ -8,7 +8,7 @@
   Names follow template_helper_<key with dots as underscores>.
 -->
 <resources>
-    <string name="template_helper_list_pick">One random entry of a pick list</string>
+    <string name="template_helper_list_pick">One random entry of a random response</string>
     <string name="template_helper_list_length">How many entries a pick list has</string>
     <string name="template_helper_list_item">The entry of a pick list at a position, counting from 1</string>
     <string name="template_helper_list_first">The first entry of a pick list</string>

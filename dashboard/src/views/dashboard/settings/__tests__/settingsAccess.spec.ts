@@ -19,6 +19,8 @@ import { systemStatusQuery } from '@/api/system';
 import { chosenChannelId } from '@/composables/useCurrentChannel';
 import { accessGuard } from '@/router/accessGuard';
 
+import { forbiddenRoute } from '@/views/site/forbidden/route';
+
 import { dashboardSettingsRoutes } from '../route';
 
 vi.mock('@/api/client', () => ({
@@ -47,6 +49,11 @@ function makeRouter(): Router {
         path: '/app',
         component: page,
         children: [homeRoute, ...gated],
+      },
+      {
+        path: forbiddenRoute.path,
+        name: forbiddenRoute.name,
+        component: page,
       },
     ],
   });
@@ -103,17 +110,19 @@ describe('settings pages', () => {
   });
 
   // The bot basics and personality pages only read what the dashboard home reads, so they have no key of their own.
+  // A refused page opens the forbidden page, which carries the asked address and leads back to the dashboard home.
   it.each(
     gated
       .filter((route) => route.meta?.action !== 'dashboard:read')
       .map((route) => [route.name, route.path, route.meta?.action] as const),
-  )('%s sends a person without its key to the dashboard home', async (_name, path) => {
+  )('%s sends a person without its key to the forbidden page', async (_name, path) => {
     hold(['dashboard:read']);
     const router = makeRouter();
 
     await router.push(`/app/${path}`);
 
-    expect(router.currentRoute.value.name).toBe('dashboard-home');
+    expect(router.currentRoute.value.name).toBe('forbidden');
+    expect(router.currentRoute.value.query).toEqual({ from: `/app/${path}`, back: '/app' });
   });
 
   it.each(gated.map((route) => [route.name, route.path, route.meta?.action] as const))(

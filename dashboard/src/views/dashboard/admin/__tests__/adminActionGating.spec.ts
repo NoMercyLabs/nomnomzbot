@@ -92,12 +92,12 @@ describe('admin action buttons need the matching platform key', () => {
 
     const without = mount(ScheduledJobsTable, { props, global });
 
-    expect(without.find('button').exists()).toBe(false);
+    expect(without.find('[data-job-row] button').exists()).toBe(false);
 
     held.keys = ['iam:manage'];
     const withKey = mount(ScheduledJobsTable, { props, global });
 
-    expect(withKey.findAll('button')).toHaveLength(1);
+    expect(withKey.findAll('[data-job-row] button')).toHaveLength(1);
   });
 
   it('shows the webhook replay button only with iam:manage', async () => {
@@ -105,14 +105,14 @@ describe('admin action buttons need the matching platform key', () => {
 
     const without = mount(WebhookDeliveriesTable, { props, global });
 
-    expect(without.find('button').exists()).toBe(false);
+    expect(without.find('[data-delivery-row] button').exists()).toBe(false);
 
     held.keys = ['iam:manage'];
     const withKey = mount(WebhookDeliveriesTable, { props, global });
 
-    expect(withKey.findAll('button')).toHaveLength(1);
+    expect(withKey.findAll('[data-delivery-row] button')).toHaveLength(1);
 
-    await withKey.find('button').trigger('click');
+    await withKey.find('[data-delivery-row] button').trigger('click');
 
     expect(withKey.emitted('replay')).toEqual([[7]]);
   });

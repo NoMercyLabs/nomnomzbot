@@ -26,6 +26,8 @@ type HelpTexts = Record<string, { what?: string; example?: string }>;
 const helpOf = (messages: typeof en): HelpTexts =>
   messages.dashboard.pipelines.workbench.inspector.blockHelp;
 
+i18n.global.mergeLocaleMessage('en', en);
+
 let mounted: VueWrapper | null = null;
 
 afterEach(() => {

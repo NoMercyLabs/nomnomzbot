@@ -226,7 +226,10 @@ const resize = new ResizeObserver(measureBand);
 
 const anchor = computed(() => settings.anchor);
 
-const maxHeightStyle = computed(() => settings.maxHeight > 0 ? { maxHeight: `${settings.maxHeight}px` } : {});
+const maxHeightStyle = computed(() =>
+  settings.maxHeight > 0
+    ? { maxHeight: `${settings.maxHeight}px` }
+    : {});
 
 const verticalStyle = computed(() => {
   if (anchor.value.startsWith('top'))

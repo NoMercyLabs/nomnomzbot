@@ -56,6 +56,13 @@ function mountPicker(startPlaying: boolean) {
   });
 }
 
+// The picker lists devices by name, so a row is found by its name, not its place.
+async function chooseRow(wrapper: ReturnType<typeof mountPicker>, name: string): Promise<void> {
+  const rows = wrapper.findAll('[data-device-row]');
+
+  await rows.find((row) => row.text() === name)?.trigger('click');
+}
+
 beforeEach(() => {
   api.mutate.mockReset();
 
@@ -81,7 +88,7 @@ describe('the Spotify device picker', () => {
 
     expect(wrapper.get('[data-device-picker]').text()).toContain('Phone');
 
-    await wrapper.findAll('[data-device-row]')[1]?.trigger('click');
+    await chooseRow(wrapper, 'My PC');
 
     expect(api.mutate).toHaveBeenCalledWith({ deviceId: 'pc', play: false });
   });
@@ -90,7 +97,7 @@ describe('the Spotify device picker', () => {
     api.devices = api.devices.map((row) => ({ ...row, isActive: false }));
     const wrapper = mountPicker(true);
 
-    await wrapper.findAll('[data-device-row]')[1]?.trigger('click');
+    await chooseRow(wrapper, 'My PC');
 
     expect(api.mutate).toHaveBeenCalledWith({ deviceId: 'pc', play: true });
   });

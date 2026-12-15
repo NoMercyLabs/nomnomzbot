@@ -240,7 +240,7 @@
           "blockHelp": {
             "if": {
               "what": "Dit blok voert zijn stappen alleen uit als de voorwaarde waar is.",
-              "example": "Als de kijker een abonnee is, bedank je in de chat."
+              "example": "Als de kijker een Twitch-abonnee is, bedank je in de chat."
             },
             "switch": {
               "what": "Dit blok vergelijkt één waarde met een lijst van gevallen. Het voert het eerste geval uit dat past.",

@@ -13,6 +13,7 @@ import type { JsonValue } from '@/lib/json';
 // The picked step in detail (5-workbench.html:344-379): Settings edits every field the bot's catalog gives the
 // action, or the block's own settings; In plain words says what the step does from the same facts. Each edit,
 // Duplicate and Remove change the draft; a role that cannot change pipelines sees them locked.
+import ChevronDown from '~icons/nnz/chevron-down';
 import FileCopy from '~icons/nnz/file-copy';
 import Play from '~icons/nnz/play';
 import Trash from '~icons/nnz/trash';
@@ -219,8 +220,9 @@ const testRow = computed(() =>
           </FieldGroup>
         </ReadOnlyScope>
         <Collapsible v-if="step.block_kind" data-block-help class="text-sm">
-          <CollapsibleTrigger class="font-medium">
+          <CollapsibleTrigger class="flex items-center gap-1 font-medium">
             {{ $t("dashboard.pipelines.workbench.inspector.blockHelpTitle") }}
+            <ChevronDown class="size-4 transition-transform in-data-[state=open]:rotate-180" />
           </CollapsibleTrigger>
           <CollapsibleContent class="flex flex-col gap-1 pt-1 text-muted-foreground">
             <p data-block-help-what>

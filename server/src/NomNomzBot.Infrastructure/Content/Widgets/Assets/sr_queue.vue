@@ -131,7 +131,10 @@ const songs = ref<NnzSongRequestQueueSnapshotItem[]>([]);
 const testSongs = ref<NnzSongRequestQueueSnapshotItem[]>();
 let testTimer: number | undefined;
 
-const maxHeightStyle = computed(() => settings.maxHeight > 0 ? { maxHeight: `${settings.maxHeight}px`, overflowY: 'hidden' } : {});
+const maxHeightStyle = computed(() =>
+  settings.maxHeight > 0
+    ? { maxHeight: `${settings.maxHeight}px`, overflowY: 'hidden' }
+    : {});
 const shown = computed(() => testSongs.value ?? songs.value);
 
 /** Empty rows keep the card at one height while songs come and go. */

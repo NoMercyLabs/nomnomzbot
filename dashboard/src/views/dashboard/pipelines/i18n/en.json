@@ -240,7 +240,7 @@
           "blockHelp": {
             "if": {
               "what": "This block runs its steps only when its condition is true.",
-              "example": "If the viewer is a subscriber, say thank you in chat."
+              "example": "If the viewer is a Twitch subscriber, say thank you in chat."
             },
             "switch": {
               "what": "This block compares one value to a list of cases. It runs the first case that matches.",

@@ -1835,6 +1835,12 @@
         "help": "Which savings jar receives the contribution."
       }
     },
+    "lookup_user": {
+      "description": "Look up a viewer and keep their avatar, id, login and display name for later steps",
+      "user": {
+        "help": "The viewer to look up, by login or user id. Later steps read {'{'}user.avatar{'}'}, {'{'}user.id{'}'}, {'{'}user.login{'}'}, {'{'}user.display_name{'}'} and {'{'}user.found{'}'}."
+      }
+    },
     "media_playback": {
       "command": {
         "help": "What the media-share player does: play, pause, stop, skip, seek, volume, replay or play_now."
@@ -2803,6 +2809,15 @@
     },
     "wait_until_raid_fires": {
       "description": "Wait for whatever time remains until a prior Start raid step actually fires, correcting for any delay from the steps in between"
+    },
+    "warn": {
+      "description": "Warn a viewer in chat",
+      "reason": {
+        "help": "The warning the viewer must acknowledge before they can chat again. It is logged in the moderation history."
+      },
+      "user_id": {
+        "help": "The viewer to warn. Blank targets the user who triggered this pipeline."
+      }
     },
     "whitelist": {
       "description": "Grant a viewer a manual community-standing override",
@@ -3849,6 +3864,7 @@
     "lane_empty": "No steps yet.",
     "lane_then": "Then",
     "lane_try": "Try",
+    "lookup_user": "Look up user",
     "loop_condition_label": "Condition",
     "loop_count_label": "Repeat count",
     "loop_edit_condition": "Edit condition",

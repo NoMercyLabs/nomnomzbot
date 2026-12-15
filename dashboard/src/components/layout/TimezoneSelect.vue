@@ -11,11 +11,7 @@
 <script lang="ts">
 import type { Choice } from '@/components/layout/OptionSelect.vue';
 import { merge } from '@/lib/array';
-
-// The zone this browser reports, or an empty string when it reports none.
-export function detectedZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
-}
+import { localTimeZone } from '@/lib/time';
 
 // The detected zone comes first under its own "Detected" label; every other zone follows once, by IANA id. A saved
 // zone this browser does not list stays choosable, so opening the form never drops it.
@@ -52,7 +48,7 @@ const model = defineModel<string>({ default: '' });
 
 const { t } = useI18n();
 
-const detected = detectedZone();
+const detected = localTimeZone();
 
 const options = computed(() =>
   timezoneChoices(

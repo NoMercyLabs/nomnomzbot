@@ -649,7 +649,7 @@
           "label": "Verzoeknummer in de wachtrij"
         },
         "grantfailed": {
-          "description": "De individuele toestemming kon niet worden gegeven.",
+          "description": "De permit kon niet worden gegeven.",
           "label": "Geven mislukt"
         },
         "nopendingrequest": {
@@ -657,7 +657,7 @@
           "label": "Geen verzoek wachtend"
         },
         "notallowed": {
-          "description": "De persoon mag geen individuele toestemmingen beheren.",
+          "description": "De persoon mag geen permits beheren.",
           "label": "Niet toegestaan"
         },
         "notarget": {
@@ -1171,7 +1171,7 @@
           "label": "Account niet gevonden"
         },
         "notallowed": {
-          "description": "De persoon mag geen individuele toestemmingen beheren.",
+          "description": "De persoon mag geen permits beheren.",
           "label": "Niet toegestaan"
         },
         "notarget": {
@@ -1179,15 +1179,15 @@
           "label": "Geen gebruiker genoemd"
         },
         "revoked": {
-          "description": "Een individuele toestemming van een gebruiker is verwijderd.",
-          "label": "Individuele toestemming ingetrokken"
+          "description": "Een permit van een gebruiker is verwijderd.",
+          "label": "Permit ingetrokken"
         },
         "revokedall": {
-          "description": "Alle individuele toestemmingen van een gebruiker zijn verwijderd.",
+          "description": "Alle permits van een gebruiker zijn verwijderd.",
           "label": "Alles ingetrokken"
         },
         "revokefailed": {
-          "description": "De individuele toestemming kon niet worden verwijderd.",
+          "description": "De permit kon niet worden verwijderd.",
           "label": "Intrekken mislukt"
         },
         "targetnotfound": {
@@ -1761,7 +1761,7 @@
       "moderation": "Moderatie",
       "music": "Muziek",
       "obs": "OBS",
-      "pick_lists": "Willekeurige reacties",
+      "pick_lists": "Keuzelijsten",
       "quotes": "Citaten",
       "rewards": "Beloningen",
       "sound": "Geluid",
@@ -1833,6 +1833,12 @@
       "description": "Draag valuta bij aan een spaarpot",
       "jar_id": {
         "help": "Welke spaarpot de bijdrage ontvangt."
+      }
+    },
+    "lookup_user": {
+      "description": "Zoek een kijker op en bewaar avatar, id, login en weergavenaam voor latere stappen",
+      "user": {
+        "help": "De kijker die wordt opgezocht, op login of gebruikers-id. Latere stappen lezen {'{'}user.avatar{'}'}, {'{'}user.id{'}'}, {'{'}user.login{'}'}, {'{'}user.display_name{'}'} en {'{'}user.found{'}'}."
       }
     },
     "media_playback": {
@@ -2170,7 +2176,7 @@
     "pick_from_list": {
       "description": "Kies een willekeurig item uit een opgeslagen lijst",
       "list": {
-        "help": "De willekeurige reactie waaruit een willekeurig item wordt getrokken."
+        "help": "De keuzelijst waaruit een willekeurig item wordt getrokken."
       },
       "variable": {
         "help": "De variabele waarin het gekozen item wordt opgeslagen. Latere stappen lezen die met accolades: laat dit leeg en gebruik {'{'}pick{'}'}, of zet het op prijs en gebruik {'{'}prijs{'}'}. Het item wordt hier eenmaal getrokken, dus elke stap die het leest ziet hetzelfde item."
@@ -2804,6 +2810,15 @@
     "wait_until_raid_fires": {
       "description": "Wacht de resterende tijd af tot een eerdere Start raid-stap daadwerkelijk afgaat, met correctie voor vertraging door de stappen ertussen"
     },
+    "warn": {
+      "description": "Waarschuw een kijker in de chat",
+      "reason": {
+        "help": "De waarschuwing die de kijker moet bevestigen voordat hij weer kan chatten. Wordt vastgelegd in de moderatiegeschiedenis."
+      },
+      "user_id": {
+        "help": "De kijker die een waarschuwing krijgt. Leeg richt zich op de gebruiker die deze pipeline activeerde."
+      }
+    },
     "whitelist": {
       "description": "Geef een kijker een handmatige community-status-uitzondering",
       "standing": {
@@ -2886,7 +2901,7 @@
       "hype_train_total": "Het totaal aan punten van de hype train",
       "input": "De tekstinvoer van de kijker bij de inwisseling, indien aanwezig",
       "link": "Een profiellink - het {'@'}vermelde doel indien aanwezig, anders de gebruiker die het activeerde",
-      "list_pick": "Een willekeurig item van een willekeurige reactie",
+      "list_pick": "Een willekeurig item van een keuzelijst",
       "message": "Het bericht bij de gebeurtenis (een resub- of cheerbericht)",
       "moderator": "De weergavenaam van de moderator (valt terug op hun ID)",
       "months": "Cumulatief aantal maanden geabonneerd",
@@ -3849,6 +3864,7 @@
     "lane_empty": "Nog geen stappen.",
     "lane_then": "Dan",
     "lane_try": "Try",
+    "lookup_user": "Gebruiker opzoeken",
     "loop_condition_label": "Voorwaarde",
     "loop_count_label": "Aantal herhalingen",
     "loop_edit_condition": "Voorwaarde bewerken",
@@ -3915,7 +3931,7 @@
     "operator_lt": "kleiner dan",
     "operator_lte": "kleiner dan of gelijk aan",
     "operator_ne": "is niet gelijk aan",
-    "permit": "Individuele toestemming voor links",
+    "permit": "Links toestaan",
     "pick_from_list": "Kies uit lijst",
     "play_game": "Spel spelen",
     "play_sound": "Geluid afspelen",
@@ -4035,7 +4051,7 @@
     "input": "Ingang",
     "jar_id": "Pot-ID",
     "key": "Sleutel",
-    "list": "Willekeurige reactie",
+    "list": "Keuzelijst",
     "message": "Bericht",
     "message_id": "Bericht-ID",
     "min_balance": "Minimumsaldo",

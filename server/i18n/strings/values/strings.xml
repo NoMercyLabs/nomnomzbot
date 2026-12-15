@@ -3030,8 +3030,8 @@
     <string name="pipelines_block_open_giveaway">Open giveaway</string>
     <string name="pipelines_block_enter_giveaway">Enter giveaway</string>
     <string name="pipelines_block_draw_giveaway">Draw giveaway winner</string>
-    <string name="pipelines_block_permit">Permit links</string>
-    <string name="pipelines_block_unpermit">Take back link permit</string>
+    <string name="pipelines_block_permit">Individual permission for links</string>
+    <string name="pipelines_block_unpermit">Take back link permission</string>
     <string name="pipelines_block_whitelist">Add to allow list</string>
     <string name="pipelines_block_unwhitelist">Remove from allow list</string>
     <string name="pipelines_block_set_pronoun">Set pronoun</string>
@@ -3184,7 +3184,7 @@
     <string name="pipelines_block_var_compare">Compare values</string>
     <string name="pipelines_field_endpoint">Outbound endpoint</string>
     <string name="pipelines_field_event_type">Event type</string>
-    <string name="pipelines_field_list">Pick-list</string>
+    <string name="pipelines_field_list">Random response</string>
     <string name="pipelines_field_pick_variable">Store pick in variable (optional)</string>
     <string name="pipelines_field_compare_left">Left value (e.g. {user})</string>
     <string name="pipelines_field_compare_operator">How to compare</string>
@@ -5791,10 +5791,10 @@
     <string name="pipeline_obs_transition_transition_help">The transition to set as current. Leave blank to only fire a studio-mode transition without changing it.</string>
     <string name="pipeline_obs_virtual_cam_action_verb_help">What to do to the virtual camera output: start, stop, or toggle it.</string>
     <string name="pipeline_open_giveaway_giveaway_id_help">Which giveaway to open for entries.</string>
-    <string name="pipeline_permit_duration_minutes_help">How long the permit lasts, in minutes. Leave blank for a permit that never expires on its own.</string>
+    <string name="pipeline_permit_duration_minutes_help">How long the individual permission lasts, in minutes. Leave blank for one that never expires on its own.</string>
     <string name="pipeline_permit_role_or_capability_help">The role or capability being granted to the target.</string>
-    <string name="pipeline_permit_target_variable_help">The variable holding the viewer to grant the permit to. Blank targets the user who triggered this pipeline.</string>
-    <string name="pipeline_pick_from_list_list_help">The pick-list to draw a random entry from.</string>
+    <string name="pipeline_permit_target_variable_help">The variable holding the viewer to grant the individual permission to. Blank targets the user who triggered this pipeline.</string>
+    <string name="pipeline_pick_from_list_list_help">The random response to draw an entry from.</string>
     <string name="pipeline_pick_from_list_variable_help">The variable the picked entry is stored in. Later steps read it in curly braces: leave this empty and use {pick}, or set it to prize and use {prize}. The pick is rolled once here, so every step that reads it sees the same entry.</string>
     <string name="pipeline_play_game_bet_help">How much currency the viewer wagers on this play.</string>
     <string name="pipeline_play_game_game_type_help">Which configured game to play.</string>
@@ -5870,8 +5870,8 @@
     <string name="pipeline_tts_set_voice_voice_id_help">The catalog voice id to assign.</string>
     <string name="pipeline_tts_set_voice_target_variable_help">The variable holding the target viewer's platform user id. Blank assigns the voice of the user who triggered this pipeline.</string>
     <string name="pipeline_tts_clear_voice_target_variable_help">The variable holding the target viewer's platform user id. Blank clears the voice of the user who triggered this pipeline.</string>
-    <string name="pipeline_unpermit_role_or_capability_help">The role or capability being revoked from the target. Leave blank to revoke every permit the target holds.</string>
-    <string name="pipeline_unpermit_target_variable_help">The variable holding the viewer to revoke the permit from. Blank targets the user who triggered this pipeline.</string>
+    <string name="pipeline_unpermit_role_or_capability_help">The role or capability being revoked from the target. Leave blank to revoke every individual permission the target holds.</string>
+    <string name="pipeline_unpermit_target_variable_help">The variable holding the viewer to revoke the individual permission from. Blank targets the user who triggered this pipeline.</string>
     <string name="pipeline_unwhitelist_target_variable_help">The variable holding the viewer to remove the override from. Blank targets the user who triggered this pipeline.</string>
     <string name="pipeline_vts_color_tint_a_help">The tint's alpha (opacity) channel, 0-255. Leave blank for fully opaque.</string>
     <string name="pipeline_vts_color_tint_art_mesh_tag_help">Limits the tint to art meshes matching this tag. Leave blank to tint the whole model.</string>
@@ -5911,7 +5911,7 @@
     <string name="pipeline_category_moderation">Moderation</string>
     <string name="pipeline_category_music">Music</string>
     <string name="pipeline_category_obs">OBS</string>
-    <string name="pipeline_category_pick_lists">Pick Lists</string>
+    <string name="pipeline_category_pick_lists">Random Responses</string>
     <string name="pipeline_category_quotes">Quotes</string>
     <string name="pipeline_category_rewards">Rewards</string>
     <string name="pipeline_category_sound">Sound</string>
@@ -5983,7 +5983,7 @@
     <string name="pipeline_obs_transition_description">Trigger an OBS scene transition</string>
     <string name="pipeline_obs_virtual_cam_description">Start or stop the OBS virtual camera</string>
     <string name="pipeline_open_giveaway_description">Open a giveaway for entries</string>
-    <string name="pipeline_permit_description">Grant a viewer a temporary permit</string>
+    <string name="pipeline_permit_description">Grant a viewer a temporary individual permission</string>
     <string name="pipeline_lookup_user_description">Look up a viewer and keep their avatar, id, login and display name for later steps</string>
     <string name="pipeline_lookup_user_user_help">The viewer to look up, by login or user id. Later steps read {user.avatar}, {user.id}, {user.login}, {user.display_name} and {user.found}.</string>
     <string name="pipeline_pick_from_list_description">Pick a random entry from a saved list</string>
@@ -6049,7 +6049,7 @@
     <string name="pipeline_tts_clear_voice_description">Reset a viewer's TTS voice back to the channel default</string>
     <string name="pipeline_tts_set_voice_description">Assign a viewer's TTS voice</string>
     <string name="pipeline_tts_synthesize_description">Synthesize text-to-speech audio without playing it</string>
-    <string name="pipeline_unpermit_description">Revoke a viewer&apos;s active permit</string>
+    <string name="pipeline_unpermit_description">Revoke a viewer&apos;s active individual permission</string>
     <string name="pipeline_unwhitelist_description">Remove a viewer&apos;s manual community-standing override</string>
     <string name="pipeline_vts_color_tint_description">Apply a color tint to the VTube Studio model</string>
     <string name="pipeline_vts_load_model_description">Load a VTube Studio model</string>

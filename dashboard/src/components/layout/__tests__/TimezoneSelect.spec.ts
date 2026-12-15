@@ -59,7 +59,7 @@ describe('the timezone picker', () => {
     const i18n = createI18n({
       legacy: false,
       locale: 'en',
-      messages: { en: {} },
+      messages: { en: { dashboard: { settings: { basics: { timezone: { detected: 'Detected: {zone}' } } } } } },
     });
     const wrapper = mount(TimezoneSelect, {
       attachTo: document.body,
