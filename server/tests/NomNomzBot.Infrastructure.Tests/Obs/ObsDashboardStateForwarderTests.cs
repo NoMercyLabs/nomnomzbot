@@ -60,7 +60,7 @@ public sealed class ObsDashboardStateForwarderTests
         );
 
         published.Should().NotBeNull();
-        published!.BroadcasterId.Should().Be(ChannelId);
+        published.BroadcasterId.Should().Be(ChannelId);
         published.Kind.Should().Be(ObsStateKinds.ProgramScene);
         published.SceneName.Should().Be("Just Chatting");
     }

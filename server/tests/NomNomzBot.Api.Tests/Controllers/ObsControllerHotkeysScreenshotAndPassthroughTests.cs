@@ -179,10 +179,7 @@ public sealed class ObsControllerHotkeysScreenshotAndPassthroughTests
     [Fact]
     public async Task RawRequestBatch_forwards_the_batch_and_returns_one_response_per_request()
     {
-        ObsRequestBatch batch = new(
-            [new("GetVersion", null), new("GetSceneList", null)],
-            ObsBatchExecution.SerialRealtime
-        );
+        ObsRequestBatch batch = new([new("GetVersion", null), new("GetSceneList", null)]);
         IReadOnlyList<ObsResponse> responses =
         [
             new(true, new Dictionary<string, object?> { ["obsVersion"] = "31.0.0" }, null),

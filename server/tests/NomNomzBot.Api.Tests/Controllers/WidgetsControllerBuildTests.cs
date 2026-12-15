@@ -44,7 +44,7 @@ public sealed class WidgetsControllerBuildTests
                 (bundle is null) switch
                 {
                     true => Result.Failure<OverlayBundle>("missing", "NOT_FOUND"),
-                    false => Result.Success(bundle!),
+                    false => Result.Success(bundle),
                 }
             );
         WidgetsController controller = new(service, new ConfigurationBuilder().Build())

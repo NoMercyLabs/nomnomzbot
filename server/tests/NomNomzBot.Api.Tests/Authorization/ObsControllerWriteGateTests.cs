@@ -49,7 +49,7 @@ public sealed class ObsControllerWriteGateTests
             RequireActionAttribute? gate = method.GetCustomAttribute<RequireActionAttribute>();
             gate.Should()
                 .NotBeNull($"{method.Name} is an OBS route and must carry [RequireAction]");
-            routes.Add((method.Name, http.HttpMethods.Single(), gate!.ActionKey));
+            routes.Add((method.Name, http.HttpMethods.Single(), gate.ActionKey));
         }
         return routes;
     }
@@ -87,7 +87,7 @@ public sealed class ObsControllerWriteGateTests
     {
         List<(string Action, string Verb, string Key)> routes = Routes();
 
-        routes.Count(r => r.Verb == "GET" && r.Key == "obs:scene:read").Should().Be(17);
+        routes.Count(r => r is { Verb: "GET", Key: "obs:scene:read" }).Should().Be(17);
         routes.Count(r => r.Key == "obs:control").Should().Be(23);
         routes.Count(r => r.Key == "obs:control:broadcast").Should().Be(5);
         routes.Count(r => r.Key == "obs:config:write").Should().Be(3);
