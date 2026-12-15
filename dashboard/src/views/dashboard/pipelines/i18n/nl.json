@@ -280,6 +280,9 @@
             "label": "Tekst uit eerdere stappen",
             "from": "Stap {number}, {title}"
           },
+          "token": {
+            "input": "Bericht van de kijker"
+          },
           "notSet": "Niet ingesteld",
           "placement": "Plek en formaat",
           "placementHelp": "Het plaatje is je stream op 1920 bij 1080. Sleep het vak om het te verplaatsen. Trek aan een hoek om de grootte te kiezen. De pijltjestoetsen verplaatsen ook.",
