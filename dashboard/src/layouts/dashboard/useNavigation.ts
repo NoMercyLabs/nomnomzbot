@@ -212,7 +212,7 @@ export function useNavigation() {
       key: group.key,
       entries: group.entries
         .filter((entry) => router.hasRoute(entry.route) && readable(entry))
-        .map(withReads),
+        .map<GatedNavEntry>(withReads),
     }));
     // Until the bot has answered, nothing is hidden.
     const shown = access.known.value
