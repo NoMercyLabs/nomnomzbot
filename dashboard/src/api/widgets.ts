@@ -77,6 +77,13 @@ export const widgetProjectOptions = (channelId: string, widgetId: string) =>
     retry: false,
   });
 
+// The same read for the code editor, which must show what is saved now: a user who left by navigation and comes back
+// has a cached source that another save may have replaced, and saving over it would overwrite that save.
+export const currentWidgetProjectOptions = (channelId: string, widgetId: string) => ({
+  ...widgetProjectOptions(channelId, widgetId),
+  staleTime: 0,
+});
+
 export const widgetSamplesOptions = (channelId: string) =>
   queryOptions({
     queryKey: widgetSamplesKey(channelId),

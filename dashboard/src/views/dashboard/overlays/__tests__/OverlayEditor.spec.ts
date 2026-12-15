@@ -13,11 +13,16 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ref } from 'vue';
+import { defineComponent, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import type * as CodeScriptsApi from '@/api/codeScripts';
-import { widgetProjectKey, widgetSchemaKey, type Widget } from '@/api/widgets';
+import {
+  useSetWidgetEnabled,
+  widgetProjectKey,
+  widgetSchemaKey,
+  type Widget,
+} from '@/api/widgets';
 import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import type { CompileFeedback, EditorHistoryRunner } from '@/composables/useEditorBridge';
 import { i18n } from '@/i18n';
@@ -57,6 +62,11 @@ const greetings = {
 };
 
 const held = vi.hoisted(() => ({ keys: [] as string[] }));
+// What the bot holds as the saved source, and a gate that keeps the source read pending until a test lets it go.
+const bot = vi.hoisted(() => ({
+  source: {} as Record<string, string>,
+  gate: null as Promise<void> | null,
+}));
 const calls = vi.hoisted(() => ({
   save: [] as unknown[][],
   rollback: [] as unknown[][],
@@ -103,13 +113,31 @@ vi.mock('@/components/code-editor/CodeEditorWindow.vue', async () => {
   };
 });
 
+// Only the network is faked: the bot answers the switch and the list read with the widget list it holds.
+vi.mock('@/api/client', () => {
+  const answer = async () => ({
+    data: { data: [], hasMore: false },
+    response: { ok: true, status: 200 },
+  });
+
+  return { client: {
+    PUT: answer,
+    GET: answer,
+    use: () => {},
+  } };
+});
+
 vi.mock('@/api/codeScripts', async (original) => ({
   ...(await original<typeof CodeScriptsApi>()),
   fetchScriptLibraries: async () => [greetings],
 }));
 
 vi.mock('@/api/widgetCode', () => ({
-  fetchWidgetProject: async () => ({ files, manifest }),
+  fetchWidgetProject: async () => {
+    await bot.gate;
+
+    return { files: bot.source, manifest };
+  },
   fetchWidgetSdkTypes: async () => 'declare const NomNomz: unknown;',
   fetchWidgetSamples: async () => ({ follow: { userName: 'sample' } }),
   fetchWidgetVersions: async () => ({
@@ -157,6 +185,8 @@ beforeEach(async () => {
 
   await router.push('/app/overlays?id=w1');
   held.keys = [];
+  bot.source = files;
+  bot.gate = null;
   calls.save = [];
   calls.rollback = [];
   setActivePinia(createPinia());
@@ -169,10 +199,12 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function show(keys: string[], shown = widget): VueWrapper {
+function show(
+  keys: string[],
+  shown = widget,
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+): VueWrapper {
   held.keys = keys;
-
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
   mounted = mount(OverlayDetail, {
     props: { widget: shown },
@@ -282,6 +314,52 @@ describe('the overlay page opens the code editor', () => {
       'v2',
       'v1',
     ]);
+  });
+
+  // A user who leaves by navigation never runs close(), so the cache still holds the source they saw.
+  it('opens the current saved source after another save, not the one this tab read earlier', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const first = show(['widget:read', 'widget:write'], widget, queryClient);
+
+    await openEditor(first);
+    expect(first.findComponent(CodeEditor).props('files')).toEqual(files);
+    first.unmount();
+
+    const newer = { 'src/App.vue': '<template><p>saved elsewhere</p></template>' };
+
+    bot.source = newer;
+    await router.push('/app/overlays?id=w1');
+
+    const again = show(['widget:read', 'widget:write'], widget, queryClient);
+
+    await openEditor(again);
+    expect(again.findComponent(CodeEditor).props('files')).toEqual(newer);
+  });
+
+  it('still opens when a widget switch is flipped while the source loads', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = show(['widget:read', 'widget:write'], widget, queryClient);
+    let release: () => void = () => {};
+
+    bot.gate = new Promise<void>((done) => (release = done));
+    await view.get('[data-edit-code]').trigger('click');
+    await flushPromises();
+
+    const switcher = mount(
+      defineComponent({
+        setup: () => ({ flip: useSetWidgetEnabled(ref('c1')) }),
+        template: '<div />',
+      }),
+      { global: { plugins: [[VueQueryPlugin, { queryClient }]] } },
+    );
+
+    await switcher.vm.flip.mutateAsync({ widgetId: 'w1', isEnabled: false });
+    release();
+    await flushPromises();
+
+    expect(view.findComponent(CodeEditor).exists()).toBe(true);
+    expect(view.findComponent(CodeEditor).props('files')).toEqual(files);
+    switcher.unmount();
   });
 
   it('saves the edited files with the manifest and closes back to the page', async () => {

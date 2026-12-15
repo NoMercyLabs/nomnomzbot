@@ -85,7 +85,8 @@ export function useOptimisticSave<TData, TVariables>(
       const queryKey = keyOf(variables);
       const entry = entryOf(queryKey);
 
-      await queries.cancelQueries({ queryKey });
+      // Only the entry the change writes to: a prefix would also cancel the reads that sit under that key.
+      await queries.cancelQueries({ queryKey, exact: true });
 
       if (entry.inFlight === 0) {
         entry.confirmed = queries.getQueryData<TData>(queryKey);

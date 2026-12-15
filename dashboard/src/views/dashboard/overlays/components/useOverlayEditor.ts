@@ -26,7 +26,7 @@ import { useUploadAsset } from '@/api/assets';
 import { fetchScriptLibraries, type ScriptLibrary } from '@/api/codeScripts';
 import {
   widgetProjectKey,
-  widgetProjectOptions,
+  currentWidgetProjectOptions,
   widgetSamplesOptions,
   widgetSchemaKey,
   widgetsKey,
@@ -110,7 +110,7 @@ export function useOverlayEditor(widget: () => Widget) {
       const librariesRead = current.framework === 'vue'
         ? fetchScriptLibraries()
         : null;
-      const projectRead = queries.query(widgetProjectOptions(owner, current.id));
+      const projectRead = queries.query(currentWidgetProjectOptions(owner, current.id));
       // The reads do not depend on each other, so the editor waits for the slowest one only.
       const [first, project, sdkTypes, samples, libraries] = await Promise.all([
         fetchWidgetVersions(owner, current.id, activeId, 1),
