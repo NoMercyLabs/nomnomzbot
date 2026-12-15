@@ -65,7 +65,9 @@ const itemQuery = computed(() =>
   kind.value === 'commands'
     ? commands
     : pipelines);
-const items = computed(() => sortedByText(itemQuery.value.data.value?.data ?? [], (row) => row.name));
+const itemRows = computed(() => itemQuery.value.data.value?.data ?? []);
+const items = computed(() =>
+  sortedByText<(typeof itemRows.value)[number]>(itemRows.value, (row) => row.name));
 const itemState = usePanelState(
   {
     data: computed(() => itemQuery.value.data.value),

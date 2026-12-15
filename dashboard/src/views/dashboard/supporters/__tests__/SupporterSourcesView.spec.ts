@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
 import { i18n } from '@/i18n';
+import { keysOf, oneOf } from '@/lib/array';
 import { compareText } from '@/lib/order';
 
 import en from '../i18n/en.json';
@@ -196,10 +197,15 @@ describe('supporter sources list', () => {
   it('lists the sources A to Z by the name shown', async () => {
     await open();
 
+    const sources = en.dashboard.supporters.connections.sources;
     const keys = [...document.body.querySelectorAll('[data-source]')]
-      .map((item) => item.getAttribute('data-source') as keyof typeof en.dashboard.supporters.connections.sources);
-    const names = keys.map((key) => en.dashboard.supporters.connections.sources[key]);
+      .map((item) => oneOf(keysOf(sources), item.getAttribute('data-source') ?? undefined));
+    const names = keys.map((key) =>
+      key
+        ? sources[key]
+        : '');
 
+    expect(keys).not.toContain(undefined);
     expect(names).toEqual([...names].sort((left, right) => compareText(left, right, 'en')));
   });
 

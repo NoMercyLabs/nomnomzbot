@@ -32,17 +32,28 @@ function textCollator(locale: string): Intl.Collator {
 }
 
 // Two texts in the order of the active language (or the one given).
-export function compareText(left: string, right: string, locale: string = i18n.global.locale.value): number {
+export function compareText(
+  left: string,
+  right: string,
+  locale: string = i18n.global.locale.value,
+): number {
   return textCollator(locale).compare(left, right);
 }
 
 // A comparator that orders rows by the text `read` gives.
-export function byText<Row>(read: (row: Row) => string, locale?: string): (left: Row, right: Row) => number {
+export function byText<Row>(
+  read: (row: Row) => string,
+  locale?: string,
+): (left: Row, right: Row) => number {
   return (left, right) => compareText(read(left), read(right), locale);
 }
 
 // A new list ordered by text; the input stays as it is.
-export function sortedByText<Row>(rows: readonly Row[], read: (row: Row) => string, locale?: string): Row[] {
+export function sortedByText<Row>(
+  rows: readonly Row[],
+  read: (row: Row) => string,
+  locale?: string,
+): Row[] {
   return [...rows].sort(byText(read, locale));
 }
 

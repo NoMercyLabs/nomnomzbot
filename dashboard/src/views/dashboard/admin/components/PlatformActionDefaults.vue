@@ -90,7 +90,7 @@ const levelChoices = computed(() =>
 
 const orderedActions = computed(() => sortedByText(actions.data.value ?? [], nameOf));
 
-const panelState = usePanelState(actions,(list: ActionDefault[]) =>
+const panelState = usePanelState(actions, (list: ActionDefault[]) =>
   list.length === 0);
 
 const listError = usePlatformDefaultListError(() => actions.error.value);

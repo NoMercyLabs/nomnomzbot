@@ -107,7 +107,15 @@ describe('the sidebar groups read in label order', () => {
         const inOrder = labels.every((label, at) =>
           at === 0 || compareText(labels[at - 1] ?? '', label) <= 0);
 
-        expect({ group: group.key, labels, inOrder }).toEqual({ group: group.key, labels, inOrder: true });
+        expect({
+          group: group.key,
+          labels,
+          inOrder,
+        }).toEqual({
+          group: group.key,
+          labels,
+          inOrder: true,
+        });
       }
     });
   }

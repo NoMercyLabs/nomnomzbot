@@ -41,7 +41,8 @@ const replayed = ref<number | null>(null);
 const rebuilt = ref<ProjectionRebuild[] | null>(null);
 const failure = ref<string | undefined>(undefined);
 const confirmOpen = ref(false);
-const rebuiltByName = computed(() => sortedByText(rebuilt.value ?? [], (row) => row.projectionName));
+const rebuiltByName = computed(() =>
+  sortedByText(rebuilt.value ?? [], (row) => row.projectionName));
 
 async function runReplay(): Promise<void> {
   failure.value = undefined;

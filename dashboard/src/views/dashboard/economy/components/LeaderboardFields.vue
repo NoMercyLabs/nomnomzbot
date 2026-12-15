@@ -47,8 +47,7 @@ const scopes = computed<string[]>(() =>
 const { channelId } = useCurrentChannel();
 const jars = useSavingsJars(channelId);
 const sortedJars = computed(() =>
-  sortedByText(jars.data.value ?? [], (jar) =>
-    jar.name));
+  sortedByText(jars.data.value ?? [], (jar) => jar.name));
 </script>
 
 <template>

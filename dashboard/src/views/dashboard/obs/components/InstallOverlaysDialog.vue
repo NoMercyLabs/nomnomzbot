@@ -65,8 +65,10 @@ function surfaceName(key: string): string {
 }
 
 // Overlays are listed A to Z by the name the person reads, in the pick list and in the result.
-const listed = computed(() => sortedByText(props.overlays ?? [], (overlay) => surfaceName(overlay.key)));
-const listedResults = computed(() => sortedByText(result.value?.overlays ?? [], (entry) => surfaceName(entry.key)));
+const listed = computed(() => sortedByText(props.overlays ?? [], (overlay) =>
+  surfaceName(overlay.key)));
+const listedResults = computed(() => sortedByText(result.value?.overlays ?? [], (entry) =>
+  surfaceName(entry.key)));
 
 // Each opening starts again: the on-air scene, the overlays not yet in OBS ticked, no result from an earlier run.
 watch(

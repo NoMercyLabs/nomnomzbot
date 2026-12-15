@@ -91,7 +91,8 @@ const devices = useMusicDevices(() =>
   props.button.actionType === 'music_transfer_device'
     ? channelId.value
     : null);
-const deviceChoices = computed(() => sortedByText(devices.data.value ?? [], (device) => device.name));
+const deviceChoices = computed(() =>
+  sortedByText(devices.data.value ?? [], (device) => device.name));
 const deviceRow = computed(() =>
   (devices.data.value?.length ?? 0) > 0
     ? rows.value.find((row) =>

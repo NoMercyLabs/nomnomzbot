@@ -34,8 +34,8 @@ const state = usePanelState(
 const ranked = computed<TopRequester[]>(() =>
   [...(query.data.value ?? [])].sort(
     (left, right) =>
-      highestFirst<TopRequester>((item) => Number(item.count))(left, right)
-      || compareText(left.displayName, right.displayName),
+      highestFirst<TopRequester>((item) => Number(item.count))(left, right) ||
+      compareText(left.displayName, right.displayName),
   ),
 );
 const leader = computed<number>(() => Number(ranked.value[0]?.count ?? 1));

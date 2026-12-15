@@ -42,8 +42,8 @@ const refused = ref<Set<string>>(new Set());
 const suggestions = computed<ShoutoutSuggestion[]>(() =>
   [...(suggestionsQuery.data.value ?? [])].sort(
     (left, right) =>
-      highestFirst<ShoutoutSuggestion>((entry) => Number(entry.streamsLast30Days))(left, right)
-      || compareText(left.displayName, right.displayName),
+      highestFirst<ShoutoutSuggestion>((entry) => Number(entry.streamsLast30Days))(left, right) ||
+      compareText(left.displayName, right.displayName),
   ),
 );
 const waiting = computed(

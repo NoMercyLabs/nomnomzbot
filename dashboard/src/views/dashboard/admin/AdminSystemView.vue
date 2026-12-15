@@ -153,8 +153,7 @@ const serviceRows = computed(() =>
 
 // The failed keys A to Z by the reason shown.
 const failureRows = computed(() =>
-  sortedByText(outcome.value?.failures ?? [], (row) =>
-    row.reason));
+  sortedByText(outcome.value?.failures ?? [], (row) => row.reason));
 
 function checkMeaning(service: ServiceHealth): string | null {
   return te(`dashboard.admin.system.checks.${service.name}.meaning`)

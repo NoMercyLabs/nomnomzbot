@@ -83,8 +83,8 @@ const signals = useCrossTenantSignals(justification, canReview);
 // The signal seen in the most channels first, then the one with the most detections.
 const signalRows = computed(() =>
   [...(signals.data.value ?? [])].sort((left, right) =>
-    Number(right.tenantCount) - Number(left.tenantCount)
-    || Number(right.detectionCount) - Number(left.detectionCount)));
+    Number(right.tenantCount) - Number(left.tenantCount) ||
+    Number(right.detectionCount) - Number(left.detectionCount)));
 const blocks = useNetworkBlocks(justification, canManageBlocks);
 // The newest block first.
 const blockRows = computed(() =>

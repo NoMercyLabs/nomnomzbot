@@ -29,8 +29,7 @@ const entries = useGiveawayEntries(channelId, () => props.giveawayId);
 const state = usePanelState(entries, (rows) =>
   rows.length === 0);
 const sortedEntries = computed(() =>
-  sortedByText(entries.data.value ?? [], (entry) =>
-    entry.viewerDisplayName));
+  sortedByText(entries.data.value ?? [], (entry) => entry.viewerDisplayName));
 
 function ticketsOf(entry: GiveawayEntry): string {
   const count = Number(entry.ticketCount);

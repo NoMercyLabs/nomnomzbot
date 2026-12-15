@@ -114,7 +114,10 @@ const byScene = computed(() => {
   });
 
   return sortedByText(
-    [...scenes].map(([sceneName, hotkeys]) => ({ sceneName, hotkeys: sortedByText(hotkeys, (hotkey) => hotkey.text) })),
+    [...scenes].map(([sceneName, hotkeys]) => ({
+      sceneName,
+      hotkeys: sortedByText(hotkeys, (hotkey) => hotkey.text),
+    })),
     (scene) => scene.sceneName,
   );
 });

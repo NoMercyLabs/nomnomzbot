@@ -50,7 +50,8 @@ const { channelId } = useCurrentChannel();
 
 const studio = useObsStudioMode(channelId, true);
 const transitions = useObsTransitions(channelId, true);
-const transitionsByName = computed(() => sortedByText(transitions.data.value ?? [], (item) => item.name));
+const transitionsByName = computed(() =>
+  sortedByText(transitions.data.value ?? [], (item) => item.name));
 const setStudio = useObsSetStudioMode(channelId);
 const setPreview = useObsSetPreviewScene(channelId);
 const setTransition = useObsSetTransition(channelId);

@@ -39,7 +39,7 @@ import {
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { merge } from '@/lib/array';
-import { byText } from '@/lib/order';
+import { sortedByText } from '@/lib/order';
 
 import {
   EVENT_KINDS,
@@ -91,14 +91,26 @@ const sourceChoice = computed({
   },
 });
 
+function kindOption(kind: string) {
+  return { value: kind, label: t(`dashboard.settings.eventJournal.events.${kind}`) } as const satisfies FilterOption;
+}
+
+function sourceOption(known: string) {
+  return { value: known, label: t(`dashboard.settings.eventJournal.sources.${known}`) } as const satisfies FilterOption;
+}
+
+// "All" stays first; the named choices follow A to Z in the reader's language.
+const namedKinds = computed(() =>
+  sortedByText(EVENT_KINDS.map(kindOption), (option) => option.label));
+const namedSources = computed(() =>
+  sortedByText(EVENT_SOURCES.map(sourceOption), (option) => option.label));
 const kindOptions = computed(() => merge(
   [{ value: ALL, label: t('dashboard.settings.eventJournal.list.allKinds') }],
-  EVENT_KINDS.map((kind) => ({ value: kind, label: t(`dashboard.settings.eventJournal.events.${kind}`) }))
-    .sort(byText((option) => option.label)),
+  namedKinds.value,
 ) satisfies readonly FilterOption[]);
 const sourceOptions = computed(() => merge(
   [{ value: ALL, label: t('dashboard.settings.eventJournal.list.allSources') }],
-  EVENT_SOURCES.map((known) => ({ value: known, label: t(`dashboard.settings.eventJournal.sources.${known}`) })),
+  namedSources.value,
 ) satisfies readonly FilterOption[]);
 
 // Hidden housekeeping thins a page out, so the bot reads a bigger page to keep the list full.

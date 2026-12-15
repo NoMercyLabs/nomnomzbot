@@ -59,7 +59,7 @@ const preview = usePlatformDefaultPreview(() =>
 
 const orderedEvents = computed(() => sortedByText(events.data.value ?? [], (row) => row.eventType));
 
-const panelState = usePanelState(events,(list: EventResponseDefault[]) =>
+const panelState = usePanelState(events, (list: EventResponseDefault[]) =>
   list.length === 0);
 
 const listError = usePlatformDefaultListError(() => events.error.value);

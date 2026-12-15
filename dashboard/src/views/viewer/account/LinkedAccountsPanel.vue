@@ -44,8 +44,8 @@ function providerName(provider: string): string {
 // The main sign-in first, then the others by the provider's shown name.
 const ordered = computed<LinkedIdentity[]>(() =>
   [...(identities.data.value ?? [])].sort((left, right) =>
-    Number(right.isPrimary) - Number(left.isPrimary)
-    || compareText(providerName(left.provider), providerName(right.provider))));
+    Number(right.isPrimary) - Number(left.isPrimary) ||
+    compareText(providerName(left.provider), providerName(right.provider))));
 
 function nameOf(row: LinkedIdentity): string {
   return row.providerDisplayName ?? row.providerUsername;

@@ -65,8 +65,7 @@ const finished = computed(() =>
       row.startedAt)));
 
 const games = computed(() =>
-  sortedByText(catalog.data.value ?? [], (entry) =>
-    entry.displayName));
+  sortedByText(catalog.data.value ?? [], (entry) => entry.displayName));
 
 function catalogDetail(entry: GameCatalogEntry): string {
   const parts = [

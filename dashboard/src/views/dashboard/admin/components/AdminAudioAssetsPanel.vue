@@ -47,8 +47,7 @@ const remove = useDeleteAudioAsset();
 
 // The sounds A to Z by the name shown.
 const assetRows = computed(() =>
-  sortedByText(assets.data.value ?? [], (row) =>
-    row.displayName));
+  sortedByText(assets.data.value ?? [], (row) => row.displayName));
 
 const listState = usePanelState(assets, (rows) =>
   rows.length === 0);
