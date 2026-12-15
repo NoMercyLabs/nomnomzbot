@@ -174,6 +174,53 @@ public sealed class ChatMessageHandlerFeatureGateTests
         await AssertNothingSentAsync(chat);
     }
 
+    [Fact]
+    public async Task A_system_command_replies_with_no_channel_row_for_it()
+    {
+        MusicChannelFixture music = new(songRequestsOn: false, provider: null);
+        (ChatMessageHandler sut, IInboundOriginChatSender chat, _) = Build(
+            music,
+            fallbackRow: false,
+            new TaggedStub("permit", null, isAlwaysOn: true)
+        );
+
+        await sut.HandleAsync(Event("!permit"), CancellationToken.None);
+
+        await AssertRepliedAsync(chat);
+    }
+
+    [Fact]
+    public async Task A_system_command_replies_even_when_the_channel_row_disables_it()
+    {
+        MusicChannelFixture music = new(songRequestsOn: false, provider: null);
+        (ChatMessageHandler sut, IInboundOriginChatSender chat, _) = Build(
+            music,
+            fallbackRow: false,
+            new TaggedStub("permit", null, isAlwaysOn: true),
+            disabledRow: true
+        );
+
+        await sut.HandleAsync(Event("!permit"), CancellationToken.None);
+
+        await AssertRepliedAsync(chat);
+    }
+
+    [Fact]
+    public async Task An_ordinary_command_stays_silent_when_the_channel_row_disables_it()
+    {
+        MusicChannelFixture music = new(songRequestsOn: false, provider: null);
+        (ChatMessageHandler sut, IInboundOriginChatSender chat, _) = Build(
+            music,
+            fallbackRow: false,
+            new TaggedStub("uptime", null),
+            disabledRow: true
+        );
+
+        await sut.HandleAsync(Event("!uptime"), CancellationToken.None);
+
+        await AssertNothingSentAsync(chat);
+    }
+
     private static async Task AssertNothingSentAsync(IInboundOriginChatSender chat)
     {
         await chat.DidNotReceiveWithAnyArgs().SendReplyAsync(default, default!, default!, default!);
@@ -194,7 +241,12 @@ public sealed class ChatMessageHandlerFeatureGateTests
         ChatMessageHandler Sut,
         IInboundOriginChatSender Chat,
         ICooldownManager Cooldowns
-    ) Build(MusicChannelFixture music, bool fallbackRow, IBuiltinCommand? stub = null)
+    ) Build(
+        MusicChannelFixture music,
+        bool fallbackRow,
+        IBuiltinCommand? stub = null,
+        bool disabledRow = false
+    )
     {
         IBuiltinCommand builtin = stub ?? music.SongRequest;
         ChannelContext ctx = new()
@@ -203,6 +255,8 @@ public sealed class ChatMessageHandlerFeatureGateTests
             TwitchChannelId = "tw-777",
             ChannelName = "stoney_eagle",
         };
+        if (disabledRow)
+            ctx.DisabledBuiltins[builtin.BuiltinKey] = 0;
         if (fallbackRow)
             ctx.Commands[builtin.BuiltinKey] = new()
             {
@@ -275,9 +329,11 @@ public sealed class ChatMessageHandlerFeatureGateTests
             IsBroadcaster = false,
         };
 
-    private sealed class TaggedStub(string key, string? area) : IBuiltinCommand
+    private sealed class TaggedStub(string key, string? area, bool isAlwaysOn = false)
+        : IBuiltinCommand
     {
         public string BuiltinKey => key;
+        public bool IsAlwaysOn => isAlwaysOn;
         public string? FeatureArea => area;
         public int DefaultCooldownSeconds => 0;
         public int DefaultMinPermissionLevel => 0;
