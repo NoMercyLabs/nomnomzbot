@@ -64,7 +64,7 @@ public sealed class ObsNestedSceneOptionProviderTests
     }
 
     private static PipelineOptionQuery Ask(string? search = null, string? value = null) =>
-        new(search, value, FirstPage, null);
+        new(search, value, FirstPage);
 
     [Fact]
     public async Task Lists_only_the_scenes_placed_as_a_layer_inside_another_scene()
