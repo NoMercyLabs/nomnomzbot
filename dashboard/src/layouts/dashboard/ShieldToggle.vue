@@ -22,6 +22,7 @@ import { Toggle } from '@/components/ui/toggle';
 import { useCan, useChannelIdWhen } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useNarrowScreen } from '@/composables/useLayout';
+import { useShortcut } from '@/composables/useShortcut';
 
 const { t } = useI18n();
 const { channelId, current } = useCurrentChannel();
@@ -42,6 +43,13 @@ function change(on: boolean): void {
   wanted.value = on;
   asking.value = true;
 }
+
+// The shortcut works only while the toggle itself is on screen, so it never writes where the button hides.
+useShortcut({ key: 's', mod: true, shift: true, label: 'common.shortcuts.shield', inFields: true }, (): void => {
+  if (shield.data.value === undefined || !can('moderation:shieldmode:write')) return;
+
+  change(!shield.data.value);
+});
 
 function confirm(): void {
   setShield.mutate(wanted.value);

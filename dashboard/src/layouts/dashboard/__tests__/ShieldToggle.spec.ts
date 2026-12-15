@@ -99,6 +99,40 @@ describe('the Shield Mode toggle', () => {
     expect(mutate).toHaveBeenCalledExactlyOnceWith(true);
   });
 
+  it('flips the state on Ctrl+Shift+S from anywhere', () => {
+    narrow.value = false;
+    mutate.mockClear();
+    const wrapper = mount(ShieldToggle, { global: { plugins: [i18n] } });
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'S', ctrlKey: true, shiftKey: true }));
+
+    expect(mutate).toHaveBeenCalledExactlyOnceWith(true);
+    wrapper.unmount();
+  });
+
+  it('ignores Ctrl+S without Shift', () => {
+    narrow.value = false;
+    mutate.mockClear();
+    const wrapper = mount(ShieldToggle, { global: { plugins: [i18n] } });
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }));
+
+    expect(mutate).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it('does nothing on the shortcut without moderation:shieldmode:write', () => {
+    held.keys = ['moderation:shieldmode:read'];
+    mutate.mockClear();
+    const wrapper = mount(ShieldToggle, { global: { plugins: [i18n] } });
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'S', ctrlKey: true, shiftKey: true }));
+    held.keys = ['moderation:shieldmode:read', 'moderation:shieldmode:write'];
+
+    expect(mutate).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
   it('asks first on a phone, names the effect, and writes only after the confirm', async () => {
     narrow.value = true;
     mutate.mockClear();

@@ -216,7 +216,8 @@
       "title": "Sneltoetsen",
       "description": "De toetsen waar deze pagina op reageert. Druk nogmaals op ? om te sluiten.",
       "list": "Toon de sneltoetsen",
-      "search": "Zoek op deze pagina"
+      "search": "Zoek op deze pagina",
+      "shield": "Schakel de Shield-modus in of uit"
     },
     "connectFailed": "Het koppelen is niet gelukt: {reason}. Probeer het opnieuw.",
     "connection": {
