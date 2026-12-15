@@ -187,10 +187,8 @@ public sealed class GiftSubscriptionEventHandler
 {
     protected override string EventTypeKey => "channel.subscription.gift";
 
-    /// <summary>An anonymous gifter has no name to put in the sentence, so it gets its own response wording.</summary>
-    protected override string ResponseKeyFor(GiftSubscriptionEvent e) =>
-        e.IsAnonymous ? "channel.subscription.gift.anonymous" : EventTypeKey;
-
+    // An anonymous gift keeps the regular gift key: that key carries the "Gift subs response" pipeline, whose
+    // anonymous branch ({anonymous} = true) speaks the anonymous wording. A separate key would never reach it.
     public GiftSubscriptionEventHandler(
         IServiceScopeFactory s,
         IPipelineEngine p,
