@@ -330,15 +330,22 @@ public sealed class YouTubeMusicProvider
         if (report?.State is not (YouTubePlayerState.Playing or YouTubePlayerState.Paused))
             return Task.FromResult<TrackInfo?>(null);
 
+        // A video the player runs that this provider did not push (the page was reopened, or the streamer
+        // picked it there) still has a title, channel, length and art when it was resolved before: read them
+        // from the video cache, and fall back to the video's own thumbnail so the card is never blank.
         YouTubeQueuedTrack? known = _playerState.PushedTrack(broadcasterId, report.VideoId);
+        TrackInfo? cached = known is null ? _videos.Get(report.VideoId) : null;
         return Task.FromResult<TrackInfo?>(
             new()
             {
-                TrackName = known?.Title ?? string.Empty,
-                Artist = known?.Artist ?? string.Empty,
+                TrackName = known?.Title ?? cached?.TrackName ?? string.Empty,
+                Artist = known?.Artist ?? cached?.Artist ?? string.Empty,
                 Album = string.Empty,
-                DurationMs = known?.PlayedDurationMs ?? 0,
-                AlbumArtUrl = known?.ThumbnailUrl,
+                DurationMs = known?.PlayedDurationMs ?? cached?.DurationMs ?? 0,
+                AlbumArtUrl =
+                    known?.ThumbnailUrl
+                    ?? cached?.AlbumArtUrl
+                    ?? $"https://i.ytimg.com/vi/{report.VideoId}/hqdefault.jpg",
                 TrackUri = WatchUrl(report.VideoId),
                 Provider = ProviderName,
                 ProviderTrackId = report.VideoId,
