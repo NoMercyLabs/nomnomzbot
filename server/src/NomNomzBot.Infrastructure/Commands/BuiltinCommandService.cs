@@ -62,7 +62,15 @@ public sealed class BuiltinCommandService : IBuiltinCommandService
 
         // Absent row = enabled with catalog defaults.
         List<ChannelBuiltinCommand> rows = await RowsAsync(broadcaster, ct);
-        List<BuiltinCommandDto> dtos = [.. _catalog.GetAll().Select(cmd => ToDto(cmd, rows))];
+        // A system command (!permit, !unpermit) is always on and not the channel's to manage: the list shows
+        // channel commands only. A reserved data-rights command stays listed so the channel sees its floor.
+        List<BuiltinCommandDto> dtos =
+        [
+            .. _catalog
+                .GetAll()
+                .Where(cmd => cmd.IsReserved || !cmd.IsAlwaysOn)
+                .Select(cmd => ToDto(cmd, rows)),
+        ];
 
         return Result.Success<IReadOnlyList<BuiltinCommandDto>>(dtos);
     }

@@ -452,7 +452,7 @@ public sealed class BuiltinCommandServiceTests
     }
 
     [Fact]
-    public async Task ListAsync_shows_an_always_on_command_as_on_and_marked_even_over_a_stale_off_row()
+    public async Task ListAsync_leaves_a_system_command_out_even_over_a_stale_off_row_and_keeps_the_rest()
     {
         (BuiltinCommandService sut, CommandsTestDbContext db, _) = Build();
         db.ChannelBuiltinCommands.Add(
@@ -467,10 +467,8 @@ public sealed class BuiltinCommandServiceTests
 
         IReadOnlyList<BuiltinCommandDto> listed = (await sut.ListAsync(Channel.ToString())).Value;
 
-        BuiltinCommandDto system = listed.Single(d => d.BuiltinKey == SystemKey);
-        system.IsEnabled.Should().BeTrue();
-        system.IsAlwaysOn.Should().BeTrue();
-        system.IsReserved.Should().BeFalse();
+        listed.Should().NotContain(d => d.BuiltinKey == SystemKey);
+        listed.Single(d => d.BuiltinKey == ReservedKey).IsReserved.Should().BeTrue();
         listed.Single(d => d.BuiltinKey == OrdinaryKey).IsAlwaysOn.Should().BeFalse();
         listed.Single(d => d.BuiltinKey == ReservedKey).IsAlwaysOn.Should().BeTrue();
     }
