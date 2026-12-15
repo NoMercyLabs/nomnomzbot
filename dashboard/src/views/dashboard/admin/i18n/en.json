@@ -417,7 +417,7 @@
           "title": "Review queue",
           "description": "Automatic account actions waiting for a human decision.",
           "empty": "Nothing to review.",
-          "confirm": "Confirm",
+          "confirm": "Keep action",
           "overturn": "Overturn",
           "confidence": {
             "Zero": "No confidence",
@@ -770,7 +770,7 @@
           "error": "The tiers could not load.",
           "new": "New tier",
           "edit": "Edit",
-          "continue": "Continue",
+          "continue": "Review changes",
           "key": "Key",
           "name": "Name",
           "priceCents": "Price in cents",
@@ -839,7 +839,7 @@
           "founderTitle": "Grant the founders badge to {channel}?",
           "tierTitle": "Give {channel} the {tier} tier?",
           "changed": "{count} limits change.",
-          "confirm": "Confirm"
+          "confirm": "Apply grant"
         },
         "units": {
           "title": "Priced units",

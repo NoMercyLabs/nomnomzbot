@@ -350,7 +350,7 @@
           "inputDialog": {
             "title": "Invoer voor testrun",
             "description": "Geef de waarden op die deze pipeline bij de start leest.",
-            "action": "Doorgaan"
+            "action": "Testrun starten"
           },
           "inputHelp": "Namen met waarden die de stappen lezen als {'{'}name{'}'}, zoals een echte start ze invult. Er wordt niets verstuurd, gezegd of veranderd.",
           "failedToStart": "De testrun is niet gestart.",

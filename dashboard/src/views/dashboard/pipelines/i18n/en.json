@@ -350,7 +350,7 @@
           "inputDialog": {
             "title": "Test run inputs",
             "description": "Supply the values this pipeline reads when it starts.",
-            "action": "Continue"
+            "action": "Start test run"
           },
           "inputHelp": "Names with values the steps read as {'{'}name{'}'}, as a real start fills them in. Nothing is sent, said or changed.",
           "failedToStart": "The test run did not start.",
