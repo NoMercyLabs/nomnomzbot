@@ -9,16 +9,18 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Localization;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Builtin;
-using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Domain.Identity.Entities;
+using ActionDefinition = NomNomzBot.Application.Abstractions.Pipeline.ActionDefinition;
 
 namespace NomNomzBot.Infrastructure.Identity.PipelineActions;
 
 /// <summary>
-/// Pipeline action <c>lookup_user</c> — looks one viewer up by login or Twitch user id and keeps the result
+/// Pipeline action <c>lookup_user</c> — looks one viewer up in the stored user data (the source the viewer profile reads) by login or platform user id and keeps the result
 /// in run variables for later steps: <c>user.avatar</c> (the profile image URL), <c>user.id</c>,
 /// <c>user.login</c>, <c>user.display_name</c> and <c>user.found</c> (<c>true</c>/<c>false</c>). A viewer who
 /// does not exist is not an error: <c>user.found</c> is <c>false</c>, the other variables are cleared, and the
@@ -36,11 +38,11 @@ public sealed class LookupUserAction : ICommandAction
     private const string DisplayNameVariable = "user.display_name";
     private const string FoundVariable = "user.found";
 
-    private readonly ITwitchUsersApi _twitchUsers;
+    private readonly IApplicationDbContext _db;
 
-    public LookupUserAction(ITwitchUsersApi twitchUsers)
+    public LookupUserAction(IApplicationDbContext db)
     {
-        _twitchUsers = twitchUsers;
+        _db = db;
     }
 
     public string ActionType => "lookup_user";
@@ -68,21 +70,19 @@ public sealed class LookupUserAction : ICommandAction
         if (string.IsNullOrWhiteSpace(query))
             return ActionResult.Failure("lookup_user requires a 'user' parameter (a login or id).");
 
-        bool isId = query.All(char.IsAsciiDigit);
-        Result<IReadOnlyList<TwitchUser>> lookup = isId switch
-        {
-            true => await _twitchUsers.GetUsersByIdsAsync([query], ctx.CancellationToken),
-            false => await _twitchUsers.GetUsersByLoginsAsync(
-                [query.ToLowerInvariant()],
-                ctx.CancellationToken
-            ),
-        };
+        // A login can be all digits, so the platform id and the login are both matched; the id match wins.
+        string login = query.ToLowerInvariant();
+        User? found = await _db
+            .Users.AsNoTracking()
+            .Where(u => u.TwitchUserId == query || u.UsernameNormalized == login)
+            .OrderBy(u => u.TwitchUserId == query ? 0 : 1)
+            .FirstOrDefaultAsync(ctx.CancellationToken);
 
-        TwitchUser? found = lookup.IsSuccess ? lookup.Value.FirstOrDefault() : null;
         ctx.Variables[FoundVariable] = found is null ? "false" : "true";
         ctx.Variables[AvatarVariable] = found?.ProfileImageUrl ?? string.Empty;
-        ctx.Variables[IdVariable] = found?.Id ?? string.Empty;
-        ctx.Variables[LoginVariable] = found?.Login ?? string.Empty;
+        ctx.Variables[IdVariable] =
+            found is null ? string.Empty : found.TwitchUserId ?? found.Id.ToString();
+        ctx.Variables[LoginVariable] = found?.Username ?? string.Empty;
         ctx.Variables[DisplayNameVariable] = found?.DisplayName ?? string.Empty;
 
         return ActionResult.Success($"lookup_user:{query}");

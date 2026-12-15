@@ -12,46 +12,48 @@
 using System.Text.Json;
 using FluentAssertions;
 using NomNomzBot.Application.Abstractions.Pipeline;
-using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Infrastructure.Identity.PipelineActions;
-using NSubstitute;
 using ActionDefinition = NomNomzBot.Application.Abstractions.Pipeline.ActionDefinition;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
 
 /// <summary>
-/// Proves the <c>lookup_user</c> pipeline action against a fake Twitch platform: a found viewer fills every
-/// <c>user.*</c> run variable (avatar, id, login, display name, found=true), a missing viewer sets
-/// <c>user.found=false</c>, clears the rest and still succeeds so the run continues, and a numeric input is
-/// looked up by id while anything else is looked up by lowercase login.
+/// Proves the <c>lookup_user</c> pipeline action against stored user data: a known viewer fills every
+/// <c>user.*</c> run variable (avatar, id, login, display name, found=true), an unknown viewer sets
+/// <c>user.found=false</c>, clears the rest and still succeeds so the run continues, and a platform id or a
+/// login (any case, numeric too) both find the viewer.
 /// </summary>
 public sealed class LookupUserActionTests
 {
-    private readonly ITwitchUsersApi _twitchUsers = Substitute.For<ITwitchUsersApi>();
+    private readonly AuthDbContext _db = AuthTestBuilder.NewContext();
     private readonly LookupUserAction _action;
 
     public LookupUserActionTests()
     {
-        _action = new(_twitchUsers);
+        _db.Users.Add(
+            new User
+            {
+                TwitchUserId = "4242",
+                Username = "alice",
+                UsernameNormalized = "alice",
+                DisplayName = "Alice",
+                ProfileImageUrl = "https://cdn.example/alice.png",
+            }
+        );
+        _db.SaveChanges();
+        _action = new(_db);
     }
 
-    private static TwitchUser Viewer() =>
-        new(
-            "4242",
-            "alice",
-            "Alice",
-            "",
-            "",
-            "",
-            "https://cdn.example/alice.png",
-            "",
-            0,
-            DateTimeOffset.UnixEpoch
-        );
-
     private static PipelineExecutionContext Context() =>
-        new() { BroadcasterId = Guid.CreateVersion7(), CancellationToken = default };
+        new()
+        {
+            BroadcasterId = Guid.CreateVersion7(),
+            TriggeredByUserId = "1",
+            TriggeredByDisplayName = "Tester",
+            MessageId = "m1",
+            RawMessage = "",
+        };
 
     private static ActionDefinition Action(string user) =>
         new()
@@ -66,12 +68,6 @@ public sealed class LookupUserActionTests
     [Fact]
     public async Task A_found_viewer_sets_every_user_variable()
     {
-        _twitchUsers
-            .GetUsersByLoginsAsync(
-                Arg.Is<IReadOnlyList<string>>(l => l.Single() == "alice"),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(Result.Success<IReadOnlyList<TwitchUser>>([Viewer()]));
         PipelineExecutionContext ctx = Context();
 
         ActionResult result = await _action.ExecuteAsync(ctx, Action("@Alice"));
@@ -85,14 +81,8 @@ public sealed class LookupUserActionTests
     }
 
     [Fact]
-    public async Task A_numeric_input_is_looked_up_by_id()
+    public async Task A_platform_id_finds_the_viewer()
     {
-        _twitchUsers
-            .GetUsersByIdsAsync(
-                Arg.Is<IReadOnlyList<string>>(l => l.Single() == "4242"),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(Result.Success<IReadOnlyList<TwitchUser>>([Viewer()]));
         PipelineExecutionContext ctx = Context();
 
         ActionResult result = await _action.ExecuteAsync(ctx, Action("4242"));
@@ -102,11 +92,30 @@ public sealed class LookupUserActionTests
     }
 
     [Fact]
+    public async Task A_numeric_login_is_found_by_login()
+    {
+        _db.Users.Add(
+            new User
+            {
+                TwitchUserId = "777",
+                Username = "9001",
+                UsernameNormalized = "9001",
+                DisplayName = "Nine Thousand",
+            }
+        );
+        _db.SaveChanges();
+        PipelineExecutionContext ctx = Context();
+
+        ActionResult result = await _action.ExecuteAsync(ctx, Action("9001"));
+
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        ctx.Variables["user.id"].Should().Be("777");
+        ctx.Variables["user.display_name"].Should().Be("Nine Thousand");
+    }
+
+    [Fact]
     public async Task A_missing_viewer_sets_found_false_and_the_run_continues()
     {
-        _twitchUsers
-            .GetUsersByLoginsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success<IReadOnlyList<TwitchUser>>([]));
         PipelineExecutionContext ctx = Context();
         ctx.Variables["user.avatar"] = "stale.png";
 
