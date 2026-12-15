@@ -247,10 +247,10 @@ public static partial class BuiltinResponseSlots
         /// <summary>The player lost; <c>{game.name}</c>, <c>{game.bet}</c>, <c>{game.balance}</c> are set.</summary>
         public const string Lost = "lost";
 
-        /// <summary>The bet is below the minimum or above the maximum — no variables.</summary>
+        /// <summary>The bet is below the minimum or above the maximum; <c>{game.bet}</c>, <c>{game.min}</c>, <c>{game.max}</c>, <c>{game.balance}</c>, <c>{game.currency}</c> are set.</summary>
         public const string BetOutOfRange = "betoutofrange";
 
-        /// <summary>The player cannot cover the bet — no variables.</summary>
+        /// <summary>The player cannot cover the bet; <c>{game.bet}</c>, <c>{game.balance}</c>, <c>{game.currency}</c> are set.</summary>
         public const string InsufficientFunds = "insufficientfunds";
 
         /// <summary>The player must confirm they are 18 or older first — no variables.</summary>

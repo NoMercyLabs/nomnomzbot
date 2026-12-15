@@ -51,15 +51,49 @@ public sealed class GameBuiltinsTests
             TriggeringPlatform = platform,
         };
 
-    private static GameConfigDto Config(bool enabled) =>
+    private static ICurrencyAccountService Accounts(long balance = 120)
+    {
+        ICurrencyAccountService accounts = Substitute.For<ICurrencyAccountService>();
+        accounts
+            .GetBalanceAsync(Channel, PlayerId, Arg.Any<CancellationToken>())
+            .Returns(Result.Success(balance));
+        return accounts;
+    }
+
+    private static ICurrencyConfigService CurrencyConfig()
+    {
+        ICurrencyConfigService currency = Substitute.For<ICurrencyConfigService>();
+        currency
+            .GetConfigAsync(Channel, Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success(
+                    new CurrencyConfigDto(
+                        Id: Guid.Empty,
+                        BroadcasterId: Channel,
+                        CurrencyName: "point",
+                        CurrencyNamePlural: "points",
+                        IconUrl: null,
+                        IsEnabled: true,
+                        StartingBalance: 0,
+                        MaxBalance: null,
+                        DecimalPlaces: 0,
+                        CreatedAt: DateTime.UnixEpoch,
+                        UpdatedAt: DateTime.UnixEpoch
+                    )
+                )
+            );
+        return currency;
+    }
+
+    private static GameConfigDto Config(bool enabled, long? minBet = null, long? maxBet = null) =>
         new(
             Id: GameId,
             GameType: "coinflip",
             Category: "Gambling",
             IsEnabled: enabled,
             Requires18Plus: false,
-            MinBet: null,
-            MaxBet: null,
+            MinBet: minBet,
+            MaxBet: maxBet,
             HouseEdgePercent: 5m,
             WinChancePercent: 50m,
             PayoutMultiplier: 1.9m,
@@ -73,13 +107,17 @@ public sealed class GameBuiltinsTests
     private static (CoinflipBuiltin Sut, IGameService Games) Build(
         bool enabled = true,
         Result<GamePlayResultDto>? playResult = null,
-        FakeChannelBuiltinReplies? channelReplies = null
+        FakeChannelBuiltinReplies? channelReplies = null,
+        long? minBet = null,
+        long? maxBet = null
     )
     {
         IGameService games = Substitute.For<IGameService>();
         games
             .ListGamesAsync(Channel, Arg.Any<CancellationToken>())
-            .Returns(Result.Success<IReadOnlyList<GameConfigDto>>([Config(enabled)]));
+            .Returns(
+                Result.Success<IReadOnlyList<GameConfigDto>>([Config(enabled, minBet, maxBet)])
+            );
         if (playResult is not null)
             games
                 .PlayAsync(Channel, Arg.Any<PlayGameRequest>(), Arg.Any<CancellationToken>())
@@ -108,7 +146,16 @@ public sealed class GameBuiltinsTests
                 )
             );
 
-        return (new(games, users, TestBuiltinComposer.Create(channelReplies)), games);
+        return (
+            new(
+                games,
+                users,
+                TestBuiltinComposer.Create(channelReplies),
+                Accounts(),
+                CurrencyConfig()
+            ),
+            games
+        );
     }
 
     private static (CoinflipBuiltin Sut, IUserService Users) BuildWithUnresolvedAccount()
@@ -129,7 +176,10 @@ public sealed class GameBuiltinsTests
             )
             .Returns(Result.Failure<UserDto>("account lookup failed", "ACCOUNT_ERROR"));
 
-        return (new(games, users, TestBuiltinComposer.Create()), users);
+        return (
+            new(games, users, TestBuiltinComposer.Create(), Accounts(), CurrencyConfig()),
+            users
+        );
     }
 
     [Fact]
@@ -162,7 +212,13 @@ public sealed class GameBuiltinsTests
         games
             .ListGamesAsync(Channel, Arg.Any<CancellationToken>())
             .Returns(Result.Success<IReadOnlyList<GameConfigDto>>([Config(enabled: true)]));
-        CoinflipBuiltin kickSut = new(games, users, TestBuiltinComposer.Create());
+        CoinflipBuiltin kickSut = new(
+            games,
+            users,
+            TestBuiltinComposer.Create(),
+            Accounts(),
+            CurrencyConfig()
+        );
 
         await kickSut.ExecuteAsync(Context("50", platform: AuthEnums.Platform.Kick));
 
@@ -291,7 +347,6 @@ public sealed class GameBuiltinsTests
     }
 
     [Theory]
-    [InlineData("INSUFFICIENT_FUNDS", "Insufficient funds.")]
     [InlineData("ON_COOLDOWN", "Game is on cooldown.")]
     [InlineData("PER_STREAM_LIMIT", "Per-stream play limit reached for this game.")]
     [InlineData("FORBIDDEN", "Insufficient role to play this game.")]
@@ -348,7 +403,47 @@ public sealed class GameBuiltinsTests
 
         Result<string> reply = await sut.ExecuteAsync(Context("999999"));
 
-        reply.Value.Should().Be("Bet is outside the allowed range.");
+        reply.Value.Should().Be("Bet between 1 and 120 points. You have 120.");
+    }
+
+    [Fact]
+    public async Task An_under_minimum_bet_states_the_configured_range_balance_and_currency()
+    {
+        (CoinflipBuiltin sut, _) = Build(
+            playResult: Result.Failure<GamePlayResultDto>("x", "BET_OUT_OF_RANGE"),
+            minBet: 10,
+            maxBet: 500
+        );
+
+        Result<string> reply = await sut.ExecuteAsync(Context("5"));
+
+        reply.Value.Should().Be("Bet between 10 and 500 points. You have 120.");
+    }
+
+    [Fact]
+    public async Task An_over_maximum_bet_states_the_configured_range_balance_and_currency()
+    {
+        (CoinflipBuiltin sut, _) = Build(
+            playResult: Result.Failure<GamePlayResultDto>("x", "BET_OUT_OF_RANGE"),
+            minBet: 10,
+            maxBet: 500
+        );
+
+        Result<string> reply = await sut.ExecuteAsync(Context("900"));
+
+        reply.Value.Should().Be("Bet between 10 and 500 points. You have 120.");
+    }
+
+    [Fact]
+    public async Task A_short_balance_states_the_bet_the_balance_and_currency()
+    {
+        (CoinflipBuiltin sut, _) = Build(
+            playResult: Result.Failure<GamePlayResultDto>("x", "INSUFFICIENT_FUNDS")
+        );
+
+        Result<string> reply = await sut.ExecuteAsync(Context("300"));
+
+        reply.Value.Should().Be("Not enough points: you bet 300 but have 120.");
     }
 
     [Fact]
