@@ -216,7 +216,8 @@
       "title": "Keyboard shortcuts",
       "description": "The keys this page answers to. Press ? again to close.",
       "list": "Show the keyboard shortcuts",
-      "search": "Search this page"
+      "search": "Search this page",
+      "shield": "Switch Shield mode on or off"
     },
     "connectFailed": "The connect did not work: {reason}. Try again.",
     "connection": {

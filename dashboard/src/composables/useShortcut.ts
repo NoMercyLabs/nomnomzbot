@@ -20,6 +20,8 @@ export interface Shortcut {
   key: string;
   // Ctrl on Windows and Linux, Cmd on a Mac.
   mod?: boolean;
+  // Shift held with the key; a shortcut without it never fires while Shift is down.
+  shift?: boolean;
   // The words key of what it does, shown in the "?" list.
   label: string;
   // Also fires while the person types in a field; plain letters never should.
@@ -51,6 +53,7 @@ function matches(shortcut: Shortcut, event: KeyboardEvent): boolean {
 
   return event.key.toLowerCase() === shortcut.key.toLowerCase() &&
     mod === (shortcut.mod ?? false) &&
+    event.shiftKey === (shortcut.shift ?? false) &&
     !event.altKey &&
     !insideKeyOwner(event.target) &&
     (shortcut.inFields === true || !isTyping(event.target));
@@ -63,12 +66,16 @@ export function keyCaps(shortcut: Shortcut): string[] {
     ? shortcut.key.toUpperCase()
     : shortcut.key;
 
+  const shift: string[] = shortcut.shift
+    ? ['Shift']
+    : [];
+
   if (!shortcut.mod)
-    return [key];
+    return [...shift, key];
 
   return [mac
     ? '⌘'
-    : 'Ctrl', key];
+    : 'Ctrl', ...shift, key];
 }
 
 export function useShortcut(shortcut: Shortcut, run: (event: KeyboardEvent) => void): void {
