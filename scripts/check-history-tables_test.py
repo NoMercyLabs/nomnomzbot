@@ -30,6 +30,15 @@ def projection(body):
     return 'public sealed class ChatMessageProjection(AppDbContext db) : IProjection\n{\n' + body + '\n}'
 
 
+def service_handler():
+    return ('public sealed class ChatHandler(IChatStore store)\n    : IEventHandler<ChatMessageReceivedEvent>\n{\n'
+            '    Task Handle() => store.SaveAsync(row);\n}')
+
+
+def store_service():
+    return 'public sealed class ChatStore(AppDbContext db) : IChatStore\n{\n    void Save() { db.ChatMessages.Add(row); }\n}'
+
+
 class HistoryTableGate(unittest.TestCase):
     def test_a_table_only_a_live_handler_writes_fails(self):
         # 2026-10-12: ChatMessages was written only by ChatMessagePersistenceHandler, so the 14-month
@@ -62,6 +71,15 @@ class HistoryTableGate(unittest.TestCase):
 
     def test_a_write_inside_a_comment_is_not_a_write(self):
         files = {'H.cs': handler('// the projection, not db.ChatMessages.Add(row), fills the past')}
+        self.assertEqual([], gate.find_unprojected(files, exempt={}))
+
+    def test_a_write_through_an_injected_service_to_an_unprojected_table_fails(self):
+        files = {'H.cs': service_handler(), 'S.cs': store_service()}
+        self.assertEqual(['ChatMessages'], gate.find_unprojected(files, exempt={}))
+
+    def test_a_write_through_an_injected_service_to_a_projected_table_passes(self):
+        files = {'H.cs': service_handler(), 'S.cs': store_service(),
+                 'P.cs': projection('db.ChatMessages.Add(row);')}
         self.assertEqual([], gate.find_unprojected(files, exempt={}))
 
     def test_a_stale_exemption_is_reported(self):
