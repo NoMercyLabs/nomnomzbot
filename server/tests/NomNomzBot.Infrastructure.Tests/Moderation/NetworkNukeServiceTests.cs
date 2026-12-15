@@ -115,7 +115,7 @@ public sealed class NetworkNukeServiceTests
         };
 
     [Fact]
-    public async Task Nuke_bans_only_the_actors_supermod_channels_and_records_each_leg()
+    public async Task Nuke_bans_only_in_the_origin_channel_and_records_that_one_leg()
     {
         (
             NetworkNukeService sut,
@@ -128,38 +128,35 @@ public sealed class NetworkNukeServiceTests
         Result<NetworkNukeBatchDto> result = await sut.NukeAsync(Origin, Actor, Req());
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
-        result.Value.ChannelCount.Should().Be(2, "the actor is SuperMod on 2 of the 3 channels");
+        result.Value.ChannelCount.Should().Be(1, "only the origin channel is banned");
         result.Value.Status.Should().Be("active");
 
-        // Both SuperMod channels were banned on their OWN tokens; the Moderator-only one never was.
+        // Exactly one ban call in total, in the origin channel; no other channel is touched.
         await twitch
             .Received(1)
-            .BanUserAsync(Origin, "troll-42", "bot raid", Arg.Any<CancellationToken>());
-        await twitch
-            .Received(1)
-            .BanUserAsync(OtherMine, "troll-42", "bot raid", Arg.Any<CancellationToken>());
-        await twitch
-            .DidNotReceive()
             .BanUserAsync(
-                NotMine,
+                Arg.Any<Guid>(),
                 Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
             );
+        await twitch
+            .Received(1)
+            .BanUserAsync(Origin, "troll-42", "bot raid", Arg.Any<CancellationToken>());
 
         // One provenance record per leg, carrying the batch id + network_nuke origin.
         List<RecordEntity> legs = await db
             .Records.Where(r => r.RecordType == "moderation_action")
             .ToListAsync();
-        legs.Should().HaveCount(2);
-        legs.Select(l => l.BroadcasterId).Should().BeEquivalentTo([Origin, OtherMine]);
+        legs.Should().HaveCount(1);
+        legs.Select(l => l.BroadcasterId).Should().BeEquivalentTo([Origin]);
         legs.Should()
             .OnlyContain(l =>
                 l.Data.Contains(result.Value.Id.ToString())
                 && l.Data.Contains("\"Origin\":\"network_nuke\"")
             );
 
-        bus.Published.OfType<NetworkNukeExecutedEvent>().Single().ChannelCount.Should().Be(2);
+        bus.Published.OfType<NetworkNukeExecutedEvent>().Single().ChannelCount.Should().Be(1);
     }
 
     // ─── S013: the batch itself carries its Reason + MatchTerm, and the affected user's display name ─────────
@@ -229,7 +226,7 @@ public sealed class NetworkNukeServiceTests
         await SeedChannelsAsync(db);
         twitch
             .BanUserAsync(
-                OtherMine,
+                Origin,
                 Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
@@ -239,8 +236,8 @@ public sealed class NetworkNukeServiceTests
         Result<NetworkNukeBatchDto> result = await sut.NukeAsync(Origin, Actor, Req());
 
         result.Value.Status.Should().Be("partial");
-        result.Value.ChannelCount.Should().Be(1, "only the origin leg succeeded");
-        (await db.Records.CountAsync(r => r.BroadcasterId == OtherMine)).Should().Be(0);
+        result.Value.ChannelCount.Should().Be(0, "the origin leg failed");
+        (await db.Records.CountAsync(r => r.BroadcasterId == Origin)).Should().Be(0);
     }
 
     [Fact]
@@ -264,10 +261,7 @@ public sealed class NetworkNukeServiceTests
         await twitch.Received(1).UnbanUserAsync(Origin, "troll-42", Arg.Any<CancellationToken>());
         await twitch
             .Received(1)
-            .UnbanUserAsync(OtherMine, "troll-42", Arg.Any<CancellationToken>());
-        await twitch
-            .DidNotReceive()
-            .UnbanUserAsync(NotMine, Arg.Any<string>(), Arg.Any<CancellationToken>());
+            .UnbanUserAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
 
         (await sut.RevertAsync(Actor, nuked.Value.Id)).ErrorCode.Should().Be("VALIDATION_FAILED");
     }
