@@ -25,6 +25,7 @@ import type { TextOf } from '@/composables/useLocalizedText';
 import {
   fieldHelp,
   fieldLabel,
+  isEmpty,
   optionLabel,
   type Words,
 } from './stepWords';
@@ -303,4 +304,78 @@ export function blockRows(step: PipelineStep, words: Words): FieldRow[] {
       templated: field.name === 'value',
       target: 'block_config',
     }));
+}
+
+export type StepProblem = { field: string; message: string };
+
+// The bot may bound a number field; the catalogue type does not name the bounds yet, so they are read when sent.
+type BoundedField = PipelineActionField & {
+  min?: number | string | null;
+  max?: number | string | null;
+};
+
+function bound(value: number | string | null | undefined): number | undefined {
+  return value === undefined || value === null || Number.isNaN(Number(value))
+    ? undefined
+    : Number(value);
+}
+
+function fixKey(field: PipelineActionField): 'pick' | 'choose' | 'enter' {
+  if (isPickerKind(field.kind))
+    return 'pick';
+
+  return field.kind === 'enum'
+    ? 'choose'
+    : 'enter';
+}
+
+function rangeProblem(field: BoundedField, saved: JsonValue | undefined, words: Words): string | null {
+  const named = { field: fieldLabel(field.name, words) };
+  const min = bound(field.min);
+  const max = bound(field.max);
+
+  if (field.kind !== 'number' || typeof saved === 'object')
+    return null;
+
+  if (min !== undefined && Number(saved) < min)
+    return words.t(`${page}.problem.min`, { ...named, min });
+
+  return max !== undefined && Number(saved) > max
+    ? words.t(`${page}.problem.max`, { ...named, max })
+    : null;
+}
+
+function problemOf(field: BoundedField, saved: JsonValue | undefined, words: Words): string | null {
+  const named = { field: fieldLabel(field.name, words) };
+
+  if (isEmpty(saved)) {
+    return field.required
+      ? words.t(`${page}.problem.required.${fixKey(field)}`, named)
+      : null;
+  }
+
+  const items = Array.isArray(saved)
+    ? saved
+    : [saved];
+  const options = field.options ?? [];
+
+  if (field.kind === 'enum' && options.length > 0 && items.some((item) => !options.includes(String(item))))
+    return words.t(`${page}.problem.choice`, named);
+
+  return rangeProblem(field, saved, words);
+}
+
+// What is wrong with a step's settings, one entry per field, each with how to fix it. A valid step has none.
+export function stepProblems(
+  step: PipelineStep,
+  descriptor: PipelineActionDescriptor | undefined,
+  words: Words,
+): StepProblem[] {
+  return (descriptor?.fields ?? []).flatMap((field) => {
+    const message = problemOf(field, step.action[field.name], words);
+
+    return message === null
+      ? []
+      : [{ field: field.name, message }];
+  });
 }

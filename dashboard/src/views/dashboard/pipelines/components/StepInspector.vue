@@ -32,7 +32,7 @@ import { useLocalizedText } from '@/composables/useLocalizedText';
 import type { EarlierText } from './stepChain';
 import type { StepPatch } from './stepEdits';
 import StepField from './StepField.vue';
-import { actionRows, blockRows, choiceContext, type FieldRow } from './stepFields';
+import { actionRows, blockRows, choiceContext, type FieldRow, stepProblems } from './stepFields';
 import StepFields from './StepFields.vue';
 import { conditionSentence, stepSentence, stepTitle } from './stepWords';
 
@@ -93,6 +93,9 @@ const fields = computed(() =>
 
 const context = computed(() =>
   choiceContext(fields.value));
+
+const problems = computed(() =>
+  stepProblems(props.step, props.descriptor, { t, te }));
 
 const keepGoing = computed<FieldRow>(() => ({
   name: 'continue_on_error',
@@ -191,6 +194,7 @@ const testRow = computed(() =>
               :context="context"
               :earlier="earlierOptions"
               :variables="variables ?? []"
+              :problems="problems"
               @change="changeFields"
             />
             <p v-if="fields.length === 0" class="text-sm text-muted-foreground">

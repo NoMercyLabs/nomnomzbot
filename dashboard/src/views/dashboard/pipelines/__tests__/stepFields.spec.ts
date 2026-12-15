@@ -14,7 +14,16 @@ import { describe, expect, it } from 'vitest';
 import type { PipelineActionDescriptor, PipelineActionField, PipelineStep } from '@/api/pipelines';
 import { lookup } from '@/lib/array';
 
-import { actionRows, blockRows, choiceContext, type FieldRow, itemText, listItem, settingsAfter } from '../components/stepFields';
+import {
+  actionRows,
+  blockRows,
+  choiceContext,
+  type FieldRow,
+  itemText,
+  listItem,
+  settingsAfter,
+  stepProblems,
+} from '../components/stepFields';
 
 function step(over: Partial<PipelineStep>): PipelineStep {
   return {
@@ -380,5 +389,63 @@ describe('the step form rows', () => {
     expect(brief(blockRows(path, words))).toEqual(['weight:number:1']);
 
     expect(blockRows(step({ block_kind: 'if' }), words)).toEqual([]);
+  });
+});
+
+describe('the problems of a step', () => {
+  const sayings = {
+    ...labels,
+    'dashboard.pipelines.workbench.problem.required.enter': 'Enter {field}',
+    'dashboard.pipelines.workbench.problem.required.pick': 'Pick {field}',
+    'dashboard.pipelines.workbench.problem.required.choose': 'Choose {field}',
+    'dashboard.pipelines.workbench.problem.choice': 'Bad choice {field}',
+    'dashboard.pipelines.workbench.problem.min': '{field} at least {min}',
+    'dashboard.pipelines.workbench.problem.max': '{field} at most {max}',
+  } as const satisfies Record<string, string>;
+  const problemWords = {
+    t: (key: string, named: Record<string, string | number> = {}) =>
+      Object.entries(named).reduce(
+        (said, [name, value]) => said.replace(`{${name}}`, String(value)),
+        lookup(sayings, key) ?? key,
+      ),
+    te: (key: string) =>
+      key in sayings,
+  };
+  const descriptor = {
+    type: 'announce',
+    fields: [
+      field({ name: 'message', kind: 'text', required: true }),
+      field({ name: 'reward', kind: 'reward', required: true }),
+      field({ name: 'level', kind: 'enum', options: ['low', 'high'] }),
+      { ...field({ name: 'volume', kind: 'number' }), min: 1, max: 10 },
+    ],
+  } as unknown as PipelineActionDescriptor;
+  const valid = { type: 'announce', message: 'Hi', reward: 'r1', level: 'low', volume: 5 };
+  const problemsOf = (action: Record<string, string | number | undefined>) =>
+    stepProblems(step({ action: { ...valid, ...action } as PipelineStep['action'] }), descriptor, problemWords);
+
+  it('is empty for a valid step', () => {
+    expect(problemsOf({})).toEqual([]);
+  });
+
+  it('names a required field left empty and how to fill it', () => {
+    expect(problemsOf({ message: '' })).toEqual([{ field: 'message', message: 'Enter Message' }]);
+    expect(problemsOf({ reward: undefined })).toEqual([{ field: 'reward', message: 'Pick Reward' }]);
+    expect(problemsOf({ message: 'Hi' })).toEqual([]);
+  });
+
+  it('flags a number outside its bounds', () => {
+    expect(problemsOf({ volume: 0 })).toEqual([{ field: 'volume', message: 'Volume at least 1' }]);
+    expect(problemsOf({ volume: 11 })).toEqual([{ field: 'volume', message: 'Volume at most 10' }]);
+    expect(problemsOf({ volume: 10 })).toEqual([]);
+  });
+
+  it('flags a choice that is not in the list', () => {
+    expect(problemsOf({ level: 'medium' })).toEqual([{ field: 'level', message: 'Bad choice Level' }]);
+    expect(problemsOf({ level: 'high' })).toEqual([]);
+  });
+
+  it('is empty when the step has no descriptor', () => {
+    expect(stepProblems(step({}), undefined, problemWords)).toEqual([]);
   });
 });

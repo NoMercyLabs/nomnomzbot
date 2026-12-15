@@ -223,6 +223,16 @@
           }
         },
         "notSetUp": "Nog niet ingesteld: {fields} is leeg. | Nog niet ingesteld: {fields} zijn leeg.",
+        "problem": {
+          "required": {
+            "pick": "Kies een waarde voor {field}.",
+            "choose": "Kies een optie voor {field}.",
+            "enter": "Vul een waarde in voor {field}."
+          },
+          "choice": "{field} staat niet in de keuzes. Kies er een uit de lijst.",
+          "min": "{field} moet minstens {min} zijn. Vul een hoger getal in.",
+          "max": "{field} mag hoogstens {max} zijn. Vul een lager getal in."
+        },
         "setting": "{label}: {value}",
         "inspector": {
           "label": "Stapdetails",

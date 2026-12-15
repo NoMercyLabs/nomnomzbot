@@ -77,7 +77,7 @@ export function conditionSentence(condition: PipelineCondition, { t, te }: Words
     : t(`${page}.onlyIf`, named);
 }
 
-function isEmpty(value: JsonValue | undefined): boolean {
+export function isEmpty(value: JsonValue | undefined): boolean {
   if (Array.isArray(value))
     return value.length === 0;
 

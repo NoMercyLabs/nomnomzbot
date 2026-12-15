@@ -223,6 +223,16 @@
           }
         },
         "notSetUp": "Not set up yet: {fields} is empty. | Not set up yet: {fields} are empty.",
+        "problem": {
+          "required": {
+            "pick": "Pick a value for {field}.",
+            "choose": "Choose a value for {field}.",
+            "enter": "Enter a value for {field}."
+          },
+          "choice": "{field} is not one of the choices. Pick one from the list.",
+          "min": "{field} must be at least {min}. Enter a higher number.",
+          "max": "{field} must be at most {max}. Enter a lower number."
+        },
         "setting": "{label}: {value}",
         "inspector": {
           "label": "Step details",

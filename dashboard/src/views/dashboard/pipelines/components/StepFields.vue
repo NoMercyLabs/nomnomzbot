@@ -19,7 +19,7 @@ import type { JsonValue } from '@/lib/json';
 
 import PlacementField from './PlacementField.vue';
 import StepField, { type EarlierOption } from './StepField.vue';
-import { type FieldRow, settingsAfter } from './stepFields';
+import { type FieldRow, settingsAfter, type StepProblem } from './stepFields';
 
 const props = defineProps<{
   rows: FieldRow[];
@@ -29,7 +29,13 @@ const props = defineProps<{
   earlier?: EarlierOption[];
   variables?: string[];
   eventType?: string;
+  // The step's problems; each shows under its own field.
+  problems?: StepProblem[];
 }>();
+
+function problemOf(row: FieldRow): string | undefined {
+  return props.problems?.find((problem) => problem.field === row.name)?.message;
+}
 
 const emit = defineEmits<{
   change: [row: FieldRow, written: Record<string, JsonValue | undefined>];
@@ -75,6 +81,7 @@ function place(written: Record<string, JsonValue | undefined>): void {
     :earlier="earlier"
     :variables="variables"
     :event-type="eventType"
+    :problem="problemOf(row)"
     @change="edit(row, $event)"
   />
   <PlacementField v-if="placement.length > 0" :key="`${keyPrefix}:placement`" :rows="placement" @change="place" />
@@ -92,6 +99,7 @@ function place(written: Record<string, JsonValue | undefined>): void {
           :key="`${keyPrefix}:${row.name}`"
           :row="row"
           :context="context"
+          :problem="problemOf(row)"
           @change="edit(row, $event)"
         />
       </div>

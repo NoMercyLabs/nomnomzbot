@@ -58,7 +58,10 @@ const props = withDefaults(defineProps<{
   variables?: string[];
   // What starts the pipeline, so the template helpers narrow to that trigger.
   eventType?: string;
+  // What is wrong with this setting and how to fix it; unset when the setting is fine.
+  problem?: string;
 }>(), {
+  problem: undefined,
   context: undefined,
   earlier: () => [],
   variables: () => [],
@@ -161,6 +164,7 @@ function typed(event: Event): void {
       :event-type="eventType"
       :local-names="variables"
     />
+    <p v-if="problem" data-field-problem class="m-0 mt-1 text-xs text-destructive">{{ problem }}</p>
     <DropdownMenu v-if="earlier.length > 0">
       <DropdownMenuTrigger as-child>
         <Button
@@ -221,6 +225,7 @@ function typed(event: Event): void {
         @change="emit('change', $event)"
       />
     </Field>
+    <p v-if="problem" data-field-problem class="m-0 text-xs text-destructive">{{ problem }}</p>
     <Button
       data-pick-mode
       type="button"
@@ -305,6 +310,7 @@ function typed(event: Event): void {
     <p v-else :id="id" class="m-0 text-sm wrap-break-word" :class="text === '' && 'text-muted-foreground'">
       {{ text || $t('dashboard.pipelines.workbench.inspector.notSet') }}
     </p>
+    <p v-if="problem" data-field-problem class="m-0 text-xs text-destructive">{{ problem }}</p>
     <p v-if="row.control === 'list' && row.help" data-list-help class="m-0 text-xs text-muted-foreground">
       {{ row.help }}
     </p>
