@@ -33,6 +33,23 @@ export type VisibleGroup = {
   holdsOpenPage: boolean;
 };
 
+// An item that names the action key its page needs to be read; an item without one is always kept.
+export type ReadsGated = { reads?: string };
+
+// Drops the items whose reads key is not held, then the groups left with no item. Pure: the held keys come from
+// heldActionKeys in the access module.
+export function filterNavByHeldKeys<E extends ReadsGated, G extends { entries: readonly E[] }>(
+  groups: readonly G[],
+  held: ReadonlySet<string>,
+): Array<G & { entries: E[] }> {
+  return groups
+    .map((group) => ({
+      ...group,
+      entries: group.entries.filter((entry) => entry.reads === undefined || held.has(entry.reads)),
+    }))
+    .filter((group) => group.entries.length > 0);
+}
+
 export type Navigation = {
   groups: ComputedRef<VisibleGroup[]>;
   entries: ComputedRef<NavEntry[]>;

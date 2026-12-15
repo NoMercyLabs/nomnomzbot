@@ -25,6 +25,11 @@ export type ChannelAccess = {
 
 const version = '1';
 
+// The action keys a resolved access holds; empty until the bot has answered.
+export function heldActionKeys(access: ResolvedAccess | undefined): ReadonlySet<string> {
+  return new Set<string>(access?.heldActionKeys ?? []);
+}
+
 export const channelAccessKey = (channelId: string | null): KeyParts => [
   'channels',
   channelId,
@@ -55,7 +60,7 @@ export function channelAccessOptions(
 // answered, nothing is allowed, so no control offers a change that cannot save.
 export function useChannelAccess(channelId: MaybeRefOrGetter<string | null>) {
   const query = channelQuery(channelId, channelAccessKey, readAccess);
-  const keys = computed(() => new Set<string>(query.data.value?.heldActionKeys ?? []));
+  const keys = computed(() => heldActionKeys(query.data.value));
 
   return {
     known: computed(() => query.data.value !== undefined),
