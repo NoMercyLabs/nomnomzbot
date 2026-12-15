@@ -40,6 +40,14 @@ const settings = NomNomz.defineSettings({
     help: 'Which edge or corner of the browser source this overlay sticks to.',
     section: 'Layout',
   }),
+  maxHeight: field.number(0, {
+    label: 'Max height (px, 0 = unlimited)',
+    help: 'Limits how tall the list can grow. Anything past it is cut off. 0 keeps the full height.',
+    section: 'Layout',
+    min: 0,
+    max: 4000,
+    step: 1,
+  }),
   edgeOffset: field.number(4, {
     label: 'Distance from the edge (px)',
     help: 'The gap between the overlay and the edge it sticks to.',
@@ -123,6 +131,7 @@ const songs = ref<NnzSongRequestQueueSnapshotItem[]>([]);
 const testSongs = ref<NnzSongRequestQueueSnapshotItem[]>();
 let testTimer: number | undefined;
 
+const maxHeightStyle = computed(() => settings.maxHeight > 0 ? { maxHeight: `${settings.maxHeight}px`, overflowY: 'hidden' } : {});
 const shown = computed(() => testSongs.value ?? songs.value);
 
 /** Empty rows keep the card at one height while songs come and go. */
@@ -175,7 +184,7 @@ onUnmounted(() => {
 
 <template>
   <Transition name="nnz">
-    <div v-if="shown.length" class="nnz-widget nnz-card nnz-placed nnz-srqueue" :data-anchor="settings.anchor">
+    <div v-if="shown.length" class="nnz-widget nnz-card nnz-placed nnz-srqueue" :data-anchor="settings.anchor" :style="maxHeightStyle">
       <div class="nnz-chip">Up Next</div>
       <!-- Keyed by song: a played song slides out, the rest glide up, a new request eases in at the end. -->
       <TransitionGroup name="song" @before-leave="pinLeaving">

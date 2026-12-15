@@ -40,6 +40,14 @@ const settings = NomNomz.defineSettings({
     help: 'Which edge or corner of the browser source this overlay sticks to.',
     section: 'Layout',
   }),
+  maxHeight: field.number(0, {
+    label: 'Max height (px, 0 = unlimited)',
+    help: 'Limits how tall the list can grow. Anything past it is cut off. 0 keeps the full height.',
+    section: 'Layout',
+    min: 0,
+    max: 4000,
+    step: 1,
+  }),
   edgeOffset: field.number(4, {
     label: 'Distance from the edge (px)',
     help: 'The gap between the overlay and the edge it sticks to.',
@@ -135,6 +143,7 @@ const total = computed(() => shown.value?.bars.reduce((sum, bar) => sum + bar.va
 const barColors = computed(() => ({
   '--bar': settings.colors.bar || 'var(--nnz-fill)',
   '--track': settings.colors.track || 'var(--nnz-track)',
+  ...(settings.maxHeight > 0 ? { maxHeight: `${settings.maxHeight}px`, overflowY: 'hidden' } : {}),
 }));
 
 function percent(bar: Bar): number {

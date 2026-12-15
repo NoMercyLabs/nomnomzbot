@@ -33,6 +33,14 @@ const settings = NomNomz.defineSettings({
     help: 'Credits rolls a list up the screen and loops, like an end screen. Cards shows the recap as a grid of cards.',
     section: 'Appearance',
   }),
+  maxHeight: field.number(0, {
+    label: 'Max height (px, 0 = unlimited)',
+    help: 'Limits how tall the recap can grow. Anything past it is cut off. 0 keeps the full height.',
+    section: 'Appearance',
+    min: 0,
+    max: 4000,
+    step: 1,
+  }),
   holdSeconds: field.number(60, {
     label: 'Show time (seconds)',
     section: 'Behavior',
@@ -369,6 +377,11 @@ const rootStyle = computed(() => {
 
   if (motion.value === 'fit') {
     style['--fit'] = String(fitScale.value);
+  }
+
+  if (settings.maxHeight > 0) {
+    style['max-height'] = `${settings.maxHeight}px`;
+    style.overflow = 'hidden';
   }
 
   return style;
