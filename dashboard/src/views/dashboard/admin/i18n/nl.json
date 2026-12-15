@@ -1561,7 +1561,7 @@
         "confirmTitle": "Wie dit raakt",
         "blastCount": "{count} actief kanaal volgt deze vlag en merkt de wijziging. Kanalen met een override houden hun eigen stand. | {count} actieve kanalen volgen deze vlag en merken de wijziging. Kanalen met een override houden hun eigen stand.",
         "blastNames": "Bijvoorbeeld: {names}",
-        "confirm": "Bevestig en sla op",
+        "confirm": "Vlagwijziging opslaan",
         "overridesTitle": "Kanaaloverrides",
         "overridesEmpty": "Geen kanaal heeft een override.",
         "overridesError": "De overrides konden niet laden.",

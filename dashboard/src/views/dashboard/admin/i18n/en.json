@@ -1561,7 +1561,7 @@
         "confirmTitle": "Who this reaches",
         "blastCount": "{count} active channel follows this flag and will feel the change. Channels with an override keep their own state. | {count} active channels follow this flag and will feel the change. Channels with an override keep their own state.",
         "blastNames": "For example: {names}",
-        "confirm": "Confirm and save",
+        "confirm": "Save flag change",
         "overridesTitle": "Channel overrides",
         "overridesEmpty": "No channel has an override.",
         "overridesError": "The overrides could not load.",
