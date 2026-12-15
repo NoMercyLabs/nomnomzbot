@@ -50,6 +50,12 @@ public sealed class SpokenNameFormatter : ISpokenNameFormatter
         RegexTimeout
     );
 
+    private static readonly Regex StutterShape = new(
+        @"^(?<first>\p{L})(?:-\k<first>)*-\k<first>[\p{L}\p{N}]*$",
+        RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+        RegexTimeout
+    );
+
     private static readonly Regex WordSplit = new(
         @"(?<=\p{Ll})(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})|(?<=\p{L})(?=\d)|(?<=\d)(?=\p{L})",
         RegexOptions.CultureInvariant,
@@ -88,11 +94,21 @@ public sealed class SpokenNameFormatter : ISpokenNameFormatter
         return pattern.Replace(
             text,
             match =>
-                Format(
-                    match.Groups["mention"].Success ? match.Groups["mention"].Value : match.Value
-                )
+                IsHelperStutter(match) switch
+                {
+                    true => match.Value,
+                    false => Format(MentionOrWhole(match)),
+                }
         );
     }
+
+    private static string MentionOrWhole(Match match) =>
+        match.Groups["mention"].Success ? match.Groups["mention"].Value : match.Value;
+
+    // The text.stutter helper writes "b-b-boring": its first letter, a hyphen, then the word. That is helper
+    // output, not a typed name, so it stays as written and is never split or leet-decoded.
+    private static bool IsHelperStutter(Match match) =>
+        match.Groups["joined"].Success && StutterShape.IsMatch(match.Value);
 
     // A word in message text is leetspeak only when a leet glyph sits INSIDE its letters ("f0xb17", "h3llo").
     // "mp3", "ps5", "4k" and "gamer123" end or start on the digit, so they stay numbers. The glyph set leaves out
