@@ -106,6 +106,23 @@ public sealed class SpokenNameFormatterTests
             );
     }
 
+    [Theory]
+    [InlineData("h-h3llo", "h-h3llo")]
+    [InlineData("b-b-b4d", "b-b-b4d")]
+    [InlineData("say e-e3ls now", "say e-e3ls now")]
+    public void ApplyToText_LeavesHelperStutterOutputAsWritten(string text, string expected)
+    {
+        _sut.ApplyToText(text, []).Should().Be(expected);
+    }
+
+    [Fact]
+    public void ApplyToText_StillCleansATypedNameBesideAHelperStutter()
+    {
+        _sut.ApplyToText("n0mz said b-b-b4d and Sl@yer", ["n0mz"])
+            .Should()
+            .Be("nomz said b-b-b4d and Slayer");
+    }
+
     [Fact]
     public void ApplyToText_MatchesKnownNames_CaseInsensitively()
     {
