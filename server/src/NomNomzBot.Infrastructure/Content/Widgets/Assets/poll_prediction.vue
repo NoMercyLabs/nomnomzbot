@@ -144,7 +144,7 @@ const barColors = computed(() => ({
   '--bar': settings.colors.bar || 'var(--nnz-fill)',
   '--track': settings.colors.track || 'var(--nnz-track)',
   ...(settings.maxHeight > 0
-    ? { maxHeight: `${settings.maxHeight}px`, overflowY: 'hidden' }
+    ? { maxHeight: `${settings.maxHeight}px`, overflowY: 'hidden' as const }
     : {}),
 }));
 

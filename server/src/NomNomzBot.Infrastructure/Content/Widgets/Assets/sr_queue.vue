@@ -133,7 +133,7 @@ let testTimer: number | undefined;
 
 const maxHeightStyle = computed(() =>
   settings.maxHeight > 0
-    ? { maxHeight: `${settings.maxHeight}px`, overflowY: 'hidden' }
+    ? { maxHeight: `${settings.maxHeight}px`, overflowY: 'hidden' as const }
     : {});
 const shown = computed(() => testSongs.value ?? songs.value);
 
