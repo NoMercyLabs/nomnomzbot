@@ -223,6 +223,18 @@ public sealed class LockdownWindow
         _engaged.AddRange(plan.Engaged);
     }
 
+    /// <summary>The fewest joins in one window that can ever count as a burst, whatever the baseline.</summary>
+    public const int JoinBurstFloor = 5;
+
+    /// <summary>
+    /// Whether the joins seen in one window are a burst against this channel's own baseline: at least
+    /// <paramref name="factor"/> times the baseline, and never below <see cref="JoinBurstFloor"/>, so a
+    /// quiet channel does not trip on two friends arriving together. A zero baseline is judged on the
+    /// floor alone.
+    /// </summary>
+    public static bool IsJoinBurst(int joinsInWindow, double baselinePerWindow, double factor) =>
+        joinsInWindow >= JoinBurstFloor && joinsInWindow >= baselinePerWindow * factor;
+
     /// <summary>End the window now. One click, at any point.</summary>
     public void EndEarly(DateTimeOffset now)
     {
