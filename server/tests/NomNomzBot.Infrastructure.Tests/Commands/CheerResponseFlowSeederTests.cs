@@ -85,7 +85,10 @@ public sealed class CheerResponseFlowSeederTests
         response.FollowsPlatformDefault.Should().BeFalse();
 
         List<PipelineStep> steps = StepsOf(db);
-        steps.Select(s => s.ActionType).Should().Equal("send_message", "play_tts");
+        steps
+            .Select(s => s.ActionType)
+            .Should()
+            .Equal("send_message", "play_tts", "play_tts");
         Prop(steps[0], "message")
             .Should()
             .BeOneOf(EventResponseToneCatalog.Get(PersonalityTone.Informative, EventType))
@@ -93,13 +96,18 @@ public sealed class CheerResponseFlowSeederTests
         Prop(steps[1], "text")
             .Should()
             .Be(
-                Prop(steps[0], "message"),
-                "the whole thank-you is spoken, not only the viewer's message"
+                Prop(steps[0], "message").Replace("{also_said}", string.Empty).TrimEnd(),
+                "the announcement is spoken without the quoted clause"
             );
+        Prop(steps[1], "as").Should().Be("broadcaster", "the intro reads in the broadcaster's voice");
+        Prop(steps[2], "text")
+            .Should()
+            .Be("{message}", "the viewer's words are read bare, with no quotes around them");
+        Prop(steps[2], "as").Should().Be("viewer", "the message reads in the cheerer's own voice");
     }
 
     [Fact]
-    public async Task The_spoken_step_always_runs_so_the_announcement_is_heard_with_or_without_a_message()
+    public async Task The_announcement_always_runs_and_the_viewer_words_only_when_there_is_a_message()
     {
         (CheerResponseFlowSeeder seeder, SeedTestDbContext db) = Build();
         db.EventResponses.Add(FreshStub());
@@ -116,6 +124,9 @@ public sealed class CheerResponseFlowSeederTests
             .ToList();
         steps[0].GetProperty("condition").ValueKind.Should().Be(JsonValueKind.Null);
         steps[1].GetProperty("condition").ValueKind.Should().Be(JsonValueKind.Null);
+        JsonElement guard = steps[2].GetProperty("condition");
+        guard.GetProperty("left").GetString().Should().Be("{message}");
+        guard.GetProperty("operator").GetString().Should().Be("ne");
     }
 
     [Fact]
@@ -150,6 +161,6 @@ public sealed class CheerResponseFlowSeederTests
 
         db.EventResponses.Single(r => r.EventType == EventType).PipelineId.Should().Be(first);
         db.Pipelines.Should().ContainSingle();
-        db.PipelineSteps.Should().HaveCount(2);
+        db.PipelineSteps.Should().HaveCount(3);
     }
 }

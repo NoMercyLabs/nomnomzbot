@@ -56,7 +56,9 @@ public sealed class SpokenAnnouncementHealSeeder(IApplicationDbContext db) : ISe
         {
             List<PipelineStep> own = steps.Where(s => s.PipelineId == pipeline.Id).ToList();
             string? line = pipeline.Name == ResubPipeline ? ResubLine : CheerLine(own);
-            if (line is null)
+            // A flow with a spoken announcement of its own already says the whole thank-you; its {message}
+            // step is the viewer's words, meant to stay bare.
+            if (line is null || own.Count(s => s.ActionType == "play_tts") > 1)
                 continue;
 
             bool healed = false;
