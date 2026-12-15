@@ -507,7 +507,8 @@ describe('AdminAccessView', () => {
       (row) => row.querySelector('[data-principal-ordinal]')?.textContent?.trim() ?? null,
     );
 
-    expect(names).toEqual(['1 of 2', null, '2 of 2']);
+    // The list sorts by name, so the two principals that share one sit next to each other.
+    expect(names).toEqual(['1 of 2', '2 of 2', null]);
   });
 
   it('shows two identical role assignments as one chip with a count', async () => {
@@ -524,8 +525,11 @@ describe('AdminAccessView', () => {
 
     await open();
 
-    const rows = document.body.querySelectorAll('[data-principal-row]');
-    const chips = rows[2]!.querySelectorAll('[data-assignment]');
+    // p3 shares the operator's name, so the name sort puts it second of that name.
+    const rows = [...document.body.querySelectorAll('[data-principal-row]')];
+    const twinRow = rows.find((row) =>
+      row.querySelector('[data-principal-ordinal]')?.textContent?.trim() === '2 of 2');
+    const chips = twinRow!.querySelectorAll('[data-assignment]');
 
     expect(chips).toHaveLength(1);
     expect(chips[0]!.querySelector('[data-assignment-count]')?.textContent?.trim()).toBe('×2');

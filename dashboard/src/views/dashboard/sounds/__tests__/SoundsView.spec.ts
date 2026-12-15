@@ -347,6 +347,12 @@ describe('SoundsView', () => {
     });
 
     expect(rows()[0]).toContain('Big boom');
+
+    // The unsaved edit saved after the rename keeps the new name instead of sending the old one back.
+    saveClip();
+    await settle();
+
+    expect(bodies[1]).toMatchObject({ displayName: 'Big boom', triggerWord: 'unsaved' });
   });
 
   it('keeps the rename open and shows the reason when the server refuses', async () => {

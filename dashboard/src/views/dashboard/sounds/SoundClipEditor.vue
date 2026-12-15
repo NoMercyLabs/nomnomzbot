@@ -61,8 +61,12 @@ async function rename(displayName: string): Promise<void> {
   });
 }
 
+// The name belongs to the rename control, so a later save never sends a stale name back.
 async function send(form: EditForm, isEnabled: boolean): Promise<void> {
-  await save.mutateAsync({ id: props.clip.id, change: changeFromForm(form, isEnabled) });
+  await save.mutateAsync({
+    id: props.clip.id,
+    change: { ...changeFromForm(form, isEnabled), displayName: props.clip.displayName },
+  });
 }
 
 function problemText(form: EditForm): string | undefined {

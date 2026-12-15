@@ -9,8 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { flushPromises, mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
 import { i18n } from '@/i18n';
@@ -40,6 +40,9 @@ vi.mock('@/composables/useLayout', () => ({ useNarrowScreen: () => narrow }));
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ channelId: ref('c1'), current: ref({ displayName: 'Streamer' }) }),
 }));
+
+// Every toggle listens for the shortcut, so one left mounted would answer it a second time.
+enableAutoUnmount(afterEach);
 
 describe('the Shield Mode toggle', () => {
   // A moderator below lead may not switch it; the toggle would only answer with a refusal.
