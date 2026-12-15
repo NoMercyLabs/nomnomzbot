@@ -22,6 +22,7 @@ import {
   type Reward,
 } from '@/api/rewards';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import RenameControl from '@/components/layout/RenameControl.vue';
 import ResourceEditor from '@/components/layout/ResourceEditor.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
@@ -66,6 +67,17 @@ async function flip(isEnabled: boolean): Promise<void> {
   await attempt(async () => {
     await toggle.mutateAsync({ rewardId: props.reward.id, change: { isEnabled } });
   });
+}
+
+// The rename sends the title alone, so the other fields of an open edit stay unsent.
+async function rename(title: string): Promise<void> {
+  if (title === '')
+    throw new Error(t('dashboard.channelPoints.rewards.dialog.titleRequired'));
+
+  if (title.length > TITLE_MAX)
+    throw new Error(t('dashboard.channelPoints.rewards.dialog.titleTooLong', { max: TITLE_MAX }));
+
+  await update.mutateAsync({ rewardId: props.reward.id, change: { title } });
 }
 
 async function countConsequences(): Promise<string[]> {
@@ -118,6 +130,14 @@ async function duplicate(): Promise<void> {
         :label="$t('resourceEditor.enabled')"
         :help="$t('resourceEditor.enabledHelp')"
         @update:model-value="flip"
+      />
+    </template>
+    <template #before>
+      <RenameControl
+        :name="reward.title"
+        :can-write="canManage && reward.isManageable"
+        :max-length="TITLE_MAX"
+        :save="rename"
       />
     </template>
     <p v-if="!reward.isManageable" data-reward-unmanageable class="text-sm text-muted-foreground">

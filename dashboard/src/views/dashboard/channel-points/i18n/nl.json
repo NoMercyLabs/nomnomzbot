@@ -37,6 +37,7 @@
         },
         "dialog": {
           "titleRequired": "Geef de beloning een naam.",
+          "titleTooLong": "Twitch staat een naam van hooguit {max} tekens toe.",
           "unmanageable": "Een andere app maakte deze beloning, dus alleen die app mag hem wijzigen op Twitch.",
           "limits": "Limieten",
           "limitsNone": "Geen limieten",

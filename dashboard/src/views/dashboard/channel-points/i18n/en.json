@@ -37,6 +37,7 @@
         },
         "dialog": {
           "titleRequired": "Give the reward a name.",
+          "titleTooLong": "Twitch allows a reward name of up to {max} characters.",
           "unmanageable": "Another app made this reward, so Twitch only lets that app change it.",
           "limits": "Limits",
           "limitsNone": "No limits",
