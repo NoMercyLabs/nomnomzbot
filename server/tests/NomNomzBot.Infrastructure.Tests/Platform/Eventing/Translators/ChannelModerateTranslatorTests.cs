@@ -296,4 +296,84 @@ public sealed class ChannelModerateTranslatorTests
         bus.EventsOf<ModerationActionTakenEvent>().Should().ContainSingle();
         bus.EventsOf<OutgoingRaidEvent>().Should().BeEmpty("cancelling a raid is not raiding out");
     }
+
+    private static async Task<ModerationActionTakenEvent> Moderate(string payload)
+    {
+        CapturingEventBus bus = new();
+        await new ChannelModerateTranslator(bus, Clock).TranslateAsync(
+            Notification(Guid.NewGuid(), payload)
+        );
+        return bus.EventsOf<ModerationActionTakenEvent>().Should().ContainSingle().Subject;
+    }
+
+    [Fact]
+    public async Task ChannelModerate_TimeoutAction_LiftsSecondsUntilExpiry()
+    {
+        ModerationActionTakenEvent published = await Moderate(
+            """
+            {"moderator_user_id":"1","action":"timeout","timeout":{"user_id":"9","reason":"spam","expires_at":"2026-06-20T12:10:00Z"}}
+            """
+        );
+
+        published.TargetUserId.Should().Be("9");
+        published.DetailSeconds.Should().Be(600);
+        published.DetailText.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ChannelModerate_SlowAction_LiftsWaitSeconds()
+    {
+        ModerationActionTakenEvent published = await Moderate(
+            """
+            {"moderator_user_id":"1","action":"slow","slow":{"wait_time_seconds":30}}
+            """
+        );
+
+        published.DetailSeconds.Should().Be(30);
+    }
+
+    [Fact]
+    public async Task ChannelModerate_FollowersAction_LiftsFollowDurationAsSeconds()
+    {
+        ModerationActionTakenEvent published = await Moderate(
+            """
+            {"moderator_user_id":"1","action":"followers","followers":{"follow_duration_minutes":15}}
+            """
+        );
+
+        published.DetailSeconds.Should().Be(900);
+    }
+
+    [Theory]
+    [InlineData("approve_unban_request")]
+    [InlineData("deny_unban_request")]
+    public async Task ChannelModerate_UnbanRequestActions_ReadTheUnbanRequestObject(string action)
+    {
+        ModerationActionTakenEvent published = await Moderate(
+            $$"""
+            {"moderator_user_id":"1","action":"{{action}}","unban_request":{"is_approved":true,"user_id":"77","moderator_message":"welcome back"}}
+            """
+        );
+
+        published.ActionType.Should().Be(action);
+        published.TargetUserId.Should().Be("77");
+        published.DetailText.Should().Be("welcome back");
+    }
+
+    [Theory]
+    [InlineData("add_blocked_term")]
+    [InlineData("remove_blocked_term")]
+    [InlineData("add_permitted_term")]
+    [InlineData("remove_permitted_term")]
+    public async Task ChannelModerate_TermActions_ReadTheAutomodTermsObject(string action)
+    {
+        ModerationActionTakenEvent published = await Moderate(
+            $$"""
+            {"moderator_user_id":"1","action":"{{action}}","automod_terms":{"action":"add","list":"blocked","terms":["foo","bar"],"from_automod":false}}
+            """
+        );
+
+        published.DetailText.Should().Be("foo, bar");
+        published.DetailSeconds.Should().BeNull();
+    }
 }
