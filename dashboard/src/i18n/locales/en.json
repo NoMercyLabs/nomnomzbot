@@ -1834,6 +1834,7 @@
       "consoleClear": "Clear",
       "consoleEmpty": "Nothing logged yet.",
       "closeTab": "Close {name}",
+      "unsavedTab": "Unsaved changes",
       "consoleLevelLog": "log",
       "consoleLevelInfo": "info",
       "consoleLevelWarn": "warn",

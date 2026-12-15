@@ -450,6 +450,7 @@ defineExpose({ log: output.add, fire });
       :run-errors="testRun?.errors.value"
       :event-tabs="isWidget ? eventTabs : undefined"
       :upload-media="props.uploadMedia"
+      :unsaved="unsaved"
       @save="saveFiles"
       @edit="onEdit"
       @fire-event="fire"

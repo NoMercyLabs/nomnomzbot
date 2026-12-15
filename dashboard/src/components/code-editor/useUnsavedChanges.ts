@@ -9,11 +9,16 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { ref, type Ref } from 'vue';
 import type { EditorFiles } from '@/composables/useEditorBridge';
 
 export type UnsavedChanges = {
   /** True when `files` differ from the last saved files: a changed, added or removed file. */
   hasEdits: (files: EditorFiles) => boolean;
+  /** The paths of `files` that are new or differ from the last saved files. */
+  dirtyPaths: (files: EditorFiles) => string[];
+  /** Counts the accepted saves, so a reader of `dirtyPaths` can follow a save. */
+  saves: Readonly<Ref<number>>;
   /** Makes `files` the saved baseline; only a compile the host accepted calls it. */
   accept: (files: EditorFiles) => void;
 };
@@ -27,11 +32,15 @@ function sameFiles(a: EditorFiles, b: EditorFiles): boolean {
 /** The saved baseline of a project, starting at the files it opened with (server editor.js hasUnsavedEdits). */
 export function useUnsavedChanges(opened: EditorFiles) {
   let saved = { ...opened };
+  const saves = ref<number>(0);
 
   return {
     hasEdits: (files) => !sameFiles(saved, files),
+    dirtyPaths: (files) => Object.keys(files).filter((path) => saved[path] !== files[path]),
+    saves,
     accept: (files) => {
       saved = { ...files };
+      saves.value++;
     },
   } as const satisfies UnsavedChanges;
 }

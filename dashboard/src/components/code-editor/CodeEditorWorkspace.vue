@@ -70,6 +70,7 @@ import { useMonacoEditor } from './useMonacoEditor';
 import { useVimMode } from './useVimMode';
 import { useMonacoTheme } from './useMonacoTheme';
 import { useOpenTabs } from './useOpenTabs';
+import type { UnsavedChanges } from './useUnsavedChanges';
 import { useSplitter } from './useSplitter';
 import { useTextSuggestions } from './useTextSuggestions';
 import { type PhoneView, type ToolEntry, type ToolId, type ToolSide, useToolWindows } from './useToolWindows';
@@ -101,6 +102,8 @@ const props = defineProps<{
   consoleErrors?: number;
   // Stores an image or sound dropped into the project; missing where the code cannot import one.
   uploadMedia?: UploadMedia;
+  // The saved baseline; the tab of a file that differs from it shows a dot.
+  unsaved?: UnsavedChanges;
 }>();
 
 const emit = defineEmits<{
@@ -170,6 +173,13 @@ watch(() => props.runErrors, (errors) =>
 const active = ref<string>(models.modelOf(props.entry)
   ? props.entry
   : models.paths.value[0] ?? '');
+// Read through `revision` (every edit) and `saves` (a save moves the baseline), so a dot follows both.
+const dirtyPaths = computed<readonly string[]>(() => {
+  void revision.value;
+  void props.unsaved?.saves.value;
+
+  return props.unsaved?.dirtyPaths(models.snapshot()) ?? [];
+});
 const tabs = useOpenTabs(active, () => allPaths.value);
 const host = useTemplateRef<HTMLElement>('host');
 const editor = useMonacoEditor(host, () => modelAt(active.value), () =>
@@ -679,6 +689,7 @@ defineExpose({
             v-model="active"
             :paths="tabs.paths.value"
             :closable="tabs.canClose.value"
+            :dirty-paths="dirtyPaths"
             @close="tabs.close"
           />
           <EventTabBar
