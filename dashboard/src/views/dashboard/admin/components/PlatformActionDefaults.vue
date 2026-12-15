@@ -31,6 +31,7 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { merge } from '@/lib/array';
+import { sortedByText } from '@/lib/order';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { usePlatformDefaultListError } from '@/composables/usePlatformDefaultListError';
@@ -87,7 +88,9 @@ const levelChoices = computed(() =>
     rungs.value.map((rung) => ({ value: String(rung), label: levelName(rung) })),
   ));
 
-const panelState = usePanelState(actions, (list: ActionDefault[]) =>
+const orderedActions = computed(() => sortedByText(actions.data.value ?? [], nameOf));
+
+const panelState = usePanelState(actions,(list: ActionDefault[]) =>
   list.length === 0);
 
 const listError = usePlatformDefaultListError(() => actions.error.value);
@@ -161,7 +164,7 @@ function apply(): void {
     @retry="actions.refetch()"
   >
     <RowGroup>
-      <div v-for="row in actions.data.value ?? []"
+      <div v-for="row in orderedActions"
            :key="row.actionKey"
            :data-action="row.actionKey"
       >

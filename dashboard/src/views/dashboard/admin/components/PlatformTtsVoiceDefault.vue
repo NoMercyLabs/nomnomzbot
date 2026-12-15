@@ -30,6 +30,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { usePanelState } from '@/composables/usePanelState';
+import { sortedByText } from '@/lib/order';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { usePlatformDefaultListError } from '@/composables/usePlatformDefaultListError';
 import { usePlatformDefaultPreview } from '@/composables/usePlatformDefaultPreview';
@@ -60,7 +61,7 @@ const listError = usePlatformDefaultListError(() => current.error.value);
 
 const items = computed(() =>
   groupVoices(
-    (candidates.data.value ?? []).map((voice) => ({
+    sortedByText(candidates.data.value ?? [], (voice) => voice.displayName).map((voice) => ({
       ...voice,
       id: voice.voiceId,
     })),

@@ -32,6 +32,7 @@ import { Input } from '@/components/ui/input';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useTime } from '@/composables/useTime';
+import { sortedByText } from '@/lib/order';
 
 const props = defineProps<{ flagKey: string }>();
 
@@ -44,7 +45,10 @@ const save = useSetFlagOverride();
 const remove = useDeleteFlagOverride();
 
 const rows = computed(() =>
-  (overrides.data.value ?? []).filter((entry) => entry.flagKey === props.flagKey));
+  sortedByText(
+    (overrides.data.value ?? []).filter((entry) => entry.flagKey === props.flagKey),
+    (entry) => entry.channelName,
+  ));
 const state = usePanelState(overrides, () =>
   rows.value.length === 0);
 

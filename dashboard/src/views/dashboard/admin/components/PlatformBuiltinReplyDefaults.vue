@@ -29,6 +29,7 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Button } from '@/components/ui/button';
 import { usePanelState } from '@/composables/usePanelState';
+import { sortedByText } from '@/lib/order';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { usePlatformDefaultListError } from '@/composables/usePlatformDefaultListError';
 import { usePlatformDefaultPreview } from '@/composables/usePlatformDefaultPreview';
@@ -78,6 +79,8 @@ const effective = (row: BuiltinReplyDefault): string =>
   row.platformTemplate ?? row.shippedTemplate ?? '';
 
 const rowKey = (row: BuiltinReplyDefault): string => `${row.builtinKey}.${row.slot}`;
+
+const orderedReplies = computed(() => sortedByText(replies.data.value ?? [], rowKey));
 
 function startEdit(row: BuiltinReplyDefault): void {
   editing.value = row;
@@ -142,7 +145,7 @@ function apply(): void {
     @retry="replies.refetch()"
   >
     <RowGroup>
-      <div v-for="row in replies.data.value ?? []" :key="rowKey(row)" :data-builtin="rowKey(row)">
+      <div v-for="row in orderedReplies" :key="rowKey(row)" :data-builtin="rowKey(row)">
         <SummaryRow :title="rowKey(row)">
           <template #title>
             <code class="text-xs">{{ rowKey(row) }}</code>
