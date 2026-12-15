@@ -69,11 +69,17 @@ public class LiveOpsController : BaseController
     private const string FlaggedTextMessage =
         "The title or an option contains a word the text filter blocks. Change the wording and try again.";
 
+    private const string FlaggedSegmentTitleMessage =
+        "The segment title contains a word the text filter blocks. Change the wording and try again.";
+
+    private const string FlaggedMarkerDescriptionMessage =
+        "The marker description contains a word the text filter blocks. Change the wording and try again.";
+
     /// <summary>
-    /// The outbound text gate for text typed into a poll or prediction: true when the light profanity
+    /// The outbound text gate for text typed into a poll, prediction, schedule segment or marker: true when the light profanity
     /// filter flags any of the texts, so the caller refuses it before Twitch sees it.
     /// </summary>
-    private bool IsFlagged(IEnumerable<string> texts) =>
+    private bool IsFlagged(IEnumerable<string?> texts) =>
         texts.Any(t => !string.IsNullOrWhiteSpace(t) && _censor.Censor(t).WasCensored);
 
     // ─── Polls ────────────────────────────────────────────────────────────────
@@ -575,6 +581,9 @@ public class LiveOpsController : BaseController
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
+        if (IsFlagged([request.Title]))
+            return BadRequestResponse(FlaggedSegmentTitleMessage, "TEXT_FLAGGED");
+
         if (!ScheduleTimezone.IsValid(request.Timezone))
             return InvalidTimezoneResponse();
 
@@ -611,6 +620,9 @@ public class LiveOpsController : BaseController
     {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
+
+        if (IsFlagged([request.Title]))
+            return BadRequestResponse(FlaggedSegmentTitleMessage, "TEXT_FLAGGED");
 
         if (request.Timezone is not null && !ScheduleTimezone.IsValid(request.Timezone))
             return InvalidTimezoneResponse();
@@ -711,6 +723,9 @@ public class LiveOpsController : BaseController
     {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
+
+        if (IsFlagged([dto.Description]))
+            return BadRequestResponse(FlaggedMarkerDescriptionMessage, "TEXT_FLAGGED");
 
         Result<TwitchStreamMarker> result = await _streams.CreateStreamMarkerAsync(
             broadcasterId,
