@@ -122,3 +122,37 @@ describe('button as-child forwarding', () => {
     expect(router.currentRoute.value.path).toBe('/people')
   })
 })
+
+describe('buttonVariants pressable at rest', () => {
+  const classesOf = (options: Parameters<typeof buttonVariants>[0]): string[] => buttonVariants(options).split(/\s+/)
+
+  it('gives every variant a pointer cursor and keeps disabled not-allowed', () => {
+    const classes = classesOf({ variant: 'default' })
+    expect(classes).toContain('cursor-pointer')
+    expect(classes).toContain('disabled:cursor-not-allowed')
+    expect(classes).toContain('disabled:pointer-events-none')
+  })
+
+  it('underlines a text ghost at rest in full foreground', () => {
+    const classes = classesOf({ variant: 'ghost', size: 'default' })
+    expect(classes).toContain('text-foreground')
+    expect(classes).toContain('underline')
+    expect(classes).not.toContain('border-input')
+  })
+
+  it('gives an icon-only ghost the input edge instead of an underline', () => {
+    const classes = classesOf({ variant: 'ghost', size: 'icon' })
+    expect(classes).toContain('border-input')
+    expect(classes).toContain('no-underline')
+  })
+
+  it('underlines a link at rest, not only on hover', () => {
+    const classes = classesOf({ variant: 'link' })
+    expect(classes).toContain('underline')
+    expect(classes).not.toContain('hover:underline')
+  })
+
+  it('draws the outline edge with the input token on text sizes', () => {
+    expect(classesOf({ variant: 'outline', size: 'sm' })).toContain('border-input')
+  })
+})
