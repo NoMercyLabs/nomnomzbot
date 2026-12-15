@@ -1158,6 +1158,66 @@ public static partial class ToneTemplateCatalog
 
         Add(
             catalog,
+            BuiltinResponseSlots.VoteSkip.Key,
+            BuiltinResponseSlots.VoteSkip.Counted,
+            variables: ["user", "votes", "needed"],
+            informative: ["@{user} voted to skip. {votes}/{needed} votes."],
+            friendly: ["Thanks @{user}! Skip votes: {votes}/{needed}."],
+            sassy: ["@{user} wants a new song. {votes}/{needed} agree so far."],
+            hype: ["@{user} VOTES SKIP! {votes}/{needed}!"],
+            chill: ["@{user} voted skip. {votes}/{needed}."]
+        );
+
+        Add(
+            catalog,
+            BuiltinResponseSlots.VoteSkip.Key,
+            BuiltinResponseSlots.VoteSkip.AlreadyVoted,
+            variables: ["user"],
+            informative: ["@{user} you already voted to skip this song."],
+            friendly: ["@{user} your vote is already in for this song!"],
+            sassy: ["@{user} one vote per person. Yours is already counted."],
+            hype: ["@{user} YOUR VOTE IS ALREADY IN!"],
+            chill: ["@{user} you already voted."]
+        );
+
+        Add(
+            catalog,
+            BuiltinResponseSlots.VoteSkip.Key,
+            BuiltinResponseSlots.VoteSkip.Skipped,
+            variables: ["votes"],
+            informative: ["{votes} votes reached. Skipping this song."],
+            friendly: ["The chat has spoken ({votes} votes). Skipping this song!"],
+            sassy: ["{votes} votes, the song is gone."],
+            hype: ["{votes} VOTES! SKIPPING THIS SONG!"],
+            chill: ["{votes} votes. skipping."]
+        );
+
+        Add(
+            catalog,
+            BuiltinResponseSlots.VoteSkip.Key,
+            BuiltinResponseSlots.VoteSkip.NothingPlaying,
+            variables: [],
+            informative: ["No song is playing, so there is nothing to vote on."],
+            friendly: ["Nothing is playing right now, so there is nothing to skip."],
+            sassy: ["Voting to skip silence is a bold move."],
+            hype: ["NOTHING IS PLAYING. NOTHING TO SKIP!"],
+            chill: ["nothing playing, nothing to skip."]
+        );
+
+        Add(
+            catalog,
+            BuiltinResponseSlots.VoteSkip.Key,
+            BuiltinResponseSlots.VoteSkip.Failed,
+            variables: [],
+            informative: ["The votes are in, but the song could not be skipped."],
+            friendly: ["The votes are in, but the skip did not work. Sorry!"],
+            sassy: ["You voted, the player refused."],
+            hype: ["VOTES ARE IN, BUT THE SKIP FAILED!"],
+            chill: ["votes reached but the skip failed."]
+        );
+
+        Add(
+            catalog,
             BuiltinResponseSlots.Banger.Key,
             BuiltinResponseSlots.Banger.Nothing,
             variables: [],
