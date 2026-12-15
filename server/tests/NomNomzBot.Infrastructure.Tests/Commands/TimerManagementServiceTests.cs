@@ -210,6 +210,53 @@ public sealed class TimerManagementServiceTests
     }
 
     [Fact]
+    public async Task Categories_round_trip_through_create_get_and_update_and_an_absent_list_keeps_them()
+    {
+        (TimerManagementService sut, RecordingEventBus _) = Build();
+        TimerCategory warships = new("twitch", "32502", "World of Warships");
+        TimerCategory eve = new("youtube", "eve", "EVE Online");
+
+        TimerDto plain = (await sut.CreateAsync(Channel.ToString(), Req("plain"))).Value;
+        plain.Categories.Should().BeEmpty("a new timer starts with no category limit");
+
+        TimerDto created = (
+            await sut.CreateAsync(
+                Channel.ToString(),
+                new()
+                {
+                    Name = "fleet",
+                    Messages = ["join"],
+                    Categories = [warships],
+                }
+            )
+        ).Value;
+        created.Categories.Should().Equal(warships);
+        (await sut.GetAsync(Channel.ToString(), created.Id))
+            .Value.Categories.Should()
+            .Equal(warships);
+
+        TimerDto renamed = (
+            await sut.UpdateAsync(Channel.ToString(), created.Id, new() { Name = "fleet-2" })
+        ).Value;
+        // An absent list leaves the limit as it was.
+        renamed.Categories.Should().Equal(warships);
+
+        TimerDto changed = (
+            await sut.UpdateAsync(
+                Channel.ToString(),
+                created.Id,
+                new() { Categories = [warships, eve] }
+            )
+        ).Value;
+        changed.Categories.Should().Equal(warships, eve);
+
+        TimerDto cleared = (
+            await sut.UpdateAsync(Channel.ToString(), created.Id, new() { Categories = [] })
+        ).Value;
+        cleared.Categories.Should().BeEmpty("an empty list lifts the limit");
+    }
+
+    [Fact]
     public async Task Update_of_an_unknown_timer_publishes_nothing()
     {
         (TimerManagementService sut, RecordingEventBus bus) = Build();

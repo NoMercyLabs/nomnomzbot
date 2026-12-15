@@ -79,6 +79,7 @@ public sealed class SoftDeleteInterceptorCascadeTests : IDisposable
             // exercised by this cascade test, so drop them rather than add a value converter.
             modelBuilder.Entity<EventResponse>().Ignore(e => e.MetadataJson);
             modelBuilder.Entity<Timer>().Ignore(e => e.Messages);
+            modelBuilder.Entity<Timer>().Ignore(e => e.Categories);
 
             // Channel carries navs into entities this minimal harness never maps (Moderators, Streams,
             // Events, PlatformConnections, User) — drop them so EF doesn't auto-discover those types too.

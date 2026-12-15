@@ -151,6 +151,7 @@ internal sealed class BlastRadiusTestDbContext : DbContext, IApplicationDbContex
         {
             b.HasKey(t => t.Id);
             b.Ignore(t => t.Messages);
+            b.Ignore(t => t.Categories);
             b.Ignore(t => t.ReplyDelivery);
             b.Ignore(t => t.Pipeline);
             b.Ignore(t => t.Channel);

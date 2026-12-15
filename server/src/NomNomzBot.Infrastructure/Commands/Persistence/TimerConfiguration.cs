@@ -31,6 +31,10 @@ public class TimerConfiguration : IEntityTypeConfiguration<DomainTimer>
         builder.Property(e => e.ConfigSchemaVersion).IsRequired().HasDefaultValue(1);
 
         builder.Property(e => e.Messages).HasColumnType("jsonb").HasDefaultValueSql("'[]'::jsonb");
+        builder
+            .Property(e => e.Categories)
+            .HasColumnType("jsonb")
+            .HasDefaultValueSql("'[]'::jsonb");
 
         builder
             .HasOne(e => e.Channel)

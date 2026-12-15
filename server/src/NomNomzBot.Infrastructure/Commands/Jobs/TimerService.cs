@@ -129,7 +129,13 @@ public sealed class TimerService : BackgroundService
             scope.ServiceProvider.GetRequiredService<IPipelineEngine>();
 
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
-        List<Guid> broadcasterIds = [.. liveChannels.Select(c => c.BroadcasterId)];
+        // A platform presence (YouTube, Kick) is its own live context; its timers belong to the config owner.
+        List<Guid> broadcasterIds =
+        [
+            .. liveChannels
+                .SelectMany(c => new[] { c.BroadcasterId, c.ConfigBroadcasterId })
+                .Distinct(),
+        ];
 
         List<Timer> timers = await db
             .Timers.Where(t =>
@@ -137,11 +143,31 @@ public sealed class TimerService : BackgroundService
             )
             .ToListAsync(ct);
 
+        // The platform of each live presence is only needed to judge a timer's categories.
+        Dictionary<Guid, string> providers = timers.Any(t => t.Categories.Count > 0) switch
+        {
+            true => await LoadProvidersAsync(db, liveChannels, ct),
+            false => [],
+        };
+
         foreach (Timer timer in timers)
         {
             try
             {
-                await ProcessTimerAsync(scope.ServiceProvider, db, pipelineEngine, timer, now, ct);
+                List<ChannelContext> presences = timer.Categories.Count switch
+                {
+                    0 => [],
+                    _ => MatchingPresences(timer, liveChannels, providers),
+                };
+                await ProcessTimerAsync(
+                    scope.ServiceProvider,
+                    db,
+                    pipelineEngine,
+                    timer,
+                    presences,
+                    now,
+                    ct
+                );
             }
             catch (Exception ex)
             {
@@ -155,13 +181,25 @@ public sealed class TimerService : BackgroundService
         IApplicationDbContext db,
         IPipelineEngine pipelineEngine,
         Timer timer,
+        List<ChannelContext> presences,
         DateTime now,
         CancellationToken ct
     )
     {
-        ChannelContext? channelCtx = _registry.Get(timer.BroadcasterId);
+        // A timer without categories runs on its own channel, as it always did. A timer with categories runs
+        // on every live platform whose category matches, and waits when none does.
+        ChannelContext? channelCtx = timer.Categories.Count switch
+        {
+            0 => _registry.Get(timer.BroadcasterId),
+            _ => presences.FirstOrDefault(),
+        };
         if (channelCtx is not { IsLive: true })
             return;
+        List<ChannelContext> targets = presences.Count switch
+        {
+            0 => [channelCtx],
+            _ => presences,
+        };
 
         if (now < NextFireAt(timer, channelCtx))
             return;
@@ -207,7 +245,7 @@ public sealed class TimerService : BackgroundService
                     channelCtx,
                     ct
                 ),
-                _ => await FireMessageAsync(services, pipelineEngine, timer, channelCtx, ct),
+                _ => await FireMessageAsync(services, pipelineEngine, timer, targets, ct),
             };
         if (!fired)
             return;
@@ -225,6 +263,39 @@ public sealed class TimerService : BackgroundService
         // Record message count snapshot for next activity check
         _messageCountAtLastFire[timer.Id] = channelCtx.MessageCount;
     }
+
+    /// <summary>The platform (channel row provider) of every live presence, read once per tick.</summary>
+    private static async Task<Dictionary<Guid, string>> LoadProvidersAsync(
+        IApplicationDbContext db,
+        IReadOnlyCollection<ChannelContext> liveChannels,
+        CancellationToken ct
+    )
+    {
+        List<Guid> ids = [.. liveChannels.Select(c => c.BroadcasterId)];
+        return await db
+            .Channels.Where(c => ids.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Provider, ct);
+    }
+
+    /// <summary>
+    /// The live presences of the timer's channel whose platform and current category the timer allows,
+    /// the timer's own channel first (it anchors the pacing). A presence with an unknown platform or category
+    /// never matches.
+    /// </summary>
+    private static List<ChannelContext> MatchingPresences(
+        Timer timer,
+        IReadOnlyCollection<ChannelContext> liveChannels,
+        Dictionary<Guid, string> providers
+    ) =>
+        [
+            .. liveChannels
+                .Where(c =>
+                    c.ConfigBroadcasterId == timer.BroadcasterId
+                    && providers.TryGetValue(c.BroadcasterId, out string? platform)
+                    && timer.AllowsCategory(platform, c.CurrentGame)
+                )
+                .OrderByDescending(c => c.BroadcasterId == timer.BroadcasterId),
+        ];
 
     /// <summary>
     /// One interval after the later of the last fire and the go-live moment, so a fresh stream gets a
@@ -273,19 +344,54 @@ public sealed class TimerService : BackgroundService
         IServiceProvider services,
         IPipelineEngine pipelineEngine,
         Timer timer,
-        ChannelContext channelCtx,
+        List<ChannelContext> targets,
         CancellationToken ct
     )
     {
         if (timer.Messages.Count == 0)
             return false;
 
-        // Pick next message (round-robin)
+        // Pick next message (round-robin); every target gets the same line.
         string messageTemplate = timer.Messages[timer.NextMessageIndex % timer.Messages.Count];
 
+        // The first target carries the timer's own delivery (overlay line, TTS). A further platform gets the
+        // line in its chat only, so one fire never shows twice on the overlay or speaks twice.
+        bool sent = false;
+        foreach (ChannelContext target in targets)
+        {
+            bool isFirst = target == targets[0];
+            bool targetSent = await SendLineAsync(
+                services,
+                pipelineEngine,
+                timer,
+                messageTemplate,
+                target,
+                isFirst,
+                ct
+            );
+            sent = sent || targetSent;
+        }
+
+        return sent;
+    }
+
+    private async Task<bool> SendLineAsync(
+        IServiceProvider services,
+        IPipelineEngine pipelineEngine,
+        Timer timer,
+        string messageTemplate,
+        ChannelContext channelCtx,
+        bool primary,
+        CancellationToken ct
+    )
+    {
         // The timer says where its line goes (chat, the chat overlay, both or neither); a timer that sets
         // nothing sends to chat as it always did. Template resolution is keyed by the tenant Guid.
-        ReplyDelivery delivery = timer.ReplyDelivery ?? ReplyDelivery.ChatOnly;
+        ReplyDelivery delivery = primary switch
+        {
+            true => timer.ReplyDelivery ?? ReplyDelivery.ChatOnly,
+            false => ReplyDelivery.ChatOnly,
+        };
         RenderedReply rendered = await ReplyTemplateRenderer.RenderAsync(
             _templateResolver,
             messageTemplate,
@@ -337,7 +443,7 @@ public sealed class TimerService : BackgroundService
             return false;
         }
 
-        if (timer.SpeakWithTts && outcome.SentToChat)
+        if (primary && timer.SpeakWithTts && outcome.SentToChat)
             await ReplyTtsPipeline.QueueAsync(
                 pipelineEngine,
                 timer.BroadcasterId,

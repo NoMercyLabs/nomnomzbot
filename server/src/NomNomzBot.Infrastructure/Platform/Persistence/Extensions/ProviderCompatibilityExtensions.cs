@@ -40,6 +40,7 @@ public static class ProviderCompatibilityExtensions
         typeof(Dictionary<string, string>),
         typeof(List<Domain.Chat.ValueObjects.ChatBadge>),
         typeof(List<Domain.Chat.ValueObjects.ChatMessageFragment>),
+        typeof(List<Domain.Commands.ValueObjects.TimerCategory>),
     ];
 
     /// <summary>
@@ -236,8 +237,8 @@ public static class ProviderCompatibilityExtensions
     {
         public NullableDateTimeOffsetTicksConverter()
             : base(
-                v => v == null ? (long?)null : v.Value.UtcTicks,
-                v => v == null ? (DateTimeOffset?)null : new DateTimeOffset(v.Value, TimeSpan.Zero)
+                v => v == null ? null : v.Value.UtcTicks,
+                v => v == null ? null : new DateTimeOffset(v.Value, TimeSpan.Zero)
             ) { }
     }
 

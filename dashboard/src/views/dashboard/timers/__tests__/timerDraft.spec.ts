@@ -14,7 +14,15 @@ import { describe, expect, it } from 'vitest';
 import type { Timer } from '@/api/timers';
 import { targetToWire } from '@/lib/bindingTarget';
 
-import { changeOf, defaultMinutes, draftOf, problemOf, timerLimits } from '../components/timerDraft';
+import {
+  changeOf,
+  defaultMinutes,
+  draftOf,
+  problemOf,
+  timerLimits,
+  withCategory,
+  withoutCategory,
+} from '../components/timerDraft';
 
 const fine = {
   mode: 'simple' as const,
@@ -26,6 +34,7 @@ const fine = {
   speakWithTts: false,
   replyDelivery: { target: 'chat' as const, html: false },
   target: null,
+  categories: [],
 };
 
 describe('problemOf', () => {
@@ -92,6 +101,58 @@ describe('reply mode of a timer', () => {
 
   it('is not changed by opening a timer that has both lines and a target', () => {
     const row = timerRow({ target: targetToWire({ kind: 'pipeline', id: 'p1' }) });
+
+    expect(changeOf(draftOf(row), row)).toEqual({});
+  });
+});
+
+const warships = {
+  platform: 'twitch',
+  categoryId: '32502',
+  name: 'World of Warships',
+};
+const eve = {
+  platform: 'twitch',
+  categoryId: '14',
+  name: 'EVE Online',
+};
+
+describe('categories of a timer', () => {
+  it('opens a timer without categories as an empty list, and sends nothing for it', () => {
+    const row = timerRow({});
+
+    expect(draftOf(row).categories).toEqual([]);
+    expect(changeOf(draftOf(row), row)).toEqual({});
+  });
+
+  it('adds a picked Twitch category once, with its id and name', () => {
+    const once = withCategory([], { id: '32502', name: 'World of Warships' });
+
+    expect(once).toEqual([warships]);
+    expect(withCategory(once, { id: '32502', name: 'World of Warships' })).toEqual([warships]);
+  });
+
+  it('removes one category and keeps the rest in order', () => {
+    expect(withoutCategory([warships, eve], warships)).toEqual([eve]);
+  });
+
+  it('sends the whole list when a category is added', () => {
+    const row = timerRow({ categories: [warships] });
+    const draft = { ...draftOf(row), categories: withCategory(draftOf(row).categories, { id: '14', name: 'EVE Online' }) };
+
+    expect(changeOf(draft, row)).toEqual({ categories: [warships, eve] });
+  });
+
+  it('sends the empty list when the last category is removed', () => {
+    const row = timerRow({ categories: [warships] });
+    const saved = draftOf(row);
+    const draft = { ...saved, categories: withoutCategory(saved.categories, warships) };
+
+    expect(changeOf(draft, row)).toEqual({ categories: [] });
+  });
+
+  it('is not changed by opening a timer that has categories', () => {
+    const row = timerRow({ categories: [warships, eve] });
 
     expect(changeOf(draftOf(row), row)).toEqual({});
   });

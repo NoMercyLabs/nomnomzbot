@@ -622,6 +622,16 @@ internal sealed class AuthDbContext : DbContext, IApplicationDbContext
             .Ignore(e => e.Channel)
             .Ignore(e => e.Pipeline)
             .Ignore(e => e.ReplyDelivery);
+        b.Entity<NomNomzBot.Domain.Commands.Entities.Timer>()
+            .Property(e => e.Categories)
+            .HasConversion(
+                JsonValueConverter.Converter<
+                    List<NomNomzBot.Domain.Commands.ValueObjects.TimerCategory>
+                >(),
+                JsonValueConverter.Comparer<
+                    List<NomNomzBot.Domain.Commands.ValueObjects.TimerCategory>
+                >()
+            );
         // ChatTrigger: reached by convention through its DbSet; the JSON-converted delivery record has no
         // converter in this harness, so it stays out of the model.
         b.Entity<NomNomzBot.Domain.Commands.Entities.ChatTrigger>().Ignore(e => e.ReplyDelivery);

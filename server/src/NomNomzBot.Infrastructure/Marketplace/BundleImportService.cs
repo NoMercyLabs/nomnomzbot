@@ -707,6 +707,7 @@ public class BundleImportService : IBundleImportService
                         MinChatActivity = export.MinChatActivity,
                         IsEnabled = export.IsEnabled,
                         FireOnce = export.FireOnce,
+                        Categories = [.. export.Categories],
                     },
                     ct
                 );

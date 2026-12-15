@@ -76,6 +76,20 @@ public class Timer : SoftDeletableEntity, ITenantScoped, IPlatformSourced, IBind
     /// </summary>
     public bool FireOnce { get; set; }
 
+    /// <summary>
+    /// The categories this timer is limited to, picked from each platform's category search. Empty = every
+    /// category. A timer with categories fires only on a live platform whose current category is in the list.
+    /// </summary>
+    public List<TimerCategory> Categories { get; set; } = [];
+
+    /// <summary>
+    /// Whether the timer may fire on <paramref name="platform"/> while its stream is in
+    /// <paramref name="liveCategory"/>. A timer with no categories always may; with categories, an unknown live
+    /// category is no match.
+    /// </summary>
+    public bool AllowsCategory(string platform, string? liveCategory) =>
+        Categories.Count == 0 || Categories.Any(c => c.Covers(platform, liveCategory));
+
     /// <summary>Minimum number of chat messages since last fire before the timer will fire again.</summary>
     public int MinChatActivity { get; set; }
 

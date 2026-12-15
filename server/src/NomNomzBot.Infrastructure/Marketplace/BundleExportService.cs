@@ -502,6 +502,7 @@ public class BundleExportService : IBundleExportService
                     IntervalMinutes = timer.IntervalMinutes,
                     MinChatActivity = timer.MinChatActivity,
                     FireOnce = timer.FireOnce,
+                    Categories = timer.Categories,
                     PipelineName = pipelineName,
                     IsEnabled = timer.IsEnabled,
                 };

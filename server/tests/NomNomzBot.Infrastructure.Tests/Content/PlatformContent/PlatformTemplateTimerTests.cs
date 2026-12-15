@@ -16,6 +16,7 @@ using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Contracts.PlatformContent;
 using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.PlatformContent.Entities;
@@ -98,6 +99,36 @@ public sealed class PlatformTemplateTimerTests : IAsyncDisposable
         row.PlatformSourceVersion.Should().Be(1);
         row.PlatformSourceHash.Should().Be(TimerTemplatePayload.FromEntity(row).ComputeHash());
         row.PlatformSourceSyncedAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Install_copies_the_template_categories_and_a_template_without_any_keeps_its_old_hash()
+    {
+        Channel channel = await _h.AddChannelAsync("streamer-b");
+        Guid definitionId = await _h.PublishTemplateAsync(
+            _installer,
+            "fleet",
+            """{"name":"Fleet","messages":["join the fleet"],"intervalMinutes":30,"minChatActivity":0,"fireOnce":false,"isEnabled":true,"categories":[{"platform":"twitch","categoryId":"32502","name":"World of Warships"}]}"""
+        );
+
+        Result<InstalledPlatformTemplateDto> result = await _h.Catalog(_installer)
+            .InstallAsync(_h.CallerUserId, channel.Id, definitionId, new(null));
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        DomainTimer row = await _h.Db.Timers.SingleAsync();
+        row.Categories.Should().Equal(new TimerCategory("twitch", "32502", "World of Warships"));
+        row.PlatformSourceHash.Should().Be(TimerTemplatePayload.FromEntity(row).ComputeHash());
+
+        TimerTemplatePayload noCategories = TimerTemplatePayload.FromEntity(
+            new() { Name = "x", Messages = ["a"] }
+        );
+        PlatformTemplateJson
+            .Serialize(noCategories)
+            .Should()
+            .NotContain(
+                "categories",
+                "a timer without categories hashes as it did before the field"
+            );
     }
 
     [Fact]

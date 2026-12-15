@@ -213,8 +213,7 @@ public sealed class SeedTestDbContext : DbContext, IApplicationDbContext
     public DbSet<EventSubConduitShard> EventSubConduitShards => Set<EventSubConduitShard>();
     public DbSet<IdempotencyKey> IdempotencyKeys => Set<IdempotencyKey>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
-    public DbSet<NomNomzBot.Domain.Chat.Entities.FavoriteEmote> FavoriteEmotes =>
-        throw new NotSupportedException();
+    public DbSet<FavoriteEmote> FavoriteEmotes => throw new NotSupportedException();
     public DbSet<ChatterAssignedColor> ChatterAssignedColors => throw new NotSupportedException();
     public DbSet<YouTubeLiveChatBan> YouTubeLiveChatBans => Set<YouTubeLiveChatBan>();
     public DbSet<NomNomzBot.Domain.Giveaways.Entities.Giveaway> Giveaways =>
@@ -494,6 +493,7 @@ public sealed class SeedTestDbContext : DbContext, IApplicationDbContext
             b.HasKey(t => t.Id);
             b.Ignore(t => t.Pipeline);
             b.Ignore(t => t.ReplyDelivery);
+            b.Ignore(t => t.Categories);
         });
         modelBuilder.Entity<ChatTrigger>(b => b.Ignore(t => t.ReplyDelivery));
         modelBuilder.Ignore<WatchStreak>();

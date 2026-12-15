@@ -76,6 +76,9 @@ function read(path: string, options?: Options): Answer {
   if (typeof id === 'string')
     return ok(rows.find((row) => row.id === id));
 
+  if (path.endsWith('/stream/categories'))
+    return ok([{ id: '32502', name: 'World of Warships' }]);
+
   if (path.endsWith('/commands'))
     return ok([{ id: 'c1', name: 'hello' }]);
 
@@ -245,6 +248,16 @@ async function type(el: HTMLInputElement | HTMLTextAreaElement, value: string): 
   await settle();
 }
 
+// Types into the category search, waits out its debounce and picks the one result Twitch answers.
+async function pickCategory(search: string): Promise<void> {
+  const box = document.body.querySelector<HTMLInputElement>('[data-field="category-search"]')!;
+
+  await type(box, search);
+  await new Promise((done) => setTimeout(done, 350));
+  await settle();
+  await click(document.body.querySelector<HTMLElement>('[data-category-result]')!);
+}
+
 async function click(el: HTMLElement): Promise<void> {
   el.click();
   await settle();
@@ -405,6 +418,77 @@ describe('Triggers and timers page', () => {
 
     expect(rowNames()).toContain('Discord invite copy');
     expect(field('Name').value).toBe('Discord invite copy');
+  });
+
+  it('limits a timer to a picked category, saves the list, and removes it again', async () => {
+    await open();
+    await click(rowOf('Follow reminder'));
+
+    expect(editor()!.querySelector('[data-timer-category]')).toBeNull();
+    expect(editor()!.textContent).toContain('Every category');
+
+    await pickCategory('Warships');
+
+    expect(editor()!.querySelector('[data-timer-category]')!.textContent).toContain('World of Warships');
+    await click(buttonByText('Save changes'));
+
+    expect(writes('PUT')).toHaveLength(1);
+
+    expect(writes('PUT')[0]!.body).toEqual({
+      categories: [{
+        platform: 'twitch',
+        categoryId: '32502',
+        name: 'World of Warships',
+      }],
+    });
+
+    await click(document.body.querySelector<HTMLElement>('[aria-label="Remove World of Warships"]')!);
+    await click(buttonByText('Save changes'));
+
+    expect(writes('PUT')[1]!.body).toEqual({ categories: [] });
+  });
+
+  it('saves a timer without categories exactly as before', async () => {
+    await open();
+    await click(rowOf('Follow reminder'));
+    await type(field('Minutes between posts'), '20');
+    await click(buttonByText('Save changes'));
+
+    expect(writes('PUT')[0]!.body).toEqual({ intervalMinutes: 20 });
+  });
+
+  it('keeps the categories in a duplicate', async () => {
+    const kept = {
+      platform: 'twitch',
+      categoryId: '32502',
+      name: 'World of Warships',
+    };
+
+    rows = [timer('t1', { name: 'Follow reminder', categories: [kept] })];
+
+    await open();
+    await click(rowOf('Follow reminder'));
+    await click(buttonByText('Duplicate'));
+
+    expect(writes('POST')[0]!.body).toMatchObject({ categories: [kept] });
+  });
+
+  it('creates a timer limited to a category from the dialog', async () => {
+    await open();
+    await click(buttonByText('New timer'));
+    await type(field('Name'), 'Hydrate');
+    await type(field('Messages'), 'Drink water');
+    await pickCategory('Warships');
+    await click(buttonByText('Create timer'));
+
+    expect(writes('POST')[0]!.body).toMatchObject({
+      name: 'Hydrate',
+      categories: [{
+        platform: 'twitch',
+        categoryId: '32502',
+        name: 'World of Warships',
+      }],
+    });
   });
 
   it('creates a timer from the dialog and selects it', async () => {

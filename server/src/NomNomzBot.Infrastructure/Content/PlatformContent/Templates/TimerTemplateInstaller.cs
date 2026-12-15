@@ -98,6 +98,7 @@ public sealed class TimerTemplateInstaller(
                 MinChatActivity = payload.MinChatActivity,
                 IsEnabled = payload.IsEnabled,
                 FireOnce = payload.FireOnce,
+                Categories = [.. payload.CategoryList],
             },
             ct
         );
@@ -177,6 +178,7 @@ public sealed class TimerTemplateInstaller(
                 MinChatActivity = payload.MinChatActivity,
                 IsEnabled = payload.IsEnabled,
                 FireOnce = payload.FireOnce,
+                Categories = [.. payload.CategoryList],
             },
             ct
         );

@@ -37,6 +37,9 @@ public sealed record TimerDto(
 
     /// <summary>What a firing runs when bound directly: a command, an action or a pipeline. Null for a plain message timer.</summary>
     public BindingTarget? Target { get; init; }
+
+    /// <summary>The categories the timer is limited to; empty = every category.</summary>
+    public List<TimerCategory> Categories { get; init; } = [];
 }
 
 /// <summary>Lightweight timer info for list views.</summary>
@@ -86,6 +89,9 @@ public sealed record CreateTimerDto
     /// when both are sent. The command must exist in the channel.
     /// </summary>
     public BindingTarget? Target { get; init; }
+
+    /// <summary>The categories the timer is limited to; empty (the default) = every category.</summary>
+    public List<TimerCategory> Categories { get; init; } = [];
 }
 
 /// <summary>Request to update an existing timer.</summary>
@@ -119,4 +125,7 @@ public sealed record UpdateTimerDto
     /// Wins over <see cref="PipelineId"/> when both are sent. A command target must exist in the channel.
     /// </summary>
     public BindingTarget? Target { get; init; }
+
+    /// <summary>The new category list; absent leaves it unchanged, an empty list clears the limit.</summary>
+    public List<TimerCategory>? Categories { get; init; }
 }

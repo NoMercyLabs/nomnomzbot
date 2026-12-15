@@ -43,7 +43,7 @@ function pickFound(category: Category): void {
 
 <template>
   <div class="flex flex-col gap-2">
-    <p class="text-sm font-medium">{{ game }}</p>
+    <p v-if="game !== ''" class="text-sm font-medium">{{ game }}</p>
     <Input
       v-model="search"
       data-field="category-search"

@@ -97,6 +97,15 @@ internal sealed class ImportTestDbContext : DbContext, IApplicationDbContext
                     JsonValueConverter.Converter<List<string>>(),
                     JsonValueConverter.Comparer<List<string>>()
                 );
+            e.Property(t => t.Categories)
+                .HasConversion(
+                    JsonValueConverter.Converter<
+                        List<NomNomzBot.Domain.Commands.ValueObjects.TimerCategory>
+                    >(),
+                    JsonValueConverter.Comparer<
+                        List<NomNomzBot.Domain.Commands.ValueObjects.TimerCategory>
+                    >()
+                );
         });
 
         // QuoteService.ResolveQuotedUserIdAsync (added alongside the Quote.UserId FK) now reads Users and
