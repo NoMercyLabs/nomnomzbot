@@ -40,8 +40,8 @@ import type { Box } from '@/lib/canvas/snap';
 import { loadFixture, SETUP_IDS, type SetupId } from './setups';
 import {
   CANVAS,
+  canvasItemOf,
   flatLayers,
-  obsItem,
   useObsLayers,
   useWidgetPlacements,
   widgetItem,
@@ -250,14 +250,11 @@ const otherWidgets = computed<Widget[]>(() => {
 // Every placement in OBS order, top first: added widgets, then the scene's own layers. A capture plays a test
 // video and any other source shows as a named box; a group places its own items instead of itself.
 function layerItem(layer: ObsLayer, index: number): CanvasItem | null {
-  const widget = layer.widgetId === null
-    ? undefined
-    : widgetById.value.get(layer.widgetId);
-
-  if (widget && widgetLayers.value.get(widget.id) === layer.id)
-    return widgetItem(widget, layer);
-
-  return obsItem({ ...layer, widgetId: null }, index, canvasSize.value);
+  return canvasItemOf(layer, index, {
+    widgets: widgetById.value,
+    owners: widgetLayers.value,
+    canvas: canvasSize.value,
+  });
 }
 
 const sceneItems = computed<readonly CanvasItem[]>(() => {

@@ -15,10 +15,8 @@ import { useQuery } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import ErrorIcon from '~icons/nnz/alert-circle';
 
-import { fetchWidgetProject, fetchWidgetSamples, type WidgetProject } from '@/api/widgetCode';
-import type { Widget } from '@/api/widgets';
+import { useWidgetSamples, widgetProjectOptions, type Widget } from '@/api/widgets';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import type { JsonObject } from '@/lib/json';
 
 import WidgetFrameRun from './WidgetFrameRun.vue';
 
@@ -27,24 +25,14 @@ const props = defineProps<{ widget: Widget }>();
 const { channelId } = useCurrentChannel();
 
 // The same query the Code view reads, so the source loads once.
-const project = useQuery({
-  queryKey: computed(() => ['channels', channelId.value, 'widgets', props.widget.id, 'project']),
-  queryFn: (): Promise<WidgetProject> =>
-    fetchWidgetProject(channelId.value as string, props.widget.id),
-  enabled: computed<boolean>(() => channelId.value !== null),
-  staleTime: Infinity,
-  retry: false,
-});
+const project = useQuery(computed(() => ({
+  ...widgetProjectOptions(channelId.value ?? '', props.widget.id),
+  enabled: channelId.value !== null,
+})));
 
 // The bot's stock event samples, read once for every widget on the canvas (a read: nothing is sent anywhere).
 // A failed read still runs the widget; it then shows its settings-driven look without events.
-const samples = useQuery({
-  queryKey: computed(() => ['channels', channelId.value, 'widgets', 'samples']),
-  queryFn: (): Promise<JsonObject> => fetchWidgetSamples(channelId.value as string),
-  enabled: computed<boolean>(() => channelId.value !== null),
-  staleTime: Infinity,
-  retry: false,
-});
+const samples = useWidgetSamples(channelId);
 const samplesSettled = computed<boolean>(() =>
   samples.data.value !== undefined || samples.isError.value,
 );
