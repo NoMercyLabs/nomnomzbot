@@ -14,7 +14,6 @@ using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Services;
-using NomNomzBot.Infrastructure.Obs.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Obs.PipelineActions;
 
@@ -133,58 +132,13 @@ public abstract class ObsActionBase : ICommandAction
 
         string message =
             $"'visible' must be true or false, not '{action.GetString("visible")}'. Nothing was changed.";
-        failure = FailFrom(ctx, Result.Failure(message, "INVALID_PARAM"), message);
+        failure = InvalidParam(ctx, message);
         return false;
     }
 
-    /// <summary>The one show-or-hide step for a source in a scene, found by name (obs_set_source).</summary>
-    protected async Task<ActionResult> SetSourceVisibleAsync(
-        PipelineExecutionContext ctx,
-        string scene,
-        string source,
-        bool visible
-    ) =>
-        Map(
-            ctx,
-            await Obs.SetSourceVisibleAsync(
-                ctx.BroadcasterId,
-                scene,
-                source,
-                visible,
-                ctx.CancellationToken
-            ),
-            $"source '{source}' {(visible ? "shown" : "hidden")} in '{scene}'"
-        );
-
-    /// <summary>
-    /// The same show-or-hide step for scene items already read: each is written by its item id in its own scene or
-    /// group, so no name is looked up a second time. Stops at the first failure.
-    /// </summary>
-    protected async Task<ActionResult> SetLayersVisibleAsync(
-        PipelineExecutionContext ctx,
-        string source,
-        IReadOnlyList<ObsNestedSceneLayer> layers,
-        bool visible
-    )
-    {
-        foreach (ObsNestedSceneLayer layer in layers)
-        {
-            Result written = await Obs.SetSceneItemEnabledAsync(
-                ctx.BroadcasterId,
-                layer.Container,
-                layer.SceneItemId,
-                visible,
-                ctx.CancellationToken
-            );
-            if (written.IsFailure)
-                return FailFrom(ctx, written, "OBS request failed");
-        }
-
-        string where = string.Join("', '", layers.Select(l => l.Container).Distinct());
-        return ActionResult.Success(
-            $"source '{source}' {(visible ? "shown" : "hidden")} in '{where}' ({layers.Count} layer(s))"
-        );
-    }
+    /// <summary>The one failure for a param value that is not allowed: nothing was changed, and the code says so.</summary>
+    protected static ActionResult InvalidParam(PipelineExecutionContext ctx, string message) =>
+        FailFrom(ctx, Result.Failure(message, "INVALID_PARAM"), message);
 
     /// <summary>Maps the service outcome; a failure also lands in <c>obs.last_error</c> for the pipeline.</summary>
     protected static ActionResult Map(PipelineExecutionContext ctx, Result result, string success)

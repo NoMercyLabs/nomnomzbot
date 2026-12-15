@@ -12,7 +12,6 @@
 using System.Text.Json;
 using FluentAssertions;
 using NomNomzBot.Application.Abstractions.Pipeline;
-using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Infrastructure.Obs;
@@ -68,20 +67,10 @@ public sealed class ObsShowNestedSceneActionTests
     private static (ObsControlService Control, List<ObsRequest> Sent) Build(Setup setup)
     {
         List<ObsRequest> sent = [];
-        IObsTransport transport = Substitute.For<IObsTransport>();
-        transport
-            .SendAsync(
-                Arg.Any<Guid>(),
-                Arg.Any<Guid>(),
-                Arg.Any<ObsRequest>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(ci =>
-            {
-                ObsRequest request = ci.ArgAt<ObsRequest>(2);
-                sent.Add(request);
-                return Task.FromResult(Result.Success(Answer(setup, request)));
-            });
+        IObsTransport transport = ObsSceneLayoutFixtures.Transport(
+            sent,
+            request => Answer(setup, request)
+        );
         return (new ObsControlService(transport), sent);
     }
 
@@ -326,6 +315,41 @@ public sealed class ObsShowNestedSceneActionTests
         result.ErrorMessage.Should().Contain("visible").And.Contain("true or false");
         ctx.Variables["obs.last_error"].Should().Be(result.ErrorMessage);
         sent.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("""{"scene":"Ending","target":"sideways"}""")]
+    [InlineData("""{"scene":"Ending","visible":"flase"}""")]
+    public async Task An_invalid_param_value_fails_with_the_invalid_param_code(string json)
+    {
+        (ObsControlService control, List<ObsRequest> sent) = Build(new Setup());
+
+        ActionResult result = await new ObsShowNestedSceneAction(control).ExecuteAsync(
+            Context(),
+            Definition(json)
+        );
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorCode.Should().Be("INVALID_PARAM");
+        sent.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_missing_scene_and_a_scene_that_is_not_a_layer_keep_the_not_found_code()
+    {
+        (ObsControlService control, _) = Build(new Setup());
+        ActionResult missing = await new ObsShowNestedSceneAction(control).ExecuteAsync(
+            Context(),
+            Definition("""{"scene":"Nowhere"}""")
+        );
+        (ObsControlService noLayer, _) = Build(new Setup(ControlSceneItems: NoNestedItems));
+        ActionResult notLayer = await new ObsShowNestedSceneAction(noLayer).ExecuteAsync(
+            Context(),
+            Definition("""{"scene":"Ending"}""")
+        );
+
+        missing.ErrorCode.Should().Be("NOT_FOUND");
+        notLayer.ErrorCode.Should().Be("NOT_FOUND");
     }
 
     [Fact]

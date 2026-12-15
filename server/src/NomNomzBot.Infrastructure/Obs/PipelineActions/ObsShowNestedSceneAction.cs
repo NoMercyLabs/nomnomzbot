@@ -66,7 +66,7 @@ public sealed class ObsShowNestedSceneAction(IObsControlService obs) : ObsAction
             string chosen => chosen,
         };
         if (target is not (ProgramTarget or PreviewTarget))
-            return Fail(ctx, $"'target' must be '{ProgramTarget}' or '{PreviewTarget}'.");
+            return InvalidParam(ctx, $"'target' must be '{ProgramTarget}' or '{PreviewTarget}'.");
 
         string? visibleText = Param(ctx, action, "visible");
         if (
@@ -125,18 +125,6 @@ public sealed class ObsShowNestedSceneAction(IObsControlService obs) : ObsAction
                 null => Result.Failure<string>("OBS reported no scene on air.", "OBS_NO_SCENE"),
             };
 
-        Result<ObsStudioModeStatusDto> studio = await Obs.GetStudioModeEnabledAsync(
-            ctx.BroadcasterId,
-            ctx.CancellationToken
-        );
-        if (studio.IsFailure)
-            return Result.Failure<string>(studio.ErrorMessage!, studio.ErrorCode!);
-        if (!studio.Value.Enabled)
-            return Result.Failure<string>(
-                "Studio Mode is off, so there is no preview scene to change.",
-                "OBS_STUDIO_MODE_OFF"
-            );
-
         Result<string> preview = await Obs.GetPreviewSceneAsync(
             ctx.BroadcasterId,
             ctx.CancellationToken
@@ -154,6 +142,35 @@ public sealed class ObsShowNestedSceneAction(IObsControlService obs) : ObsAction
         return preview;
     }
 
+    // Each layer is written by its item id in its own scene or group, so no name is looked up a second time. Stops
+    // at the first failure.
+    private async Task<ActionResult> SetLayersVisibleAsync(
+        PipelineExecutionContext ctx,
+        string source,
+        IReadOnlyList<ObsNestedSceneLayer> layers,
+        bool visible
+    )
+    {
+        foreach (ObsNestedSceneLayer layer in layers)
+        {
+            Result written = await Obs.SetSceneItemEnabledAsync(
+                ctx.BroadcasterId,
+                layer.Container,
+                layer.SceneItemId,
+                visible,
+                ctx.CancellationToken
+            );
+            if (written.IsFailure)
+                return FailFrom(ctx, written, "OBS request failed");
+        }
+
+        string where = string.Join("', '", layers.Select(l => l.Container).Distinct());
+        return ActionResult.Success(
+            $"source '{source}' {(visible ? "shown" : "hidden")} in '{where}' ({layers.Count} layer(s))"
+        );
+    }
+
+    // A scene or layer that is not there: the code says "not found". A bad param value uses InvalidParam instead.
     private static ActionResult Fail(PipelineExecutionContext ctx, string message) =>
         FailFrom(ctx, Result.Failure(message, "NOT_FOUND"), message);
 }

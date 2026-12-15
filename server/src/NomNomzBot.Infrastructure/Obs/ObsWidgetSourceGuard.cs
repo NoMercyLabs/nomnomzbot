@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Text.Json;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Infrastructure.Obs.Recovery;
@@ -73,24 +72,16 @@ internal static class ObsWidgetSourceGuard
         };
     }
 
-    private static string? KindOf(ObsResponse inputList, string inputName)
-    {
-        if (inputList.ResponseData?.GetValueOrDefault("inputs") is not string json)
-            return null;
-
-        using JsonDocument doc = JsonDocument.Parse(json);
-        foreach (JsonElement input in doc.RootElement.EnumerateArray())
-            if (
-                input.TryGetProperty("inputName", out JsonElement name)
-                && name.GetString() == inputName
-            )
-                return input.TryGetProperty("inputKind", out JsonElement kind) switch
-                {
-                    true => kind.GetString() ?? "",
-                    false => "",
-                };
-        return null;
-    }
+    private static string? KindOf(ObsResponse inputList, string inputName) =>
+        inputList.ResponseData?.GetValueOrDefault("inputs") switch
+        {
+            string json => ObsSceneLayoutParser
+                .ParseInputs(json)
+                .Where(input => input.Name == inputName)
+                .Select(input => input.Kind)
+                .FirstOrDefault(),
+            _ => null,
+        };
 
     private static async Task<string?> UrlOfAsync(Send send, string inputName)
     {
@@ -100,15 +91,14 @@ internal static class ObsWidgetSourceGuard
         if (
             settings.IsFailure
             || !settings.Value.Ok
-            || settings.Value.ResponseData?.GetValueOrDefault("inputSettings") is not string json
+            || !ObsSceneLayoutParser.TryReadBrowserSettings(
+                settings.Value.ResponseData?.GetValueOrDefault("inputSettings") as string,
+                out string url,
+                out bool _
+            )
         )
             return null;
 
-        using JsonDocument doc = JsonDocument.Parse(json);
-        return doc.RootElement.TryGetProperty("url", out JsonElement url) switch
-        {
-            true => url.GetString(),
-            false => null,
-        };
+        return url;
     }
 }

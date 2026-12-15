@@ -224,6 +224,31 @@ public sealed class ObsSceneLayoutTests
     }
 
     [Fact]
+    public async Task A_color_source_left_at_the_OBS_default_color_reports_the_default_color()
+    {
+        // GetInputSettings omits a setting that still holds its default, so the settings carry no "color" key.
+        ObsSceneLayoutDto layout = await ReadLayoutAsync(request =>
+            (request.RequestType, request.RequestData?.Values.FirstOrDefault()) switch
+            {
+                ("GetInputSettings", "Backdrop") => new ObsResponse(
+                    true,
+                    new Dictionary<string, object?>
+                    {
+                        ["inputSettings"] = """{"height":1080,"width":1920}""",
+                    },
+                    null
+                ),
+                _ => ObsSceneLayoutFixtures.AnswerWithColorSources(request),
+            }
+        );
+
+        ObsLayoutItemDto backdrop = layout
+            .Scenes.Single(s => s.Name == "Ending")
+            .Items.Single(i => i.SourceName == "Backdrop");
+        backdrop.Color.Should().Be("#d1d1d1");
+    }
+
+    [Fact]
     public async Task A_failed_settings_read_leaves_the_color_source_without_a_color()
     {
         ObsSceneLayoutDto layout = await ReadLayoutAsync(request =>

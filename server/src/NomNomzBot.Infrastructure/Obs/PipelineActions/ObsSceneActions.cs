@@ -128,6 +128,25 @@ public sealed class ObsSetSourceAction(IObsControlService obs) : ObsActionBase(o
             return visibleFailure;
         return await SetSourceVisibleAsync(ctx, scene, source, visible);
     }
+
+    // The show-or-hide step for a source in a scene, found by name.
+    private async Task<ActionResult> SetSourceVisibleAsync(
+        PipelineExecutionContext ctx,
+        string scene,
+        string source,
+        bool visible
+    ) =>
+        Map(
+            ctx,
+            await Obs.SetSourceVisibleAsync(
+                ctx.BroadcasterId,
+                scene,
+                source,
+                visible,
+                ctx.CancellationToken
+            ),
+            $"source '{source}' {(visible ? "shown" : "hidden")} in '{scene}'"
+        );
 }
 
 /// <summary>Enable/disable a filter on a source. Config: <c>source</c>, <c>filter</c>, <c>enabled</c>.</summary>

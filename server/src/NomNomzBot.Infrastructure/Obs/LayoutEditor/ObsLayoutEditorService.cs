@@ -188,30 +188,14 @@ public sealed class ObsLayoutEditorService(
         CancellationToken ct
     )
     {
-        Result<ObsStudioModeStatusDto> studio = await obs.GetStudioModeEnabledAsync(
-            broadcasterId,
-            ct
-        );
-        if (studio.IsFailure)
-            return studio.ToTyped<LiveScenes>();
-        if (!studio.Value.Enabled)
-            return Result.Success(new LiveScenes(program, null));
-
-        Result<ObsResponse> preview = await obs.RequestAsync(
-            broadcasterId,
-            new ObsRequest("GetCurrentPreviewScene", null),
-            ct
-        );
-        if (preview.IsFailure)
-            return preview.ToTyped<LiveScenes>();
-        if (!preview.Value.Ok)
-            return Result.Failure<LiveScenes>("OBS did not report its preview scene.", "OBS_ERROR");
-        return Result.Success(
-            new LiveScenes(
-                program,
-                preview.Value.ResponseData?.GetValueOrDefault("currentPreviewSceneName") as string
-            )
-        );
+        Result<string> preview = await obs.GetPreviewSceneAsync(broadcasterId, ct);
+        return preview switch
+        {
+            { IsSuccess: true } => Result.Success(new LiveScenes(program, preview.Value)),
+            { ErrorCode: ObsControlService.StudioModeOffCode or ObsControlService.NoSceneCode } =>
+                Result.Success(new LiveScenes(program, null)),
+            _ => preview.ToTyped<LiveScenes>(),
+        };
     }
 
     private static List<ObsLayoutEditOutcome> Outcomes(
