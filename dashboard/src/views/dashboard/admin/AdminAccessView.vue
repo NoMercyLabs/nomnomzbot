@@ -36,6 +36,7 @@ import DateTime from '@/components/layout/DateTime.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -55,6 +56,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 
@@ -134,12 +136,41 @@ const principalState = usePanelState(principals, (rows) =>
 const roleState = usePanelState(roles, (rows) =>
   rows.length === 0);
 
+type PrincipalSort = 'name' | 'roles' | 'expires';
+
+const sort = useListSortControl<PrincipalSort>('admin-access', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'roles',
+    label: t('dashboard.admin.access.sort.roles'),
+    newestFirst: true,
+  },
+  {
+    value: 'expires',
+    label: t('dashboard.admin.access.principals.expires'),
+    newestFirst: true,
+  },
+]);
+
+// A principal that never expires counts as the earliest.
 const visible = computed<IamPrincipal[]>(() => {
   const rows = principals.data.value ?? [];
-
-  return hideInactive.value
+  const shown = hideInactive.value
     ? rows.filter((row) => row.isActive)
     : rows;
+
+  return sort.sorted(shown, (row, key) => {
+    switch (key) {
+      case 'roles':
+        return row.activeAssignments.length;
+      case 'expires':
+        return row.expiresAt
+          ? Date.parse(row.expiresAt)
+          : 0;
+      case 'name':
+        return row.name;
+    }
+  });
 });
 
 const pending = computed(
@@ -278,6 +309,9 @@ async function submit(): Promise<void> {
       :error-text="$t('dashboard.admin.access.principals.error')"
       @retry="principals.refetch()"
     >
+      <template #actions>
+        <ListSort v-bind="sort.control.value" />
+      </template>
       <RowGroup>
         <SummaryRow
           v-for="row in visible"

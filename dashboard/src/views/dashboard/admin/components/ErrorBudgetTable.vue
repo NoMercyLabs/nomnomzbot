@@ -14,6 +14,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { AdminTenantErrorBudget } from '@/api/adminErrorBudget';
+import ListSort from '@/components/layout/ListSort.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Progress } from '@/components/ui/progress';
 import {
@@ -24,10 +25,47 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useListSortControl } from '@/composables/useListSort';
 
-defineProps<{ rows: readonly AdminTenantErrorBudget[] }>();
+type BudgetSort = 'channel' | 'attempts' | 'errors' | 'rate';
 
-const { locale } = useI18n();
+const props = defineProps<{ rows: readonly AdminTenantErrorBudget[] }>();
+
+const { locale, t } = useI18n();
+
+const sort = useListSortControl<BudgetSort>('admin-error-budget', () => [
+  { value: 'channel', label: t('dashboard.admin.errorBudget.columns.channel') },
+  {
+    value: 'attempts',
+    label: t('dashboard.admin.errorBudget.columns.attempts'),
+    newestFirst: true,
+  },
+  {
+    value: 'errors',
+    label: t('dashboard.admin.errorBudget.columns.errors'),
+    newestFirst: true,
+  },
+  {
+    value: 'rate',
+    label: t('dashboard.admin.errorBudget.columns.rate'),
+    newestFirst: true,
+  },
+]);
+
+// A channel with no attempts has no rate; it counts as zero.
+const sortedRows = computed<AdminTenantErrorBudget[]>(() =>
+  sort.sorted(props.rows, (row, key) => {
+    switch (key) {
+      case 'attempts':
+        return Number(row.attempts);
+      case 'errors':
+        return Number(row.errors);
+      case 'rate':
+        return Number(row.errorRate ?? 0);
+      case 'channel':
+        return row.channelDisplayName;
+    }
+  }));
 
 const counts = computed<Intl.NumberFormat>(() => new Intl.NumberFormat(locale.value));
 const percents = computed<Intl.NumberFormat>(
@@ -70,6 +108,9 @@ function remainingPercent(row: AdminTenantErrorBudget): number {
 </script>
 
 <template>
+  <div class="flex justify-end pb-2">
+    <ListSort v-bind="sort.control.value" />
+  </div>
   <Table stacked>
     <TableHeader>
       <TableRow class="hover:bg-transparent">
@@ -87,7 +128,7 @@ function remainingPercent(row: AdminTenantErrorBudget): number {
       </TableRow>
     </TableHeader>
     <TableBody>
-      <TableRow v-for="row in rows" :key="row.broadcasterId" data-budget-row>
+      <TableRow v-for="row in sortedRows" :key="row.broadcasterId" data-budget-row>
         <TableCell stack="title" class="font-medium">{{ row.channelDisplayName }}</TableCell>
         <TableCell class="text-right tabular-nums" :label="$t('dashboard.admin.errorBudget.columns.attempts')">{{ count(row.attempts) }}</TableCell>
         <TableCell class="text-right tabular-nums" :label="$t('dashboard.admin.errorBudget.columns.errors')">{{ count(row.errors) }}</TableCell>

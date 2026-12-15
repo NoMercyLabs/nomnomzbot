@@ -11,10 +11,12 @@
 <script setup lang="ts">
 // The runs of one channel, newest first. A row opens the run's detail; the time is the button, so the keyboard
 // reaches it, and the whole row answers a click. A pipeline or person that no longer exists shows as "none".
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { ChannelRun } from '@/api/adminDiagnostics';
 import DateTime from '@/components/layout/DateTime.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import {
   Table,
   TableBody,
@@ -23,19 +25,51 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useListSortControl } from '@/composables/useListSort';
 import { durationText } from '@/lib/time';
 
 import RunFailureKind from './RunFailureKind.vue';
 import RunStatus from './RunStatus.vue';
 
-defineProps<{ rows: readonly ChannelRun[] }>();
+type RunSort = 'time' | 'status' | 'duration';
+
+const props = defineProps<{ rows: readonly ChannelRun[] }>();
 
 defineEmits<{ open: [run: ChannelRun] }>();
 
-const { locale } = useI18n();
+const { locale, t } = useI18n();
+
+const sort = useListSortControl<RunSort>('admin-channel-runs', () => [
+  {
+    value: 'time',
+    label: t('dashboard.admin.console.runs.columns.time'),
+    newestFirst: true,
+  },
+  { value: 'status', label: t('dashboard.admin.console.runs.columns.status') },
+  {
+    value: 'duration',
+    label: t('dashboard.admin.console.runs.columns.duration'),
+    newestFirst: true,
+  },
+]);
+
+const sortedRows = computed<ChannelRun[]>(() =>
+  sort.sorted(props.rows, (row, key) => {
+    switch (key) {
+      case 'status':
+        return row.status;
+      case 'duration':
+        return Number(row.durationMs);
+      case 'time':
+        return Date.parse(row.startedAt);
+    }
+  }));
 </script>
 
 <template>
+  <div class="flex justify-end pb-2">
+    <ListSort v-bind="sort.control.value" />
+  </div>
   <Table stacked>
     <TableHeader>
       <TableRow class="hover:bg-transparent">
@@ -52,7 +86,7 @@ const { locale } = useI18n();
     </TableHeader>
     <TableBody>
       <TableRow
-        v-for="row in rows"
+        v-for="row in sortedRows"
         :key="String(row.id)"
         data-run-row
         class="cursor-pointer"

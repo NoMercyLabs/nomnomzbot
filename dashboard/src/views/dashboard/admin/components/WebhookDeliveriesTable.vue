@@ -11,12 +11,15 @@
 <script setup lang="ts">
 // Every outbound webhook attempt, newest first. A replay sends a new attempt with the original body;
 // it is offered only while the endpoint still exists and is enabled (the bot says so with endpointCanReplay).
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useListSortControl } from '@/composables/useListSort';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 
 import type { AdminWebhookDelivery } from '@/api/adminActivity';
 import DateTime from '@/components/layout/DateTime.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,12 +31,43 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-defineProps<{ rows: readonly AdminWebhookDelivery[]; replaying: boolean }>();
+type DeliverySort = 'sent' | 'endpoint' | 'status' | 'attempt';
+
+const props = defineProps<{ rows: readonly AdminWebhookDelivery[]; replaying: boolean }>();
 
 defineEmits<{ replay: [id: number] }>();
 
 const { t } = useI18n();
 const { can } = usePlatformCan();
+
+const sort = useListSortControl<DeliverySort>('admin-webhook-deliveries', () => [
+  {
+    value: 'sent',
+    label: t('dashboard.admin.webhookDeliveries.columns.sent'),
+    newestFirst: true,
+  },
+  { value: 'endpoint', label: t('dashboard.admin.webhookDeliveries.columns.endpoint') },
+  { value: 'status', label: t('dashboard.admin.webhookDeliveries.columns.status') },
+  {
+    value: 'attempt',
+    label: t('dashboard.admin.webhookDeliveries.columns.attempt'),
+    newestFirst: true,
+  },
+]);
+
+const sortedRows = computed<AdminWebhookDelivery[]>(() =>
+  sort.sorted(props.rows, (row, key) => {
+    switch (key) {
+      case 'endpoint':
+        return row.endpointName;
+      case 'status':
+        return row.status;
+      case 'attempt':
+        return Number(row.attempt);
+      case 'sent':
+        return Date.parse(row.createdAt);
+    }
+  }));
 
 function duration(value: AdminWebhookDelivery['durationMs']): string {
   return value == null
@@ -44,6 +78,9 @@ function duration(value: AdminWebhookDelivery['durationMs']): string {
 </script>
 
 <template>
+  <div class="flex justify-end pb-2">
+    <ListSort v-bind="sort.control.value" />
+  </div>
   <Table stacked>
     <TableHeader>
       <TableRow class="hover:bg-transparent">
@@ -59,7 +96,7 @@ function duration(value: AdminWebhookDelivery['durationMs']): string {
       </TableRow>
     </TableHeader>
     <TableBody>
-      <TableRow v-for="row in rows" :key="String(row.id)" data-delivery-row>
+      <TableRow v-for="row in sortedRows" :key="String(row.id)" data-delivery-row>
         <TableCell stack="title" class="font-medium">{{ row.endpointName }}</TableCell>
         <TableCell class="font-mono text-sm" :label="$t('dashboard.admin.webhookDeliveries.columns.event')">{{ row.eventType }}</TableCell>
         <TableCell :label="$t('dashboard.admin.webhookDeliveries.columns.status')">

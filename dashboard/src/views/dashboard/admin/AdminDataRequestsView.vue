@@ -29,6 +29,7 @@ import {
   type ErasureRequest,
 } from '@/api/adminDataRequests';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -43,6 +44,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useTime } from '@/composables/useTime';
@@ -77,6 +79,34 @@ const retry = useRetryErasure();
 
 const listState = usePanelState(requests, (rows) =>
   rows.length === 0);
+
+type RequestSort = 'requested' | 'type' | 'rows';
+
+const sort = useListSortControl<RequestSort>('admin-data-requests', () => [
+  {
+    value: 'requested',
+    label: t('dashboard.admin.dataRequests.sort.requested'),
+    newestFirst: true,
+  },
+  { value: 'type', label: t('dashboard.admin.dataRequests.filters.type') },
+  {
+    value: 'rows',
+    label: t('dashboard.admin.dataRequests.sort.rows'),
+    newestFirst: true,
+  },
+]);
+
+const sortedRequests = computed<ErasureRequest[]>(() =>
+  sort.sorted(requests.data.value ?? [], (row, key) => {
+    switch (key) {
+      case 'type':
+        return row.requestType;
+      case 'rows':
+        return Number(row.rowsAffected);
+      case 'requested':
+        return Date.parse(row.requestedAt);
+    }
+  }));
 
 const statusOptions = computed(() => {
   const data = summary.data.value;
@@ -218,9 +248,12 @@ async function submit(): Promise<void> {
       :error-text="$t('dashboard.admin.dataRequests.list.error')"
       @retry="requests.refetch()"
     >
+      <template #actions>
+        <ListSort v-bind="sort.control.value" />
+      </template>
       <RowGroup>
         <SummaryRow
-          v-for="row in requests.data.value ?? []"
+          v-for="row in sortedRequests"
           :key="row.id"
           data-request-row
           :title="$t(`dashboard.admin.dataRequests.type.${row.requestType}`)"

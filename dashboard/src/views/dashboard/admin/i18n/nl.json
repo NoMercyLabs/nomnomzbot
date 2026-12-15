@@ -1176,6 +1176,10 @@
           "statusOption": "{label} ({count})",
           "type": "Soort"
         },
+        "sort": {
+          "requested": "Aangevraagd",
+          "rows": "Rijen"
+        },
         "status": {
           "all": "Alle statussen",
           "pending": "In afwachting",
@@ -1364,6 +1368,9 @@
         "title": "Toegang",
         "hideInactive": "Verberg inactieve principals",
         "hideInactiveHelp": "Standaard uit: inactieve principals staan er met een Inactief-label tussen.",
+        "sort": {
+          "roles": "Rollen"
+        },
         "failed": "De wijziging is mislukt. Er is niets opgeslagen.",
         "reason": "Reden",
         "principals": {
