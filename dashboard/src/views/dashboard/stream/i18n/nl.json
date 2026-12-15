@@ -21,6 +21,7 @@
         "category": "Categorie",
         "categorySearch": "Zoek een categorie",
         "categoryNone": "Geen categorie gevonden.",
+        "categoryUseTyped": "Gebruik \"{name}\" zoals getypt",
         "categorySearching": "Zoeken...",
         "recentCategories": "Recente categorieën",
         "tags": "Tags",

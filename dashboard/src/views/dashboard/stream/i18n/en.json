@@ -21,6 +21,7 @@
         "category": "Category",
         "categorySearch": "Search for a category",
         "categoryNone": "No category found.",
+        "categoryUseTyped": "Use \"{name}\" as typed",
         "categorySearching": "Searching...",
         "recentCategories": "Recent categories",
         "tags": "Tags",

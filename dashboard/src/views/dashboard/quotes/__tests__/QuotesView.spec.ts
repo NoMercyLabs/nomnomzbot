@@ -231,6 +231,16 @@ describe('QuotesView', () => {
     });
   });
 
+  it('shows the category picker for the game in the new quote dialog', async () => {
+    quotes = [];
+    await open();
+
+    document.querySelector<HTMLElement>('[data-quote-new]')?.click();
+    await settle();
+
+    expect(document.querySelector('[data-quote-game] [data-field="category-search"]')).not.toBeNull();
+  });
+
   // Stoney 2026-12-06: "i asked for 1 uniform ui". Like Commands, a row opens its record beside the list.
   it('opens a quote beside the list, edits it by its number and sends the date it was said', async () => {
     quotes = [quote(7, 'Old line', 'Kitte')];

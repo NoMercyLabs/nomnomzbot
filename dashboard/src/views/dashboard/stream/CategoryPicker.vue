@@ -18,7 +18,8 @@ import { useCategorySearch, type Category } from '@/api/stream';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-const props = defineProps<{ channelId: string | null; recent: string[] }>();
+// allowFree lets the typed text stand as the category when Twitch finds no match.
+const props = defineProps<{ channelId: string | null; recent: string[]; allowFree?: boolean }>();
 const { t } = useI18n();
 const game = defineModel<string>({ required: true });
 
@@ -59,6 +60,15 @@ function pickFound(category: Category): void {
       <p v-else-if="found.length === 0" class="px-3 py-2 text-sm text-muted-foreground">
         {{ t('dashboard.stream.info.categoryNone') }}
       </p>
+      <button
+        v-if="allowFree && !searching && found.length === 0"
+        type="button"
+        data-category-free
+        class="min-h-9 rounded-lg px-3 py-1.5 text-left text-sm hover:bg-foreground/5"
+        @click="pick(asked.trim())"
+      >
+        {{ t('dashboard.stream.info.categoryUseTyped', { name: asked.trim() }) }}
+      </button>
       <button
         v-for="category in found"
         :key="category.id"
