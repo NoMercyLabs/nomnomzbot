@@ -162,7 +162,7 @@ public sealed class AnonymousGiftResponseTests
         request.InitialVariables["anonymous"].Should().Be("true");
         request.InitialVariables["count"].Should().Be("5");
         request.InitialVariables["event.name"].Should().Be(GiftKey);
-        await rig.Chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!, default);
+        await rig.Chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!);
     }
 
     [Fact]
