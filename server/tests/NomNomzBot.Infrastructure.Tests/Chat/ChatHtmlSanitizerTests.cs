@@ -77,10 +77,10 @@ public sealed class ChatHtmlSanitizerTests
     public void An_img_keeps_its_https_source_but_loses_the_event_handler()
     {
         string clean = ChatHtmlSanitizer.Sanitize(
-            @"<img src=""https://cdn.example/a.gif"" onerror=""alert(1)"">"
+            @"<img src=""https://static-cdn.jtvnw.net/a.gif"" onerror=""alert(1)"">"
         );
 
-        clean.Should().Be(@"<img src=""https://cdn.example/a.gif"">");
+        clean.Should().Be(@"<img src=""https://static-cdn.jtvnw.net/a.gif"">");
     }
 
     [Theory]
@@ -115,13 +115,13 @@ public sealed class ChatHtmlSanitizerTests
     {
         // Guards the fix above against over-stripping: a genuinely valid https media url must still render.
         string clean = ChatHtmlSanitizer.Sanitize(
-            @"<img src=""https://media.example.com/cat-festival.gif"" alt=""Cat Festival GIF by W&amp;W"">"
+            @"<img src=""https://media.giphy.com/cat-festival.gif"" alt=""Cat Festival GIF by W&amp;W"">"
         );
 
         clean
             .Should()
             .Contain("<img")
-            .And.Contain(@"src=""https://media.example.com/cat-festival.gif""");
+            .And.Contain(@"src=""https://media.giphy.com/cat-festival.gif""");
     }
 
     [Fact]
@@ -242,13 +242,13 @@ public sealed class ChatHtmlSanitizerTests
                 bool offScheme = i % 2 == 0;
                 string html = offScheme switch
                 {
-                    true => $@"<p>{i}<img src=""http://x.example/{i}.gif""></p>",
-                    false => $@"<p>{i}<img src=""https://x.example/{i}.gif""></p>",
+                    true => $@"<p>{i}<img src=""http://cdn.7tv.app/{i}.gif""></p>",
+                    false => $@"<p>{i}<img src=""https://cdn.7tv.app/{i}.gif""></p>",
                 };
                 string expected = offScheme switch
                 {
                     true => $"<p>{i}</p>",
-                    false => $@"<p>{i}<img src=""https://x.example/{i}.gif""></p>",
+                    false => $@"<p>{i}<img src=""https://cdn.7tv.app/{i}.gif""></p>",
                 };
 
                 string clean = ChatHtmlSanitizer.Sanitize(html);
@@ -258,6 +258,33 @@ public sealed class ChatHtmlSanitizerTests
         );
 
         wrong.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(@"<img src=""https://evil.example/x.png"">")]
+    [InlineData(@"<img src=""https://static-cdn.jtvnw.net.evil.example/x.png"">")]
+    [InlineData(@"<img src=""https://evilcdn.7tv.app.example/x.png"">")]
+    [InlineData(@"<img src=""https://notgiphy.com/x.png"">")]
+    [InlineData(@"<img src=""https://static-cdn.jtvnw.net/x.png"" srcset=""https://evil.example/x.png 2x"">")]
+    public void An_img_whose_host_is_not_on_the_allow_list_is_removed(string html)
+    {
+        string clean = ChatHtmlSanitizer.Sanitize($"a{html}b");
+
+        clean.Should().Be("ab");
+    }
+
+    [Theory]
+    [InlineData("static-cdn.jtvnw.net")]
+    [InlineData("cdn.betterttv.net")]
+    [InlineData("cdn.7tv.app")]
+    [InlineData("cdn.frankerfacez.com")]
+    [InlineData("media.giphy.com")]
+    [InlineData("cdn.nomercy.tv")]
+    public void An_img_on_an_allow_listed_host_stays(string host)
+    {
+        string clean = ChatHtmlSanitizer.Sanitize($@"<img src=""https://{host}/x.png"">");
+
+        clean.Should().Be($@"<img src=""https://{host}/x.png"">");
     }
 
     [Fact]

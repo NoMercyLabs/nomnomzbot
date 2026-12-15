@@ -50,9 +50,9 @@ public sealed class HtmlFragmentAdapterTests
                 code,
                 new Dictionary<string, string>
                 {
-                    ["1"] = $"https://cdn/{code}/1x",
-                    ["2"] = $"https://cdn/{code}/2x",
-                    ["3"] = $"https://cdn/{code}/3x",
+                    ["1"] = $"https://static-cdn.jtvnw.net/{code}/1x",
+                    ["2"] = $"https://static-cdn.jtvnw.net/{code}/2x",
+                    ["3"] = $"https://static-cdn.jtvnw.net/{code}/3x",
                 },
                 Animated: false,
                 ZeroWidth: false
@@ -259,7 +259,7 @@ public sealed class HtmlFragmentAdapterTests
 
         string html = context.Fragments.Should().ContainSingle().Subject.Text;
         html.Should()
-            .Contain(@"<img src=""https://cdn/Kappa/3x"" alt=""Kappa"" class=""emote"">")
+            .Contain(@"<img src=""https://static-cdn.jtvnw.net/Kappa/3x"" alt=""Kappa"" class=""emote"">")
             .And.Contain(@"<img width=""400"" src=""https://media.giphy.com/media/x/giphy.gif"">");
     }
 
