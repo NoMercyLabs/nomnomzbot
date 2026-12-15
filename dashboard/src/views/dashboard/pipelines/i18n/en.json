@@ -226,6 +226,41 @@
         "notSetUp": "Not set up yet: {fields} is empty. | Not set up yet: {fields} are empty.",
         "setting": "{label}: {value}",
         "inspector": {
+          "blockHelpTitle": "How this works",
+          "blockHelp": {
+            "if": {
+              "what": "This block runs its steps only when its condition is true.",
+              "example": "If the viewer is a subscriber, say thank you in chat."
+            },
+            "switch": {
+              "what": "This block compares one value to a list of cases. It runs the first case that matches.",
+              "example": "Switch on the reward name. Each reward gets its own case."
+            },
+            "switch_case": {
+              "what": "This is one case of a switch block. Its steps run when the value matches.",
+              "example": "The case \"hello\" says hello back."
+            },
+            "loop": {
+              "what": "This block repeats its steps. You set how many times.",
+              "example": "Play the alert sound three times."
+            },
+            "random_branch": {
+              "what": "This block picks one of its paths at random. A path with a higher weight is picked more often.",
+              "example": "Say one of three jokes. Each time, one path wins."
+            },
+            "random_case": {
+              "what": "This is one path of a random block. Its weight sets how often it is picked.",
+              "example": "A path with weight 2 is picked twice as often as a path with weight 1."
+            },
+            "try": {
+              "what": "This block runs its steps. If one fails, the catch steps run and the pipeline goes on.",
+              "example": "Try to play a sound. If it fails, say so in chat."
+            },
+            "detached_step": {
+              "what": "This block runs its steps on their own. The pipeline does not wait for them.",
+              "example": "Start a long timer and let the next steps run at once."
+            }
+          },
           "label": "Step details",
           "settings": "Settings",
           "plain": "In plain words",
