@@ -383,6 +383,7 @@ export const PICKER_KINDS = [
   'twitch_reward',
   'obs_audio_input',
   'obs_scene',
+  'obs_nested_scene',
   'obs_scene_item',
   'obs_filter',
   'obs_transition',

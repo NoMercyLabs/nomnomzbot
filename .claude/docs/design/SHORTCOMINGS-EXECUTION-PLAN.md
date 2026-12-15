@@ -29,9 +29,6 @@ A TTS line already playing is not stopped; a media share rejection sends no live
 
 ## STREAMER REPORT 2026-12-14 (kittE) — a scene command shows a nested scene, not a standalone one
 
-### S-OBS-NESTED-SCENE-COMMAND: a command can show a nested scene inside the current scene
-kittE nests Ending, BRB and Starting Soon as layers in one control scene. Her Ending command switches Program to the standalone Ending scene (`obs_switch_scene`, `ObsSceneActions.cs:21`), so the nested layer is never shown. Needed: the command editor offers "show this scene as a layer in the current scene" (the `obs_set_source` path, `ObsSceneActions.cs:83`, picked from the scene layout read, nested scenes listed), and in Studio Mode an explicit choice between Preview and Program (`obs_set_preview_scene`, `ObsSceneActions.cs:52`, then `obs_transition`). No scene switch ever happens without the streamer's own command. Her full use case: `visual-editor-plan.md` section 11.
-
 ## VIEWER REQUEST 2026-12-14 (anda_six) — timers that follow the stream category
 
 Words (chat, 2026-12-14, verbatim): "can the bot send time automated mesages like discord info and such linked to the category ur streaming so that for example wows info dosnt get spamed in eve and vice verca"

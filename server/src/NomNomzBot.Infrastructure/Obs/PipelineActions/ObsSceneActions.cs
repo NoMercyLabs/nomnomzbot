@@ -115,18 +115,18 @@ public sealed class ObsSetSourceAction(IObsControlService obs) : ObsActionBase(o
             return sceneFailure;
         if (!TryRequire(ctx, action, "source", out string source, out ActionResult sourceFailure))
             return sourceFailure;
-        bool visible = GetBool(action, "visible", defaultValue: true);
-        return Map(
-            ctx,
-            await Obs.SetSourceVisibleAsync(
-                ctx.BroadcasterId,
-                scene,
-                source,
-                visible,
-                ctx.CancellationToken
-            ),
-            $"source '{source}' {(visible ? "shown" : "hidden")} in '{scene}'"
-        );
+        string? visibleText = Param(ctx, action, "visible");
+        if (
+            !TryReadVisible(
+                ctx,
+                action,
+                visibleText,
+                out bool visible,
+                out ActionResult visibleFailure
+            )
+        )
+            return visibleFailure;
+        return await SetSourceVisibleAsync(ctx, scene, source, visible);
     }
 }
 

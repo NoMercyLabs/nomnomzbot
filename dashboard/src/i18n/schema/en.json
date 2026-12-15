@@ -2102,6 +2102,18 @@
         "help": "Whether the source ends up visible or hidden. Defaults to visible."
       }
     },
+    "obs_show_nested_scene": {
+      "description": "Show or hide a nested scene as a layer in the current OBS scene, without switching scene",
+      "scene": {
+        "help": "The scene that sits as a layer inside the current scene. Only nested scenes are listed. OBS never switches scene."
+      },
+      "target": {
+        "help": "Which scene holds the layer: the scene on air (program) or, in Studio Mode only, the preview scene. Defaults to program."
+      },
+      "visible": {
+        "help": "Whether the nested scene ends up shown or hidden. Defaults to shown."
+      }
+    },
     "obs_streaming": {
       "action_verb": {
         "help": "What to do to the stream output: start, stop, or toggle it."
@@ -3885,6 +3897,7 @@
     "obs_screenshot": "OBS: take screenshot",
     "obs_set_preview_scene": "OBS: set preview scene",
     "obs_set_source": "OBS: show or hide source",
+    "obs_show_nested_scene": "OBS: show or hide nested scene",
     "obs_streaming": "OBS: start or stop stream",
     "obs_switch_scene": "OBS: switch scene",
     "obs_transition": "OBS: run transition",

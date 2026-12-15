@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Services;
+using NomNomzBot.Infrastructure.Obs.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Obs.PipelineActions;
 
@@ -103,6 +104,87 @@ public abstract class ObsActionBase : ICommandAction
             "stop" => Application.Obs.Dtos.ObsToggle.Stop,
             _ => Application.Obs.Dtos.ObsToggle.Toggle,
         };
+
+    /// <summary>
+    /// The one reading of <c>visible</c> for every action that shows or hides a scene item. An absent value means
+    /// shown; a present value must be a clear true or false. The caller reads the param itself
+    /// (<c>Param(ctx, action, "visible")</c>, which resolves a whole-value <c>{variable}</c>) and passes it in.
+    /// Anything else fails closed, before any write, so a typo never shows a layer on the live stream.
+    /// </summary>
+    protected static bool TryReadVisible(
+        PipelineExecutionContext ctx,
+        ActionDefinition action,
+        string? resolved,
+        out bool visible,
+        out ActionResult failure
+    )
+    {
+        visible = true;
+        failure = ActionResult.Success();
+        bool absent =
+            action.Parameters is null
+            || !action.Parameters.TryGetValue("visible", out JsonElement element)
+            || element.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined;
+        if (absent)
+            return true;
+
+        if (bool.TryParse(resolved?.Trim(), out visible))
+            return true;
+
+        string message =
+            $"'visible' must be true or false, not '{action.GetString("visible")}'. Nothing was changed.";
+        failure = FailFrom(ctx, Result.Failure(message, "INVALID_PARAM"), message);
+        return false;
+    }
+
+    /// <summary>The one show-or-hide step for a source in a scene, found by name (obs_set_source).</summary>
+    protected async Task<ActionResult> SetSourceVisibleAsync(
+        PipelineExecutionContext ctx,
+        string scene,
+        string source,
+        bool visible
+    ) =>
+        Map(
+            ctx,
+            await Obs.SetSourceVisibleAsync(
+                ctx.BroadcasterId,
+                scene,
+                source,
+                visible,
+                ctx.CancellationToken
+            ),
+            $"source '{source}' {(visible ? "shown" : "hidden")} in '{scene}'"
+        );
+
+    /// <summary>
+    /// The same show-or-hide step for scene items already read: each is written by its item id in its own scene or
+    /// group, so no name is looked up a second time. Stops at the first failure.
+    /// </summary>
+    protected async Task<ActionResult> SetLayersVisibleAsync(
+        PipelineExecutionContext ctx,
+        string source,
+        IReadOnlyList<ObsNestedSceneLayer> layers,
+        bool visible
+    )
+    {
+        foreach (ObsNestedSceneLayer layer in layers)
+        {
+            Result written = await Obs.SetSceneItemEnabledAsync(
+                ctx.BroadcasterId,
+                layer.Container,
+                layer.SceneItemId,
+                visible,
+                ctx.CancellationToken
+            );
+            if (written.IsFailure)
+                return FailFrom(ctx, written, "OBS request failed");
+        }
+
+        string where = string.Join("', '", layers.Select(l => l.Container).Distinct());
+        return ActionResult.Success(
+            $"source '{source}' {(visible ? "shown" : "hidden")} in '{where}' ({layers.Count} layer(s))"
+        );
+    }
 
     /// <summary>Maps the service outcome; a failure also lands in <c>obs.last_error</c> for the pipeline.</summary>
     protected static ActionResult Map(PipelineExecutionContext ctx, Result result, string success)

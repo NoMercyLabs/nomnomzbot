@@ -51,6 +51,9 @@ public enum PipelineActionFieldKind
     /// <summary>One scene of the connected OBS, picked by name; the saved value is the scene name OBS addresses it by.</summary>
     ObsScene,
 
+    /// <summary>One scene of the connected OBS that sits as a layer inside another scene, picked by name; the saved value is the scene name OBS addresses it by.</summary>
+    ObsNestedScene,
+
     /// <summary>One source placed in a scene of the connected OBS, picked by name. A sibling <c>scene</c> field narrows the list to that scene; the saved value is the source name.</summary>
     ObsSceneItem,
 
@@ -268,6 +271,7 @@ public static class PipelineActionFieldKindExtensions
             PipelineActionFieldKind.TwitchReward => "twitch_reward",
             PipelineActionFieldKind.ObsAudioInput => "obs_audio_input",
             PipelineActionFieldKind.ObsScene => "obs_scene",
+            PipelineActionFieldKind.ObsNestedScene => "obs_nested_scene",
             PipelineActionFieldKind.ObsSceneItem => "obs_scene_item",
             PipelineActionFieldKind.ObsFilter => "obs_filter",
             PipelineActionFieldKind.ObsTransition => "obs_transition",
