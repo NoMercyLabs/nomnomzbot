@@ -567,7 +567,7 @@ public sealed class ChatFilterExecutionHandler(
                 true => RegexOptions.None,
                 false => RegexOptions.IgnoreCase,
             };
-            return Regex.IsMatch(message, filter.Pattern, options, ChatFilterService.MatchTimeout);
+            return ChatFilterService.RegexMatchesMessage(filter.Pattern, options, message);
         }
         catch (ArgumentException)
         {
@@ -590,11 +590,7 @@ public sealed class ChatFilterExecutionHandler(
             true => StringComparison.Ordinal,
             false => StringComparison.OrdinalIgnoreCase,
         };
-        foreach (string term in terms)
-            if (!string.IsNullOrEmpty(term) && message.Contains(term, comparison))
-                return true;
-
-        return false;
+        return ChatFilterService.BlocklistMatchesMessage(terms, comparison, message);
     }
 
     private static List<string>? DeserializeTerms(string? termsJson)

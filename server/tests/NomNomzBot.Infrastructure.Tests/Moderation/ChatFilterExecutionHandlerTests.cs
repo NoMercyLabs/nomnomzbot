@@ -740,6 +740,12 @@ public sealed class ChatFilterExecutionHandlerTests
     [InlineData(ChatFilterType.Blocklist, null, "badword,other", false, "a BADWORD appears", true)]
     [InlineData(ChatFilterType.Blocklist, null, "badword,other", true, "a BADWORD appears", false)]
     [InlineData(ChatFilterType.Blocklist, null, "badword,other", false, "a clean line", false)]
+    [InlineData(ChatFilterType.Blocklist, null, "badword", false, "a ｂａｄword here", true)]
+    [InlineData(ChatFilterType.Blocklist, null, "badword", false, "a bad​word here", true)]
+    [InlineData(ChatFilterType.Blocklist, null, "ｂadword", false, "a badword here", true)]
+    [InlineData(ChatFilterType.Regex, "bad\\s?word", null, false, "a bad​word here", true)]
+    [InlineData(ChatFilterType.Regex, "badword", null, false, "a ｂａｄｗｏｒｄ", true)]
+    [InlineData(ChatFilterType.Regex, "badword", null, false, "a clean line", false)]
     public async Task The_test_verdict_matches_what_the_filter_does_in_chat(
         ChatFilterType type,
         string? pattern,

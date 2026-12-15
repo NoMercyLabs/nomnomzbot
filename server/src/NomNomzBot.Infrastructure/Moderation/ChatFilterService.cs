@@ -20,6 +20,7 @@ using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Moderation.ChatFilters;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Enums;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Infrastructure.Commands;
 
 namespace NomNomzBot.Infrastructure.Moderation;
@@ -288,6 +289,50 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
     /// <see langword="null"/> when the pattern is well-formed. Never falls back to treating the pattern as a
     /// literal string — a bad regex is always reported, never silently reinterpreted.
     /// </summary>
+    /// <summary>
+    /// True when the pattern matches the raw message OR its readable form (fullwidth, homoglyph and
+    /// zero-width disguises folded away). The one regex matcher for live chat and the dashboard test.
+    /// </summary>
+    internal static bool RegexMatchesMessage(string pattern, RegexOptions options, string message)
+    {
+        if (Regex.IsMatch(message, pattern, options, MatchTimeout))
+            return true;
+
+        string readable = MessageNormalizer.ReadableForm(message);
+        return readable != message && Regex.IsMatch(readable, pattern, options, MatchTimeout);
+    }
+
+    /// <summary>
+    /// True when any term appears in the raw message or in its readable form; a term is also compared
+    /// in its own readable form, so a blocklist term typed with lookalike characters still matches.
+    /// </summary>
+    internal static bool BlocklistMatchesMessage(
+        IEnumerable<string>? terms,
+        StringComparison comparison,
+        string message
+    )
+    {
+        if (terms is null)
+            return false;
+
+        string readableMessage = MessageNormalizer.ReadableForm(message);
+        foreach (string term in terms)
+        {
+            if (string.IsNullOrEmpty(term))
+                continue;
+
+            string readableTerm = MessageNormalizer.ReadableForm(term);
+            if (
+                message.Contains(term, comparison)
+                || readableMessage.Contains(term, comparison)
+                || (readableTerm.Length > 0 && readableMessage.Contains(readableTerm, comparison))
+            )
+                return true;
+        }
+
+        return false;
+    }
+
     private static string? TryCompile(string pattern)
     {
         try
@@ -328,11 +373,10 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
                 };
                 try
                 {
-                    bool isMatch = Regex.IsMatch(
-                        request.SampleMessage,
+                    bool isMatch = RegexMatchesMessage(
                         request.Pattern,
                         options,
-                        MatchTimeout
+                        request.SampleMessage
                     );
                     return Result.Success(new ChatFilterTestResult(isMatch, null));
                 }
@@ -352,12 +396,11 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
                     true => StringComparison.Ordinal,
                     false => StringComparison.OrdinalIgnoreCase,
                 };
-                bool blocklistMatch =
-                    request.Terms?.Any(term =>
-                        !string.IsNullOrEmpty(term)
-                        && request.SampleMessage.Contains(term, comparison)
-                    )
-                    ?? false;
+                bool blocklistMatch = BlocklistMatchesMessage(
+                    request.Terms,
+                    comparison,
+                    request.SampleMessage
+                );
                 return Result.Success(new ChatFilterTestResult(blocklistMatch, null));
 
             case ChatFilterType.LinkPolicy:
