@@ -4,6 +4,15 @@
       "title": "Commando's",
       "new": "Nieuw commando",
       "back": "Terug naar de lijst",
+      "starters": {
+        "intro": "Of begin met een van deze. Je past het antwoord daarna aan.",
+        "discord": { "reply": "Kom bij de community op Discord: https://discord.gg/your-invite" },
+        "hydrate": { "reply": "Tijd voor een slok water. Blijf drinken, chat!" },
+        "lurk": { "reply": "Lurken mag hier gewoon. Bedankt voor de steun!" },
+        "rules": { "reply": "Wees aardig, geen spam, niet meekijken met tips tenzij erom gevraagd. Veel plezier!" },
+        "schedule": { "reply": "Streams staan op de dagen in het schema onder de video." },
+        "socials": { "reply": "Vind me overal: https://example.com/links" }
+      },
       "tabs": {
         "custom": "Kanaalcommando's",
         "builtin": "Systeemcommando's"
