@@ -1831,6 +1831,7 @@
       "consoleClear": "Wissen",
       "consoleEmpty": "Nog niets gelogd.",
       "closeTab": "{name} sluiten",
+      "unsavedTab": "Niet-opgeslagen wijzigingen",
       "consoleLevelLog": "log",
       "consoleLevelInfo": "info",
       "consoleLevelWarn": "waarschuwing",

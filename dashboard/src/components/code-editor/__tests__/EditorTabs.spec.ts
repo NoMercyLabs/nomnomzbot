@@ -15,11 +15,12 @@ import { i18n } from '@/i18n';
 
 import EditorTabs from '../EditorTabs.vue';
 
-function render(closable: boolean) {
+function render(closable: boolean, dirtyPaths: string[] = []) {
   return mount(EditorTabs, {
     props: {
       paths: ['main.ts', 'lib/util.ts'],
       closable,
+      dirtyPaths,
       modelValue: 'main.ts',
     },
     global: { plugins: [i18n] },
@@ -61,6 +62,17 @@ describe('EditorTabs', () => {
     await view.get('[data-editor-tab="main.ts"]').trigger('auxclick', { button: 1 });
 
     expect(view.emitted('close')).toEqual([['main.ts']]);
+  });
+
+  it('shows a dot on the tabs of unsaved files only, and drops it when the list empties', async () => {
+    const view = render(true, ['lib/util.ts']);
+
+    expect(view.get('[data-editor-tab="lib/util.ts"] [data-editor-tab-dirty]').attributes('aria-label')).toBe('Unsaved changes');
+    expect(view.find('[data-editor-tab="main.ts"] [data-editor-tab-dirty]').exists()).toBe(false);
+
+    await view.setProps({ dirtyPaths: [] });
+
+    expect(view.find('[data-editor-tab-dirty]').exists()).toBe(false);
   });
 
   it('offers no close on the last tab, by cross or middle click', async () => {

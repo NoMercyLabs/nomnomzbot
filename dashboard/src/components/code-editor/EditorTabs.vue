@@ -15,7 +15,9 @@ import Cross from '~icons/nnz/cross';
 
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-defineProps<{ paths: readonly string[]; closable: boolean }>();
+const props = withDefaults(defineProps<{ paths: readonly string[]; closable: boolean; dirtyPaths?: readonly string[] }>(), {
+  dirtyPaths: () => [],
+});
 
 const emit = defineEmits<{ close: [path: string] }>();
 
@@ -48,6 +50,13 @@ function fileName(path: string): string {
           @keydown.delete.prevent="closable && emit('close', path)"
         >
           {{ fileName(path) }}
+          <span
+            v-if="props.dirtyPaths.includes(path)"
+            class="size-1.5 flex-none rounded-full bg-foreground/60"
+            role="img"
+            :aria-label="$t('codeEditor.labels.unsavedTab')"
+            data-editor-tab-dirty
+          />
           <!-- The room the cross lies over. -->
           <span v-if="closable" class="w-5 flex-none" aria-hidden="true" />
         </TabsTrigger>
