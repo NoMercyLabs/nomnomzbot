@@ -28,6 +28,12 @@ public sealed class ViewerTemplateRefusedEvent : DomainEventBase
     /// <summary>Why the text stayed literal: <c>no_permission</c>, <c>too_deep</c> or <c>too_long</c>.</summary>
     public required string Reason { get; init; }
 
-    /// <summary>The length of the viewer's text, in characters. The text itself is not stored.</summary>
+    /// <summary>The length of the viewer's text, in characters.</summary>
     public required int InputLength { get; init; }
+
+    /// <summary>The name of the viewer, so the streamer notice can say who typed the text.</summary>
+    public required string ViewerDisplayName { get; init; }
+
+    /// <summary>The first characters of the viewer's text, cut short so the streamer notice stays small.</summary>
+    public required string InputPreview { get; init; }
 }

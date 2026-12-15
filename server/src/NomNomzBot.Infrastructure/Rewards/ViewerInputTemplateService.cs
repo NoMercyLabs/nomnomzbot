@@ -41,6 +41,9 @@ public sealed class ViewerInputTemplateService(
     /// <summary>The longest rendered text of a reward input that is not spoken.</summary>
     private const int TextInputCap = 500;
 
+    /// <summary>How many characters of a refused text the streamer notice carries.</summary>
+    private const int PreviewLength = 60;
+
     public async Task<string> ResolveRewardInputAsync(
         Guid broadcasterId,
         ViewerInputIdentity viewer,
@@ -67,7 +70,14 @@ public sealed class ViewerInputTemplateService(
             .FirstOrDefaultAsync(cancellationToken);
         if (!await HoldsActionAsync(viewerUserId, broadcasterId, cancellationToken))
         {
-            await RefuseAsync(broadcasterId, viewerUserId, "no_permission", input, audit);
+            await RefuseAsync(
+                broadcasterId,
+                viewerUserId,
+                "no_permission",
+                input,
+                viewer.DisplayName,
+                audit
+            );
             return input;
         }
 
@@ -87,7 +97,7 @@ public sealed class ViewerInputTemplateService(
             return result.Text;
 
         string reason = result.Refusal == ViewerTemplateRefusal.TooDeep ? "too_deep" : "too_long";
-        await RefuseAsync(broadcasterId, viewerUserId, reason, input, audit);
+        await RefuseAsync(broadcasterId, viewerUserId, reason, input, viewer.DisplayName, audit);
         return input;
     }
 
@@ -147,6 +157,7 @@ public sealed class ViewerInputTemplateService(
         Guid viewerUserId,
         string reason,
         string input,
+        string viewerName,
         bool audit
     )
     {
@@ -166,6 +177,8 @@ public sealed class ViewerInputTemplateService(
                 ActionKey = ViewerTemplateCapabilities.RewardInput,
                 Reason = reason,
                 InputLength = input.Length,
+                ViewerDisplayName = viewerName,
+                InputPreview = input.Length <= PreviewLength ? input : input[..PreviewLength],
             }
         );
     }
