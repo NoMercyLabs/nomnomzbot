@@ -90,7 +90,10 @@ public static partial class BuiltinResponseSlots
         /// <summary>The queue is closed to new requests (<c>!closequeue</c>) — no variables.</summary>
         public const string QueueClosed = "queueclosed";
 
-        /// <summary>The track is on the channel's blocklist; <c>{track.name}</c> is set.</summary>
+        /// <summary>The track's title holds a word or tag the channel blocks; <c>{track.name}</c>/<c>{title.rule}</c> are set.</summary>
+        public const string TitleBlocked = "titleblocked";
+
+        /// <summary>The track is on the channel's blocklist;<c>{track.name}</c> is set.</summary>
         public const string TrackBlocked = "trackblocked";
 
         /// <summary>Nothing plays on any device, so the track could not be queued; <c>{track.name}</c> is set.</summary>

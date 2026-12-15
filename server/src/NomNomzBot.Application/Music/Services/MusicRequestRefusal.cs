@@ -26,6 +26,7 @@ namespace NomNomzBot.Application.Music.Services;
 /// <param name="Limit">The configured limit that was hit (queue size or requests per viewer).</param>
 /// <param name="RetryMinutes">Minutes until a rate-limited provider takes calls again.</param>
 /// <param name="RetryAt">When a provider whose daily quota is used up takes calls again.</param>
+/// <param name="TitleRule">The blocked word or tag of the channel's title blocklist that the track title matched.</param>
 public sealed record MusicRequestRefusal(
     string? TrackName = null,
     string? Artist = null,
@@ -33,5 +34,6 @@ public sealed record MusicRequestRefusal(
     bool IsPlayingNow = false,
     int? Limit = null,
     int? RetryMinutes = null,
-    DateTimeOffset? RetryAt = null
+    DateTimeOffset? RetryAt = null,
+    string? TitleRule = null
 );

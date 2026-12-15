@@ -188,6 +188,67 @@ public sealed class MusicServiceRequestTrackTests
     }
 
     [Fact]
+    public async Task A_title_with_a_blocked_word_is_refused_with_the_rule_and_nothing_is_queued()
+    {
+        (MusicService sut, RecordingHttpHandler handler, _) = Build(
+            titleBlocklistJson: """["never gonna", "[live]"]"""
+        );
+        handler.RespondWhen(
+            r =>
+                r.RequestUri!.AbsolutePath.EndsWith($"/tracks/{TrackId}", StringComparison.Ordinal),
+            HttpStatusCode.OK,
+            TrackJson
+        );
+
+        Result<MusicTrack> result = await sut.RequestTrackAsync(
+            ChannelId.ToString(),
+            $"https://open.spotify.com/track/{TrackId}",
+            "viewer1"
+        );
+
+        result.ErrorCode.Should().Be("TITLE_BLOCKED");
+        result
+            .ErrorData.Should()
+            .BeOfType<MusicRequestRefusal>()
+            .Which.TitleRule.Should()
+            .Be("never gonna");
+        (await sut.GetQueueAsync(ChannelId.ToString())).Queue.Should().BeEmpty();
+        handler
+            .RequestUrls.Should()
+            .NotContain(url => url.Contains("/me/player/queue", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_empty_title_blocklist_filters_nothing()
+    {
+        (MusicService sut, RecordingHttpHandler handler, _) = Build(titleBlocklistJson: "[]");
+        handler.RespondWhen(
+            r =>
+                r.RequestUri!.AbsolutePath.EndsWith($"/tracks/{TrackId}", StringComparison.Ordinal),
+            HttpStatusCode.OK,
+            TrackJson
+        );
+        handler.RespondWhen(
+            r =>
+                r.Method == HttpMethod.Post
+                && r.RequestUri!.AbsolutePath.EndsWith(
+                    "/me/player/queue",
+                    StringComparison.Ordinal
+                ),
+            HttpStatusCode.NoContent
+        );
+
+        Result<MusicTrack> result = await sut.RequestTrackAsync(
+            ChannelId.ToString(),
+            $"https://open.spotify.com/track/{TrackId}",
+            "viewer1"
+        );
+
+        result.IsSuccess.Should().BeTrue();
+        (await sut.GetQueueAsync(ChannelId.ToString())).Queue.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task A_link_to_a_track_that_cannot_play_in_the_streamers_country_is_refused_before_queueing()
     {
         (MusicService sut, RecordingHttpHandler handler, _) = Build();
@@ -628,7 +689,11 @@ public sealed class MusicServiceRequestTrackTests
         MusicService Sut,
         RecordingHttpHandler Handler,
         BlockedTrackService Blocks
-    ) Build(bool seedSpotifyConnection = true, ILogger<MusicService>? logger = null)
+    ) Build(
+        bool seedSpotifyConnection = true,
+        ILogger<MusicService>? logger = null,
+        string? titleBlocklistJson = null
+    )
     {
         MusicTestDbContext db = MusicTestDbContext.New();
         db.Services.Add(
@@ -641,6 +706,15 @@ public sealed class MusicServiceRequestTrackTests
                 AccessToken = "test-access-token",
             }
         );
+        if (titleBlocklistJson is not null)
+            db.Configurations.Add(
+                new()
+                {
+                    BroadcasterId = ChannelId,
+                    Key = SongTitleBlocklistSetting.Key,
+                    Value = titleBlocklistJson,
+                }
+            );
         db.SaveChanges();
 
         FakeIntegrationTokenVault vault = new(db);

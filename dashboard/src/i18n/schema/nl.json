@@ -1088,6 +1088,10 @@
           "description": "Een kijker plakte een link voor een muziekdienst die dit kanaal heeft uitgezet.",
           "label": "Muziekdienst uit"
         },
+        "titleblocked": {
+          "description": "De titel van het gevraagde nummer bevat een woord of label dat dit kanaal blokkeert.",
+          "label": "Titel geblokkeerd"
+        },
         "trackblocked": {
           "description": "Het gevraagde nummer staat op de blokkeerlijst.",
           "label": "Nummer geblokkeerd"
@@ -1329,6 +1333,7 @@
         "target_displayname": "De naam van het kanaal in de shoutout",
         "target_game": "De game die ze het laatst speelden",
         "target_link": "Link naar het kanaal in de shoutout",
+        "title_rule": "Het geblokkeerde woord of label waar de titel op past",
         "track_artist": "De artiest van het nummer",
         "track_link": "Een link naar het nummer",
         "track_max": "De langste toegestane nummerlengte",
