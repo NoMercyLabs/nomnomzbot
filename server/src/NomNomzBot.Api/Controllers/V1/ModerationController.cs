@@ -372,6 +372,12 @@ public class ModerationController : BaseController
     private static ModeratorMassBanOptInDto ToDto(ModeratorMassBanOptInRecord r) =>
         new(r.BroadcasterId, r.BroadcasterLogin, r.Note, r.RecordedAt);
 
+    private IActionResult ActAsRefusedResponse(string action) =>
+        UnauthorizedResponse(
+            $"An act-as session cannot start {action}. Sign in as the moderator to do this.",
+            "ACT_AS_NOT_ALLOWED"
+        );
+
     /// <summary>
     /// Ban a list of accounts (for example a follow-bot storm) in EVERY channel the operator moderates, one batch
     /// per channel (chat-client.md §3.5). The operator's own channel, every channel with an open lockdown window
@@ -388,6 +394,8 @@ public class ModerationController : BaseController
         CancellationToken ct
     )
     {
+        if (_currentUser.Impersonation is not null)
+            return ActAsRefusedResponse("a mass ban");
         if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
             return UnauthenticatedResponse();
 
@@ -1235,6 +1243,8 @@ public class ModerationController : BaseController
         CancellationToken ct
     )
     {
+        if (_currentUser.Impersonation is not null)
+            return ActAsRefusedResponse("a nuke");
         if (!Guid.TryParse(channelId, out Guid broadcaster))
             return ResultResponse(Result.Failure("Invalid channel id.", "VALIDATION_FAILED"));
         if (!Guid.TryParse(_currentUser.UserId, out Guid actorUserId))
