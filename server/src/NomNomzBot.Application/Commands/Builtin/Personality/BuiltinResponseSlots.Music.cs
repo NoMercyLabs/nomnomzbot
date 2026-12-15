@@ -351,6 +351,18 @@ public static partial class BuiltinResponseSlots
         public const string Held = "held";
     }
 
+    /// <summary><c>!songhistory</c> — the last tracks that were requested, newest first.</summary>
+    public static class SongHistory
+    {
+        public const string Key = "songhistory";
+
+        /// <summary>There are tracks; <c>{history.list}</c>/<c>{history.count}</c> are set.</summary>
+        public const string List = "list";
+
+        /// <summary>No track was requested yet — no variables.</summary>
+        public const string Empty = "empty";
+    }
+
     /// <summary><c>!volume</c> — usage/error tone slots (S069h).</summary>
     public static class Volume
     {

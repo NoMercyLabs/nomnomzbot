@@ -1107,6 +1107,30 @@ public static partial class ToneTemplateCatalog
 
         Add(
             catalog,
+            BuiltinResponseSlots.SongHistory.Key,
+            BuiltinResponseSlots.SongHistory.List,
+            variables: ["history.list", "history.count"],
+            informative: ["Last {history.count} requested: {history.list}"],
+            friendly: ["Here is what played lately ({history.count}): {history.list}"],
+            sassy: ["The last {history.count} tracks, in case you missed them: {history.list}"],
+            hype: ["THE LAST {history.count} TRACKS: {history.list}"],
+            chill: ["recently: {history.list}"]
+        );
+
+        Add(
+            catalog,
+            BuiltinResponseSlots.SongHistory.Key,
+            BuiltinResponseSlots.SongHistory.Empty,
+            variables: [],
+            informative: ["No songs were requested yet."],
+            friendly: ["No songs were requested yet. Be the first with !sr!"],
+            sassy: ["No history yet. The DJ is still warming up."],
+            hype: ["NO TRACKS YET. REQUEST THE FIRST ONE!"],
+            chill: ["nothing requested yet."]
+        );
+
+        Add(
+            catalog,
             BuiltinResponseSlots.Banger.Key,
             BuiltinResponseSlots.Banger.Nothing,
             variables: [],
