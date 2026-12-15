@@ -125,20 +125,73 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
             );
         }
 
-        string message = await ComposeAsync(
-            context,
-            BuiltinResponseSlots.SongRequest.Added,
-            "Added {track.name} by {track.artist} to the queue. {track.link}",
-            new Dictionary<string, string>
-            {
-                ["user"] = context.TriggeringUserChatName,
-                ["track.name"] = track.Name,
-                ["track.artist"] = track.Artist,
-                ["track.link"] = trackLink,
-            },
-            ct
+        Dictionary<string, string> variables = new()
+        {
+            ["user"] = context.TriggeringUserChatName,
+            ["track.name"] = track.Name,
+            ["track.artist"] = track.Artist,
+            ["track.link"] = trackLink,
+        };
+
+        // The place and wait come from the real queue as it stands right now. When the request cannot be
+        // found in it (a provider that queues outside our list), the plain "Added" reply is the honest one.
+        MusicQueue? queue = await _music.GetQueueAsync(context.BroadcasterId.ToString(), ct);
+        int place = queue is null ? -1 : PlaceOf(queue, track, context);
+        if (queue is null || place < 0)
+            return Result.Success(
+                await ComposeAsync(
+                    context,
+                    BuiltinResponseSlots.SongRequest.Added,
+                    "Added {track.name} by {track.artist} to the queue. {track.link}",
+                    variables,
+                    ct
+                )
+            );
+
+        variables["position"] = QueueNumbering.NumberOf(place).ToString();
+        variables["wait"] = QueueWait.Format(QueueWait.Before(queue, place));
+        return Result.Success(
+            await ComposeAsync(
+                context,
+                BuiltinResponseSlots.SongRequest.AddedWithPlace,
+                "Added {track.name} by {track.artist}. Queue position {position}, plays in about {wait}. {track.link}",
+                variables,
+                ct
+            )
         );
-        return Result.Success(message);
+    }
+
+    // The zero-based place of the entry this caller just queued: their LAST entry for this track (a track
+    // may sit in the queue twice from one person only after a duplicate was allowed). -1 when it is not there.
+    private static int PlaceOf(MusicQueue queue, MusicTrack track, BuiltinCommandContext context)
+    {
+        for (int i = queue.Queue.Count - 1; i >= 0; i--)
+        {
+            MusicQueueItem item = queue.Queue[i];
+            bool sameTrack = (item.TrackUri.Length > 0) switch
+            {
+                true => string.Equals(item.TrackUri, track.Uri, StringComparison.Ordinal),
+                false => string.Equals(
+                    item.TrackName,
+                    track.Name,
+                    StringComparison.OrdinalIgnoreCase
+                ),
+            };
+            bool sameRequester =
+                string.Equals(
+                    item.RequestedBy,
+                    context.TriggeringUserDisplayName,
+                    StringComparison.OrdinalIgnoreCase
+                )
+                || string.Equals(
+                    item.RequestedBy,
+                    context.TriggeringUserLogin,
+                    StringComparison.OrdinalIgnoreCase
+                );
+            if (sameTrack && sameRequester)
+                return i;
+        }
+        return -1;
     }
 
     private Task<string> ComposeAsync(

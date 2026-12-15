@@ -645,6 +645,30 @@ public static partial class ToneTemplateCatalog
             catalog,
             Dutch,
             BuiltinResponseSlots.SongRequest.Key,
+            BuiltinResponseSlots.SongRequest.AddedWithPlace,
+            informative:
+            [
+                "{track.name} van {track.artist} toegevoegd. Plek {position} in de wachtrij, speelt over ongeveer {wait}. {track.link}",
+            ],
+            friendly:
+            [
+                "{track.name} van {track.artist} toegevoegd! Je bent nummer {position}, aan de beurt over ongeveer {wait}. {track.link}",
+            ],
+            sassy:
+            [
+                "Vooruit, {track.name} van {track.artist} staat erin. Plek {position}, over ongeveer {wait}. {track.link}",
+            ],
+            hype:
+            [
+                "{track.name} VAN {track.artist} STAAT ERIN! PLEK {position}, SPEELT OVER ONGEVEER {wait}! {track.link}",
+            ],
+            chill: ["{track.name} van {track.artist} staat erin. #{position}, over ongeveer {wait}. {track.link}"]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.SongRequest.Key,
             BuiltinResponseSlots.SongRequest.QueueFull,
             informative:
             [

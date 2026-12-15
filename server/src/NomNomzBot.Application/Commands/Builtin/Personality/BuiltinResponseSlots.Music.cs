@@ -146,6 +146,12 @@ public static partial class BuiltinResponseSlots
         /// </summary>
         public const string AddedWithCode = "addedwithcode";
 
+        /// <summary>
+        /// Track added by <c>!sr</c> and its place in the queue is known; <c>{track.name}</c>/<c>{track.artist}</c>/
+        /// <c>{track.link}</c>/<c>{user}</c>/<c>{position}</c> (1 plays next)/<c>{wait}</c> (m:ss until it starts) are set.
+        /// </summary>
+        public const string AddedWithPlace = "addedwithplace";
+
         /// <summary>The music connection lost its login and must be reconnected; <c>{track.name}</c> is set.</summary>
         public const string AuthFailed = "authfailed";
 
