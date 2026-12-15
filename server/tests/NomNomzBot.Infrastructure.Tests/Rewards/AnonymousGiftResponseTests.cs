@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Persistence;
@@ -106,6 +107,7 @@ public sealed class AnonymousGiftResponseTests
             IsAnonymous = true,
             Tier = "1000",
             GiftCount = 5,
+            Recipients = [],
         };
 
     private static async Task SeedAsync(
