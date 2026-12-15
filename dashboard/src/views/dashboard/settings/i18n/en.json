@@ -97,7 +97,10 @@
         "timezone": {
           "title": "Timezone",
           "description": "Used for schedules and for times shown in replies.",
-          "placeholder": "Choose a timezone"
+          "placeholder": "Choose a timezone",
+          "detected": "Detected: {zone}",
+          "search": "Search timezones",
+          "empty": "No timezone matches."
         },
         "autoJoin": {
           "title": "Join chat automatically",

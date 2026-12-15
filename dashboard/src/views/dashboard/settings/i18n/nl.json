@@ -97,7 +97,10 @@
         "timezone": {
           "title": "Tijdzone",
           "description": "Wordt gebruikt voor schema's en voor tijden in antwoorden.",
-          "placeholder": "Kies een tijdzone"
+          "placeholder": "Kies een tijdzone",
+          "detected": "Gedetecteerd: {zone}",
+          "search": "Zoek tijdzones",
+          "empty": "Geen tijdzone gevonden."
         },
         "autoJoin": {
           "title": "Automatisch in de chat komen",
