@@ -18,6 +18,8 @@ using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Sound.Services;
+using NomNomzBot.Application.Tts.Dtos;
+using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Tts.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
@@ -46,6 +48,7 @@ public sealed class PlayTtsAction : ICommandAction
     private readonly ITtsDispatchService _dispatch;
     private readonly IOverlayAudioLane _lane;
     private readonly TimeProvider _time;
+    private readonly ITtsConfigService? _config;
     private readonly ConcurrentDictionary<
         (string RunId, string StepId),
         Task<Result<TtsPreparedClip?>>
@@ -55,13 +58,15 @@ public sealed class PlayTtsAction : ICommandAction
         ITemplateResolver resolver,
         ITtsDispatchService dispatch,
         IOverlayAudioLane lane,
-        TimeProvider? time = null
+        TimeProvider? time = null,
+        ITtsConfigService? config = null
     )
     {
         _resolver = resolver;
         _dispatch = dispatch;
         _lane = lane;
         _time = time ?? TimeProvider.System;
+        _config = config;
     }
 
     public string ActionType => "play_tts";
@@ -438,6 +443,26 @@ public sealed class PlayTtsAction : ICommandAction
 
         if (asField.Length == 0 && speaksViewerWords && segments is null)
             asField = "viewer";
+
+        // A chat line spoken in the viewer's own voice opens with who said it, unless the channel turned
+        // "read usernames" off. Lines built from segments, rewards and the bot's own words stay as written.
+        if (
+            _config is not null
+            && segments is null
+            && speaksViewerWords
+            && asField.Equals("viewer", StringComparison.OrdinalIgnoreCase)
+            && string.IsNullOrEmpty(ctx.RedemptionId)
+            && !string.IsNullOrWhiteSpace(ctx.TriggeredByDisplayName)
+        )
+        {
+            Result<TtsConfigDto> config = await _config.GetConfigAsync(
+                ctx.BroadcasterId,
+                ctx.CancellationToken
+            );
+            if (config.IsSuccess && config.Value.ReadUsernames)
+                text = $"{ctx.TriggeredByDisplayName} says {text}";
+        }
+
         string speaker = await ResolveSpeakerAsync(asField, ctx);
 
         string rateTemplate = action.GetString("rate") ?? string.Empty;
