@@ -15,6 +15,7 @@ using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
@@ -139,7 +140,23 @@ public sealed class ModerationControllerImpersonationLimitsTests
     {
         await using ApiTestDbContext db = ApiTestDbContext.New();
         IMassBanConsentService massBan = Substitute.For<IMassBanConsentService>();
+        massBan
+            .RequestAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<IReadOnlyList<MassBanTarget>>(),
+                Arg.Any<MassBanScope>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(new MassBanSweepResult([])));
         INetworkNukeService nuke = Substitute.For<INetworkNukeService>();
+        nuke.NukeAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<NetworkNukeRequest>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Failure<NetworkNukeBatchDto>("not under test"));
         ModerationController controller = Build(db, User(false), massBan, nuke);
 
         await controller.MassBan(Guid.NewGuid().ToString(), MassBanBody, CancellationToken.None);

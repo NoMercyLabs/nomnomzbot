@@ -1838,6 +1838,8 @@ type TemplateHelperName =
   | 'stream.last.title'
   | 'stream.messages'
   | 'stream.number'
+  | 'stream.raiders'
+  | 'stream.raiders.count'
   | 'stream.raids.in'
   | 'stream.raids.lastRaider'
   | 'stream.raids.lastRaiderViewers'
@@ -2106,6 +2108,9 @@ type TemplateHelperName =
   | 'viewer.songrequests'
   | 'viewer.watchtime'
   | 'viewers'
+  | 'voice.count'
+  | 'voice.sticker'
+  | 'voice.word'
   | 'vts.event.<field>'
   ;
 
@@ -2460,8 +2465,8 @@ interface NnzTemplateHelperMap {
   'list.join.and': 'All entries of a pick list as a sentence: a, b and c';
   'list.last': 'The last entry of a pick list';
   'list.length': 'How many entries a pick list has';
-  'list.pick': 'One random entry of a pick list';
-  'list.pick.<name>': 'One random entry of a pick list';
+  'list.pick': 'One random entry of a random response';
+  'list.pick.<name>': 'One random entry of a random response';
   'list.random.index': 'A random position inside a pick list';
   'list.shuffle': 'All entries of a pick list in a random order';
   'list.sorted': 'All entries of a pick list in alphabetical order';
@@ -2755,6 +2760,8 @@ interface NnzTemplateHelperMap {
   'stream.last.title': 'The title of the last finished stream';
   'stream.messages': 'How many chat messages this stream has';
   'stream.number': 'The number of this stream: stream #214';
+  'stream.raiders': 'For example OtherStreamer, ThirdStreamer';
+  'stream.raiders.count': 'For example 2';
   'stream.raids.in': 'How many raids came in this stream';
   'stream.raids.lastRaider': 'The channel of the biggest raid this stream';
   'stream.raids.lastRaiderViewers': 'The viewer count of the biggest raid this stream';
@@ -3023,6 +3030,9 @@ interface NnzTemplateHelperMap {
   'viewer.songrequests': 'The triggering user total song request count';
   'viewer.watchtime': 'The triggering user total watch time';
   'viewers': 'The viewer count carried over by a raid';
+  'voice.count': 'How many times this voice trigger has fired';
+  'voice.sticker': 'The voice trigger\'s sticker image URL';
+  'voice.word': 'The word the voice trigger heard';
   'vts.event.<field>': 'A field from the VTube Studio event\'s own payload (e.g. {vts.event.modelName})';
 }
 
@@ -3089,6 +3099,9 @@ interface NnzActionParams {
   'jar_contribute': {
     jar_id: string;
     amount: number;
+  };
+  'lookup_user': {
+    user: string;
   };
   'media_playback': {
     command: 'play' | 'pause' | 'stop' | 'skip' | 'seek' | 'volume' | 'replay' | 'play_now';
@@ -3528,6 +3541,10 @@ interface NnzActionParams {
     timeout_seconds?: number;
   };
   'wait_until_raid_fires': {
+  };
+  'warn': {
+    user_id?: string;
+    reason: string;
   };
   'whitelist': {
     target_variable?: string;

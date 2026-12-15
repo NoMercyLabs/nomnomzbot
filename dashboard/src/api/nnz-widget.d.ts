@@ -1381,6 +1381,9 @@ type TemplateHelperName =
   | 'viewer.songrequests'
   | 'viewer.watchtime'
   | 'viewers'
+  | 'voice.count'
+  | 'voice.sticker'
+  | 'voice.word'
   | 'vts.event.<field>'
   ;
 
@@ -1444,7 +1447,7 @@ interface NnzTemplateHelperMap {
   'hype_train.total': 'The total points the hype train collected';
   'input': 'The viewer\'s text input on the redemption, if any';
   'link': 'A profile link - the @mention target if present, otherwise the triggering user';
-  'list.pick.<name>': 'One random entry of a pick list';
+  'list.pick.<name>': 'One random entry of a random response';
   'message': 'The message attached to the event (a resub or cheer message)';
   'moderator': 'The moderator\'s display name (falls back to their ID)';
   'months': 'Cumulative months subscribed';
@@ -1573,6 +1576,9 @@ interface NnzTemplateHelperMap {
   'viewer.songrequests': 'The triggering user total song request count';
   'viewer.watchtime': 'The triggering user total watch time';
   'viewers': 'The viewer count carried over by a raid';
+  'voice.count': 'How many times this voice trigger has fired';
+  'voice.sticker': 'The voice trigger\'s sticker image URL';
+  'voice.word': 'The word the voice trigger heard';
   'vts.event.<field>': 'A field from the VTube Studio event\'s own payload (e.g. {vts.event.modelName})';
 }
 
@@ -2081,6 +2087,10 @@ interface NnzActionParams {
     timeout_seconds?: number;
   };
   'wait_until_raid_fires': {
+  };
+  'warn': {
+    user_id?: string;
+    reason: string;
   };
   'whitelist': {
     target_variable?: string;
