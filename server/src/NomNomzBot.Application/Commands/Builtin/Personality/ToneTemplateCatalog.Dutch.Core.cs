@@ -406,6 +406,18 @@ public static partial class ToneTemplateCatalog
             catalog,
             Dutch,
             BuiltinResponseSlots.SystemReplies.Key,
+            BuiltinResponseSlots.SystemReplies.PermissionDeniedRole,
+            informative: ["!{command} vereist {role}."],
+            friendly: ["Sorry, !{command} is voor {role} en hoger."],
+            sassy: ["!{command} vereist {role}. Goed geprobeerd, hoor."],
+            hype: ["!{command} IS ALLEEN VOOR {role}!"],
+            chill: ["!{command} vereist {role}."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.SystemReplies.Key,
             BuiltinResponseSlots.SystemReplies.Cooldown,
             informative: ["Dat commando heeft nog cooldown."],
             friendly: ["Dat commando heeft even rust nodig — probeer het zo nog eens!"],
