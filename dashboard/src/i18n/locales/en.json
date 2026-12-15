@@ -248,6 +248,7 @@
       "yes": "Yes",
       "done": "Done",
       "undo": "Undo",
+      "retry": "Try again",
       "working": "Working",
       "failed": "That did not work."
     },
