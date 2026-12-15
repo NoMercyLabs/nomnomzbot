@@ -25,6 +25,7 @@ import KeyValueList from '@/components/layout/KeyValueList.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { FieldGroup } from '@/components/ui/field';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocalizedText } from '@/composables/useLocalizedText';
@@ -208,6 +209,19 @@ const testRow = computed(() =>
             />
           </FieldGroup>
         </ReadOnlyScope>
+        <Collapsible v-if="step.block_kind" data-block-help class="text-sm">
+          <CollapsibleTrigger class="font-medium">
+            {{ $t("dashboard.pipelines.workbench.inspector.blockHelpTitle") }}
+          </CollapsibleTrigger>
+          <CollapsibleContent class="flex flex-col gap-1 pt-1 text-muted-foreground">
+            <p data-block-help-what>
+              {{ $t(`dashboard.pipelines.workbench.inspector.blockHelp.${step.block_kind}.what`) }}
+            </p>
+            <p data-block-help-example>
+              {{ $t(`dashboard.pipelines.workbench.inspector.blockHelp.${step.block_kind}.example`) }}
+            </p>
+          </CollapsibleContent>
+        </Collapsible>
         <KeyValueList
           :items="[
             { label: $t('dashboard.pipelines.workbench.inspector.condition'), value: condition },

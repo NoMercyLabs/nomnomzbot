@@ -225,6 +225,41 @@
         "notSetUp": "Nog niet ingesteld: {fields} is leeg. | Nog niet ingesteld: {fields} zijn leeg.",
         "setting": "{label}: {value}",
         "inspector": {
+          "blockHelpTitle": "Hoe dit werkt",
+          "blockHelp": {
+            "if": {
+              "what": "Dit blok voert zijn stappen alleen uit als de voorwaarde waar is.",
+              "example": "Als de kijker een abonnee is, bedank je in de chat."
+            },
+            "switch": {
+              "what": "Dit blok vergelijkt één waarde met een lijst van gevallen. Het voert het eerste geval uit dat past.",
+              "example": "Kies op de naam van de beloning. Elke beloning krijgt een eigen geval."
+            },
+            "switch_case": {
+              "what": "Dit is één geval van een keuzeblok. De stappen lopen als de waarde past.",
+              "example": "Het geval \"hallo\" zegt hallo terug."
+            },
+            "loop": {
+              "what": "Dit blok herhaalt zijn stappen. Jij stelt in hoe vaak.",
+              "example": "Speel het meldingsgeluid drie keer af."
+            },
+            "random_branch": {
+              "what": "Dit blok kiest willekeurig één van zijn paden. Een pad met meer gewicht komt vaker voor.",
+              "example": "Zeg één van drie grappen. Elke keer wint één pad."
+            },
+            "random_case": {
+              "what": "Dit is één pad van een willekeurig blok. Het gewicht bepaalt hoe vaak het wordt gekozen.",
+              "example": "Een pad met gewicht 2 komt twee keer zo vaak voor als een pad met gewicht 1."
+            },
+            "try": {
+              "what": "Dit blok voert zijn stappen uit. Als één mislukt, lopen de vangstappen en gaat de pipeline door.",
+              "example": "Probeer een geluid af te spelen. Mislukt het, zeg dat dan in de chat."
+            },
+            "detached_step": {
+              "what": "Dit blok voert zijn stappen los uit. De pipeline wacht er niet op.",
+              "example": "Start een lange timer en laat de volgende stappen meteen lopen."
+            }
+          },
           "label": "Stapdetails",
           "settings": "Instellingen",
           "plain": "In gewone woorden",
