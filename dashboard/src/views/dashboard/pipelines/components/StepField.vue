@@ -68,6 +68,13 @@ const props = withDefaults(defineProps<{
   eventType: undefined,
 });
 
+function useToken(token: string): void {
+  draft.value = draft.value.trim() === ''
+    ? token
+    : `${draft.value.trimEnd()} ${token}`;
+  emit('change', draft.value);
+}
+
 function useEarlier(option: EarlierOption): void {
   draft.value = option.text;
 
@@ -165,6 +172,19 @@ function typed(event: Event): void {
       :local-names="variables"
     />
     <p v-if="problem" data-field-problem class="m-0 mt-1 text-xs text-destructive">{{ problem }}</p>
+    <div v-if="row.tokens?.length" class="mt-1 flex flex-wrap gap-1">
+      <Button
+        v-for="item in row.tokens"
+        :key="item.token"
+        :data-token="item.token"
+        type="button"
+        variant="outline"
+        size="sm"
+        @click="useToken(item.token)"
+      >
+        {{ item.label }}
+      </Button>
+    </div>
     <DropdownMenu v-if="earlier.length > 0">
       <DropdownMenuTrigger as-child>
         <Button

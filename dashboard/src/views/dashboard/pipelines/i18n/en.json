@@ -280,6 +280,9 @@
             "label": "Text from earlier steps",
             "from": "Step {number}, {title}"
           },
+          "token": {
+            "input": "Viewer's message"
+          },
           "notSet": "Not set",
           "placement": "Position and size",
           "placementHelp": "The picture is your stream at 1920 by 1080. Drag the box to move it. Pull a corner to size it. Arrow keys move it too.",

@@ -69,7 +69,11 @@ export type FieldRow = {
   target: 'action' | 'block_config' | 'step';
   // A locked control keeps its value but cannot be changed; the help says why.
   disabled?: boolean;
+  // Variables the field offers by their plain name; the saved value keeps the token.
+  tokens?: FieldToken[];
 };
+
+export type FieldToken = { token: string; label: string };
 
 const page = 'dashboard.pipelines.workbench';
 
@@ -217,8 +221,17 @@ export function settingRows(
         ? words.text(field.placeholder, '')
         : undefined,
       target: 'action',
+      tokens: tokensOf(type, field.name, words),
     };
   });
+}
+
+// What a read-aloud line takes from the viewer: {input} is the text they typed on the redemption.
+function tokensOf(type: string, name: string, words: Words): FieldToken[] | undefined {
+  if (type !== 'play_tts' || name !== 'text')
+    return undefined;
+
+  return [{ token: '{input}', label: words.t(`${page}.inspector.token.input`) }];
 }
 
 type BlockField = {
