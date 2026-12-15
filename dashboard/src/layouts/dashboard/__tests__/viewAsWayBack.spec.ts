@@ -48,6 +48,7 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({
     known: computed(() => true),
+    held: computed(() => new Set<string>(held.keys)),
     can: (key: string) => held.keys.includes(key),
   }),
 }));

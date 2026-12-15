@@ -115,10 +115,17 @@ export function useNavigation() {
     if (entry.opens !== undefined)
       return navByMode[entry.opens].some((group) => group.entries.some(gatedReadable));
 
-    // The entry names its own action, else it takes the one its route names: one key for entry and route.
-    const needed = entry.action ?? router.resolve({ name: entry.route }).meta.action;
+    // The read key is not checked here: the groups hold it back through filterNavByHeldKeys.
+    return true;
+  }
 
-    return needed === undefined || access.can(needed);
+  // The action key the page's route guard asks for: the entry's own action, else the one its route names.
+  // An entry that leaves its sidebar or opens another has none.
+  function readKey(entry: NavEntry): string | undefined {
+    if (entry.back === true || entry.opens !== undefined)
+      return undefined;
+
+    return entry.action ?? router.resolve({ name: entry.route }).meta.action;
   }
 
   // A built page behind a key the person holds; an open page alone is no reason to open its sidebar.
@@ -126,7 +133,7 @@ export function useNavigation() {
     if (entry.back === true || !router.hasRoute(entry.route) || !flagOn(entry))
       return false;
 
-    const needed = entry.action ?? router.resolve({ name: entry.route }).meta.action;
+    const needed = readKey(entry);
 
     return needed !== undefined && access.can(needed);
   }
@@ -141,9 +148,18 @@ export function useNavigation() {
     return page === entry.route || (entry.exact !== true && page.startsWith(`${entry.route}-`));
   }
 
+  // Whether the person holds the read key of the page; a page with no key, or before the bot has answered, passes.
+  function heldRead(entry: NavEntry): boolean {
+    const needed = readKey(entry);
+
+    return !access.known.value || needed === undefined || access.can(needed);
+  }
+
   // The page the way back leads to: the first one of the landing order this person may open.
   function landingRoute(home: string): string {
-    const open = landingOrder().find((page) => router.hasRoute(page.route) && readable(page));
+    const open = landingOrder().find(
+      (page) => router.hasRoute(page.route) && readable(page) && heldRead(page),
+    );
 
     return open?.route ?? home;
   }
@@ -162,14 +178,6 @@ export function useNavigation() {
 
   // The open page says which sidebar it belongs to; a page that says nothing sits in the dashboard.
   const mode = computed<NavMode>(() => route.meta.navMode ?? 'dashboard');
-
-  // The action key the page's route guard asks for; an entry that leaves its sidebar or opens another has none.
-  function readKey(entry: NavEntry): string | undefined {
-    if (entry.back === true || entry.opens !== undefined)
-      return undefined;
-
-    return entry.action ?? router.resolve({ name: entry.route }).meta.action;
-  }
 
   function withReads(entry: NavEntry): NavEntry & ReadsGated {
     const reads = readKey(entry);
