@@ -740,6 +740,8 @@ public sealed class ChatFilterExecutionHandlerTests
     [InlineData(ChatFilterType.Blocklist, null, "badword,other", false, "a BADWORD appears", true)]
     [InlineData(ChatFilterType.Blocklist, null, "badword,other", true, "a BADWORD appears", false)]
     [InlineData(ChatFilterType.Blocklist, null, "badword,other", false, "a clean line", false)]
+    [InlineData(ChatFilterType.Blocklist, null, "badword", false, "a ＢＡＤＷＯＲＤ here", true)]
+    [InlineData(ChatFilterType.Blocklist, null, "badword", true, "a ｂａｄword here", false)]
     [InlineData(ChatFilterType.Blocklist, null, "badword", false, "a ｂａｄword here", true)]
     [InlineData(ChatFilterType.Blocklist, null, "badword", false, "a bad​word here", true)]
     [InlineData(ChatFilterType.Blocklist, null, "ｂadword", false, "a badword here", true)]

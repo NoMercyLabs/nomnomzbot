@@ -284,19 +284,17 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
     }
 
     /// <summary>
-    /// Compiles <paramref name="pattern"/> with the shared <see cref="MatchTimeout"/> and returns the .NET regex
-    /// parser's own diagnostic (it names the offending position and reason, e.g. "Not enough )'s") on failure, or
-    /// <see langword="null"/> when the pattern is well-formed. Never falls back to treating the pattern as a
-    /// literal string — a bad regex is always reported, never silently reinterpreted.
-    /// </summary>
-    /// <summary>
-    /// True when the pattern matches the raw message OR its readable form (fullwidth, homoglyph and
-    /// zero-width disguises folded away). The one regex matcher for live chat and the dashboard test.
+    /// True when the pattern matches the raw message OR, for a case-insensitive pattern only, its readable
+    /// form (fullwidth, homoglyph and zero-width disguises folded away; the readable form is lowercased, so a
+    /// case-sensitive pattern keeps the raw match). The one regex matcher for live chat and the dashboard test.
     /// </summary>
     internal static bool RegexMatchesMessage(string pattern, RegexOptions options, string message)
     {
         if (Regex.IsMatch(message, pattern, options, MatchTimeout))
             return true;
+
+        if (!options.HasFlag(RegexOptions.IgnoreCase))
+            return false;
 
         string readable = MessageNormalizer.ReadableForm(message);
         return readable != message && Regex.IsMatch(readable, pattern, options, MatchTimeout);
@@ -304,7 +302,8 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
 
     /// <summary>
     /// True when any term appears in the raw message or in its readable form; a term is also compared
-    /// in its own readable form, so a blocklist term typed with lookalike characters still matches.
+    /// in its own readable form, so a blocklist term typed with lookalike characters still matches. The
+    /// readable form is lowercased, so a case-sensitive comparison keeps the raw match only.
     /// </summary>
     internal static bool BlocklistMatchesMessage(
         IEnumerable<string>? terms,
@@ -315,16 +314,24 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
         if (terms is null)
             return false;
 
+        bool ignoreCase = comparison is StringComparison.OrdinalIgnoreCase
+            or StringComparison.CurrentCultureIgnoreCase
+            or StringComparison.InvariantCultureIgnoreCase;
         string readableMessage = MessageNormalizer.ReadableForm(message);
         foreach (string term in terms)
         {
             if (string.IsNullOrEmpty(term))
                 continue;
 
+            if (message.Contains(term, comparison))
+                return true;
+
+            if (!ignoreCase)
+                continue;
+
             string readableTerm = MessageNormalizer.ReadableForm(term);
             if (
-                message.Contains(term, comparison)
-                || readableMessage.Contains(term, comparison)
+                readableMessage.Contains(term, comparison)
                 || (readableTerm.Length > 0 && readableMessage.Contains(readableTerm, comparison))
             )
                 return true;
@@ -333,6 +340,12 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
         return false;
     }
 
+    /// <summary>
+    /// Compiles <paramref name="pattern"/> with the shared <see cref="MatchTimeout"/> and returns the .NET regex
+    /// parser's own diagnostic (it names the offending position and reason, e.g. "Not enough )'s") on failure, or
+    /// <see langword="null"/> when the pattern is well-formed. Never falls back to treating the pattern as a
+    /// literal string — a bad regex is always reported, never silently reinterpreted.
+    /// </summary>
     private static string? TryCompile(string pattern)
     {
         try
