@@ -14,7 +14,7 @@
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useCreateTimer } from '@/api/timers';
+import { useCreateTimer, type TimerCategory } from '@/api/timers';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import ReplyModeField from '@/components/layout/ReplyModeField.vue';
 import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
@@ -32,6 +32,7 @@ import { targetToWire, type PickedTarget } from '@/lib/bindingTarget';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 import { emptyReaction } from '@/lib/reactionTarget';
 
+import TimerCategoriesField from './TimerCategoriesField.vue';
 import { defaultMinutes, messagesOf, timerLimits } from './timerDraft';
 
 const open = defineModel<boolean>('open', { required: true });
@@ -46,6 +47,7 @@ const minutes = ref(defaultMinutes);
 const target = ref<PickedTarget | null>(null);
 const mode = ref<ReplyMode>('simple');
 const delivery = ref<ReplyDelivery>({ ...plainDelivery });
+const categories = ref<readonly TimerCategory[]>([]);
 const error = ref<string | undefined>(undefined);
 
 watch(open, (isOpen: boolean): void => {
@@ -57,6 +59,7 @@ watch(open, (isOpen: boolean): void => {
   target.value = null;
   mode.value = 'simple';
   delivery.value = { ...plainDelivery };
+  categories.value = [];
   error.value = undefined;
 });
 
@@ -120,6 +123,9 @@ async function submit(): Promise<void> {
       ...(!simple && target.value
         ? { target: targetToWire(target.value) }
         : {}),
+      ...(categories.value.length > 0
+        ? { categories: [...categories.value] }
+        : {}),
     });
   } catch (failure) {
     error.value = [errorText(failure, t), ...fieldErrorLines(failure)].join(' ');
@@ -181,5 +187,6 @@ async function submit(): Promise<void> {
         $t("dashboard.timers.editor.intervalHelp", { minutes: defaultMinutes })
       }}</FieldInfo>
     </Field>
+    <TimerCategoriesField v-model="categories" :channel-id="channelId" />
   </FormDialog>
 </template>

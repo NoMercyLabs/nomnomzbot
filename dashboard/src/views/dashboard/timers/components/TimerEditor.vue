@@ -35,6 +35,7 @@ import { providePendingSaves } from '@/composables/usePendingSaves';
 import { errorText } from '@/lib/errors';
 import { emptyReaction } from '@/lib/reactionTarget';
 
+import TimerCategoriesField from './TimerCategoriesField.vue';
 import {
   changeOf,
   defaultChatLines,
@@ -178,6 +179,7 @@ async function duplicate(): Promise<void> {
         speakWithTts: saved.speakWithTts,
         replyDelivery: saved.replyDelivery,
         target: saved.target,
+        categories: saved.categories,
       }),
     );
   } catch (error) {
@@ -294,6 +296,8 @@ function remove(): void {
           />
         </Field>
       </div>
+
+      <TimerCategoriesField v-model="draft.categories" :channel-id="channelId" />
 
       <div class="flex flex-wrap gap-x-8 gap-y-3">
         <LabeledSwitch

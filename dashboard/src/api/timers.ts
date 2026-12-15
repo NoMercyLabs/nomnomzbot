@@ -30,6 +30,7 @@ import type { components } from './schema';
 export type Timer = components['schemas']['Timer'];
 export type NewTimer = components['schemas']['CreateTimer'];
 export type TimerChange = components['schemas']['UpdateTimer'];
+export type TimerCategory = components['schemas']['TimerCategory'];
 
 const version = '1';
 const pageSize = 100;
