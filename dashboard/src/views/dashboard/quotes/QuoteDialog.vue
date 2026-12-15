@@ -17,12 +17,14 @@ import { useI18n } from 'vue-i18n';
 
 import { useCurrentUser } from '@/api/auth';
 import { useSaveQuote } from '@/api/quotes';
+import { useStreamInfo } from '@/api/stream';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText, fieldErrorLines } from '@/lib/errors';
+import CategoryPicker from '@/views/dashboard/stream/CategoryPicker.vue';
 
 import { draftFromForm, formFromQuote, formProblem, maxQuoteLength, type QuoteForm } from './quoteForm';
 
@@ -38,10 +40,17 @@ const error = ref<string | undefined>(undefined);
 
 const authorId = computed(() => user.data.value?.id ?? null);
 
+// A new quote starts with the game on air; empty when the channel is offline.
+const stream = useStreamInfo(channelId);
+const liveGame = computed<string>(() =>
+  stream.data.value?.isLive === true
+    ? (stream.data.value.gameName ?? '')
+    : '');
+
 watch(open, (isOpen: boolean): void => {
   if (!isOpen) return;
 
-  form.value = formFromQuote(null);
+  form.value = { ...formFromQuote(null), contextGame: liveGame.value };
   error.value = undefined;
 });
 
@@ -102,7 +111,9 @@ async function submit(): Promise<void> {
       </Field>
       <Field>
         <FieldLabel for="quote-game">{{ $t("dashboard.quotes.dialog.game") }}</FieldLabel>
-        <Input id="quote-game" v-model="form.contextGame" data-quote-game autocomplete="off" />
+        <div id="quote-game" data-quote-game>
+          <CategoryPicker v-model="form.contextGame" :channel-id="channelId" :recent="[]" allow-free />
+        </div>
       </Field>
     </div>
     <Field>

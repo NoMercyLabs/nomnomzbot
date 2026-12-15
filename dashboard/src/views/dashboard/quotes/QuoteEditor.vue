@@ -26,6 +26,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText, fieldErrorLines } from '@/lib/errors';
+import CategoryPicker from '@/views/dashboard/stream/CategoryPicker.vue';
 
 import { draftFromForm, formFromQuote, formProblem, maxQuoteLength, type QuoteForm } from './quoteForm';
 
@@ -118,12 +119,15 @@ function remove(): void {
         </Field>
         <Field>
           <FieldLabel for="quote-edit-game">{{ $t("dashboard.quotes.dialog.game") }}</FieldLabel>
-          <Input id="quote-edit-game"
-                 v-model="form.contextGame"
-                 data-quote-game
-                 autocomplete="off"
-                 :readonly="!writable"
-          />
+          <div id="quote-edit-game" data-quote-game>
+            <CategoryPicker v-if="writable"
+                            v-model="form.contextGame"
+                            :channel-id="channelId"
+                            :recent="[]"
+                            allow-free
+            />
+            <p v-else class="text-sm">{{ form.contextGame }}</p>
+          </div>
         </Field>
       </div>
       <Field>
