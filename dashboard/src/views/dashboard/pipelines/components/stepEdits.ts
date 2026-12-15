@@ -276,3 +276,36 @@ export function duplicateStep(steps: PipelineStep[], id: string, mint: MintId): 
 
   return [...merge(shifted, copies)];
 }
+
+// The step and everything inside it, as plain JSON, root first. The ids stay as link keys between the copied
+// steps only; pasteSteps mints every one of them anew.
+export function copySteps(steps: PipelineStep[], id: string): PipelineStep[] {
+  const inside = subtreeIds(steps, id);
+  const root = steps.filter((step) =>
+    step.id === id);
+  const rest = steps.filter((step) =>
+    step.id !== id && inside.has(step.id ?? ''));
+
+  return JSON.parse(JSON.stringify([...root, ...rest])) as PipelineStep[];
+}
+
+// Copied steps placed at the spot of another (or the same) pipeline under fresh ids, the lanes renumbered.
+export function pasteSteps(
+  target: PipelineStep[],
+  copied: PipelineStep[],
+  spot: Spot,
+  mint: MintId,
+): PipelineStep[] {
+  const ids = new Map(copied.map((step) =>
+    [step.id ?? '', mint()]));
+  const fresh = copied.map((step, index) =>
+    ({
+      ...(JSON.parse(JSON.stringify(step)) as PipelineStep),
+      id: ids.get(step.id ?? '') ?? null,
+      parent_step_id: index === 0
+        ? step.parent_step_id
+        : (ids.get(step.parent_step_id ?? '') ?? null),
+    }));
+
+  return numberLanes(insertSteps(target, fresh, spot));
+}
