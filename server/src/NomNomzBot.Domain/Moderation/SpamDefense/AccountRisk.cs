@@ -105,6 +105,22 @@ public sealed record AccountFacts
 }
 
 /// <summary>
+/// The multiplier each account-shape mark contributes to the coefficient. The defaults are the shipped
+/// values; the silence marks have no weight here on purpose (they are pinned at 1.0).
+/// </summary>
+public sealed record AccountRiskWeights
+{
+    public static readonly AccountRiskWeights Default = new();
+
+    public double AccountUnder7Days { get; init; } = 1.6;
+    public double AccountUnder30Days { get; init; } = 1.3;
+    public double AccountUnder6Months { get; init; } = 1.1;
+    public double NotFollowing { get; init; } = 1.2;
+    public double DefaultProfile { get; init; } = 1.15;
+    public double GeneratedHandle { get; init; } = 1.4;
+}
+
+/// <summary>
 /// L1 of the spam-defence stack (spam-defense.md §L1) — how hard a SUSPICIOUS message is judged, based on
 /// what the account looks like.
 ///
@@ -123,13 +139,6 @@ public sealed record AccountFacts
 /// </summary>
 public static class AccountRisk
 {
-    private const double AccountUnder7DaysMultiplier = 1.6;
-    private const double AccountUnder30DaysMultiplier = 1.3;
-    private const double AccountUnder6MonthsMultiplier = 1.1;
-    private const double NotFollowingMultiplier = 1.2;
-    private const double DefaultProfileMultiplier = 1.15;
-    private const double GeneratedHandleMultiplier = 1.4;
-
     /// <summary>A word followed by 4–8 digits — the shape auto-generated handles take.</summary>
     private static readonly System.Text.RegularExpressions.Regex GeneratedHandle = new(
         @"^[A-Za-z]{2,}\d{4,8}$",
@@ -147,9 +156,11 @@ public static class AccountRisk
     public static AccountRiskAssessment Assess(
         AccountFacts facts,
         double semiTrustedWatchHoursHere,
-        double semiTrustedWatchHoursInstance
+        double semiTrustedWatchHoursInstance,
+        AccountRiskWeights? weights = null
     )
     {
+        AccountRiskWeights effective = weights ?? AccountRiskWeights.Default;
         List<AccountRiskMark> marks = CollectMarks(facts);
 
         // A partner or affiliate is standing too (Stoney, 2026-12-05).
@@ -166,7 +177,7 @@ public static class AccountRisk
 
         double coefficient = 1.0;
         foreach (AccountRiskMark mark in marks)
-            coefficient *= MultiplierFor(mark);
+            coefficient *= MultiplierFor(mark, effective);
 
         return new AccountRiskAssessment(coefficient, marks, IsSemiTrusted: false);
     }
@@ -176,15 +187,15 @@ public static class AccountRisk
     /// here rather than omitted so that adding a weight to them is a visible edit to this table, not an
     /// accident somewhere else.
     /// </summary>
-    private static double MultiplierFor(AccountRiskMark mark) =>
+    private static double MultiplierFor(AccountRiskMark mark, AccountRiskWeights weights) =>
         mark switch
         {
-            AccountRiskMark.AccountUnder7Days => AccountUnder7DaysMultiplier,
-            AccountRiskMark.AccountUnder30Days => AccountUnder30DaysMultiplier,
-            AccountRiskMark.AccountUnder6Months => AccountUnder6MonthsMultiplier,
-            AccountRiskMark.NotFollowingOrBrandNewFollow => NotFollowingMultiplier,
-            AccountRiskMark.DefaultProfile => DefaultProfileMultiplier,
-            AccountRiskMark.GeneratedHandlePattern => GeneratedHandleMultiplier,
+            AccountRiskMark.AccountUnder7Days => weights.AccountUnder7Days,
+            AccountRiskMark.AccountUnder30Days => weights.AccountUnder30Days,
+            AccountRiskMark.AccountUnder6Months => weights.AccountUnder6Months,
+            AccountRiskMark.NotFollowingOrBrandNewFollow => weights.NotFollowing,
+            AccountRiskMark.DefaultProfile => weights.DefaultProfile,
+            AccountRiskMark.GeneratedHandlePattern => weights.GeneratedHandle,
             AccountRiskMark.FirstMessageInChannel => 1.0, // silence is never evidence
             AccountRiskMark.NoChatHistoryOnInstance => 1.0, // silence is never evidence
             _ => 1.0,

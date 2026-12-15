@@ -31,6 +31,25 @@ public class AccountRiskTests
         double hoursInstance = HoursInstance
     ) => AccountRisk.Assess(facts, hoursHere, hoursInstance);
 
+    [Fact]
+    public void ACustomWeight_ChangesTheCoefficient_AndTheDefaultMatchesTheShippedValue()
+    {
+        AccountFacts facts = Ordinary() with { AccountAgeDays = 2 };
+
+        double shipped = Assess(facts).Coefficient;
+        double custom = AccountRisk
+            .Assess(
+                facts,
+                HoursHere,
+                HoursInstance,
+                new AccountRiskWeights { AccountUnder7Days = 2.0 }
+            )
+            .Coefficient;
+
+        shipped.Should().BeApproximately(1.6, 1e-9);
+        custom.Should().BeApproximately(2.0, 1e-9);
+    }
+
     /// <summary>An account with nothing suspicious about it and no standing — the neutral baseline.</summary>
     private static AccountFacts Ordinary() =>
         new()
