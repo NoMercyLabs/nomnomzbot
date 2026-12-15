@@ -11,12 +11,15 @@
 <script setup lang="ts">
 // The background job queue, newest first. A retry queues a brand-new run of a failed job;
 // it is offered only when the bot says so with canRetry (failed, and the pipeline still exists).
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useListSortControl } from '@/composables/useListSort';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useTime } from '@/composables/useTime';
 
 import type { AdminScheduledJob } from '@/api/adminActivity';
+import ListSort from '@/components/layout/ListSort.vue';
 import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vue';
 import { lookup } from '@/lib/array';
 import { Button } from '@/components/ui/button';
@@ -29,11 +32,35 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-defineProps<{ rows: readonly AdminScheduledJob[]; retrying: boolean }>();
+type JobSort = 'due' | 'channel' | 'state';
+
+const props = defineProps<{ rows: readonly AdminScheduledJob[]; retrying: boolean }>();
 
 defineEmits<{ retry: [id: string] }>();
 
 const { t } = useI18n();
+
+const sort = useListSortControl<JobSort>('admin-scheduled-jobs', () => [
+  {
+    value: 'due',
+    label: t('dashboard.admin.scheduledJobs.columns.due'),
+    newestFirst: true,
+  },
+  { value: 'channel', label: t('dashboard.admin.scheduledJobs.columns.channel') },
+  { value: 'state', label: t('dashboard.admin.scheduledJobs.columns.state') },
+]);
+
+const sortedRows = computed<AdminScheduledJob[]>(() =>
+  sort.sorted(props.rows, (row, key) => {
+    switch (key) {
+      case 'channel':
+        return row.channelDisplayName;
+      case 'state':
+        return row.displayState;
+      case 'due':
+        return Date.parse(row.dueAt);
+    }
+  }));
 const time = useTime();
 const { can } = usePlatformCan();
 
@@ -55,6 +82,9 @@ function stamp(value: string | null | undefined): string {
 </script>
 
 <template>
+  <div class="flex justify-end pb-2">
+    <ListSort v-bind="sort.control.value" />
+  </div>
   <Table stacked>
     <TableHeader>
       <TableRow class="hover:bg-transparent">
@@ -68,7 +98,7 @@ function stamp(value: string | null | undefined): string {
       </TableRow>
     </TableHeader>
     <TableBody>
-      <TableRow v-for="row in rows" :key="row.id" data-job-row>
+      <TableRow v-for="row in sortedRows" :key="row.id" data-job-row>
         <TableCell stack="title" class="font-medium">{{ row.channelDisplayName }}</TableCell>
         <TableCell :class="{ 'text-muted-foreground': !row.pipelineExists }" :label="$t('dashboard.admin.scheduledJobs.columns.pipeline')">
           {{ row.pipelineName ?? $t("dashboard.admin.scheduledJobs.pipelineGone") }}

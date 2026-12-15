@@ -14,6 +14,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { AdminTenantUsage } from '@/api/adminUsage';
+import ListSort from '@/components/layout/ListSort.vue';
 import {
   Table,
   TableBody,
@@ -22,11 +23,40 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useListSortControl } from '@/composables/useListSort';
 import { useTime } from '@/composables/useTime';
 
-defineProps<{ rows: readonly AdminTenantUsage[] }>();
+type UsageSort = 'channel' | 'period' | 'tts';
 
-const { locale } = useI18n();
+const props = defineProps<{ rows: readonly AdminTenantUsage[] }>();
+
+const { locale, t } = useI18n();
+
+const sort = useListSortControl<UsageSort>('admin-tenant-usage', () => [
+  { value: 'channel', label: t('dashboard.admin.tenantUsage.columns.channel') },
+  {
+    value: 'period',
+    label: t('dashboard.admin.tenantUsage.columns.period'),
+    newestFirst: true,
+  },
+  {
+    value: 'tts',
+    label: t('dashboard.admin.tenantUsage.columns.tts'),
+    newestFirst: true,
+  },
+]);
+
+const sortedRows = computed<AdminTenantUsage[]>(() =>
+  sort.sorted(props.rows, (row, key) => {
+    switch (key) {
+      case 'period':
+        return Date.parse(row.periodStart);
+      case 'tts':
+        return Number(row.ttsCharacterCount);
+      case 'channel':
+        return row.channelDisplayName;
+    }
+  }));
 
 const time = useTime();
 const counts = computed<Intl.NumberFormat>(() => new Intl.NumberFormat(locale.value));
@@ -54,6 +84,9 @@ function unpricedList(row: AdminTenantUsage): string {
 </script>
 
 <template>
+  <div class="flex justify-end pb-2">
+    <ListSort v-bind="sort.control.value" />
+  </div>
   <Table stacked>
     <TableHeader>
       <TableRow class="hover:bg-transparent">
@@ -69,7 +102,7 @@ function unpricedList(row: AdminTenantUsage): string {
       </TableRow>
     </TableHeader>
     <TableBody>
-      <TableRow v-for="row in rows" :key="row.broadcasterId" data-usage-row>
+      <TableRow v-for="row in sortedRows" :key="row.broadcasterId" data-usage-row>
         <TableCell stack="title" class="font-medium">{{ row.channelDisplayName }}</TableCell>
         <TableCell class="text-muted-foreground" :label="$t('dashboard.admin.tenantUsage.columns.period')">{{ period(row) }}</TableCell>
         <TableCell :label="$t('dashboard.admin.tenantUsage.columns.metrics')">

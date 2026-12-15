@@ -10,8 +10,12 @@
 -->
 <script setup lang="ts">
 // One row per audit entry, newest first: when, who, what permission, which tenant and what the answer was.
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+
 import type { AdminAuditEntry } from '@/api/adminAudit';
 import DateTime from '@/components/layout/DateTime.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -22,12 +26,43 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useListSortControl } from '@/composables/useListSort';
 
-defineProps<{ rows: readonly AdminAuditEntry[] }>();
+type AuditSort = 'when' | 'principal' | 'permission' | 'outcome';
 
+const props = defineProps<{ rows: readonly AdminAuditEntry[] }>();
+
+const { t } = useI18n();
+const sort = useListSortControl<AuditSort>('admin-audit', () => [
+  {
+    value: 'when',
+    label: t('dashboard.admin.audit.columns.when'),
+    newestFirst: true,
+  },
+  { value: 'principal', label: t('dashboard.admin.audit.columns.principal') },
+  { value: 'permission', label: t('dashboard.admin.audit.columns.permission') },
+  { value: 'outcome', label: t('dashboard.admin.audit.columns.outcome') },
+]);
+
+const sortedRows = computed<AdminAuditEntry[]>(() =>
+  sort.sorted(props.rows, (row, key) => {
+    switch (key) {
+      case 'principal':
+        return row.principalType;
+      case 'permission':
+        return row.permission;
+      case 'outcome':
+        return row.outcome;
+      case 'when':
+        return Date.parse(row.occurredAt);
+    }
+  }));
 </script>
 
 <template>
+  <div class="flex justify-end pb-2">
+    <ListSort v-bind="sort.control.value" />
+  </div>
   <Table stacked>
     <TableHeader>
       <TableRow class="hover:bg-transparent">
@@ -40,7 +75,7 @@ defineProps<{ rows: readonly AdminAuditEntry[] }>();
       </TableRow>
     </TableHeader>
     <TableBody>
-      <TableRow v-for="row in rows" :key="row.id" data-audit-row>
+      <TableRow v-for="row in sortedRows" :key="row.id" data-audit-row>
         <TableCell stack="title" class="whitespace-nowrap tabular-nums max-md:font-medium"><DateTime :value="row.occurredAt" variant="dateTimeFull" /></TableCell>
         <TableCell :label="$t('dashboard.admin.audit.columns.principal')">
           <span class="text-sm">{{ row.principalType }}</span>

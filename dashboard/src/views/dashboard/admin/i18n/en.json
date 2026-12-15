@@ -1176,6 +1176,10 @@
           "statusOption": "{label} ({count})",
           "type": "Type"
         },
+        "sort": {
+          "requested": "Requested",
+          "rows": "Rows"
+        },
         "status": {
           "all": "All statuses",
           "pending": "Pending",
@@ -1364,6 +1368,9 @@
         "title": "Access",
         "hideInactive": "Hide inactive principals",
         "hideInactiveHelp": "Off by default: inactive principals show with an Inactive badge.",
+        "sort": {
+          "roles": "Roles"
+        },
         "failed": "The change failed. Nothing was saved.",
         "reason": "Reason",
         "principals": {
