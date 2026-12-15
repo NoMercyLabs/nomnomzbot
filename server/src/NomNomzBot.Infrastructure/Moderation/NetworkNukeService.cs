@@ -27,11 +27,10 @@ using RecordEntity = NomNomzBot.Domain.Platform.Entities.Record;
 namespace NomNomzBot.Infrastructure.Moderation;
 
 /// <summary>
-/// The SuperMod platform nuke (moderation.md §3.4, J.2a). The channel set is resolved from the TENANT DB
-/// (every enabled+onboarded+active channel where the actor's effective level is SuperMod(20)+ — re-checked
-/// in-process per channel), and each leg bans on THAT channel's own token — the platform power the operator
-/// fan-out (<c>IOperatorNetworkBanService</c>) deliberately is not. Legs are best-effort: a failed channel
-/// marks the batch <c>partial</c> and never blocks the rest. Every successful leg is one
+/// The SuperMod network nuke (moderation.md §3.4, J.2a), narrowed to the ORIGIN channel only: the ban runs
+/// on the origin channel's own token, and every other candidate channel is skipped entirely (no ban, no
+/// forwarded reason) until a restrict leg exists. A failed origin leg marks the batch <c>partial</c>.
+/// Every successful leg is one
 /// <c>moderation_action</c> record carrying <c>Origin="network_nuke"</c> + <c>NetworkNukeBatchId</c> — the
 /// exact set the one-shot revert walks.
 /// </summary>
@@ -103,12 +102,9 @@ public sealed class NetworkNukeService(
         bool anyFailed = false;
         foreach (Guid channelId in candidates)
         {
+            // Own channel only: other channels are out of scope for now, so the reason never leaves the origin.
             if (channelId != originBroadcasterId)
-            {
-                Result channelFloor = await RequireSuperModAsync(actorUserId, channelId, ct);
-                if (channelFloor.IsFailure)
-                    continue; // not the actor's channel to nuke — silently out of scope, not a failure
-            }
+                continue;
 
             Result<TwitchBanResult> banned = await twitchModeration.BanUserAsync(
                 channelId,
