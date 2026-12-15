@@ -4,6 +4,15 @@
       "title": "Commands",
       "new": "New command",
       "back": "Back to the list",
+      "starters": {
+        "intro": "Or start with one of these. You can change the reply afterwards.",
+        "discord": { "reply": "Join the community on Discord: https://discord.gg/your-invite" },
+        "hydrate": { "reply": "Time for a sip of water. Stay hydrated, chat!" },
+        "lurk": { "reply": "Lurking is welcome here. Thanks for the support!" },
+        "rules": { "reply": "Be kind, no spam, no backseating unless asked. Have fun!" },
+        "schedule": { "reply": "Streams run on the days listed in the schedule panel below the video." },
+        "socials": { "reply": "Find me everywhere: https://example.com/links" }
+      },
       "tabs": {
         "custom": "Channel commands",
         "builtin": "System commands"

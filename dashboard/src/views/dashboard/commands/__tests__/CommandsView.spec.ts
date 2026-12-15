@@ -581,7 +581,40 @@ describe('CommandsView list', () => {
     await open();
 
     expect(document.body.textContent).toContain('No commands yet');
-    expect(document.body.querySelectorAll('[data-slot="panel-empty"] button').length).toBe(1);
+    expect(buttonByText('Make the first command')).toBeDefined();
+  });
+
+  it('shows six starter cards on an empty list and a click creates that command', async () => {
+    rows = [];
+    await open();
+
+    const cards = [...document.body.querySelectorAll<HTMLButtonElement>('[data-starter-card]')];
+
+    expect(cards.map((card) => card.dataset.starterName)).toEqual([
+      'discord',
+      'hydrate',
+      'lurk',
+      'rules',
+      'schedule',
+      'socials',
+    ]);
+
+    cards.find((card) => card.dataset.starterName === 'lurk')!.click();
+    await settle();
+
+    expect(writes('POST')).toHaveLength(1);
+    expect(writes('POST')[0]!.body).toEqual({
+      name: 'lurk',
+      tier: 'template',
+      templateResponse: en.dashboard.commands.starters.lurk.reply,
+    });
+    expect(document.body.querySelectorAll('[data-starter-card]').length).toBe(0);
+  });
+
+  it('shows no starter cards when the channel has a command', async () => {
+    await open();
+
+    expect(document.body.querySelectorAll('[data-starter-card]').length).toBe(0);
   });
 
   it('shows an error with Retry, and Retry loads the list again', async () => {

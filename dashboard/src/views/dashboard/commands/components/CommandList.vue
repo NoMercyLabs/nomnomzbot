@@ -38,6 +38,8 @@ import { useScreenFrom } from '@/composables/useLayout';
 import type { ListSort as ListSortOf } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 
+import CommandStarterCards from './CommandStarterCards.vue';
+
 export type CommandSort = 'uses' | 'name';
 
 // From the tablet width the sort sits in the page control bar and the search in the panel header, so the list
@@ -174,6 +176,7 @@ function detailOf(row: CommandListItem): string {
             }}</Button>
           </template>
         </EmptyState>
+        <CommandStarterCards v-if="can('commands:write')" @created="emit('pick', $event)" />
       </template>
       <div
         v-if="duplicates > 0"
