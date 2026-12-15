@@ -19,11 +19,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 // allowFree lets the typed text stand as the category when Twitch finds no match.
-const props = defineProps<{ channelId: string | null; recent: string[]; allowFree?: boolean }>();
+// inputId puts an id on the search input, so a label can point at it.
+// The search model hands the typed text to a parent that needs it before a result is clicked.
+const props = defineProps<{
+  channelId: string | null;
+  recent: string[];
+  allowFree?: boolean;
+  inputId?: string;
+}>();
 const { t } = useI18n();
 const game = defineModel<string>({ required: true });
 
-const search = ref('');
+const search = defineModel<string>('search', { default: '' });
 const asked: Readonly<Ref<string>> = refDebounced(search, 250);
 const results = useCategorySearch(() => props.channelId, asked);
 const found = computed<Category[]>(() => results.data.value ?? []);
@@ -46,6 +53,7 @@ function pickFound(category: Category): void {
   <div class="flex flex-col gap-2">
     <p v-if="game !== ''" class="text-sm font-medium">{{ game }}</p>
     <Input
+      :id="inputId"
       v-model="search"
       data-field="category-search"
       :placeholder="t('dashboard.stream.info.categorySearch')"

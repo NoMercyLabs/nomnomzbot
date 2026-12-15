@@ -47,14 +47,33 @@ const liveGame = computed<string>(() =>
     ? (stream.data.value.gameName ?? '')
     : '');
 
+// The text typed in the game picker that no result was clicked for yet.
+const typedGame = ref('');
+// The game the field was last filled with by the dialog itself, never by the user.
+let prefilledGame = '';
+
 watch(open, (isOpen: boolean): void => {
   if (!isOpen) return;
 
-  form.value = { ...formFromQuote(null), contextGame: liveGame.value };
+  prefilledGame = liveGame.value;
+  typedGame.value = '';
+  form.value = { ...formFromQuote(null), contextGame: prefilledGame };
   error.value = undefined;
 });
 
+// The live game can arrive after the dialog opened; fill it while the field is still untouched.
+watch(liveGame, (game: string): void => {
+  const untouched = form.value.contextGame === prefilledGame && typedGame.value.trim() === '';
+
+  if (!open.value || !untouched) return;
+
+  prefilledGame = game;
+  form.value.contextGame = game;
+});
+
 async function submit(): Promise<void> {
+  if (typedGame.value.trim() !== '') form.value.contextGame = typedGame.value.trim();
+
   const problem = formProblem(form.value);
 
   error.value =
@@ -111,8 +130,15 @@ async function submit(): Promise<void> {
       </Field>
       <Field>
         <FieldLabel for="quote-game">{{ $t("dashboard.quotes.dialog.game") }}</FieldLabel>
-        <div id="quote-game" data-quote-game>
-          <CategoryPicker v-model="form.contextGame" :channel-id="channelId" :recent="[]" allow-free />
+        <div data-quote-game>
+          <CategoryPicker
+            v-model="form.contextGame"
+            v-model:search="typedGame"
+            input-id="quote-game"
+            :channel-id="channelId"
+            :recent="[]"
+            allow-free
+          />
         </div>
       </Field>
     </div>
