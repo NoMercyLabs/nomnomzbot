@@ -27,3 +27,18 @@ The full message is in the session transcript of 2026-12-15; the cuts marked [..
 8. The marketing page keeps its fun but says why to use the bot and shows its best parts; use the chat feedback.
 9. The viewer login pages ("prove who you are") get finished.
 10. Channel switching works the first time (now it often takes two tries).
+
+## Dream session with Arc, 2026-12-15 (ideas, not yet plan rows)
+
+Stoney: "let me dream, help me dream. Let me dream bigger." The small streamers he mods for hesitate because of the access they would grant, so trust comes first.
+
+- **Help first, ask for access later.** The bot protects a channel through a moderator's account before the streamer grants anything (S-MOD-EVENTSUB-FLOOR). A plain trust page shows what each permission does and everything the bot did and why, with one button to take it all back.
+- **Commands spread like jokes.** When viewers use a command that a channel lacks, the streamer gets a one-click "add it", credited "remixed from <channel>". Commands become something streamers trade.
+- **A first-stream buddy.** A quiet coach in the dashboard explains things in the moment: a link was posted, the first raid, how to unban.
+- **The bot gives YouTube what YouTube forgot.** Points, rewards, games and alerts work the same on every platform. The pitch: "stream on YouTube like it's Twitch."
+- **Every stream ends with a story.** A shareable card after each stream and a yearly "Wrapped"; plus the question box ("what happened to my viewers when the ad started?").
+- **Squads, not just shared chat.** Linked streamers get a shared goal bar, the drop game across their chats at once, raids that carry the hype along, and a welcome kit.
+- **The mouth comes alive.** The mascot eats emotes on the overlay, burps on a hype train, and gets hungry when chat goes quiet.
+- **Marketing.** Show the feeling, not a feature list. Tagline candidates: "Effortless streaming" (sister to "the effortless encoder") and "The bot your chat takes with them". A live !hug demo on the homepage; real clips from Kitty's and Mo's streams, with their permission; the story "made by a streamer who mods for small streamers, free forever, no investors".
+
+The handoff for the work state is C:/Projects/.work/handoff/lanes/arc-nomnomzbot-handoff-2026-12-15.md.
