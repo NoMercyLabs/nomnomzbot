@@ -18,7 +18,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { queryClient } from '@/api/queryClient';
 
 import type { NavEntry } from '../navigation';
-import { useNavigation, type Navigation } from '../useNavigation';
+import { filterNavByHeldKeys, useNavigation, type Navigation } from '../useNavigation';
 
 // What the bot says the person may read; null means it has not answered yet.
 const held = vi.hoisted(() => ({
@@ -131,6 +131,37 @@ beforeEach(() => {
 });
 
 afterEach(() => localStorage.clear());
+
+describe('filterNavByHeldKeys', () => {
+  const groups = [
+    { key: 'a', entries: [{ id: 'one', reads: 'x:read' }, { id: 'two', reads: 'y:read' }, { id: 'three' }] },
+    { key: 'b', entries: [{ id: 'four', reads: 'z:read' }] },
+  ];
+
+  it('keeps an item whose reads key is held', () => {
+    const shown = filterNavByHeldKeys(groups, new Set(['x:read']));
+
+    expect(shown[0]?.entries.map((entry) => entry.id)).toContain('one');
+  });
+
+  it('hides an item whose reads key is not held', () => {
+    const shown = filterNavByHeldKeys(groups, new Set(['x:read']));
+
+    expect(shown[0]?.entries.map((entry) => entry.id)).not.toContain('two');
+  });
+
+  it('keeps an item that names no reads key, even with no key held', () => {
+    const shown = filterNavByHeldKeys(groups, new Set<string>());
+
+    expect(shown[0]?.entries.map((entry) => entry.id)).toEqual(['three']);
+  });
+
+  it('drops a group left with no item', () => {
+    const shown = filterNavByHeldKeys(groups, new Set<string>());
+
+    expect(shown.map((group) => group.key)).toEqual(['a']);
+  });
+});
 
 describe('the dashboard navigation', () => {
   it('links every entry to its page under the current channel prefix', async () => {
