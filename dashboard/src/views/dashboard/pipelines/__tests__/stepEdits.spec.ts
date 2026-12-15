@@ -14,10 +14,12 @@ import { describe, expect, it } from 'vitest';
 import type { PipelineStep } from '@/api/pipelines';
 
 import {
+  copySteps,
   duplicateStep,
   insertSteps,
   laneEnd,
   numberLanes,
+  pasteSteps,
   patchStep,
   removeStep,
   withIds,
@@ -168,6 +170,36 @@ describe('the step edits', () => {
 
     expect(steps[1]?.block_config).toEqual({ count: 3 });
     expect(steps[1]?.action).toEqual({ type: 'if' });
+  });
+
+  it('copies a block with the steps inside it, and nothing else', () => {
+    const copied = copySteps(graph, 'check');
+
+    expect(copied.map((item) => item.id)).toEqual(['check', 'inner']);
+    expect(copied[1]?.parent_step_id).toBe('check');
+  });
+
+  it('pastes a copy into another pipeline under fresh ids with contiguous lanes', () => {
+    const other = [
+      step({ id: 'x' }),
+      step({ id: 'y', order: 1 }),
+    ];
+    const pasted = pasteSteps(other, copySteps(graph, 'check'), { parentId: null, branch: null, order: 1 }, counter());
+    const ids = pasted.map((item) => item.id);
+
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(shape(pasted)).toEqual(['x@-:0', 'y@-:2', 'new1@-:1', 'new2@new1:0']);
+    expect(pasted.find((item) => item.id === 'new2')?.branch).toBe('then');
+  });
+
+  it('leaves the source and the copy as they were after a paste', () => {
+    const copied = copySteps(graph, 'check');
+    const before = JSON.stringify(graph);
+
+    pasteSteps(graph, copied, laneEnd(graph, null, null), counter());
+
+    expect(JSON.stringify(graph)).toBe(before);
+    expect(copied.map((item) => item.id)).toEqual(['check', 'inner']);
   });
 
   it('leaves the saved list as it was', () => {
