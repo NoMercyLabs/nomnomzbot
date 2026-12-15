@@ -101093,6 +101093,9 @@ export interface components {
          *     Guid? ObsLayoutItemDto.WidgetId is the bot widget a browser source shows, read from the widget id in its address; the
          *     address itself carries the overlay token and never leaves the server. IReadOnlyList&lt;ObsFilterDto&gt;? ObsLayoutItemDto.Filters are the source's
          *     filters in chain order (`GetSourceFilterList`); empty when the source has none or OBS could not answer.
+         *     string? ObsLayoutItemDto.Color is the CSS color (`#rrggbb`, or `#rrggbbaa` when not opaque) of a color source
+         *     (`color_source_v3`, `color_source`), read from its `GetInputSettings`; null for every other item
+         *     and when OBS could not answer. Its size is the transform's `SourceWidth` x `SourceHeight`.
          */
         ObsLayoutItem: {
             /** Format: int32 */
@@ -101111,6 +101114,7 @@ export interface components {
              */
             widgetId?: null | string;
             filters?: null | components["schemas"]["ObsFilter"][];
+            color?: null | string;
         };
         /**
          * @description One scene (`GetSceneList` order) with its items bottom to top (`GetSceneItemList` order) and

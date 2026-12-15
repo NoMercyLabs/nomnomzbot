@@ -984,10 +984,11 @@ public class ObsControlService : IObsControlService
             false => item,
         };
 
-    // What the layout adds per source beyond the item lists: the bot widget a browser source shows, and the
-    // source's filters.
+    // What the layout adds per source beyond the item lists: the bot widget a browser source shows, a color
+    // source's color, and the source's filters.
     private sealed record LayoutSourceDetails(
         Dictionary<string, Guid> WidgetIds,
+        Dictionary<string, string> Colors,
         Dictionary<string, List<ObsFilterDto>> Filters
     );
 
@@ -1000,37 +1001,47 @@ public class ObsControlService : IObsControlService
                 .Select(item => item.SourceName),
         ];
 
-    private static HashSet<string> BrowserSourceNames(IEnumerable<ObsLayoutSceneDto> scenes) =>
+    private static readonly string[] BrowserInputKinds = ["browser_source"];
+    private static readonly string[] ColorInputKinds = ["color_source_v3", "color_source"];
+
+    private static HashSet<string> SourceNamesOfKinds(
+        IEnumerable<ObsLayoutSceneDto> scenes,
+        string[] inputKinds
+    ) =>
         [
             .. scenes
                 .SelectMany(scene => scene.Items)
                 .SelectMany(item => item.Children?.Prepend(item) ?? [item])
-                .Where(item => item.InputKind == "browser_source")
+                .Where(item => item.InputKind is not null && inputKinds.Contains(item.InputKind))
                 .Select(item => item.SourceName),
         ];
 
-    // One settings probe per browser source and one filter read per source, in one batch that does not halt: a
-    // source OBS cannot answer for shows no widget and no filters. The address itself never leaves this method.
+    // One settings probe per browser source and per color source, and one filter read per source, in one batch that
+    // does not halt: a source OBS cannot answer for shows no widget, no color and no filters. The address itself
+    // never leaves this method.
     private async Task<LayoutSourceDetails> ReadSourceDetailsAsync(
         Guid broadcasterId,
         List<ObsLayoutSceneDto> scenes,
         CancellationToken ct
     )
     {
-        List<string> browserNames = [.. BrowserSourceNames(scenes)];
+        List<string> browserNames = [.. SourceNamesOfKinds(scenes, BrowserInputKinds)];
+        List<string> colorNames = [.. SourceNamesOfKinds(scenes, ColorInputKinds)];
         List<string> sourceNames = [.. SourceNames(scenes)];
         List<ObsRequest> probes =
         [
-            .. browserNames.Select(name => new ObsRequest(
-                "GetInputSettings",
-                new Dictionary<string, object?> { ["inputName"] = name }
-            )),
+            .. browserNames
+                .Concat(colorNames)
+                .Select(name => new ObsRequest(
+                    "GetInputSettings",
+                    new Dictionary<string, object?> { ["inputName"] = name }
+                )),
             .. sourceNames.Select(name => new ObsRequest(
                 "GetSourceFilterList",
                 new Dictionary<string, object?> { ["sourceName"] = name }
             )),
         ];
-        LayoutSourceDetails details = new([], []);
+        LayoutSourceDetails details = new([], [], []);
         if (probes.Count == 0)
             return details;
 
@@ -1047,8 +1058,17 @@ public class ObsControlService : IObsControlService
             if (TryReadWidgetId(batch.Value.ElementAtOrDefault(i), out Guid widgetId))
                 details.WidgetIds[browserNames[i]] = widgetId;
 
+        for (int i = 0; i < colorNames.Count; i++)
+            if (
+                batch.Value.ElementAtOrDefault(browserNames.Count + i) is { Ok: true } settings
+                && settings.ResponseData?.GetValueOrDefault("inputSettings") is string settingsJson
+                && ObsSceneLayoutParser.ParseCssColor(settingsJson) is { } color
+            )
+                details.Colors[colorNames[i]] = color;
+
+        int filterStart = browserNames.Count + colorNames.Count;
         for (int i = 0; i < sourceNames.Count; i++)
-            if (batch.Value.ElementAtOrDefault(browserNames.Count + i) is { Ok: true } filters)
+            if (batch.Value.ElementAtOrDefault(filterStart + i) is { Ok: true } filters)
                 details.Filters[sourceNames[i]] = FiltersOf(filters);
 
         return details;
@@ -1087,6 +1107,7 @@ public class ObsControlService : IObsControlService
                 true => widgetId,
                 false => null,
             },
+            Color = details.Colors.GetValueOrDefault(item.SourceName),
             Filters = details.Filters.GetValueOrDefault(item.SourceName) ?? [],
             Children = item.Children switch
             {

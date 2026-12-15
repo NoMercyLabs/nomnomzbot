@@ -88,6 +88,12 @@ const videoStyle = computed(() => {
     <AppPoster :name="item.name" :app="item.look.app" />
   </div>
   <div
+    v-else-if="item.look.type === 'color'"
+    class="size-full"
+    :style="{ backgroundColor: item.look.color }"
+    data-ve-color
+  />
+  <div
     v-else
     class="flex size-full flex-col items-center justify-center gap-2 border border-dashed p-4 text-center"
     data-ve-poster

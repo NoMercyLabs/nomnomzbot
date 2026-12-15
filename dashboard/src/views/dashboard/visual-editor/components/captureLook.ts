@@ -24,6 +24,7 @@ export type CanvasLook =
   | { type: 'widget'; widget: Widget } |
   { type: 'video'; sample: CaptureSample } |
   { type: 'app'; app: AppLayout } |
+  { type: 'color'; color: string } |
   { type: 'poster'; kind: 'browser' | 'other' };
 
 // OBS input kinds per platform: Windows, macOS and Linux each name their captures differently.
@@ -44,8 +45,14 @@ function appOf(name: string): AppLayout | null {
   return APP_NAMES.find(([pattern]) => pattern.test(name))?.[1] ?? null;
 }
 
-/** The look of a non-widget source, from its OBS input kind and its name. */
-export function captureLook(inputKind: string, name: string) {
+/**
+ * The look of a non-widget source, from its OBS input kind and its name. A color source OBS gave a color for draws
+ * that color; the source's size comes from its frame.
+ */
+export function captureLook(inputKind: string, name: string, color: string | null = null) {
+  if (color !== null)
+    return { type: 'color', color } as const satisfies CanvasLook;
+
   if (CAMERA_KINDS.test(inputKind))
     return { type: 'video', sample: 'camera' } as const satisfies CanvasLook;
 

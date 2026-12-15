@@ -132610,9 +132610,15 @@
             "items": {
               "$ref": "#/components/schemas/ObsFilter"
             }
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
-        "description": "One placed item. string? ObsLayoutItemDto.InputKind is null for a group or a nested scene. A group carries its\nIReadOnlyList&lt;ObsLayoutItemDto&gt;? ObsLayoutItemDto.Children (`GetGroupSceneItemList`, one level deep); every other item has none (null).\nGuid? ObsLayoutItemDto.WidgetId is the bot widget a browser source shows, read from the widget id in its address; the\naddress itself carries the overlay token and never leaves the server. IReadOnlyList&lt;ObsFilterDto&gt;? ObsLayoutItemDto.Filters are the source's\nfilters in chain order (`GetSourceFilterList`); empty when the source has none or OBS could not answer."
+        "description": "One placed item. string? ObsLayoutItemDto.InputKind is null for a group or a nested scene. A group carries its\nIReadOnlyList&lt;ObsLayoutItemDto&gt;? ObsLayoutItemDto.Children (`GetGroupSceneItemList`, one level deep); every other item has none (null).\nGuid? ObsLayoutItemDto.WidgetId is the bot widget a browser source shows, read from the widget id in its address; the\naddress itself carries the overlay token and never leaves the server. IReadOnlyList&lt;ObsFilterDto&gt;? ObsLayoutItemDto.Filters are the source's\nfilters in chain order (`GetSourceFilterList`); empty when the source has none or OBS could not answer.\nstring? ObsLayoutItemDto.Color is the CSS color (`#rrggbb`, or `#rrggbbaa` when not opaque) of a color source\n(`color_source_v3`, `color_source`), read from its `GetInputSettings`; null for every other item\nand when OBS could not answer. Its size is the transform's `SourceWidth` x `SourceHeight`."
       },
       "ObsLayoutScene": {
         "required": [

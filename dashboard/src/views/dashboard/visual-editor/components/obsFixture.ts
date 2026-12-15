@@ -54,6 +54,8 @@ export type FixtureSource = {
   kind: string;
   filters: string[];
   size: number[] | null;
+  // The CSS color of a color source, as OBS answered it.
+  color?: string | null;
 };
 
 export type ObsFixture = {
@@ -215,6 +217,10 @@ function filtersOf(fixture: ObsFixture, name: string): string[] {
   return fixture.sources.find((source) => source.name === name)?.filters ?? [];
 }
 
+function colorOf(fixture: ObsFixture, name: string): string | null {
+  return fixture.sources.find((source) => source.name === name)?.color ?? null;
+}
+
 function layerOf(
   fixture: ObsFixture,
   item: FixtureItem,
@@ -241,6 +247,7 @@ function layerOf(
       ? null
       : frameOf(item, size),
     filters: filtersOf(fixture, item.name),
+    color: colorOf(fixture, item.name),
     children: [],
   };
 }

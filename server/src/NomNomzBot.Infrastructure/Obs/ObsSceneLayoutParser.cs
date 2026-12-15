@@ -50,6 +50,32 @@ public static class ObsSceneLayoutParser
         }
     }
 
+    /// <summary>
+    /// The CSS color of a color source's settings. OBS stores <c>color</c> as an unsigned ABGR integer (alpha in the
+    /// top byte, red in the lowest). The answer is <c>#rrggbb</c> for an opaque color and <c>#rrggbbaa</c> otherwise;
+    /// null when the settings hold no color.
+    /// </summary>
+    public static string? ParseCssColor(string settingsJson)
+    {
+        if (
+            ParseSettings(settingsJson) is not { } settings
+            || Field(settings, "color", JsonValueKind.Number)
+                is not { ValueKind: JsonValueKind.Number } color
+            || !color.TryGetUInt32(out uint abgr)
+        )
+            return null;
+
+        uint red = abgr & 0xFF;
+        uint green = (abgr >> 8) & 0xFF;
+        uint blue = (abgr >> 16) & 0xFF;
+        uint alpha = abgr >> 24;
+        return alpha switch
+        {
+            0xFF => $"#{red:x2}{green:x2}{blue:x2}",
+            _ => $"#{red:x2}{green:x2}{blue:x2}{alpha:x2}",
+        };
+    }
+
     private static string? ParseName(JsonElement name) =>
         name.ValueKind == JsonValueKind.String ? name.GetString() : null;
 

@@ -73,6 +73,7 @@ function sourceOf(item: ObsLayoutItem, saved: ObsFixture | null): FixtureSource 
     name: item.sourceName,
     kind: kindOf(item),
     filters: filtersOf(item, saved),
+    color: item.color ?? null,
     size: [Number(item.transform.sourceWidth), Number(item.transform.sourceHeight)],
   };
 }

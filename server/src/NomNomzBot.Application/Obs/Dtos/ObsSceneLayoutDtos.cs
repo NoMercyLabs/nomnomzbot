@@ -40,6 +40,9 @@ public sealed record ObsLayoutSceneDto(
 /// <see cref="WidgetId"/> is the bot widget a browser source shows, read from the widget id in its address; the
 /// address itself carries the overlay token and never leaves the server. <see cref="Filters"/> are the source's
 /// filters in chain order (<c>GetSourceFilterList</c>); empty when the source has none or OBS could not answer.
+/// <see cref="Color"/> is the CSS color (<c>#rrggbb</c>, or <c>#rrggbbaa</c> when not opaque) of a color source
+/// (<c>color_source_v3</c>, <c>color_source</c>), read from its <c>GetInputSettings</c>; null for every other item
+/// and when OBS could not answer. Its size is the transform's <c>SourceWidth</c> x <c>SourceHeight</c>.
 /// </summary>
 public sealed record ObsLayoutItemDto(
     int SceneItemId,
@@ -52,7 +55,8 @@ public sealed record ObsLayoutItemDto(
     ObsItemTransformDto Transform,
     IReadOnlyList<ObsLayoutItemDto>? Children,
     Guid? WidgetId = null,
-    IReadOnlyList<ObsFilterDto>? Filters = null
+    IReadOnlyList<ObsFilterDto>? Filters = null,
+    string? Color = null
 );
 
 /// <summary>An item's transform exactly as OBS reports it in <c>sceneItemTransform</c>.</summary>

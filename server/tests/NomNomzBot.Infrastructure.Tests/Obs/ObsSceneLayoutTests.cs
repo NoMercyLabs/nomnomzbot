@@ -180,6 +180,68 @@ public sealed class ObsSceneLayoutTests
     }
 
     [Fact]
+    public async Task A_color_source_carries_its_css_color_and_its_size_for_both_color_kinds()
+    {
+        ObsSceneLayoutDto layout = await ReadLayoutAsync(
+            ObsSceneLayoutFixtures.AnswerWithColorSources
+        );
+
+        List<ObsLayoutItemDto> ending = [.. layout.Scenes.Single(s => s.Name == "Ending").Items];
+        ObsLayoutItemDto backdrop = ending.Single(i => i.SourceName == "Backdrop");
+        backdrop.InputKind.Should().Be("color_source_v3");
+        backdrop.Color.Should().Be("#c04080");
+        (backdrop.Transform.SourceWidth, backdrop.Transform.SourceHeight)
+            .Should()
+            .Be((1920d, 1080d));
+        ObsLayoutItemDto banner = ending.Single(i => i.SourceName == "Banner");
+        banner.InputKind.Should().Be("color_source");
+        banner.Color.Should().Be("#ff000080");
+        (banner.Transform.SourceWidth, banner.Transform.SourceHeight).Should().Be((640d, 120d));
+    }
+
+    [Fact]
+    public async Task Only_a_color_source_carries_a_color_and_each_one_costs_one_settings_read()
+    {
+        (ObsControlService service, List<ObsRequest> requests) = Build(
+            ObsSceneLayoutFixtures.AnswerWithColorSources
+        );
+
+        Result<ObsSceneLayoutDto> result = await service.GetSceneLayoutAsync(Channel);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result
+            .Value.Scenes.SelectMany(s => s.Items)
+            .SelectMany(i => i.Children?.Prepend(i) ?? [i])
+            .Where(i => i.Color is not null)
+            .Select(i => i.SourceName)
+            .Should()
+            .BeEquivalentTo(["Backdrop", "Banner"]);
+        requests
+            .Where(r => r.RequestType == "GetInputSettings")
+            .Select(r => r.RequestData!["inputName"])
+            .Should()
+            .BeEquivalentTo(["Pop", "Chat", "Alerts", "Backdrop", "Banner"]);
+    }
+
+    [Fact]
+    public async Task A_failed_settings_read_leaves_the_color_source_without_a_color()
+    {
+        ObsSceneLayoutDto layout = await ReadLayoutAsync(request =>
+            Refusing("GetInputSettings", "Backdrop")(request) switch
+            {
+                { Ok: false } refused => refused,
+                _ => ObsSceneLayoutFixtures.AnswerWithColorSources(request),
+            }
+        );
+
+        ObsLayoutItemDto backdrop = layout
+            .Scenes.Single(s => s.Name == "Ending")
+            .Items.Single(i => i.SourceName == "Backdrop");
+        backdrop.Color.Should().BeNull();
+        backdrop.Transform.SourceWidth.Should().Be(1920);
+    }
+
+    [Fact]
     public async Task The_layout_never_carries_a_source_address_or_its_overlay_token()
     {
         ObsSceneLayoutDto layout = await ReadLayoutAsync();

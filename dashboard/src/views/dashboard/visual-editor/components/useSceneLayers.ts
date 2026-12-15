@@ -53,6 +53,8 @@ export type ObsLayer = {
   frame: ObsFrame | null;
   // The filter kinds from the scene collection; null means ask OBS.
   filters: string[] | null;
+  // The CSS color of a color source; absent or null for every other source.
+  color?: string | null;
   // A group's own items, top first.
   children: ObsLayer[];
 };
@@ -344,7 +346,7 @@ export function obsItem(
   if (opensItself(layer) || layer.widgetId !== null || AUDIO_KINDS.test(layer.inputKind ?? ''))
     return null;
 
-  const look = captureLook(layer.inputKind ?? '', layer.name);
+  const look = captureLook(layer.inputKind ?? '', layer.name, layer.color ?? null);
 
   return {
     id: `obs:${layer.id}`,

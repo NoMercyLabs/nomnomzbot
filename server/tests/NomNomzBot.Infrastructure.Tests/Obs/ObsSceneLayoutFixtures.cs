@@ -91,6 +91,35 @@ internal static class ObsSceneLayoutFixtures
             _ => new(false, null, "unexpected request " + request.RequestType),
         };
 
+    /// <summary>
+    /// The "Ending" scene with two color sources added: "Backdrop" (<c>color_source_v3</c>) and "Banner"
+    /// (<c>color_source</c>). Their settings hold the color as OBS stores it, an unsigned ABGR integer.
+    /// </summary>
+    public const string EndingWithColorItems = """
+        [
+          {"sceneItemId":1,"sceneItemIndex":0,"sourceName":"Logo","sourceType":"OBS_SOURCE_TYPE_INPUT","inputKind":"image_source","isGroup":null,"sceneItemEnabled":false,"sceneItemLocked":false,"sceneItemBlendMode":"OBS_BLEND_NORMAL",
+           "sceneItemTransform":{"positionX":860,"positionY":440,"scaleX":2,"scaleY":2,"rotation":0,"alignment":5,"boundsType":"OBS_BOUNDS_NONE","boundsAlignment":0,"boundsWidth":1,"boundsHeight":1,"cropLeft":0,"cropTop":0,"cropRight":0,"cropBottom":0,"sourceWidth":100,"sourceHeight":100,"width":200,"height":200}},
+          {"sceneItemId":2,"sceneItemIndex":1,"sourceName":"Backdrop","sourceType":"OBS_SOURCE_TYPE_INPUT","inputKind":"color_source_v3","isGroup":null,"sceneItemEnabled":true,"sceneItemLocked":false,"sceneItemBlendMode":"OBS_BLEND_NORMAL",
+           "sceneItemTransform":{"positionX":0,"positionY":0,"scaleX":1,"scaleY":1,"rotation":0,"alignment":5,"boundsType":"OBS_BOUNDS_NONE","boundsAlignment":0,"boundsWidth":1,"boundsHeight":1,"cropLeft":0,"cropTop":0,"cropRight":0,"cropBottom":0,"sourceWidth":1920,"sourceHeight":1080,"width":1920,"height":1080}},
+          {"sceneItemId":3,"sceneItemIndex":2,"sourceName":"Banner","sourceType":"OBS_SOURCE_TYPE_INPUT","inputKind":"color_source","isGroup":null,"sceneItemEnabled":true,"sceneItemLocked":false,"sceneItemBlendMode":"OBS_BLEND_NORMAL",
+           "sceneItemTransform":{"positionX":100,"positionY":50,"scaleX":1,"scaleY":1,"rotation":0,"alignment":5,"boundsType":"OBS_BOUNDS_NONE","boundsAlignment":0,"boundsWidth":1,"boundsHeight":1,"cropLeft":0,"cropTop":0,"cropRight":0,"cropBottom":0,"sourceWidth":640,"sourceHeight":120,"width":640,"height":120}}
+        ]
+        """;
+
+    // Backdrop: opaque ABGR 0xFF8040C0, which is the CSS color #c04080. Banner: half-transparent red, 0x800000FF.
+    private const string BackdropSettings = """{"color":4286595264,"height":1080,"width":1920}""";
+    private const string BannerSettings = """{"color":2147483903,"height":120,"width":640}""";
+
+    /// <summary>The fixture, except that "Ending" also holds the two color sources.</summary>
+    public static ObsResponse AnswerWithColorSources(ObsRequest request) =>
+        (request.RequestType, request.RequestData?.Values.FirstOrDefault()) switch
+        {
+            ("GetSceneItemList", "Ending") => Ok(("sceneItems", EndingWithColorItems)),
+            ("GetInputSettings", "Backdrop") => Ok(("inputSettings", BackdropSettings)),
+            ("GetInputSettings", "Banner") => Ok(("inputSettings", BannerSettings)),
+            _ => Answer(request),
+        };
+
     /// <summary>The webcam carries two filters (one off) and the "Main" scene one; every other source none.</summary>
     public const string WebcamFilters = """
         [
