@@ -137,6 +137,33 @@ public sealed class PipelineModerationService(
         );
     }
 
+    public async Task<Result<ModerationActionResult>> WarnAsync(
+        Guid broadcasterId,
+        string targetUserId,
+        string reason,
+        CancellationToken cancellationToken = default
+    )
+    {
+        Tenant? tenant = await FindTenantAsync(broadcasterId, cancellationToken);
+        if (tenant is null)
+            return Errors.ChannelNotFound<ModerationActionResult>(broadcasterId.ToString());
+
+        if (tenant.Provider != AuthEnums.Platform.Twitch)
+            return PlatformRefused("warning", tenant.Provider);
+
+        if (tenant.OwnerUserId == Guid.Empty)
+            return NoOperator();
+
+        return await moderation.WarnUserAsync(
+            broadcasterId.ToString(),
+            tenant.OwnerUserId,
+            targetUserId,
+            reason,
+            moderatorId: null,
+            cancellationToken
+        );
+    }
+
     private async Task<Tenant?> FindTenantAsync(
         Guid broadcasterId,
         CancellationToken cancellationToken

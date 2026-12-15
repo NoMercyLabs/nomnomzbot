@@ -36,4 +36,12 @@ public interface IPipelineModerationService
         string? reason,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>Twitch only: Kick and YouTube have no warning, so those tenants get a failure and no log row.</summary>
+    Task<Result<ModerationActionResult>> WarnAsync(
+        Guid broadcasterId,
+        string targetUserId,
+        string reason,
+        CancellationToken cancellationToken = default
+    );
 }
