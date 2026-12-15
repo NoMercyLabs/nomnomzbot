@@ -25,8 +25,15 @@ public interface IFairQueue<T>
     /// <paramref name="isDuplicate"/> matches an already-queued item. Checking first and calling
     /// <see cref="Enqueue"/> after is a race: two simultaneous requests for the same item both pass the
     /// check and both insert. Deciding and inserting under one lock is what makes the queue linear.
+    /// <para>When <paramref name="isFirstOfStream"/> is given, the new item is a viewer's first request of
+    /// the stream and is placed behind the last queued item that matches it.</para>
     /// </summary>
-    bool TryEnqueueUnique(string ownerKey, T item, Func<T, bool> isDuplicate);
+    bool TryEnqueueUnique(
+        string ownerKey,
+        T item,
+        Func<T, bool> isDuplicate,
+        Func<T, bool>? isFirstOfStream = null
+    );
 
     /// <summary>Dequeues the next item using fair scheduling across owners.</summary>
     T? Dequeue();

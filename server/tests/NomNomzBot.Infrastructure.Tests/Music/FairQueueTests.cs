@@ -469,6 +469,37 @@ public class FairQueueTests
     }
 
     [Fact]
+    public void A_first_request_lands_behind_the_last_queued_first_request_after_an_operator_move()
+    {
+        FairQueue<string> queue = new();
+        queue.Enqueue("alice", "a1");
+        queue.Enqueue("bob", "b1");
+        queue.Enqueue("alice", "a2");
+        queue.MoveToFront(2); // a2, a1, b1 with ranks 1, 2, 1
+
+        queue.TryEnqueueUnique(
+            "carol",
+            "c1",
+            q => q == "c1",
+            isFirstOfStream: q => q is "a1" or "b1"
+        );
+
+        queue.GetSnapshot().Select(e => e.Item).Should().Equal("a2", "a1", "b1", "c1");
+    }
+
+    [Fact]
+    public void A_first_request_with_no_first_request_queued_takes_its_fair_place()
+    {
+        FairQueue<string> queue = new();
+        queue.Enqueue("alice", "a1");
+        queue.Enqueue("alice", "a2");
+
+        queue.TryEnqueueUnique("bob", "b1", q => q == "b1", isFirstOfStream: _ => false);
+
+        queue.GetSnapshot().Select(e => e.Item).Should().Equal("a1", "b1", "a2");
+    }
+
+    [Fact]
     public void TryEnqueueUnique_admits_a_genuinely_different_track()
     {
         FairQueue<string> queue = new();

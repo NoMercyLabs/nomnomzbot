@@ -60,14 +60,19 @@ public sealed class FairQueue<T> : IFairQueue<T>
     /// every request was processed twice, which made that race certain rather than occasional. Deciding
     /// and inserting under the SAME lock closes it for good.</para>
     /// </summary>
-    public bool TryEnqueueUnique(string ownerKey, T item, Func<T, bool> isDuplicate)
+    public bool TryEnqueueUnique(
+        string ownerKey,
+        T item,
+        Func<T, bool> isDuplicate,
+        Func<T, bool>? isFirstOfStream = null
+    )
     {
         lock (_lock)
         {
             if (_queue.Any(e => isDuplicate(e.Item)))
                 return false;
 
-            EnqueueUnderLock(ownerKey, item);
+            EnqueueUnderLock(ownerKey, item, isFirstOfStream);
             return true;
         }
     }
@@ -82,8 +87,10 @@ public sealed class FairQueue<T> : IFairQueue<T>
 
     /// <summary>The insertion itself. Callers MUST already hold <c>_lock</c> — shared by
     /// <see cref="Enqueue"/> and <see cref="TryEnqueueUnique"/> so the fair-ranking rule lives in exactly
-    /// one place.</summary>
-    private void EnqueueUnderLock(string ownerKey, T item)
+    /// one place. With <paramref name="isFirstOfStream"/> the new entry (a viewer's first request of the
+    /// stream) lands behind the last queued first request, so first requests keep arrival order even when an
+    /// operator move left the queue non-monotonic; with none queued it takes its fair place.</summary>
+    private void EnqueueUnderLock(string ownerKey, T item, Func<T, bool>? isFirstOfStream = null)
     {
         // Rank = number of items this owner already has in the queue + 1, plus one while their song plays
         int ownerCount = _queue.Count(e => e.Key == KeyOf(ownerKey));
@@ -94,11 +101,21 @@ public sealed class FairQueue<T> : IFairQueue<T>
         // Ranks are positional and the queue is incremental (removals and MoveToFront can leave it
         // non-monotonic), so insert before the FIRST entry with a higher rank, scanning front to back.
         // Equal ranks stay FIFO because the new entry lands after them. A locked entry is never passed.
-        int insertAt = _queue.FindIndex(FairFloor, e => e.Rank > rank);
+        int insertAt = isFirstOfStream is null ? -1 : AfterLastFirstRequest(isFirstOfStream);
+        if (insertAt < 0)
+            insertAt = _queue.FindIndex(FairFloor, e => e.Rank > rank);
         if (insertAt < 0)
             insertAt = _queue.Count;
 
         _queue.Insert(insertAt, entry);
+    }
+
+    /// <summary>The index just behind the last queued first-of-stream entry, or -1 when there is none
+    /// past the locked entries.</summary>
+    private int AfterLastFirstRequest(Func<T, bool> isFirstOfStream)
+    {
+        int last = _queue.FindLastIndex(e => isFirstOfStream(e.Item));
+        return last >= FairFloor ? last + 1 : -1;
     }
 
     public T? Dequeue()

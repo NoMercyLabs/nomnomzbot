@@ -1342,7 +1342,8 @@ public sealed class MusicService : IMusicService
         bool inserted = queue.TryEnqueueUnique(
             requestedBy ?? "anonymous",
             entry,
-            queued => string.Equals(queued.TrackUri, trackUri, StringComparison.OrdinalIgnoreCase)
+            queued => string.Equals(queued.TrackUri, trackUri, StringComparison.OrdinalIgnoreCase),
+            isFirstOfStream: FirstRequestPeers(broadcasterId, config, streamOwnerKey)
         );
         if (!inserted)
         {
@@ -1400,6 +1401,26 @@ public sealed class MusicService : IMusicService
         );
         return Result.Success();
     }
+
+    /// <summary>
+    /// With the per-stream limit on, a viewer's first request of the stream lands behind the other first
+    /// requests already queued. Returns the predicate that finds those peers, or null when the request is
+    /// not a first one or the setting is off.
+    /// </summary>
+    private Func<SongRequestEntry, bool>? FirstRequestPeers(
+        string broadcasterId,
+        MusicConfigDto? config,
+        string requesterKey
+    ) =>
+        (
+            config?.PerStreamLimit is not null
+            && _queueStore.StreamRequestCount(broadcasterId, requesterKey) == 0
+        ) switch
+        {
+            true => queued =>
+                _queueStore.StreamRequestCount(broadcasterId, queued.RequestedBy) == 1,
+            false => null,
+        };
 
     /// <summary>
     /// Tells the playback director about a just-admitted request when nothing of ours is in flight, and
