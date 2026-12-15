@@ -155,8 +155,10 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
     {
         // The response is configured on the main channel (D1); it still runs in the channel that saw the event.
         Guid configId = await ConfigOwner.ResolveAsync(_db, broadcasterId, cancellationToken);
-        EventResponse? row = await _db.EventResponses.FirstOrDefaultAsync(
-            r => r.BroadcasterId == configId && r.EventType == eventTypeKey,
+        EventResponse? row = await ResponseRowAsync(
+            configId,
+            eventTypeKey,
+            variables,
             cancellationToken
         );
         EffectiveResponse? config = row switch
@@ -244,6 +246,38 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
             );
             return EventResponseOutcome.None;
         }
+    }
+
+    private const string AnonymousKeySuffix = ".anonymous";
+
+    /// <summary>
+    /// The row that answers one event key. An anonymous event (<c>{anonymous}</c> = true) keeps the regular key so
+    /// a channel pipeline bound to it (its own anonymous branch) runs; only when that key carries no pipeline does
+    /// the event fall back to the key's <c>.anonymous</c> row, whose wording names no gifter.
+    /// </summary>
+    private async Task<EventResponse?> ResponseRowAsync(
+        Guid configId,
+        string eventTypeKey,
+        Dictionary<string, string> variables,
+        CancellationToken ct
+    )
+    {
+        EventResponse? row = await _db.EventResponses.FirstOrDefaultAsync(
+            r => r.BroadcasterId == configId && r.EventType == eventTypeKey,
+            ct
+        );
+        bool hasPipeline = row is { FollowsPlatformDefault: false, ResponseType: "pipeline" };
+        bool anonymous =
+            variables.TryGetValue("anonymous", out string? flag)
+            && string.Equals(flag, "true", StringComparison.OrdinalIgnoreCase);
+        if (hasPipeline || !anonymous || eventTypeKey.EndsWith(AnonymousKeySuffix))
+            return row;
+
+        string anonymousKey = eventTypeKey + AnonymousKeySuffix;
+        return await _db.EventResponses.FirstOrDefaultAsync(
+                r => r.BroadcasterId == configId && r.EventType == anonymousKey,
+                ct
+            ) ?? row;
     }
 
     /// <summary>

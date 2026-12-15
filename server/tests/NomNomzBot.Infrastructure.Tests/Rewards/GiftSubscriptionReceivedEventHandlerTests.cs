@@ -164,10 +164,9 @@ public sealed class GiftSubscriptionReceivedEventHandlerTests
     }
 
     [Fact]
-    public async Task An_anonymous_gift_bomb_is_announced_once_to_the_community_without_a_blank_name()
+    public async Task An_anonymous_gift_bomb_runs_the_gift_response_with_anonymous_true_and_the_count()
     {
         Harness h = Build();
-        await new PlatformEventResponseDefaultsSeeder(h.Db).SeedAsync();
         GiftSubscriptionEvent bomb = new()
         {
             BroadcasterId = Channel,
@@ -185,18 +184,16 @@ public sealed class GiftSubscriptionReceivedEventHandlerTests
             .Executor.Received(1)
             .ExecuteAsync(
                 Channel,
-                "channel.subscription.gift.anonymous",
+                "channel.subscription.gift",
                 null,
                 "Anonymous",
                 Arg.Any<Dictionary<string, string>>(),
                 Arg.Any<CancellationToken>()
             );
-        string template = EventResponseToneCatalog.FirstInformative(
-            "channel.subscription.gift.anonymous"
-        )!;
-        Render(template, CapturedVariables(h.Executor))
-            .Should()
-            .Be("An anonymous gifter gave 5 sub(s) to the community!");
+        Dictionary<string, string> variables = CapturedVariables(h.Executor);
+        variables["anonymous"].Should().Be("true");
+        variables["count"].Should().Be("5");
+        variables["user.id"].Should().BeEmpty();
     }
 
     [Fact]
