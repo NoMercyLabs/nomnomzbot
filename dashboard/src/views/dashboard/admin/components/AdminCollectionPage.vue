@@ -62,6 +62,7 @@ const tablet = useScreenFrom('tablet');
     <PageBody dense data-page-body>
       <slot name="filters" />
       <slot name="notice" />
+      <!-- list-order: a frame only; each admin table in the slot sorts its own rows. -->
       <ListPanel
         v-model="search"
         tier="lead"
