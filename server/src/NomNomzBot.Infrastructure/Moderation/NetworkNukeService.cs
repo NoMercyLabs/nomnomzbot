@@ -44,6 +44,7 @@ public sealed class NetworkNukeService(
 ) : INetworkNukeService
 {
     private const string ActionRecordType = "moderation_action";
+    private const int MaxChannelsPerNuke = 100;
     private static readonly int SuperModFloor = ManagementRole.LeadModerator.ToLevel();
 
     public async Task<Result<NetworkNukeBatchDto>> NukeAsync(
@@ -98,9 +99,26 @@ public sealed class NetworkNukeService(
         db.NetworkNukeBatches.Add(batch);
         await db.SaveChangesAsync(ct);
 
+        // Cap the blast radius: the origin channel always stays in, the rest are cut at the cap and
+        // the batch is marked partial so the shortfall is visible.
+        List<Guid> capped =
+        [
+            .. candidates
+                .OrderByDescending(id => id == originBroadcasterId)
+                .Take(MaxChannelsPerNuke),
+        ];
+        int skippedByCap = candidates.Count - capped.Count;
+        if (skippedByCap > 0)
+            logger.LogWarning(
+                "Network nuke {BatchId}: {Skipped} channels skipped, over the cap of {Cap}",
+                batch.Id,
+                skippedByCap,
+                MaxChannelsPerNuke
+            );
+
         int actioned = 0;
-        bool anyFailed = false;
-        foreach (Guid channelId in candidates)
+        bool anyFailed = skippedByCap > 0;
+        foreach (Guid channelId in capped)
         {
             // Own channel only: other channels are out of scope for now, so the reason never leaves the origin.
             if (channelId != originBroadcasterId)
