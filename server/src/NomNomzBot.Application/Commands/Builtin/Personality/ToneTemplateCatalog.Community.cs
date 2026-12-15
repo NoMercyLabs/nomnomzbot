@@ -48,7 +48,7 @@ public static partial class ToneTemplateCatalog
         samples["points.user"] = "StreamFan42";
         samples["points.balance"] = "5400";
         samples["points.currency"] = "points";
-        samples["quote"] ="#12: \"Never trust a loading bar.\" — StreamFan42 (Elden Ring)";
+        samples["quote"] = "#12: \"Never trust a loading bar.\" — StreamFan42 (Elden Ring)";
         samples["quote.number"] = "12";
         samples["voice.id"] = "en-US-AnaNeural";
         samples["voice.name"] = "Ana";

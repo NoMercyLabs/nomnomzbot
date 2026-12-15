@@ -41,7 +41,7 @@ public static partial class ToneTemplateCatalog
             ),
             ("playlist", "— Geeft je de Spotify-link naar de bangers-playlist."),
             ("points", "— Toont je saldo in de valuta van het kanaal."),
-            ("quote","[add <tekst> | #nummer] — Bekijk of voeg stream quotes toe."),
+            ("quote", "[add <tekst> | #nummer] — Bekijk of voeg stream quotes toe."),
             ("resume", "— (Mod) Zet de gepauzeerde muziek weer aan."),
             ("skip", "— (Mod) Slaat het nummer dat nu speelt over."),
             ("song", "— Toont het nummer dat nu op stream speelt."),
