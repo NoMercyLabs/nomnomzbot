@@ -286,7 +286,25 @@
         "suggestions": "Suggestions",
         "kind": {
           "emoji": "Emoji",
-          "chatter": "Chatter"
+          "chatter": "Chatter",
+          "command": "Command"
+        },
+        "slash": {
+          "reason": {
+            "notSlash": "That is not a command.",
+            "unknownCommand": "/{name} is not a command. The message was not sent.",
+            "unavailable": "/{name} is not available here yet. The message was not sent.",
+            "missingTarget": "/{name} needs a user name.",
+            "badSeconds": "Seconds must be a whole number from 1 to {max}.",
+            "unknownTarget": "{name} is not in this chat.",
+            "failed": "/{name} did not work."
+          },
+          "done": {
+            "ban": "{name} is banned.",
+            "unban": "{name} is unbanned.",
+            "timeout": "{name} is timed out.",
+            "delete": "The latest message of {name} is deleted."
+          }
         },
         "send": "Send",
         "count": "{count}/{max}",

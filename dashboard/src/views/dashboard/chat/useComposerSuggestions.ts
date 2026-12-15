@@ -16,6 +16,7 @@ import { merge } from '@/lib/array';
 
 import {
   chatterSuggestions,
+  commandSuggestions,
   emojiSuggestions,
   emoteSuggestions,
   suggestionLimit,
@@ -58,6 +59,9 @@ export function useComposerSuggestions(
 
     if (!found || dismissed.value)
       return [];
+
+    if (found.trigger === '/')
+      return commandSuggestions(found.query);
 
     if (found.trigger === '@')
       return chatterSuggestions(toValue(chatters), found.query);

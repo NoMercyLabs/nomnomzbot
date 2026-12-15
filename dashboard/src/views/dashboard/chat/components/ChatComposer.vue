@@ -30,8 +30,12 @@ import EmailReply from '~icons/nnz/email-reply';
 import { useChannelAccess } from '@/api/access';
 import {
   chatMessageMaxLength,
+  useBanUser,
   useCanSendAsBot,
   useChatEmotes,
+  useDeleteChatMessage,
+  useTimeoutUser,
+  useUnbanUser,
   useSendChat,
   useSendViewerChat,
   useViewerChatEmotes,
@@ -48,6 +52,7 @@ import { lookup as tableEntry, merge } from '@/lib/array';
 
 import { ChatInput, EmoteNode, type EmoteImage } from '../chatEditor';
 import { emoteSuggestion, type Suggestion } from '../composerSuggest';
+import { isSlashLine, runSlash, type SlashActions, type SlashTarget } from '../slashCommands';
 import { useComposerSuggestions } from '../useComposerSuggestions';
 import { useSentHistory } from '../useSentHistory';
 import ComposerSuggestions from './ComposerSuggestions.vue';
@@ -59,6 +64,8 @@ const COUNT_FROM: number = 400;
 const props = defineProps<{
   channelId: string | null;
   chatters: readonly string[];
+  // The people a slash command can name, with the ids the moderation calls need.
+  targets?: readonly SlashTarget[];
   // The viewer chat: send through the participant endpoint, with the viewer's own emotes.
   viewer?: boolean;
   threadLines?: readonly ChatLine[];
@@ -109,6 +116,18 @@ const senderOptions = computed(() => [
     label: t('dashboard.chat.composer.sender.bot'),
   },
 ]);
+
+const banner = useBanUser(() => props.channelId);
+const unbanner = useUnbanUser(() => props.channelId);
+const timeouts = useTimeoutUser(() => props.channelId);
+const deleter = useDeleteChatMessage(() => props.channelId);
+const slashActions = {
+  ban: banner.mutateAsync,
+  unban: unbanner.mutateAsync,
+  timeout: timeouts.mutateAsync,
+  remove: deleter.mutateAsync,
+} as const satisfies SlashActions;
+const notice = ref<{ tone: 'error' | 'success'; text: string } | null>(null);
 
 const text = ref('');
 const caret = ref(0);
@@ -400,10 +419,38 @@ watchEffect(() => {
   editor.value?.setOptions({ editorProps: { attributes: boxAttributes.value } });
 });
 
+// A "/" line is a command, never chat: it runs through the moderation hooks or is refused with its reason, and the
+// text stays in the box when it is refused so it can be fixed.
+async function runCommand(): Promise<void> {
+  if (props.viewer) {
+    notice.value = { tone: 'error', text: t('dashboard.chat.composer.slash.reason.unavailable', { name: text.value.slice(1).split(/\s+/u)[0] ?? '' }) };
+
+    return;
+  }
+
+  const result = await runSlash(text.value, props.targets ?? [], slashActions);
+
+  if (!result.done) {
+    notice.value = { tone: 'error', text: t(`dashboard.chat.composer.slash.reason.${result.reason.key}`, result.reason.params) };
+
+    return;
+  }
+
+  notice.value = { tone: 'success', text: t(`dashboard.chat.composer.slash.done.${result.key}`, result.params) };
+  editor.value?.commands.clearContent(true);
+}
+
 async function submit(): Promise<void> {
   if (!canSend.value) return;
 
   failed.value = false;
+  notice.value = null;
+
+  if (isSlashLine(text.value)) {
+    await runCommand();
+
+    return;
+  }
 
   try {
     await sender.mutateAsync({
@@ -512,5 +559,6 @@ async function submit(): Promise<void> {
       </Button>
     </div>
     <InlineNotice v-if="problem" tone="error" compact>{{ problem }}</InlineNotice>
+    <InlineNotice v-if="notice" data-slash-notice :tone="notice.tone" compact>{{ notice.text }}</InlineNotice>
   </form>
 </template>

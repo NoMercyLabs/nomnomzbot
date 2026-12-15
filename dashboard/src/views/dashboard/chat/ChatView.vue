@@ -53,6 +53,7 @@ import { usePhone, useScreenFrom } from '@/composables/useLayout';
 import { usePanelState } from '@/composables/usePanelState';
 
 import { useChatDisplay } from './chatDisplay';
+import type { SlashTarget } from './slashCommands';
 import ChatDockHeader from './components/ChatDockHeader.vue';
 import ChatComposer from './components/ChatComposer.vue';
 import ChatDisplayPanel from './components/ChatDisplayPanel.vue';
@@ -213,6 +214,16 @@ const linesById = computed(() =>
 const chatters = computed<string[]>(() =>
   [...new Set([...lines.value].reverse().map((line) =>
     line.displayName))]);
+
+// The people a slash command can name: each chatter once, with their latest message for /delete.
+const slashTargets = computed<SlashTarget[]>(() =>
+  [...new Map([...lines.value].reverse().map((line) =>
+    [line.userId, {
+      userId: line.userId,
+      username: line.username,
+      displayName: line.displayName,
+      lastMessageId: line.id,
+    }])).values()]);
 
 function parentOf(line: ChatLineData): ChatLineData | null {
   return line.replyToMessageId
@@ -628,6 +639,7 @@ async function confirmBan(): Promise<void> {
               v-model:thread-target="threadTarget"
               :channel-id="channelId"
               :chatters="chatters"
+              :targets="slashTargets"
               :viewer="viewerMode"
               :thread-lines="thread.data.value ?? []"
               :thread-pending="thread.isPending.value"

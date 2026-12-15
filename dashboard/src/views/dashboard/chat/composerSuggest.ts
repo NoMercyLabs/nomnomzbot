@@ -13,8 +13,9 @@ import type { ChatEmoteEntry } from '@/api/chat';
 import { emoteFrames, smallestUrl } from '@/lib/assetCards';
 
 import type { EmojiEntry } from './emojiCatalog';
+import { slashCommands } from './slashCommands';
 
-export type SuggestionKind = 'emote' | 'emoji' | 'chatter';
+export type SuggestionKind = 'emote' | 'emoji' | 'chatter' | 'command';
 
 export type Suggestion = {
   kind: SuggestionKind;
@@ -22,24 +23,28 @@ export type Suggestion = {
   insert: string;
   image: string | null;
   provider: string | null;
+  // The arguments a command takes, as typed; only a command carries one.
+  hint?: string;
   // An emoji's five skin-tone versions, light to dark; empty for anything without them.
   skins: readonly string[];
 };
 
 // The word being typed at the caret: ":" + 2 letters asks for emotes and emoji, "@" + 1 letter for a chatter.
 export type SuggestToken = {
-  trigger: ':' | '@';
+  trigger: ':' | '@' | '/';
   query: string;
   start: number;
 };
 
 export const suggestionLimit = 12;
 
-const tokenPattern = /(?:^|\s)([:@])([\p{L}\p{N}_]*)$/u;
-const minimumQuery = { ':': 2, '@': 1 } as const satisfies Record<SuggestToken['trigger'], number>;
+// "/" asks for a command only as the first word of the line.
+const tokenPattern = /(?:^|\s)([:@])([\p{L}\p{N}_]*)$|^([/])([a-z]*)$/iu;
+const minimumQuery = { ':': 2, '@': 1, '/': 0 } as const satisfies Record<SuggestToken['trigger'], number>;
 
 export function tokenAt(text: string, caret: number) {
-  const match = tokenPattern.exec(text.slice(0, caret));
+  const found = tokenPattern.exec(text.slice(0, caret));
+  const match = found && [found[0], found[1] ?? found[3], found[2] ?? found[4]];
   const trigger = match?.[1] as SuggestToken['trigger'] | undefined;
   const query = match?.[2] ?? '';
 
@@ -145,6 +150,21 @@ export function emojiSuggestions(
     .slice(0, limit)
     .map(({ entry, code }) =>
       emojiSuggestion(entry, code));
+}
+
+export function commandSuggestions(query: string): Suggestion[] {
+  return slashCommands
+    .filter((command) =>
+      command.name.startsWith(query.toLowerCase()))
+    .map((command) => ({
+      kind: 'command',
+      label: `/${command.name}`,
+      insert: `/${command.name}`,
+      hint: command.hint,
+      image: null,
+      provider: null,
+      skins: [],
+    }));
 }
 
 export function chatterSuggestions(names: readonly string[], query: string): Suggestion[] {
