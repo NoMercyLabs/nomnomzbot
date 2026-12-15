@@ -295,10 +295,13 @@ vi.mock('@/api/client', () => ({
   },
 }));
 
+const access = vi.hoisted(() => ({ author: true }));
+
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({
     known: ref(true),
-    can: (key: string): boolean => key === 'code:script:author' || key === 'billing:read',
+    can: (key: string): boolean =>
+      (key === 'code:script:author' && access.author) || key === 'billing:read',
   }),
 }));
 
@@ -337,6 +340,7 @@ let router: Router;
 beforeEach(() => {
   localStorage.clear();
   calls.length = 0;
+  access.author = true;
   refused = false;
   scriptTime = 1_800_000;
   createRefusal = null;
@@ -1258,6 +1262,29 @@ describe('ScriptsView', () => {
     expect(header.textContent).not.toContain('Delete');
     expect(footer.querySelector('[data-editor-delete]')?.getAttribute('data-variant')).toBe('ghost');
     expect(footer.className).not.toContain('border-t');
+  });
+
+  it('locks the detail with the reason without code:script:author, and unlocks it with it', async () => {
+    access.author = false;
+    await open('/app/scripts?script=s1');
+
+    const locked = document.body
+      .querySelector('[data-slot="script-detail"]')!
+      .closest('[data-slot="read-only-scope"]')!;
+
+    expect(locked.hasAttribute('disabled')).toBe(true);
+    expect(locked.getAttribute('title')).toBe(en.dashboard.scripts.detail.readOnly);
+
+    mounted?.unmount();
+    mounted = null;
+    access.author = true;
+    await open('/app/scripts?script=s1');
+
+    const unlocked = document.body
+      .querySelector('[data-slot="script-detail"]')!
+      .closest('[data-slot="read-only-scope"]')!;
+
+    expect(unlocked.hasAttribute('disabled')).toBe(false);
   });
 
   it('gives the page one primary action, Edit code, and keeps Run test quiet', async () => {

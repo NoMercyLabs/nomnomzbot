@@ -175,6 +175,7 @@
         "title": "Overlay",
         "idleTitle": "Geen overlay open",
         "pick": "Kies een overlay om hem te zien.",
+        "readOnly": "Je kunt deze overlay bekijken, maar je hebt het recht om overlays te bewerken nodig om hem te wijzigen.",
         "notFound": "Geen overlay heeft het id \"{id}\".",
         "builtIn": "Ingebouwd",
         "edited": "Aangepast",

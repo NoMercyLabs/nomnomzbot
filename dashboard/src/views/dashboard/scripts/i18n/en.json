@@ -35,6 +35,7 @@
         "title": "Script",
         "idleTitle": "No script open",
         "pick": "Pick a script to see it here.",
+        "readOnly": "You can look at this script, but you need the script authoring right to change it.",
         "notFound": "This script does not exist (any more).",
         "runFailed": "Last run failed",
         "runWorked": "Last run worked, {when}",

@@ -25,6 +25,7 @@ import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import ListSort from '@/components/layout/ListSort.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
+import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useFilteredResourceList } from '@/composables/useFilteredResourceList';
@@ -207,14 +208,19 @@ function opened(id: string | null): void {
         :back-label="$t('dashboard.scripts.detail.back')"
         @back="pane.close"
       >
-        <ScriptDetail
-          :key="asked"
-          :script-id="asked"
-          :summary="loaded?.find((one: CodeScriptSummary) => one.id === asked)"
-          @deleted="pane.close"
-          @duplicated="opened"
-          @ran="ran"
-        />
+        <ReadOnlyScope
+          :read-only="!can('code:script:author')"
+          :reason="$t('dashboard.scripts.detail.readOnly')"
+        >
+          <ScriptDetail
+            :key="asked"
+            :script-id="asked"
+            :summary="loaded?.find((one: CodeScriptSummary) => one.id === asked)"
+            @deleted="pane.close"
+            @duplicated="opened"
+            @ran="ran"
+          />
+        </ReadOnlyScope>
       </DetailEditorPane>
     </template>
     <template v-if="runs.length > 0" #aside>
