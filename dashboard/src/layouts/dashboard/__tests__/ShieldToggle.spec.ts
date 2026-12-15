@@ -104,7 +104,11 @@ describe('the Shield Mode toggle', () => {
     mutate.mockClear();
     const wrapper = mount(ShieldToggle, { global: { plugins: [i18n] } });
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'S', ctrlKey: true, shiftKey: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'S',
+      ctrlKey: true,
+      shiftKey: true,
+    }));
 
     expect(mutate).toHaveBeenCalledExactlyOnceWith(true);
     wrapper.unmount();
@@ -126,7 +130,12 @@ describe('the Shield Mode toggle', () => {
     mutate.mockClear();
     const wrapper = mount(ShieldToggle, { global: { plugins: [i18n] } });
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'S', ctrlKey: true, shiftKey: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'S',
+      ctrlKey: true,
+      shiftKey: true,
+    }));
+
     held.keys = ['moderation:shieldmode:read', 'moderation:shieldmode:write'];
 
     expect(mutate).not.toHaveBeenCalled();

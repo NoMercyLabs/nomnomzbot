@@ -40,7 +40,11 @@ export const suggestionLimit = 12;
 
 // "/" asks for a command only as the first word of the line.
 const tokenPattern = /(?:^|\s)([:@])([\p{L}\p{N}_]*)$|^([/])([a-z]*)$/iu;
-const minimumQuery = { ':': 2, '@': 1, '/': 0 } as const satisfies Record<SuggestToken['trigger'], number>;
+const minimumQuery = {
+  ':': 2,
+  '@': 1,
+  '/': 0,
+} as const satisfies Record<SuggestToken['trigger'], number>;
 
 export function tokenAt(text: string, caret: number) {
   const found = tokenPattern.exec(text.slice(0, caret));

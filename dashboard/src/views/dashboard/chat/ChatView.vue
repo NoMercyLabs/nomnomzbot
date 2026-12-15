@@ -407,7 +407,11 @@ function clearFocusOnEscape(event: KeyboardEvent): void {
 useEventListener(document, 'keydown', clearFocusOnEscape);
 
 function askBan(line: ChatLineData): void {
-  askBanRequest({ userId: line.userId, displayName: line.displayName, reason: null });
+  askBanRequest({
+    userId: line.userId,
+    displayName: line.displayName,
+    reason: null,
+  });
 }
 
 function askBanRequest(request: BanRequest): void {
@@ -427,7 +431,12 @@ async function confirmBan(): Promise<void> {
   if (!target) return;
 
   try {
-    await banner.mutateAsync({ targetUserId: target.userId, scope: 'this_channel', reason: target.reason });
+    await banner.mutateAsync({
+      targetUserId: target.userId,
+      scope: 'this_channel',
+      reason: target.reason,
+    });
+
     banTarget.value = null;
   } catch {
     banTarget.value = null;

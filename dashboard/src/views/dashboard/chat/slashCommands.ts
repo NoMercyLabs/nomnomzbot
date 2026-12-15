@@ -66,8 +66,12 @@ export type SlashReason = {
 };
 
 export type SlashParse =
-  | { ok: true; command: SlashCommandName; args: SlashArgs }
-  | { ok: false; reason: SlashReason };
+  | {
+    ok: true;
+    command: SlashCommandName;
+    args: SlashArgs;
+  } |
+  { ok: false; reason: SlashReason };
 
 // One chatter the commands can name: the target's id, the names it answers to, and its latest message.
 export type SlashTarget = {
@@ -140,7 +144,7 @@ export function isInterceptedSlash(text: string): boolean {
   return isKnown(name) || notYetAvailable.has(name);
 }
 
-export function parseSlash(text: string): SlashParse {
+export function parseSlash(text: string) {
   if (!isSlashLine(text))
     return refuse('notSlash');
 
@@ -180,7 +184,7 @@ export function parseSlash(text: string): SlashParse {
         ? null
         : reason,
     },
-  };
+  } as const satisfies SlashParse;
 }
 
 // The calls a command makes, one per hook; the send box hands in the mutations it holds.
@@ -192,8 +196,12 @@ export type SlashActions = {
 };
 
 export type SlashResult =
-  | { done: true; key: SlashCommandName; params: Record<string, string> }
-  | { done: false; reason: SlashReason };
+  | {
+    done: true;
+    key: SlashCommandName;
+    params: Record<string, string>;
+  } |
+  { done: false; reason: SlashReason };
 
 export function findTarget(targets: readonly SlashTarget[], name: string): SlashTarget | undefined {
   const wanted = name.toLowerCase();
@@ -202,7 +210,12 @@ export function findTarget(targets: readonly SlashTarget[], name: string): Slash
     target.username.toLowerCase() === wanted || target.displayName.toLowerCase() === wanted);
 }
 
-function call(command: SlashCommandName, args: SlashArgs, target: SlashTarget, actions: SlashActions): Promise<void> {
+function call(
+  command: SlashCommandName,
+  args: SlashArgs,
+  target: SlashTarget,
+  actions: SlashActions,
+): Promise<void> {
   switch (command) {
     case 'ban':
       return actions.ban({
@@ -246,5 +259,9 @@ export async function runSlash(
     return { done: false, reason: { key: 'failed', params: { name: parsed.command } } };
   }
 
-  return { done: true, key: parsed.command, params: { name: target.displayName } };
+  return {
+    done: true,
+    key: parsed.command,
+    params: { name: target.displayName },
+  };
 }

@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The category: what it is now, a search that Twitch answers, and the categories of the last streams.
 import { refDebounced } from '@vueuse/core';
-import { computed, ref, type Ref } from 'vue';
+import { computed, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useCategorySearch, type Category } from '@/api/stream';

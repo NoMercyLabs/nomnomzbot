@@ -439,7 +439,12 @@ async function runCommand(): Promise<void> {
     : undefined;
 
   if (parsed.ok && banTarget) {
-    emit('askBan', { userId: banTarget.userId, displayName: banTarget.displayName, reason: parsed.args.reason });
+    emit('askBan', {
+      userId: banTarget.userId,
+      displayName: banTarget.displayName,
+      reason: parsed.args.reason,
+    });
+
     editor.value?.commands.clearContent(true);
 
     return;
@@ -582,6 +587,8 @@ async function submit(): Promise<void> {
       </Button>
     </div>
     <InlineNotice v-if="problem" tone="error" compact>{{ problem }}</InlineNotice>
-    <InlineNotice v-if="notice" data-slash-notice :tone="notice.tone" compact>{{ notice.text }}</InlineNotice>
+    <InlineNotice v-if="notice" data-slash-notice :tone="notice.tone" compact>
+      {{ notice.text }}
+    </InlineNotice>
   </form>
 </template>

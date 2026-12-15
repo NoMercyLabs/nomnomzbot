@@ -13,16 +13,28 @@ import { describe, expect, it } from 'vitest';
 
 // A retired word is a name the product no longer uses in front of people.
 // Each entry holds the pattern that finds it and the plain words that replace it.
-export const retiredWords: readonly { term: string; pattern: RegExp; replacement: string }[] = [
-  { term: 'Pick list', pattern: /\bpick[ -]?lists?\b/i, replacement: 'Random Responses' },
-  { term: 'Permit', pattern: /\bpermits?\b/i, replacement: 'Individual permissions' },
-];
+export const retiredWords = [
+  {
+    term: 'Pick list',
+    pattern: /\bpick[ -]?lists?\b/i,
+    replacement: 'Random Responses',
+  },
+  {
+    term: 'Permit',
+    pattern: /\bpermits?\b/i,
+    replacement: 'Individual permissions',
+  },
+] as const satisfies readonly {
+  term: string;
+  pattern: RegExp;
+  replacement: string;
+}[];
 
 // A value may keep a retired word only when it is listed here as "file::key.path".
-export const allowedRetiredValues: readonly string[] = [
+export const allowedRetiredValues = [
   // The chat command a moderator types is "!permit": the user never reads it as a word of ours.
   '/src/i18n/schema/en.json::builtin.reply.permit.grantedsongrequest.description',
-];
+] as const satisfies readonly string[];
 
 // English words files only: the shared one, the schema one and each page's own.
 const files: Record<string, unknown> = import.meta.glob(
@@ -50,10 +62,11 @@ function collectValues(node: unknown, path: string, out: [string, string][]): [s
 // Only the value is checked: a key name may still carry the old word.
 export function findRetiredWords(source: Record<string, unknown>): string[] {
   const problems: string[] = [];
+  const allowed = new Set<string>(allowedRetiredValues);
 
   for (const [file, content] of Object.entries(source)) {
     for (const [key, value] of collectValues(content, '', [])) {
-      if (allowedRetiredValues.includes(`${file}::${key}`)) {
+      if (allowed.has(`${file}::${key}`)) {
         continue;
       }
 

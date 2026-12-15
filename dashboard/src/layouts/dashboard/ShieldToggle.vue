@@ -45,7 +45,13 @@ function change(on: boolean): void {
 }
 
 // The shortcut works only while the toggle itself is on screen, so it never writes where the button hides.
-useShortcut({ key: 's', mod: true, shift: true, label: 'common.shortcuts.shield', inFields: true }, (): void => {
+useShortcut({
+  key: 's',
+  mod: true,
+  shift: true,
+  label: 'common.shortcuts.shield',
+  inFields: true,
+}, (): void => {
   if (shield.data.value === undefined || !can('moderation:shieldmode:write')) return;
 
   change(!shield.data.value);

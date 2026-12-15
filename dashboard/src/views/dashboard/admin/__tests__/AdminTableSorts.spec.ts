@@ -43,6 +43,7 @@ async function open(table: Component, props: Record<string, unknown>): Promise<V
     props,
     global: { plugins: [i18n, createPinia(), [VueQueryPlugin, { queryClient }]] },
   });
+
   await flushPromises();
 
   return mounted;
@@ -68,7 +69,13 @@ async function flip(view: VueWrapper): Promise<void> {
 }
 
 describe('the audit table sort', () => {
-  const entry = (id: number, principalType: string, permission: string, outcome: string, occurredAt: string) => ({
+  const entry = (
+    id: number,
+    principalType: string,
+    permission: string,
+    outcome: string,
+    occurredAt: string,
+  ) => ({
     id,
     principalId: `p${id}`,
     principalType,
@@ -172,7 +179,13 @@ describe('the scheduled jobs table sort', () => {
 });
 
 describe('the webhook deliveries table sort', () => {
-  const delivery = (id: number, endpointName: string, status: string, attempt: number, createdAt: string) => ({
+  const delivery = (
+    id: number,
+    endpointName: string,
+    status: string,
+    attempt: number,
+    createdAt: string,
+  ) => ({
     id,
     endpointName,
     endpointCanReplay: false,
@@ -241,7 +254,13 @@ describe('the tenant usage table sort', () => {
 });
 
 describe('the channel runs table sort', () => {
-  const run = (id: number, pipelineName: string, status: string, durationMs: number, startedAt: string) => ({
+  const run = (
+    id: number,
+    pipelineName: string,
+    status: string,
+    durationMs: number,
+    startedAt: string,
+  ) => ({
     id,
     pipelineName,
     status,

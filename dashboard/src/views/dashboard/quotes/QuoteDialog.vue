@@ -72,7 +72,9 @@ watch(liveGame, (game: string): void => {
 });
 
 async function submit(): Promise<void> {
-  if (typedGame.value.trim() !== '') form.value.contextGame = typedGame.value.trim();
+  if (typedGame.value.trim() !== '') {
+    form.value.contextGame = typedGame.value.trim();
+  }
 
   const problem = formProblem(form.value);
 

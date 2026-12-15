@@ -127,7 +127,7 @@ describe('the Shift key of a shortcut', () => {
   function withShift(shift: boolean | undefined): string[] {
     const runs: string[] = [];
 
-    mounted.push(mount(defineComponent({
+    const wrapper = mount(defineComponent({
       setup() {
         useShortcut({
           key: 'z',
@@ -143,7 +143,9 @@ describe('the Shift key of a shortcut', () => {
         return () =>
           h('div');
       },
-    }), { attachTo: document.body }));
+    }), { attachTo: document.body });
+
+    mounted.push(wrapper);
 
     return runs;
   }

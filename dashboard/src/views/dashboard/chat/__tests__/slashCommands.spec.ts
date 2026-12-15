@@ -24,18 +24,22 @@ const targets: SlashTarget[] = [{
 }];
 
 const actions = () => ({
-  ban: vi.fn().mockResolvedValue(undefined),
-  unban: vi.fn().mockResolvedValue(undefined),
-  timeout: vi.fn().mockResolvedValue(undefined),
-  remove: vi.fn().mockResolvedValue(undefined),
-}) satisfies SlashActions;
+  ban: vi.fn<SlashActions['ban']>().mockResolvedValue(undefined),
+  unban: vi.fn<SlashActions['unban']>().mockResolvedValue(undefined),
+  timeout: vi.fn<SlashActions['timeout']>().mockResolvedValue(undefined),
+  remove: vi.fn<SlashActions['remove']>().mockResolvedValue(undefined),
+}) as const satisfies SlashActions;
 
 describe('parseSlash', () => {
   it('reads a timeout with seconds and a reason', () => {
     expect(parseSlash('/timeout @Bob 30 too loud')).toEqual({
       ok: true,
       command: 'timeout',
-      args: { target: 'Bob', seconds: 30, reason: 'too loud' },
+      args: {
+        target: 'Bob',
+        seconds: 30,
+        reason: 'too loud',
+      },
     });
   });
 
@@ -64,7 +68,12 @@ describe('runSlash', () => {
     const result = await runSlash('/ban viewer_one spam', targets, calls);
 
     expect(result.done).toBe(true);
-    expect(calls.ban).toHaveBeenCalledWith({ targetUserId: 'u1', scope: 'this_channel', reason: 'spam' });
+
+    expect(calls.ban).toHaveBeenCalledWith({
+      targetUserId: 'u1',
+      scope: 'this_channel',
+      reason: 'spam',
+    });
   });
 
   it('deletes the latest message of the user', async () => {
@@ -104,7 +113,13 @@ describe('runSlash', () => {
 
 describe('buildSlashTargets', () => {
   const line = (id: string, userId: string, extra: Partial<ChatLine> = {}): ChatLine =>
-    ({ id, userId, username: userId, displayName: userId, ...extra }) as ChatLine;
+    ({
+      id,
+      userId,
+      username: userId,
+      displayName: userId,
+      ...extra,
+    }) as ChatLine;
 
   it('keeps the newest message id per user', () => {
     const result = buildSlashTargets([line('old', 'u1'), line('other', 'u2'), line('new', 'u1')]);
@@ -136,7 +151,12 @@ describe('isInterceptedSlash', () => {
 
 describe('slash token', () => {
   it('opens only at the start of the line', () => {
-    expect(tokenAt('/ti', 3)).toMatchObject({ trigger: '/', query: 'ti', start: 0 });
+    expect(tokenAt('/ti', 3)).toMatchObject({
+      trigger: '/',
+      query: 'ti',
+      start: 0,
+    });
+
     expect(tokenAt('hello /ti', 9)).toBeNull();
     expect(tokenAt('/ban bob', 8)).toBeNull();
   });
