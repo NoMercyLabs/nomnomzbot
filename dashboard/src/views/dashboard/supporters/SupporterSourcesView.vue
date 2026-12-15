@@ -24,6 +24,7 @@ import {
 } from '@/api/supporters';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import ConnectionRow from '@/components/layout/ConnectionRow.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -31,9 +32,9 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
-import { byText } from '@/lib/order';
 
 import SupporterSourceDialog from './SupporterSourceDialog.vue';
 
@@ -70,16 +71,6 @@ function confirmRemove(): void {
 const state = usePanelState(connections, () => false);
 const canEdit = computed<boolean>(() => can('supporters:config:write'));
 
-// The services read A to Z by the name the row shows.
-const rows = computed(() =>
-  (Object.keys(supporterSources) as SupporterSourceKey[])
-    .map((key) => ({
-      key,
-      stored: connections.data.value?.find((entry: SupporterConnection) => entry.sourceKey === key),
-    }))
-    .sort(byText((row) => t(`dashboard.supporters.connections.sources.${row.key}`))),
-);
-
 function stateOf(stored: SupporterConnection | undefined): SourceState {
   if (stored === undefined)
     return 'none';
@@ -88,6 +79,38 @@ function stateOf(stored: SupporterConnection | undefined): SourceState {
     ? 'connected'
     : 'paused';
 }
+
+type SourceSort = 'name' | 'status';
+
+// The sources in use come first when a person sorts by status.
+const sort = useListSortControl<SourceSort>('supporter-sources', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  { value: 'status', label: t('listSort.keys.status') },
+]);
+
+const stateRank = {
+  connected: 0,
+  paused: 1,
+  none: 2,
+} as const satisfies Record<SourceState, number>;
+
+const rows = computed(() =>
+  sort.sorted(
+    (Object.keys(supporterSources) as SupporterSourceKey[]).map((key) => ({
+      key,
+      name: t(`dashboard.supporters.connections.sources.${key}`),
+      stored: connections.data.value?.find((entry: SupporterConnection) => entry.sourceKey === key),
+    })),
+    (row, key) => {
+      switch (key) {
+        case 'status':
+          return stateRank[stateOf(row.stored)];
+        case 'name':
+          return row.name;
+      }
+    },
+  ),
+);
 
 function detailOf(key: SupporterSourceKey, stored: SupporterConnection | undefined): string {
   if (stored?.lastEventAt)
@@ -110,13 +133,16 @@ function detailOf(key: SupporterSourceKey, stored: SupporterConnection | undefin
       :error-text="t('dashboard.supporters.sources.error')"
       @retry="connections.refetch()"
     >
+      <template #actions>
+        <ListSort v-bind="sort.control.value" />
+      </template>
       <RowGroup>
         <ConnectionRow
           v-for="row in rows"
           :key="row.key"
           :data-source="row.key"
           :provider="row.key"
-          :name="t(`dashboard.supporters.connections.sources.${row.key}`)"
+          :name="row.name"
           :state="stateOf(row.stored) === 'connected' ? 'connected' : 'disconnected'"
           :label="t(`dashboard.supporters.sources.state.${stateOf(row.stored)}`)"
           :detail="detailOf(row.key, row.stored)"

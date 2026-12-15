@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 import { useHomeStats, useSupporterActivity } from '@/api/home';
 import { useYouTubeMemberCount } from '@/api/youtubeMembers';
 import { useSupporterEvents, type SupporterEvent } from '@/api/supporters';
+import ListSort from '@/components/layout/ListSort.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -28,11 +29,11 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useShowMore } from '@/composables/useShowMore';
 import { useTime } from '@/composables/useTime';
 import { centsAsMoney } from '@/lib/number';
-import { newestFirst } from '@/lib/order';
 
 import Diamond from '~icons/nnz/diamond';
 import GiftCard from '~icons/nnz/gift-card';
@@ -58,16 +59,10 @@ const stats = useHomeStats(channelId);
 const activity = useSupporterActivity(channelId);
 const events = useSupporterEvents(channelId);
 
-// Newest first, so the latest support is at the top.
+// The sort controls below put the newest support at the top until a person picks another order.
 const subscriptions = computed<SubscriptionRow[]>(() =>
-  subscriptionRows(activity.data.value ?? []).sort(newestFirst((row) => row.timestamp)),
-);
-const cheers = computed<CheerRow[]>(() =>
-  cheerRows(activity.data.value ?? []).sort(newestFirst((row) => row.timestamp)),
-);
-const newestEvents = computed<SupporterEvent[]>(() =>
-  [...(events.data.value ?? [])].sort(newestFirst((event) => event.receivedAt)),
-);
+  subscriptionRows(activity.data.value ?? []));
+const cheers = computed<CheerRow[]>(() => cheerRows(activity.data.value ?? []));
 const cheerers = computed(() => topCheerers(cheers.value));
 const gifters = computed(() => topGifters(subscriptions.value));
 const subscriberCount = computed<number>(() => Number(stats.data.value?.subscriberCount ?? 0));
@@ -87,9 +82,79 @@ const hasYouTubeTiles = computed<boolean>(
   () => memberCount.value !== null || youTubeSubscribers.value !== null,
 );
 
-const shownSubscriptions = useShowMore(subscriptions);
-const shownCheers = useShowMore(cheers);
-const shownEvents = useShowMore(newestEvents);
+type PersonSort = 'created' | 'name';
+type AmountSort = 'created' | 'name' | 'amount';
+
+// A person who gave anonymously has no name and sorts first in A to Z.
+const subscriptionSort = useListSortControl<PersonSort>('supporters-subscriptions', () => [
+  {
+    value: 'created',
+    label: t('listSort.keys.created'),
+    newestFirst: true,
+  },
+  { value: 'name', label: t('listSort.keys.name') },
+]);
+const cheerSort = useListSortControl<AmountSort>('supporters-cheers', () => [
+  {
+    value: 'created',
+    label: t('listSort.keys.created'),
+    newestFirst: true,
+  },
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'amount',
+    label: t('listSort.keys.amount'),
+    newestFirst: true,
+  },
+]);
+const tipSort = useListSortControl<AmountSort>('supporters-tips', () => [
+  {
+    value: 'created',
+    label: t('listSort.keys.created'),
+    newestFirst: true,
+  },
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'amount',
+    label: t('listSort.keys.amount'),
+    newestFirst: true,
+  },
+]);
+
+const sortedSubscriptions = computed<SubscriptionRow[]>(() =>
+  subscriptionSort.sorted(subscriptions.value, (row, key) =>
+    key === 'name'
+      ? (row.person.name ?? '')
+      : Date.parse(row.timestamp)),
+);
+const sortedCheers = computed<CheerRow[]>(() =>
+  cheerSort.sorted(cheers.value, (row, key) => {
+    switch (key) {
+      case 'name':
+        return row.person.name ?? '';
+      case 'amount':
+        return row.bits;
+      case 'created':
+        return Date.parse(row.timestamp);
+    }
+  }),
+);
+const sortedEvents = computed<SupporterEvent[]>(() =>
+  tipSort.sorted(events.data.value ?? [], (event, key) => {
+    switch (key) {
+      case 'name':
+        return event.supporterDisplayName;
+      case 'amount':
+        return Number(event.amountMinor ?? 0);
+      case 'created':
+        return Date.parse(event.receivedAt);
+    }
+  }),
+);
+
+const shownSubscriptions = useShowMore(sortedSubscriptions);
+const shownCheers = useShowMore(sortedCheers);
+const shownEvents = useShowMore(sortedEvents);
 
 const subscriptionsState = usePanelState(activity, () =>
   subscriptions.value.length === 0);
@@ -191,6 +256,9 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
         :error-text="t('dashboard.supporters.subs.error')"
         @retry="activity.refetch()"
       >
+        <template #actions>
+          <ListSort v-bind="subscriptionSort.control.value" />
+        </template>
         <RowGroup>
           <SummaryRow
             v-for="row in shownSubscriptions.visible.value"
@@ -258,6 +326,9 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
         :error-text="t('dashboard.supporters.cheers.error')"
         @retry="activity.refetch()"
       >
+        <template #actions>
+          <ListSort v-bind="cheerSort.control.value" />
+        </template>
         <RowGroup>
           <SummaryRow
             v-for="row in shownCheers.visible.value"
@@ -348,6 +419,9 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
         :error-text="t('dashboard.supporters.tips.error')"
         @retry="events.refetch()"
       >
+        <template #actions>
+          <ListSort v-bind="tipSort.control.value" />
+        </template>
         <RowGroup>
           <SummaryRow
             v-for="event in shownEvents.visible.value"

@@ -24,7 +24,10 @@
       "lastRun": "Last run",
       "lastSeen": "Last seen",
       "uses": "Most used",
-      "requester": "Requested by"
+      "requester": "Requested by",
+      "amount": "Largest amount",
+      "status": "Status",
+      "votes": "Most votes"
     }
   },
   "dashboard": {
