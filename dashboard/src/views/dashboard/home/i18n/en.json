@@ -48,6 +48,7 @@
         "failed": "The shoutout did not go out. Try again in a moment."
       },
       "quick": {
+        "broadcasterOnly": "Only the broadcaster can use this. Ask them to sign in.",
         "title": "Quick actions",
         "adTitle": "Next ad break",
         "adLength": "{minutes} min",
