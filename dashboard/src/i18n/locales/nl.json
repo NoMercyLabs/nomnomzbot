@@ -23,7 +23,8 @@
       "created": "Nieuwste",
       "lastRun": "Laatst gedraaid",
       "lastSeen": "Laatst gezien",
-      "uses": "Meest gebruikt"
+      "uses": "Meest gebruikt",
+      "requester": "Aangevraagd door"
     }
   },
   "dashboard": {
