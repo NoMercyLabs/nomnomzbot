@@ -20,24 +20,24 @@ public sealed class BanPacingTests
     [Fact]
     public void Absent_headers_fall_back_to_the_default()
     {
-        BanPacing.NextTickSize(null, null, 25).Should().Be(25);
+        BanPacing.NextTickSize(null, 25).Should().Be(25);
     }
 
     [Fact]
     public void Low_remaining_keeps_a_ten_percent_reserve()
     {
-        BanPacing.NextTickSize(20, 1_700_000_000L, 25).Should().Be(18);
+        BanPacing.NextTickSize(20, 25).Should().Be(18);
     }
 
     [Fact]
     public void Exhausted_bucket_still_sends_one()
     {
-        BanPacing.NextTickSize(0, 1_700_000_000L, 25).Should().Be(1);
+        BanPacing.NextTickSize(0, 25).Should().Be(1);
     }
 
     [Fact]
     public void Plenty_remaining_is_capped_at_the_default()
     {
-        BanPacing.NextTickSize(800, null, 25).Should().Be(25);
+        BanPacing.NextTickSize(800, 25).Should().Be(25);
     }
 }

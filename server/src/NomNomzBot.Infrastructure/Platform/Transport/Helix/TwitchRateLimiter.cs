@@ -54,6 +54,20 @@ public sealed class TwitchRateLimiter(TimeProvider timeProvider) : ITwitchRateLi
         bucket.Observe(limit, remaining, resetsAt, wasHardLimited);
     }
 
+    public int? LowestRemaining()
+    {
+        DateTimeOffset now = timeProvider.GetUtcNow();
+        int? lowest = null;
+        foreach (Bucket bucket in _buckets.Values)
+        {
+            int? remaining = bucket.RemainingInOpenWindow(now);
+            if (remaining is { } value && (lowest is null || value < lowest))
+                lowest = value;
+        }
+
+        return lowest;
+    }
+
     /// <summary>Per-token bucket: remaining/reset come from observed headers; a hard 429 blocks until reset.</summary>
     private sealed class Bucket
     {
@@ -124,6 +138,12 @@ public sealed class TwitchRateLimiter(TimeProvider timeProvider) : ITwitchRateLi
 
                 await Task.Delay(wait, timeProvider, ct);
             }
+        }
+
+        public int? RemainingInOpenWindow(DateTimeOffset now)
+        {
+            lock (_gate)
+                return _resetsAt is { } reset && reset > now ? _remaining : null;
         }
 
         public void Observe(
