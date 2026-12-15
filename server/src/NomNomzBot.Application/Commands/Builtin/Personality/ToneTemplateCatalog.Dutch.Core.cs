@@ -419,11 +419,11 @@ public static partial class ToneTemplateCatalog
             Dutch,
             BuiltinResponseSlots.SystemReplies.Key,
             BuiltinResponseSlots.SystemReplies.Cooldown,
-            informative: ["Dat commando heeft nog cooldown."],
-            friendly: ["Dat commando heeft even rust nodig — probeer het zo nog eens!"],
-            sassy: ["Dat commando heeft nog cooldown. Geduld is een schone zaak."],
-            hype: ["COOLDOWN ACTIEF. AAN HET OPLADEN VOOR DE VOLGENDE KEER."],
-            chill: ["dat commando heeft cooldown."]
+            informative: ["!{command} is klaar over {remaining}."],
+            friendly: ["!{command} heeft even rust nodig. Klaar over {remaining}!"],
+            sassy: ["!{command} heeft nog cooldown. Geduld is een schone zaak. Nog {remaining}."],
+            hype: ["!{command} LAADT OP. KLAAR OVER {remaining}."],
+            chill: ["!{command} is klaar over {remaining}."]
         );
 
         Translate(

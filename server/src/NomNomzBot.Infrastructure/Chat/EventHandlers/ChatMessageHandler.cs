@@ -385,7 +385,7 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
                 )
             )
             {
-                await SendCooldownNoticeAsync(@event, ctx, cancellationToken);
+                await SendCooldownNoticeAsync(@event, ctx, commandName, cancellationToken);
                 return;
             }
 
@@ -477,7 +477,7 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
                 commandName,
                 @event.BroadcasterId
             );
-            await SendCooldownNoticeAsync(@event, ctx, cancellationToken);
+            await SendCooldownNoticeAsync(@event, ctx, commandName, cancellationToken);
             return;
         }
 
@@ -498,7 +498,7 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
                 @event.UserDisplayName,
                 @event.BroadcasterId
             );
-            await SendCooldownNoticeAsync(@event, ctx, cancellationToken);
+            await SendCooldownNoticeAsync(@event, ctx, commandName, cancellationToken);
             return;
         }
 
@@ -982,6 +982,7 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
     private Task SendCooldownNoticeAsync(
         ChatMessageReceivedEvent @event,
         ChannelContext ctx,
+        string commandName,
         CancellationToken ct
     ) =>
         SendSystemNoticeAsync(
@@ -989,8 +990,28 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
             ctx,
             BuiltinResponseSlots.SystemReplies.Cooldown,
             "That command is still on cooldown.",
-            ct
+            ct,
+            CooldownRemainingText.Variables(
+                commandName,
+                LongestRemainingCooldown(@event, commandName)
+            )
         );
+
+    /// <summary>
+    /// The time until the caller can run the command again: the longer of the channel-wide and the caller's own
+    /// window, read from the live cooldown manager. A window that expired between the check and now counts as a
+    /// second, so the line never says zero.
+    /// </summary>
+    private TimeSpan LongestRemainingCooldown(ChatMessageReceivedEvent @event, string commandName)
+    {
+        string channelKey = @event.BroadcasterId.ToString();
+        TimeSpan global =
+            _cooldowns.GetRemainingCooldown(channelKey, commandName) ?? TimeSpan.Zero;
+        TimeSpan user =
+            _cooldowns.GetRemainingCooldown(channelKey, commandName, @event.UserId)
+            ?? TimeSpan.Zero;
+        return global > user ? global : user;
+    }
 
     /// <summary>
     /// The denial line goes to chat and is ALSO spoken with TTS in the broadcaster's voice — old-bot parity
@@ -1241,11 +1262,12 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
         ChannelContext ctx,
         string slot,
         string neutralFallback,
-        CancellationToken ct
+        CancellationToken ct,
+        IReadOnlyDictionary<string, string>? variables = null
     ) =>
         await SendResponseAsync(
             @event,
-            await ComposeSystemTextAsync(@event, ctx, slot, neutralFallback, ct),
+            await ComposeSystemTextAsync(@event, ctx, slot, neutralFallback, ct, variables),
             ct
         );
 

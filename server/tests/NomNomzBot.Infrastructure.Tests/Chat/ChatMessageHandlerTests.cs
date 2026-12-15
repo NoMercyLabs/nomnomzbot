@@ -1634,6 +1634,9 @@ public sealed class ChatMessageHandlerTests
         builtins.Get(Arg.Any<string>()).Returns((IBuiltinCommand?)null);
         ICooldownManager cooldowns = Substitute.For<ICooldownManager>();
         cooldowns.IsOnCooldown(Broadcaster.ToString(), "spam", Arg.Any<bool>()).Returns(true);
+        cooldowns
+            .GetRemainingCooldown(Broadcaster.ToString(), "spam")
+            .Returns(TimeSpan.FromMilliseconds(11_400));
         IInboundOriginChatSender chat = NoopChatSender();
         chat.SendReplyAsync(
                 Arg.Any<Guid>(),
@@ -1668,7 +1671,7 @@ public sealed class ChatMessageHandlerTests
                 Broadcaster,
                 Arg.Any<string>(),
                 "msg-1",
-                "That command is still on cooldown.",
+                "!spam is ready in 12s.",
                 Arg.Any<CancellationToken>()
             );
         await bus.DidNotReceiveWithAnyArgs()
@@ -1713,7 +1716,7 @@ public sealed class ChatMessageHandlerTests
                 Broadcaster,
                 Arg.Any<string>(),
                 "msg-1",
-                "That command is still on cooldown.",
+                Arg.Is<string>(t => t.StartsWith("!spam is ready in ") && t.EndsWith("s.")),
                 Arg.Any<CancellationToken>()
             );
     }
@@ -1754,7 +1757,7 @@ public sealed class ChatMessageHandlerTests
                 Broadcaster,
                 Arg.Any<string>(),
                 "msg-1",
-                "That command is still on cooldown.",
+                Arg.Is<string>(t => t.StartsWith("!spam is ready in ") && t.EndsWith("s.")),
                 Arg.Any<CancellationToken>()
             );
     }

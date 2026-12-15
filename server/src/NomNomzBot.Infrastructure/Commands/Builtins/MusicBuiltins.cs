@@ -81,7 +81,12 @@ public sealed class SkipBuiltin(
                     BuiltinResponseSlots.SystemReplies.Key,
                     BuiltinResponseSlots.SystemReplies.Cooldown,
                     "That command is still on cooldown.",
-                    ct: ct
+                    CooldownRemainingText.Variables(
+                        BuiltinKey,
+                        cooldowns.GetRemainingCooldown(channelKey, ModeratorWindowKey)
+                            ?? TimeSpan.Zero
+                    ),
+                    ct
                 )
             );
 
