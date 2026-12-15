@@ -13,6 +13,7 @@
       "pickTitle": "No random response open",
       "pick": "Pick a list to read or edit it.",
       "editor": {
+        "title": "Random response",
         "unsaved": "{count} unsaved change | {count} unsaved changes",
         "save": "Save changes",
         "discard": "Discard",

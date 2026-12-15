@@ -13,6 +13,7 @@
       "pickTitle": "Geen willekeurige reactie open",
       "pick": "Kies een lijst om hem te lezen of te bewerken.",
       "editor": {
+        "title": "Willekeurig antwoord",
         "unsaved": "{count} niet-opgeslagen wijziging | {count} niet-opgeslagen wijzigingen",
         "save": "Wijzigingen opslaan",
         "discard": "Weggooien",

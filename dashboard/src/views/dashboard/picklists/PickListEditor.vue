@@ -9,8 +9,9 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The open pick list beside the list: its name (it can change), a short description and the entries, one per
-// line. Save sends the whole list back and the server replaces the old entries. Delete first counts the pipeline
+// The open pick list beside the list: its name (renamed on its own through the shared rename control, which sends
+// the saved description and entries with only the name changed), a short description and the entries, one per
+// line. Save sends the description and entries back and the server replaces the old entries. Delete first counts the pipeline
 // steps that use the list and shows the count in the confirm.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -20,6 +21,7 @@ import DetailClose from '@/components/layout/DetailClose.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import RenameControl from '@/components/layout/RenameControl.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -36,6 +38,7 @@ import {
   maxItemLength,
   maxItems,
   maxNameLength,
+  nameSlug,
   type PickListForm,
 } from './pickListForm';
 
@@ -54,7 +57,7 @@ const consequences = ref<string[]>([]);
 
 const writable = computed<boolean>(() => can('picklists:write'));
 const saved = computed<PickListForm>(() => formFromPickList(props.list));
-const fields = ['name', 'description', 'items'] as const;
+const fields = ['description', 'items'] as const;
 const dirtyCount = computed<number>(() =>
   fields.filter((field) => form.value[field] !== saved.value[field]).length);
 const unsaved = computed<string>(() =>
@@ -63,8 +66,26 @@ const unsaved = computed<string>(() =>
     : t('dashboard.picklists.editor.unsaved', { count: dirtyCount.value }),
 );
 
+// The rename sends the saved description and entries with only the name changed; the id stays.
+async function rename(name: string): Promise<void> {
+  const slug = nameSlug(name);
+
+  if (slug === '')
+    throw new Error(t('dashboard.picklists.dialog.problem.nameRequired'));
+
+  await save.mutateAsync({
+    existing: props.list,
+    draft: {
+      name: slug,
+      description: props.list.description ?? null,
+      items: [...props.list.items],
+    },
+  });
+}
+
 async function submit(): Promise<void> {
-  const problem = formProblem(form.value);
+  const named: PickListForm = { ...form.value, name: props.list.name };
+  const problem = formProblem(named);
 
   failure.value = problem === undefined
     ? null
@@ -78,7 +99,7 @@ async function submit(): Promise<void> {
   if (failure.value !== null) return;
 
   try {
-    await save.mutateAsync({ existing: props.list, draft: draftFromForm(form.value) });
+    await save.mutateAsync({ existing: props.list, draft: draftFromForm(named) });
   } catch (error) {
     failure.value = [errorText(error, t), ...fieldErrorLines(error)].join(' ');
   }
@@ -112,24 +133,18 @@ function remove(): void {
 </script>
 
 <template>
-  <PanelCard data-picklist-editor tier="lead" pad :title="list.name">
+  <PanelCard data-picklist-editor tier="lead" pad :title="$t('dashboard.picklists.editor.title')">
     <template #actions>
       <DetailClose />
     </template>
     <div class="grid gap-4">
-      <Field>
-        <div class="flex items-center gap-1.5">
-          <FieldLabel for="picklist-edit-name">{{ $t("dashboard.picklists.dialog.name") }}</FieldLabel>
-          <FieldInfo>{{ $t("dashboard.picklists.dialog.nameHelp") }}</FieldInfo>
-        </div>
-        <Input id="picklist-edit-name"
-               v-model="form.name"
-               data-picklist-name
-               autocomplete="off"
-               :readonly="!writable"
-               :maxlength="maxNameLength"
-        />
-      </Field>
+      <RenameControl
+        heading
+        :name="list.name"
+        :can-write="writable"
+        :max-length="maxNameLength"
+        :save="rename"
+      />
       <Field>
         <FieldLabel for="picklist-edit-description">{{ $t("dashboard.picklists.dialog.descriptionLabel") }}</FieldLabel>
         <Input id="picklist-edit-description"
