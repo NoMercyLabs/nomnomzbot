@@ -90,6 +90,9 @@
     <string name="builtin_reply_sr_usage_description">A viewer types the song command with no song.</string>
     <string name="builtin_reply_sr_requestsoff_label">Requests turned off</string>
     <string name="builtin_reply_sr_requestsoff_description">A viewer asks for a song while requests are off.</string>
+    <string name="builtin_reply_sr_titleblocked_label">Title blocked</string>
+    <string name="builtin_reply_sr_titleblocked_description">The requested song's title holds a word or tag this channel blocks.</string>
+    <string name="builtin_reply_var_title_rule">The blocked word or tag the title matched</string>
     <string name="builtin_reply_sr_trackblocked_label">Song blocked</string>
     <string name="builtin_reply_sr_trackblocked_description">The requested song is on the block list.</string>
     <string name="builtin_reply_sr_noactivedevice_label">Nothing is playing</string>

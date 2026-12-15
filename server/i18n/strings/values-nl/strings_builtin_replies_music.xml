@@ -90,6 +90,9 @@
     <string name="builtin_reply_sr_usage_description">Een kijker typt het songcommando zonder nummer.</string>
     <string name="builtin_reply_sr_requestsoff_label">Verzoeken staan uit</string>
     <string name="builtin_reply_sr_requestsoff_description">Een kijker vraagt een nummer terwijl verzoeken uit staan.</string>
+    <string name="builtin_reply_sr_titleblocked_label">Titel geblokkeerd</string>
+    <string name="builtin_reply_sr_titleblocked_description">De titel van het gevraagde nummer bevat een woord of label dat dit kanaal blokkeert.</string>
+    <string name="builtin_reply_var_title_rule">Het geblokkeerde woord of label waar de titel op past</string>
     <string name="builtin_reply_sr_trackblocked_label">Nummer geblokkeerd</string>
     <string name="builtin_reply_sr_trackblocked_description">Het gevraagde nummer staat op de blokkeerlijst.</string>
     <string name="builtin_reply_sr_noactivedevice_label">Er speelt niets</string>

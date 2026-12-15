@@ -187,6 +187,21 @@ public static partial class ToneTemplateCatalog
         Add(
             catalog,
             BuiltinResponseSlots.SongRequest.Key,
+            BuiltinResponseSlots.SongRequest.TitleBlocked,
+            variables: ["track.name", "title.rule"],
+            informative: ["\"{track.name}\" is blocked here: its title has \"{title.rule}\" in it."],
+            friendly:
+            [
+                "Sorry, \"{track.name}\" can't be played here. Its title has \"{title.rule}\" in it. Try another one!",
+            ],
+            sassy: ["\"{track.name}\" says \"{title.rule}\" in the title. Not here. Pick something else."],
+            hype: ["\"{track.name}\" HAS \"{title.rule}\" IN THE TITLE. PICK ANOTHER BANGER."],
+            chill: ["\"{track.name}\" has \"{title.rule}\" in the title. pick another."]
+        );
+
+        Add(
+            catalog,
+            BuiltinResponseSlots.SongRequest.Key,
             BuiltinResponseSlots.SongRequest.TrackBlocked,
             variables: ["track.name"],
             informative: ["\"{track.name}\" is blocked in this channel."],

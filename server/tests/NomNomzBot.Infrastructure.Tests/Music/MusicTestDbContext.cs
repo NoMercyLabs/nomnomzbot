@@ -159,6 +159,11 @@ internal sealed class MusicTestDbContext : DbContext, IApplicationDbContext
 
         modelBuilder.Entity<ActionDefinition>(b => b.HasKey(a => a.Id));
         modelBuilder.Entity<ChannelActionOverride>(b => b.HasKey(o => o.Id));
+        modelBuilder.Entity<Configuration>(b =>
+        {
+            b.HasKey(c => c.Id);
+            b.Ignore(c => c.Channel);
+        });
 
         foreach (Type entity in UnmappedEntities)
             modelBuilder.Ignore(entity);
@@ -190,6 +195,8 @@ internal sealed class MusicTestDbContext : DbContext, IApplicationDbContext
                 && t != typeof(UserIdentity)
                 && t != typeof(ActionDefinition)
                 && t != typeof(ChannelActionOverride)
+                // Mapped for real: a song request reads the channel's title blocklist from it.
+                && t != typeof(Configuration)
             ),
     ];
 
@@ -304,7 +311,7 @@ internal sealed class MusicTestDbContext : DbContext, IApplicationDbContext
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Stream.Entities.StreamRecap> StreamRecaps =>
         throw new NotSupportedException();
-    public DbSet<Configuration> Configurations => throw new NotSupportedException();
+    public DbSet<Configuration> Configurations => Set<Configuration>();
     public DbSet<Storage> Storages => throw new NotSupportedException();
 
     // Mapped (not thrown): MusicService writes a per-viewer song-request history row here on every

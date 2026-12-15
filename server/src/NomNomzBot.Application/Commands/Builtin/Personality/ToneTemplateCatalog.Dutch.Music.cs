@@ -207,6 +207,27 @@ public static partial class ToneTemplateCatalog
             catalog,
             Dutch,
             BuiltinResponseSlots.SongRequest.Key,
+            BuiltinResponseSlots.SongRequest.TitleBlocked,
+            informative:
+            [
+                "\"{track.name}\" is hier geblokkeerd: er staat \"{title.rule}\" in de titel.",
+            ],
+            friendly:
+            [
+                "Sorry, \"{track.name}\" kan hier niet gedraaid worden. Er staat \"{title.rule}\" in de titel. Probeer een ander nummer!",
+            ],
+            sassy:
+            [
+                "\"{track.name}\" heeft \"{title.rule}\" in de titel. Niet hier. Kies iets anders.",
+            ],
+            hype: ["\"{track.name}\" HEEFT \"{title.rule}\" IN DE TITEL. KIES EEN ANDERE BANGER."],
+            chill: ["\"{track.name}\" heeft \"{title.rule}\" in de titel. kies een ander nummer."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.SongRequest.Key,
             BuiltinResponseSlots.SongRequest.TrackBlocked,
             informative: ["\"{track.name}\" is geblokkeerd in dit kanaal."],
             friendly:

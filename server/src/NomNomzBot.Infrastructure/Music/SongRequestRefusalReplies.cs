@@ -190,6 +190,17 @@ internal sealed class SongRequestRefusalReplies(IBuiltinResponseComposer compose
                 trackName,
                 ct
             ),
+            "TITLE_BLOCKED" => ComposeAsync(
+                context,
+                BuiltinResponseSlots.SongRequest.TitleBlocked,
+                "\"{track.name}\" is blocked in this channel: its title has \"{title.rule}\" in it.",
+                new Dictionary<string, string>
+                {
+                    ["track.name"] = trackName,
+                    ["title.rule"] = data?.TitleRule ?? string.Empty,
+                },
+                ct
+            ),
             "NO_ACTIVE_DEVICE" => TrackReplyAsync(
                 context,
                 BuiltinResponseSlots.SongRequest.NoActiveDevice,

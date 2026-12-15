@@ -298,6 +298,7 @@ public abstract class BaseController : ControllerBase
             or "CAPABILITY_UNSUPPORTED"
             or "NotSupportedForEngine"
             or "TRACK_BLOCKED"
+            or "TITLE_BLOCKED"
             or "SR_REVOKED"
             or "MARKETPLACE_NO_PUBLISHER_TOKEN"
             or "MARKETPLACE_AUTH_FAILED"

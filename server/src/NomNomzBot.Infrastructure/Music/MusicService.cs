@@ -790,6 +790,22 @@ public sealed class MusicService : IMusicService
                     new MusicRequestRefusal(closest.TrackName, closest.Artist)
                 );
 
+        string? titleRule = SongTitleBlocklist.FirstHit(
+            trackInfo.TrackName,
+            await SongTitleBlocklistSetting.ReadAsync(_db, tenantId, cancellationToken)
+        );
+        if (titleRule is not null)
+            return Result.Failure<MusicTrack>(
+                $"\"{trackInfo.TrackName}\" is blocked in this channel: its title has \"{titleRule}\" in it.",
+                "TITLE_BLOCKED",
+                null,
+                new MusicRequestRefusal(
+                    trackInfo.TrackName,
+                    trackInfo.Artist,
+                    TitleRule: titleRule
+                )
+            );
+
         Result enqueued = await EnqueueResolvedAsync(
             tenantId,
             broadcasterId,
