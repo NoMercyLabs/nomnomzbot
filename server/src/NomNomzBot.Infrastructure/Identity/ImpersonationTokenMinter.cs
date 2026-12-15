@@ -9,8 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.IdentityModel.Tokens.Jwt;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.JsonWebTokens;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Identity.Dtos;
@@ -63,7 +63,7 @@ internal static class ImpersonationTokenMinter
             maxExpiresAt: grant.ExpiresAt
         );
 
-        DateTime expiresAt = new JwtSecurityTokenHandler().ReadJwtToken(accessToken).ValidTo;
+        DateTime expiresAt = new JsonWebTokenHandler().ReadJsonWebToken(accessToken).ValidTo;
         return new(accessToken, expiresAt, grant.Id, ToDto(target));
     }
 
