@@ -20,7 +20,7 @@ export interface Shortcut {
   key: string;
   // Ctrl on Windows and Linux, Cmd on a Mac.
   mod?: boolean;
-  // Shift held with the key; a shortcut without it never fires while Shift is down.
+  // Shift opt-in: left out, Shift is not checked ("?" needs it on most keyboards); true or false requires it held or not.
   shift?: boolean;
   // The words key of what it does, shown in the "?" list.
   label: string;
@@ -53,7 +53,7 @@ function matches(shortcut: Shortcut, event: KeyboardEvent): boolean {
 
   return event.key.toLowerCase() === shortcut.key.toLowerCase() &&
     mod === (shortcut.mod ?? false) &&
-    event.shiftKey === (shortcut.shift ?? false) &&
+    (shortcut.shift === undefined || event.shiftKey === shortcut.shift) &&
     !event.altKey &&
     !insideKeyOwner(event.target) &&
     (shortcut.inFields === true || !isTyping(event.target));

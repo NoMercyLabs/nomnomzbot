@@ -123,6 +123,60 @@ describe('a keyboard shortcut', () => {
   });
 });
 
+describe('the Shift key of a shortcut', () => {
+  function withShift(shift: boolean | undefined): string[] {
+    const runs: string[] = [];
+
+    mounted.push(mount(defineComponent({
+      setup() {
+        useShortcut({
+          key: 'z',
+          mod: true,
+          shift,
+          label: 'common.shortcuts.search',
+        }, (event: KeyboardEvent) => {
+          runs.push(event.shiftKey
+            ? 'redo'
+            : 'undo');
+        });
+
+        return () =>
+          h('div');
+      },
+    }), { attachTo: document.body }));
+
+    return runs;
+  }
+
+  it('is not checked when the shortcut leaves it out, so Ctrl+Shift+Z fires redo', () => {
+    const runs = withShift(undefined);
+
+    press('z', { ctrlKey: true });
+    press('z', { ctrlKey: true, shiftKey: true });
+    expect(runs).toEqual(['undo', 'redo']);
+  });
+
+  it('is required held or not held when the shortcut names it', () => {
+    const held = withShift(true);
+    const notHeld = withShift(false);
+
+    press('z', { ctrlKey: true });
+    expect([held, notHeld]).toEqual([[], ['undo']]);
+
+    press('z', { ctrlKey: true, shiftKey: true });
+    expect([held, notHeld]).toEqual([['redo'], ['undo']]);
+  });
+
+  it('opens the list on ? typed with Shift held', async () => {
+    const page = mount(ShortcutsDialog, { attachTo: document.body, global: { plugins: [i18n] } });
+
+    mounted.push(page);
+    press('?', { shiftKey: true });
+    await flushPromises();
+    expect(document.body.querySelector('[data-shortcuts]')).not.toBeNull();
+  });
+});
+
 describe('the shortcut list', () => {
   it('opens on ? and names each shortcut of the page once, with its keys', async () => {
     const page = mount(defineComponent({

@@ -564,6 +564,7 @@ useShortcut(
   {
     key: 's',
     mod: true,
+    shift: false,
     label: `${page}.shortcuts.save`,
     inFields: true,
   },
