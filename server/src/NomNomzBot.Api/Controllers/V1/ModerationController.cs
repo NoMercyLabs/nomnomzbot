@@ -106,6 +106,17 @@ public class ModerationController : BaseController
         _actions = actions;
     }
 
+    /// <summary>
+    /// The id a mod-log record names as the acting moderator. Under act-as the token's subject is the impersonated
+    /// user, so the real operator is read from the impersonation context; a normal principal keeps its own id.
+    /// </summary>
+    private string AuditActorId() =>
+        _currentUser.Impersonation switch
+        {
+            { } impersonation => impersonation.OperatorUserId.ToString(),
+            _ => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+        };
+
     // ─── Ban (this channel, or every channel the operator moderates) ───────────
 
     /// <summary>
@@ -130,7 +141,7 @@ public class ModerationController : BaseController
         // this_channel — a permanent ban, or a timeout when a duration is supplied. The local mod-log record is
         // attributed to the actual acting moderator (actorId), the same discipline UnbanUserScoped/WarnUser
         // already follow — never left to default to the tenant/broadcaster id.
-        string actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        string actorId = AuditActorId();
         Result<ModerationActionResult> single = request.DurationSeconds switch
         {
             { } seconds => await _moderationService.TimeoutAsync(
@@ -444,7 +455,7 @@ public class ModerationController : BaseController
             return BadRequestResponse("Scope must be this_channel.");
 
         // this_channel — a single unban.
-        string actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        string actorId = AuditActorId();
         Result<ModerationActionResult> single = await _moderationService.UnbanAsync(
             channelId,
             operatorUserId,
@@ -1101,7 +1112,7 @@ public class ModerationController : BaseController
         if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
             return UnauthenticatedResponse();
 
-        string actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        string actorId = AuditActorId();
         Result<ModerationActionResult> result = await _moderationService.WarnUserAsync(
             channelId,
             operatorUserId,
@@ -1843,7 +1854,7 @@ public class ModerationController : BaseController
         if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
             return UnauthenticatedResponse();
 
-        string actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        string actorId = AuditActorId();
         Result<ModerationActionResult> result = request.Action switch
         {
             "timeout" => await _moderationService.TimeoutAsync(
