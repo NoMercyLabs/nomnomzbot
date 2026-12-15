@@ -805,6 +805,46 @@ public sealed class SongRequestBuiltinTests
             );
     }
 
+    [Theory]
+    [InlineData("https://youtu.be/x 1:20-3:05", "https://youtu.be/x")]
+    [InlineData("https://youtu.be/x 80-", "https://youtu.be/x")]
+    [InlineData("https://youtu.be/x?t=80", "https://youtu.be/x?t=80")]
+    [InlineData("lofi beats", "lofi beats")]
+    public async Task A_trailing_play_range_is_stripped_before_the_request_resolves(
+        string typed,
+        string expectedQuery
+    )
+    {
+        IMusicService music = Substitute.For<IMusicService>();
+        music
+            .RequestTrackAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<int?>(),
+                Arg.Any<CancellationToken>(),
+                Arg.Any<string?>()
+            )
+            .Returns(
+                Result.Success(
+                    new MusicTrack("spotify:track:q1", "Song Q", "Artist", null, null, 1, "spotify")
+                )
+            );
+
+        await BuildWithMusic(music).ExecuteAsync(Context(typed, roleLevel: 0));
+
+        await music
+            .Received(1)
+            .RequestTrackAsync(
+                Arg.Any<string>(),
+                expectedQuery,
+                Arg.Any<string?>(),
+                Arg.Any<int?>(),
+                Arg.Any<CancellationToken>(),
+                Arg.Any<string?>()
+            );
+    }
+
     [Fact]
     public async Task A_resolved_request_enriches_the_callers_own_chat_line_with_the_track()
     {
