@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
@@ -38,6 +39,7 @@ public class LiveOpsController : BaseController
     private readonly ITwitchStreamsApi _streams;
     private readonly IChannelService _channels;
     private readonly IRaidScoringRulesStore _raidRules;
+    private readonly ITtsProfanityCensor _censor;
 
     public LiveOpsController(
         ITwitchPollsApi polls,
@@ -48,7 +50,8 @@ public class LiveOpsController : BaseController
         ITwitchScheduleApi schedule,
         ITwitchStreamsApi streams,
         IChannelService channels,
-        IRaidScoringRulesStore raidRules
+        IRaidScoringRulesStore raidRules,
+        ITtsProfanityCensor censor
     )
     {
         _polls = polls;
@@ -60,7 +63,18 @@ public class LiveOpsController : BaseController
         _streams = streams;
         _channels = channels;
         _raidRules = raidRules;
+        _censor = censor;
     }
+
+    private const string FlaggedTextMessage =
+        "The title or an option contains a word the text filter blocks. Change the wording and try again.";
+
+    /// <summary>
+    /// The outbound text gate for text typed into a poll or prediction: true when the light profanity
+    /// filter flags any of the texts, so the caller refuses it before Twitch sees it.
+    /// </summary>
+    private bool IsFlagged(IEnumerable<string> texts) =>
+        texts.Any(t => !string.IsNullOrWhiteSpace(t) && _censor.Censor(t).WasCensored);
 
     // ─── Polls ────────────────────────────────────────────────────────────────
 
@@ -110,6 +124,9 @@ public class LiveOpsController : BaseController
     {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
+
+        if (IsFlagged([dto.Title, .. dto.Choices]))
+            return BadRequestResponse(FlaggedTextMessage, "TEXT_FLAGGED");
 
         List<CreatePollChoiceRequest> choices =
         [
@@ -214,6 +231,9 @@ public class LiveOpsController : BaseController
     {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
+
+        if (IsFlagged([dto.Title, .. dto.Outcomes]))
+            return BadRequestResponse(FlaggedTextMessage, "TEXT_FLAGGED");
 
         List<CreatePredictionOutcome> outcomes =
         [

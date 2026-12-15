@@ -15,6 +15,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.Models;
+using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Raids;
@@ -52,7 +53,8 @@ public sealed class LiveOpsRaidScoringRulesTests : IDisposable
             Substitute.For<ITwitchScheduleApi>(),
             Substitute.For<ITwitchStreamsApi>(),
             Substitute.For<IChannelService>(),
-            new RaidScoringRulesStore(_db)
+            new RaidScoringRulesStore(_db),
+            Substitute.For<ITtsProfanityCensor>()
         );
     }
 
