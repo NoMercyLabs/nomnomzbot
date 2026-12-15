@@ -32,10 +32,7 @@ internal static class YouTubePlaylistLink
     public static Result<string> TryGetPlaylistId(string text)
     {
         string normalized = ChatLinkText.Normalize(text);
-        if (
-            !Uri.TryCreate(normalized, UriKind.Absolute, out Uri? uri)
-            || !IsYouTubeHost(uri.Host)
-        )
+        if (!Uri.TryCreate(normalized, UriKind.Absolute, out Uri? uri) || !IsYouTubeHost(uri.Host))
             return Result.Failure<string>(NotYouTubeReason, "not_youtube");
 
         string? id = FindListId(uri.Query);

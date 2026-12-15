@@ -40,7 +40,10 @@ public sealed class SongTitleBlocklistTests
     public void FirstHit_TagEntry_MatchesTheBracketedText()
     {
         SongTitleBlocklist.FirstHit("Song Name [Live]", ["[live]"]).Should().Be("[live]");
-        SongTitleBlocklist.FirstHit("Song Name (8D Audio)", ["(8d audio)"]).Should().Be("(8d audio)");
+        SongTitleBlocklist
+            .FirstHit("Song Name (8D Audio)", ["(8d audio)"])
+            .Should()
+            .Be("(8d audio)");
     }
 
     [Fact]
@@ -70,7 +73,10 @@ public sealed class SongTitleBlocklistTests
     [Fact]
     public void FirstHit_MultipleHits_ReturnsTheFirstListedEntry()
     {
-        string? hit = SongTitleBlocklist.FirstHit("Remix [Live] cover", ["cover", "[live]", "remix"]);
+        string? hit = SongTitleBlocklist.FirstHit(
+            "Remix [Live] cover",
+            ["cover", "[live]", "remix"]
+        );
 
         hit.Should().Be("cover");
     }

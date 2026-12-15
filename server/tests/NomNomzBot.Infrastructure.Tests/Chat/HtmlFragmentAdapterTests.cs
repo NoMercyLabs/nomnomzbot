@@ -259,7 +259,9 @@ public sealed class HtmlFragmentAdapterTests
 
         string html = context.Fragments.Should().ContainSingle().Subject.Text;
         html.Should()
-            .Contain(@"<img src=""https://static-cdn.jtvnw.net/Kappa/3x"" alt=""Kappa"" class=""emote"">")
+            .Contain(
+                @"<img src=""https://static-cdn.jtvnw.net/Kappa/3x"" alt=""Kappa"" class=""emote"">"
+            )
             .And.Contain(@"<img width=""400"" src=""https://media.giphy.com/media/x/giphy.gif"">");
     }
 

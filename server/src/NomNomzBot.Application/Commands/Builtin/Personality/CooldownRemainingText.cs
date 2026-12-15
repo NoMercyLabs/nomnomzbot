@@ -37,10 +37,7 @@ public static class CooldownRemainingText
         return seconds switch
         {
             < 60 => string.Create(CultureInfo.InvariantCulture, $"{seconds}s"),
-            _ => string.Create(
-                CultureInfo.InvariantCulture,
-                $"{seconds / 60}:{seconds % 60:00}"
-            ),
+            _ => string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}"),
         };
     }
 }

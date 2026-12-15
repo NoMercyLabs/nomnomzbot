@@ -27,7 +27,10 @@ public class FallbackSongPickerTests
     {
         FallbackSongPicker picker = new(2, new Random(1));
 
-        List<string?> picks = Enumerable.Range(0, Pool.Length).Select(_ => picker.Next(Pool)).ToList();
+        List<string?> picks = Enumerable
+            .Range(0, Pool.Length)
+            .Select(_ => picker.Next(Pool))
+            .ToList();
 
         picks.Should().BeEquivalentTo(Pool);
         picks.Should().OnlyHaveUniqueItems();
@@ -46,7 +49,9 @@ public class FallbackSongPickerTests
 
         for (int i = 0; i < picks.Count; i++)
         {
-            IEnumerable<string?> window = picks.Skip(Math.Max(0, i - avoid)).Take(Math.Min(avoid, i));
+            IEnumerable<string?> window = picks
+                .Skip(Math.Max(0, i - avoid))
+                .Take(Math.Min(avoid, i));
             window.Should().NotContain(picks[i], $"pick {i} repeated inside the last {avoid}");
         }
     }

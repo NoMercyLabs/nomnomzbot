@@ -561,7 +561,10 @@ public static partial class ToneTemplateCatalog
             Dutch,
             key,
             BuiltinResponseSlots.Game.BetOutOfRange,
-            informative: ["Zet in tussen {game.min} en {game.max} {game.currency}. Je hebt {game.balance}."],
+            informative:
+            [
+                "Zet in tussen {game.min} en {game.max} {game.currency}. Je hebt {game.balance}.",
+            ],
             friendly:
             [
                 "{game.bet} valt buiten het bereik — zet in tussen {game.min} en {game.max} {game.currency}! Je hebt {game.balance}.",
@@ -574,7 +577,10 @@ public static partial class ToneTemplateCatalog
             [
                 "ZET IN TUSSEN {game.min} EN {game.max} {game.currency}. JE HEBT {game.balance}.",
             ],
-            chill: ["zet in tussen {game.min} en {game.max} {game.currency}. je hebt {game.balance}."]
+            chill:
+            [
+                "zet in tussen {game.min} en {game.max} {game.currency}. je hebt {game.balance}.",
+            ]
         );
 
         Translate(
@@ -582,7 +588,10 @@ public static partial class ToneTemplateCatalog
             Dutch,
             key,
             BuiltinResponseSlots.Game.InsufficientFunds,
-            informative: ["Niet genoeg {game.currency}: je zette {game.bet} in maar hebt {game.balance}."],
+            informative:
+            [
+                "Niet genoeg {game.currency}: je zette {game.bet} in maar hebt {game.balance}.",
+            ],
             friendly:
             [
                 "Je hebt maar {game.balance} {game.currency} — probeer een inzet kleiner dan {game.bet}!",

@@ -32,7 +32,10 @@ public static partial class WidgetAlertRouting
     /// The topics a widget's source listens to with <c>on('topic')</c> / <c>on("topic")</c> that its
     /// <paramref name="subscriptions"/> do not declare, so <see cref="Subscribers"/> would never deliver them.
     /// </summary>
-    internal static List<string> UndeclaredTopics(string source, IReadOnlyCollection<string> subscriptions) =>
+    internal static List<string> UndeclaredTopics(
+        string source,
+        IReadOnlyCollection<string> subscriptions
+    ) =>
         [
             .. OnCallPattern()
                 .Matches(source)

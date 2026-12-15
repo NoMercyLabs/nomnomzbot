@@ -254,11 +254,7 @@ public sealed class ModerationProjectionService(
                 continue;
 
             string actionProvider = ProviderOrDefault(action.Provider);
-            Guid? subjectUserId = await ResolveUserIdAsync(
-                actionProvider,
-                action.TargetUserId,
-                ct
-            );
+            Guid? subjectUserId = await ResolveUserIdAsync(actionProvider, action.TargetUserId, ct);
             if (subjectUserId is null)
                 continue;
             providerBySubject[subjectUserId.Value] = actionProvider;

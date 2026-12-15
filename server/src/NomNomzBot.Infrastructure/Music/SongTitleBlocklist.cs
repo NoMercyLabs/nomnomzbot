@@ -51,7 +51,8 @@ public static class SongTitleBlocklist
 
             int end = at + entry.Length;
             bool startOk = !needsStartBoundary || at == 0 || !char.IsLetterOrDigit(title[at - 1]);
-            bool endOk = !needsEndBoundary || end == title.Length || !char.IsLetterOrDigit(title[end]);
+            bool endOk =
+                !needsEndBoundary || end == title.Length || !char.IsLetterOrDigit(title[end]);
             if (startOk && endOk)
                 return true;
 

@@ -571,7 +571,10 @@ public static partial class ToneTemplateCatalog
             [
                 "{track.name} BY {track.artist} IS IN! SPOT {position}, PLAYS IN ABOUT {wait}! {track.link}",
             ],
-            chill: ["queued {track.name} by {track.artist}. #{position}, about {wait}. {track.link}"]
+            chill:
+            [
+                "queued {track.name} by {track.artist}. #{position}, about {wait}. {track.link}",
+            ]
         );
 
         Add(

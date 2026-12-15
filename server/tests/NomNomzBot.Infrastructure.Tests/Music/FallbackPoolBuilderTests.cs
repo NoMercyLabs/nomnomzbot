@@ -22,7 +22,10 @@ public class FallbackPoolBuilderTests
     [Fact]
     public void Build_OverlapAcrossTwoPlaylists_KeepsEachIdOnce()
     {
-        IReadOnlyList<string> pool = FallbackPoolBuilder.Build([["a", "b", "c"], ["c", "d", "a"]]);
+        IReadOnlyList<string> pool = FallbackPoolBuilder.Build([
+            ["a", "b", "c"],
+            ["c", "d", "a"],
+        ]);
 
         pool.Should().Equal("a", "b", "c", "d");
     }
@@ -30,7 +33,10 @@ public class FallbackPoolBuilderTests
     [Fact]
     public void Build_BlankIds_AreDropped()
     {
-        IReadOnlyList<string> pool = FallbackPoolBuilder.Build([["a", "", "  "], [null!, "b"]]);
+        IReadOnlyList<string> pool = FallbackPoolBuilder.Build([
+            ["a", "", "  "],
+            [null!, "b"],
+        ]);
 
         pool.Should().Equal("a", "b");
     }
@@ -39,13 +45,23 @@ public class FallbackPoolBuilderTests
     public void Build_EmptyInput_ReturnsEmptyPool()
     {
         FallbackPoolBuilder.Build([]).Should().BeEmpty();
-        FallbackPoolBuilder.Build([[], []]).Should().BeEmpty();
+        FallbackPoolBuilder
+            .Build([
+                [],
+                [],
+            ])
+            .Should()
+            .BeEmpty();
     }
 
     [Fact]
     public void Build_PreservesFirstSeenOrder_AndIsCaseSensitive()
     {
-        IReadOnlyList<string> pool = FallbackPoolBuilder.Build([["z", "y"], ["x", "z"], ["Y", "y"]]);
+        IReadOnlyList<string> pool = FallbackPoolBuilder.Build([
+            ["z", "y"],
+            ["x", "z"],
+            ["Y", "y"],
+        ]);
 
         pool.Should().Equal("z", "y", "x", "Y");
     }

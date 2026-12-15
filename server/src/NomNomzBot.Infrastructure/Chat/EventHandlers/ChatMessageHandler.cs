@@ -1005,8 +1005,7 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
     private TimeSpan LongestRemainingCooldown(ChatMessageReceivedEvent @event, string commandName)
     {
         string channelKey = @event.BroadcasterId.ToString();
-        TimeSpan global =
-            _cooldowns.GetRemainingCooldown(channelKey, commandName) ?? TimeSpan.Zero;
+        TimeSpan global = _cooldowns.GetRemainingCooldown(channelKey, commandName) ?? TimeSpan.Zero;
         TimeSpan user =
             _cooldowns.GetRemainingCooldown(channelKey, commandName, @event.UserId)
             ?? TimeSpan.Zero;

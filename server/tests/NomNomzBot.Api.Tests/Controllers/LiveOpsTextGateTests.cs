@@ -84,9 +84,7 @@ public sealed class LiveOpsTextGateTests
             .BeOfType<StatusResponseDto<object>>()
             .Subject;
         body.Code.Should().Be("TEXT_FLAGGED");
-        await polls
-            .DidNotReceiveWithAnyArgs()
-            .CreatePollAsync(default, default!, default);
+        await polls.DidNotReceiveWithAnyArgs().CreatePollAsync(default, default!, default);
     }
 
     [Fact]
@@ -118,7 +116,11 @@ public sealed class LiveOpsTextGateTests
 
         IActionResult result = await controller.CreatePrediction(
             Channel.ToString(),
-            new LiveOpsController.CreatePredictionDto("Boss fight", ["We win", "Total bullshit"], 60),
+            new LiveOpsController.CreatePredictionDto(
+                "Boss fight",
+                ["We win", "Total bullshit"],
+                60
+            ),
             default
         );
 
