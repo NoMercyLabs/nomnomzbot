@@ -17,6 +17,8 @@ using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Sound.Services;
+using NomNomzBot.Application.Tts.Dtos;
+using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Infrastructure.Sound;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 using NSubstitute;
@@ -928,6 +930,65 @@ public sealed class PlayTtsActionTests
         await dispatch
             .DidNotReceive()
             .RequestSpeakAsync(Arg.Any<TtsSpeakRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(true, "viewer says hello there")]
+    [InlineData(false, "hello there")]
+    public async Task ExecuteAsync_ReadUsernames_DecidesWhetherTheNameOpensTheChatLine(
+        bool readUsernames,
+        string expectedText
+    )
+    {
+        (PlayTtsAction _, ITtsDispatchService dispatch) = Build("hello there");
+        ITemplateResolver resolver = Substitute.For<ITemplateResolver>();
+        resolver
+            .ResolveAsync(
+                Arg.Any<string>(),
+                Arg.Any<IDictionary<string, string>>(),
+                Arg.Any<Guid?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromResult("hello there"));
+        dispatch
+            .RequestSpeakAsync(Arg.Any<TtsSpeakRequest>(), Arg.Any<CancellationToken>())
+            .Returns(Outcome());
+        TtsConfigDto dto = new(
+            IsEnabled: true,
+            Mode: "auto",
+            DefaultProvider: "azure",
+            DefaultVoiceId: null,
+            MaxCharacters: 200,
+            MinPermission: "everyone",
+            SkipBotMessages: true,
+            ReadUsernames: readUsernames,
+            ProfanityCensorEnabled: false,
+            ModApprovalRequired: false,
+            MinBitsToTts: null,
+            ViewerVoiceSelfServiceEnabled: true,
+            HasAzureByokKey: false,
+            HasElevenLabsByokKey: false,
+            AzureRegion: null,
+            FollowsPlatformDefaultVoice: false,
+            CooldownSeconds: 0,
+            ProviderBudgets: null,
+            FallbackProviders: null
+        );
+        ITtsConfigService config = Substitute.For<ITtsConfigService>();
+        config
+            .GetConfigAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(Result.Success(dto)));
+        PlayTtsAction action = new(resolver, dispatch, Lane(), null, config);
+
+        ActionResult result = await action.ExecuteAsync(Context(), Action(("text", "{message}")));
+
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        await dispatch
+            .Received(1)
+            .RequestSpeakAsync(
+                Arg.Is<TtsSpeakRequest>(r => r.Text == expectedText),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]
