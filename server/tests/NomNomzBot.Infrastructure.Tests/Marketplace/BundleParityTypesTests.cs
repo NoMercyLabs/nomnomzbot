@@ -29,6 +29,7 @@ using NomNomzBot.Application.Rewards.Dtos;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.CustomCode.Entities;
 using NomNomzBot.Domain.PickLists.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -345,6 +346,7 @@ public sealed class BundleParityTypesTests
                     MinChatActivity = 7,
                     IsEnabled = false,
                     FireOnce = true,
+                    Categories = [new("twitch", "32502", "World of Warships")],
                 }
             )
         ).Value;
@@ -637,6 +639,7 @@ public sealed class BundleParityTypesTests
         timer.IntervalMinutes.Should().Be(45);
         timer.MinChatActivity.Should().Be(7);
         timer.FireOnce.Should().BeTrue();
+        timer.Categories.Should().Equal(new TimerCategory("twitch", "32502", "World of Warships"));
         timer.IsEnabled.Should().BeFalse();
         timer.PipelineId.Should().Be(pipeline.Id);
         timer.Id.Should().NotBe(seeded.TimerId);

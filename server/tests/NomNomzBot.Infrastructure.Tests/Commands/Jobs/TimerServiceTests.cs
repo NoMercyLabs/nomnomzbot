@@ -58,7 +58,8 @@ public sealed class TimerServiceTests
         ILogger<TimerService> Logger,
         ICommandInvoker Invoker,
         RecordingChatOverlayLineSender Overlay,
-        OutboundSanctionAccessor Sanctions
+        OutboundSanctionAccessor Sanctions,
+        ChannelContext Context
     );
 
     /// <summary>
@@ -88,7 +89,9 @@ public sealed class TimerServiceTests
         IRunOnceGuard? guard = null,
         ILogger<TimerService>? logger = null,
         bool isLive = true,
-        DateTimeOffset? wentLiveAt = null
+        DateTimeOffset? wentLiveAt = null,
+        string? liveCategory = null,
+        ChannelContext[]? otherPresences = null
     )
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
@@ -135,10 +138,12 @@ public sealed class TimerServiceTests
             ChannelName = "qtkitte",
             IsLive = isLive,
             WentLiveAt = isLive ? wentLiveAt ?? Now.AddHours(-2) : null,
+            CurrentGame = liveCategory,
         };
+        ChannelContext[] presences = [ctx, .. otherPresences ?? []];
         IChannelRegistry registry = Substitute.For<IChannelRegistry>();
-        registry.GetAll().Returns([ctx]);
-        registry.GetLiveChannels().Returns(isLive ? [ctx] : []);
+        registry.GetAll().Returns(presences);
+        registry.GetLiveChannels().Returns(isLive ? presences : []);
         registry.Get(Channel).Returns(ctx);
 
         ITemplateResolver templates = Substitute.For<ITemplateResolver>();
@@ -184,7 +189,7 @@ public sealed class TimerServiceTests
             logger
         );
 
-        return new(service, db, chat, engine, guard, logger, invoker, overlay, sanctions);
+        return new(service, db, chat, engine, guard, logger, invoker, overlay, sanctions, ctx);
     }
 
     private static Timer SeedTimer(
@@ -192,7 +197,8 @@ public sealed class TimerServiceTests
         Guid? pipelineId,
         List<string> messages,
         int nextIndex = 0,
-        bool fireOnce = false
+        bool fireOnce = false,
+        List<TimerCategory>? categories = null
     )
     {
         Timer timer = new()
@@ -206,6 +212,7 @@ public sealed class TimerServiceTests
             IsEnabled = true,
             FireOnce = fireOnce,
             NextMessageIndex = nextIndex,
+            Categories = categories ?? [],
         };
         db.Timers.Add(timer);
         db.SaveChanges();
@@ -257,6 +264,196 @@ public sealed class TimerServiceTests
         Timer persisted = h.Db.Timers.Single(t => t.Id == timer.Id);
         persisted.NextMessageIndex.Should().Be(1, "the rotation advanced to the next entry");
         persisted.LastFiredAt.Should().Be(Now.UtcDateTime);
+    }
+
+    private static readonly Guid YouTubePresence = Guid.Parse(
+        "0192a000-0000-7000-8000-00000000c303"
+    );
+
+    private static readonly TimerCategory WarshipsOnTwitch = new(
+        "twitch",
+        "32502",
+        "World of Warships"
+    );
+
+    private static ChannelContext YouTubeContext(string? liveCategory) =>
+        new()
+        {
+            BroadcasterId = YouTubePresence,
+            ConfigBroadcasterId = Channel,
+            TwitchChannelId = "yt-42",
+            ChannelName = "qtkitte-yt",
+            IsLive = true,
+            WentLiveAt = Now.AddHours(-2),
+            CurrentGame = liveCategory,
+        };
+
+    // The service learns which platform a live presence is on from its channel row.
+    private static void SeedPresence(AuthDbContext db, Guid id, string provider)
+    {
+        db.Channels.Add(
+            new()
+            {
+                Id = id,
+                Provider = provider,
+                ExternalChannelId = id.ToString(),
+                Name = provider,
+                NameNormalized = provider,
+            }
+        );
+        db.SaveChanges();
+    }
+
+    [Fact]
+    public async Task A_timer_with_a_category_stays_silent_while_the_stream_is_in_another_category()
+    {
+        Harness h = Build(liveCategory: "EVE Online");
+        SeedPresence(h.Db, Channel, "twitch");
+        Timer timer = SeedTimer(h.Db, null, ["join the fleet"], categories: [WarshipsOnTwitch]);
+
+        await h.Service.TickAsync(CancellationToken.None);
+
+        await h.Chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!);
+        Timer persisted = h.Db.Timers.Single(t => t.Id == timer.Id);
+        persisted.LastFiredAt.Should().BeNull("a skipped timer does not count as fired");
+        persisted
+            .NextMessageIndex.Should()
+            .Be(0, "a skipped timer keeps its place in the rotation");
+    }
+
+    [Fact]
+    public async Task A_timer_with_a_category_fires_once_the_stream_changes_to_that_category()
+    {
+        Harness h = Build(liveCategory: "EVE Online");
+        SeedPresence(h.Db, Channel, "twitch");
+        Timer timer = SeedTimer(h.Db, null, ["join the fleet"], categories: [WarshipsOnTwitch]);
+
+        await h.Service.TickAsync(CancellationToken.None);
+        await h.Chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!);
+
+        h.Context.CurrentGame = "world of warships";
+        await h.Service.TickAsync(CancellationToken.None);
+
+        await h
+            .Chat.Received(1)
+            .SendMessageAsync(Channel, "join the fleet", Arg.Any<CancellationToken>());
+        h.Db.Timers.Single(t => t.Id == timer.Id).LastFiredAt.Should().Be(Now.UtcDateTime);
+    }
+
+    [Theory]
+    [InlineData("EVE Online")]
+    [InlineData("World of Warships")]
+    [InlineData(null)]
+    public async Task A_timer_without_categories_fires_in_every_category(string? liveCategory)
+    {
+        Harness h = Build(liveCategory: liveCategory);
+        SeedPresence(h.Db, Channel, "twitch");
+        SeedTimer(h.Db, null, ["hello chat!"]);
+
+        await h.Service.TickAsync(CancellationToken.None);
+
+        await h
+            .Chat.Received(1)
+            .SendMessageAsync(Channel, "hello chat!", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_timer_with_a_category_stays_silent_when_the_live_category_is_unknown()
+    {
+        Harness h = Build(liveCategory: null);
+        SeedPresence(h.Db, Channel, "twitch");
+        SeedTimer(h.Db, null, ["join the fleet"], categories: [WarshipsOnTwitch]);
+
+        await h.Service.TickAsync(CancellationToken.None);
+
+        await h.Chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!);
+    }
+
+    [Fact]
+    public async Task With_two_live_platforms_the_line_goes_only_to_the_platform_whose_category_matches()
+    {
+        Harness h = Build(
+            liveCategory: "World of Warships",
+            otherPresences: [YouTubeContext("World of Warships")]
+        );
+        SeedPresence(h.Db, Channel, "twitch");
+        SeedPresence(h.Db, YouTubePresence, "youtube");
+        SeedTimer(h.Db, null, ["join the fleet"], categories: [WarshipsOnTwitch]);
+
+        await h.Service.TickAsync(CancellationToken.None);
+
+        await h
+            .Chat.Received(1)
+            .SendMessageAsync(Channel, "join the fleet", Arg.Any<CancellationToken>());
+        await h
+            .Chat.DidNotReceive()
+            .SendMessageAsync(YouTubePresence, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task With_two_live_platforms_in_matching_categories_each_platform_gets_the_line_once()
+    {
+        Harness h = Build(
+            liveCategory: "World of Warships",
+            otherPresences: [YouTubeContext("World of Warships")]
+        );
+        SeedPresence(h.Db, Channel, "twitch");
+        SeedPresence(h.Db, YouTubePresence, "youtube");
+        Timer timer = SeedTimer(
+            h.Db,
+            null,
+            ["join the fleet"],
+            categories: [WarshipsOnTwitch, new("youtube", "wows", "World of Warships")]
+        );
+
+        await h.Service.TickAsync(CancellationToken.None);
+
+        await h
+            .Chat.Received(1)
+            .SendMessageAsync(Channel, "join the fleet", Arg.Any<CancellationToken>());
+        await h
+            .Chat.Received(1)
+            .SendMessageAsync(YouTubePresence, "join the fleet", Arg.Any<CancellationToken>());
+        h.Db.Timers.Single(t => t.Id == timer.Id)
+            .NextMessageIndex.Should()
+            .Be(0, "one fire advances a single-line rotation once, not once per platform");
+    }
+
+    [Fact]
+    public async Task Each_timer_follows_its_own_categories_so_only_the_one_for_the_live_category_fires()
+    {
+        Harness h = Build(liveCategory: "EVE Online");
+        SeedPresence(h.Db, Channel, "twitch");
+        SeedTimer(h.Db, null, ["join the fleet"], categories: [WarshipsOnTwitch]);
+        SeedTimer(h.Db, null, ["undock now"], categories: [new("twitch", "27546", "eve online")]);
+
+        await h.Service.TickAsync(CancellationToken.None);
+
+        await h
+            .Chat.Received(1)
+            .SendMessageAsync(Channel, "undock now", Arg.Any<CancellationToken>());
+        await h
+            .Chat.DidNotReceive()
+            .SendMessageAsync(Channel, "join the fleet", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void A_timer_with_categories_survives_a_database_round_trip_with_every_field()
+    {
+        Harness h = Build();
+        Timer timer = SeedTimer(
+            h.Db,
+            null,
+            ["x"],
+            categories: [WarshipsOnTwitch, new("youtube", "abc", "EVE Online")]
+        );
+        h.Db.ChangeTracker.Clear();
+
+        Timer stored = h.Db.Timers.Single(t => t.Id == timer.Id);
+
+        stored
+            .Categories.Should()
+            .Equal(WarshipsOnTwitch, new TimerCategory("youtube", "abc", "EVE Online"));
     }
 
     [Fact]

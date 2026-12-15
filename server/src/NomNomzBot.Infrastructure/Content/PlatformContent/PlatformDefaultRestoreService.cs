@@ -331,6 +331,14 @@ public sealed class PlatformDefaultRestoreService(
             changes.Add(new("enabled", Text(current.IsEnabled), Text(target.IsEnabled)));
         if (current.FireOnce != target.FireOnce)
             changes.Add(new("fire_once", Text(current.FireOnce), Text(target.FireOnce)));
+        if (!current.CategoryList.SequenceEqual(target.CategoryList))
+            changes.Add(
+                new(
+                    "categories",
+                    string.Join("\n", current.CategoryList.Select(c => c.Name)),
+                    string.Join("\n", target.CategoryList.Select(c => c.Name))
+                )
+            );
 
         bool isEdited = source.InstalledHash != current.ComputeHash();
         return ToPreview(PlatformContentKinds.Timer, rowId, source, isEdited, changes);

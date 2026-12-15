@@ -40,6 +40,7 @@ public static class ProviderCompatibilityExtensions
         typeof(Dictionary<string, string>),
         typeof(List<Domain.Chat.ValueObjects.ChatBadge>),
         typeof(List<Domain.Chat.ValueObjects.ChatMessageFragment>),
+        typeof(List<Domain.Commands.ValueObjects.TimerCategory>),
     ];
 
     /// <summary>

@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Newtonsoft.Json;
+using NomNomzBot.Domain.Commands.ValueObjects;
 using DomainTimer = NomNomzBot.Domain.Commands.Entities.Timer;
 
 namespace NomNomzBot.Infrastructure.Content.PlatformContent.Templates;
@@ -27,6 +28,16 @@ public sealed record TimerTemplatePayload
     public bool FireOnce { get; init; }
     public bool IsEnabled { get; init; } = true;
 
+    /// <summary>
+    /// The categories the timer is limited to. Null (not an empty list) when there are none, so a template
+    /// published before categories existed keeps its hash.
+    /// </summary>
+    public List<TimerCategory>? Categories { get; init; }
+
+    /// <summary>The categories as a list: empty when the template sets none.</summary>
+    [JsonIgnore]
+    public List<TimerCategory> CategoryList => Categories ?? [];
+
     /// <summary>True when the template has no messages, so the timer only runs a pipeline.</summary>
     [JsonIgnore]
     public bool RunsPipelineOnly => Messages.Count == 0;
@@ -40,6 +51,11 @@ public sealed record TimerTemplatePayload
             MinChatActivity = row.MinChatActivity,
             FireOnce = row.FireOnce,
             IsEnabled = row.IsEnabled,
+            Categories = row.Categories.Count switch
+            {
+                0 => null,
+                _ => [.. row.Categories],
+            },
         };
 
     public string ComputeHash() => PlatformTemplateJson.Hash(this);

@@ -2578,6 +2578,10 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
+                    b.Property<string>("Categories")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("ConfigSchemaVersion")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")

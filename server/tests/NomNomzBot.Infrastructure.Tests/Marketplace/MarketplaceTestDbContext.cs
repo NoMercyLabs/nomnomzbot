@@ -226,6 +226,15 @@ internal sealed class MarketplaceTestDbContext : DbContext, IApplicationDbContex
                     JsonValueConverter.Converter<List<string>>(),
                     JsonValueConverter.Comparer<List<string>>()
                 );
+            e.Property(t => t.Categories)
+                .HasConversion(
+                    JsonValueConverter.Converter<
+                        List<NomNomzBot.Domain.Commands.ValueObjects.TimerCategory>
+                    >(),
+                    JsonValueConverter.Comparer<
+                        List<NomNomzBot.Domain.Commands.ValueObjects.TimerCategory>
+                    >()
+                );
         });
 
         b.Entity<ChatTrigger>(e =>

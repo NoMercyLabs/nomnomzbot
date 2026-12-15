@@ -208,6 +208,7 @@ public class TimerManagementService : ITimerManagementService
             FireOnce = request.FireOnce,
             SpeakWithTts = request.SpeakWithTts,
             ReplyDelivery = ReplyDelivery.ForStorage(request.ReplyDelivery),
+            Categories = request.Categories,
         };
         BindingTargetBinder.ApplyTo(timer, request.Target, timer.PipelineId);
 
@@ -304,6 +305,8 @@ public class TimerManagementService : ITimerManagementService
             timer.FireOnce = request.FireOnce.Value;
         if (request.SpeakWithTts.HasValue)
             timer.SpeakWithTts = request.SpeakWithTts.Value;
+        if (request.Categories is not null)
+            timer.Categories = request.Categories;
         if (request.ReplyDelivery is not null)
         {
             Result deliveryOk = request.ReplyDelivery.Check();
@@ -433,5 +436,6 @@ public class TimerManagementService : ITimerManagementService
             SpeakWithTts = t.SpeakWithTts,
             ReplyDelivery = t.ReplyDelivery,
             Target = t.GetBindingTarget(),
+            Categories = t.Categories,
         };
 }

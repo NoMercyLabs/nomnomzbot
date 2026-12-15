@@ -129,6 +129,7 @@ internal sealed class BillingTierChangeTestDbContext : DbContext, IApplicationDb
         {
             e.HasKey(t => t.Id);
             e.Ignore(t => t.ReplyDelivery);
+            e.Ignore(t => t.Categories);
         });
         b.Entity<EventResponse>(e =>
         {

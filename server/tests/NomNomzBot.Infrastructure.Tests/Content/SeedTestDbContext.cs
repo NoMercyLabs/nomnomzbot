@@ -494,6 +494,7 @@ public sealed class SeedTestDbContext : DbContext, IApplicationDbContext
             b.HasKey(t => t.Id);
             b.Ignore(t => t.Pipeline);
             b.Ignore(t => t.ReplyDelivery);
+            b.Ignore(t => t.Categories);
         });
         modelBuilder.Entity<ChatTrigger>(b => b.Ignore(t => t.ReplyDelivery));
         modelBuilder.Ignore<WatchStreak>();

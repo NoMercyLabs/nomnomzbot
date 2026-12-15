@@ -197,6 +197,9 @@ public sealed record TimerExport
     public int MinChatActivity { get; init; }
     public bool FireOnce { get; init; }
 
+    /// <summary>The categories the timer is limited to; empty = every category (also for bundles made before categories).</summary>
+    public IReadOnlyList<TimerCategory> Categories { get; init; } = [];
+
     /// <summary>The bundled pipeline this timer fires, by manifest item name; null when none.</summary>
     public string? PipelineName { get; init; }
 

@@ -122718,6 +122718,13 @@
                 "$ref": "#/components/schemas/BindingTarget"
               }
             ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimerCategory"
+            },
+            "description": "The categories the timer is limited to; empty (the default) = every category."
           }
         },
         "description": "Request to create a new timer."
@@ -161838,9 +161845,42 @@
                 "$ref": "#/components/schemas/BindingTarget"
               }
             ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimerCategory"
+            },
+            "description": "The categories the timer is limited to; empty = every category."
           }
         },
         "description": "Full timer detail for viewing/editing."
+      },
+      "TimerCategory": {
+        "required": [
+          "platform",
+          "categoryId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "platform": {
+            "maxLength": 20,
+            "type": "string",
+            "description": "The platform the category belongs to (twitch | kick | youtube)."
+          },
+          "categoryId": {
+            "maxLength": 100,
+            "type": "string",
+            "description": "The platform's id for the category."
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string",
+            "description": "The category name as the platform shows it; this is what the live stream is compared with."
+          }
+        },
+        "description": "One category a timer is limited to, picked from a platform's own category search."
       },
       "TimerListItem": {
         "required": [
@@ -166166,6 +166206,16 @@
                 "$ref": "#/components/schemas/BindingTarget"
               }
             ]
+          },
+          "categories": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TimerCategory"
+            },
+            "description": "The new category list; absent leaves it unchanged, an empty list clears the limit."
           }
         },
         "description": "Request to update an existing timer."

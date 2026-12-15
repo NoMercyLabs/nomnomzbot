@@ -97613,6 +97613,8 @@ export interface components {
             speakWithTts?: boolean;
             replyDelivery?: null | components["schemas"]["ReplyDelivery"];
             target?: null | components["schemas"]["BindingTarget"];
+            /** @description The categories the timer is limited to; empty (the default) = every category. */
+            categories?: components["schemas"]["TimerCategory"][];
         };
         /** @description Add a note about a viewer. */
         CreateUserNoteRequest: {
@@ -111156,6 +111158,17 @@ export interface components {
             speakWithTts?: boolean;
             replyDelivery?: null | components["schemas"]["ReplyDelivery"];
             target?: null | components["schemas"]["BindingTarget"];
+            /** @description The categories the timer is limited to; empty = every category. */
+            categories?: components["schemas"]["TimerCategory"][];
+        };
+        /** @description One category a timer is limited to, picked from a platform's own category search. */
+        TimerCategory: {
+            /** @description The platform the category belongs to (twitch | kick | youtube). */
+            platform: string;
+            /** @description The platform's id for the category. */
+            categoryId: string;
+            /** @description The category name as the platform shows it; this is what the live stream is compared with. */
+            name: string;
         };
         /** @description Lightweight timer info for list views. */
         TimerListItem: {
@@ -112423,6 +112436,8 @@ export interface components {
             speakWithTts?: null | boolean;
             replyDelivery?: null | components["schemas"]["ReplyDelivery"];
             target?: null | components["schemas"]["BindingTarget"];
+            /** @description The new category list; absent leaves it unchanged, an empty list clears the limit. */
+            categories?: null | components["schemas"]["TimerCategory"][];
         };
         UpdateTitleRequest: {
             title: string;
