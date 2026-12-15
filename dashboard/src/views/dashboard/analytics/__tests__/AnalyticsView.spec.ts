@@ -381,6 +381,22 @@ describe('the Streams tab', () => {
     // Twitch sent no peak for this stream, so the cell says so instead of showing 0.
     expect(rows[1]).toContain('Not known');
   });
+
+  it('reorders the streams by length, and flips the order', async () => {
+    localStorage.clear();
+    await open('/app/analytics?view=streams');
+
+    const segment = [...document.body.querySelectorAll('[data-list-sort] [data-segmented] button')]
+      .find((button) => button.textContent?.trim() === 'Length');
+
+    (segment as HTMLElement).click();
+    await settle();
+    expect(textOf('[data-stream-row]').map((row) => row.includes('2 hr 30 min'))).toEqual([true, false]);
+
+    (document.body.querySelector('[data-list-sort-flip]') as HTMLElement).click();
+    await settle();
+    expect(textOf('[data-stream-row]').map((row) => row.includes('1 hr 30 min'))).toEqual([true, false]);
+  });
 });
 
 // Stoney 2026-11-10: "we need analytics and all those features we have from twitch to match".

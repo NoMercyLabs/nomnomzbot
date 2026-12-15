@@ -43,6 +43,8 @@ import { RouterLink } from 'vue-router';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useConnectWindow } from '@/composables/useConnectWindow';
+import { useListSortControl } from '@/composables/useListSort';
+import ListSort from '@/components/layout/ListSort.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText } from '@/lib/errors';
 
@@ -74,9 +76,26 @@ const twitchOpen = ref(false);
 const rows = computed(() => integrations.data.value ?? []);
 const twitchConnected = computed(() => rows.value.some((row) => row.id === 'twitch' && row.connected));
 
+type IntegrationSort = 'name' | 'category';
+
+const sort = useListSortControl<IntegrationSort>('settings-integrations', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  { value: 'category', label: t('dashboard.settings.integrations.sort.category') },
+]);
+
+const sortedRows = computed<ChannelIntegration[]>(() =>
+  sort.sorted(rows.value, (row, key) => {
+    switch (key) {
+      case 'category':
+        return `${row.category} ${row.name}`;
+      case 'name':
+        return row.name;
+    }
+  }));
+
 const groups = computed(() => ([
-  { id: 'inUse', rows: rows.value.filter((row) => row.connected) },
-  { id: 'available', rows: rows.value.filter((row) => !row.connected) },
+  { id: 'inUse', rows: sortedRows.value.filter((row) => row.connected) },
+  { id: 'available', rows: sortedRows.value.filter((row) => !row.connected) },
 ] as const).filter((group) => group.rows.length > 0));
 
 const state = computed<PanelState>(() => {
@@ -334,6 +353,9 @@ function setLeavingOpen(open: boolean): void {
       @retry="integrations.refetch()"
     >
       <div class="flex flex-col gap-4">
+        <div class="flex justify-end">
+          <ListSort v-bind="sort.control.value" />
+        </div>
         <section
           v-for="group in groups"
           :key="group.id"
