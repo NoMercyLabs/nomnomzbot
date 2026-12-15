@@ -1320,6 +1320,8 @@
         "attention_security_moderator_added_message": "{reason} is now a moderator. If you did not do this, check who has access to your Twitch account.",
         "attention_security_moderator_removed_title": "A moderator was removed from your channel",
         "attention_security_moderator_removed_message": "{reason} is no longer a moderator.",
+        "attention_security_viewer_template_refused_title": "A viewer's reward text was left as typed",
+        "attention_security_viewer_template_refused_message": "Viewer templates did not run for {reason}. The text stayed literal.",
         "attention_webhook_disabled_title": "Webhook turned off: {endpointName}",
         "attention_webhook_disabled_message": "It failed {failureCount} times in a row. Fix the receiver, then turn the webhook on again.",
         "attention_webhook_failing_title": "Webhook deliveries fail: {endpointName}",

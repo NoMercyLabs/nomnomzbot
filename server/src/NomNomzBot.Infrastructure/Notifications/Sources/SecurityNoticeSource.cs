@@ -53,6 +53,11 @@ public sealed class SecurityNoticeSource(IApplicationDbContext db) : IActionRequ
             "attention_security_moderator_removed_title",
             "attention_security_moderator_removed_message"
         ),
+        ["viewer_template_refused"] = new(
+            "info",
+            "attention_security_viewer_template_refused_title",
+            "attention_security_viewer_template_refused_message"
+        ),
     };
 
     public string SourceKey => "security_notices";
