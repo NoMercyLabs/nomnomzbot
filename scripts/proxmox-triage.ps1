@@ -28,13 +28,10 @@
 #requires -Version 7
 # (Invoke-WebRequest -SkipHttpErrorCheck below is PowerShell 7+ only.)
 #
-# Host and key come from NOMNOMZ_DEPLOY_SSH (user@host) / NOMNOMZ_DEPLOY_KEY when set, like ship.ps1 and
-# switchover.ps1; the defaults below apply otherwise.
+# live-box.ps1 holds the connection to the box.
 
 [CmdletBinding()]
 param(
-    [string] $ServerHost = $(if ($env:NOMNOMZ_DEPLOY_SSH) { ($env:NOMNOMZ_DEPLOY_SSH -split '@')[-1] } else { '192.168.2.34' }),
-    [string] $SshKey     = $(if ($env:NOMNOMZ_DEPLOY_KEY) { $env:NOMNOMZ_DEPLOY_KEY } else { "$env:USERPROFILE\.ssh\docker_proxmox" }),
     [string] $StackDir   = '/opt/nomnomzbot',
     [string] $PublicUrl  = 'https://dev.nomnomz.bot',
     [string] $Since      = '2h',
@@ -43,20 +40,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$sshTarget = if ($env:NOMNOMZ_DEPLOY_SSH -and $env:NOMNOMZ_DEPLOY_SSH -like '*@*') { $env:NOMNOMZ_DEPLOY_SSH } else { "root@$ServerHost" }
-
-function Invoke-Remote {
-    param([Parameter(Mandatory)][string] $Command)
-    # The script bodies below are bash containing both quote characters, regex, and backslash
-    # continuations. Passing that through PowerShell's native-argument quoting mangles it (observed:
-    # "unexpected EOF while looking for matching quote"). Base64 makes the payload a single opaque
-    # token, so neither PowerShell nor the remote shell can reinterpret anything inside it.
-    $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($Command -replace "`r`n", "`n")))
-    # -BatchMode so a missing key fails fast instead of hanging on a password prompt.
-    $output = & ssh -o BatchMode=yes -o ConnectTimeout=10 -i $SshKey $sshTarget "echo $encoded | base64 -d | bash" 2>&1
-    if ($LASTEXITCODE -ne 0) { Write-Warning "remote command exited $LASTEXITCODE" }
-    return $output
-}
+. (Join-Path $PSScriptRoot 'live-box.ps1')
 
 function Write-Section {
     param([Parameter(Mandatory)][string] $Title)
@@ -67,7 +51,7 @@ function Write-Section {
 # --- 1. Reachability, from HERE - the altitude the owner actually uses ------------------------
 Write-Section 'Reachability (from this machine, not from inside the container)'
 foreach ($probe in @(
-    @{ Name = 'LAN    '; Url = "http://${ServerHost}:5080" },
+    @{ Name = 'LAN    '; Url = "http://${LiveBoxHost}:5080" },
     @{ Name = 'Public '; Url = $PublicUrl }
 )) {
     foreach ($path in @('/health/ready', '/health/version')) {
@@ -190,9 +174,8 @@ Invoke-Remote "docker exec nomnomzbot-postgres psql -U nomnomzbot -d nomnomzbot 
 if ($PullLogs) {
     Write-Section "Pulling full logs to $OutDir"
     New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-    Invoke-Remote 'docker logs nomnomzbot-api-blue  > /tmp/nnz-blue.log  2>&1 || true; docker logs nomnomzbot-api-green > /tmp/nnz-green.log 2>&1 || true; wc -l /tmp/nnz-blue.log /tmp/nnz-green.log'
-    foreach ($pair in @(@('nnz-blue.log', 'api-blue-full.log'), @('nnz-green.log', 'api-green-full.log'))) {
-        & scp -o BatchMode=yes -i $SshKey "${sshTarget}:/tmp/$($pair[0])" (Join-Path $OutDir $pair[1]) 2>&1 | Out-Null
+    foreach ($colour in @('blue', 'green')) {
+        Invoke-Remote "docker logs nomnomzbot-api-$colour 2>&1" | Set-Content (Join-Path $OutDir "api-$colour-full.log")
     }
     Get-ChildItem $OutDir | Format-Table Name, Length
     Write-Host "Logs in $OutDir" -ForegroundColor Green

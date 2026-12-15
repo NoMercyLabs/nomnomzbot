@@ -33,23 +33,11 @@
 
 [CmdletBinding()]
 param(
-    [string] $ServerHost = '192.168.2.34',
-    [string] $SshKey     = "$env:USERPROFILE\.ssh\docker_proxmox",
     [switch] $WhatIf
 )
 
 $ErrorActionPreference = 'Stop'
-$sshTarget = "root@$ServerHost"
-
-function Invoke-Remote {
-    param([Parameter(Mandatory)][string] $Command)
-    # Base64 the payload so neither PowerShell's nor the remote shell's quoting can mangle bash
-    # containing quotes/backslashes (see proxmox-triage.ps1 for the same pattern and rationale).
-    $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($Command -replace "`r`n", "`n")))
-    $output = & ssh -o BatchMode=yes -o ConnectTimeout=10 -i $SshKey $sshTarget "echo $encoded | base64 -d | bash" 2>&1
-    if ($LASTEXITCODE -ne 0) { Write-Warning "remote command exited $LASTEXITCODE" }
-    return $output
-}
+. (Join-Path $PSScriptRoot 'live-box.ps1')
 
 function Write-Section {
     param([Parameter(Mandatory)][string] $Title)

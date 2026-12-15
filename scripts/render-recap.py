@@ -22,7 +22,7 @@ the PNG only when every check passes. Otherwise it prints each failed check and 
 
 The owner token is minted inside this process (ssh reads the signing secret from the box, mint-jwt.py signs it).
 It never reaches output, a command line or a file. Only the dev box host is allowed.
-Needs: ssh key ~/.ssh/docker_proxmox, node, Google Chrome, and dashboard/node_modules (vite, plugin-vue, playwright).
+Needs: ssh access to the live box (live_box.py), node, Google Chrome, and dashboard/node_modules (vite, plugin-vue, playwright).
 """
 
 import argparse
@@ -44,6 +44,8 @@ import urllib.request
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+import live_box
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DASHBOARD = ROOT / "dashboard"
 WIDGET = ROOT / "server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/raid_recap.vue"
@@ -51,11 +53,9 @@ SETTINGS_HOST = DASHBOARD / "src/lib/widgetSettingsHost.ts"
 SAMPLES = ROOT / "server/src/NomNomzBot.Api/Hubs/Broadcasters/WidgetTestSamples.cs"
 FIXTURES = DASHBOARD / "src/__tests__/fixtures"
 
-HOST = "192.168.2.60"
-BOX = f"http://{HOST}:5080"
+BOX = f"http://{live_box.HOST}:5080"
 CHANNEL = "019f146e-8303-71ef-b698-18d1098d7d7e"
 OWNER = "019f146e-81c7-7d3c-8b63-c6e6beae0283"
-SSH_KEY = pathlib.Path.home() / ".ssh" / "docker_proxmox"
 CHROME = os.environ.get("CHROME_PATH") or (
     "C:/Program Files/Google/Chrome/Application/chrome.exe"
     if os.name == "nt"
@@ -205,17 +205,13 @@ def fail(check: str, detail: str) -> str:
 
 
 def require_box_host(url: str) -> None:
-    if urllib.parse.urlparse(url).hostname != HOST:
-        raise SystemExit(f"refused: only the dev box {HOST} is allowed")
+    if urllib.parse.urlparse(url).hostname != live_box.HOST:
+        raise SystemExit(f"refused: only the dev box {live_box.HOST} is allowed")
 
 
 def mint_token() -> str:
-    secret = subprocess.run(
-        [
-            "ssh", "-i", str(SSH_KEY), "-o", "BatchMode=yes", f"root@{HOST}",
-            "docker exec $(docker ps --format '{{.Names}}' | grep -E 'api-(blue|green)' | head -1) printenv Jwt__Secret",
-        ],
-        capture_output=True, text=True, timeout=60,
+    secret = live_box.run(
+        "docker exec $(docker ps --format '{{.Names}}' | grep -E 'api-(blue|green)' | head -1) printenv Jwt__Secret"
     )
     if secret.returncode != 0 or not secret.stdout.strip():
         raise SystemExit("could not read the signing secret from the box (ssh failed)")

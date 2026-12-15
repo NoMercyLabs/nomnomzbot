@@ -40,7 +40,7 @@ def main() -> None:
     parser.add_argument("method", choices=["GET", "PUT", "POST", "DELETE"])
     parser.add_argument("path")
     parser.add_argument("--json", dest="body")
-    parser.add_argument("--app", default="http://192.168.2.60:5080")
+    parser.add_argument("--app", default=f"http://{sign_in.live_box.HOST}:5080")
     parser.add_argument("--channel", default="stoney_eagle")
     args = parser.parse_args()
 
