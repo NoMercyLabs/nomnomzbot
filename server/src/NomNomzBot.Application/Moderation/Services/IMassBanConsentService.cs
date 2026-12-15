@@ -161,6 +161,9 @@ public static class MassBanChannelStatus
 
     /// <summary>Nobody opted this channel in: neither its owner nor the moderator on the streamer's word.</summary>
     public const string NotOptedIn = "not_opted_in";
+
+    /// <summary>Every account of the request is already banned here by an earlier mass ban: no batch, no hold, no notice.</summary>
+    public const string AlreadyBanned = "already_banned";
 }
 
 /// <summary>Why a channel takes part in a mass ban (<see cref="MassBanChannelPreview.OptIn"/>); null when it does not.</summary>

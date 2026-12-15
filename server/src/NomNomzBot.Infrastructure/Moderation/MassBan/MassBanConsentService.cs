@@ -67,7 +67,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
         Result<IReadOnlyList<MassBanChannelPlan>> plan = await _planner.PlanAsync(
             operatorUserId,
             scope,
-            ct
+            ct: ct
         );
         if (plan.IsFailure)
             return plan.WithValue<IReadOnlyList<MassBanChannelPreview>>(default!);
@@ -102,6 +102,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
         Result<IReadOnlyList<MassBanChannelPlan>> plan = await _planner.PlanAsync(
             operatorUserId,
             scope,
+            [.. cleaned.Value.Select(t => t.TwitchUserId)],
             ct
         );
         if (plan.IsFailure)
