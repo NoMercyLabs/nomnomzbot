@@ -382,6 +382,7 @@ const labelFont = computed<string>(() => view.screenPx(12));
       data-ve-canvas
     >
       <!-- The items keep their stacking order always: selecting never lifts one. -->
+      <!-- list-order: stacking order of the scene, set by OBS; the canvas draws it as it is -->
       <div
         v-for="item in drawn"
         :key="item.id"
@@ -416,6 +417,7 @@ const labelFont = computed<string>(() => view.screenPx(12));
 
       <!-- The marks sit in their own layer above every widget and never take a click. -->
       <div class="pointer-events-none absolute inset-0" data-ve-marks>
+        <!-- list-order: marks follow the stacking order of the items they sit on -->
         <template v-for="widget in marked" :key="widget.id">
           <!-- An item OBS draws nothing for only marks where it sits: dashed, with no box to resize. -->
           <div
@@ -439,6 +441,7 @@ const labelFont = computed<string>(() => view.screenPx(12));
               data-ve-content-box
             />
             <!-- The resize handles take the press; the rest of this layer lets it through to the press layer. -->
+            <!-- list-order: the eight handles are fixed points around the box, not a list to find a row in -->
             <div
               v-for="handle in HANDLES"
               :key="handle"
@@ -452,6 +455,7 @@ const labelFont = computed<string>(() => view.screenPx(12));
             />
           </template>
         </template>
+        <!-- list-order: snap guides are lines drawn where they fall, in the order the snap found them -->
         <template v-for="(guide, index) in guides" :key="index">
           <div class="absolute bg-primary" :style="guideStyle(guide, thin)" data-ve-guide />
           <span

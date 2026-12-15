@@ -10,7 +10,7 @@
 -->
 <script setup lang="ts">
 // The sign-ins that lead to the person's one account. The main sign-in cannot be unlinked; any other asks first.
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useMyIdentities, useUnlinkIdentity, type LinkedIdentity } from '@/api/viewerAccount';
@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
+import { compareText } from '@/lib/order';
 
 const { t, te } = useI18n();
 const time = useTime();
@@ -39,6 +40,12 @@ function providerName(provider: string): string {
     ? t(key)
     : provider;
 }
+
+// The main sign-in first, then the others by the provider's shown name.
+const ordered = computed<LinkedIdentity[]>(() =>
+  [...(identities.data.value ?? [])].sort((left, right) =>
+    Number(right.isPrimary) - Number(left.isPrimary)
+    || compareText(providerName(left.provider), providerName(right.provider))));
 
 function nameOf(row: LinkedIdentity): string {
   return row.providerDisplayName ?? row.providerUsername;
@@ -69,7 +76,7 @@ function confirmUnlink(): void {
   >
     <RowGroup>
       <ConnectionRow
-        v-for="row in identities.data.value ?? []"
+        v-for="row in ordered"
         :key="row.providerUserId"
         :provider="row.provider"
         :name="providerName(row.provider)"

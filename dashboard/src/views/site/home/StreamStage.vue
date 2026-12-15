@@ -40,6 +40,7 @@ const levels = [62, 78, 34];
       <span class="flex gap-2 pl-3"><i class="dot" /><i class="dot" /><i class="dot" /></span>
     </div>
     <div aria-hidden="true" class="menu hidden gap-4 px-3 py-1 md:flex">
+      <!-- list-order: the menu bar copies OBS Studio, whose menu order is fixed -->
       <span v-for="item in menu" :key="item">{{ item }}</span>
     </div>
 
@@ -75,18 +76,21 @@ const levels = [62, 78, 34];
     <div aria-hidden="true" class="docks hidden grid-cols-[1fr_1.3fr_1.4fr_1fr] gap-1 p-1 md:grid">
       <section class="dock">
         <h4>{{ t('site.home.stage.scenes') }}</h4>
+        <!-- list-order: a still of OBS; the scenes sit in the order a streamer set, the third is picked -->
         <p v-for="(scene, index) in scenes" :key="scene" :class="{ picked: index === 2 }">
           {{ scene }}
         </p>
       </section>
       <section class="dock">
         <h4>{{ t('site.home.stage.sources') }}</h4>
+        <!-- list-order: a still of OBS; sources show in stacking order, the third is picked -->
         <p v-for="(source, index) in sources" :key="source" class="truncate" :class="{ picked: index === 2 }">
           {{ source }}
         </p>
       </section>
       <section class="dock">
         <h4>{{ t('site.home.stage.mixer') }}</h4>
+        <!-- list-order: each channel is paired by place with its level in the still -->
         <div v-for="(channel, index) in mixer" :key="channel" class="pb-1.5">
           <p class="truncate">{{ channel }}</p>
           <div class="meter"><b :style="{ width: `${levels[index]}%` }" /></div>
@@ -94,6 +98,7 @@ const levels = [62, 78, 34];
       </section>
       <section class="dock">
         <h4>{{ t('site.home.stage.controls') }}</h4>
+        <!-- list-order: the controls copy OBS Studio, whose button order is fixed; the first is live -->
         <p v-for="(control, index) in controls" :key="control" class="control" :class="{ live: index === 0 }">
           {{ control }}
         </p>

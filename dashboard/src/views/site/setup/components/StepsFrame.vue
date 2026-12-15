@@ -84,6 +84,7 @@ const currentTitle = computed(() => entries.value[props.current]?.label ?? '');
     </p>
 
     <ol class="hidden items-start gap-3 sm:flex">
+      <!-- list-order: wizard steps in the fixed sequence the bot lists, Finish last -->
       <li
         v-for="entry in entries"
         :key="entry.key"

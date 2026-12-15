@@ -24,6 +24,7 @@ const items = computed(() => (tm('site.home.ticker') as Parameters<typeof rt>[0]
     data-ticker
   >
     <ul class="ticker flex w-max gap-3">
+      <!-- list-order: a sliding band; the sequence is the written one, run twice so the loop has no seam -->
       <li
         v-for="(item, index) in [...items, ...items]"
         :key="index"

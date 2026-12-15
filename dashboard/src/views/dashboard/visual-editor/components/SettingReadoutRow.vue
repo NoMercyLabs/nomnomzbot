@@ -42,6 +42,7 @@ defineProps<{
       {{ setting.color }}
     </span>
     <span v-else-if="setting.look === 'chips'" class="flex min-w-0 flex-wrap justify-end gap-1">
+      <!-- list-order: the chips show the saved list in the order the person gave it -->
       <Badge v-for="(item, index) in setting.items" :key="`${index}-${item}`" variant="secondary" data-ve-chip>
         {{ item }}
       </Badge>
