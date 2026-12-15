@@ -184,7 +184,10 @@ public sealed class NetworkBlockEnforcementTests : IDisposable
         );
 
     private NetworkBlockEnforcementService NewEnforcer(AppDbContext db) =>
-        new(db, _twitch, NullLogger<NetworkBlockEnforcementService>.Instance);
+        NewEnforcer(db, TimeProvider.System);
+
+    private NetworkBlockEnforcementService NewEnforcer(AppDbContext db, TimeProvider clock) =>
+        new(db, _twitch, clock, NullLogger<NetworkBlockEnforcementService>.Instance);
 
     private async Task<NetworkBlockDto> ApplyBlockAsync()
     {
@@ -376,11 +379,56 @@ public sealed class NetworkBlockEnforcementTests : IDisposable
             );
     }
 
+    [Fact]
+    public async Task AFailedLeg_IsNotRetriedInsideTheBackoffWindow_ButIsAfterIt()
+    {
+        NetworkBlockDto block = await ApplyBlockAsync();
+        _twitch
+            .BanUserAsync(
+                OldQuietTenant,
+                TargetTwitchId,
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Failure<TwitchBanResult>("Twitch down.", "UPSTREAM"));
+        FakeTimeProvider clock = new(Now);
+
+        using (AppDbContext db = NewDbContext())
+            await NewEnforcer(db, clock).EnforceForChatterAsync(OldQuietTenant, TargetTwitchId);
+        clock.Advance(TimeSpan.FromMinutes(1));
+        using (AppDbContext db = NewDbContext())
+            await NewEnforcer(db, clock).EnforceForChatterAsync(OldQuietTenant, TargetTwitchId);
+
+        await _twitch
+            .Received(1)
+            .BanUserAsync(
+                OldQuietTenant,
+                TargetTwitchId,
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+
+        clock.Advance(TimeSpan.FromMinutes(5));
+        using (AppDbContext db = NewDbContext())
+            await NewEnforcer(db, clock).EnforceForChatterAsync(OldQuietTenant, TargetTwitchId);
+
+        await _twitch
+            .Received(2)
+            .BanUserAsync(
+                OldQuietTenant,
+                TargetTwitchId,
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+        (await LegChannelsAsync(block.Id)).Should().BeEquivalentTo([TenantA]);
+    }
+
     private NetworkBlockChatEnforcementHandler NewChatHandler()
     {
         ServiceCollection services = new();
         services.AddScoped<IApplicationDbContext>(_ => NewDbContext());
         services.AddSingleton(_twitch);
+        services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         services.AddScoped<INetworkBlockEnforcementService, NetworkBlockEnforcementService>();

@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
@@ -28,9 +29,18 @@ namespace NomNomzBot.Infrastructure.Moderation;
 public sealed class NetworkBlockEnforcementService(
     IApplicationDbContext db,
     ITwitchModerationApi twitchModeration,
+    TimeProvider clock,
     ILogger<NetworkBlockEnforcementService> logger
 ) : INetworkBlockEnforcementService
 {
+    private static readonly TimeSpan FirstRetryDelay = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromHours(1);
+
+    // Scoped service, so the backoff lives in static state: a failed leg is not retried on every chat line.
+    private static readonly ConcurrentDictionary<(Guid, Guid), LegBackoff> Backoffs = new();
+
+    private readonly record struct LegBackoff(DateTimeOffset RetryAt, int Failures);
+
     public async Task<Result<int>> EnforceForChatterAsync(
         Guid broadcasterId,
         string twitchUserId,
@@ -89,6 +99,13 @@ public sealed class NetworkBlockEnforcementService(
         int added = 0;
         foreach (NetworkBlock block in blocks)
         {
+            (Guid, Guid) key = (broadcasterId, block.Id);
+            if (
+                Backoffs.TryGetValue(key, out LegBackoff backoff)
+                && clock.GetUtcNow() < backoff.RetryAt
+            )
+                continue;
+
             if (await HasLegAsync(broadcasterId, block, ct))
                 continue;
 
@@ -102,6 +119,7 @@ public sealed class NetworkBlockEnforcementService(
             {
                 // Recorded as partial, never as a clean block: this tenant still lets the actor chat.
                 block.Status = NetworkBlockStatus.Partial;
+                RecordFailure(key);
                 logger.LogWarning(
                     "Network block {BlockId}: late leg failed in {ChannelId}: {Error}",
                     block.Id,
@@ -111,6 +129,7 @@ public sealed class NetworkBlockEnforcementService(
                 continue;
             }
 
+            Backoffs.TryRemove(key, out _);
             db.Records.Add(
                 NetworkBlockLeg.Create(broadcasterId, block.AppliedByPrincipalId, block)
             );
@@ -120,6 +139,20 @@ public sealed class NetworkBlockEnforcementService(
 
         await db.SaveChangesAsync(ct);
         return added;
+    }
+
+    private void RecordFailure((Guid, Guid) key)
+    {
+        int failures = Backoffs.TryGetValue(key, out LegBackoff previous) switch
+        {
+            true => previous.Failures + 1,
+            false => 1,
+        };
+        double minutes = Math.Min(
+            FirstRetryDelay.TotalMinutes * Math.Pow(2, Math.Min(failures - 1, 6)),
+            MaxRetryDelay.TotalMinutes
+        );
+        Backoffs[key] = new LegBackoff(clock.GetUtcNow().AddMinutes(minutes), failures);
     }
 
     private Task<bool> HasLegAsync(Guid broadcasterId, NetworkBlock block, CancellationToken ct)
