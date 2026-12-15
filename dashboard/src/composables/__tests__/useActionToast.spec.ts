@@ -44,7 +44,8 @@ describe('action toast', () => {
     toastWithUndo('Deleted', onUndo);
 
     expect(success).toHaveBeenCalledTimes(1);
-    const [message, options] = success.mock.calls[0];
+    const message = success.mock.lastCall?.[0];
+    const options = success.mock.lastCall?.[1];
 
     expect(message).toBe('Deleted');
     expect(options?.duration).toBe(10000);
@@ -60,7 +61,8 @@ describe('action toast', () => {
 
     toastWithRetry('Failed', onRetry);
 
-    const [message, options] = error.mock.calls[0];
+    const message = error.mock.lastCall?.[0];
+    const options = error.mock.lastCall?.[1];
 
     expect(message).toBe('Failed');
     expect(options?.action?.label).toBe('common.flow.retry');
