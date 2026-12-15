@@ -19,6 +19,7 @@ import { rungNames } from '@/api/permissions';
 import { fetchSoundClipBlastRadius, useSaveSoundClip, type SoundClip } from '@/api/soundClips';
 import DurationInput from '@/components/layout/DurationInput.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import RenameControl from '@/components/layout/RenameControl.vue';
 import ResourceEditor from '@/components/layout/ResourceEditor.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -51,6 +52,14 @@ const { t, te } = useI18n();
 const { can } = useCan();
 const { channelId } = useCurrentChannel();
 const save = useSaveSoundClip(channelId);
+
+// A rename sends the clip as saved, with only the new display name: unsaved edits in the form stay unsent.
+async function rename(displayName: string): Promise<void> {
+  await save.mutateAsync({
+    id: props.clip.id,
+    change: { ...changeFromForm(editFormFrom(props.clip), props.clip.isEnabled), displayName },
+  });
+}
 
 async function send(form: EditForm, isEnabled: boolean): Promise<void> {
   await save.mutateAsync({ id: props.clip.id, change: changeFromForm(form, isEnabled) });
@@ -110,11 +119,11 @@ async function countConsequences(): Promise<string[]> {
     </template>
     <p class="text-sm text-muted-foreground">{{ $t("dashboard.sounds.dialog.editDescription") }}</p>
     <Field>
-      <FieldLabel for="sound-edit-display-name">{{ $t("dashboard.sounds.dialog.displayName") }}</FieldLabel>
-      <Input id="sound-edit-display-name"
-             v-model="form.displayName"
-             data-sound-display-name
-             autocomplete="off"
+      <FieldLabel>{{ $t("dashboard.sounds.dialog.displayName") }}</FieldLabel>
+      <RenameControl data-sound-display-name
+                     :name="clip.displayName"
+                     :can-write="can('sounds:write')"
+                     :save="rename"
       />
     </Field>
     <div class="grid gap-4 md:grid-cols-2">

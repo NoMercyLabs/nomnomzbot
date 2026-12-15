@@ -62,6 +62,7 @@ type Init = {
 
 let clips: ClipRow[] = [];
 let blastCount = 0;
+let refusal = '';
 const calls: string[] = [];
 const bodies: Record<string, unknown>[] = [];
 let uploaded: FormData | null = null;
@@ -113,6 +114,9 @@ vi.mock('@/api/client', () => ({
       calls.push(`PUT ${path} ${init.params?.path.id}`);
       bodies.push(init.body ?? {});
 
+      if (refusal !== '')
+        return { error: { detail: refusal }, response: { status: 409, ok: false } };
+
       clips = clips.map((row) =>
         row.id === init.params?.path.id
           ? { ...row, ...init.body } as ClipRow
@@ -151,6 +155,7 @@ beforeEach(() => {
   bodies.length = 0;
   uploaded = null;
   blastCount = 0;
+  refusal = '';
   setActivePinia(createPinia());
   i18n.global.mergeLocaleMessage('en', common);
   i18n.global.mergeLocaleMessage('en', en);
@@ -290,7 +295,6 @@ describe('SoundsView', () => {
     await open();
 
     await openClip();
-    await fill('[data-sound-display-name]', 'Big boom');
     await fill('[data-sound-cooldown]', '0:30');
     await fill('[data-sound-trigger]', ' boom ');
     saveClip();
@@ -299,7 +303,7 @@ describe('SoundsView', () => {
     expect(calls).toContain('PUT /api/v{version}/sound-clips/{id} boom');
 
     expect(bodies[0]).toEqual({
-      displayName: 'Big boom',
+      displayName: 'Boom',
       defaultVolume: 80,
       isEnabled: true,
       cooldownSeconds: 30,
@@ -307,8 +311,59 @@ describe('SoundsView', () => {
       triggerWord: 'boom',
     });
 
-    expect(rows()[0]).toContain('Big boom');
     expect(rows()[0]).toContain('chat word boom');
+  });
+
+  it('renames a clip and sends every other saved field unchanged', async () => {
+    clips = [
+      {
+        ...clip('boom', 'Boom'),
+        defaultVolume: 55,
+        cooldownSeconds: 12,
+        minPermissionLevel: 'Moderator',
+        triggerWord: 'bang',
+      },
+    ];
+
+    await open();
+
+    await openClip();
+    await fill('[data-sound-trigger]', 'unsaved');
+    document.querySelector<HTMLElement>('[data-rename-open]')?.click();
+    await settle();
+    await fill('[data-rename-input]', ' Big boom ');
+    document.querySelector<HTMLElement>('[data-rename-save]')?.click();
+    await settle();
+
+    expect(calls).toContain('PUT /api/v{version}/sound-clips/{id} boom');
+
+    expect(bodies[0]).toEqual({
+      displayName: 'Big boom',
+      defaultVolume: 55,
+      isEnabled: true,
+      cooldownSeconds: 12,
+      minPermissionLevel: 'Moderator',
+      triggerWord: 'bang',
+    });
+
+    expect(rows()[0]).toContain('Big boom');
+  });
+
+  it('keeps the rename open and shows the reason when the server refuses', async () => {
+    clips = [clip('boom', 'Boom')];
+    refusal = 'A clip with that name exists.';
+    await open();
+
+    await openClip();
+    document.querySelector<HTMLElement>('[data-rename-open]')?.click();
+    await settle();
+    await fill('[data-rename-input]', 'Taken');
+    document.querySelector<HTMLElement>('[data-rename-save]')?.click();
+    await settle();
+
+    expect(document.querySelector('[data-rename-input]')).not.toBeNull();
+    expect(document.body.textContent).toContain('A clip with that name exists.');
+    expect(clips[0]?.displayName).toBe('Boom');
   });
 
   it('switches a clip off with the row switch and sends the other settings unchanged', async () => {
