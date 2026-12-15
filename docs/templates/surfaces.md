@@ -862,6 +862,8 @@ This page is generated from the helper registry by `TemplateSurfaceAvailability.
 | `stream.last.title` | Y | Y | Y | Y | Y | Y | V |
 | `stream.messages` | Y | Y | Y | Y | Y | Y | V |
 | `stream.number` | Y | Y | Y | Y | Y | Y | V |
+| `stream.raiders` | Y | Y | Y | Y | Y | Y | V |
+| `stream.raiders.count` | Y | Y | Y | Y | Y | Y | V |
 | `stream.raids.in` | Y | Y | Y | Y | Y | Y | V |
 | `stream.raids.lastRaider` | Y | Y | Y | Y | Y | Y | V |
 | `stream.raids.lastRaiderViewers` | Y | Y | Y | Y | Y | Y | V |
@@ -1168,6 +1170,14 @@ This page is generated from the helper registry by `TemplateSurfaceAvailability.
 | `viewer.redemptions` | Y | Y | N | Y | N | Y | V |
 | `viewer.songrequests` | Y | Y | N | Y | N | Y | V |
 | `viewer.watchtime` | Y | Y | N | Y | N | Y | V |
+
+## voice
+
+| Helper | Commands | Event responses | Timers | Pipelines | Discord notifications | Webhooks | Viewer text |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `voice.count` | N | Y | N | Y | N | N | V |
+| `voice.sticker` | N | Y | N | Y | N | N | V |
+| `voice.word` | N | Y | N | Y | N | N | V |
 
 ## vts
 

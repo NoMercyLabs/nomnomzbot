@@ -114,6 +114,9 @@ public sealed partial class TemplateHelperCoverageTests
         // TemplateResolver.cs. See TemplateHelperRegistry's EventSourceOnlyContexts doc comment for
         // the full handler list this covers.
         "followed_at",
+        "voice.word", // supplied by VoiceTriggerPipelineTriggerSource, same seed-passthrough shape
+        "voice.count",
+        "voice.sticker",
         "poll.title", // supplied by PollEndedHandler.BuildVariables, same seed-passthrough shape
         "poll.status",
         "poll.winner",

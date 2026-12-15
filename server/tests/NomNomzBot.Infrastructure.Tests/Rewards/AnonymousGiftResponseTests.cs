@@ -153,8 +153,11 @@ public sealed class AnonymousGiftResponseTests
 
         await rig.Handler.HandleAsync(AnonymousGift());
 
-        PipelineRequest request = (PipelineRequest)
-            rig.Engine.ReceivedCalls().Single().GetArguments()[0]!;
+        PipelineRequest request = rig
+            .Engine.ReceivedCalls()
+            .Select(c => c.GetArguments()[0])
+            .OfType<PipelineRequest>()
+            .Single();
         request.PipelineId.Should().Be(pipelineId);
         request.InitialVariables["anonymous"].Should().Be("true");
         request.InitialVariables["count"].Should().Be("5");

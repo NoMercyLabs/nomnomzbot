@@ -36,6 +36,8 @@
     <string name="template_helper_stream_raids_in">Hoeveel raids er in deze stream binnenkwamen</string>
     <string name="template_helper_stream_raids_lastRaider">Het kanaal van de grootste raid in deze stream</string>
     <string name="template_helper_stream_raids_lastRaiderViewers">Het aantal kijkers van de grootste raid in deze stream</string>
+    <string name="template_helper_stream_raiders">Elk kanaal dat deze stream raidde, gescheiden door komma's</string>
+    <string name="template_helper_stream_raiders_count">Hoeveel kanalen deze stream raidden</string>
     <string name="template_helper_stream_hypetrains">Hoeveel hypetreinen deze stream had</string>
     <string name="template_helper_stream_hypetrains_topLevel">Het hoogste hypetreinniveau van deze stream</string>
     <string name="template_helper_stream_redemptions">Hoeveel kanaalpuntenbeloningen er in deze stream zijn ingewisseld</string>

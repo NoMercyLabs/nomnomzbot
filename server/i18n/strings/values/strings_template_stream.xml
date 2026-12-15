@@ -37,6 +37,8 @@
     <string name="template_helper_stream_raids_in">How many raids came in this stream</string>
     <string name="template_helper_stream_raids_lastRaider">The channel of the biggest raid this stream</string>
     <string name="template_helper_stream_raids_lastRaiderViewers">The viewer count of the biggest raid this stream</string>
+    <string name="template_helper_stream_raiders">Every channel that raided this stream, comma separated</string>
+    <string name="template_helper_stream_raiders_count">How many channels raided this stream</string>
     <string name="template_helper_stream_hypetrains">How many hype trains this stream had</string>
     <string name="template_helper_stream_hypetrains_topLevel">The highest hype train level of this stream</string>
     <string name="template_helper_stream_redemptions">How many channel point rewards were redeemed this stream</string>
