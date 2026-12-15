@@ -22,6 +22,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
+import TimezoneSelect from '@/components/layout/TimezoneSelect.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -201,14 +202,6 @@ const languages = computed(() => {
     : merge(known, [draft.locale]);
 });
 
-const zones = computed(() => {
-  const all = Intl.supportedValuesOf('timeZone');
-
-  return all.includes(draft.timezone) || draft.timezone === ''
-    ? all
-    : merge(all, [draft.timezone]);
-});
-
 function failureText(error: Error): string {
   return error instanceof ApiError
     ? t(error.messageKey)
@@ -306,19 +299,7 @@ function discard(): void {
         :title="$t('dashboard.settings.basics.timezone.title')"
         :description="$t('dashboard.settings.basics.timezone.description')"
       >
-        <Select v-model="draft.timezone" :disabled="!can('setup:write')">
-          <SelectTrigger
-            class="w-56"
-            :aria-label="$t('dashboard.settings.basics.timezone.title')"
-          >
-            <SelectValue :placeholder="$t('dashboard.settings.basics.timezone.placeholder')" />
-          </SelectTrigger>
-          <SelectContent position="popper" align="end">
-            <SelectGroup>
-              <SelectItem v-for="zone in zones" :key="zone" :value="zone">{{ zone }}</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+        <TimezoneSelect v-model="draft.timezone" :disabled="!can('setup:write')" />
       </ActionRow>
       <SettingRow
         v-model="draft.autoJoin"
