@@ -35,7 +35,11 @@ param(
     # Without it the gate stays quick (build, slice tests, contract guards, format) and CI runs the rest:
     # the "Test (backend)" job runs every suite and the "Code cleanup (backend)" job runs the cleanup and
     # the inspection on the pushed .cs files. Stoney, 2026-11-25: "Can we move the slice Gates to CI?"
-    [switch]$Full
+    [switch]$Full,
+    # Commit-time unused-symbol check: runs scripts/yagni-check.ps1 (IDE0051, IDE0052, IDE0060, CS8019 as
+    # warnings) on the changed .cs files (git diff against HEAD plus staged) and fails naming file and line.
+    # Off mid-slice, where a symbol used only by a not-yet-written caller is normal; use it before the commit.
+    [switch]$CommitCheck
 )
 
 $ErrorActionPreference = 'Stop'
@@ -227,6 +231,13 @@ try {
 
     Write-Host '== csharpier check (repo-wide, catches files created after the scoped format) =='
     Invoke-Native 'csharpier check failed OUTSIDE the slice files - a generated or forgotten file is unformatted (run: dotnet csharpier format . from server/)' { dotnet csharpier check . }
+
+    if ($CommitCheck) {
+        Write-Host '== yagni (unused symbols, changed files only) =='
+        Invoke-Native 'unused symbols found in the changed files (IDE0051, IDE0052, IDE0060, CS8019)' {
+            & (Join-Path $PSScriptRoot 'yagni-check.ps1') -Paths $Paths
+        }
+    }
 
     if (-not $Full) {
         Write-Host '== cleanup and inspect skipped: the CI "Code cleanup (backend)" job runs them (pass -Full to run here) =='
