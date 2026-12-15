@@ -62,4 +62,30 @@ describe('a dropdown menu row on a phone', () => {
       expect(row.className).not.toMatch(/(^|\s)min-h-9/);
     });
   });
+
+  it('shows the chevron only on an item that opens a panel, once, hidden from assistive tech', async () => {
+    const wrapper = mount(
+      {
+        render: () =>
+          h(DropdownMenu, null, () => [
+            h(DropdownMenuTrigger, { 'data-trigger': '' }, () => 'Open'),
+            h(DropdownMenuContent, null, () => [
+              h(DropdownMenuItem, { 'data-testid': 'plain' }, () => 'Plain'),
+              h(DropdownMenuItem, { 'data-testid': 'panel', opensPanel: true }, () => 'Panel'),
+            ]),
+          ]),
+      },
+      { attachTo: document.body },
+    );
+
+    await wrapper.get('[data-trigger]').trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+
+    const plain = document.body.querySelector('[data-testid="plain"]');
+    const panel = document.body.querySelector('[data-testid="panel"]');
+
+    expect(plain?.querySelector('[data-slot="dropdown-menu-item-chevron"]')).toBeNull();
+    expect(panel?.querySelectorAll('[data-slot="dropdown-menu-item-chevron"]')).toHaveLength(1);
+    expect(panel?.querySelector('[data-slot="dropdown-menu-item-chevron"]')?.getAttribute('aria-hidden')).toBe('true');
+  });
 });

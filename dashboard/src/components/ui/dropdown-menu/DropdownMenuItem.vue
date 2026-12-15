@@ -4,16 +4,18 @@ import type { HTMLAttributes } from 'vue'
 import { reactiveOmit } from '@vueuse/core'
 import { DropdownMenuItem, useForwardProps } from 'reka-ui'
 import { cn } from '@/lib/utils'
+import ChevronRight from '~icons/nnz/chevron-right'
 
 const props = withDefaults(defineProps<DropdownMenuItemProps & {
   class?: HTMLAttributes['class']
   inset?: boolean
+  opensPanel?: boolean
   variant?: 'default' | 'destructive'
 }>(), {
   variant: 'default',
 })
 
-const delegatedProps = reactiveOmit(props, 'inset', 'variant', 'class')
+const delegatedProps = reactiveOmit(props, 'inset', 'opensPanel', 'variant', 'class')
 
 const forwardedProps = useForwardProps(delegatedProps)
 </script>
@@ -27,5 +29,11 @@ const forwardedProps = useForwardProps(delegatedProps)
     :class="cn('focus:bg-accent focus:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 dark:data-[variant=destructive]:focus:bg-destructive/20 data-[variant=destructive]:focus:text-destructive data-[variant=destructive]:*:[svg]:text-destructive not-data-[variant=destructive]:focus:**:text-accent-foreground max-md:min-h-9 gap-2 rounded-sm px-2 py-1.5 text-sm data-inset:pl-8 [&_svg:not([class*=size-])]:size-4 group/dropdown-menu-item relative flex whitespace-nowrap cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0', props.class)"
   >
     <slot />
+    <ChevronRight
+      v-if="opensPanel"
+      data-slot="dropdown-menu-item-chevron"
+      class="cn-rtl-flip ml-auto"
+      aria-hidden="true"
+    />
   </DropdownMenuItem>
 </template>
