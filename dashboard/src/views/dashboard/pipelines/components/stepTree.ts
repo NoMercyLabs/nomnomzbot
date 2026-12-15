@@ -173,6 +173,16 @@ export function findNode(nodes: StepNode[], key: string): StepNode | undefined {
     node.key === key);
 }
 
+// The weights of every path in the random branch this case step belongs to, in lane order; empty when the step
+// is no path of a random branch.
+export function pathWeights(nodes: StepNode[], caseId: string): number[] {
+  const branch = findWhere(nodes, (node: StepNode) =>
+    node.step.block_kind === 'random_branch' && node.lanes.some((lane) => lane.head?.id === caseId));
+
+  return (branch?.lanes ?? []).map((lane) =>
+    Number(lane.head?.block_config?.weight ?? 1));
+}
+
 export function findStepNode(nodes: StepNode[], id: string): StepNode | undefined {
   return findWhere(nodes, (node: StepNode) =>
     node.step.id === id);

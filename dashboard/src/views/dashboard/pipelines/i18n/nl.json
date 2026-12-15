@@ -219,6 +219,7 @@
           },
           "weight": {
             "label": "Gewicht",
+            "chance": "{percent}% kans.",
             "help": "Een pad met gewicht 2 wordt twee keer zo vaak gekozen als een pad met gewicht 1."
           }
         },

@@ -79,6 +79,7 @@ import {
   keyboardSpot,
   locateStep,
   type MoveDirection,
+  pathWeights,
   type StepLane,
 } from './components/stepTree';
 import { startSources } from './components/stepWords';
@@ -867,6 +868,7 @@ const leaveOpen = computed<boolean>({
         :read-only="!canWrite"
         :earlier="earlier"
         :variables="variables"
+        :sibling-weights="pathWeights(tree, selected.step.id)"
         :tested="stepTested"
         :testing="stepTesting"
         @test="testStep"
