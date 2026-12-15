@@ -73,6 +73,7 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({
     known: computed(() => held.keys !== null),
+    held: computed(() => new Set<string>(held.keys ?? [])),
     can: (key: string) => held.keys?.includes(key) === true,
   }),
 }));
@@ -296,6 +297,32 @@ describe('the dashboard navigation', () => {
     const owner = await open(router, '/dashboard-home');
 
     expect(owner.entries.value.map((entry) => entry.route)).toContain('dashboard-settings');
+  });
+
+  it('hides an entry whose route read key is not held, and shows it once the key is held', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { name: 'dashboard-home', path: '/dashboard-home', component: page },
+        {
+          name: 'dashboard-settings-automod',
+          path: '/dashboard-settings-automod',
+          component: page,
+          meta: { action: 'moderation:automod:read' },
+        },
+      ],
+    });
+
+    held.keys = ['dashboard:read'];
+    const without = await open(router, '/dashboard-home');
+
+    expect(without.groups.value.map((group) => group.key)).not.toContain('moderation');
+
+    held.keys = ['dashboard:read', 'moderation:automod:read'];
+    const withKey = await open(router, '/dashboard-home');
+
+    expect(withKey.groups.value.find((group) => group.key === 'moderation')?.entries.map((entry) => entry.reads))
+      .toEqual(['moderation:automod:read']);
   });
 
   it('hides an admin entry whose platform key the person does not hold', async () => {

@@ -163,12 +163,37 @@ export function useNavigation() {
   // The open page says which sidebar it belongs to; a page that says nothing sits in the dashboard.
   const mode = computed<NavMode>(() => route.meta.navMode ?? 'dashboard');
 
-  const groups = computed<VisibleGroup[]>(() =>
-    navByMode[mode.value]
+  // The action key the page's route guard asks for; an entry that leaves its sidebar or opens another has none.
+  function readKey(entry: NavEntry): string | undefined {
+    if (entry.back === true || entry.opens !== undefined)
+      return undefined;
+
+    return entry.action ?? router.resolve({ name: entry.route }).meta.action;
+  }
+
+  function withReads(entry: NavEntry): NavEntry & ReadsGated {
+    const reads = readKey(entry);
+
+    return reads === undefined
+      ? entry
+      : { ...entry, reads };
+  }
+
+  const groups = computed<VisibleGroup[]>(() => {
+    const built = navByMode[mode.value].map((group) => ({
+      key: group.key,
+      entries: group.entries
+        .filter((entry) => router.hasRoute(entry.route) && readable(entry))
+        .map(withReads),
+    }));
+    // Until the bot has answered, nothing is hidden.
+    const shown = access.known.value
+      ? filterNavByHeldKeys(built, access.held.value)
+      : built;
+
+    return shown
       .map((group) => {
-        const entries = group.entries.filter(
-          (entry) => router.hasRoute(entry.route) && readable(entry),
-        );
+        const entries = group.entries;
         const holdsOpenPage = entries.some(isCurrent);
 
         return {
@@ -179,8 +204,8 @@ export function useNavigation() {
           holdsOpenPage,
         } as const satisfies VisibleGroup;
       })
-      .filter((group) => group.entries.length > 0),
-  );
+      .filter((group) => group.entries.length > 0);
+  });
 
   // Opening a page opens its group and remembers that, so moving on to another group never folds it.
   watch(

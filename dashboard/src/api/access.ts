@@ -20,6 +20,7 @@ export type ResolvedAccess = components['schemas']['ResolvedAccess'];
 
 export type ChannelAccess = {
   known: ComputedRef<boolean>;
+  held: ComputedRef<ReadonlySet<string>>;
   can: (actionKey: string) => boolean;
 };
 
@@ -64,6 +65,7 @@ export function useChannelAccess(channelId: MaybeRefOrGetter<string | null>) {
 
   return {
     known: computed(() => query.data.value !== undefined),
+    held: keys,
     can: (actionKey) => keys.value.has(actionKey),
   } as const satisfies ChannelAccess;
 }
