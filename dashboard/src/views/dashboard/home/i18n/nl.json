@@ -48,6 +48,7 @@
         "failed": "De shoutout ging niet uit. Probeer het zo opnieuw."
       },
       "quick": {
+        "broadcasterOnly": "Alleen de streamer kan dit gebruiken. Vraag diegene om in te loggen.",
         "title": "Snelle acties",
         "adTitle": "Volgende reclameblok",
         "adLength": "{minutes} min",

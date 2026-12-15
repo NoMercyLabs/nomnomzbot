@@ -60,6 +60,9 @@ const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const queries = useQueryClient();
+const broadcasterOnly = computed(
+  () => !can('live-ops:polls:read') && !can('live-ops:polls:write'),
+);
 const canWrite = computed(() => can('live-ops:polls:write'));
 const start = useStartPoll(channelId);
 const end = useEndPoll(channelId);
@@ -169,7 +172,10 @@ watchEffect(() => {
         </DialogDescription>
       </div>
 
-      <div v-if="poll === null" class="grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 pb-4">
+      <p v-if="broadcasterOnly" data-broadcaster-only class="px-6 pb-6 text-sm text-muted-foreground">
+        {{ t("dashboard.home.quick.broadcasterOnly") }}
+      </p>
+      <div v-else-if="poll === null" class="grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 pb-4">
         <Field>
           <FieldLabel for="poll-title">{{ t("dashboard.home.quick.pollQuestion") }}</FieldLabel>
           <Input

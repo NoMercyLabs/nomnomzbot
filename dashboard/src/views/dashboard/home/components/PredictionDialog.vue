@@ -62,6 +62,9 @@ const queries = useQueryClient();
 const start = useStartPrediction(channelId);
 const lock = useLockPrediction(channelId);
 const resolve = useResolvePrediction(channelId);
+const broadcasterOnly = computed(
+  () => !can('live-ops:predictions:read') && !can('live-ops:predictions:write'),
+);
 const cancel = useCancelPrediction(channelId);
 
 const title = ref('');
@@ -182,7 +185,10 @@ watchEffect(() => {
         </DialogDescription>
       </div>
 
-      <div v-if="prediction === null" class="grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 pb-4">
+      <p v-if="broadcasterOnly" data-broadcaster-only class="px-6 pb-6 text-sm text-muted-foreground">
+        {{ t('dashboard.home.quick.broadcasterOnly') }}
+      </p>
+      <div v-else-if="prediction === null" class="grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 pb-4">
         <Field>
           <FieldLabel for="prediction-title">{{ t('dashboard.home.quick.predictionQuestion') }}</FieldLabel>
           <Input

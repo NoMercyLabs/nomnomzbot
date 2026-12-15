@@ -56,7 +56,7 @@ type Running = {
 const { t } = useI18n();
 const router = useRouter();
 const { channelId } = useCurrentChannel();
-const { can } = useCan();
+const { can, known } = useCan();
 
 const adQuery = useAdSchedule(channelId);
 const snooze = useSnoozeAd(channelId);
@@ -183,11 +183,23 @@ const running = computed(() => {
 const pollsPending = computed(() => pollsQuery.isPending.value || predictionsQuery.isPending.value);
 const pollsFailed = computed(() => pollsQuery.isError.value || predictionsQuery.isError.value);
 
+// A moderator on a channel that has not signed up cannot read ads, polls or predictions: say so once, in plain words.
+const broadcasterOnly = computed<boolean>(
+  () =>
+    known.value &&
+    !can('live-ops:ads:read') &&
+    !can('live-ops:polls:read') &&
+    !can('live-ops:predictions:read'),
+);
+
 const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
 </script>
 
 <template>
   <PanelCard :title="t('dashboard.home.quick.title')">
+    <p v-if="broadcasterOnly" data-broadcaster-only class="text-sm text-muted-foreground">
+      {{ t('dashboard.home.quick.broadcasterOnly') }}
+    </p>
     <RowGroup>
       <div v-if="can('live-ops:ads:read')" data-quick-row="ad">
         <Skeleton v-if="adQuery.isPending.value" class="h-11 rounded-lg" />
