@@ -45,6 +45,18 @@ public static partial class BuiltinResponseSlots
         public const string AccountUnresolved = "accountunresolved";
     }
 
+    /// <summary><c>!points</c> / <c>!balance</c> — the caller's balance in the channel's currency.</summary>
+    public static class Points
+    {
+        public const string Key = "points";
+
+        /// <summary>The caller's balance; <c>{points.user}</c>, <c>{points.balance}</c> and <c>{points.currency}</c> are set.</summary>
+        public const string Balance = "balance";
+
+        /// <summary>The caller's own account could not be resolved.</summary>
+        public const string AccountUnresolved = "accountunresolved";
+    }
+
     /// <summary>
     /// The shoutout announcement a channel posts when no custom shoutout line is set (not a command — the
     /// shoutout pipeline step and the raid response compose it).

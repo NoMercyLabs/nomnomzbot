@@ -33,6 +33,7 @@ public static partial class BuiltinResponseSlots
     {
         ["unlurk"] = Lurk.Key,
         ["profile"] = Stats.Key,
+        ["balance"] = Points.Key,
     };
 
     /// <summary>
@@ -56,6 +57,7 @@ public static partial class BuiltinResponseSlots
             [Playlist.Key] = [Playlist.Link, Playlist.NoPlaylist, Playlist.NotFound],
             [Forgetme.Key] = [Forgetme.Done],
             [Stats.Key] = [Stats.Profile],
+            [Points.Key] = [Points.Balance],
         };
 
     /// <summary>
