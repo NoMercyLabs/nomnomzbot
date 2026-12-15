@@ -255,9 +255,8 @@ describe('PickListsView', () => {
     await openFirst();
 
     expect(router.currentRoute.value.query.list).toBe('a');
-    expect(document.querySelector<HTMLInputElement>('[data-picklist-editor] [data-picklist-name]')?.value).toBe('jokes');
+    expect(document.querySelector('[data-picklist-editor] [data-rename-name]')?.textContent).toBe('jokes');
 
-    await fill('[data-picklist-editor] [data-picklist-name]', 'dad jokes');
     await fill('[data-picklist-editor] [data-picklist-items]', 'one\ntwo\nthree');
     document.querySelector<HTMLElement>('[data-editor-save]')?.click();
     await settle();
@@ -265,12 +264,12 @@ describe('PickListsView', () => {
     expect(calls).toContain('PUT /api/v{version}/picklists/{id} a');
 
     expect(bodies[0]).toEqual({
-      name: 'dad-jokes',
+      name: 'jokes',
       description: null,
       items: ['one', 'two', 'three'],
     });
 
-    expect(rows()[0]).toContain('dad-jokes');
+    expect(rows()[0]).toContain('jokes');
     expect(rows()[0]).toContain('3 entries');
   });
 
