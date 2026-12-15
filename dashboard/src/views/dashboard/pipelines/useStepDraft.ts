@@ -18,11 +18,13 @@ import type { Pipeline, PipelineStep } from '@/api/pipelines';
 import { newId } from '@/lib/id';
 
 import {
+  copySteps,
   duplicateStep,
   insertSteps,
   laneEnd,
   moveStep,
   numberLanes,
+  pasteSteps,
   patchStep,
   removeStep,
   withIds,
@@ -46,6 +48,12 @@ export type StepDraft = {
   keepOnFailure: <Result>(write: (steps: PipelineStep[]) => Promise<Result>) => Promise<Result>;
   remove: (id: string) => void;
   duplicate: (id: string) => void;
+  // Keeps the step with everything inside it for a paste.
+  copy: (id: string) => void;
+  // Whether a copy is waiting.
+  copied: ComputedRef<boolean>;
+  // Puts the copy in as new steps right after the step, or at the end of the top level; gives the new step's id.
+  paste: (afterId?: string | null) => string | null;
   patch: (id: string, patch: StepPatch) => void;
   // Moves the step with everything inside it to the spot.
   move: (id: string, spot: Spot) => void;
@@ -62,6 +70,7 @@ export function useStepDraft(saved: Ref<SavedSteps | undefined>) {
   // Vue's deep unwrap of the recursive JSON value type is unbounded, so the ref is typed as the list it holds.
   const steps = ref([]) as Ref<PipelineStep[]>;
   const baseline = ref('[]');
+  const clipboard = ref([]) as Ref<PipelineStep[]>;
   // Recorded at once: a deferred record of the load would land after clear() and let Undo empty the list.
   const history = useRefHistory(steps, { capacity: 50, flush: 'sync' });
 
@@ -111,6 +120,28 @@ export function useStepDraft(saved: Ref<SavedSteps | undefined>) {
     },
     duplicate: (id: string) => {
       steps.value = duplicateStep(steps.value, id, mint);
+    },
+    copy: (id: string) => {
+      clipboard.value = copySteps(steps.value, id);
+    },
+    copied: computed(() =>
+      clipboard.value.length > 0),
+    paste: (afterId?: string | null) => {
+      if (clipboard.value.length === 0) return null;
+
+      const after = steps.value.find((step) =>
+        step.id === afterId);
+      const spot: Spot = after
+        ? { parentId: after.parent_step_id, branch: after.branch, order: after.order + 1 }
+        : laneEnd(steps.value, null, null);
+      const known = new Set(steps.value.map((step) =>
+        step.id));
+      const pasted = pasteSteps(steps.value, clipboard.value, spot, mint);
+
+      steps.value = pasted;
+
+      return pasted.find((step) =>
+        !known.has(step.id))?.id ?? null;
     },
     patch: (id: string, patch: StepPatch) => {
       steps.value = patchStep(steps.value, id, patch);

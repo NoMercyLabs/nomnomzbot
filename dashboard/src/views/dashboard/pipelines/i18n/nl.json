@@ -303,6 +303,8 @@
           "testResult": "Test van alleen deze stap",
           "testNoOutput": "De stap liep en gaf geen uitvoer.",
           "duplicate": "Dupliceren",
+          "copy": "Kopiëren",
+          "paste": "Plakken",
           "remove": "Verwijderen"
         },
         "inputs": {
@@ -330,7 +332,9 @@
           "undo": "De laatste wijziging ongedaan maken",
           "redo": "De wijziging opnieuw doen",
           "save": "De pipeline opslaan",
-          "add": "Een stap toevoegen"
+          "add": "Een stap toevoegen",
+          "copy": "De stap kopiëren",
+          "paste": "De gekopieerde stap plakken"
         },
         "picker": {
           "find": "Zoeken",

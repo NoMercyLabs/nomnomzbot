@@ -222,6 +222,22 @@ function duplicate(): void {
   }
 }
 
+function copy(): void {
+  const step = selected.value?.step;
+
+  if (step?.id) {
+    draft.copy(step.id);
+  }
+}
+
+function paste(): void {
+  const pasted = draft.paste(selected.value?.step.id);
+
+  if (pasted) {
+    pane.select(pasted);
+  }
+}
+
 function patch(change: StepPatch): void {
   const step = selected.value?.step;
 
@@ -551,6 +567,32 @@ useShortcut(
 
 useShortcut(
   {
+    key: 'c',
+    mod: true,
+    label: `${page}.shortcuts.copy`,
+  },
+  () => {
+    if (canWrite.value) {
+      copy();
+    }
+  },
+);
+
+useShortcut(
+  {
+    key: 'v',
+    mod: true,
+    label: `${page}.shortcuts.paste`,
+  },
+  () => {
+    if (canWrite.value) {
+      paste();
+    }
+  },
+);
+
+useShortcut(
+  {
     key: 'a',
     label: `${page}.shortcuts.add`,
   },
@@ -873,7 +915,10 @@ const leaveOpen = computed<boolean>({
         :tested="stepTested"
         :testing="stepTesting"
         @test="testStep"
+        :can-paste="draft.copied.value"
         @duplicate="duplicate"
+        @copy="copy"
+        @paste="paste"
         @remove="remove"
         @patch="patch"
       />

@@ -296,12 +296,15 @@ export function pasteSteps(
   spot: Spot,
   mint: MintId,
 ): PipelineStep[] {
-  const ids = new Map(copied.map((step) =>
-    [step.id ?? '', mint()]));
+  // A step without an id has no link to keep, so it gets its own new id and never shares a key with another.
+  const ids = new Map(copied.flatMap((step) =>
+    step.id === null
+      ? []
+      : [[step.id, mint()] as const]));
   const fresh = copied.map((step, index) =>
     ({
       ...(JSON.parse(JSON.stringify(step)) as PipelineStep),
-      id: ids.get(step.id ?? '') ?? null,
+      id: ids.get(step.id ?? '') ?? mint(),
       parent_step_id: index === 0
         ? step.parent_step_id
         : (ids.get(step.parent_step_id ?? '') ?? null),
