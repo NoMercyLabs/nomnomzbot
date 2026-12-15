@@ -15,7 +15,7 @@
 // them, uploads one (mp3, ogg or wav) and deletes one that no template uses. The server refuses a delete while
 // a template names the file, so such a row shows what uses it instead of a delete button.
 import Upload from '~icons/nnz/upload';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
@@ -26,12 +26,14 @@ import {
 } from '@/api/adminContent';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowEditDelete from '@/components/layout/RowEditDelete.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { errorText } from '@/lib/errors';
@@ -43,6 +45,33 @@ const { can } = usePlatformCan();
 const assets = useAudioAssets();
 const upload = useUploadAudioAsset();
 const remove = useDeleteAudioAsset();
+
+type AudioSort = 'name' | 'created' | 'size';
+
+const sort = useListSortControl<AudioSort>('admin-audio-assets', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'created',
+    label: t('listSort.keys.created'),
+    newestFirst: true,
+  },
+  {
+    value: 'size',
+    label: t('dashboard.admin.content.audio.sort.size'),
+    newestFirst: true,
+  },
+]);
+const rows = computed<AudioAsset[]>(() =>
+  sort.sorted(assets.data.value ?? [], (row, key) => {
+    switch (key) {
+      case 'name':
+        return row.displayName;
+      case 'created':
+        return Date.parse(row.createdAt);
+      case 'size':
+        return Number(row.sizeBytes);
+    }
+  }));
 
 const listState = usePanelState(assets, (rows) =>
   rows.length === 0);
@@ -122,9 +151,12 @@ async function confirmDelete(): Promise<void> {
     >
       {{ failure }}
     </InlineNotice>
+    <div class="flex justify-end pb-2">
+      <ListSort v-bind="sort.control.value" />
+    </div>
     <RowGroup>
       <SummaryRow
-        v-for="row in assets.data.value ?? []"
+        v-for="row in rows"
         :key="row.id"
         data-audio-row
         truncate

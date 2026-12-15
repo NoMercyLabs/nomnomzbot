@@ -21,6 +21,7 @@ import {
   type FeatureFlagOverride,
 } from '@/api/adminFeatureFlags';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowEditDelete from '@/components/layout/RowEditDelete.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
@@ -29,6 +30,7 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useTime } from '@/composables/useTime';
@@ -43,8 +45,28 @@ const overrides = useAdminFeatureFlagOverrides();
 const save = useSetFlagOverride();
 const remove = useDeleteFlagOverride();
 
-const rows = computed(() =>
-  (overrides.data.value ?? []).filter((entry) => entry.flagKey === props.flagKey));
+type OverrideSort = 'name' | 'updated';
+
+const sort = useListSortControl<OverrideSort>('admin-flag-overrides', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'updated',
+    label: t('listSort.keys.updated'),
+    newestFirst: true,
+  },
+]);
+const rows = computed<FeatureFlagOverride[]>(() =>
+  sort.sorted(
+    (overrides.data.value ?? []).filter((entry) => entry.flagKey === props.flagKey),
+    (entry, key) => {
+      switch (key) {
+        case 'name':
+          return entry.channelName;
+        case 'updated':
+          return Date.parse(entry.updatedAt);
+      }
+    },
+  ));
 const state = usePanelState(overrides, () =>
   rows.value.length === 0);
 
@@ -120,6 +142,9 @@ function whenOf(entry: FeatureFlagOverride): string {
     :error-text="$t('dashboard.admin.featureFlags.overridesError')"
     @retry="overrides.refetch()"
   >
+    <div class="flex justify-end pb-2">
+      <ListSort v-bind="sort.control.value" />
+    </div>
     <RowGroup>
       <SummaryRow
         v-for="entry in rows"

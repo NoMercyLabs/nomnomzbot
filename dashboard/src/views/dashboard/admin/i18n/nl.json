@@ -376,6 +376,9 @@
           "search": "Leden zoeken",
           "empty": "Geen lid gevonden.",
           "error": "De leden konden niet laden.",
+          "sort": {
+            "relation": "Rol"
+          },
           "relation": {
             "owner": "Eigenaar",
             "moderator": "Moderator",
@@ -1119,6 +1122,9 @@
           "description": "Geluidsbestanden die geen kanaal bezit. Sjablonen noemen ze. mp3, ogg of wav, tot 10 MB en 3 minuten.",
           "empty": "Nog geen audiobestanden.",
           "error": "De audiobibliotheek kon niet laden.",
+          "sort": {
+            "size": "Grootste"
+          },
           "upload": "Audio uploaden",
           "usedBy": "Gebruikt door {count} sjabloon | Gebruikt door {count} sjablonen",
           "delete": {
