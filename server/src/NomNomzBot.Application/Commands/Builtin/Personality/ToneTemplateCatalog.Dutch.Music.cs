@@ -1151,6 +1151,66 @@ public static partial class ToneTemplateCatalog
         Translate(
             catalog,
             Dutch,
+            BuiltinResponseSlots.VoteSkip.Key,
+            BuiltinResponseSlots.VoteSkip.Counted,
+            informative: ["@{user} stemde om over te slaan. {votes}/{needed} stemmen."],
+            friendly: ["Bedankt @{user}! Stemmen om over te slaan: {votes}/{needed}."],
+            sassy: ["@{user} wil een ander nummer. {votes}/{needed} zijn het eens."],
+            hype: ["@{user} STEMT OVERSLAAN! {votes}/{needed}!"],
+            chill: ["@{user} stemde overslaan. {votes}/{needed}."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.VoteSkip.Key,
+            BuiltinResponseSlots.VoteSkip.AlreadyVoted,
+            informative: ["@{user} je hebt al gestemd om dit nummer over te slaan."],
+            friendly: ["@{user} je stem voor dit nummer is al binnen!"],
+            sassy: ["@{user} één stem per persoon. De jouwe telt al."],
+            hype: ["@{user} JE STEM IS AL BINNEN!"],
+            chill: ["@{user} je hebt al gestemd."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.VoteSkip.Key,
+            BuiltinResponseSlots.VoteSkip.Skipped,
+            informative: ["{votes} stemmen bereikt. Dit nummer wordt overgeslagen."],
+            friendly: ["De chat heeft gesproken ({votes} stemmen). Nummer overgeslagen!"],
+            sassy: ["{votes} stemmen, het nummer is weg."],
+            hype: ["{votes} STEMMEN! NUMMER OVERGESLAGEN!"],
+            chill: ["{votes} stemmen. overgeslagen."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.VoteSkip.Key,
+            BuiltinResponseSlots.VoteSkip.NothingPlaying,
+            informative: ["Er speelt geen nummer, dus er valt niets te stemmen."],
+            friendly: ["Er speelt nu niets, dus er valt niets over te slaan."],
+            sassy: ["Stemmen om stilte over te slaan is gewaagd."],
+            hype: ["ER SPEELT NIETS. NIETS OM OVER TE SLAAN!"],
+            chill: ["niets aan het spelen, niets om over te slaan."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.VoteSkip.Key,
+            BuiltinResponseSlots.VoteSkip.Failed,
+            informative: ["De stemmen zijn binnen, maar het nummer kon niet worden overgeslagen."],
+            friendly: ["De stemmen zijn binnen, maar overslaan lukte niet. Sorry!"],
+            sassy: ["Jullie stemden, de speler weigerde."],
+            hype: ["STEMMEN BINNEN, MAAR OVERSLAAN MISLUKTE!"],
+            chill: ["stemmen bereikt maar overslaan mislukte."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
             BuiltinResponseSlots.Skip.Key,
             BuiltinResponseSlots.Skip.NotYours,
             informative: ["Je kunt alleen nummers overslaan die je zelf hebt aangevraagd."],

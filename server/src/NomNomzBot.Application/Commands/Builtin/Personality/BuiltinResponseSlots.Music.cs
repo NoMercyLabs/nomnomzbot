@@ -357,6 +357,27 @@ public static partial class BuiltinResponseSlots
         public const string Held = "held";
     }
 
+    /// <summary><c>!voteskip</c> — viewers vote to skip the playing track.</summary>
+    public static class VoteSkip
+    {
+        public const string Key = "voteskip";
+
+        /// <summary>The vote counted; <c>{user}</c>/<c>{votes}</c>/<c>{needed}</c> are set.</summary>
+        public const string Counted = "counted";
+
+        /// <summary>The caller already voted on this track; <c>{user}</c> is set.</summary>
+        public const string AlreadyVoted = "alreadyvoted";
+
+        /// <summary>Enough votes: the track was skipped; <c>{votes}</c> is set.</summary>
+        public const string Skipped = "skipped";
+
+        /// <summary>Nothing is playing — no variables.</summary>
+        public const string NothingPlaying = "nothingplaying";
+
+        /// <summary>The vote went through but the skip failed — no variables.</summary>
+        public const string Failed = "failed";
+    }
+
     /// <summary><c>!songhistory</c> — the last tracks that were requested, newest first.</summary>
     public static class SongHistory
     {
