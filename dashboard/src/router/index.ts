@@ -11,6 +11,7 @@
 
 import { createRouter, createWebHistory } from 'vue-router';
 
+import { forbiddenRoute } from '@/views/site/forbidden/route';
 import { notFoundRoute } from '@/views/site/not-found/route';
 
 import { accessGuard } from './accessGuard';
@@ -33,6 +34,7 @@ const router = createRouter({
     dashboardChannelRoutes,
     popoutRoutes,
     viewerRoutes,
+    forbiddenRoute,
     notFoundRoute,
   ],
 });

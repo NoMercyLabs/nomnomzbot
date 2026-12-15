@@ -1,0 +1,10 @@
+{
+  "site": {
+    "forbidden": {
+      "brand": "NomNomzBot",
+      "title": "Je kunt deze pagina niet openen",
+      "body": "Voor deze pagina heb je een recht nodig dat je in dit kanaal niet hebt. Vraag het de kanaaleigenaar als je het nodig hebt.",
+      "back": "Terug naar het dashboard"
+    }
+  }
+}

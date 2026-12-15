@@ -1,0 +1,10 @@
+{
+  "site": {
+    "forbidden": {
+      "brand": "NomNomzBot",
+      "title": "You cannot open this page",
+      "body": "This page needs a permission that you do not hold in this channel. Ask the channel owner if you need it.",
+      "back": "Back to Dashboard"
+    }
+  }
+}
