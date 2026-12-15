@@ -96,6 +96,63 @@ public sealed class ChatMessageBroadcastHandlerTests
         }
     }
 
+    [Theory]
+    [InlineData(true, "viewer secret")]
+    [InlineData(true, "!so viewer secret")]
+    [InlineData(false, "viewer secret")]
+    public async Task A_relayed_line_follows_the_same_hold_gate_and_never_reaches_an_overlay(
+        bool held,
+        string text
+    )
+    {
+        Guid channel = Guid.CreateVersion7();
+        IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
+        IWidgetNotifier widgets = Substitute.For<IWidgetNotifier>();
+        IHeldTextService heldText = Substitute.For<IHeldTextService>();
+        heldText
+            .IsChatLineHeldAsync(
+                channel,
+                "u1",
+                text,
+                Arg.Any<DateTimeOffset>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(held);
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        IChatMessageDecorator decorator = Substitute.For<IChatMessageDecorator>();
+        decorator
+            .DecorateAsync(Arg.Any<ChatMessageReceivedEvent>(), Arg.Any<CancellationToken>())
+            .Returns(new DecoratedChatMessage { Fragments = [] });
+        ChatMessageBroadcastHandler handler = new(
+            notifier,
+            decorator,
+            Substitute.For<IHubUserEnricher>(),
+            Substitute.For<ISevenTvUserPaintResolver>(),
+            widgets,
+            db,
+            TimeProvider.System,
+            Substitute.For<IChannelRegistry>(),
+            new ChatHintService(db),
+            heldText
+        );
+
+        await handler.HandleAsync(RelayedChatMessageReceivedEvent.Of(Event(channel, text)));
+
+        widgets.ReceivedCalls().Should().BeEmpty();
+        if (held)
+            notifier.ReceivedCalls().Should().BeEmpty();
+        else
+            await notifier
+                .Received(1)
+                .SendChatMessageAsync(
+                    channel.ToString(),
+                    Arg.Is<DashboardChatMessageDto>(dto =>
+                        dto.Message == text && dto.MessageType == "relayed"
+                    ),
+                    Arg.Any<CancellationToken>()
+                );
+    }
+
     [Fact]
     public async Task Message_from_known_chatter_carries_the_enriched_fields()
     {
