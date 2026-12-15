@@ -876,6 +876,8 @@
     "pipeline.jar_contribute.amount.help",
     "pipeline.jar_contribute.description",
     "pipeline.jar_contribute.jar_id.help",
+    "pipeline.lookup_user.description",
+    "pipeline.lookup_user.user.help",
     "pipeline.media_playback.command.help",
     "pipeline.media_playback.description",
     "pipeline.media_playback.value.help",
