@@ -33,6 +33,7 @@ type GetCall = { path: string; query: Record<string, unknown> | undefined };
 const gets: GetCall[] = [];
 const puts: { path: string; body: Record<string, unknown> }[] = [];
 let refused: boolean = false;
+let broken: boolean = false;
 let dangerous: boolean = false;
 let affected: number = 12;
 
@@ -150,6 +151,9 @@ vi.mock('@/api/client', () => ({
       if (refused)
         return { error: { message: 'no' }, response: { status: 403, ok: false } };
 
+      if (broken)
+        return { error: { message: 'boom' }, response: { status: 500, ok: false } };
+
       if (path.includes('/templates/helpers'))
         return { data: { status: 'ok', data: [] }, response: { status: 200, ok: true } };
 
@@ -216,6 +220,7 @@ beforeEach(() => {
   puts.length = 0;
   posts.length = 0;
   refused = false;
+  broken = false;
   dangerous = false;
   affected = 12;
   pinia = createPinia();
@@ -487,6 +492,18 @@ describe('AdminPlatformDefaultsView', () => {
       const text = document.body.querySelector(`[data-section="${name}"]`)?.textContent ?? '';
 
       expect({ name, refused: text.includes('You may not see the platform defaults.') }).toEqual({ name, refused: true });
+      expect({ name, listsNothing: /No .* (are|is) listed/.test(text) }).toEqual({ name, listsNothing: false });
+    });
+  });
+
+  it('shows the load error, never the empty text, in every section when the lists fail', async () => {
+    broken = true;
+    await open();
+
+    ['actions', 'builtin-replies', 'event-responses', 'tts-voice'].forEach((name) => {
+      const text = document.body.querySelector(`[data-section="${name}"]`)?.textContent ?? '';
+
+      expect({ name, failed: text.includes('The platform defaults could not load.') }).toEqual({ name, failed: true });
       expect({ name, listsNothing: /No .* (are|is) listed/.test(text) }).toEqual({ name, listsNothing: false });
     });
   });
